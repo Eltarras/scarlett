@@ -36,7 +36,7 @@ namespace Scarlett.Layout
         Word,
         /// <summary>Free text, shown as written.</summary>
         Text,
-        /// <summary>A field of the item a template is drawn for (<see cref="LayoutCatalog.ItemFields"/>).</summary>
+        /// <summary>A field of the item a template is drawn for (<see cref="LayoutCatalog.ItemFieldKinds"/>).</summary>
         Field,
     }
 
@@ -52,6 +52,20 @@ namespace Scarlett.Layout
 
     /// <summary>What an item field gives: text a <c>text</c> shows, a yes or no a <c>when</c> tests, or art an <c>image</c> shows.</summary>
     internal enum ItemFieldKind { Text, Flag, Art }
+
+    /// <summary>
+    /// What the items of a feed are, which says the fields a template drawn for one of them can read
+    /// (<see cref="LayoutCatalog.FieldsOf"/>): a game of the library (Home's row, the Library's tiles), a game a store
+    /// sells (the Store's and Game Pass's), or a friend.
+    /// </summary>
+    internal enum ItemKind { Game, StoreGame, Friend }
+
+    /// <summary>
+    /// What an action takes as its argument (docs/surface-contracts.md's Argument column): nothing (it acts on what the
+    /// model has picked), a place in a list, an item of a kind (<see cref="ActionSpec.Item"/>), or something else (text, a
+    /// sort, an ID).
+    /// </summary>
+    internal enum ActionArgument { None, Place, Item, Other }
 
     /// <summary>A property a node type knows, with the kind of value it takes and, for a word, the words.</summary>
     internal sealed record PropertySpec(string Name, PropertyKind Kind, IReadOnlyList<string>? Words = null);
@@ -75,7 +89,14 @@ namespace Scarlett.Layout
     /// <see cref="RequiredWith"/> only while any of those parts is in the layout (the contract's "with the strip or
     /// panel").
     /// </summary>
-    internal sealed record ActionSpec(string Id, bool Required = false, IReadOnlyList<string>? RequiredWith = null);
+    internal sealed record ActionSpec(string Id, bool Required = false, IReadOnlyList<string>? RequiredWith = null)
+    {
+        /// <summary>What the action takes: a list or a carousel runs it with nothing, or with its picked item when it takes one of the list's kind.</summary>
+        public ActionArgument Takes { get; init; }
+
+        /// <summary>The kind of item it takes, when <see cref="Takes"/> is <see cref="ActionArgument.Item"/>.</summary>
+        public ItemKind? Item { get; init; }
+    }
 
     /// <summary>
     /// A part of a surface that Scarlett builds itself: whether it takes the cursor, the surface's actions it carries
@@ -99,6 +120,14 @@ namespace Scarlett.Layout
         public bool HasFeed(string id) => _feeds.Contains(id);
 
         public bool HasAction(string id) => _actions.Contains(id);
+
+        /// <summary>The action with this ID, or null.</summary>
+        public ActionSpec? Action(string id)
+        {
+            foreach (var action in Actions)
+                if (action.Id == id) return action;
+            return null;
+        }
 
         private static HashSet<string> ActionIds(IReadOnlyList<ActionSpec> actions)
         {
@@ -143,33 +172,86 @@ namespace Scarlett.Layout
         public static readonly IReadOnlyList<string> VerticalAlignments = new[] { "top", "center", "bottom", "stretch" };
 
         /// <summary>
-        /// The fields of an item a template is drawn for, with what each gives (docs/layout-renderer.md, "Item fields"):
-        /// the game's name, its state line, its art by shape, its Quick Resume badge, whether it is installed, the store
-        /// it comes from, its time played and when it was played last. No field gives a path, a launch target or an
-        /// account ID.
+        /// The fields of each kind of item a template is drawn for, in the order the docs list them, with what each gives
+        /// (docs/layout-renderer.md, "Item fields"). A game: its name, its state line, its art by shape (an app's own icon
+        /// too), its Quick Resume badge, whether it is installed, the store it comes from, its time played and when it was
+        /// played last. A store's game: its name, its price, the badge its shelf tile shows (the price or where the player
+        /// stands with it), whether it is installed, its cover and wide art. A friend: their name, the line under it,
+        /// the game they play or played last, the service, whether they are online, and their picture. No field gives a
+        /// path, a launch target or an account ID.
         /// </summary>
-        public static readonly IReadOnlyDictionary<string, ItemFieldKind> ItemFieldKinds = new Dictionary<string, ItemFieldKind>(StringComparer.Ordinal)
+        private static readonly (ItemKind Kind, (string Name, ItemFieldKind Gives)[] Fields)[] KindFields =
         {
-            ["title"] = ItemFieldKind.Text,
-            ["subtitle"] = ItemFieldKind.Text,
-            ["art.cover"] = ItemFieldKind.Art,
-            ["art.wide"] = ItemFieldKind.Art,
-            ["art.square"] = ItemFieldKind.Art,
-            ["art.logo"] = ItemFieldKind.Art,
-            ["badge"] = ItemFieldKind.Text,
-            ["installed"] = ItemFieldKind.Flag,
-            ["store"] = ItemFieldKind.Text,
-            ["playTime"] = ItemFieldKind.Text,
-            ["lastPlayed"] = ItemFieldKind.Text,
+            (ItemKind.Game, new[]
+            {
+                ("title", ItemFieldKind.Text), ("subtitle", ItemFieldKind.Text), ("art.cover", ItemFieldKind.Art), ("art.wide", ItemFieldKind.Art),
+                ("art.square", ItemFieldKind.Art), ("art.logo", ItemFieldKind.Art), ("art.icon", ItemFieldKind.Art), ("badge", ItemFieldKind.Text),
+                ("installed", ItemFieldKind.Flag), ("store", ItemFieldKind.Text), ("playTime", ItemFieldKind.Text), ("lastPlayed", ItemFieldKind.Text),
+            }),
+            (ItemKind.StoreGame, new[]
+            {
+                ("title", ItemFieldKind.Text), ("price", ItemFieldKind.Text), ("badge", ItemFieldKind.Text), ("installed", ItemFieldKind.Flag),
+                ("art.cover", ItemFieldKind.Art), ("art.wide", ItemFieldKind.Art),
+            }),
+            (ItemKind.Friend, new[]
+            {
+                ("name", ItemFieldKind.Text), ("status", ItemFieldKind.Text), ("game", ItemFieldKind.Text), ("service", ItemFieldKind.Text),
+                ("online", ItemFieldKind.Flag), ("art.avatar", ItemFieldKind.Art),
+            }),
         };
 
-        /// <summary>The item fields' names, in the order the docs list them.</summary>
-        public static readonly IReadOnlyList<string> ItemFields =
-            new[] { "title", "subtitle", "art.cover", "art.wide", "art.square", "art.logo", "art.icon", "badge", "installed", "store", "playTime", "lastPlayed" };
+        /// <summary>
+        /// Every item field of every kind, with what it gives. A name gives the same kind of value in every kind that has
+        /// it (<c>title</c> is text, <c>installed</c> a yes or no), so a template's fields can be checked before it is
+        /// known which feed it is drawn for.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, ItemFieldKind> ItemFieldKinds = AllFields();
+
+        /// <summary>The fields' names of each kind of item, in the order the docs list them.</summary>
+        public static readonly IReadOnlyDictionary<ItemKind, IReadOnlyList<string>> ItemKindFields = FieldsByKind();
+
+        /// <summary>The fields an item of this kind has, in order.</summary>
+        public static IReadOnlyList<string> FieldsOf(ItemKind kind) => ItemKindFields[kind];
+
+        /// <summary>Whether an item of this kind has the field.</summary>
+        public static bool HasField(ItemKind kind, string field)
+        {
+            foreach (var name in ItemKindFields[kind])
+                if (name == field) return true;
+            return false;
+        }
+
+        /// <summary>How the docs and the validator's messages name the items of a kind.</summary>
+        public static string Describe(ItemKind kind) => kind switch
+        {
+            ItemKind.Game => "games",
+            ItemKind.StoreGame => "store games",
+            _ => "friends",
+        };
+
+        private static Dictionary<string, ItemFieldKind> AllFields()
+        {
+            var fields = new Dictionary<string, ItemFieldKind>(StringComparer.Ordinal);
+            foreach (var (_, kindFields) in KindFields)
+                foreach (var (name, gives) in kindFields) fields.TryAdd(name, gives);
+            return fields;
+        }
+
+        private static Dictionary<ItemKind, IReadOnlyList<string>> FieldsByKind()
+        {
+            var byKind = new Dictionary<ItemKind, IReadOnlyList<string>>();
+            foreach (var (kind, kindFields) in KindFields)
+            {
+                var names = new string[kindFields.Length];
+                for (int i = 0; i < names.Length; i++) names[i] = kindFields[i].Name;
+                byKind[kind] = names;
+            }
+            return byKind;
+        }
 
         /// <summary>
         /// The shape of each feed a generic node can draw from; a feed not listed is a <see cref="FeedShape.Value"/>.
-        /// Only Home's feeds are listed so far: each surface's are added when its screen is drawn from a layout.
+        /// Every feed of items, or of one item, says what its items are in <see cref="FeedItems"/>.
         /// </summary>
         public static readonly IReadOnlyDictionary<string, FeedShape> FeedShapes = new Dictionary<string, FeedShape>(StringComparer.Ordinal)
         {
@@ -178,7 +260,58 @@ namespace Scarlett.Layout
             ["home.hero"] = FeedShape.Item,
             ["home.quick-resume"] = FeedShape.Items,
             ["home.quick-resume.selected"] = FeedShape.Index,
+            ["library.tiles"] = FeedShape.Items,
+            ["store.front"] = FeedShape.Items,
+            ["store.games"] = FeedShape.Items,
+            ["gamepass.front"] = FeedShape.Items,
+            ["gamepass.games"] = FeedShape.Items,
+            ["gamepass.search.results"] = FeedShape.Items,
+            ["friends.people"] = FeedShape.Items,
+            ["friends.playing"] = FeedShape.Items,
+            ["friends.online"] = FeedShape.Items,
+            ["friends.offline"] = FeedShape.Items,
+            ["friends.selected"] = FeedShape.Item,
+            ["friends.selected.place"] = FeedShape.Index,
         };
+
+        /// <summary>
+        /// What the items of each feed of items (or of one item) are. The Library's tiles are games (its extra tiles,
+        /// Recent unlocks and the Add tiles, have a title and nothing else); the Store's and Game Pass's featured block,
+        /// the games their rows show and Game Pass's search results are store games; the friends are friends.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, ItemKind> FeedItems = new Dictionary<string, ItemKind>(StringComparer.Ordinal)
+        {
+            ["home.games"] = ItemKind.Game,
+            ["home.hero"] = ItemKind.Game,
+            ["home.quick-resume"] = ItemKind.Game,
+            ["library.tiles"] = ItemKind.Game,
+            ["store.front"] = ItemKind.StoreGame,
+            ["store.games"] = ItemKind.StoreGame,
+            ["gamepass.front"] = ItemKind.StoreGame,
+            ["gamepass.games"] = ItemKind.StoreGame,
+            ["gamepass.search.results"] = ItemKind.StoreGame,
+            ["friends.people"] = ItemKind.Friend,
+            ["friends.playing"] = ItemKind.Friend,
+            ["friends.online"] = ItemKind.Friend,
+            ["friends.offline"] = ItemKind.Friend,
+            ["friends.selected"] = ItemKind.Friend,
+        };
+
+        /// <summary>What a feed's items are, or null for a feed that isn't of items.</summary>
+        public static ItemKind? ItemsOf(string feed) => FeedItems.TryGetValue(feed, out var kind) ? kind : null;
+
+        /// <summary>
+        /// Of a list's or a carousel's buttons (button → action), those whose action takes the item it acts on, of the
+        /// kind the list's <paramref name="items"/> feed gives: they are run with the list's pick.
+        /// </summary>
+        public static IReadOnlySet<string> ItemTakers(string surface, string items, IReadOnlyDictionary<string, string> buttons)
+        {
+            var takers = new HashSet<string>(StringComparer.Ordinal);
+            if (ItemsOf(items) is not ItemKind kind || !Surfaces.TryGetValue(surface, out var spec)) return takers;
+            foreach (var (button, action) in buttons)
+                if (spec.Action(action) is { Takes: ActionArgument.Item } taken && taken.Item == kind) takers.Add(button);
+            return takers;
+        }
 
         /// <summary>The words a feed whose value is one of a few can have, as a <c>when</c>'s <c>is</c> names them.</summary>
         public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> FeedWords = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
@@ -189,20 +322,13 @@ namespace Scarlett.Layout
         /// <summary>The shape of a feed's value.</summary>
         public static FeedShape ShapeOf(string feed) => FeedShapes.TryGetValue(feed, out var shape) ? shape : FeedShape.Value;
 
-        /// <summary>
-        /// The feeds of items whose items are games, so the game fields (<see cref="ItemFields"/>, <c>GameFields</c>) read
-        /// them and a carousel can draw them. The Library's tiles, the Store's and Game Pass's shelves and the friends
-        /// hold other things, so none of theirs is listed yet.
-        /// </summary>
-        public static readonly IReadOnlySet<string> GameFeeds = new HashSet<string>(StringComparer.Ordinal) { "home.games", "home.quick-resume" };
-
         /// <summary>The feed of Home's own row: a carousel on it on Home is that row, drawn by Home's own code.</summary>
         public const string HomeRowFeed = "home.games";
 
         /// <summary>
         /// Whether a carousel is Home's own row, which Home supplies and draws with its own code (the built-in tile, its
         /// motion, its ring): on Home, with <c>items</c> <c>home.games</c> or none (the last resort writes none). Any
-        /// other carousel is drawn by the renderer from a template, on any feed of games.
+        /// other carousel is drawn by the renderer from a template, on any feed of items.
         /// </summary>
         public static bool IsHomeRow(string surface, string? items) => surface == "home" && (items == null || items == HomeRowFeed);
 
@@ -307,7 +433,7 @@ namespace Scarlett.Layout
             // Smart primitives: each wraps a control Scarlett already has, with its motion and controller input.
             // A row of tiles that scrolls across. On Home, on "home.games", it is Home's own row (IsHomeRow), drawn by Home's
             // own code with Home's own actions and the built-in tile: the values in Availability. Anywhere else it is drawn
-            // by the renderer on any feed of games (GameFeeds), a "tile" from JSON each (its root gives its "width"),
+            // by the renderer on any feed of items (FeedItems), a "tile" from JSON each (its root gives its "width"),
             // "spacing" apart, with only the tiles in view built and the Home row's scrolling ease. "focusScale" is the row's.
             Node("carousel", NodeKind.Smart, false, true,
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template), P("focusScale", PropertyKind.Number),
@@ -391,6 +517,15 @@ namespace Scarlett.Layout
 
         private static ActionSpec Optional(string id) => new(id);
 
+        /// <summary>An action that takes a place in a list (a pointer's or a touch's pick).</summary>
+        private static ActionSpec Place(string id) => new(id) { Takes = ActionArgument.Place };
+
+        /// <summary>An action that takes something other than a place or an item: text, a sort, a store, an ID.</summary>
+        private static ActionSpec Other(string id) => new(id) { Takes = ActionArgument.Other };
+
+        /// <summary>An action that takes the item it acts on, of this kind: a list or a carousel of such items runs it on its pick.</summary>
+        private static ActionSpec On(ItemKind kind, ActionSpec action) => action with { Takes = ActionArgument.Item, Item = kind };
+
         private static PartSpec Part(string name, bool cursor = false, params string[] carries) =>
             new(name, cursor, carries, new Dictionary<string, PropertySpec>(StringComparer.Ordinal));
 
@@ -429,8 +564,8 @@ namespace Scarlett.Layout
             new ActionSpec("gamepage.next", !viewer),
             new ActionSpec("gamepage.up", !viewer),
             new ActionSpec("gamepage.down", !viewer),
-            Optional("gamepage.copy.select"),
-            Optional("gamepage.media.select"),
+            Place("gamepage.copy.select"),
+            Place("gamepage.media.select"),
             // "Yes, with media": the media viewer steps through it, and the page does whenever the game has any.
             Required("gamepage.media.previous"),
             Required("gamepage.media.next"),
@@ -461,12 +596,12 @@ namespace Scarlett.Layout
                 },
                 new[]
                 {
-                    Required("home.previous"), Required("home.next"), Optional("home.select"), Required("home.open"), Required("home.close"),
+                    Required("home.previous"), Required("home.next"), Place("home.select"), Required("home.open"), Required("home.close"),
                     Required("home.library"),
                     // Required with the strip or the panel: while either Quick Resume part is in the layout.
                     new ActionSpec("home.quick-resume.previous", true, QuickResumeParts),
                     new ActionSpec("home.quick-resume.next", true, QuickResumeParts),
-                    Optional("home.quick-resume.select"),
+                    Place("home.quick-resume.select"),
                     new ActionSpec("home.quick-resume.open", true, QuickResumeParts),
                     new ActionSpec("home.quick-resume.close", true, QuickResumeParts),
                 },
@@ -485,8 +620,10 @@ namespace Scarlett.Layout
                 new[] { "library.sections", "library.section", "library.counts", "library.tiles", "library.sort", "library.store", "library.stores" },
                 new[]
                 {
-                    Required("library.section.previous"), Required("library.section.next"), Optional("library.section.select"),
-                    Required("library.open"), Required("library.sort.set"), Optional("library.store.set"), Optional("library.search"),
+                    Required("library.section.previous"), Required("library.section.next"), Place("library.section.select"),
+                    // A tile of library.tiles: a list or carousel of them opens its pick.
+                    On(ItemKind.Game, Required("library.open")), Required("library.sort.set") with { Takes = ActionArgument.Other },
+                    Other("library.store.set"), Other("library.search"),
                 },
                 Part("library.count"), Part("library.sort"), Part("library.downloads")),
 
@@ -495,23 +632,27 @@ namespace Scarlett.Layout
             // shelves' place while something is searched (the cursor is then on the shelves' region), and the loading
             // spinner over the whole tab.
             Surface("game-pass",
-                new[] { "gamepass.loading", "gamepass.front", "gamepass.shelves", "gamepass.search.results" },
-                new[] { Required("gamepass.open"), Required("gamepass.all"), Optional("gamepass.search") },
+                new[] { "gamepass.loading", "gamepass.front", "gamepass.shelves", "gamepass.games", "gamepass.search.results" },
+                new[] { On(ItemKind.StoreGame, Required("gamepass.open")), Required("gamepass.all"), Other("gamepass.search") },
                 Part("gamepass.title"), Part("gamepass.count"), Part("gamepass.allGames"), Part("gamepass.results"), Part("gamepass.loading")),
 
             // The Store's search bar and shelves are the smart primitives "searchBar" and "shelves", its own controls for now.
             // Its parts: the title and the status line beside it (what the search is doing, or what the Store is).
             Surface("store",
-                new[] { "store.loading", "store.front", "store.sections", "store.search.status" },
-                new[] { Required("store.open"), Optional("store.search"), Optional("store.search.typed") },
+                new[] { "store.loading", "store.front", "store.sections", "store.games", "store.search.status" },
+                new[] { On(ItemKind.StoreGame, Required("store.open")), Other("store.search"), Other("store.search.typed") },
                 Part("store.title"), Part("store.status")),
 
             Surface("friends",
-                new[] { "friends.people", "friends.playing", "friends.online", "friends.offline", "friends.filters", "friends.filter", "friends.selected" },
                 new[]
                 {
-                    Required("friends.select.previous"), Required("friends.select.next"), Optional("friends.select"), Required("friends.play"),
-                    Optional("friends.profile"), Optional("friends.filter.previous"), Optional("friends.filter.next"), Optional("friends.filter.set"),
+                    "friends.people", "friends.playing", "friends.online", "friends.offline", "friends.filters", "friends.filter", "friends.selected",
+                    "friends.selected.place",
+                },
+                new[]
+                {
+                    Required("friends.select.previous"), Required("friends.select.next"), Place("friends.select"), Required("friends.play"),
+                    Optional("friends.profile"), Optional("friends.filter.previous"), Optional("friends.filter.next"), Other("friends.filter.set"),
                 },
                 // The service chips above the list, the list (its own sections, rows and scrolling), and the panel beside it
                 // with the friend's game and who they are, or the message while nobody is picked. The list is where the
@@ -561,7 +702,7 @@ namespace Scarlett.Layout
             // picks open one.
             Surface("settings",
                 new[] { "settings.layout", "settings.categories", "settings.category" },
-                new[] { Required("settings.category.previous"), Required("settings.category.next"), Optional("settings.category.select") },
+                new[] { Required("settings.category.previous"), Required("settings.category.next"), Other("settings.category.select") },
                 Part("settings.rail", true, "settings.category.previous", "settings.category.next", "settings.category.select"),
                 Part("settings.page", true, "settings.category.previous", "settings.category.next"),
                 Part("settings.hub", true, "settings.category.select")),
@@ -634,10 +775,10 @@ namespace Scarlett.Layout
         {
             // "Yes, over a game" depends on where the menu is open, not on the layout.
             Required("gamemenu.resume"), Required("gamemenu.home"), Required("gamemenu.suspend"), Required("gamemenu.close-game"),
-            Required("gamemenu.close"), Required("gamemenu.tab.previous"), Required("gamemenu.tab.next"), Optional("gamemenu.tab.select"),
-            Optional("gamemenu.select"), Optional("gamemenu.switch-to.select"), Optional("gamemenu.power.previous"),
+            Required("gamemenu.close"), Required("gamemenu.tab.previous"), Required("gamemenu.tab.next"), Other("gamemenu.tab.select"),
+            Place("gamemenu.select"), Other("gamemenu.switch-to.select"), Optional("gamemenu.power.previous"),
             Optional("gamemenu.power.next"), Optional("gamemenu.back-to-scarlett"),
-            Optional("gamemenu.open-now.running.select"), Optional("gamemenu.recent.start"), Optional("gamemenu.full-menu"),
+            Other("gamemenu.open-now.running.select"), Other("gamemenu.recent.start"), Optional("gamemenu.full-menu"),
         };
 
         /// <summary>Every action of the menu: its page carries them all, being its one region.</summary>

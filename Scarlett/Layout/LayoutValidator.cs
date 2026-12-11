@@ -20,7 +20,7 @@ namespace Scarlett.Layout
             foreach (var package in theme.Packages) ValidateDefinition(package.Definition, problems);
             var templates = theme.TemplateNames;
             var fromJson = new HashSet<string>(theme.Templates.Keys, StringComparer.Ordinal);
-            foreach (var layout in theme.Layouts.Values) problems.AddRange(ValidateLayout(layout, templates, fromJson));
+            foreach (var layout in theme.Layouts.Values) problems.AddRange(ValidateLayout(layout, templates, fromJson, theme.Templates));
             foreach (var template in theme.Templates.Values) problems.AddRange(ValidateTemplate(template, templates, fromJson));
             return problems;
         }
@@ -85,9 +85,12 @@ namespace Scarlett.Layout
         /// <summary>
         /// Checks one layout file against the catalog, with the template names the theme has. <paramref name="fromJson"/>
         /// are the ones defined in JSON, which generic nodes can draw; the others are built in and drawn only by
-        /// Scarlett's own controls (none, when it is left out).
+        /// Scarlett's own controls (none, when it is left out). <paramref name="files"/> are those templates themselves, so the
+        /// fields a template reads are checked against the items of the feed a list, a carousel or a template node draws it
+        /// for (none checked, when it is left out).
         /// </summary>
-        public static List<LayoutProblem> ValidateLayout(LayoutFile layout, IReadOnlyCollection<string> templates, IReadOnlyCollection<string>? fromJson = null)
+        public static List<LayoutProblem> ValidateLayout(LayoutFile layout, IReadOnlyCollection<string> templates, IReadOnlyCollection<string>? fromJson = null,
+            IReadOnlyDictionary<string, TemplateFile>? files = null)
         {
             var problems = new List<LayoutProblem>();
             if (!LayoutCatalog.Surfaces.TryGetValue(layout.Surface, out var surface))
@@ -105,7 +108,7 @@ namespace Scarlett.Layout
                 if (!Contains(LayoutCatalog.Variants, name))
                     problems.Add(LayoutProblem.Warning(layout.File, "$.variants." + name,
                         $"This Scarlett doesn't know the variant \"{name}\", so it is never used. The variants are {List(LayoutCatalog.Variants)}."));
-                var context = new Context(layout.File, surface, templates, fromJson, false, problems);
+                var context = new Context(layout.File, surface, templates, fromJson, false, problems) { Files = files };
                 CheckTree(root, context, LayoutLimits.MaxLayoutNodes, "variant");
                 CheckFocus(root, context);
             }
@@ -172,6 +175,9 @@ namespace Scarlett.Layout
         private sealed record Context(string File, SurfaceSpec? Surface, IReadOnlyCollection<string> Templates, IReadOnlyCollection<string>? FromJson,
             bool InTemplate, List<LayoutProblem> Problems)
         {
+            /// <summary>The theme's templates from JSON, to check the fields they read against the items they are drawn for.</summary>
+            public IReadOnlyDictionary<string, TemplateFile>? Files { get; init; }
+
             /// <summary>Whether a template is drawn by Scarlett's own control, so a generic node can't draw it.</summary>
             public bool IsBuiltIn(string template) => FromJson == null || !Contains(FromJson, template);
 
@@ -288,7 +294,7 @@ namespace Scarlett.Layout
                     if (node.Properties.ContainsKey("source"))
                         context.Error(node.Path + ".source", "A layout can't name a picture's file. Show an item's art with \"field\", such as \"art.cover\".");
                     if (field == null)
-                        context.Error(node.Path + ".field", "An image shows an item's art. Name which with \"field\": \"art.cover\", \"art.wide\", \"art.square\" or \"art.logo\".");
+                        context.Error(node.Path + ".field", $"An image shows an item's art. Name which with \"field\": {List(ArtFields())}.");
                     CheckField(node, field, ItemFieldKind.Art, feed, context);
                     break;
                 case "template":
@@ -297,6 +303,8 @@ namespace Scarlett.Layout
                         context.Error(node.Path + ".data", "A template is drawn for one item. Name a feed of one item with \"data\", such as \"home.hero\".");
                     else if (data != null && Known(data, context) && Shape(data, context) != FeedShape.Item)
                         context.Error(node.Path + ".data", $"A template is drawn for one item, and \"{data}\" gives {Describe(Shape(data, context))}. Use a feed of one item, such as \"home.hero\".");
+                    else if (data != null && !context.InTemplate && Known(data, context))
+                        CheckTemplateFields(node, "name", node.Name, data, context);
                     if (node.Name != null && Contains(context.Templates, node.Name) && context.IsBuiltIn(node.Name))
                         context.Error(node.Path + ".name", $"\"{node.Name}\" is drawn by Scarlett's own control, so a template node can't place it. Define a template of your own in theme.json's \"templates\".");
                     break;
@@ -312,6 +320,11 @@ namespace Scarlett.Layout
                         context.Error(node.Path + ".itemTemplate", "A list draws each item with a template. Name it with \"itemTemplate\".");
                     else if (Contains(context.Templates, itemTemplate) && context.IsBuiltIn(itemTemplate))
                         context.Error(node.Path + ".itemTemplate", $"\"{itemTemplate}\" is drawn by Scarlett's own control, so a list can't draw its items with it. Define a template of your own in theme.json's \"templates\".");
+                    if (items != null && Known(items, context) && Shape(items, context) == FeedShape.Items)
+                    {
+                        CheckTemplateFields(node, "itemTemplate", itemTemplate, items, context);
+                        CheckItemActions(node, items, context);
+                    }
                     break;
                 case "carousel" when IsDrawnCarousel(node, context):
                     CheckCarousel(node, context);
@@ -337,10 +350,13 @@ namespace Scarlett.Layout
         private static void CheckCarousel(LayoutNode node, Context context)
         {
             string? items = node.Text("items"), selected = node.Text("selected"), tile = node.Text("tile");
+            bool drawable = false;
             if (items == null)
-                context.Error(node.Path + ".items", $"A carousel draws a feed of games. Name it with \"items\".{GameFeedHint(context)}");
-            else if (Known(items, context) && !LayoutCatalog.GameFeeds.Contains(items))
-                context.Error(node.Path + ".items", $"A carousel draws a feed of games, and \"{items}\" isn't one.{GameFeedHint(context)}");
+                context.Error(node.Path + ".items", $"A carousel draws a feed of items. Name it with \"items\".{ItemFeedHint(context)}");
+            else if (Known(items, context) && (Shape(items, context) != FeedShape.Items || LayoutCatalog.ItemsOf(items) == null))
+                context.Error(node.Path + ".items", $"A carousel draws a feed of items, and \"{items}\" isn't one.{ItemFeedHint(context)}");
+            else
+                drawable = Known(items, context);
             if (selected != null && Known(selected, context) && Shape(selected, context) != FeedShape.Index)
                 context.Error(node.Path + ".selected", $"\"selected\" is the place picked in the carousel, and \"{selected}\" gives {Describe(Shape(selected, context))}.");
             if (tile == null)
@@ -349,19 +365,95 @@ namespace Scarlett.Layout
                 context.Error(node.Path + ".tile", $"\"{tile}\" is drawn by Scarlett's own control, so a carousel can't draw its tiles with it. Define a template of your own in theme.json's \"templates\".");
             if (node.Properties.ContainsKey("focusScale"))
                 context.Error(node.Path + ".focusScale", "Only Home's own row grows its picked tile for now. Leave \"focusScale\" out, or show the pick with the template's \"focused\" state.");
+            if (drawable)
+            {
+                CheckTemplateFields(node, "tile", tile, items!, context);
+                CheckItemActions(node, items!, context);
+            }
         }
 
-        /// <summary>The feeds of games a carousel on this surface could draw, or where there are some when it has none.</summary>
-        private static string GameFeedHint(Context context)
+        /// <summary>The feeds of items a carousel on this surface could draw, or that it has none.</summary>
+        private static string ItemFeedHint(Context context)
         {
             var own = new List<string>();
-            foreach (var feed in LayoutCatalog.GameFeeds)
-                if (context.Surface!.HasFeed(feed)) own.Add(feed);
+            foreach (var feed in context.Surface!.Feeds)
+                if (Shape(feed, context) == FeedShape.Items && LayoutCatalog.ItemsOf(feed) != null) own.Add(feed);
             own.Sort(StringComparer.Ordinal);
-            if (own.Count > 0) return $" The feeds of games on {context.Surface!.Id} are {List(own)}.";
-            var all = new List<string>(LayoutCatalog.GameFeeds);
-            all.Sort(StringComparer.Ordinal);
-            return $" {context.Surface!.Id} has no feed of games yet; the feeds of games are {List(all)}, on home.";
+            return own.Count > 0 ? $" The feeds of items on {context.Surface.Id} are {List(own)}." : $" {context.Surface.Id} has no feed of items.";
+        }
+
+        /// <summary>
+        /// Checks the fields a template from JSON reads from its item (a <c>text</c>'s or an <c>image</c>'s <c>field</c>, a
+        /// <c>when</c>'s, and those of a template it places for the same item) are fields of the items of
+        /// <paramref name="feed"/>, which <paramref name="node"/> draws it for; each one that isn't is an error at the
+        /// node's <paramref name="property"/>, naming the fields those items have.
+        /// </summary>
+        private static void CheckTemplateFields(LayoutNode node, string property, string? template, string feed, Context context)
+        {
+            if (template == null || context.Files == null || LayoutCatalog.ItemsOf(feed) is not ItemKind kind) return;
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            void Walk(string name)
+            {
+                if (!seen.Add(name) || !context.Files.TryGetValue(name, out var file) || file.Root == null) return;
+                foreach (var inner in file.Root.DescendantsAndSelf())
+                {
+                    // A field read with a feed of its own is that feed's item's, checked where the template is checked.
+                    if (inner.Text("feed") == null && inner.Text("field") is string field) Check(name, file, inner.Path + ".field", field);
+                    if (inner.When?.Field is string compared) Check(name, file, inner.When.Path + ".field", compared);
+                    if (inner.Type == "template" && inner.Text("data") == null && inner.Name != null) Walk(inner.Name);
+                }
+            }
+            void Check(string name, TemplateFile file, string path, string field)
+            {
+                // A name that is no item's field at all is reported in the template itself.
+                if (!LayoutCatalog.ItemFieldKinds.ContainsKey(field) || LayoutCatalog.HasField(kind, field)) return;
+                context.Error(node.Path + "." + property,
+                    $"The template \"{name}\" reads \"{field}\" (at {path} in {file.File}), and the items of \"{feed}\" are {LayoutCatalog.Describe(kind)}, which have no \"{field}\". The fields of {LayoutCatalog.Describe(kind)} are {List(LayoutCatalog.FieldsOf(kind))}.");
+            }
+            Walk(template);
+        }
+
+        /// <summary>
+        /// Checks the actions a list or a drawn carousel runs suit it. Its buttons run their action with nothing (the
+        /// action acts on what the model has picked, as Home's do) or with its picked item, so each must take nothing or an
+        /// item of the kind the list draws; its <c>previous</c> and <c>next</c> must take nothing. An action that takes the
+        /// item needs the list's <c>selected</c> feed to know which one, or it is run with none (a warning).
+        /// </summary>
+        private static void CheckItemActions(LayoutNode node, string items, Context context)
+        {
+            if (context.Surface == null || LayoutCatalog.ItemsOf(items) is not ItemKind kind) return;
+            foreach (var button in ItemButtons)
+            {
+                if (node.Text(button) is not string id || context.Surface.Action(id) is not { } action || action.Takes == ActionArgument.None) continue;
+                bool step = button is "previous" or "next";
+                bool fits = !step && action.Takes == ActionArgument.Item && action.Item == kind;
+                if (!fits)
+                    context.Error(node.Path + "." + button, step
+                        ? $"\"{id}\" takes {Takes(action)}, and a {node.Type} steps with an action that takes nothing. Bind one that moves the pick itself, or leave \"{button}\" out."
+                        : $"\"{id}\" takes {Takes(action)}, and a {node.Type} runs its buttons with nothing (the action acts on what the screen has picked) or with its picked item, one of the {LayoutCatalog.Describe(kind)} of \"{items}\". Bind an action that takes one of those.");
+                else if (node.Text("selected") == null)
+                    context.Warning(node.Path + "." + button,
+                        $"\"{id}\" acts on the {node.Type}'s picked item, and the {node.Type} has no \"selected\" feed to say which, so it runs with none and does nothing.");
+            }
+        }
+
+        private static readonly string[] ItemButtons = { "activate", "x", "y", "menu", "previous", "next" };
+
+        /// <summary>What an action takes, as a message names it.</summary>
+        private static string Takes(ActionSpec action) => action.Takes switch
+        {
+            ActionArgument.Place => "a place in a list",
+            ActionArgument.Item => $"one of the {LayoutCatalog.Describe(action.Item!.Value)}",
+            _ => "something a list can't give (text, a sort, an ID)",
+        };
+
+        /// <summary>Every art field of every kind of item, in the catalog's order.</summary>
+        private static List<string> ArtFields()
+        {
+            var art = new List<string>();
+            foreach (var (name, kind) in LayoutCatalog.ItemFieldKinds)
+                if (kind == ItemFieldKind.Art) art.Add(name);
+            return art;
         }
 
         /// <summary>Checks an item field is of the kind the node shows and that the node has an item to read it from.</summary>
@@ -371,7 +463,7 @@ namespace Scarlett.Layout
             if (actual != kind)
             {
                 context.Error(node.Path + ".field", kind == ItemFieldKind.Art
-                    ? $"\"{field}\" isn't art, so an image can't show it. The art fields are \"art.cover\", \"art.wide\", \"art.square\" and \"art.logo\"."
+                    ? $"\"{field}\" isn't art, so an image can't show it. The art fields are {List(ArtFields())}."
                     : $"\"{field}\" isn't text, so a text can't show it.{(actual == ItemFieldKind.Flag ? " Test it in a \"when\" instead." : " Show it with an \"image\".")}");
                 return;
             }
@@ -379,6 +471,9 @@ namespace Scarlett.Layout
             {
                 if (Known(feed, context) && Shape(feed, context) != FeedShape.Item)
                     context.Error(node.Path + ".feed", $"A field is read from one item, and \"{feed}\" gives {Describe(Shape(feed, context))}. Use a feed of one item, such as \"home.hero\", or draw the items with a \"list\".");
+                else if (Known(feed, context) && LayoutCatalog.ItemsOf(feed) is ItemKind items && !LayoutCatalog.HasField(items, field))
+                    context.Error(node.Path + ".field",
+                        $"\"{feed}\" gives one of the {LayoutCatalog.Describe(items)}, which have no \"{field}\". The fields of {LayoutCatalog.Describe(items)} are {List(LayoutCatalog.FieldsOf(items))}.");
             }
             else if (!context.InTemplate)
             {
@@ -395,7 +490,7 @@ namespace Scarlett.Layout
                 if (!context.InTemplate)
                     context.Error(when.Path + ".field", "A \"when\" compares an item's field only in a template, which is drawn for an item. Compare a \"feed\" here.");
                 else if (!LayoutCatalog.ItemFieldKinds.TryGetValue(when.Field, out var kind))
-                    context.Error(when.Path + ".field", $"\"{when.Field}\" isn't an item field. The fields are {List(LayoutCatalog.ItemFields)}.");
+                    context.Error(when.Path + ".field", $"\"{when.Field}\" isn't an item field. The fields are {List(LayoutCatalog.ItemFieldKinds.Keys)}.");
                 else if (kind == ItemFieldKind.Art)
                     context.Error(when.Path + ".field", $"\"{when.Field}\" is art, which isn't known until it is loaded, so a \"when\" can't compare it. Compare a text or yes-or-no field.");
                 return;
@@ -585,7 +680,7 @@ namespace Scarlett.Layout
                 case PropertyKind.Field:
                     if (!Text(value, path, context, "an item field")) return;
                     if (!LayoutCatalog.ItemFieldKinds.ContainsKey(value.Text!))
-                        context.Error(path, $"\"{value.Text}\" isn't an item field. The fields are {List(LayoutCatalog.ItemFields)}.");
+                        context.Error(path, $"\"{value.Text}\" isn't an item field. The fields are {List(LayoutCatalog.ItemFieldKinds.Keys)}.");
                     return;
                 case PropertyKind.Text:
                     Text(value, path, context, "text");

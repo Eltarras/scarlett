@@ -37,6 +37,24 @@ namespace Scarlett.Layout
             _ => true,
         };
 
+        /// <summary>
+        /// The item at a list's pick: the <paramref name="place"/> a selected feed gives, in the list an items feed gives;
+        /// null for a place outside it (Home's Full library place, after the last game) or a value that isn't a list.
+        /// </summary>
+        public static object? ItemAt(object? items, object? place)
+        {
+            if (place is not int index || index < 0) return null;
+            switch (items)
+            {
+                case IList list: return index < list.Count ? list[index] : null;
+                case IEnumerable all and not string:
+                    foreach (var item in all)
+                        if (index-- == 0) return item;
+                    return null;
+                default: return null;
+            }
+        }
+
         /// <summary>Whether a value equals what a <c>when</c>'s <c>is</c> gives: a word is compared with text or a word's name, a number with a number.</summary>
         public static bool Equal(object? value, LayoutValue @is) => @is.Kind switch
         {

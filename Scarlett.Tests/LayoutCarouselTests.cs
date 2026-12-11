@@ -9,8 +9,8 @@ using Xunit;
 namespace Scarlett.Tests
 {
     /// <summary>
-    /// The <c>carousel</c> on any feed of games (docs/layout-renderer.md): Home's own row stays Home's, any other carousel
-    /// is drawn from a template, the validator holds it to a feed of games and the surface's own actions, the resolver
+    /// The <c>carousel</c> on any feed of items (docs/layout-renderer.md): Home's own row stays Home's, any other carousel
+    /// is drawn from a template, the validator holds it to a feed of items and the surface's own actions, the resolver
     /// plans it, the arithmetic says where it scrolls and which tiles it builds, and the development theme draws Quick
     /// Resume's games with one.
     /// </summary>
@@ -86,14 +86,11 @@ namespace Scarlett.Tests
         // ── The catalog ──────────────────────────────────────────────────────
 
         [Fact]
-        public void TheFeedsOfGamesAreHomesTwoListsOfGames()
+        public void HomesFeedsOfGamesAreItsTwoListsOfGames()
         {
-            Assert.Equal(new[] { "home.games", "home.quick-resume" }, LayoutCatalog.GameFeeds.OrderBy(f => f, StringComparer.Ordinal));
-            Assert.All(LayoutCatalog.GameFeeds, feed =>
-            {
-                Assert.Equal(FeedShape.Items, LayoutCatalog.ShapeOf(feed));
-                Assert.True(LayoutCatalog.Surfaces["home"].HasFeed(feed));
-            });
+            var home = LayoutCatalog.Surfaces["home"];
+            Assert.Equal(new[] { "home.games", "home.quick-resume" },
+                home.Feeds.Where(f => LayoutCatalog.ShapeOf(f) == FeedShape.Items && LayoutCatalog.ItemsOf(f) == ItemKind.Game).OrderBy(f => f, StringComparer.Ordinal));
             // The carousel takes a spacing between its tiles, besides what Home's row takes.
             Assert.True(LayoutCatalog.NodeTypes["carousel"].Properties.ContainsKey("spacing"));
             Assert.False(LayoutCatalog.NodeTypes["carousel"].Availability!["home"].ContainsKey("spacing"));
@@ -121,21 +118,21 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void ACarouselNeedsAFeedOfGamesAndSaysWhichWouldDo()
+        public void ACarouselNeedsAFeedOfItemsAndSaysWhichWouldDo()
         {
             var problems = Validate(Home(Cards.Replace("\"items\": \"home.quick-resume\"", "\"items\": \"home.hero\"")));
             AssertOnlyError(problems, At + ".items");
-            Assert.Contains("The feeds of games on home are \"home.games\", \"home.quick-resume\"", problems[0].Message);
+            Assert.Contains("The feeds of items on home are \"home.games\", \"home.quick-resume\"", problems[0].Message);
 
-            // A surface with none is told where they are, and one with no feed named too.
-            foreach (var items in new[] { "\"items\": \"library.tiles\", ", "" })
+            // A surface with none is told so, and one with no feed named too.
+            foreach (var items in new[] { "\"items\": \"settings.categories\", ", "" })
             {
-                var library = Validate($$"""
-                    { "surface": "library", "variants": { "default": { "type": "carousel", "id": "main", {{items}}"tile": "tile",
-                      "activate": "library.open", "focus": { "start": "main" } } } }
+                var settings = Validate($$"""
+                    { "surface": "settings", "variants": { "default": { "type": "carousel", "id": "main", {{items}}"tile": "tile",
+                      "focus": { "start": "main" } } } }
                     """);
-                var error = Assert.Single(library, p => p.IsError && p.Path == "$.variants.default.items");
-                Assert.Contains("library has no feed of games yet; the feeds of games are \"home.games\", \"home.quick-resume\", on home", error.Message);
+                var error = Assert.Single(settings, p => p.IsError && p.Path == "$.variants.default.items");
+                Assert.Contains("settings has no feed of items.", error.Message);
             }
         }
 

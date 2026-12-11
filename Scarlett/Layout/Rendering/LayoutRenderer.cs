@@ -283,8 +283,26 @@ namespace Scarlett.Layout.Rendering
                 if (node.When != null) When(node, placed, c);
 
                 if (node.TakesCursor && _regions.TryGetValue(node.Path, out var region))
-                    _layout.AddRegion(new RenderedRegion(region, element, _layout) { ShowFocus = focus });
+                {
+                    var rendered = new RenderedRegion(region, element, _layout) { ShowFocus = focus };
+                    if (node.Type is "list" or "carousel" && !supplied) Pick(node, rendered);
+                    _layout.AddRegion(rendered);
+                }
                 return placed;
+            }
+
+            /// <summary>
+            /// For a list or a drawn carousel: the buttons whose action takes the item it acts on, of the kind the list
+            /// draws (<see cref="LayoutCatalog.ItemTakers"/>), get the picked item, read from the items and selected feeds
+            /// only when such a button is pressed. The others run with nothing, on what the model has picked.
+            /// </summary>
+            private void Pick(PlanNode node, RenderedRegion region)
+            {
+                if (_binding.Model is not { } model || !node.Binds.TryGetValue("items", out var items) || !node.Binds.TryGetValue("selected", out var selected)) return;
+                var takers = LayoutCatalog.ItemTakers(_plan.Surface, items, region.Buttons);
+                if (takers.Count == 0) return;
+                region.ItemButtons = takers;
+                region.Picked = () => LayoutValues.ItemAt(model.Read(items), model.Read(selected));
             }
 
             // ── Generic nodes ────────────────────────────────────────────────
@@ -365,14 +383,14 @@ namespace Scarlett.Layout.Rendering
                     void Show()
                     {
                         var item = model.Read(feed);
-                        slot.Show(item, _binding.Items!.Art(item, field));
+                        slot.Show(_binding.Items!.Art(item, field));
                     }
                     Show();
                     _layout.Watch(feed, c.Scope, Show);
                 }
                 else if (c.HasItem && HasItems(node, c))
                 {
-                    slot.Show(c.Item, _binding.Items!.Art(c.Item, field));
+                    slot.Show(_binding.Items!.Art(c.Item, field));
                 }
                 return frame;
             }

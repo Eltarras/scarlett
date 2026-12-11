@@ -234,6 +234,18 @@ namespace Scarlett.Surfaces
 
         private string? Badge(StoreItem s) => Badge(s, GamePassFeed.InstalledIds());
 
+        private StoreProjection? _items;
+
+        /// <summary>
+        /// The fields of Game Pass's games (<c>gamepass.front</c>, <c>gamepass.games</c>, <c>gamepass.search.results</c>)
+        /// for a layout's templates: the price the catalog gives, the badge as the game's tile shows it, and whether it is
+        /// installed. Made when first asked for; each field is worked out only when a template reads it.
+        /// </summary>
+        public IItemProjection Items => _items ??= new StoreProjection(
+            price: item => (item as StoreItem)?.Price ?? "",
+            badge: item => item is StoreItem s ? Badge(s) : null,
+            installed: item => item is StoreItem s && LibraryService.Games.Any(g => string.Equals(g.StoreId, s.Id, StringComparison.OrdinalIgnoreCase)));
+
         private string? Badge(StoreItem s, HashSet<string> installed)
         {
             if (GamePassViewModel.IsViewAll(s.Id)) return null;

@@ -32,7 +32,8 @@ namespace Scarlett.Surfaces
     {
         // Data feeds
         public const string PeopleFeed = "friends.people", PlayingFeed = "friends.playing", OnlineFeed = "friends.online",
-            OfflineFeed = "friends.offline", FiltersFeed = "friends.filters", FilterFeed = "friends.filter", SelectedFeed = "friends.selected";
+            OfflineFeed = "friends.offline", FiltersFeed = "friends.filters", FilterFeed = "friends.filter", SelectedFeed = "friends.selected",
+            PlaceFeed = "friends.selected.place";
 
         // Actions
         public const string FilterPrevious = "friends.filter.previous", FilterNext = "friends.filter.next", FilterSet = "friends.filter.set",
@@ -60,6 +61,7 @@ namespace Scarlett.Surfaces
             AddFeed(FiltersFeed, () => FilterOptions());
             AddFeed(FilterFeed, () => Filter);
             AddFeed(SelectedFeed, () => Selected);
+            AddFeed(PlaceFeed, () => Index);
 
             AddAction(FilterPrevious, _ => StepFilter(-1));
             AddAction(FilterNext, _ => StepFilter(+1));
@@ -192,9 +194,9 @@ namespace Scarlett.Surfaces
 
         /// <summary>The feeds' values before a change, to compare with after it; null when nothing listens, so nothing is noted.</summary>
         private sealed record Values(IReadOnlyList<Person> People, IReadOnlyList<Person> Playing, IReadOnlyList<Person> Online,
-            IReadOnlyList<Person> Offline, IReadOnlyList<(FriendService? Filter, int Count)> Filters, FriendService? Filter, Person? Selected);
+            IReadOnlyList<Person> Offline, IReadOnlyList<(FriendService? Filter, int Count)> Filters, FriendService? Filter, Person? Selected, int Index);
 
-        private Values? Note() => HasFeedListeners ? new Values(List, Playing, Online, Offline, FilterOptions(), Filter, Selected) : null;
+        private Values? Note() => HasFeedListeners ? new Values(List, Playing, Online, Offline, FilterOptions(), Filter, Selected, Index) : null;
 
         /// <summary>
         /// Announces each feed whose value differs from <paramref name="before"/>, once, now that the model is consistent.
@@ -212,6 +214,7 @@ namespace Scarlett.Surfaces
             if (!before.Filters.SequenceEqual(FilterOptions())) Announce(FiltersFeed);
             if (before.Filter != Filter) Announce(FilterFeed);
             if (before.Selected != Selected) Announce(SelectedFeed);
+            if (before.Index != Index) Announce(PlaceFeed);
         }
 
         private void Remember() => SelectedKey = List.Count == 0 ? null : List[Math.Clamp(Index, 0, List.Count - 1)].Key;

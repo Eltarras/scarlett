@@ -25,9 +25,21 @@ namespace Scarlett.Surfaces
     /// </summary>
     internal enum LibraryTileShape { Cover, Icon }
 
-    /// <summary>What a rail entry lists: its tiles in order, and how many games or apps matched (not counting the extra tiles).</summary>
-    internal sealed record LibraryListing(IReadOnlyList<LibraryTile> Tiles, int Count)
+    /// <summary>
+    /// What a rail entry lists: its tiles in order, and how many games or apps matched (not counting the extra tiles). It
+    /// is also the list of its tiles, so a layout's list or carousel on <c>library.tiles</c> draws them as they are, with
+    /// no copy: <see cref="Count"/> stays the count matched, and the list's own count is the tiles'.
+    /// </summary>
+    internal sealed record LibraryListing(IReadOnlyList<LibraryTile> Tiles, int Count) : IReadOnlyList<LibraryTile>
     {
+        LibraryTile IReadOnlyList<LibraryTile>.this[int index] => Tiles[index];
+
+        int IReadOnlyCollection<LibraryTile>.Count => Tiles.Count;
+
+        public IEnumerator<LibraryTile> GetEnumerator() => Tiles.GetEnumerator();
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => Tiles.GetEnumerator();
+
         /// <summary>How the tiles are drawn: the collection's <see cref="LibraryCollection.Shape"/> (covers for the fixed pages).</summary>
         public LibraryTileShape Shape { get; init; }
 
@@ -403,6 +415,8 @@ namespace Scarlett.Surfaces
         {
             switch (tag)
             {
+                // A layout's list or carousel on library.tiles opens its picked tile.
+                case LibraryTile tile: return OpenTile(tile.Tag);
                 case LibraryEntry entry: _openEntry(entry); return true;
                 case Game game: _openGame(game); return true;
                 case AchievementTile tile: _openAchievements(tile.Game); return true;

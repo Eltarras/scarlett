@@ -311,17 +311,17 @@ namespace Scarlett.Layout.Rendering
     }
 
     /// <summary>
-    /// An <c>image</c> node's picture: an item's art, found through ArtworkService off the UI thread and decoded at the
-    /// size the node is drawn at, over the placeholder color until it is in. Released (and anything still on its way
-    /// dropped) when the node leaves the tree.
+    /// An <c>image</c> node's picture: an item's art, found through ArtworkService off the UI thread (a library game's by
+    /// shape, a store's or a service's by its address, into the same cache) and decoded at the size the node is drawn
+    /// at, over the placeholder color until it is in. Released (and anything still on its way dropped) when the node
+    /// leaves the tree.
     /// </summary>
     internal sealed class ArtSlot : IDisposable
     {
         private readonly Border _frame, _picture;
         private readonly Stretch _stretch;
         private readonly double? _width, _height;
-        private object? _item;
-        private ItemArt? _art;
+        private ArtSource? _art;
         private int _request;
         private bool _closed, _waiting;
 
@@ -334,15 +334,14 @@ namespace Scarlett.Layout.Rendering
             _height = height;
         }
 
-        /// <summary>Shows <paramref name="art"/> of <paramref name="item"/>, or only the placeholder when there is none to show.</summary>
-        public void Show(object? item, ItemArt? art)
+        /// <summary>Shows the art <paramref name="art"/> names, or only the placeholder when there is none to show.</summary>
+        public void Show(ArtSource? art)
         {
             if (_closed) return;
             _request++;
             Clear();
-            _item = item;
-            _art = art;
-            if (item is not Game || art == null) return;
+            _art = art is { Game: not null } or { Url: not null } ? art : null;
+            if (_art == null) return;
             if (DecodeSize() == null)
             {
                 // Not laid out yet and no size written: load once the node has its size.
@@ -361,7 +360,7 @@ namespace Scarlett.Layout.Rendering
             if (e.NewSize.Width <= 0 && e.NewSize.Height <= 0) return;
             _frame.SizeChanged -= OnSized;
             _waiting = false;
-            if (!_closed && _item is Game && _art != null) Load();
+            if (!_closed && _art != null) Load();
         }
 
         /// <summary>The node's size in screen pixels: as written, otherwise as laid out; null before either is known.</summary>
@@ -373,30 +372,38 @@ namespace Scarlett.Layout.Rendering
             return ((int)Math.Ceiling(Math.Max(0, width) * scale), (int)Math.Ceiling(Math.Max(0, height) * scale));
         }
 
-        private void Load()
-        {
-            var game = (Game)_item!;
-            var kind = _art switch
-            {
-                ItemArt.Cover => ArtKind.Cover,
-                ItemArt.Wide => ArtKind.Landscape,
-                ItemArt.Square => ArtKind.Square,
-                _ => ArtKind.Logo,
-            };
-            _ = LoadAsync(game, kind, _request, DecodeSize()!.Value);
-        }
+        private void Load() => _ = LoadAsync(_art!, _request, DecodeSize()!.Value);
 
-        private async Task LoadAsync(Game game, ArtKind kind, int request, (int Width, int Height) size)
+        private static ArtKind KindOf(ItemArt art) => art switch
         {
+            ItemArt.Cover => ArtKind.Cover,
+            ItemArt.Wide => ArtKind.Landscape,
+            ItemArt.Square => ArtKind.Square,
+            ItemArt.Icon => ArtKind.Icon,
+            _ => ArtKind.Logo,
+        };
+
+        /// <summary>Finds the file: a library game's art by shape, a friend's picture by its address, a store's art by its address or its name.</summary>
+        private static Task<string?> Find(ArtSource art) => art switch
+        {
+            { Game: Game game } => ArtworkService.GetAsync(game, KindOf(art.Kind)),
+            { Kind: ItemArt.Avatar, Url: string url } => ArtworkService.GetUrlAsync(url, art.CacheKey ?? url),
+            { Url: string url } => ArtworkService.StoreArtAsync(url, art.Title ?? "", KindOf(art.Kind), art.CacheKey ?? url),
+            _ => Task.FromResult<string?>(null),
+        };
+
+        private async Task LoadAsync(ArtSource art, int request, (int Width, int Height) size)
+        {
+            string what = art.Game?.Key ?? art.CacheKey ?? "an item";
             string? path;
             try
             {
                 // Finding art can read the disk and the network: never on the UI thread.
-                path = await Task.Run(() => ArtworkService.GetAsync(game, kind));
+                path = await Task.Run(() => Find(art));
             }
             catch (Exception ex)
             {
-                DebugLogger.Log($"[Layout] art for {game.Key} couldn't be found: {ex.Message}");
+                DebugLogger.Log($"[Layout] art for {what} couldn't be found: {ex.Message}");
                 return;
             }
             if (path == null) return;
@@ -414,7 +421,7 @@ namespace Scarlett.Layout.Rendering
                 }
                 catch (Exception ex)
                 {
-                    DebugLogger.Log($"[Layout] art for {game.Key} couldn't be shown: {ex.Message}");
+                    DebugLogger.Log($"[Layout] art for {what} couldn't be shown: {ex.Message}");
                 }
             });
         }

@@ -68,7 +68,7 @@ namespace Scarlett.Tests
             // A theme's layout binds to these (phase 4): a renamed ID would break every theme that uses it.
             var model = new Harness().Model;
             Assert.Equal(
-                new[] { "gamepass.front", "gamepass.loading", "gamepass.search.results", "gamepass.shelves" },
+                new[] { "gamepass.front", "gamepass.games", "gamepass.loading", "gamepass.search.results", "gamepass.shelves" },
                 model.FeedIds.OrderBy(id => id, StringComparer.Ordinal));
             Assert.Equal(
                 new[] { "gamepass.all", "gamepass.open", "gamepass.search" },

@@ -238,6 +238,9 @@ namespace Scarlett.Surfaces
             return view;
         }
 
+        /// <summary>A friend's fields (<c>friends.people</c> and the groups, <c>friends.selected</c>) for a layout's templates, in the tab's own words.</summary>
+        public static readonly IItemProjection Items = new FriendProjection(StatusLine);
+
         private static string StatusLine(Person p)
         {
             if (p.Game != null) return L10n.Format("Playing0", p.Game);
