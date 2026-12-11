@@ -67,8 +67,8 @@ namespace Scarlett.Layout
     /// <summary>
     /// One node of a resolved layout: its type, its ID, the part or template it places (by name), its place in its parent,
     /// a container's own values (a stack's orientation and spacing, a grid's rows, columns and spacings) as numbers, and
-    /// a generic node's bindings and values. A carousel's bindings aren't kept: for now it is always its surface's own
-    /// row, which the surface supplies.
+    /// a generic node's bindings and values. A carousel is Home's own row, which Home supplies, or one the renderer
+    /// draws from its tile template (<see cref="LayoutCatalog.IsHomeRow"/>).
     /// </summary>
     internal sealed record PlanNode(string Type, string Path)
     {
@@ -104,7 +104,7 @@ namespace Scarlett.Layout
         /// <summary>The named moves by name (<c>up</c>, <c>down</c>, <c>left</c>, <c>right</c>, <c>back</c>), as written.</summary>
         public IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> Moves { get; init; } = LayoutNode.NoMoves;
 
-        /// <summary>The template a <c>template</c> node places or a <c>list</c> draws each item with.</summary>
+        /// <summary>The template a <c>template</c> node places, a <c>list</c> draws each item with, or a drawn <c>carousel</c> its tiles with.</summary>
         public string? Template { get; init; }
 
         /// <summary>A list's node after its items.</summary>
@@ -194,7 +194,8 @@ namespace Scarlett.Layout
         };
 
         /// <summary>
-        /// The smart primitives a surface supplies its own element for, which the renderer places like a part: Home's row,
+        /// The smart primitives a surface supplies its own element for, which the renderer places like a part: Home's row
+        /// (a carousel that isn't Home's row is drawn from its template instead),
         /// the shell's tab strip, status area, clock and hints, the Library's rail, search bar and cover grid (the
         /// search bar also the Store's and Game Pass's), the Store's and Game Pass's shelves, and a side panel's list.
         /// </summary>
@@ -330,6 +331,16 @@ namespace Scarlett.Layout
                             Trailing = node.Trailing != null ? Node(node.Trailing, node.Type, inTemplate) : null,
                             Glides = (node.Text("cursor") ?? _listCursor) == LayoutCatalog.Glide,
                         };
+                        break;
+                    case "carousel" when _surface != null && !LayoutCatalog.IsHomeRow(_surface.Id, node.Text("items")):
+                        // Drawn here from its tile template, whose root must say how wide a tile is: the carousel works out
+                        // which tiles are in view from that, without building the others.
+                        string? tile = node.Text("tile");
+                        if (tile != null) Template(tile, node.File, node.Path + ".tile");
+                        else Error(node.Path + ".tile", "A carousel draws each game with a template. Name it with \"tile\".");
+                        if (tile != null && Plans.TryGetValue(tile, out var tilePlan) && tilePlan.Root.Placement.Width == null)
+                            Error(node.Path + ".tile", $"The template \"{tile}\" gives its root no \"width\". A carousel's tiles are all as wide as their template's root says, so it can tell which are in view without building the rest.");
+                        result = result with { Spacing = Number(node, "spacing", Error), Template = tile };
                         break;
                 }
 

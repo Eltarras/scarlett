@@ -359,8 +359,9 @@ namespace Scarlett.Surfaces
 
             RefreshStripRing();
             UpdateRowRing();
-            // Under another layout its main region shows the cursor itself (a list's pick in its focused state).
-            _layout?.ShowCursor(_host.HasFocus(this) ? _main : null);
+            // Under another layout its main region shows the cursor itself (a list's pick in its focused state), and so
+            // does a carousel or list of Quick Resume's games the layout draws in the strip's place.
+            _layout?.ShowCursor(_host.HasFocus(this) ? _main : StripHasCursor ? _layout!.Region(_host.Cursor(this).Region!) : null);
         }
 
         // ── Asked for by the shell ──────────────────────────────────────

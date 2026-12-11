@@ -1,4 +1,5 @@
 using Scarlett.Services;
+using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
 
@@ -37,6 +38,13 @@ namespace Scarlett.Layout
                         Strip ??= id;
                         _axes[id] = PlanOrientation.Horizontal;
                         break;
+                    // Quick Resume's games drawn by the layout itself, in a carousel across or a list: Home drives it as
+                    // the strip, with its own Quick Resume actions.
+                    case "carousel" or "list" when Strip == null && node != null && node.Binds.GetValueOrDefault("items") == HomeViewModel.QuickResumeFeed:
+                        Strip = id;
+                        _axes[id] = region.Type == "list" && node.Orientation != PlanOrientation.Horizontal
+                            ? PlanOrientation.Vertical : PlanOrientation.Horizontal;
+                        break;
                     case "part" when region.Name == HomeLayout.Dock:
                         Dock ??= id;
                         _axes[id] = PlanOrientation.Vertical;
@@ -51,7 +59,10 @@ namespace Scarlett.Layout
         /// <summary>The hero's buttons: Play (or Resume, Return to game) at place 0, Options at 1.</summary>
         public string? Buttons { get; }
 
-        /// <summary>Quick Resume's strip above the row, and its panel at the right; Home's setting picks which shows.</summary>
+        /// <summary>
+        /// Quick Resume's strip above the row (or a carousel or list of its games the layout draws instead), and its
+        /// panel at the right; Home's setting picks which shows.
+        /// </summary>
         public string? Strip { get; }
         public string? Dock { get; }
 

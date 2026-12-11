@@ -182,23 +182,27 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void ACarouselIsOnlyHomesOwnRowForNow()
+        public void ACarouselOnHomesGamesIsHomesOwnRow()
         {
             // Home's row, as the default layout writes it, is fine.
             Assert.Empty(Home(Grid(Hero, Row)));
 
-            // Another feed, action or template, or a property not available yet, is an error at that property.
-            AssertOnly(Home(Grid(Hero, Row.Replace("\"home.games\"", "\"home.quick-resume\""))), "$.variants.default.children[1].items");
+            // Another action or template, or a property not available on the row yet, is an error at that property.
             AssertOnly(Home(Grid(Hero, Row.Replace("\"y\": \"home.close\"", "\"y\": \"home.quick-resume.close\""))), "$.variants.default.children[1].y");
             AssertOnly(Home(Grid(Hero, Row.Replace("\"tile\"", "\"focusScale\": 1.1, \"tile\""))), "$.variants.default.children[1].focusScale");
+            AssertOnly(Home(Grid(Hero, Row.Replace("\"tile\"", "\"spacing\": 8, \"tile\""))), "$.variants.default.children[1].spacing");
             AssertOnly(Home(Grid(Hero, Row.Replace("\"tile\": \"home-tile\"", "\"tile\": \"game-card\""))), "$.variants.default.children[1].tile");
 
-            // On any other surface it isn't available yet.
+            // On another feed of games it is drawn from a template, so Home's built-in tile can't be its tile
+            // (LayoutCarouselTests holds the rest).
+            AssertOnly(Home(Grid(Hero, Row.Replace("\"home.games\"", "\"home.quick-resume\""))), "$.variants.default.children[1].tile");
+
+            // A surface with no feed of games has nothing a carousel can draw, and says where the feeds of games are.
             var problems = Validate("""
                 { "surface": "library", "variants": { "default": { "type": "carousel", "items": "library.tiles" } } }
                 """);
-            Assert.True(Has(problems, "$.variants.default.type"), string.Join("\n", problems));
-            Assert.Contains("isn't available on library yet", problems.Single(p => p.Path == "$.variants.default.type").Message);
+            Assert.True(Has(problems, "$.variants.default.items"), string.Join("\n", problems));
+            Assert.Contains("library has no feed of games yet", problems.Single(p => p.Path == "$.variants.default.items").Message);
         }
 
         [Fact]

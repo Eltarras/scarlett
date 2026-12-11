@@ -11,9 +11,9 @@ namespace Scarlett.Layout.Rendering
     /// <summary>
     /// Builds a resolved layout (<see cref="LayoutPlan"/>) out of XAML elements, once, when a surface is built. Layers
     /// and grids become <see cref="Grid"/>s, stacks <see cref="StackPanel"/>s and spacers empty <see cref="Border"/>s;
-    /// a part is the surface's own element, moved out of wherever the XAML declared it; a carousel (Home's row), the
+    /// a part is the surface's own element, moved out of wherever the XAML declared it; Home's row (a carousel on its games), the
     /// shell's tab strip, status area, clock and hints, and the Library's rail, search bar and cover grid are the
-    /// elements the surface supplies for them, placed the same way. The generic nodes (text, image, shape, scroll, button, template, list) are built here, read their token
+    /// elements the surface supplies for them, placed the same way. The generic nodes (text, image, shape, scroll, button, template, list, and a carousel on any other feed of games) are built here, read their token
     /// values as they are built, and bind their feeds and actions once: afterwards they redraw only
     /// when the model announces a feed they show changed. Only the properties a node names are set, so everything else
     /// keeps WinUI's defaults (or the part's own XAML). Nothing here runs per frame.
@@ -201,6 +201,9 @@ namespace Scarlett.Layout.Rendering
                         supplied = true;
                         element = node.Name != null && _binding.Parts.TryGetValue(node.Name, out var part) ? part : null;
                         if (element == null) Report(c.File, node.Path + ".name", $"This surface has no element for the part \"{node.Name}\".");
+                        break;
+                    case "carousel" when !LayoutCatalog.IsHomeRow(_plan.Surface, node.Binds.GetValueOrDefault("items")):
+                        element = Carousel(node, c, out focus);
                         break;
                     case "carousel" or "tabStrip" or "statusArea" or "clock" or "hints" or "rail" or "searchBar" or "coverGrid" or "shelves"
                         or "padList":
@@ -465,6 +468,32 @@ namespace Scarlett.Layout.Rendering
                 _layout.Watch(items, c.Scope, () => list.ShowItems(model.Read(items)));
                 if (selected != null) _layout.Watch(selected, c.Scope, () => list.Select(model.Read(selected)));
                 return list.Element;
+            }
+
+            /// <summary>
+            /// A carousel that isn't Home's row: its tiles drawn from its template, only those near the view, again when the
+            /// items feed changes; when the selected feed changes it scrolls to the pick and moves its states and ring.
+            /// </summary>
+            private FrameworkElement? Carousel(PlanNode node, Context c, out Action<bool>? focus)
+            {
+                focus = null;
+                if (node.Template == null || !_plan.Templates.TryGetValue(node.Template, out var template) || template.Root.Placement.Width is not double width)
+                {
+                    Report(c.File, node.Path + ".tile", $"The template \"{node.Template}\" isn't drawn from JSON in this theme with a \"width\" on its root, so the carousel can't draw its tiles.");
+                    return null;
+                }
+                var carousel = new LayoutCarousel(width, template.Root.Placement.Height, node.Spacing ?? 0, item => Instance(template, item));
+                c.Scope.Own(carousel);
+                focus = carousel.ShowCursor;
+                if (!node.Binds.TryGetValue("items", out var items) || !HasModel(node, c)) return carousel.Element;
+
+                var model = _binding.Model!;
+                node.Binds.TryGetValue("selected", out var selected);
+                carousel.ShowItems(model.Read(items));
+                carousel.Select(selected != null ? model.Read(selected) : null);
+                _layout.Watch(items, c.Scope, () => carousel.ShowItems(model.Read(items)));
+                if (selected != null) _layout.Watch(selected, c.Scope, () => carousel.Select(model.Read(selected)));
+                return carousel.Element;
             }
 
             /// <summary>A template drawn for one item, with its own IDs and what it owns, or null when it couldn't be built.</summary>
