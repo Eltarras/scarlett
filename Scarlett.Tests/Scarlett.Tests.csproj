@@ -164,5 +164,6 @@
     <Compile Include="../Scarlett/Layout/GamePageLayout.cs" Link="Layout/GamePageLayout.cs" />
     <Compile Include="../Scarlett/Layout/MediaViewerLayout.cs" Link="Layout/MediaViewerLayout.cs" />
     <Compile Include="../Scarlett/Layout/LaunchLayout.cs" Link="Layout/LaunchLayout.cs" />
+    <Compile Include="../Scarlett/Layout/CarouselWindow.cs" Link="Layout/CarouselWindow.cs" />
   </ItemGroup>
 </Project>

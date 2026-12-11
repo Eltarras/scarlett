@@ -27,7 +27,8 @@
   },
   "templates": {
     "game-list-row": "templates/game-list-row.json",
-    "game-details-pane": "templates/game-details-pane.json"
+    "game-details-pane": "templates/game-details-pane.json",
+    "game-carousel-tile": "templates/game-carousel-tile.json"
   },
   "layouts": {
     "shell": "layouts/shell.json",

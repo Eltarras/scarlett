@@ -53,7 +53,7 @@ namespace Scarlett.Tests
             Assert.Equal(DevId, theme.Id);
             Assert.Equal(new[] { DevId, ThemeLoader.DefaultId }, theme.Packages.Select(p => p.Manifest.Id));
             Assert.False(HomeLayout.IsScarlettDefaults(result.Plan!, theme));
-            Assert.Equal(new[] { "game-details-pane", "game-list-row" }, result.Plan!.Templates.Keys.OrderBy(k => k, StringComparer.Ordinal));
+            Assert.Equal(new[] { "game-carousel-tile", "game-details-pane", "game-list-row" }, result.Plan!.Templates.Keys.OrderBy(k => k, StringComparer.Ordinal));
             // Everything else is inherited: Scarlett Default's built-in templates are still built in.
             Assert.Equal(LayoutCatalog.BuiltInTemplates.OrderBy(n => n), theme.BuiltInTemplates.OrderBy(n => n));
 
@@ -83,11 +83,12 @@ namespace Scarlett.Tests
             Assert.Equal("home.hero", pane.When!.Feed);
             Assert.Single(nodes, n => n.When is { Feed: "home.hero", Not: true });
 
-            // The parts it places, once each; the row, the hero's title lines and the jump label are left out.
+            // The parts it places, once each; the row, the hero's title lines and the jump label are left out, and so is
+            // Quick Resume's strip, whose place is a carousel of Quick Resume's games drawn from a template (LayoutCarouselTests).
             var placed = HomeLayout.Placed(plan);
-            foreach (var part in new[] { HomeLayout.Buttons, HomeLayout.Stats, HomeLayout.Strip, HomeLayout.Dock, HomeLayout.Empty })
+            foreach (var part in new[] { HomeLayout.Buttons, HomeLayout.Stats, HomeLayout.Dock, HomeLayout.Empty })
                 Assert.Equal(1, placed[part]);
-            foreach (var part in new[] { "carousel", HomeLayout.Source, HomeLayout.Title, HomeLayout.Meta, HomeLayout.Friends, HomeLayout.JumpLabel })
+            foreach (var part in new[] { "carousel", HomeLayout.Strip, HomeLayout.Source, HomeLayout.Title, HomeLayout.Meta, HomeLayout.Friends, HomeLayout.JumpLabel })
                 Assert.Equal(0, placed[part]);
             // Home's code fits only Scarlett Default's hero stack.
             Assert.Null(plan.Find(HomeLayout.HeroStack));

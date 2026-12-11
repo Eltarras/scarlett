@@ -53,7 +53,7 @@ namespace Scarlett.Layout
             if (hero == null || hero.Type != "stack")
                 problems.Add(LayoutProblem.Error(plan.File, $"$.variants.{plan.Variant}",
                     $"Home's layout needs a \"stack\" with the id \"{HeroStack}\" for the hero's lines: Home fits it to the screen."));
-            var rows = plan.Root.DescendantsAndSelf().FindAll(n => n.Type == "carousel");
+            var rows = plan.Root.DescendantsAndSelf().FindAll(IsRow);
             if (rows.Count != 1)
                 problems.Add(LayoutProblem.Error(plan.File, rows.Count == 0 ? $"$.variants.{plan.Variant}" : rows[1].Path,
                     "Home's layout places its row, the \"carousel\", exactly once."));
@@ -83,9 +83,15 @@ namespace Scarlett.Layout
         public static bool IsScarlettDefaults(LayoutPlan plan, LoadedTheme theme) =>
             theme.Id == ThemeLoader.DefaultId || plan.File.StartsWith(ThemeLoader.DefaultId + "/", StringComparison.Ordinal);
 
-        /// <summary>Whether a node is the place Home shows its games in: the carousel (Home's row), or a list on <c>home.games</c>.</summary>
+        /// <summary>Whether a node is the place Home shows its games in: the carousel that is Home's row, or a list on <c>home.games</c>.</summary>
         public static bool IsGames(PlanNode node) =>
-            node.Type == "carousel" || node.Type == "list" && node.Binds.TryGetValue("items", out var items) && items == GamesFeed;
+            IsRow(node) || node.Type == "list" && node.Binds.TryGetValue("items", out var items) && items == GamesFeed;
+
+        /// <summary>
+        /// Whether a node is Home's own row: a carousel on <c>home.games</c> (or on nothing, as the last resort writes it).
+        /// A carousel on another feed of games is drawn from its template, not by Home's row code.
+        /// </summary>
+        public static bool IsRow(PlanNode node) => node.Type == "carousel" && LayoutCatalog.IsHomeRow(Surface, node.Binds.GetValueOrDefault("items"));
 
         public const string GamesFeed = "home.games";
 
@@ -110,7 +116,7 @@ namespace Scarlett.Layout
             var counts = Parts.Append("carousel").ToDictionary(p => p, _ => 0, StringComparer.Ordinal);
             foreach (var node in plan.Root.DescendantsAndSelf())
             {
-                string? key = node.Type == "carousel" ? "carousel" : node.Type == "part" ? node.Name : null;
+                string? key = IsRow(node) ? "carousel" : node.Type == "part" ? node.Name : null;
                 if (key != null) counts[key] = counts.GetValueOrDefault(key) + 1;
             }
             return counts;

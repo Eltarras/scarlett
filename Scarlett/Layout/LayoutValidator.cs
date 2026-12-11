@@ -252,7 +252,7 @@ namespace Scarlett.Layout
                 context.Warning(node.Path + ".trailing", $"Only a \"list\" has a \"trailing\" node; a \"{node.Type}\" ignores it.");
 
             CheckPlacement(node, context);
-            if (spec.Availability != null && !context.InTemplate) CheckAvailability(node, spec, context);
+            if (spec.Availability != null && !context.InTemplate && !IsDrawnCarousel(node, context)) CheckAvailability(node, spec, context);
 
             foreach (var (name, value) in node.Properties)
             {
@@ -313,11 +313,55 @@ namespace Scarlett.Layout
                     else if (Contains(context.Templates, itemTemplate) && context.IsBuiltIn(itemTemplate))
                         context.Error(node.Path + ".itemTemplate", $"\"{itemTemplate}\" is drawn by Scarlett's own control, so a list can't draw its items with it. Define a template of your own in theme.json's \"templates\".");
                     break;
+                case "carousel" when IsDrawnCarousel(node, context):
+                    CheckCarousel(node, context);
+                    break;
                 case "scroll":
                     if (node.Children.Count > 1)
                         context.Error(node.Path + ".children", $"A scroll holds one child, and this one has {node.Children.Count}. Put them in a \"stack\" inside it.");
                     break;
             }
+        }
+
+        /// <summary>
+        /// A carousel the renderer draws from a template: any carousel that isn't Home's own row (on Home, on
+        /// <c>home.games</c>: <see cref="LayoutCatalog.IsHomeRow"/>), which keeps the values its Availability gives.
+        /// </summary>
+        private static bool IsDrawnCarousel(LayoutNode node, Context context) =>
+            node.Type == "carousel" && context.Surface != null && !LayoutCatalog.IsHomeRow(context.Surface.Id, node.Text("items"));
+
+        /// <summary>
+        /// Checks a carousel the renderer draws: a feed of games of its surface to draw, the place picked in it, and a
+        /// template from JSON for its tiles. Its actions are checked as every node's are, against the surface's own.
+        /// </summary>
+        private static void CheckCarousel(LayoutNode node, Context context)
+        {
+            string? items = node.Text("items"), selected = node.Text("selected"), tile = node.Text("tile");
+            if (items == null)
+                context.Error(node.Path + ".items", $"A carousel draws a feed of games. Name it with \"items\".{GameFeedHint(context)}");
+            else if (Known(items, context) && !LayoutCatalog.GameFeeds.Contains(items))
+                context.Error(node.Path + ".items", $"A carousel draws a feed of games, and \"{items}\" isn't one.{GameFeedHint(context)}");
+            if (selected != null && Known(selected, context) && Shape(selected, context) != FeedShape.Index)
+                context.Error(node.Path + ".selected", $"\"selected\" is the place picked in the carousel, and \"{selected}\" gives {Describe(Shape(selected, context))}.");
+            if (tile == null)
+                context.Error(node.Path + ".tile", "A carousel draws each game with a template. Name it with \"tile\".");
+            else if (Contains(context.Templates, tile) && context.IsBuiltIn(tile))
+                context.Error(node.Path + ".tile", $"\"{tile}\" is drawn by Scarlett's own control, so a carousel can't draw its tiles with it. Define a template of your own in theme.json's \"templates\".");
+            if (node.Properties.ContainsKey("focusScale"))
+                context.Error(node.Path + ".focusScale", "Only Home's own row grows its picked tile for now. Leave \"focusScale\" out, or show the pick with the template's \"focused\" state.");
+        }
+
+        /// <summary>The feeds of games a carousel on this surface could draw, or where there are some when it has none.</summary>
+        private static string GameFeedHint(Context context)
+        {
+            var own = new List<string>();
+            foreach (var feed in LayoutCatalog.GameFeeds)
+                if (context.Surface!.HasFeed(feed)) own.Add(feed);
+            own.Sort(StringComparer.Ordinal);
+            if (own.Count > 0) return $" The feeds of games on {context.Surface!.Id} are {List(own)}.";
+            var all = new List<string>(LayoutCatalog.GameFeeds);
+            all.Sort(StringComparer.Ordinal);
+            return $" {context.Surface!.Id} has no feed of games yet; the feeds of games are {List(all)}, on home.";
         }
 
         /// <summary>Checks an item field is of the kind the node shows and that the node has an item to read it from.</summary>

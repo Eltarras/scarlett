@@ -189,6 +189,23 @@ namespace Scarlett.Layout
         /// <summary>The shape of a feed's value.</summary>
         public static FeedShape ShapeOf(string feed) => FeedShapes.TryGetValue(feed, out var shape) ? shape : FeedShape.Value;
 
+        /// <summary>
+        /// The feeds of items whose items are games, so the game fields (<see cref="ItemFields"/>, <c>GameFields</c>) read
+        /// them and a carousel can draw them. The Library's tiles, the Store's and Game Pass's shelves and the friends
+        /// hold other things, so none of theirs is listed yet.
+        /// </summary>
+        public static readonly IReadOnlySet<string> GameFeeds = new HashSet<string>(StringComparer.Ordinal) { "home.games", "home.quick-resume" };
+
+        /// <summary>The feed of Home's own row: a carousel on it on Home is that row, drawn by Home's own code.</summary>
+        public const string HomeRowFeed = "home.games";
+
+        /// <summary>
+        /// Whether a carousel is Home's own row, which Home supplies and draws with its own code (the built-in tile, its
+        /// motion, its ring): on Home, with <c>items</c> <c>home.games</c> or none (the last resort writes none). Any
+        /// other carousel is drawn by the renderer from a template, on any feed of games.
+        /// </summary>
+        public static bool IsHomeRow(string surface, string? items) => surface == "home" && (items == null || items == HomeRowFeed);
+
         private static PropertySpec P(string name, PropertyKind kind) => new(name, kind);
 
         private static PropertySpec W(string name, params string[] words) => new(name, PropertyKind.Word, words);
@@ -288,10 +305,13 @@ namespace Scarlett.Layout
             Node("template", NodeKind.Basic, false, false, Props(P("data", PropertyKind.Feed))),
 
             // Smart primitives: each wraps a control Scarlett already has, with its motion and controller input.
-            // For now the carousel is only Home's row, drawn by Home's own code with Home's own feeds and actions and
-            // the built-in tile; binding it to any feed comes later.
+            // A row of tiles that scrolls across. On Home, on "home.games", it is Home's own row (IsHomeRow), drawn by Home's
+            // own code with Home's own actions and the built-in tile: the values in Availability. Anywhere else it is drawn
+            // by the renderer on any feed of games (GameFeeds), a "tile" from JSON each (its root gives its "width"),
+            // "spacing" apart, with only the tiles in view built and the Home row's scrolling ease. "focusScale" is the row's.
             Node("carousel", NodeKind.Smart, false, true,
-                Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template), P("focusScale", PropertyKind.Number)),
+                Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template), P("focusScale", PropertyKind.Number),
+                    P("spacing", PropertyKind.Number)),
                 Steps, Buttons) with
             {
                 Availability = new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal)
