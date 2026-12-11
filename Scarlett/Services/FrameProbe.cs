@@ -111,6 +111,8 @@ namespace Scarlett.Services
                 (AfterBusy[after] ??= new()).Add(busy);
                 // Only if this is still the frame OnDrawn answered for.
                 if (_frameStart == now && _frameDrawn > 0) (AfterQueued[after] ??= new()).Add(end - _frameDrawn);
+                // Counted here, once the frame's work is through: the page's LayoutUpdated can come after Rendered.
+                if (_frameStart == now) (AfterLayouts[after] ??= new()).Add(_layouts);
             });
         }
 
@@ -119,7 +121,6 @@ namespace Scarlett.Services
             _frameDrawn = Clock.Elapsed.TotalMilliseconds;
             if (_frameAfter < 0) return;
             (AfterDraw[_frameAfter] ??= new()).Add(_frameDrawn - _frameStart);
-            (AfterLayouts[_frameAfter] ??= new()).Add(_layouts);
         }
 
         /// <summary>Counts a layout pass of the page, for the frame it lands in.</summary>
@@ -214,7 +215,7 @@ namespace Scarlett.Services
             if (AfterDraw[0] is { Count: > 0 })
             {
                 var parts = Enumerable.Range(0, 6).Where(i => AfterDraw[i] is { Count: > 0 }).Select(i => FormattableString.Invariant(
-                    $"+{i}: {AfterDraw[i]!.Max():F1} + {(AfterQueued[i] is { Count: > 0 } q ? q.Max() : 0):F1}, {AfterLayouts[i]!.Max()} layouts"));
+                    $"+{i}: {AfterDraw[i]!.Max():F1} + {(AfterQueued[i] is { Count: > 0 } q ? q.Max() : 0):F1}, {(AfterLayouts[i] is { Count: > 0 } n ? n.Max() : 0)} layouts"));
                 DebugLogger.Log($"[Frame] {_segment} frame parts (worst draw + queued ms): {string.Join("; ", parts)}");
             }
             foreach (var list in AfterDraw) list?.Clear();
