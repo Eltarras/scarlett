@@ -62,8 +62,9 @@ A layout is a tree of nodes, one JSON file per surface. There are three kinds of
   (places a component template). They take tokens for every color, size and duration.
 - **Smart primitives:** `carousel`, `coverGrid`, `shelves`, `list`, `padList`, `rail`, `searchBar`, `tabStrip`, `clock`,
   `statusArea`, `hints`. Each wraps a control Scarlett already has, with its motion, virtualization and controller
-  input, and binds to any feed of the right shape. `carousel` is the Home row with `HomeRowMotion`; `coverGrid` is
-  `CoverGrid`; `shelves` is `ShelfView`; `padList` is `PadList`.
+  input, and binds to any feed of the right shape. `carousel` on Home's games is the Home row with `HomeRowMotion`, and
+  on any other feed of games a row of tiles drawn from a template that scrolls with the same motion (section "Drawing a
+  layout"); `coverGrid` is `CoverGrid`; `shelves` is `ShelfView`; `padList` is `PadList`.
 - **Parts:** pieces of one surface that Scarlett builds itself, named `surface.part` (`home.hero.buttons`,
   `gamepage.media`). A part is today's view code for that region, given the typed view model as now. It only works on
   its own surface. It has a small set of parameters, written down per part, and otherwise takes its look from tokens.
@@ -737,6 +738,9 @@ States, as drawn:
 - A template is built from basic primitives only, and holds no `button` (a region inside an item) yet.
 - A template node or a list naming a template that is built in (`"builtIn"` in `theme.json`) is an error: a built-in
   template is drawn only by Scarlett's own control. So is one that is missing, or one that places itself.
+- A carousel's `tile` is a template like a list's, and its root gives its `width` (an error otherwise): every tile is
+  that wide, which is how the carousel knows which tiles are in view without building the others. Its root's `height`,
+  when given, is the row's; otherwise the first tile laid out gives it.
 
 Scarlett Default's templates (`home-tile`, `game-card`, `pad-row`, `panel`, `toast`, `empty-state`) are listed in
 its package under their names but drawn by today's controls, not from JSON: `theme.json` maps each template name to
@@ -898,7 +902,7 @@ reference is written (step 11):
 | `spacer` | no | no | |
 | `button` | yes (its content) | yes | `activate`, `x`, `y`, `menu`, `text`, `radius` (the highlight's ring follows it) |
 | `template` | no | no | `data` (a feed); the template is its `name` |
-| `carousel` | no | yes | `items`, `selected`, `tile`, `focusScale`, `previous`, `next`, `activate`, `x`, `y`, `menu`. For now only on Home, as Home's row: `items` `home.games`, `selected` `home.selected`, `previous` `home.previous`, `next` `home.next`, `activate` `home.open`, `y` `home.close`, `tile` `home-tile`; anything else is an error that says it isn't available yet |
+| `carousel` | no | yes | `items`, `selected`, `tile`, `spacing`, `focusScale`, `previous`, `next`, `activate`, `x`, `y`, `menu`. On Home with `items` `home.games` (or none) it is Home's own row (`LayoutCatalog.IsHomeRow`), with only Home's values: `selected` `home.selected`, `previous` `home.previous`, `next` `home.next`, `activate` `home.open`, `y` `home.close`, `tile` `home-tile`; anything else is an error that says it isn't available yet. Anywhere else it is drawn from its `tile` (a template from JSON whose root gives its `width`) on a feed of games (`LayoutCatalog.GameFeeds`: `home.games` and `home.quick-resume` for now; the Library's tiles, the shelves and the friends aren't games), `spacing` apart, with the surface's own actions; `focusScale` is the row's only. A feed that isn't one of games is an error that names those of the surface, or says where they are |
 | `coverGrid` | no | yes | `items`, `selected`, `tile`, `activate`, `x`, `y`, `menu`. For now only on the Library, as its grid: `items` `library.tiles`, `activate` `library.open`, `x` `library.sort.set`; anything else is an error |
 | `shelves` | no | yes | `items`, `tile`, `activate`, `x`, `y`, `menu`. For now only the Store's and Game Pass's own, as their shelves: on the Store `items` `store.sections`, `activate` `store.open`; on Game Pass `items` `gamepass.shelves`, `activate` `gamepass.open`, `x` `gamepass.all` |
 | `list` | no | yes | `items` (a feed of items), `selected` (a place), `itemTemplate` (a template from JSON), `orientation`, `spacing`, `cursor` (`glide` or `snap`: how the cursor travels along it; left out, the theme's `listCursor`), `previous`, `next`, `activate`, `x`, `y`, `menu`, and a `trailing` node drawn after the items and picked when `selected` equals the item count (Home's Full library place). At most `LayoutLimits.MaxListItems` (30) items are drawn; there is no virtualisation yet |
@@ -929,7 +933,8 @@ A layout is drawn in two steps, once, when its surface is built:
   rows, columns and spacings, each `when`, the feeds and actions each node binds, the generic nodes' own values
   (numbers, colors, token names, words, text), the templates it draws with their states in order, the regions with
   their moves and actions, and where the cursor starts. The tests hold Scarlett Default's Home to today's numbers
-  through it. What isn't drawn yet is an error with the file and path, never skipped: the smart primitives other
+  through it. What isn't drawn yet is an error with the file and path, never skipped (a carousel drawn from a template
+  whose root has no `width` too): the smart primitives other
   than `carousel`, `list`, the shell's own four (`tabStrip`, `statusArea`, `clock`, `hints`), the Library's own
   three (`rail`, `searchBar`, `coverGrid`) and `shelves` (the Store's and Game Pass's own), a token where a place,
   a container's spacing or a padding goes (those stay pixels until the shell
@@ -937,7 +942,8 @@ A layout is drawn in two steps, once, when its surface is built:
   or places itself.
 - **Rendering** (`Layout/Rendering/LayoutRenderer`, XAML) applies the plan: layers and grids become `Grid`s, stacks
   `StackPanel`s, spacers empty `Border`s; a part is the surface's own element, moved out of wherever ShellPage.xaml
-  declared it; a carousel is the element the surface supplies (Home's `RowHost`, drawn by Home's row code as before),
+  declared it; Home's row (a carousel on Home's games, `LayoutCatalog.IsHomeRow`) is the element the surface supplies
+  (Home's `RowHost`, drawn by Home's row code as before),
   and so are the shell's tab strip, status area, clock and hints, the Library's rail, search bar and grid, and the
   Store's and Game Pass's search bars and shelves (`LayoutResolver.Supplied`). It sets only what the
   plan gives, padding included. A root `layer` or `grid` with no place, padding or `when` of its own is the host
@@ -967,6 +973,17 @@ The generic nodes, as the renderer draws them:
   too. The ring is moved only when the pick or the items change, so it costs nothing while the cursor rests; it shows
   and hides at once, so between regions the cursor snaps. A template meant for a gliding list leaves the ring out of
   its `focused` state.
+- A `carousel` other than Home's row (`LayoutCarousel`) is a clipped row whose tiles sit `spacing` apart on a canvas,
+  each drawn from its `tile` for one game, with room for the ring at both ends and over and under them. Only the tiles
+  in view are built, and one more at each side (`CarouselWindow`, free of XAML and tested); while the row scrolls,
+  those shown anywhere on the way. A tile that leaves them is taken down, which lets its art go, as a list's items do
+  when they are drawn again; nothing else is let go while the screen is hidden, as with a list. When the pick changes
+  the row scrolls as little as keeps the pick and its ring whole in view (Home's row's rule) and the ring slides to it,
+  both with the Home row's ease run by the compositor (`HomeRowMotion`, at `Motion.ScrollSpeed` and
+  `Motion.RingSpeed`; at once under reduced motion). The pick takes the `selected` state, and `focused` while the
+  carousel has the cursor; the ring shows and hides at once, as a list's does. A press allocates nothing unless a tile
+  comes near the view and is built. A new items value builds the tiles in view again. It has no `trailing` node and
+  no `cursor` setting: its ring always slides.
 
 Each node reads its tokens when it is built: colors, type sizes, weights, radii, durations and measures come from
 `Palette`, `TypeRamp`, `Shape`, `Motion`, `Effects` and `Metrics` (`LayoutTokens`). The accent family and the
@@ -1077,7 +1094,7 @@ The package as written (`Scarlett/Themes/scarlett.dev.list-home/`, embedded in D
 players; the tests read it from the repository):
 
 - `theme.json`: base `scarlett.default`, an amber accent family (`accent`, `accentMuted`, `accentDim`; the highlight
-  stays the player's), the templates `game-list-row` and `game-details-pane`, `layouts/shell.json` and
+  stays the player's), the templates `game-list-row`, `game-details-pane` and `game-carousel-tile`, `layouts/shell.json` and
   `layouts/home.json`. No `listCursor`, so its list glides, the default. Everything else is inherited. Its texts are
   plain English: a development package holds no translated strings.
 - `layouts/shell.json` (choice 10): Scarlett Default's frame with the header at the bottom (`alignY` `bottom`, the same
@@ -1091,9 +1108,13 @@ players; the tests read it from the repository):
   `games` on `home.games` and `home.selected` with `game-list-row`, `previous` / `next` / `activate` / `y` bound to
   Home's actions, a trailing "Full library" place, and `home.empty` over it. On the right, in rows: the
   `game-details-pane` template on `home.hero` while it has a game, otherwise a short "All your games" block (two
-  `when`s, one with `not`); `home.hero.buttons` with `home.hero.stats` beside them; `home.quickResume.strip`; and
-  `home.quickResume.dock` in the last row, 420 wide, whose list fits the height that row leaves. Each Quick Resume
-  part still shows only in its own position, so nothing overlaps in any of the three.
+  `when`s, one with `not`); `home.hero.buttons` with `home.hero.stats` beside them; in the strip's place a `carousel`
+  `strip` of Quick Resume's games (`home.quick-resume` and `home.quick-resume.selected`, Quick Resume's actions,
+  `game-carousel-tile`, 12 apart), inside a stack shown only in the strip position and itself shown only while
+  Quick Resume has games; and `home.quickResume.dock` in the last row, 420 wide, whose list fits the height that row
+  leaves. The panel still shows only in its own position, so nothing overlaps in any of the three. Home drives the
+  carousel as it drove the strip (`HomeRegions` takes a carousel or list on `home.quick-resume` as the strip): Left and
+  Right step Quick Resume's pick, A, Y and X are the strip's, and the hero follows the cards.
 - Its moves, all named: the list Right to `buttons`; the buttons Left to `games` and Down to `strip`, `dock` or
   `games`, whichever shows first; the strip and the panel Up to `buttons` and Left to `games`. Up with no target
   (the list's first game, the buttons) goes on from the frame's content, which in the package's own frame has no Up;
@@ -1102,6 +1123,9 @@ players; the tests read it from the repository):
   rounded shape; `selected` fills the shape and brightens the name, `focused` brightens both lines (the list's gliding
   ring is the highlight).
 - `game-details-pane`: the wide art (352 by 198), the name and the state line.
+- `game-carousel-tile`: 176 by 99, the wide art under a shade with the name and the Quick Resume badge;
+  `selected` lifts the shade and brightens the name, `focused` brightens it further (the carousel's ring is the
+  highlight).
 
 Under it Home's own code keeps the hero's art (behind everything, as now), the buttons' labels, the stats and Quick
 Resume following the game picked, now also when the list moves the selection. The row's code does nothing while the
@@ -1486,3 +1510,24 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   ones written down from the old code in both layouts, the panel's rows and list place, the development theme inherits
   both, the catalog and validator entries, and the model's change notice. Built in the VM with no errors or new
   warnings; the tests weren't run here, nothing was tried on screen or on a device.
+- **Phase 4: the `carousel` on any feed of games** (branch `layout-carousel`). Nothing a player sees or does changes
+  under Scarlett Default: Home's row is the carousel on Home's games (`LayoutCatalog.IsHomeRow`: on Home, `items`
+  `home.games` or none), supplied by Home and drawn by Home's row code exactly as before; the renderer's only new step
+  on that path is one check when the layout is drawn. Home's row code wasn't lifted into a shared control: its motion,
+  ring, cartridges, groups and touch are written around Home's own tiles, and sharing them would have changed Home's
+  per-press path. Any other carousel is drawn by the renderer (`LayoutCarousel`, the second way the brief allowed): a
+  row of tiles from a template, virtualised by `CarouselWindow` (free of XAML), scrolling and sliding its ring with
+  the Home row's ease through two `HomeRowMotion` instances, unchanged. The format gained the carousel's `spacing`; the
+  catalog gained `GameFeeds` (`home.games`, `home.quick-resume`: no other feed's items are games yet) and
+  `IsHomeRow`; the validator holds a drawn carousel to a feed of games of its surface (naming those that would do, or
+  where they are), a place for `selected`, a template from JSON for `tile`, no `focusScale`, and the surface's own
+  actions; the resolver plans its tile and spacing and refuses a tile whose root has no `width`. `HomeLayout.IsGames`,
+  `Check` and `Placed` count only Home's row, and `HomeRegions` takes a carousel or list on `home.quick-resume` as
+  Quick Resume's strip. Home's `RefreshFocus`, under a layout other than Scarlett Default's only, shows the cursor on
+  that region too. The development theme's Home draws Quick Resume's games with a carousel in the strip's place
+  (section 10), the Library being drawn only from Scarlett Default's layout and its tiles not being games. Tests:
+  the catalog's feeds of games and the row rule, the validator's acceptance and refusals, the resolver's plan, where
+  the row scrolls and which tiles it builds, and the development Home's carousel, its region and its reach. Built in
+  the VM with no errors or new warnings; the tests weren't run here, nothing was tried on screen or on a device. Not
+  yet seen: the carousel drawn, its scroll and ring in motion, tiles being built and taken down as it scrolls, and
+  Home's strip code running with its own strip out of the tree.
