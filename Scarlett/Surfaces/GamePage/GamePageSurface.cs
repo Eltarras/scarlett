@@ -27,7 +27,7 @@ namespace Scarlett.Surfaces
     /// </summary>
     internal sealed class GamePageParts
     {
-        public required Grid GamePageOverlay;
+        public required Grid GamePageOverlay, GpArtHost;
         public required Image GpArt, GpLogo;
         public required Border GpBack;
         public required TextBlock GpBackText, GpTitle, GpStatus;
@@ -103,6 +103,7 @@ namespace Scarlett.Surfaces
             Viewer = new MediaViewerSurface(host, _model, ui);
 
             GamePageOverlay.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
+            GamePageOverlay.SizeChanged += (_, _) => FitArt();
             GpLogo.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             GpBack.Tapped += GpBack_Tapped;
             GpPrimary.Tapped += GpPrimary_Tapped;
@@ -130,6 +131,7 @@ namespace Scarlett.Surfaces
 
         // ShellPage.xaml's elements, by their names there.
         private Grid GamePageOverlay => _ui.GamePageOverlay;
+        private Grid GpArtHost => _ui.GpArtHost;
         private Image GpArt => _ui.GpArt;
         private Image GpLogo => _ui.GpLogo;
         private Border GpBack => _ui.GpBack;
@@ -244,6 +246,7 @@ namespace Scarlett.Surfaces
             GpLogo.Visibility = Visibility.Collapsed;
             GpLogo.Source = null;
             GpArt.Source = null;
+            FitArt();
             GpDesc.Text = PageDescription("LoadingDetails");
             GpDescScroll.ChangeView(null, 0, null, true);
             GpBackText.Text = _host.BackLabel;
@@ -336,6 +339,16 @@ namespace Scarlett.Surfaces
                         ?? e.Owned.FirstOrDefault(o => o.Source == GameSource.Steam)?.Id;
             var title = e.MatchName is { Length: > 0 } m ? m : e.Name;
             return new StoreGame { Key = UnifiedStore.Key(title), Title = title, SteamAppId = steam };
+        }
+
+        /// <summary>
+        /// The banner sits across the top of the page as it does on Home, at the same size, instead of being stretched
+        /// over the whole page (which showed only its middle, zoomed in). The loading screen is this page too.
+        /// </summary>
+        private void FitArt()
+        {
+            double width = GamePageOverlay.ActualWidth, height = GamePageOverlay.ActualHeight;
+            if (width > 0 && height > 0) GpArtHost.Height = BannerFit.Height(width, height);
         }
 
         private void LoadPageArt(Game? game, StoreGame? store, string title)

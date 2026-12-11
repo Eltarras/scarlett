@@ -1532,9 +1532,7 @@ namespace Scarlett.Surfaces
         {
             double width = Root.ActualWidth, height = Root.ActualHeight;
             if (width <= 0 || height <= 0) return;
-            // The artwork follows the width, but on a very wide screen that is taller than the screen itself: keep
-            // its faded lower edge behind the row instead of below the screen.
-            HeroHost.Height = Math.Round(Math.Min(width * 0.36, height * 0.86));
+            HeroHost.Height = BannerFit.Height(width, height);
 
             double top = _heroCompact ? 84 : 124, spacing = _heroCompact ? 8 : 12, logo = _heroCompact ? 92 : 120;
             double fontSize = _heroCompact ? TypeRamp.Spotlight : TypeRamp.Hero, lineHeight = _heroCompact ? 44 : 52;
