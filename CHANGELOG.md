@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The frame counter counts each frame once.** Some games check before every frame whether the screen would take
+  it, and the counter counted that check as a frame of its own, showing up to twice the real frame rate. It now
+  skips those checks, and the overlay updates four times a second instead of once, redrawing only when what it
+  shows has changed. Contributed by [ibanezbass](https://github.com/ibanezbass), who also reported it.
 - **Notifications at the top of the screen.** Scarlett's messages ("Added to Games", "Connected to …",
   "Couldn't …") no longer appear as a block of text in the middle of the screen. They use the card that Sleep when
   idle shows before the device sleeps, at the top centre, over a game or Scarlett. Errors are drawn red. Messages go
