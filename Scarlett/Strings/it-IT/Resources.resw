@@ -3751,4 +3751,32 @@ Menu · M    View · V</value>
     <value>Un controller è collegato come controller generico, che la maggior parte dei giochi e Scarlett non possono usare. Collegalo con il suo adattatore USB o nella sua modalità Xbox.</value>
     <comment>ExternalControllerSwitch.cs — toast, once a run per controller, for a controller Windows lists only as a generic game controller (an 8BitDo pad over Bluetooth in plain HID mode, which Windows names only "HID-compliant game controller")</comment>
   </data>
+  <data name="LaunchBoxMetadata" xml:space="preserve">
+    <value>Metadati di LaunchBox</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library toggle to use LaunchBox game metadata</comment>
+  </data>
+  <data name="LaunchBoxMetadataUpdateFailed" xml:space="preserve">
+    <value>Impossibile aggiornare i metadati di LaunchBox</value>
+    <comment>LibrarySettingsRows.cs — error toast when the metadata download or index build fails</comment>
+  </data>
+  <data name="LaunchBoxMetadataUpdated0" xml:space="preserve">
+    <value>Metadati di LaunchBox aggiornati · {0} giochi</value>
+    <comment>LibrarySettingsRows.cs — success toast; {0} is the number of indexed games</comment>
+  </data>
+  <data name="UpdateLaunchBoxMetadata" xml:space="preserve">
+    <value>Aggiorna database di LaunchBox</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library action to download and index Metadata.zip</comment>
+  </data>
+  <data name="UpdateLaunchBoxMetadataDescription" xml:space="preserve">
+    <value>Scarica i metadati dei giochi più recenti e ricostruisci l'indice locale</value>
+    <comment>LibrarySettingsRows.cs — detail under UpdateLaunchBoxMetadata</comment>
+  </data>
+  <data name="UpdatingLaunchBoxMetadata" xml:space="preserve">
+    <value>Aggiornamento dei metadati di LaunchBox in corso…</value>
+    <comment>LibrarySettingsRows.cs — progress toast while downloading and indexing LaunchBox metadata</comment>
+  </data>
+  <data name="UseLaunchBoxMetadataForGames" xml:space="preserve">
+    <value>Usa LaunchBox per le descrizioni e le copertine dei giochi</value>
+    <comment>LibrarySettingsRows.cs — detail under LaunchBoxMetadata</comment>
+  </data>
 </root>

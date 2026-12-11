@@ -169,6 +169,8 @@ namespace Scarlett.Models
         public bool Sounds { get; set; } = true;
         public int RecentCount { get; set; } = 10;
         public List<string> DisabledSources { get; set; } = new();
+        /// <summary>Use the locally downloaded LaunchBox database for game descriptions and artwork.</summary>
+        public bool LaunchBoxMetadataEnabled { get; set; }
         /// <summary>Power limit (W) when no game with its own limit is in front. 0 = leave to Armoury Crate.</summary>
         public int DefaultWatts { get; set; }
         /// <summary>Where Epic games are installed by Scarlett (Legendary). Null = C:\Games\Epic.</summary>
