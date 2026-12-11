@@ -10,6 +10,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   square tiles, the art could also show a moment before its logo). The logo is now looked up at once, a tile's
   background and logo appear together, and a name only shows when there is no art or logo, or while it is still
   being downloaded. Reported by Callum on Discord.
+- **Descriptions, screenshots and artwork from LaunchBox's games database.** Turn on **LaunchBox metadata** under
+  **Settings → Library → Metadata**, then **Update LaunchBox database** to download it (a few hundred MB, once, then
+  kept on the device as a compact index). Games no store describes, emulated games above all, then get LaunchBox's
+  description and screenshots when their page opens, if LaunchBox has a game of exactly that name (on the emulated
+  game's own system first). LaunchBox's games also appear in **Look up details**, and their boxes, banners,
+  backgrounds and logos among the artwork choices. Contributed by [trubus155-bit](https://github.com/trubus155-bit).
 - **A Global controller map, with In games and each game's own over it.** Settings → Controller's Outside games
   map is now the **Global** map: what it sets applies everywhere. While a game or app from your library is in
   front, the **In games** map changes only what it sets itself, and a game's or app's own map does the same over

@@ -92,6 +92,7 @@ namespace Scarlett.Surfaces
             _library = library;
             _store = store;
             _ui = ui;
+            GameMetadataService.LaunchBoxChanged += RetryBareDetails;
             GamePageViewModel.AddBuiltInButtons(registry, ShellContributions.GamePageActions,
                 new GamePageAction<Border>(ui.GpStore, OpenCopyPicker),
                 new GamePageAction<Border>(ui.GpMore, () => _host.OpenOptions()),
@@ -301,6 +302,18 @@ namespace Scarlett.Surfaces
                 Refresh();
                 _store.RefreshPrices();
             });
+        }
+
+        /// <summary>
+        /// LaunchBox was turned on or its database updated: a game whose page found no details this session looks again the
+        /// next time it opens (an open page at once). A page with details, or the player's own "No match", stays as it is.
+        /// </summary>
+        private void RetryBareDetails()
+        {
+            foreach (var p in _store.Games.Values)
+                if (!p.OwnDetails && string.IsNullOrWhiteSpace(p.Description) && p.Screenshots.Count == 0) p.Enriched = false;
+            if (_model.IsOpen && _model.Product is { Enriched: false } open && _model.Entry is LibraryEntry entry)
+                _ = LoadPageDetailsAsync(open, entry, _pageKey);
         }
 
         /// <summary>
