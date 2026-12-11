@@ -50,8 +50,14 @@ namespace Scarlett.Surfaces
         private readonly FrameworkElement _downloadsScroll;
         private readonly StackPanel _downloadsList;
         private readonly Dictionary<GameSource, StoreIcon> _storeIcons = new();
-        private List<FrameworkElement> _railRows = new();
+        private List<Grid> _railRows = new();
+        /// <summary>Each selectable rail row's count, where it shows one: in step with <see cref="_railRows"/>.</summary>
+        private readonly List<TextBlock?> _railCounts = new();
+        /// <summary>The rail's lines as drawn now (see <see cref="BuildRail()"/>).</summary>
+        private List<RailLine> _railLines = new();
         private bool _dirty = true;
+        /// <summary>Counts every change to time played and achievements (PlayStats.Changed): Most played and Achievements follow it.</summary>
+        private long _playVersion;
         /// <summary>The cells the grid is laid out in now (CoverGrid.xaml starts with cover cells).</summary>
         private GridCells _cells = GridCells.Covers;
 
@@ -82,9 +88,14 @@ namespace Scarlett.Surfaces
             _grid.LogName = "library";
             _downloadsScroll = downloadsScroll;
             _downloadsList = downloadsList;
+            // Before the collections, whose lists follow it: raised on whichever thread changed the numbers.
+            PlayStats.Changed += () => System.Threading.Interlocked.Increment(ref _playVersion);
+            // The built-in lists are kept while the titles, the apps, the hidden games and time played stay the same objects
+            // and numbers (LibraryFeed and LibraryService hand out the same lists until something changes): a move along the
+            // rail then sorts nothing.
             LibraryCollections.Register(registry, ShellContributions.LibraryCollections, () => feed.Entries,
                 () => LibraryService.Apps.Where(a => !LibraryService.IsHidden(a)), () => LibraryService.Hidden, PlayStats.SecondsPlayed,
-                L10n.Get);
+                L10n.Get, () => (feed.Entries, LibraryService.Apps, LibraryService.Hidden, System.Threading.Interlocked.Read(ref _playVersion)));
             _model = new LibraryViewModel(registry, ShellContributions.LibraryCollections, () => feed.Entries, () => LibraryService.Hidden,
                 () => SettingsStore.Data.HidePlayStats ? null : AchievementGamesInLibrary(), () => DownloadManager.Jobs.Count,
                 host.OpenEntry, host.OpenGame, host.OpenAchievements, host.OpenRecentUnlocks, host.OpenAddProgram, host.OpenAddEmulated);
@@ -223,16 +234,38 @@ namespace Scarlett.Surfaces
             _dirty = true;
         }
 
-        /// <summary>A download started, moved on or finished: Downloads' rows or the rail's count follow.</summary>
+        /// <summary>
+        /// A download started, moved on or finished: Downloads' rows or the rail's count follow. Downloads' list is the
+        /// only part of the page that shows a download's progress, and the rail's Downloads count the only part elsewhere
+        /// that shows downloads at all, so a progress update changes those in place and leaves the rest of the page as
+        /// it is (it used to have the whole page laid out again).
+        /// </summary>
         public void DownloadsChanged()
         {
-            if (!_host.LauncherIsActive || !_host.IsShowing(this)) _dirty = true;
-            else if (InDownloads)
+            if (_model.Section == LibraryViewModel.Downloads)
             {
-                if (_dlRows.Count == DownloadManager.Jobs.Count && _dlRows.All(r => DownloadManager.Jobs.Contains(r.Job))) UpdateDownloadRows();
+                if (!_host.LauncherIsActive || !_host.IsShowing(this)) _dirty = true; // Downloads' list is drawn again when it shows
+                else if (_dlRows.Count == DownloadManager.Jobs.Count && _dlRows.All(r => DownloadManager.Jobs.Contains(r.Job))) UpdateDownloadRows();
                 else Build();
+                return;
             }
-            else BuildRail();
+            UpdateDownloadsCount();
+        }
+
+        /// <summary>The rail's Downloads count, written in place (when the rail isn't waiting to be drawn anew anyway).</summary>
+        private void UpdateDownloadsCount()
+        {
+            if (_dirty || _railRows.Count != _model.Sections.Count) return;
+            int row = -1;
+            for (int i = 0; i < _model.Sections.Count; i++)
+                if (_model.Sections[i] == LibraryViewModel.Downloads) { row = i; break; }
+            if (row < 0) return;
+            int count = _model.Count(LibraryViewModel.Downloads);
+            string? text = count == 0 ? null : count.ToString();
+            SetRailCount(row, text);
+            // Kept in step with what's drawn, so the next rail build compares with it.
+            for (int i = 0, entry = -1; i < _railLines.Count; i++)
+                if (!_railLines[i].Header && ++entry == row) { _railLines[i] = _railLines[i] with { Count = text }; break; }
         }
 
         // ── Rail ────────────────────────────────────────────────────────
@@ -270,37 +303,67 @@ namespace Scarlett.Surfaces
             }
         }
 
+        /// <summary>A line of the rail: a header, or a section's row with its count (null for none).</summary>
+        private readonly record struct RailLine(string Label, string? Count, bool Header);
+
+        /// <summary>
+        /// The rail as the model lays it out. When it has the same sections under the same names as the rail drawn now,
+        /// which is every move along it, the rows stay and only a count that changed is written again; otherwise it is
+        /// drawn anew. Then the indicator glides to the picked row and the rows' rings follow.
+        /// </summary>
         private void BuildRail()
         {
-            var rows = new List<(string, string?, bool)> { (L10n.Get("Games"), null, true) };
+            long t = FrameProbe.Stamp();
+            var lines = new List<RailLine> { new(L10n.Get("Games"), null, true) };
             foreach (var id in _model.Sections)
             {
-                if (id == LibraryViewModel.Apps) rows.Add((L10n.Get("Apps"), null, true));
-                if (id == LibraryViewModel.Downloads) rows.Add((L10n.Get("Manage"), null, true));
+                if (id == LibraryViewModel.Apps) lines.Add(new(L10n.Get("Apps"), null, true));
+                if (id == LibraryViewModel.Downloads) lines.Add(new(L10n.Get("Manage"), null, true));
                 int count = _model.Count(id);
-                rows.Add((Label(id), id == LibraryViewModel.Downloads && count == 0 ? null : count.ToString(), false));
+                lines.Add(new(Label(id), id == LibraryViewModel.Downloads && count == 0 ? null : count.ToString(), false));
             }
-            _railRows = BuildRail(_rail, _railIndicator, rows, _model.Index, i => { _model.Run(LibraryViewModel.SelectSection, i); Build(); });
-            _host.RefreshFocus();
+            if (SameRail(lines))
+            {
+                int row = 0;
+                foreach (var line in lines)
+                    if (!line.Header) SetRailCount(row++, line.Count);
+            }
+            else DrawRail(lines);
+            _railLines = lines;
+            PlaceRailIndicator();
+            // This page's rings: the rows' and the grid's. The shell draws the other pages' when the cursor moves.
+            RefreshFocus();
+            FrameProbe.AddWorkSince("lib:rail", t);
         }
 
-        /// <summary>Draws a rail of sections; the indicator glides to the selected (non-header) row. Returns the selectable rows.</summary>
-        private static List<FrameworkElement> BuildRail(StackPanel rail, Border indicator, List<(string Label, string? Count, bool Header)> rows, int selected, Action<int> tapped)
+        /// <summary>The rail drawn now has these lines' headers and names in this order (their counts may differ).</summary>
+        private bool SameRail(List<RailLine> lines)
         {
-            var result = new List<FrameworkElement>();
-            rail.Children.Clear();
+            if (_railLines.Count != lines.Count || _rail.Children.Count != lines.Count) return false;
+            int rows = 0;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (lines[i].Header != _railLines[i].Header || lines[i].Label != _railLines[i].Label) return false;
+                if (!lines[i].Header) rows++;
+            }
+            return rows == _railRows.Count && rows > 0;
+        }
+
+        /// <summary>Draws the rail's lines: headers, and rows the cursor can pick (in <see cref="_railRows"/>).</summary>
+        private void DrawRail(List<RailLine> lines)
+        {
+            _rail.Children.Clear();
+            _railRows = new List<Grid>();
+            _railCounts.Clear();
             int entry = -1;
-            double y = 0, selectedY = 0;
-            foreach (var (label, count, header) in rows)
+            foreach (var (label, count, header) in lines)
             {
                 if (header)
                 {
-                    rail.Children.Add(new TextBlock { Text = label, FontSize = TypeRamp.Label, FontWeight = TypeRamp.SemiBold, Opacity = 0.55, Height = RailHeader, Padding = new Thickness(14, 12, 0, 0) });
-                    y += RailHeader;
+                    _rail.Children.Add(new TextBlock { Text = label, FontSize = TypeRamp.Label, FontWeight = TypeRamp.SemiBold, Opacity = 0.55, Height = RailHeader, Padding = new Thickness(14, 12, 0, 0) });
                     continue;
                 }
                 int index = ++entry;
-                if (index == selected) selectedY = y;
                 var row = new Grid
                 {
                     Height = RailRow,
@@ -315,22 +378,60 @@ namespace Scarlett.Surfaces
                         new TextBlock { Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center },
                     }
                 };
-                result.Add(row);
-                if (count != null)
-                    row.Children.Add(new TextBlock { Text = count, FontSize = TypeRamp.BodyLarge, Opacity = 0.6, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center });
-                row.Tapped += (_, _) => tapped(index);
-                rail.Children.Add(row);
+                _railRows.Add(row);
+                var countText = count != null ? RailCountText(count) : null;
+                if (countText != null) row.Children.Add(countText);
+                _railCounts.Add(countText);
+                row.Tapped += (_, _) => { _model.Run(LibraryViewModel.SelectSection, index); Build(); };
+                _rail.Children.Add(row);
+            }
+        }
+
+        private static TextBlock RailCountText(string count) =>
+            new() { Text = count, FontSize = TypeRamp.BodyLarge, Opacity = 0.6, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+
+        /// <summary>Writes a rail row's count in place: added, changed or taken away.</summary>
+        private void SetRailCount(int row, string? count)
+        {
+            if (row < 0 || row >= _railRows.Count) return;
+            var shown = _railCounts[row];
+            if (count == null)
+            {
+                if (shown == null) return;
+                _railRows[row].Children.Remove(shown);
+                _railCounts[row] = null;
+            }
+            else if (shown == null)
+            {
+                shown = RailCountText(count);
+                _railRows[row].Children.Add(shown);
+                _railCounts[row] = shown;
+            }
+            else if (shown.Text != count) shown.Text = count;
+        }
+
+        /// <summary>The indicator glides to the picked (non-header) row.</summary>
+        private void PlaceRailIndicator()
+        {
+            double y = 0, selectedY = 0;
+            int entry = -1;
+            foreach (var line in _railLines)
+            {
+                if (line.Header) { y += RailHeader; continue; }
+                if (++entry == _model.Index) selectedY = y;
                 y += RailRow + RailGap;
             }
-            indicator.Translation = new Vector3(0, (float)selectedY, 0);
-            return result;
+            var at = new Vector3(0, (float)selectedY, 0);
+            if (_railIndicator.Translation != at) _railIndicator.Translation = at;
         }
 
         // ── Grid ────────────────────────────────────────────────────────
 
         private void BuildCore()
         {
+            long started = FrameProbe.Stamp(), t = started;
             _model.LayOut();
+            FrameProbe.AddWorkSince("lib:layout", t);
             // What the view does specially goes by the entry's ID; a collection it doesn't know is drawn as Installed is.
             var section = _model.Section ?? LibraryViewModel.Installed;
             BuildRail();
@@ -342,38 +443,81 @@ namespace Scarlett.Surfaces
             _sortHint.Visibility = downloads ? Visibility.Collapsed : Visibility.Visible;
             _search.Visibility = downloads ? Visibility.Collapsed : Visibility.Visible;
             _host.UpdateFooter();
-            if (downloads) { BuildDownloads(); return; }
+            if (downloads)
+            {
+                BuildDownloads();
+                FrameProbe.AddWorkSince("lib:build", started);
+                return;
+            }
 
             string? focusKey = LibraryViewModel.TileKey(_grid.Current?.Tag);
             string query = _model.Query;
+            t = FrameProbe.Stamp();
             var listing = _model.List();
+            FrameProbe.AddWorkSince("lib:list", t);
             bool icons = listing.Shape == LibraryTileShape.Icon;
             // Cartridges and cases come wide and tall: the Emulated list uses square cells so both fit.
-            LayOutCells(icons ? GridCells.Icons
+            bool cellsChanged = LayOutCells(icons ? GridCells.Icons
                 : section == LibraryViewModel.Emulated && !SettingsStore.Data.HideEmulatedCartridges ? GridCells.Squares : GridCells.Covers);
-            var items = listing.Tiles.Select(tile => icons ? IconItem(section, tile) : Cover(section, tile)).ToList();
+            t = FrameProbe.Stamp();
+            var items = Items(section, listing, icons);
+            FrameProbe.AddWorkSince("lib:items", t);
             // The titles may be new objects (a change to the library groups them again): the cursor stays on the same one by its key.
             object? focusTag = listing.Find(focusKey)?.Tag;
             int count = listing.Count;
-            _count.Text = section switch
+            SetText(_count, section switch
             {
                 LibraryViewModel.Hidden => (count == 1 ? L10n.Format("OneHidden", count) : L10n.Format("HiddenCount", count)) + L10n.Get("ShowInLibraryHint"),
                 LibraryViewModel.Apps => L10n.Format(count == 1 ? "OneApp" : "AppCount", count),
                 LibraryViewModel.Achievements => L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + L10n.Get("Achievements"),
                 LibraryViewModel.Emulated => L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + L10n.Get("Emulated"),
                 _ => L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + (_model.StoreFilter is GameSource sf ? StoreName(sf) : L10n.Get("AllStores")),
-            };
-            _grid.SetItems(items, query.Length > 0 ? L10n.Format("NoMatchesFor0", query) :
-                section == LibraryViewModel.Apps ? L10n.Get("NoAppsYet") : section == LibraryViewModel.Hidden ? L10n.Get("NothingHidden") : L10n.Get("NoGamesHereYet"), focusTag);
+            });
+            string empty = query.Length > 0 ? L10n.Format("NoMatchesFor0", query) :
+                section == LibraryViewModel.Apps ? L10n.Get("NoAppsYet") : section == LibraryViewModel.Hidden ? L10n.Get("NothingHidden") : L10n.Get("NoGamesHereYet");
+            t = FrameProbe.Stamp();
+            // The grid is given the tiles only when they aren't the ones it shows: giving it the same ones again would
+            // make every tile anew for nothing. Its cursor is on the same tile either way (it was found by its key).
+            if (cellsChanged || !GridShows(items, empty))
+            {
+                _grid.SetItems(items, empty, focusTag);
+                _gridEmptyText = empty;
+            }
+            FrameProbe.AddWorkSince("lib:setitems", t);
             // X Sort and filter shows where X opens it.
             _sortHint.Visibility = _model.HasSort ? Visibility.Visible : Visibility.Collapsed;
-            _sortText.Text = SortName(_model.Sort) + (_model.StoreFilter is GameSource sfx && section != LibraryViewModel.Emulated ? "  ·  " + StoreName(sfx) : "");
+            SetText(_sortText, SortName(_model.Sort) + (_model.StoreFilter is GameSource sfx && section != LibraryViewModel.Emulated ? "  ·  " + StoreName(sfx) : ""));
+            FrameProbe.AddWorkSince("lib:build", started);
         }
 
-        /// <summary>Lays the grid out in these cells, when it isn't already: six across for covers and icon tiles, five for squares.</summary>
-        private void LayOutCells(GridCells cells)
+        private static void SetText(TextBlock block, string text)
         {
-            if (cells == _cells) return;
+            if (block.Text != text) block.Text = text;
+        }
+
+        /// <summary>What the grid was last given to say when it has no tiles.</summary>
+        private string? _gridEmptyText;
+
+        /// <summary>
+        /// The grid shows exactly these tiles, the same objects in the same order (and, with none, the same words). With
+        /// tiles, the words for none don't show, so they don't count.
+        /// </summary>
+        private bool GridShows(List<CoverItem> items, string empty)
+        {
+            var shown = _grid.Items;
+            if (shown.Count != items.Count) return false;
+            for (int i = 0; i < items.Count; i++)
+                if (!ReferenceEquals(shown[i], items[i])) return false;
+            return items.Count > 0 || empty == _gridEmptyText;
+        }
+
+        /// <summary>
+        /// Lays the grid out in these cells, when it isn't already: six across for covers and icon tiles, five for squares.
+        /// Returns whether it changed.
+        /// </summary>
+        private bool LayOutCells(GridCells cells)
+        {
+            if (cells == _cells) return false;
             _cells = cells;
             switch (cells)
             {
@@ -381,7 +525,73 @@ namespace Scarlett.Surfaces
                 case GridCells.Icons: _grid.SetColumns(6, Metrics.CoverGrid.TileMinWidth, Metrics.CoverGrid.IconTileHeight); break;
                 default: _grid.SetColumns(6, Metrics.CoverGrid.TileMinWidth, 232); break;
             }
+            return true;
         }
+
+        // ── Tiles kept across builds ────────────────────────────────────
+        //
+        // A tile (CoverItem) shows what its title, game or achievement record is, in the way its section draws it. The
+        // tiles made for a build are kept by what they show, so the next build (a move along the rail, a search, a sort)
+        // hands the grid the same objects, and their art lookups are not made again. What a tile shows can only change
+        // when the titles are grouped again (every library change, new owned games, an artwork change: they all regroup
+        // LibraryFeed) or with the cartridges setting, so a change to either drops every kept tile. A tile whose art
+        // lookup found nothing isn't kept, so the art is looked for again next time, as a new tile always did.
+
+        private enum CoverKind { Hidden, Game, Achievement, Emulated, Entry, Extra }
+
+        /// <summary>What a tile shows: drawn as an icon or not, in which way, for what, and an achievement tile's progress.</summary>
+        private readonly record struct CoverKey(bool Icons, CoverKind Kind, object Tag, int Unlocked, int Total);
+
+        private const int MaxKeptItems = 4096;
+        private readonly Dictionary<CoverKey, CoverItem> _keptItems = new();
+        private List<LibraryEntry>? _keptItemsEntries;
+        private bool _keptItemsCartridges;
+
+        /// <summary>The grid's tiles for a listing, kept ones where they show the same thing.</summary>
+        private List<CoverItem> Items(string section, LibraryListing listing, bool icons)
+        {
+            var entries = _feed.Entries;
+            bool cartridges = !SettingsStore.Data.HideEmulatedCartridges;
+            if (!ReferenceEquals(entries, _keptItemsEntries) || cartridges != _keptItemsCartridges || _keptItems.Count > MaxKeptItems)
+            {
+                _keptItems.Clear();
+                _keptItemsEntries = entries;
+                _keptItemsCartridges = cartridges;
+            }
+            var items = new List<CoverItem>(listing.Tiles.Count);
+            var used = new HashSet<CoverItem>(listing.Tiles.Count);
+            foreach (var tile in listing.Tiles)
+            {
+                var key = KeyOf(section, tile, icons);
+                if (!_keptItems.TryGetValue(key, out var item) || !Keepable(item))
+                {
+                    item = icons ? IconItem(section, tile) : Cover(section, tile);
+                    _keptItems[key] = item;
+                }
+                // A tile listed twice gets an object of its own the second time: the grid finds a tapped tile by its object.
+                if (!used.Add(item))
+                {
+                    item = icons ? IconItem(section, tile) : Cover(section, tile);
+                    used.Add(item);
+                }
+                items.Add(item);
+            }
+            return items;
+        }
+
+        /// <summary>A kept tile can be shown again unless its art was looked for and not found (then it's looked for again).</summary>
+        private static bool Keepable(CoverItem item) => item.Artwork == null || !item.ArtSettled || item.ArtPath != null;
+
+        /// <summary>The key a tile is kept by: the same as <see cref="Cover"/>'s cases, with what each one's tile shows.</summary>
+        private static CoverKey KeyOf(string section, LibraryTile tile, bool icons) => tile.Tag switch
+        {
+            Game g when section == LibraryViewModel.Hidden => new(icons, CoverKind.Hidden, g, 0, 0),
+            Game g => new(icons, CoverKind.Game, g, 0, 0),
+            AchievementTile a => new(icons, CoverKind.Achievement, a.Game, tile.Achievements?.Unlocked ?? -1, tile.Achievements?.Total ?? -1),
+            LibraryEntry e when section == LibraryViewModel.Emulated => new(icons, CoverKind.Emulated, e, 0, 0),
+            LibraryEntry e => new(icons, CoverKind.Entry, e, 0, 0),
+            _ => new(icons, CoverKind.Extra, tile.Tag, 0, 0),
+        };
 
         // An icon tile's art is decoded at twice the icon's size, for a sharp picture on a dense screen.
         private static int IconPixels => (int)Math.Ceiling(Metrics.CoverGrid.IconSize * 2);
@@ -448,16 +658,28 @@ namespace Scarlett.Surfaces
 
         private static string StoreName(GameSource s) => UnifiedStore.StoreName(s);
 
+        // The rail lays out with these on every move. Kept while the games are the same list (LibraryService hands out the
+        // same one until the library changes) and nothing new was recorded (PlayStats.Changed), and for a few seconds at
+        // most: the record can also take in old unlocks quietly, and whose accounts count can change with a sign-in.
+        private const long AchievementRecheckMs = 10_000;
+        private sealed record KeptAchievements(IReadOnlyList<Game> Games, long Plays, long At, List<(Game Game, AchievementGameSummary Summary)> Shown);
+        private KeptAchievements? _keptAchievements;
+
         /// <summary>The record's games that are in the library (for their art and their achievement list), the latest first.</summary>
-        private static List<(Game Game, AchievementGameSummary Summary)> AchievementGamesInLibrary()
+        private List<(Game Game, AchievementGameSummary Summary)> AchievementGamesInLibrary()
         {
+            var games = LibraryService.Games;
+            long plays = System.Threading.Interlocked.Read(ref _playVersion), now = Environment.TickCount64;
+            if (_keptAchievements is { } kept && ReferenceEquals(kept.Games, games) && kept.Plays == plays && now - kept.At < AchievementRecheckMs)
+                return kept.Shown;
             var byKey = new Dictionary<string, Game>();
-            foreach (var g in LibraryService.Games)
+            foreach (var g in games)
                 if (PlayStats.AchievementKey(g) is string key) byKey.TryAdd(key, g);
             var shown = new List<(Game, AchievementGameSummary)>();
             var seen = new HashSet<string>();
             foreach (var s in PlayStats.AchievementGames())
                 if (byKey.TryGetValue(s.GameKey, out var g) && seen.Add(s.GameKey)) shown.Add((g, s));
+            _keptAchievements = new KeptAchievements(games, plays, now, shown);
             return shown;
         }
 
