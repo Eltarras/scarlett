@@ -376,7 +376,18 @@
 
         <!-- ── Game page: one page for every game (play / install / buy / download / loading, Surfaces/GamePage/GamePageSurface.cs) ── -->
         <Grid x:Name="GamePageOverlay" Background="{x:Bind t:Palette.Paint(t:Palette.Background)}" Opacity="0" IsHitTestVisible="False" RequestedTheme="Dark">
-            <Image x:Name="GpArt" Stretch="UniformToFill"/>
+            <!-- The banner, across the top as on Home (its height: Services/BannerFit.cs), fading into the page below -->
+            <Grid x:Name="GpArtHost" VerticalAlignment="Top">
+                <Image x:Name="GpArt" Stretch="UniformToFill" VerticalAlignment="Top"/>
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
+                            <GradientStop Color="{x:Bind t:Palette.Background}" Offset="0"/>
+                            <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 0)}" Offset="0.6"/>
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+            </Grid>
             <Rectangle>
                 <Rectangle.Fill>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
