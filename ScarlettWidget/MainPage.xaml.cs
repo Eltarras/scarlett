@@ -36,10 +36,20 @@ namespace ScarlettWidget
         /// <summary>What LT / RT step through (same order as the in-game menu's StepPowerMode).</summary>
         private static readonly string[] QuickModes = { "silent", "perf", "turbo", "manual" };
         /// <summary>
-        /// Fan mode choices, in the app's order. The ids are what the "fanMode" command takes and the state reports; they and
-        /// the labels must match FanProfiles.Choices in the app (Scarlett/Services/Power/PerformanceControls.cs).
+        /// Fan mode choices, in the app's order, when Scarlett doesn't send the device's own (sys.fanChoices, a Legion Go's).
+        /// The ids are what the "fanMode" command takes and the state reports; they and the labels must match
+        /// FanProfiles.Choices in the app (Scarlett/Services/Power/PerformanceControls.cs).
         /// </summary>
-        private static readonly (string Id, string Label)[] FanModes = { ("auto", "Automatic"), ("silent", "Silent"), ("performance", "Performance"), ("turbo", "Turbo") };
+        private static readonly (string Id, string Label)[] AllyFanModes = { ("auto", "Automatic"), ("silent", "Silent"), ("performance", "Performance"), ("turbo", "Turbo") };
+        private (string Id, string Label)[] FanModes => DeviceFanModes(_state) ?? AllyFanModes;
+
+        /// <summary>The device's fan choices as Scarlett sends them ([{ "id", "label" }]), or null when it doesn't.</summary>
+        private static (string Id, string Label)[] DeviceFanModes(JsonObject st)
+        {
+            var list = st?.Obj("sys")?.Arr("fanChoices")?.Where(x => x.ValueType == JsonValueType.Object).Select(x => x.GetObject())
+                .Select(o => (Id: o.Str("id"), Label: o.Str("label"))).Where(x => x.Id != null && x.Label != null).ToArray();
+            return list != null && list.Length > 0 ? list : null;
+        }
         /// <summary>
         /// Stick lighting colours, in Settings' order: the ids are what the "lighting" command takes and the state reports;
         /// they, the labels and the swatches must match StickLightingReports.Palette in the app (Scarlett/Services/StickLightingReports.cs)
@@ -536,7 +546,7 @@ namespace ScarlettWidget
         /// <summary>The fan mode id in force ("auto" when Scarlett doesn't say), preferring a change just made here.</summary>
         private string FanMode(JsonObject s) => Pending("fanMode") as string ?? s?.Obj("sys")?.Str("fanMode") ?? "auto";
 
-        private static string FanModeLabel(string id) => FanModes.FirstOrDefault(x => x.Id == id).Label ?? "Automatic";
+        private string FanModeLabel(string id) => FanModes.FirstOrDefault(x => x.Id == id).Label ?? "Automatic";
 
         private void SetFanMode(string id)
         {
@@ -1470,7 +1480,15 @@ namespace ScarlettWidget
 
         private int ChargeLimit(JsonObject st) => Pending("charge") as int? ?? st.Obj("sys")?.Int("charge") ?? 100;
 
-        private static readonly int[] ChargeLimits = { 60, 80, 100 };
+        /// <summary>The device's charge limits as Scarlett sends them (sys.chargeChoices), or the Ally's.</summary>
+        private int[] ChargeLimits
+        {
+            get
+            {
+                var limits = _state?.Obj("sys")?.Arr("chargeChoices")?.Where(x => x.ValueType == JsonValueType.Number).Select(x => (int)x.GetNumber()).ToArray();
+                return limits != null && limits.Length > 0 ? limits : new[] { 60, 80, 100 };
+            }
+        }
 
         private void SetCharge(int v)
         {
@@ -1845,7 +1863,7 @@ namespace ScarlettWidget
                 case "fan":
                 {
                     SheetHeader("", "Cooling");
-                    Sheet.Children.Add(Note("Automatic follows the power limit. Silent, Performance or Turbo keeps the fans on that profile at any limit."));
+                    Sheet.Children.Add(Note(st?.Obj("sys")?.Str("fanNote") ?? "Automatic follows the power limit. Silent, Performance or Turbo keeps the fans on that profile at any limit."));
                     string cur = FanMode(st);
                     Group("Fan mode", FanModes.Select(x => Chip(x.Label, x.Id == cur, () => SetFanMode(x.Id))));
                     break;
@@ -1959,7 +1977,7 @@ namespace ScarlettWidget
                 case "charge":
                 {
                     SheetHeader("", "Battery care");
-                    Sheet.Children.Add(Note("Stops charging at this level to keep the battery healthy when you play plugged in."));
+                    Sheet.Children.Add(Note(st?.Obj("sys")?.Str("chargeNote") ?? "Stops charging at this level to keep the battery healthy when you play plugged in."));
                     int cur = ChargeLimit(st);
                     Group("Charge limit", ChargeLimits.Reverse().Select(v => Chip(v + "%", v == cur, () => SetCharge(v))));
                     break;

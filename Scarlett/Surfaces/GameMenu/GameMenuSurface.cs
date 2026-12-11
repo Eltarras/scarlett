@@ -4108,14 +4108,15 @@ namespace Scarlett.Surfaces
                         if (st0 == null || Bool(Obj(st0, "sys"), "boost") != null)
                             Row(body, RowKind.Switch, L10n.Get("CpuBoost"), st => Bool(Obj(st, "sys"), "boost") is bool b ? OnOff(b) : "—", null, _ => MenuToggleCpuBoost(),
                                 L10n.Get("CpuBoostDescription"), st => Bool(Obj(st, "sys"), "boost") != null, on: st => Bool(Obj(st, "sys"), "boost") == true);
-                        if (Services.Devices.Handheld.Current.Thermal?.Available == true)
+                        if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal)
                         {
-                            var fans = FanProfiles.Choices;
+                            var fans = thermal.Choices;
                             Segments(body, L10n.Get("FanMode"), fans.Select(x => L10n.Get(x.Key)).ToArray(),
-                                st => Array.FindIndex(fans, x => x.Id == FanProfiles.Normalize(Str(Obj(st, "sys"), "fanMode"))),
+                                st => Array.FindIndex(fans, x => x.Id == thermal.Normalize(Str(Obj(st, "sys"), "fanMode"))),
                                 i => MenuSetFanMode(fans[i].Id),
-                                st => L10n.Get(FanProfiles.KeyFor(Str(Obj(st, "sys"), "fanMode"))), L10n.Get("FanModeDescription"),
-                                shortOptions: fans.Select(x => L10n.Get(x.Id == FanProfiles.Automatic ? "AutomaticShort" : x.Key == "Performance" ? "PerformanceShort" : x.Key)).ToArray());
+                                st => L10n.Get(thermal.KeyFor(Str(Obj(st, "sys"), "fanMode"))), L10n.Get(thermal.DescriptionKey),
+                                shortOptions: fans.Select(x => L10n.Get(x.Id == FanProfiles.Automatic ? "AutomaticShort" : x.Key == "Performance" ? "PerformanceShort"
+                                    : x.Key == "FanFullSpeed" ? "FanFullSpeedShort" : x.Key)).ToArray());
                         }
                     }
                     // The frame rate limit, in the card of the power limits because it follows the game the same way: with Game
@@ -4336,14 +4337,14 @@ namespace Scarlett.Surfaces
                         CommandCenterBridge.Run(new JsonObject { ["t"] = "mute", ["on"] = on });
                     }, on: st => Bool(Obj(st, "sys"), "mute") == true);
                 });
-                if (PowerService.Supported)
+                if (PowerService.Supported && Services.Devices.Handheld.Current.ChargeLimit is { } charge)
                     AddCard(L10n.Get("Battery"), body =>
                     {
-                        var limits = Services.Devices.Handheld.ChargeLimitChoices;
+                        var limits = charge.Choices;
                         Segments(body, L10n.Get("ChargeLimit"), limits.Select(x => $"{x}%").ToArray(),
                             st => Array.IndexOf(limits, (int)(Num(Obj(st, "sys"), "charge") ?? 100)),
                             i => MenuSetChargeLimit(limits[i]),
-                            MenuChargeLimitLabel, L10n.Get("60Percent80Percent100PercentLowerIsKinder"));
+                            MenuChargeLimitLabel, L10n.Get(charge.DescriptionKey));
                     });
                 AddCard(L10n.Get("PowerCard"), body =>
                 {

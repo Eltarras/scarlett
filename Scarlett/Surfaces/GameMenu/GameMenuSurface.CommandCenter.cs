@@ -176,7 +176,7 @@ namespace Scarlett.Surfaces
                 GameMenuViewModel.PowerDrawTile => new("", L10n.Get("PowerDrawNow"), st => Num(Obj(st, "m"), "draw") is double draw ? $"{draw:0.0} W" : "—", ("14.2 W", null)),
                 GameMenuViewModel.CpuBoostTile => new("", L10n.Get("CpuBoost"), st => Bool(Obj(st, "sys"), "boost") is bool b ? OnOff(b) : "—", (OnOff(true), null),
                     Enabled: st => Bool(Obj(st, "sys"), "boost") != null, Toggle: MenuToggleCpuBoost),
-                GameMenuViewModel.FanModeTile => new("", L10n.Get("FanMode"), st => L10n.Get(FanProfiles.KeyFor(Str(Obj(st, "sys"), "fanMode"))), (L10n.Get("Automatic"), null),
+                GameMenuViewModel.FanModeTile => new("", L10n.Get("FanMode"), st => L10n.Get(Services.Devices.Handheld.Current.Thermal?.KeyFor(Str(Obj(st, "sys"), "fanMode")) ?? FanProfiles.KeyFor(Str(Obj(st, "sys"), "fanMode"))), (L10n.Get("Automatic"), null),
                     Toggle: MenuCycleFanMode),
                 GameMenuViewModel.ChargeLimitTile => new("", L10n.Get("ChargeLimit"), MenuChargeLimitLabel, ("80%", null), Toggle: MenuCycleChargeLimit),
                 GameMenuViewModel.OverlayPositionTile => new("", L10n.Get("OverlayPosition"), MenuOverlayPositionName, (L10n.Get("TopRight"), null),
@@ -661,8 +661,9 @@ namespace Scarlett.Surfaces
         /// <summary>The Fan mode tile: the next fan mode, round to the first after the last.</summary>
         private void MenuCycleFanMode()
         {
-            var fans = FanProfiles.Choices;
-            int i = Array.FindIndex(fans, x => x.Id == FanProfiles.Normalize(Str(Obj(_menuState, "sys"), "fanMode")));
+            if (Services.Devices.Handheld.Current.Thermal is not { } thermal) return;
+            var fans = thermal.Choices;
+            int i = Array.FindIndex(fans, x => x.Id == thermal.Normalize(Str(Obj(_menuState, "sys"), "fanMode")));
             MenuSetFanMode(fans[ScarlettMenu.NextInCycle(fans.Length, i)].Id);
         }
 
@@ -678,7 +679,8 @@ namespace Scarlett.Surfaces
         /// <summary>The Charge limit tile: the next limit the device offers, round to the first after the last.</summary>
         private void MenuCycleChargeLimit()
         {
-            var limits = Services.Devices.Handheld.ChargeLimitChoices;
+            var limits = Services.Devices.Handheld.Current.ChargeLimit?.Choices ?? Array.Empty<int>();
+            if (limits.Length == 0) return;
             int i = Array.IndexOf(limits, (int)(Num(Obj(_menuState, "sys"), "charge") ?? 100));
             MenuSetChargeLimit(limits[ScarlettMenu.NextInCycle(limits.Length, i)]);
         }

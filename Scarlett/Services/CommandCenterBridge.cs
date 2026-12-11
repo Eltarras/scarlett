@@ -600,6 +600,15 @@ namespace Scarlett.Services
                             ["vol"] = (int)Math.Round((Audio.GetVolume() ?? 0) * 100), ["mute"] = Audio.GetMute() ?? false,
                             ["charge"] = PowerService.Supported ? _chargeLimit : null, ["boost"] = PowerService.Supported ? CpuBoost.Get() : null,
                             ["fanMode"] = PowerService.Supported && Handheld.Current.Thermal is { Available: true } thermal ? thermal.Normalize(SettingsStore.Data.FanMode) : null,
+                            // The device's own choices for the widget, where they aren't the Ally's it knows (a Legion Go's).
+                            ["fanChoices"] = PowerService.Supported && Handheld.Current.Thermal is { Available: true } fans && fans.Choices != FanProfiles.Choices
+                                ? new JsonArray(fans.Choices.Select(x => (JsonNode)new JsonObject { ["id"] = x.Id, ["label"] = L10n.Get(x.Key) }).ToArray()) : null,
+                            ["fanNote"] = PowerService.Supported && Handheld.Current.Thermal is { Available: true } note && note.DescriptionKey != "FanModeDescription"
+                                ? L10n.Get(note.DescriptionKey) : null,
+                            ["chargeChoices"] = PowerService.Supported && Handheld.Current.ChargeLimit is { } charge
+                                ? new JsonArray(charge.Choices.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()) : null,
+                            ["chargeNote"] = PowerService.Supported && Handheld.Current.ChargeLimit is { } chargeNote
+                                && chargeNote.DescriptionKey != "60Percent80Percent100PercentLowerIsKinder" ? L10n.Get(chargeNote.DescriptionKey) : null,
                         },
                         ["ov"] = new JsonObject
                         {

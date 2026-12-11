@@ -78,8 +78,8 @@ namespace Scarlett.Surfaces
                 DefaultPowerRow(PowerSource.Plugged, stepper: true),
                 CpuBoostRow(),
             };
-            if (Services.Devices.Handheld.Current.Thermal?.Available == true) rows.Add(FanModeRow());
-            rows.Add(ChargeLimitRow());
+            if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal) rows.Add(FanModeRow(thermal));
+            if (Services.Devices.Handheld.Current.ChargeLimit is { } charge) rows.Add(ChargeLimitRow(charge));
             return rows.ToArray();
         }
 
@@ -106,6 +106,7 @@ namespace Scarlett.Surfaces
             }
             // The app in control, chosen again: the switch to it runs again and turns off the switchable apps running
             // beside it that aren't kept (one approval). Nothing to turn off: nothing happens, as for any other picker.
+            // Scarlett chosen again while its helper needs renewing runs the handoff again, which renews it.
             List<string> ToTurnOff(int i)
             {
                 if (i == 0 || i != Current()) return new List<string>();
@@ -139,10 +140,10 @@ namespace Scarlett.Surfaces
                 Options = options,
                 Selected = Current,
                 Value = () => PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftware,
-                Note = () => ControlSwitchFlow.AlsoRunningNote(PowerService.ControlStatus),
+                Note = () => PowerService.HelperNeedsRenewal ? L10n.Get("LegionHelperRenewNote") : ControlSwitchFlow.AlsoRunningNote(PowerService.ControlStatus),
                 // SwitchControl rebuilds Settings once the change is through.
                 Choose = i => _controlSwitch.SwitchControl(i == 0 ? null : choices[i - 1].Id),
-                ChooseAgain = i => ToTurnOff(i).Count > 0,
+                ChooseAgain = i => ToTurnOff(i).Count > 0 || (i == 0 && PowerService.HelperNeedsRenewal),
                 PreviewOption = OptionPreview,
             };
         }
@@ -167,20 +168,20 @@ namespace Scarlett.Surfaces
             }
         }
 
-        private static int[] ChargeLimits => Services.Devices.Handheld.ChargeLimitChoices;
-
         /// <summary>Charge limit, through the same command the in-game menu and the Command Center widget use.</summary>
-        private static PadRow ChargeLimitRow()
+        private static PadRow ChargeLimitRow(Services.Devices.IChargeLimit charge)
         {
             static int Current() => SettingsStore.Data.ChargeLimit is int limit and > 0 ? limit : 100;
+            var limits = charge.Choices;
             return new()
             {
                 Label = L10n.Get("ChargeLimit"), Glyph = "",
-                Detail = L10n.Get("60Percent80Percent100PercentLowerIsKinder"),
-                Options = ChargeLimits.Select(limit => $"{limit}%").ToArray(),
-                Selected = () => Math.Max(0, Array.IndexOf(ChargeLimits, Current())),
+                Detail = L10n.Get(charge.DescriptionKey),
+                Blocked = () => charge.UnsupportedReasonKey is { } reason ? L10n.Get(reason) : null,
+                Options = limits.Select(limit => $"{limit}%").ToArray(),
+                Selected = () => Math.Max(0, Array.IndexOf(limits, Current())),
                 // The limit is only saved once the device took it, so the row keeps showing the truth if it didn't.
-                Choose = i => CommandCenterBridge.Run(new JsonObject { ["t"] = "charge", ["v"] = ChargeLimits[i] }),
+                Choose = i => CommandCenterBridge.Run(new JsonObject { ["t"] = "charge", ["v"] = limits[i] }),
                 // The device can't be asked for its limit, and one set elsewhere (Armoury Crate, before Scarlett had the
                 // device) stays in force: until Scarlett sets one the row shows 100% and could be at 80%. So the option
                 // shown as current is sent again too; otherwise choosing 100% there would change nothing.
@@ -293,14 +294,14 @@ namespace Scarlett.Surfaces
             },
         };
 
-        private static PadRow FanModeRow() => new()
+        private static PadRow FanModeRow(Services.Devices.IThermalControl thermal) => new()
         {
             Label = L10n.Get("FanMode"), Glyph = "",
-            Detail = L10n.Get("FanModeDescription"),
-            Blocked = NeedsPerformanceControl,
-            Options = FanProfiles.Choices.Select(choice => L10n.Get(choice.Key)).ToArray(),
-            Selected = () => System.Array.FindIndex(FanProfiles.Choices, choice => choice.Id == FanProfiles.Normalize(SettingsStore.Data.FanMode)),
-            Choose = i => CommandCenterBridge.Run(new JsonObject { ["t"] = "fanMode", ["v"] = FanProfiles.Choices[i].Id }),
+            Detail = L10n.Get(thermal.DescriptionKey),
+            Blocked = () => NeedsPerformanceControl() ?? (thermal.UnsupportedReasonKey is { } reason ? L10n.Get(reason) : null),
+            Options = thermal.Choices.Select(choice => L10n.Get(choice.Key)).ToArray(),
+            Selected = () => System.Array.FindIndex(thermal.Choices, choice => choice.Id == thermal.Normalize(SettingsStore.Data.FanMode)),
+            Choose = i => CommandCenterBridge.Run(new JsonObject { ["t"] = "fanMode", ["v"] = thermal.Choices[i].Id }),
         };
 
         private static PadRow DefaultPowerRow(PowerSource source, bool stepper = false) => new()

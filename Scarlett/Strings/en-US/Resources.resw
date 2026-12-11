@@ -7643,4 +7643,40 @@
     <value>Game Bar over a running game</value>
     <comment>ShellPreview.cs — screen reader name of the drawing beside the KeepGameBar choice</comment>
   </data>
+  <data name="FanQuiet" xml:space="preserve">
+    <value>Quiet</value>
+    <comment>LegionThermal.cs — fan curve preset on a Legion Go S</comment>
+  </data>
+  <data name="FanBalanced" xml:space="preserve">
+    <value>Balanced</value>
+    <comment>LegionThermal.cs — fan curve preset on a Legion Go S</comment>
+  </data>
+  <data name="FanFullSpeed" xml:space="preserve">
+    <value>Full speed</value>
+    <comment>LegionThermal.cs — fan always at its maximum on a Legion Go</comment>
+  </data>
+  <data name="FanFullSpeedShort" xml:space="preserve">
+    <value>Full</value>
+    <comment>GameMenuSurface.cs — short label of FanFullSpeed in the in-game menu segments</comment>
+  </data>
+  <data name="LegionFanModeDescription" xml:space="preserve">
+    <value>Experimental. Automatic leaves the fan to Lenovo's firmware. Quiet, Balanced and Performance are fan curves; Full speed keeps the fan at its maximum. Not yet tested by Scarlett on a Legion Go.</value>
+    <comment>LegionThermal.cs — Fan mode row detail on a Legion Go S</comment>
+  </data>
+  <data name="LegionFanModeFullSpeedOnlyDescription" xml:space="preserve">
+    <value>Experimental. Automatic leaves the fan to Lenovo's firmware; Full speed keeps the fan at its maximum. Fan curves aren't offered on this model yet: how its firmware reads them is unknown. Not yet tested by Scarlett on a Legion Go.</value>
+    <comment>LegionThermal.cs — Fan mode row detail on a Legion Go 2 or original Legion Go</comment>
+  </data>
+  <data name="LegionChargeLimitDescription" xml:space="preserve">
+    <value>Experimental. 80% turns on Lenovo's battery care, which stops charging at 80%; 100% charges fully. Not yet tested by Scarlett on a Legion Go.</value>
+    <comment>LegionChargeLimit.cs — Charge limit row detail on a Legion Go</comment>
+  </data>
+  <data name="LegionHelperNeeded" xml:space="preserve">
+    <value>Needs Scarlett's updated helper: choose Scarlett under Performance control again</value>
+    <comment>LegionLink.cs — why fan and charge limit rows are blocked until the Legion helper is renewed</comment>
+  </data>
+  <data name="LegionHelperRenewNote" xml:space="preserve">
+    <value>Scarlett's helper on this device is from an older version. Choose Scarlett again to update it (one admin prompt).</value>
+    <comment>PerformanceSettingsRows.cs — note under Performance control when the Legion helper is from an older Scarlett</comment>
+  </data>
 </root>

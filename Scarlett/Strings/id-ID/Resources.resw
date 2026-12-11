@@ -6085,4 +6085,40 @@
   <data name="Add" xml:space="preserve">
     <value>Tambah</value>
   </data>
+  <data name="FanQuiet" xml:space="preserve">
+    <value>Senyap</value>
+    <comment>LegionThermal.cs — fan curve preset on a Legion Go S</comment>
+  </data>
+  <data name="FanBalanced" xml:space="preserve">
+    <value>Seimbang</value>
+    <comment>LegionThermal.cs — fan curve preset on a Legion Go S</comment>
+  </data>
+  <data name="FanFullSpeed" xml:space="preserve">
+    <value>Kecepatan penuh</value>
+    <comment>LegionThermal.cs — fan always at its maximum on a Legion Go</comment>
+  </data>
+  <data name="FanFullSpeedShort" xml:space="preserve">
+    <value>Penuh</value>
+    <comment>GameMenuSurface.cs — short label of FanFullSpeed in the in-game menu segments</comment>
+  </data>
+  <data name="LegionFanModeDescription" xml:space="preserve">
+    <value>Eksperimental. Otomatis menyerahkan kipas ke firmware Lenovo. Senyap, Seimbang, dan Performa adalah kurva kipas; Kecepatan penuh menjaga kipas di kecepatan maksimum. Belum diuji oleh Scarlett di Legion Go.</value>
+    <comment>LegionThermal.cs — Fan mode row detail on a Legion Go S</comment>
+  </data>
+  <data name="LegionFanModeFullSpeedOnlyDescription" xml:space="preserve">
+    <value>Eksperimental. Otomatis menyerahkan kipas ke firmware Lenovo; Kecepatan penuh menjaga kipas di kecepatan maksimum. Kurva kipas belum tersedia di model ini: cara firmware-nya membacanya belum diketahui. Belum diuji oleh Scarlett di Legion Go.</value>
+    <comment>LegionThermal.cs — Fan mode row detail on a Legion Go 2 or original Legion Go</comment>
+  </data>
+  <data name="LegionChargeLimitDescription" xml:space="preserve">
+    <value>Eksperimental. 80% menyalakan perawatan baterai Lenovo, yang berhenti mengisi di 80%; 100% mengisi penuh. Belum diuji oleh Scarlett di Legion Go.</value>
+    <comment>LegionChargeLimit.cs — Charge limit row detail on a Legion Go</comment>
+  </data>
+  <data name="LegionHelperNeeded" xml:space="preserve">
+    <value>Memerlukan helper Scarlett yang diperbarui: pilih Scarlett lagi di Kontrol Performa</value>
+    <comment>LegionLink.cs — why fan and charge limit rows are blocked until the Legion helper is renewed</comment>
+  </data>
+  <data name="LegionHelperRenewNote" xml:space="preserve">
+    <value>Helper Scarlett di perangkat ini berasal dari versi lama. Pilih Scarlett lagi untuk memperbaruinya (satu permintaan admin).</value>
+    <comment>PerformanceSettingsRows.cs — note under Performance control when the Legion helper is from an older Scarlett</comment>
+  </data>
 </root>

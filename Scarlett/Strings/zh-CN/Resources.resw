@@ -6276,4 +6276,40 @@
   <data name="Add" xml:space="preserve">
     <value>添加</value>
   </data>
+  <data name="FanQuiet" xml:space="preserve">
+    <value>安静</value>
+    <comment>LegionThermal.cs — fan curve preset on a Legion Go S</comment>
+  </data>
+  <data name="FanBalanced" xml:space="preserve">
+    <value>均衡</value>
+    <comment>LegionThermal.cs — fan curve preset on a Legion Go S</comment>
+  </data>
+  <data name="FanFullSpeed" xml:space="preserve">
+    <value>全速</value>
+    <comment>LegionThermal.cs — fan always at its maximum on a Legion Go</comment>
+  </data>
+  <data name="FanFullSpeedShort" xml:space="preserve">
+    <value>全速</value>
+    <comment>GameMenuSurface.cs — short label of FanFullSpeed in the in-game menu segments</comment>
+  </data>
+  <data name="LegionFanModeDescription" xml:space="preserve">
+    <value>实验性功能。“自动”将风扇交给联想固件控制。“安静”“均衡”和“性能”是风扇曲线；“全速”让风扇保持最高转速。Scarlett 尚未在 Legion Go 上测试过。</value>
+    <comment>LegionThermal.cs — Fan mode row detail on a Legion Go S</comment>
+  </data>
+  <data name="LegionFanModeFullSpeedOnlyDescription" xml:space="preserve">
+    <value>实验性功能。“自动”将风扇交给联想固件控制；“全速”让风扇保持最高转速。此型号暂不提供风扇曲线：尚不清楚其固件如何读取曲线。Scarlett 尚未在 Legion Go 上测试过。</value>
+    <comment>LegionThermal.cs — Fan mode row detail on a Legion Go 2 or original Legion Go</comment>
+  </data>
+  <data name="LegionChargeLimitDescription" xml:space="preserve">
+    <value>实验性功能。80% 会开启联想的电池养护，充到 80% 即停止；100% 会充满。Scarlett 尚未在 Legion Go 上测试过。</value>
+    <comment>LegionChargeLimit.cs — Charge limit row detail on a Legion Go</comment>
+  </data>
+  <data name="LegionHelperNeeded" xml:space="preserve">
+    <value>需要更新后的 Scarlett 助手：请在“性能控制”中再次选择 Scarlett</value>
+    <comment>LegionLink.cs — why fan and charge limit rows are blocked until the Legion helper is renewed</comment>
+  </data>
+  <data name="LegionHelperRenewNote" xml:space="preserve">
+    <value>此设备上的 Scarlett 助手来自旧版本。再次选择 Scarlett 即可更新（需一次管理员确认）。</value>
+    <comment>PerformanceSettingsRows.cs — note under Performance control when the Legion helper is from an older Scarlett</comment>
+  </data>
 </root>

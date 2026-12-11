@@ -21,6 +21,8 @@ namespace Scarlett.Services.Devices
         string KeyFor(string? id);
         /// <summary>Why the profiles can't be chosen on this device although it has them (a resource key), or null.</summary>
         string? UnsupportedReasonKey { get; }
+        /// <summary>The resource key of the line under the row that says what the choices do on this device.</summary>
+        string DescriptionKey => "FanModeDescription";
     }
 
     /// <summary>A limit the battery stops charging at, kinder to it on a device that is mostly plugged in.</summary>
@@ -32,6 +34,8 @@ namespace Scarlett.Services.Devices
         bool Set(int percent);
         /// <summary>Why the limit can't be set on this device although it has one (a resource key), or null.</summary>
         string? UnsupportedReasonKey { get; }
+        /// <summary>The resource key of the line under the row that says what the limits do on this device.</summary>
+        string DescriptionKey => "60Percent80Percent100PercentLowerIsKinder";
     }
 
     /// <summary>The device's own temperature and fan readings. Each is null while the device doesn't report it.</summary>
