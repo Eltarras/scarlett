@@ -6681,4 +6681,32 @@
     <value>要移除关闭屏幕设置吗？下载模式将恢复为以最低亮度显示黑屏。</value>
     <comment>SleepSettingsRows.cs — confirmation before removing</comment>
   </data>
+  <data name="LaunchBoxMetadata" xml:space="preserve">
+    <value>LaunchBox 元数据</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library toggle to use LaunchBox game metadata</comment>
+  </data>
+  <data name="LaunchBoxMetadataUpdateFailed" xml:space="preserve">
+    <value>无法更新 LaunchBox 元数据</value>
+    <comment>LibrarySettingsRows.cs — error toast when the metadata download or index build fails</comment>
+  </data>
+  <data name="LaunchBoxMetadataUpdated0" xml:space="preserve">
+    <value>LaunchBox 元数据已更新 · {0} 款游戏</value>
+    <comment>LibrarySettingsRows.cs — success toast; {0} is the number of indexed games</comment>
+  </data>
+  <data name="UpdateLaunchBoxMetadata" xml:space="preserve">
+    <value>更新 LaunchBox 数据库</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library action to download and index Metadata.zip</comment>
+  </data>
+  <data name="UpdateLaunchBoxMetadataDescription" xml:space="preserve">
+    <value>下载最新的游戏元数据并重建本地索引</value>
+    <comment>LibrarySettingsRows.cs — detail under UpdateLaunchBoxMetadata</comment>
+  </data>
+  <data name="UpdatingLaunchBoxMetadata" xml:space="preserve">
+    <value>正在更新 LaunchBox 元数据…</value>
+    <comment>LibrarySettingsRows.cs — progress toast while downloading and indexing LaunchBox metadata</comment>
+  </data>
+  <data name="UseLaunchBoxMetadataForGames" xml:space="preserve">
+    <value>使用 LaunchBox 获取游戏简介和封面图</value>
+    <comment>LibrarySettingsRows.cs — detail under LaunchBoxMetadata</comment>
+  </data>
 </root>
