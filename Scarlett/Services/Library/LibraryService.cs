@@ -235,14 +235,23 @@ namespace Scarlett.Services.Library
                     break;
                 case LaunchKind.Exe:
                     // GOG games can start through GOG Galaxy instead, which syncs their cloud saves (Settings →
-                    // Library → GOG), when the player turned that on.
-                    string? galaxy = SettingsStore.Data.LaunchGogViaGalaxy ? GogGalaxy.ClientPath() : null;
-                    if (GogGalaxy.Launches(game, galaxy) && string.IsNullOrEmpty(options))
+                    // Library → GOG), when the player turned that on. Galaxy can't pass on arguments, so the game's
+                    // saved options don't apply to that launch — the trace says so.
+                    if (SettingsStore.Data.LaunchGogViaGalaxy)
                     {
-                        DebugLogger.Log($"[Library] launch {game.Key} via GOG Galaxy: {game.LaunchTarget}");
-                        Process.Start(new ProcessStartInfo(galaxy!, GogGalaxy.RunGameArguments(game.SourceId, game.InstallDir))
-                            { UseShellExecute = true })?.Dispose();
-                        break;
+                        string? galaxy = GogGalaxy.ClientPath();
+                        if (galaxy != null && GogGalaxy.Launches(game, galaxy))
+                        {
+                            DebugLogger.Log($"[Library] launch {game.Key} via GOG Galaxy"
+                                + (options is { Length: > 0 } saved ? $" (not passing on its saved options: {saved})" : "")
+                                + $": {game.LaunchTarget}");
+                            Process.Start(new ProcessStartInfo(galaxy, GogGalaxy.RunGameArguments(game.SourceId, game.InstallDir))
+                                { UseShellExecute = true })?.Dispose();
+                            break;
+                        }
+                        DebugLogger.Log(galaxy == null
+                            ? $"[Library] launch {game.Key}: GOG Galaxy launch is on, but Galaxy isn't installed; starting directly"
+                            : $"[Library] launch {game.Key}: GOG Galaxy can't pass on this game's launch arguments; starting directly");
                     }
                     using (var process = Process.Start(GameLaunchOptions.Executable(game, options)))
                     {

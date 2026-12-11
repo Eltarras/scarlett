@@ -52,7 +52,8 @@ namespace Scarlett.Services.Library
         /// Whether a game starts through Galaxy now: the player turned it on and Galaxy is installed
         /// (<paramref name="clientPath"/>), and the game is a GOG title Scarlett can start by its id. A game with
         /// launch arguments of its own (from GOG's registry) starts through its program instead: Galaxy can't pass
-        /// those on. Arguments entered in Scarlett are checked by the caller, which has them.
+        /// those on. Arguments entered in Scarlett (Game options) are dropped for that launch — Galaxy can't pass
+        /// those on either; the caller logs that.
         /// </summary>
         internal static bool Launches(Game game, string? clientPath) =>
             game.Source == GameSource.Gog && game.LaunchKind == LaunchKind.Exe

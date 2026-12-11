@@ -7,8 +7,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 - **GOG games can start through GOG Galaxy.** The GOG switch under **Settings → Library → Sources** has a new
   **Launch via GOG** option: when it's on, GOG games start through GOG Galaxy, which syncs their cloud saves and
-  checks their updates first. Games start through their own program, as before, when Galaxy isn't installed or the
-  game has launch options of its own.
+  checks their updates first. Games start through their own program, as before, when GOG Galaxy isn't installed;
+  options set under **Game options** don't apply when a game starts through Galaxy.
 - **The frame counter counts each frame once.** Some games check before every frame whether the screen would take
   it, and the counter counted that check as a frame of its own, showing up to twice the real frame rate. It now
   skips those checks, and the overlay updates four times a second instead of once, redrawing only when what it
