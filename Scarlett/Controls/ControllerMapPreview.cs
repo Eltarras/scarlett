@@ -36,9 +36,7 @@ namespace Scarlett.Controls
                 {
                     var vid = controller.HardwareVendorId;
                     var pid = controller.HardwareProductId;
-                    bool builtIn = Handheld.IsBuiltInGamepad(vid, pid);
-                    bool virtualPad = vid == 0x28DE || (vid == 0x045E && pid == 0x028E);
-                    if (!builtIn && !virtualPad && Gamepad.FromGameController(controller) != null) return true;
+                    if (ExternalControllerRules.IsOtherController(vid, pid, Handheld.IsBuiltInGamepad(vid, pid)) && Gamepad.FromGameController(controller) != null) return true;
                 }
             }
             catch (Exception ex) { DebugLogger.Log($"[Controller] enumeration failed: {ex.Message}"); }

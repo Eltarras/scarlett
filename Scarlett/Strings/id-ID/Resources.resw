@@ -7954,4 +7954,36 @@
     <value>Otomatis</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="OtherControllers" xml:space="preserve">
+    <value>Kontroler lain</value>
+    <comment>ControllerPages.OtherControllers.cs — section heading on the Adjust page</comment>
+  </data>
+  <data name="BuiltInControlsOffForOtherController" xml:space="preserve">
+    <value>Matikan kontrol bawaan saat kontroler lain terhubung</value>
+    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  </data>
+  <data name="BuiltInControlsOffForOtherControllerDescription" xml:space="preserve">
+    <value>Saat kontroler yang kompatibel dengan Xbox terhubung, Scarlett mematikan kontrol bawaan, lalu menyalakannya lagi saat kontroler itu terputus atau baterainya habis. Ubin Kontrol bawaan di Command Center mengubahnya untuk satu koneksi.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  </data>
+  <data name="BuiltInControlsOffForOtherControllerNote" xml:space="preserve">
+    <value>Game yang hanya mendengarkan pemain 1 lalu akan mendengar kontroler lain itu. Kontrol bawaan kembali saat kontroler itu terputus.</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+  </data>
+  <data name="BuiltInControls" xml:space="preserve">
+    <value>Kontrol bawaan</value>
+    <comment>GameMenuSurface.CommandCenter.cs — Command Center tile name, shown while another controller is connected</comment>
+  </data>
+  <data name="BuiltInControlsOffWhile0IsConnected" xml:space="preserve">
+    <value>Kontrol bawaan mati selama {0} terhubung</value>
+    <comment>ExternalControllerSwitch.cs — toast; {0} is the other controller's name, or AnotherController</comment>
+  </data>
+  <data name="BuiltInControlsBackOn" xml:space="preserve">
+    <value>Kontrol bawaan menyala lagi</value>
+    <comment>ExternalControllerSwitch.cs — toast after the other controller disconnected</comment>
+  </data>
+  <data name="AnotherController" xml:space="preserve">
+    <value>kontroler lain</value>
+    <comment>ExternalControllerSwitch.cs — stands in for a controller's name in BuiltInControlsOffWhile0IsConnected</comment>
+  </data>
 </root>

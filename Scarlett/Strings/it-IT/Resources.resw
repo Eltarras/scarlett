@@ -3715,4 +3715,36 @@ Menu · M    View · V</value>
     <value>Rimuovere la configurazione per spegnere lo schermo? La modalità download torna a uno schermo nero alla luminosità minima.</value>
     <comment>SleepSettingsRows.cs — confirmation before removing</comment>
   </data>
+  <data name="OtherControllers" xml:space="preserve">
+    <value>Altri controller</value>
+    <comment>ControllerPages.OtherControllers.cs — section heading on the Adjust page</comment>
+  </data>
+  <data name="BuiltInControlsOffForOtherController" xml:space="preserve">
+    <value>Disattiva i controlli integrati mentre è collegato un altro controller</value>
+    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  </data>
+  <data name="BuiltInControlsOffForOtherControllerDescription" xml:space="preserve">
+    <value>Quando si collega un controller compatibile con Xbox, Scarlett disattiva i controlli integrati e li riattiva quando si scollega o la sua batteria si esaurisce. Il riquadro Controlli integrati nel Command Center lo cambia per un solo collegamento.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  </data>
+  <data name="BuiltInControlsOffForOtherControllerNote" xml:space="preserve">
+    <value>I giochi che ascoltano solo il giocatore 1 sentono così l'altro controller. I controlli integrati tornano quando si scollega.</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+  </data>
+  <data name="BuiltInControls" xml:space="preserve">
+    <value>Controlli integrati</value>
+    <comment>GameMenuSurface.CommandCenter.cs — Command Center tile name, shown while another controller is connected</comment>
+  </data>
+  <data name="BuiltInControlsOffWhile0IsConnected" xml:space="preserve">
+    <value>Controlli integrati disattivati mentre {0} è collegato</value>
+    <comment>ExternalControllerSwitch.cs — toast; {0} is the other controller's name, or AnotherController</comment>
+  </data>
+  <data name="BuiltInControlsBackOn" xml:space="preserve">
+    <value>Controlli integrati di nuovo attivi</value>
+    <comment>ExternalControllerSwitch.cs — toast after the other controller disconnected</comment>
+  </data>
+  <data name="AnotherController" xml:space="preserve">
+    <value>un altro controller</value>
+    <comment>ExternalControllerSwitch.cs — stands in for a controller's name in BuiltInControlsOffWhile0IsConnected</comment>
+  </data>
 </root>

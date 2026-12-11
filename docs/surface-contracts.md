@@ -293,7 +293,8 @@ The tabs, the Game tab's buttons and the quick tiles are the menu's built-in ent
 `controller` 200, `system` 300; buttons `gamemenu.resume` 0, `gamemenu.home` 100 (`gamemenu.back-to-scarlett` shares
 100: it stands in Home's place, and the two never show together), `gamemenu.suspend` 200, `gamemenu.close-game` 300; tiles `power` 0, `bright` 100, `vol` 200, `ov` 300, `rsr` 400, `fsr4` 500, `afmf` 600, `fps`
 700, `profile` 800, `desk` 900, `hz` 1000, and the card's board only `res` 1100, `sharp` 1200, `draw` 1300, `boost` 1400,
-`fan` 1500, `charge` 1600, `ovpos` 1700) and a visibility predicate, shaped as registry contributions are. A tile entry
+`fan` 1500, `charge` 1600, `ovpos` 1700, `wifi` 1800, `bt` 1900, `plane` 2000, `winset` 2100, and `builtin` 2200, the
+built-in controls on or off, only while another controller is connected) and a visibility predicate, shaped as registry contributions are. A tile entry
 also says what the tile is (`GameMenuTile`: whether it is a slider, its size when added to the card's board). They aren't
 a contribution point yet: `gamemenu.tile` is left for later, and would take them over as they are. The card's Game tab
 sections are entries in the same shape (`GameMenuEntries.Sections`: `header` 0 and `actions` 100 in the `quick` context,

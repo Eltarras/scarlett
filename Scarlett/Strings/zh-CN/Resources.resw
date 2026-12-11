@@ -6681,4 +6681,36 @@
     <value>要移除关闭屏幕设置吗？下载模式将恢复为以最低亮度显示黑屏。</value>
     <comment>SleepSettingsRows.cs — confirmation before removing</comment>
   </data>
+  <data name="OtherControllers" xml:space="preserve">
+    <value>其他手柄</value>
+    <comment>ControllerPages.OtherControllers.cs — section heading on the Adjust page</comment>
+  </data>
+  <data name="BuiltInControlsOffForOtherController" xml:space="preserve">
+    <value>连接其他手柄时关闭内置控制器</value>
+    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  </data>
+  <data name="BuiltInControlsOffForOtherControllerDescription" xml:space="preserve">
+    <value>连接兼容 Xbox 的手柄时，Scarlett 会关闭内置控制器；该手柄断开连接或电量耗尽时再重新打开。Command Center 中的“内置控制器”磁贴可仅针对本次连接更改此设置。</value>
+    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  </data>
+  <data name="BuiltInControlsOffForOtherControllerNote" xml:space="preserve">
+    <value>这样，只监听玩家 1 的游戏就会听到另一个手柄。该手柄断开连接后，内置控制器会恢复。</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+  </data>
+  <data name="BuiltInControls" xml:space="preserve">
+    <value>内置控制器</value>
+    <comment>GameMenuSurface.CommandCenter.cs — Command Center tile name, shown while another controller is connected</comment>
+  </data>
+  <data name="BuiltInControlsOffWhile0IsConnected" xml:space="preserve">
+    <value>{0} 已连接，内置控制器已关闭</value>
+    <comment>ExternalControllerSwitch.cs — toast; {0} is the other controller's name, or AnotherController</comment>
+  </data>
+  <data name="BuiltInControlsBackOn" xml:space="preserve">
+    <value>内置控制器已重新打开</value>
+    <comment>ExternalControllerSwitch.cs — toast after the other controller disconnected</comment>
+  </data>
+  <data name="AnotherController" xml:space="preserve">
+    <value>另一个手柄</value>
+    <comment>ExternalControllerSwitch.cs — stands in for a controller's name in BuiltInControlsOffWhile0IsConnected</comment>
+  </data>
 </root>

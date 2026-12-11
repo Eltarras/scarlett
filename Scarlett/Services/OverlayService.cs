@@ -179,6 +179,7 @@ namespace Scarlett.Services
                     if (msg == 0x0218 /*WM_POWERBROADCAST*/ && w == (IntPtr)0x0012 /*PBT_APMRESUMEAUTOMATIC*/)
                     {
                         QuickResume.OnSystemWake();
+                        ExternalControllerSwitch.OnSystemWake();
                         // The chip may have been powered down while asleep; a few seconds for it to come back first.
                         AllyLighting.Reapply("wake", 3000);
                         return (IntPtr)1;
@@ -198,6 +199,7 @@ namespace Scarlett.Services
                             QuickResume.OnDisplay(setting.Data == 1);
                             Sleep.SleepCoordinator.OnDisplay(setting.Data == 1);
                             Sleep.IdleSleep.OnDisplay(setting.Data == 1);
+                            ExternalControllerSwitch.OnDisplay(setting.Data == 1);
                             if (!Sleep.PanelOff.IgnoringDisplayNotices) Sleep.Hibernation.OnDisplay(setting.Data == 1);
                         }
                         return (IntPtr)1;

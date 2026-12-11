@@ -153,6 +153,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Resume screen stretched the background over the whole screen, which showed only its middle, zoomed in. It now sits
   across the top at the size Home shows it. On a 16:10 screen (Legion Go) Home's background also reaches as far down
   the screen as it does on 16:9, instead of ending higher up. Reported by ElOso on Discord.
+- **Another controller can be player 1.** With an Xbox-compatible controller connected, many games only listened to
+  the built-in controls, which Windows counts as player 1. Scarlett now switches the built-in controls off while
+  another controller is connected, and back on when it disconnects or its battery runs out, so you are never left
+  without controls. It is **Turn off built-in controls while another controller is connected** under **Other
+  controllers**, on the page under the controller picture in **Settings → Controller** (on by default). While a
+  controller is connected, the **Built-in controls** tile, which you can add to Command Center, turns them back on (or
+  off) for that connection. On Home with a game frozen in Quick Resume, switching off waits until a game runs. On a
+  Legion Go the switch is the one Enhanced sleep uses, so it needs Enhanced sleep on and **Controller reconnect after
+  sleep** set to **Gamepad only**. A DualSense doesn't count as another controller yet. Suggested by King26 on Discord.
 
 ## 0.2.4 (2026-12-11)
 
