@@ -119,14 +119,7 @@ namespace Scarlett.Surfaces
         {
             image.VerticalAlignment = VerticalAlignment.Top;
             var band = new Grid { VerticalAlignment = VerticalAlignment.Top, Children = { image } };
-            band.Children.Add(new Border
-            {
-                Background = new LinearGradientBrush
-                {
-                    StartPoint = new Windows.Foundation.Point(0, 1), EndPoint = new Windows.Foundation.Point(0, 0),
-                    GradientStops = { new GradientStop { Color = Palette.Background, Offset = 0 }, new GradientStop { Color = Palette.Alpha(Palette.Background, 0), Offset = 0.6 } },
-                },
-            });
+            band.Children.Add(new Border { Background = BannerFit.Fade() });
             void Fit(double width, double height) { if (width > 0 && height > 0) band.Height = BannerFit.Height(width, height); }
             Fit(Root.ActualWidth, Root.ActualHeight); // the screen has no size of its own until it is laid out
             screen.SizeChanged += (_, e) => Fit(e.NewSize.Width, e.NewSize.Height);

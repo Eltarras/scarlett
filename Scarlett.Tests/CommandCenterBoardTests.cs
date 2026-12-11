@@ -44,7 +44,7 @@ namespace Scarlett.Tests
             Assert.Equal(TileSize.Wide, CommandCenterBoard.Find("lossless")!.Size);
             Assert.Null(CommandCenterBoard.Find("gone"));
             // The new tiles come after the old ones, a hundred apart, and never show on the full menu's Game tab.
-            Assert.Equal(new[] { 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100 }, GameMenuEntries.Tiles.Skip(11).Select(e => e.Order));
+            Assert.Equal(new[] { 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200 }, GameMenuEntries.Tiles.Skip(11).Select(e => e.Order));
             Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf" }, GameMenuViewModel.TilesFor(Ally, GameMenuViewModel.OverGameContext));
         }
 
@@ -246,6 +246,7 @@ namespace Scarlett.Tests
                 ["afmf"] = TileCategory.Graphics, ["lossless"] = TileCategory.Graphics,
                 ["ov"] = TileCategory.Overlay, ["ovpos"] = TileCategory.Overlay,
                 ["vol"] = TileCategory.System, ["charge"] = TileCategory.System, ["desk"] = TileCategory.System,
+                ["builtin"] = TileCategory.System,
                 ["wifi"] = TileCategory.Connections, ["bt"] = TileCategory.Connections, ["plane"] = TileCategory.Connections,
                 ["winset"] = TileCategory.Connections,
             };

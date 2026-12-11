@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Scarlett.Controls"
     xmlns:t="using:Scarlett.Theming"
+    xmlns:s="using:Scarlett.Services"
     IsTabStop="True"
     RequestedTheme="Dark">
 
@@ -64,14 +65,7 @@
                     <Grid x:Name="HeroHost" VerticalAlignment="Top">
                         <Image x:Name="HeroA" Stretch="UniformToFill" VerticalAlignment="Top" Opacity="0"/>
                         <Image x:Name="HeroB" Stretch="UniformToFill" VerticalAlignment="Top" Opacity="0"/>
-                        <Rectangle>
-                            <Rectangle.Fill>
-                                <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
-                                    <GradientStop Color="{x:Bind t:Palette.Background}" Offset="0"/>
-                                    <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 0)}" Offset="0.6"/>
-                                </LinearGradientBrush>
-                            </Rectangle.Fill>
-                        </Rectangle>
+                        <Rectangle Fill="{x:Bind s:BannerFit.Fade()}"/>
                     </Grid>
                     <Rectangle>
                         <Rectangle.Fill>
@@ -358,14 +352,7 @@
             <Grid x:Name="GpArtLayer">
                 <Grid x:Name="GpArtHost" VerticalAlignment="Top">
                     <Image x:Name="GpArt" Stretch="UniformToFill" VerticalAlignment="Top"/>
-                    <Rectangle>
-                        <Rectangle.Fill>
-                            <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
-                                <GradientStop Color="{x:Bind t:Palette.Background}" Offset="0"/>
-                                <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 0)}" Offset="0.6"/>
-                            </LinearGradientBrush>
-                        </Rectangle.Fill>
-                    </Rectangle>
+                    <Rectangle Fill="{x:Bind s:BannerFit.Fade()}"/>
                 </Grid>
                 <Rectangle>
                     <Rectangle.Fill>

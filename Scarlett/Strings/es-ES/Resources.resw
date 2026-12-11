@@ -2390,4 +2390,68 @@
     <value>¿Quitar la configuración para apagar la pantalla? El modo descarga vuelve a mostrar una pantalla negra con el brillo al mínimo.</value>
     <comment>SleepSettingsRows.cs — confirmation before removing</comment>
   </data>
+  <data name="OtherControllers" xml:space="preserve">
+    <value>Otros mandos</value>
+    <comment>ControllerPages.OtherControllers.cs — section heading on the Adjust page</comment>
+  </data>
+  <data name="BuiltInControlsOffForOtherController" xml:space="preserve">
+    <value>Desactivar los controles integrados mientras haya otro mando conectado</value>
+    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  </data>
+  <data name="BuiltInControlsOffForOtherControllerDescription" xml:space="preserve">
+    <value>Cuando se conecta un mando compatible con Xbox, Scarlett desactiva los controles integrados y los vuelve a activar cuando se desconecta o se queda sin batería. El icono Controles integrados de Command Center lo cambia para una conexión.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  </data>
+  <data name="BuiltInControlsOffForOtherControllerNote" xml:space="preserve">
+    <value>Los juegos que solo escuchan al jugador 1 oirán entonces al otro mando. Los controles integrados vuelven cuando se desconecta.</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+  </data>
+  <data name="BuiltInControls" xml:space="preserve">
+    <value>Controles integrados</value>
+    <comment>GameMenuSurface.CommandCenter.cs — Command Center tile name, shown while another controller is connected</comment>
+  </data>
+  <data name="BuiltInControlsOffWhile0IsConnected" xml:space="preserve">
+    <value>Controles integrados desactivados mientras {0} esté conectado</value>
+    <comment>ExternalControllerSwitch.cs — toast; {0} is the other controller's name, or AnotherController</comment>
+  </data>
+  <data name="BuiltInControlsBackOn" xml:space="preserve">
+    <value>Controles integrados activados de nuevo</value>
+    <comment>ExternalControllerSwitch.cs — toast after the other controller disconnected</comment>
+  </data>
+  <data name="AnotherController" xml:space="preserve">
+    <value>otro mando</value>
+    <comment>ExternalControllerSwitch.cs — stands in for a controller's name in BuiltInControlsOffWhile0IsConnected</comment>
+  </data>
+  <data name="GenericControllerConnected" xml:space="preserve">
+    <value>Hay un mando conectado como mando genérico, que la mayoría de los juegos y Scarlett no pueden usar. Conéctalo con su adaptador USB o en su modo Xbox.</value>
+    <comment>ExternalControllerSwitch.cs — toast, once a run per controller, for a controller Windows lists only as a generic game controller (an 8BitDo pad over Bluetooth in plain HID mode, which Windows names only "HID-compliant game controller")</comment>
+  </data>
+  <data name="LaunchBoxMetadata" xml:space="preserve">
+    <value>Metadatos de LaunchBox</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library toggle to use LaunchBox game metadata</comment>
+  </data>
+  <data name="LaunchBoxMetadataUpdateFailed" xml:space="preserve">
+    <value>No se pudieron actualizar los metadatos de LaunchBox</value>
+    <comment>LibrarySettingsRows.cs — error toast when the metadata download or index build fails</comment>
+  </data>
+  <data name="LaunchBoxMetadataUpdated0" xml:space="preserve">
+    <value>Metadatos de LaunchBox actualizados · {0} juegos</value>
+    <comment>LibrarySettingsRows.cs — success toast; {0} is the number of indexed games</comment>
+  </data>
+  <data name="UpdateLaunchBoxMetadata" xml:space="preserve">
+    <value>Actualizar base de datos de LaunchBox</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library action to download and index Metadata.zip</comment>
+  </data>
+  <data name="UpdateLaunchBoxMetadataDescription" xml:space="preserve">
+    <value>Descargar los últimos metadatos de juegos y reconstruir el índice local</value>
+    <comment>LibrarySettingsRows.cs — detail under UpdateLaunchBoxMetadata</comment>
+  </data>
+  <data name="UpdatingLaunchBoxMetadata" xml:space="preserve">
+    <value>Actualizando metadatos de LaunchBox…</value>
+    <comment>LibrarySettingsRows.cs — progress toast while downloading and indexing LaunchBox metadata</comment>
+  </data>
+  <data name="UseLaunchBoxMetadataForGames" xml:space="preserve">
+    <value>Usar LaunchBox para las descripciones y carátulas de los juegos</value>
+    <comment>LibrarySettingsRows.cs — detail under LaunchBoxMetadata</comment>
+  </data>
 </root>

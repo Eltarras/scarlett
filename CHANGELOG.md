@@ -10,6 +10,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   idle shows before the device sleeps, at the top centre, over a game or Scarlett. Errors are drawn red. Messages go
   sooner: 3 seconds for information and 5 for errors, a little longer when the text runs to a second line, and
   work in progress (with a spinner) stays only until its result shows.
+- **Home shows the game's logo without its name first.** Home briefly showed games' names in plain text before
+  their logos: above the row until the background had loaded, and on each tile until its art was drawn (with the
+  square tiles, the art could also show a moment before its logo). The logo is now looked up at once, a tile's
+  background and logo appear together, and a name only shows when there is no art or logo, or while it is still
+  being downloaded. Reported by Callum on Discord.
+- **Descriptions, screenshots and artwork from LaunchBox's games database.** Turn on **LaunchBox metadata** under
+  **Settings → Library → Metadata**, then **Update LaunchBox database** to download it (a few hundred MB, once, then
+  kept on the device as a compact index). Games no store describes, emulated games above all, then get LaunchBox's
+  description and screenshots when their page opens, if LaunchBox has a game of exactly that name (on the emulated
+  game's own system first). LaunchBox's games also appear in **Look up details**, and their boxes, banners,
+  backgrounds and logos among the artwork choices. Contributed by [trubus155-bit](https://github.com/trubus155-bit).
 - **A Global controller map, with In games and each game's own over it.** Settings → Controller's Outside games
   map is now the **Global** map: what it sets applies everywhere. While a game or app from your library is in
   front, the **In games** map changes only what it sets itself, and a game's or app's own map does the same over
@@ -158,6 +169,19 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Resume screen stretched the background over the whole screen, which showed only its middle, zoomed in. It now sits
   across the top at the size Home shows it. On a 16:10 screen (Legion Go) Home's background also reaches as far down
   the screen as it does on 16:9, instead of ending higher up. Reported by ElOso on Discord.
+- **Another controller can be player 1.** With an Xbox-compatible controller connected, many games only listened to
+  the built-in controls, which Windows counts as player 1. Scarlett now switches the built-in controls off while
+  another controller is connected, and back on when it disconnects or its battery runs out, so you are never left
+  without controls. It is **Turn off built-in controls while another controller is connected** under **Other
+  controllers**, on the page under the controller picture in **Settings → Controller** (on by default). While a
+  controller is connected, the **Built-in controls** tile, which you can add to Command Center, turns them back on (or
+  off) for that connection. On Home with a game frozen in Quick Resume, switching off waits until a game runs. On a
+  Legion Go the switch is the one Enhanced sleep uses, so it needs Enhanced sleep on and **Controller reconnect after
+  sleep** set to **Gamepad only**. Wired Xbox 360-style pads and USB receivers count (an 8BitDo 2.4 GHz adapter), but
+  not the virtual pads tools like Handheld Companion make. A controller Windows sees only as a generic game controller
+  (an 8BitDo paired over Bluetooth in its plain mode) leaves the built-in controls on, as most games and Scarlett can't
+  use it, and Scarlett says how to connect it instead. A DualSense doesn't count as another controller yet. Suggested by
+  King26 on Discord.
 
 ## 0.2.4 (2026-12-11)
 

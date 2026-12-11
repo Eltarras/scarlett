@@ -880,7 +880,10 @@ namespace Scarlett.Surfaces
             };
         }
 
-        /// <summary>Below the picture: trigger actuation, stick dead zones, vibration and the touchpad (where the controller takes them) and Clear this map.</summary>
+        /// <summary>
+        /// Below the picture: trigger actuation, stick dead zones, vibration and the touchpad (where the controller takes
+        /// them), the built-in controls while another controller is connected (where they can be switched) and Clear this map.
+        /// </summary>
         private void OpenTriggersAndReset()
         {
             string title = AdjustTitle();
@@ -893,8 +896,10 @@ namespace Scarlett.Surfaces
                 var rows = TriggerRows(map).ToList();
                 rows.AddRange(StickRows(map));
                 rows.AddRange(VibrationRows(map));
-                // The touchpad is one switch for the device, the same in every map.
+                // The touchpad is one switch for the device, the same in every map; so is turning the built-in controls off
+                // while another controller is connected.
                 rows.AddRange(TouchpadRows());
+                rows.AddRange(OtherControllerRows());
                 // A game's map: desktop controls may stand in for it (the same switch as in the game's options).
                 if (map != null)
                 {
