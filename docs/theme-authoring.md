@@ -5,16 +5,17 @@ the design's intentions: where [layout-renderer.md](layout-renderer.md) (the des
 more than is built, this file says what is built. Nothing here is a public promise until phase 5 opens the format; IDs
 and names can still change until then.
 
-What is not covered because it isn't built yet, each coming in a later step:
+What is not covered because it isn't built yet, each coming in a later phase:
 
 - Importing a theme and choosing one on a Themes page (phase 5).
 - Pictures and fonts in a package (phase 5).
-- Spatial moves: the cursor finding the nearest region where no move is named (step 11 of phase 4).
-- The `tv` variant being drawn on a living-room PC (step 11 of phase 4).
 
-Today Scarlett draws every screen from Scarlett Default. In development builds a bundled package can be applied in its
-place; of its layouts only `shell` and `home` are then drawn from it (section 5 says which screens take a package's
-own layout).
+Scarlett draws every screen from the active theme, which players always have as Scarlett Default. In development
+builds a bundled package can be the active theme in its place. At start-up every screen takes that package's own
+layout when it has one that can be used, and Scarlett Default's otherwise, one screen at a time (section 5, "Which
+screens take a package's own layout"). What a layout can draw on a screen still depends on what that screen's code
+hands it: today only Home hands over its feeds, so a node that reads a feed is drawn only on Home (section 4, "Where
+each node type may be used").
 
 ## Contents
 
@@ -100,11 +101,14 @@ error.
 
 When they apply:
 
-- `accent`, `accentMuted`, `accentDim` and `focusRing` (the accent family and the highlight) apply at once when the
-  theme is drawn, in place of the player's own choices in Settings → System → Colors.
+- `accent`, `accentMuted`, `accentDim` and `focusRing` (the accent family and the highlight) apply at once when Home
+  is drawn from the theme, in place of the player's own choices in Settings → System → Colors. When Home can't be
+  drawn from the theme and falls back to Scarlett Default's layout, the player's own choices stay.
 - Every other token is applied once, when Scarlett starts, before anything is drawn. A theme's other values that
   differ from the ones in use wait for the next start.
-- Values are applied only from a package that loads with no errors (section 7).
+- Values are applied from any package that isn't rejected as a whole (section 7). A value that can't be used (the
+  wrong kind, a name that isn't a token, a negative number) is left out, and that token keeps the value of the theme
+  the package builds on, in the end Scarlett Default's; the package's other values still apply.
 
 Durations and the Home row's speeds are scaled by `motionScale` and by Windows' reduced-motion setting when they play.
 
@@ -276,8 +280,12 @@ value when it is drawn, and a node drawn with `accent`, `accentMuted`, `accentDi
 they change.
 
 A node's place in its parent (`margin`, `width`, `height` and their limits), a container's `spacing`, `rowSpacing`,
-`columnSpacing` and `padding`, and a grid's pixel lengths are written in pixels only for now: a token there passes
-the first check but is refused when the layout is drawn (section 7).
+`columnSpacing` and `padding`, a list's and a carousel's `spacing`, and a grid's pixel lengths take a number of pixels
+or a **measure** token by name: `"columnSpacing": "homeRow.tileGap"`, `"margin": ["homeRow.rowLeft", 0, 0, 24]`,
+`"rows": ["auto", "list.rowHeight"]`. The value is read from the package, or the nearest theme it builds on that sets
+it, when the layout is resolved, so from then on the layout holds pixels; changing a measure while Scarlett runs
+doesn't move what is already drawn. A token of another kind there, a name that isn't a token, or a measure with no
+value is an error when the layout is drawn (section 7).
 
 ## 3. Layout files
 
@@ -301,8 +309,10 @@ A layout file lays out one surface. Its shape:
 ```
 
 - `surface`: the surface's ID (section 5), the same one `theme.json` names the file under.
-- `variants`: the variants by name, each one root node. `default` is required. `tv` is accepted and checked but not
-  drawn yet. Any other name is a warning and never used.
+- `variants`: the variants by name, each one root node. `default` is required. `tv` is optional: on a Living-room PC
+  (the device profile for a TV with a controller) the `tv` variant is drawn when the layout has one, and
+  `default` when it hasn't; on a handheld `default` is always drawn. The device is read once, at start-up, for every
+  screen. Both variants are checked wherever Scarlett runs. Any other name is a warning and never used.
 
 Any other top-level key is a warning and ignored.
 
@@ -316,7 +326,7 @@ Any other top-level key is a warning and ignored.
 | `children` | list of nodes | only on a node type that holds children |
 | `when` | object | shows the node only while a comparison holds (below) |
 | `up`, `down`, `left`, `right`, `back` | target, or list of targets | named moves (below) |
-| `focus` | object | on a variant's root only: where the cursor starts and lands (below) |
+| `focus` | object | on a variant's root only: where the cursor starts and lands, and whether it moves spatially (below) |
 | place keys | see below | the node's place in its parent |
 
 Every other key is one of the node type's own properties (section 4). A key the type doesn't have is a warning and
@@ -331,8 +341,8 @@ ignored, so a newer optional property doesn't break an older Scarlett.
 | `align` | `topLeft`, `top`, `topRight`, `left`, `center`, `right`, `bottomLeft`, `bottom`, `bottomRight`, `stretch` | both axes at once. `top` and `bottom` are centred across, `left` and `right` centred down |
 | `alignX` | `left`, `center`, `right`, `stretch` | across only |
 | `alignY` | `top`, `center`, `bottom`, `stretch` | down only |
-| `margin` | one number, `[sides, top and bottom]`, or `[left, top, right, bottom]` | room outside the node, in pixels |
-| `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight` | number | sizes in pixels |
+| `margin` | one value, `[sides, top and bottom]`, or `[left, top, right, bottom]` | room outside the node; each value pixels or a measure token |
+| `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight` | number or measure token | sizes in pixels |
 
 `align` can't be given with `alignX` or `alignY`. What a node doesn't give keeps the element's own value: WinUI's
 default (stretched both ways, no margin, sized by what it holds) or, for a part or a screen's own control, what Scarlett
@@ -390,6 +400,27 @@ A move `enter` doesn't name lands on `start`. Landing on a region by Left puts t
 move on its first. `focus` on any node but the root, or in a template, is a warning and ignored; a key in `enter` that
 isn't a move is a warning.
 
+### Spatial moves
+
+A variant can let the cursor find its own way where no move is named, by adding `"spatial": true` to its root's
+`focus`:
+
+```json
+"focus": { "start": "content", "spatial": true }
+```
+
+In a spatial variant, a direction a region doesn't name goes to the nearest showing region on screen that way. A region
+lies that way when it reaches further in that direction than the cursor's region and starts beyond its near edge (one
+that surrounds the cursor's region lies in no direction). Of those, one that shares the cursor's row (for Left and
+Right) or column (for Up and Down) comes first, then the one with the smallest gap, then the one whose middle is
+closest across the move. A named move still wins, a region that names a move whose targets can't be taken isn't filled
+in spatially, and `back` is never spatial. When nothing lies that way, the move goes on out of the frame's content as
+above. A spatial frame steps between its own header buttons the same way.
+
+Spatial moves are opt-in per variant; leave `spatial` out (or `false`) and only named moves move the cursor. Scarlett
+Default names every move and is spatial nowhere. Today the frame (`shell`) and Home move spatially when their variant
+asks; every other screen accepts and checks `spatial` but moves by its named moves only.
+
 ## 4. Node types
 
 Three kinds of node:
@@ -397,22 +428,30 @@ Three kinds of node:
 - **Basic primitives** (`grid`, `stack`, `layer`, `scroll`, `text`, `image`, `shape`, `spacer`, `button`, `template`):
   drawn by Scarlett from the layout's values. Allowed on every surface and, except `button`, in templates.
 - **Smart primitives** (`carousel`, `coverGrid`, `shelves`, `list`, `padList`, `rail`, `searchBar`, `tabStrip`, `clock`,
-  `statusArea`, `hints`): controls Scarlett already has, with their own motion and controller handling. All but `list`
-  are, for now, one screen's own control placed where the layout puts it, with fixed values for their properties.
-  Never in a template.
+  `statusArea`, `hints`): controls with their own motion and controller handling. `list`, and a `carousel` that isn't
+  Home's own row, are drawn by Scarlett from a template of yours on any feed of items; the rest are, for now, one
+  screen's own control placed where the layout puts it, with fixed values for their properties. Never in a template.
 - **Parts** (`part`): pieces of one surface that Scarlett builds itself, named by `name` (section 5). Only on their own
   surface. Never in a template.
 
-In the tables, "kind" is what a value must be: a **feed** or **action** ID of the layout's surface; a **template**
-name; a **number** (or measure token); a **length** (`"auto"`, `"*"`, `"2*"`, `"1.5*"`, or a number); a **colour**
-(`#RRGGBB`, `#AARRGGBB` or a colour token); a **type size** (a number or type token); a **radius** (a number or radius
-token); **text**; a **field** (an item field, section 6); or one of the **words** listed. Numbers may not be negative.
+In the tables, "kind" is what a value must be: a **feed** or **action** ID of the layout's surface; a **template** name;
+a **number** (or measure token); a **length** (`"auto"`, `"*"`, `"2*"`, `"1.5*"`, a number or a measure token); a
+**colour** (`#RRGGBB`, `#AARRGGBB` or a colour token); a **type size** (a number or type token); a **radius** (a number
+or radius token); **text**; a **field** (an item field, section 6); or one of the **words** listed. Numbers may not be
+negative.
 
 ### Buttons a region binds
 
 A region names the actions its buttons run with `activate` (A), `x` (X), `y` (Y) and `menu` (≡), and a smart
-primitive that steps its own items names `previous` and `next`. Each is an action ID of the surface. LB / RB, ≡, View,
-B and the Settings and power buttons stay global; a layout can't take them.
+primitive that steps its own items names `previous` and `next`. Each is an action ID of the surface. LB / RB, View, B
+and the Settings and power buttons stay global; a layout can't take them. ≡ opens Options, except on Home where the
+region the cursor is on is one you built that binds `menu`: it runs that instead.
+
+Who presses them: a screen's own controls and parts run their own actions, as they always have. A region you build
+(a `button`, a `list`, or a `carousel` drawn from your template) runs what it binds on Home: A, X, Y and ≡ run its
+`activate`, `x`, `y` and `menu`, and a list or carousel steps along its axis (Up and Down for a vertical list, Left
+and Right for a horizontal one or a carousel) with its `previous` and `next`. On every other screen nothing runs a
+region you build yet, and the checks don't count its actions as reachable there (section 7).
 
 ### `grid`
 
@@ -421,8 +460,8 @@ Holds children; doesn't take the cursor.
 | Property | Kind | Default |
 | --- | --- | --- |
 | `rows`, `columns` | list of lengths | one row, one column |
-| `rowSpacing`, `columnSpacing` | number (pixels only) | 0 |
-| `padding` | margin (pixels only) | none |
+| `rowSpacing`, `columnSpacing` | number (pixels or measure token) | 0 |
+| `padding` | margin (pixels or measure tokens) | none |
 
 ### `stack`
 
@@ -431,8 +470,8 @@ Holds children, one after another; doesn't take the cursor.
 | Property | Kind | Default |
 | --- | --- | --- |
 | `orientation` | `vertical`, `horizontal` | `vertical` |
-| `spacing` | number (pixels only) | 0 |
-| `padding` | margin (pixels only) | none |
+| `spacing` | number (pixels or measure token) | 0 |
+| `padding` | margin (pixels or measure tokens) | none |
 
 ### `layer`
 
@@ -440,7 +479,7 @@ Holds children on top of each other, later ones in front; doesn't take the curso
 
 | Property | Kind | Default |
 | --- | --- | --- |
-| `padding` | margin (pixels only) | none |
+| `padding` | margin (pixels or measure tokens) | none |
 
 ### `scroll`
 
@@ -461,9 +500,9 @@ Shows one line or block of text; no children; doesn't take the cursor. It shows 
 | `text` | text | none |
 | `feed` | feed | none. A feed of a list or of one item can't be shown as it is: give a `field` too, which then reads that one item |
 | `field` | field (a text field) | none. Reads the template's item, or the one item `feed` gives; outside a template it needs such a `feed` |
-| `size` | type size | WinUI's default |
+| `size` | type size | `body` |
 | `weight` | `regular`, `medium`, `semiBold`, `bold`, `display` (extra bold) | regular |
-| `color` | colour | WinUI's default |
+| `color` | colour | `text` |
 | `opacity` | number (0 to 1) | 1 |
 | `textAlign` | `left`, `center`, `right` | `left` |
 | `wrap` | `none`, `wrap` | no wrapping. `none` also ends a cut line in an ellipsis |
@@ -472,8 +511,9 @@ Shows one line or block of text; no children; doesn't take the cursor. It shows 
 ### `image`
 
 Shows an item's art; no children; doesn't take the cursor. `field` is required and must be an art field (`art.cover`,
-`art.wide`, `art.square`, `art.logo`). Outside a template it needs a `feed` of one item (`home.hero`). A layout never
-names a file: `source` is an error.
+`art.wide`, `art.square`, `art.logo`, `art.icon`, `art.avatar`) that the item has (section 6, "Item fields"). Outside
+a template it needs a `feed` of one item (`home.hero`, `friends.selected`). A layout never names a file: `source` is
+an error.
 
 | Property | Kind | Default |
 | --- | --- | --- |
@@ -512,11 +552,11 @@ allowed in a template.
 | Property | Kind | Default |
 | --- | --- | --- |
 | `activate`, `x`, `y`, `menu` | action | none |
-| `text` | text | none (centred over its children) |
+| `text` | text | none (centred over its children; `body` size and `text` colour) |
 | `radius` | radius | `radiusMedium`: the ring's corners follow it |
 
-The checks count a button's actions as reachable (section 7), but no screen runs a `button`'s actions when its button
-is pressed yet: today A, X and Y are run only on Home's place for its games.
+On Home, A, X, Y and ≡ run the button's `activate`, `x`, `y` and `menu` while it has the cursor. On any other screen
+its actions aren't run yet, so the checks don't count them as reachable there ("Buttons a region binds" above).
 
 ### `template`
 
@@ -531,8 +571,12 @@ It is drawn again for the new item whenever `data` changes, keeping its states.
 
 ### `carousel`
 
-Home's row of games, with its motion. No children; takes the cursor. **Home only**, and only as Home's own row: each
-property can only have the value below, and the others (`focusScale`, `x`, `menu`) aren't available yet.
+A row of tiles that scrolls across, with the ring sliding to the pick. No children; takes the cursor. A carousel is one
+of two things, told apart by where it is and what it draws.
+
+**Home's own row**: a carousel on Home whose `items` is `home.games` or left out. It is drawn by Home's own code, with
+its motion, its growing tile and its Quick Resume group, and each property can only have the value below; the others
+(`focusScale`, `spacing`, `x`, `menu`) aren't available on it yet.
 
 | Property | Kind | Only value |
 | --- | --- | --- |
@@ -547,10 +591,41 @@ Each property may be left out and the row is drawn the same, but the reachabilit
 actions a region names: leave out `previous`, `next`, `activate` or `y` and Home's Required actions must be carried by
 another region the cursor reaches. The same holds for the other smart primitives below.
 
+**A drawn carousel**: any other carousel, on any surface. Scarlett draws it from your template on a feed of items.
+
+| Property | Kind | Default |
+| --- | --- | --- |
+| `items` | feed (a list of items) | required |
+| `tile` | template (from a file) whose root gives its `width` | required |
+| `selected` | feed (a place in a list) | none: nothing is picked |
+| `spacing` | number (pixels or measure token) | 0 |
+| `previous`, `next`, `activate`, `x`, `y`, `menu` | action | none |
+
+- Every tile is as wide as the tile template's root says, which is how the carousel knows which tiles are in view; a
+  root without `width` is an error. The root's `height`, when given, is the row's; otherwise the first tile laid out
+  gives it.
+- Only the tiles in view are built, and one more at each side; a tile that leaves them is taken down and its art let
+  go. When the pick changes, the row scrolls as little as keeps the pick and its ring whole in view, with the same ease
+  as Home's row (none under reduced motion).
+- The picked tile is in its template's `selected` state, and `focused` too while the carousel has the cursor. The ring
+  always slides; a carousel has no `trailing` node and no `cursor` setting. `focusScale` is Home's row's only: show the
+  pick with the template's `focused` state instead.
+- Its actions run as a list's do (below).
+
+The development theme draws Quick Resume's games this way in the strip's place:
+
+```json
+{ "type": "carousel", "id": "strip", "spacing": 12, "items": "home.quick-resume", "selected": "home.quick-resume.selected",
+  "tile": "game-carousel-tile", "previous": "home.quick-resume.previous", "next": "home.quick-resume.next",
+  "activate": "home.quick-resume.open", "x": "home.quick-resume.close", "y": "home.quick-resume.close",
+  "when": { "feed": "home.quick-resume" }, "up": "buttons", "left": "games", "back": "games" }
+```
+
 ### `list`
 
 A list of items drawn with a template each, which the cursor steps through. No children (but see `trailing`); takes the
-cursor. On every surface as far as the checks go; in practice only Home has a feed of items (section 5).
+cursor. Its `items` is any feed of items of its surface (section 5); today it is drawn only on Home ("Where each node
+type may be used" below).
 
 | Property | Kind | Default |
 | --- | --- | --- |
@@ -558,7 +633,7 @@ cursor. On every surface as far as the checks go; in practice only Home has a fe
 | `itemTemplate` | template (from a file) | required |
 | `selected` | feed (a place in a list) | none: nothing is picked |
 | `orientation` | `vertical`, `horizontal` | `vertical` |
-| `spacing` | number (pixels only) | 0 |
+| `spacing` | number (pixels or measure token) | 0 |
 | `cursor` | `glide`, `snap` | the theme's `listCursor`, `glide` when none says |
 | `previous`, `next`, `activate`, `x`, `y`, `menu` | action | none |
 | `trailing` | node | none |
@@ -573,6 +648,12 @@ cursor. On every surface as far as the checks go; in practice only Home has a fe
   for a gliding list leaves the ring out of its `focused` state. With `snap`, only the template's `focused` state shows
   the cursor, and the trailing node gets a ring of its own.
 - Between regions the cursor always snaps.
+- On Home, Up and Down along a vertical list (Left and Right along a horizontal one) run its `previous` and `next`,
+  and A, X, Y and ≡ its `activate`, `x`, `y` and `menu`. An action that acts on the screen's own pick (`home.open`,
+  `friends.play`) is run with nothing. An action that takes the item it acts on (`library.open`, `store.open`,
+  `gamepass.open`) is run with the list's pick: the item at the `selected` feed's place in `items`, read when the
+  button is pressed. A list with no `selected` has no pick, so such an action runs with none and does nothing (a
+  warning). An action that takes anything else, or an item of another kind, is an error on a list.
 
 ### `coverGrid`
 
@@ -616,8 +697,8 @@ available yet.
 ### `hints`
 
 The button hints along the foot. No children; doesn't take the cursor. **Shell, game page and media viewer**: on the
-shell it takes `padding` (the room inside its edges, pixels only); on the game page and the media viewer it is only
-placed. `size` and `color` aren't available yet.
+shell it takes `padding` (the room inside its edges, pixels or measure tokens); on the game page and the media viewer it
+is only placed. `size` and `color` aren't available yet.
 
 ### `part`
 
@@ -634,7 +715,7 @@ may be placed at most once.
 | `text`, `image`, `shape`, `spacer`, `template` | no | no | all; templates |
 | `button` | yes | yes | all |
 | `list` | no (`trailing`) | yes | all |
-| `carousel` | no | yes | `home` |
+| `carousel` | no | yes | all (Home's own row: `home` only) |
 | `coverGrid`, `rail` | no | yes | `library` |
 | `shelves` | no | yes | `store`, `game-pass` |
 | `searchBar` | no | yes | `library`, `store`, `game-pass` |
@@ -643,9 +724,11 @@ may be placed at most once.
 | `hints` | no | no | `shell`, `game-page`, `media-viewer` |
 | `part` | no | per part | the part's own surface |
 
-A generic node that reads a feed (`text` or `image` with `feed`, `template`, `list`, a `when` on a feed) needs the
-screen to hand its layout its view model. Today only Home does, and only for a layout other than Scarlett Default's:
-on any other screen such a node is refused when it is drawn.
+A node that reads a feed or an item's field (`text` or `image` with `feed` or `field`, `template`, `list`, a drawn
+`carousel`, a `when` on a feed) needs the screen to hand its layout its view model and its items' fields. Today only
+Home does, for a layout other than Scarlett Default's. On any other screen the checks accept such a node, but it is
+refused when it is drawn, and the screen falls back to its fixed arrangement (Scarlett Default's, written in code;
+section 7). Containers, `shape`, `spacer`, a `text` with its own `text`, and a `button` draw on every screen.
 
 ## 5. Surfaces
 
@@ -658,13 +741,21 @@ layout beyond the general checks. A layout that fails any of these isn't used (s
 means only while one of those parts is in the layout. A condition on the game or the moment ("with more than one
 copy", "while it downloads", "over a game") counts as always.
 
-Feed shapes: only Home's feeds have shapes a generic node can draw from (a list of items, one item, a place in a list).
-Every other surface's feeds are plain values: a `text` can show one and a `when` can compare one, but no `list` or
-`template` can draw them.
+Feed shapes: a feed is a plain value (a `text` can show it, a `when` can compare it), a list of items, one item, or a
+place in a list. The feeds of items are Home's games, the Library's tiles, the Store's and Game Pass's games and
+Friends' people; each surface's table or feed list below gives their shapes, and section 6 the fields of each kind of
+item. The checks hold a layout to these shapes on every surface, but only Home hands its feeds to a drawn layout yet
+(section 4, "Where each node type may be used").
 
-**Which screens take a package's own layout today:** the shell (`shell`) and Home (`home`). Every other surface is
-drawn from Scarlett Default's layout whatever the package says, though a package's layout for it is still loaded and
-checked, and an error in it stops the whole package.
+**Which screens take a package's own layout.** Every screen, once, at start-up: the frame, Home, the Library, Game
+Pass, the Store, Friends, the game page, the media viewer, the loading screen, Settings, the side panels, the in-game
+menu and Quick access. Each takes the package's layout for its surface when the package (or a theme it builds on
+other than Scarlett Default) has one that loads, passes the checks, can be drawn and meets that screen's own needs
+below. Otherwise the screen takes Scarlett Default's layout, with a warning naming the package's file, and only that
+screen is affected: the package's other layouts and its token values still apply. If even Scarlett Default's can't be
+used, the screen is arranged by a fixed arrangement written in code, the same as Scarlett Default's. A screen keeps
+the layout it was arranged with until Scarlett starts again, except that the frame and Home fall back to Scarlett
+Default's when they fail the on-screen check (section 7).
 
 ### Shell (`shell`, `layouts/shell.json`)
 
@@ -731,9 +822,25 @@ What Home's code needs:
   (Home fits it to the screen), and the `carousel` exactly once.
 - **Any other layout:** exactly one place for the games, either the `carousel` or a `list` whose `items` is
   `home.games`, and it needs an `id`. No `hero` stack is needed. Home's code finds its regions by what they are, not
-  by ID: the games, the part `home.hero.buttons`, and the two Quick Resume parts. On the games, the presses along the
-  list's axis run its `previous` and `next`, and A, X and Y its `activate`, `x` and `y`; `menu` isn't run.
+  by ID: the games, the part `home.hero.buttons`, and Quick Resume (its two parts, or a `list` or drawn `carousel` on
+  `home.quick-resume`, which takes the strip's place). Every `list` and drawn `carousel` steps along its axis with its
+  `previous` and `next`, and every region you build runs its `activate`, `x`, `y` and `menu` on A, X, Y and ≡
+  (section 4, "Buttons a region binds").
 - Home's parts that a layout leaves out simply aren't on screen.
+
+**Home's shelves** (`home.shelf`). Which of Home's rows of games show is asked of Home's shelves, each of which names
+the piece of the layout that draws it. A layout doesn't name a shelf; it places the piece, and the shelf decides when
+that piece has something to show.
+
+| Shelf | Order | Drawn by | Shows |
+| --- | --- | --- | --- |
+| `quickResumeDock` | 0 | `home.quickResume.dock` | Quick Resume in the panel, while the player's setting puts it there and it has games |
+| `quickResumeStrip` | 100 | `home.quickResume.strip` | Quick Resume above the row, while the setting puts it there and it has games |
+| `quickResumeRow` | 200 | `carousel` (Home's row) | Quick Resume's group at the start of the row, while the setting puts it there and it has games |
+| `recent` | 300 | `carousel` (Home's row) | the games played last, always (the row shows its Full library tile even when empty) |
+
+These four are Scarlett's own. Where a plugin's shelf would go in a layout isn't settled, so nothing else can add one
+yet.
 
 ### Library (`library`, `layouts/library.json`)
 
@@ -744,13 +851,14 @@ What Home's code needs:
 | `library.downloads` | Downloads' list, shown in the grid's place while Downloads is picked (the cursor stays on the grid's region) | no |
 
 Smart primitives: `rail`, `searchBar`, `coverGrid` (the Library's own). Feeds: `library.sections`, `library.section`,
-`library.counts`, `library.tiles`, `library.sort`, `library.store`, `library.stores`.
+`library.counts`, `library.tiles` (a list of items: games, one per tile the grid shows), `library.sort`,
+`library.store`, `library.stores`. The Library has no place feed for its grid's pick, which the grid keeps itself.
 
 | Action | Argument | Required |
 | --- | --- | --- |
 | `library.section.previous`, `library.section.next` | | yes |
 | `library.section.select` | place | no |
-| `library.open` | tile | yes |
+| `library.open` | a tile (a game of `library.tiles`) | yes |
 | `library.sort.set` | sort | yes |
 | `library.store.set` | store, or none | no |
 | `library.search` | text | no |
@@ -768,12 +876,13 @@ What its code needs: every part and smart primitive placed exactly once; the `co
 | `gamepass.results` | the search results, in the shelves' place while something is searched (the cursor stays on the shelves' region) | no |
 | `gamepass.loading` | the loading spinner | no |
 
-Smart primitives: `searchBar`, `shelves` (Game Pass's own). Feeds: `gamepass.loading`, `gamepass.front`,
-`gamepass.shelves`, `gamepass.search.results`.
+Smart primitives: `searchBar`, `shelves` (Game Pass's own). Feeds: `gamepass.loading`, `gamepass.front` (a list of
+items: the featured block's store games), `gamepass.shelves`, `gamepass.games` (a list of items: every store game the
+rows show, in one list), `gamepass.search.results` (a list of items: store games). There is no place feed for a pick.
 
 | Action | Argument | Required |
 | --- | --- | --- |
-| `gamepass.open` | tile | yes |
+| `gamepass.open` | a store game | yes |
 | `gamepass.all` | | yes |
 | `gamepass.search` | text | no |
 
@@ -787,12 +896,13 @@ and `"start": "main"`.
 | `store.title` | the heading | no |
 | `store.status` | the status line: what the search is doing, or what the Store is | no |
 
-Smart primitives: `searchBar`, `shelves` (the Store's own). Feeds: `store.loading`, `store.front`, `store.sections`,
-`store.search.status`.
+Smart primitives: `searchBar`, `shelves` (the Store's own). Feeds: `store.loading`, `store.front` (a list of items:
+the featured block's store games), `store.sections`, `store.games` (a list of items: every store game the rows show, in
+one list), `store.search.status`. There is no place feed for a pick.
 
 | Action | Argument | Required |
 | --- | --- | --- |
-| `store.open` | tile | yes |
+| `store.open` | a store game | yes |
 | `store.search` | text | no |
 | `store.search.typed` | text | no |
 
@@ -807,8 +917,9 @@ and `"start": "main"`.
 | `friends.list` | the list with its sections, rows and scrolling | yes | `friends.select.previous`, `.next`, `friends.select`, `friends.play`, `friends.profile`, `friends.filter.previous`, `.next` |
 | `friends.spotlight` | the picked friend's game and who they are, or the message while nobody is picked | no | |
 
-Feeds: `friends.people`, `friends.playing`, `friends.online`, `friends.offline`, `friends.filters`, `friends.filter`,
-`friends.selected`.
+Feeds: `friends.people`, `friends.playing`, `friends.online`, `friends.offline` (each a list of items: friends),
+`friends.filters`, `friends.filter`, `friends.selected` (one item: the picked friend, or none) and
+`friends.selected.place` (the picked friend's place in `friends.people`, for a list's `selected`).
 
 | Action | Argument | Required |
 | --- | --- | --- |
@@ -985,7 +1096,7 @@ and have no parts, but nothing draws a layout for them: they take tokens only.
 ## 6. Templates
 
 A template is a named tree of basic primitives drawn for one item, with visual states. It is defined in `theme.json`'s
-`templates` and placed by a `template` node or a `list`'s `itemTemplate`.
+`templates` and placed by a `template` node, a `list`'s `itemTemplate` or a drawn `carousel`'s `tile`.
 
 ### The template file
 
@@ -1021,8 +1132,8 @@ A template that places itself, directly or through another, is an error.
 
 | State | On while |
 | --- | --- |
-| `selected` | the item is the one its list's `selected` feed picks |
-| `focused` | the item is picked and its list has the cursor; for a `template` node inside a `button`, while the button has it |
+| `selected` | the item is the one its list's or carousel's `selected` feed picks |
+| `focused` | the item is picked and its list or carousel has the cursor; for a `template` node inside a `button`, while the button has it |
 | `pressed`, `disabled` | accepted and checked, but nothing turns them on yet |
 
 A state has `duration` (milliseconds or a duration token; left out, at once) and `set`: node `id` to the properties it
@@ -1040,8 +1151,19 @@ be used by the theme's own `template` nodes and lists. `"builtIn"` for any other
 
 ### Item fields
 
-Templates are drawn for games today (Home's `home.games`, `home.hero` and `home.quick-resume`). No field gives a path,
-a launch target or an account ID.
+Every feed of items, or of one item, holds one kind of item, and each kind has its own fields. A template reads them by
+name, and is checked against the items of every feed a `list`, a drawn `carousel` or a `template` node draws it for:
+a template that reads a field those items don't have is an error at that node, which names the fields they have. So
+one template can serve games on Home and in the Library, but not games and friends. No field gives a path, a launch
+target or an account ID.
+
+| Kind | Feeds |
+| --- | --- |
+| Game | `home.games`, `home.quick-resume`, `home.hero` (one), `library.tiles` |
+| Store game | `store.front`, `store.games`, `gamepass.front`, `gamepass.games`, `gamepass.search.results` |
+| Friend | `friends.people`, `friends.playing`, `friends.online`, `friends.offline`, `friends.selected` (one) |
+
+A game's fields:
 
 | Field | Kind | For a game |
 | --- | --- | --- |
@@ -1051,28 +1173,75 @@ a launch target or an account ID.
 | `lastPlayed` | text | "Last played …" or "Not played yet" |
 | `playTime` | text | time played, as the hero's pill shows it; empty when nothing is recorded |
 | `badge` | text | "Running" or "Suspended" while it is in Quick Resume; empty otherwise |
-| `installed` | yes or no | true for every library game |
+| `installed` | yes or no | true for every library game; for a Library title, whether it is installed (false for one only owned) |
 | `art.cover`, `art.wide`, `art.square`, `art.logo` | art | the cover, landscape, square and logo art |
+| `art.icon` | art | an app's own icon, alone on a clear square, as the Library's Apps show it; none for a game |
+
+The Library's tiles are games too: a game's or an app's, a title's (the copy played last; a title only owned in a store
+has its name, `installed` false and the store's cover and wide art), an achievements tile's game. The Recent unlocks
+and Add tiles have only their `title`.
+
+A store game's fields (a game in the Store's or Game Pass's rows, featured block or search results; a View all tile
+isn't one):
+
+| Field | Kind | For a store game |
+| --- | --- | --- |
+| `title` | text | its name |
+| `price` | text | on the Store the cheapest copy's price, as the game page shows it ("Game Pass" when that is the way); on Game Pass the price the catalogue gives, often none |
+| `badge` | text | what its shelf tile's badge says: on the Store the price, Installed, Owned or a download's state; on Game Pass Installed, Coming soon, Leaving soon or a download's state |
+| `installed` | yes or no | a copy is installed |
+| `art.cover`, `art.wide` | art | the store's cover and wide art |
+
+A friend's fields:
+
+| Field | Kind | For a friend |
+| --- | --- | --- |
+| `name` | text | their name |
+| `status` | text | the line under it, as the Friends tab writes it (playing, online, last played, last online) |
+| `game` | text | the game they play now, or played last |
+| `service` | text | Steam, Epic or Xbox |
+| `online` | yes or no | they are online |
+| `art.avatar` | art | their picture from the service |
 
 A text field goes in a `text`, an art field in an `image`, and a text or yes-or-no field in a `when`; any other
-pairing is an error. Every text is one of Scarlett's own translated strings. `art.icon` is named in some messages but
-isn't a field yet: using it is an error.
+pairing is an error. Every text is one of Scarlett's own translated strings, or a name as the store or service gives
+it. Today only Home's items are handed to a drawn layout (section 4); the Library's, the Store's, Game Pass's and
+Friends' items are checked the same way but can't be drawn yet.
 
 ## 7. What Scarlett checks
 
-A package is checked in four stages: reading (each file), the checks of everything it will use (every layout,
-template and `theme.json` in its chain, whether or not that surface's layout is drawn from it), drawing a surface's
-layout, and that surface's own needs (section 5). A **warning** never stops anything. An **error** stops:
+A package is checked in stages: reading each file; the checks of everything it will use (every layout, template and
+`theme.json` in its chain); resolving and drawing a screen's layout, with that screen's own needs (section 5); and,
+for a layout that isn't Scarlett Default's, the on-screen check once it is laid out (below). A **warning** never stops
+anything. An **error** costs only what it is in:
 
-- in the first two stages, the whole package: the frame and Home are drawn from Scarlett Default's layouts, and none
-  of its token values (the accent family included) are applied;
-- in the last two, that surface's layout only: the surface is drawn from Scarlett Default's layout instead. Home drawn
-  this way drops the package's accent family too.
+| Where the error is | What it costs |
+| --- | --- |
+| `manifest.json`; `theme.json` outside its `layouts`, `templates` and token sections (`apiVersion`, `base`, `listCursor`, the file as a whole); the chain of bases (a base that is missing, a circle, too long a chain) | the whole package: it is rejected, so no layout of it is drawn and none of its token values (the accent family included) are applied |
+| a layout file, or its entry in `theme.json`'s `layouts` (a file that is missing, say) | that surface: it is drawn from Scarlett Default's layout |
+| a template file, or its entry in `theme.json`'s `templates` | every surface whose layout draws that template: each is drawn from Scarlett Default's layout |
+| a token value (the wrong kind, a name that isn't a token, a negative number) | that token: it keeps the value of the theme the package builds on, in the end Scarlett Default's |
+| resolving or drawing a layout, or a screen's own needs | that surface: it is drawn from Scarlett Default's layout |
+| the on-screen check | the frame and Home: drawn from Scarlett Default's layout. Any other screen: the error is logged and the layout stays until the next start |
+
+The same holds for an error in a base package's files. Home drawn from Scarlett Default's layout drops the package's
+accent family too (section 2); every other token value still applies.
 
 Every problem is logged once with its file, its JSON path and a sentence saying what to change. And:
 
 - If Scarlett Default's own layout for a screen can't be used, that screen is arranged by a fixed arrangement written
   in code (the same as Scarlett Default's), so Scarlett still works.
+
+### The on-screen check
+
+A layout that isn't Scarlett Default's is measured once, the first time it is laid out: the frame once it has a size,
+Home once it is on screen, a tab the first time it is shown or made ready in the background, the game page, the media
+viewer and the loading screen the first time they open. Every showing region that carries a Required action must take
+room on the screen and lie inside it (half a pixel is allowed). In a spatial variant the cursor must also reach each
+such region from `focus.start` and from every place `focus.enter` lands, by the named moves and the spatial rule over
+the measured places. It never runs again, per frame or when a feed changes. Settings, the side panels, the in-game
+menu and Quick access aren't measured, as they are drawn again each time they open; the reachability walk of their
+named moves stands for it.
 
 ### Limits
 
@@ -1139,10 +1308,10 @@ The sentences below are the messages as Scarlett writes them, with the names it 
 | | Message |
 | --- | --- |
 | error | The layout doesn't say which surface it lays out. Add "surface", for example "home". |
-| error | The layout has no "variants". Add one named "default". / The layout has no "default" variant. … |
+| error | The layout has no "variants". Add one named "default". / The layout has no "default" variant. Every layout needs one; "tv" is optional and used on a living-room PC. |
 | error | The template has no "name". … / The template has no "root" node. … |
 | warning | "…" isn't a field of a layout file (of a template file), so it is ignored. |
-| warning | This Scarlett doesn't know the variant "…", so it is never used. |
+| warning | This Scarlett doesn't know the variant "…", so it is never used. The variants are "default", "tv". |
 
 **Nodes**
 
@@ -1171,7 +1340,10 @@ The sentences below are the messages as Scarlett writes them, with the names it 
 | error | "…" isn't an alignment (a horizontal alignment, a vertical alignment). Use …. |
 | error | "align" sets both axes, so it can't be given with "alignX" or "alignY". … |
 | error (when drawn) | "row", "column", "rowSpan" and "columnSpan" place a node in a grid, and this node's parent isn't one. Leave them out. |
-| error (when drawn) | A place, a margin or a container's spacing is written in pixels for now, so the token "…" can't be used here. Write the number. |
+| error (when drawn) | This must be a number of pixels or a measure token, not …. |
+| error (when drawn) | "…" isn't a token. A place, a margin, a spacing or a padding is a number of pixels or a measure token (theme.json's "measures"). |
+| error (when drawn) | "…" is a … token, so it can't give a place, a margin, a spacing or a padding. Use a measure token (theme.json's "measures") or a number of pixels. |
+| error (when drawn) | The measure token "…" has no value in this theme or any theme it builds on. Give it one in theme.json's "measures", or write the number. |
 
 **Feeds, actions, fields and templates**
 
@@ -1183,8 +1355,10 @@ The sentences below are the messages as Scarlett writes them, with the names it 
 | error | "…" gives a list of items (one item), which a text can't show as it is. Show one of its fields with "field", such as "title". |
 | error | "…" isn't an item field. The fields are …. |
 | error | "…" isn't text, so a text can't show it. Test it in a "when" instead. / Show it with an "image". |
-| error | "…" isn't art, so an image can't show it. The art fields are "art.cover", "art.wide", "art.square" and "art.logo". |
+| error | "…" isn't art, so an image can't show it. The art fields are …. |
 | error | A field is read from one item, and "…" gives …. Use a feed of one item, such as "home.hero", or draw the items with a "list". |
+| error | "…" gives one of the …, which have no "…". The fields of … are …. |
+| error | The items of "…" are …, and the template "…" reads …, which … don't have. The fields of … are …. |
 | error | "field" reads the item a template is drawn for, and this node isn't in a template. Give it a "feed" of one item too, such as "home.hero". |
 | error | A layout can't name a picture's file. Show an item's art with "field", such as "art.cover". |
 | error | An image shows an item's art. Name which with "field": …. |
@@ -1194,6 +1368,15 @@ The sentences below are the messages as Scarlett writes them, with the names it 
 | error | A list draws a feed of items. Name it with "items", such as "home.games". / … and "…" gives …. |
 | error | "selected" is the place picked in the list, and "…" gives …. |
 | error | A list draws each item with a template. Name it with "itemTemplate". |
+| error | A carousel draws a feed of items. Name it with "items". / … and "…" isn't one. The feeds of items on … are …. (… has no feed of items.) |
+| error | "selected" is the place picked in the carousel, and "…" gives …. |
+| error | A carousel draws each game with a template. Name it with "tile". |
+| error | "…" is drawn by Scarlett's own control, so a carousel can't draw its tiles with it. Define a template of your own in theme.json's "templates". |
+| error | Only Home's own row grows its picked tile for now. Leave "focusScale" out, or show the pick with the template's "focused" state. |
+| error (when drawn) | The template "…" gives its root no "width". A carousel's tiles are all as wide as their template's root says, so it can tell which are in view without building the rest. |
+| error | "…" takes …, and a list (a carousel) steps with an action that takes nothing. Bind one that moves the pick itself, or leave "…" out. |
+| error | "…" takes …, and a list (a carousel) runs its buttons with nothing (the action acts on what the screen has picked) or with its picked item, one of the … of "…". Bind an action that takes one of those. |
+| warning | "…" acts on the list's (the carousel's) picked item, and the list has no "selected" feed to say which, so it runs with none and does nothing. |
 | error (when drawn) | The template "…" places itself, so it would never end. Take the "template" node out of it. |
 
 **`when`**
@@ -1222,7 +1405,7 @@ The sentences below are the messages as Scarlett writes them, with the names it 
 | error | A template is built from basic primitives, and "…" isn't one. Use …. |
 | error (when drawn) | "…" is already placed at …. A part is one element, so it can be placed once. |
 | error (when drawn) | This element is already placed elsewhere in the layout; an element can be placed once. |
-| error (when drawn) | This surface hands its layout no view model (no item fields), so the "…" can't read its feed (show its item's field). |
+| error (when drawn) | This surface hands its layout no view model (no item fields), so the "…" can't read its feed (show its item's field). Every screen but Home gives this for a node that reads a feed or a field. |
 
 **Regions, moves and reachability**
 
@@ -1235,7 +1418,8 @@ The sentences below are the messages as Scarlett writes them, with the names it 
 | error | The move's list is empty. … / The move's target doesn't name a node. Add its "id". / A move names a node by its "id" as text, or as { "id": ..., "when": ... }, … |
 | error | The Required action "…" isn't on any region the cursor can reach from "…". Bind it on a region the moves lead to. |
 | error | The Required action "…" is only on …, which no named move from "…" leads to. Name a move to it from a region the cursor reaches. |
-| warning | No named move leads to … from "…", so the cursor can't reach it until spatial moves come. … |
+| error | "spatial" is true or false, not …. |
+| warning | No named move leads to … from "…", so the cursor can't reach it. Name a move to it from a region the cursor reaches, or let the variant move spatially ("focus": { "spatial": true }). |
 | warning | The variant doesn't say where the cursor starts …, so whether its Required actions can be reached is left to the on-screen check. |
 | warning | The variant names no moves, so whether its Required actions can be reached is left to the on-screen check. … |
 | warning | Only a variant's root says where the cursor starts and lands, so this "focus" is ignored. |
@@ -1244,10 +1428,27 @@ The sentences below are the messages as Scarlett writes them, with the names it 
 | warning | "…" isn't part of a move's target (of "focus"), so it is ignored. … |
 
 The reachability walk starts at `focus.start` and at every place `focus.enter` lands (every target of a list counts),
-follows every named move (`back` too) to regions, and collects the actions the reached regions carry: those their
-`activate`, `x`, `y`, `menu`, `previous` and `next` bind, and a part's own. The on-screen check the two warnings
-mention isn't built yet (it comes with spatial moves), so a variant without a start or without moves passes with only
-a warning.
+follows every named move (`back` too) to regions, and collects the actions the reached regions carry: a part's own,
+those a screen's own control binds, and those a region you build binds with `activate`, `x`, `y`, `menu`, `previous`
+and `next` where something runs them (on Home only, today). A variant without a start, or one that isn't spatial and
+has several regions and no named moves, passes here with a warning and is left to the on-screen check. A spatial
+variant is checked here only for what it names (each target a region); what it reaches is walked on screen.
+
+**On screen** (the on-screen check, above)
+
+| | Message |
+| --- | --- |
+| error | The region "…" (The "…") carries the Required action "…" but takes no room on the screen, so the player can't see or reach it. Give it a size, or room in its parent. |
+| error | … carries the Required action "…" but lies partly outside the screen (… on a screen of …). Move it, or make it smaller. |
+| error | … carries the Required action "…", but the cursor can't reach it from "…" by the named moves or the nearest region on screen in any direction. Name a move to it. |
+
+**Choosing a screen's layout**
+
+| | Message |
+| --- | --- |
+| error | The theme has no layout for …, and neither has any theme it builds on. |
+| error | The layout draws the template "…", which has errors, so it can't be used. |
+| warning | …'s layout for … can't be used (its errors are logged with it or with the package), so Scarlett Default's is used. |
 
 **States**
 
@@ -1360,6 +1561,34 @@ What it does:
   warnings.
 - The amber accent family applies at once; the purple-tinted backgrounds, the larger `body` and `title`, the rounder
   corners, the slower `durationFast`, the wider ring and the taller panel rows apply from the next start.
-- Home and the other tabs are Scarlett Default's, made for a header at the top, so the header covers the bottom of
-  their content. The development theme adds its own `layouts/home.json` with room left at the bottom for this reason;
-  the other tabs can't be laid out by a package yet.
+- Home and the other screens are Scarlett Default's, made for a header at the top, so the header covers the bottom of
+  their content. A package fixes that by laying out each screen it needs with room at the bottom; the development
+  theme does so for Home with its own `layouts/home.json`.
+
+On a living-room PC the same frame could be larger and find its own way along the header. A `tv` variant beside
+`default` in the same file does that; the development theme's is the frame above, 96 high with 64 pixels of padding,
+`20` between the buttons, and its header buttons naming only `up` and `back`:
+
+```json
+"tv": {
+  "type": "layer",
+  "focus": { "start": "content", "spatial": true },
+  "children": [
+    { "type": "part", "name": "shell.backdrop" },
+    { "type": "part", "name": "shell.content", "id": "content", "down": "power" },
+    { "type": "layer", "id": "header", "alignY": "bottom", "height": 96, "padding": [64, 0], "children": [
+      { "type": "part", "name": "shell.profile", "align": "left" },
+      { "type": "tabStrip", "align": "center" },
+      { "type": "stack", "id": "status", "orientation": "horizontal", "spacing": 20, "align": "right", "children": [
+        { "type": "part", "name": "shell.downloads", "id": "downloads", "up": "content", "back": "content" },
+        { "type": "statusArea", "alignY": "center" },
+        { "type": "clock", "alignY": "center", "margin": [0, 0, 6, 0] },
+        { "type": "part", "name": "shell.settings", "id": "settings", "up": "content", "back": "content" },
+        { "type": "part", "name": "shell.power", "id": "power", "up": "content", "back": "content" } ] } ] },
+    { "type": "hints", "align": "topRight", "height": 64, "padding": [64, 0] }
+  ]
+}
+```
+
+Left and Right on the header aren't named, so the spatial rule steps between Downloads, Settings and Power by where
+they are on screen. The checks can't walk that from the file, so the variant is measured on screen once it is drawn.
