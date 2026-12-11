@@ -230,92 +230,62 @@
                 </Grid>
 
                 <!-- ── Game Pass ───────────────────────────────────────────── -->
-                <Grid x:Name="GamePassView" Margin="32,76,32,52" RowSpacing="10">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="44"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <Grid ColumnSpacing="18">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="360"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Orientation="Horizontal" Spacing="12">
-                            <TextBlock x:Uid="GamePassPageHeader" FontSize="{x:Bind t:TypeRamp.TitleSmall}" FontWeight="{x:Bind t:TypeRamp.Bold}" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="GpCountText" Style="{StaticResource HintText}"/>
-                        </StackPanel>
-                        <StackPanel x:Name="GpAllGames" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Background="Transparent">
-                            <Border x:Name="GpAllGlyphHost" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="GpAllGlyph" Text="X" Style="{StaticResource GlyphText}"/></Border>
-                            <TextBlock x:Uid="ShellPageAllGames" Style="{StaticResource HintText}"/>
-                        </StackPanel>
-                        <controls:CatalogSearchBar x:Name="GamePassSearch" Grid.Column="2" Width="360"/>
-                    </Grid>
-                    <controls:ShelfView x:Name="GpShelves" Grid.Row="1"/>
-                    <controls:CoverGrid x:Name="GpSearchResults" Grid.Row="1" Visibility="Collapsed"/>
-                    <StackPanel x:Name="GpLoading" Grid.ColumnSpan="2" Grid.RowSpan="2" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                Visibility="Collapsed" IsHitTestVisible="False">
+                <!-- Game Pass's parts and controls. Where each one goes (its container, cell, alignment and size there) comes from
+                     Scarlett Default's layout, Themes/scarlett.default/layouts/game-pass.json: at start-up the shell moves them out
+                     of here into the tree built from it (Layout/Rendering/SurfaceArrangement.cs). Each keeps its own look here; the
+                     view keeps its margins. -->
+                <Grid x:Name="GamePassView" Margin="32,76,32,52">
+                    <!-- gamepass.title -->
+                    <TextBlock x:Name="GpTitleText" x:Uid="GamePassPageHeader" FontSize="{x:Bind t:TypeRamp.TitleSmall}" FontWeight="{x:Bind t:TypeRamp.Bold}"/>
+                    <!-- gamepass.count -->
+                    <TextBlock x:Name="GpCountText" Style="{StaticResource HintText}"/>
+                    <!-- gamepass.allGames: X All games -->
+                    <StackPanel x:Name="GpAllGames" Orientation="Horizontal" Spacing="8" Background="Transparent">
+                        <Border x:Name="GpAllGlyphHost" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="GpAllGlyph" Text="X" Style="{StaticResource GlyphText}"/></Border>
+                        <TextBlock x:Uid="ShellPageAllGames" Style="{StaticResource HintText}"/>
+                    </StackPanel>
+                    <!-- searchBar -->
+                    <controls:CatalogSearchBar x:Name="GamePassSearch"/>
+                    <!-- shelves -->
+                    <controls:ShelfView x:Name="GpShelves"/>
+                    <!-- gamepass.results: the search results, in the shelves' place -->
+                    <controls:CoverGrid x:Name="GpSearchResults" Visibility="Collapsed"/>
+                    <!-- gamepass.loading: the spinner over the whole tab while the catalog loads -->
+                    <StackPanel x:Name="GpLoading" Spacing="16" Visibility="Collapsed" IsHitTestVisible="False">
                         <ProgressRing x:Name="GpLoadingSpinner" Width="44" Height="44" Foreground="{x:Bind t:Palette.Paint(t:Palette.Text)}"/>
                         <TextBlock x:Name="GpLoadingText" x:Uid="ShellPageGpLoadingText" FontSize="{x:Bind t:TypeRamp.Subtitle}" Foreground="{StaticResource Muted}" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Grid>
 
                 <!-- ── Store ───────────────────────────────────────────────── -->
-                <Grid x:Name="StoreView" Margin="32,76,32,52" ColumnSpacing="0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="0"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Spacing="6" Visibility="Collapsed">
-                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
-                            <Border Style="{StaticResource PillGlyph}"><TextBlock x:Name="StoreLt" Text="LT" Style="{StaticResource GlyphText}"/></Border>
-                            <Border Style="{StaticResource PillGlyph}"><TextBlock x:Name="StoreRt" Text="RT" Style="{StaticResource GlyphText}"/></Border>
-                            <TextBlock x:Uid="ShellPageStore" Style="{StaticResource HintText}" FontSize="{x:Bind t:TypeRamp.Label}" Margin="4,0,0,0"/>
-                        </StackPanel>
-                        <Grid>
-                            <Border x:Name="StoreRailIndicator" Height="42" VerticalAlignment="Top" CornerRadius="{x:Bind t:Shape.CornerMedium}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}">
-                                <Rectangle Width="3" Margin="0,9" HorizontalAlignment="Left" RadiusX="1.5" RadiusY="1.5" Fill="{x:Bind t:Palette.Paint(t:Palette.OverlayLight)}"/>
-                            </Border>
-                            <StackPanel x:Name="StoreRail"/>
-                        </Grid>
-                    </StackPanel>
-                    <Grid Grid.Column="1" RowSpacing="10">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="44"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <Grid ColumnSpacing="18">
+                <!-- The Store's parts and controls. Where each one goes (its container, cell, alignment and size there) comes from
+                     Scarlett Default's layout, Themes/scarlett.default/layouts/store.json: at start-up the shell moves them out of
+                     here into the tree built from it (Layout/Rendering/SurfaceArrangement.cs). Each keeps its own look here; the
+                     view keeps its margins. -->
+                <Grid x:Name="StoreView" Margin="32,76,32,52">
+                    <!-- store.title -->
+                    <TextBlock x:Name="StoreHeaderTitle" FontSize="{x:Bind t:TypeRamp.Title}" FontWeight="{x:Bind t:TypeRamp.DisplayWeight}"/>
+                    <!-- store.status: what the search is doing, or what the Store is, on the title's baseline -->
+                    <TextBlock x:Name="StoreInfoText" Style="{StaticResource HintText}" TextTrimming="CharacterEllipsis"/>
+                    <!-- searchBar: the Store's own box in a frame -->
+                    <Border x:Name="StoreSearchFrame" Height="44" CornerRadius="{x:Bind t:Shape.PillCorner(44)}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}"
+                            BorderThickness="{x:Bind t:Shape.FocusRingThickness}" BorderBrush="Transparent">
+                        <Grid ColumnSpacing="8" Padding="14,0,6,0">
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="360"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Grid ColumnSpacing="12" VerticalAlignment="Center">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock x:Name="StoreHeaderTitle" FontSize="{x:Bind t:TypeRamp.Title}" FontWeight="{x:Bind t:TypeRamp.DisplayWeight}" VerticalAlignment="Top"/>
-                                <TextBlock x:Name="StoreInfoText" Grid.Column="1" Style="{StaticResource HintText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Top"/>
-                            </Grid>
-                            <Border x:Name="StoreSearchFrame" Grid.Column="1" Width="360" Height="44" CornerRadius="{x:Bind t:Shape.PillCorner(44)}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}"
-                                    BorderThickness="{x:Bind t:Shape.FocusRingThickness}" BorderBrush="Transparent">
-                                <Grid ColumnSpacing="8" Padding="14,0,6,0">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <FontIcon Glyph="&#xE721;" FontSize="{x:Bind t:TypeRamp.Subtitle}" Foreground="{StaticResource Muted}"/>
-                                    <TextBox x:Name="StoreSearchBox" Grid.Column="1" x:Uid="ShellPageStoreSearchBox" FontSize="{x:Bind t:TypeRamp.Subtitle}"
-                                             BorderThickness="0" Background="Transparent" VerticalAlignment="Center" IsSpellCheckEnabled="False"/>
-                                    <Border x:Name="StoreSearchGlyph" Grid.Column="2" Style="{StaticResource RoundGlyph}" VerticalAlignment="Center">
-                                        <TextBlock x:Name="StoreSearchGlyphText" Text="Y" Style="{StaticResource GlyphText}"/>
-                                    </Border>
-                                </Grid>
+                            <FontIcon Glyph="&#xE721;" FontSize="{x:Bind t:TypeRamp.Subtitle}" Foreground="{StaticResource Muted}"/>
+                            <TextBox x:Name="StoreSearchBox" Grid.Column="1" x:Uid="ShellPageStoreSearchBox" FontSize="{x:Bind t:TypeRamp.Subtitle}"
+                                     BorderThickness="0" Background="Transparent" VerticalAlignment="Center" IsSpellCheckEnabled="False"/>
+                            <Border x:Name="StoreSearchGlyph" Grid.Column="2" Style="{StaticResource RoundGlyph}" VerticalAlignment="Center">
+                                <TextBlock x:Name="StoreSearchGlyphText" Text="Y" Style="{StaticResource GlyphText}"/>
                             </Border>
                         </Grid>
-                        <controls:ShelfView x:Name="StoreShelves" Grid.Row="1"/>
-                    </Grid>
+                    </Border>
+                    <!-- shelves -->
+                    <controls:ShelfView x:Name="StoreShelves"/>
                 </Grid>
 
                 <!-- ── Friends (built in FriendsSurface, arranged from layouts/friends.json) ── -->

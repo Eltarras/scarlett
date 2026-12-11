@@ -71,7 +71,6 @@ namespace Scarlett.Tests
         }
 
         [Theory]
-        [InlineData("shelves")]
         [InlineData("padList")]
         public void ANodeTypeNotDrawnYetIsAnError(string type)
         {

@@ -298,6 +298,25 @@ Down and B from the header into the grid. Nothing else moves the cursor out of a
           { "type": "part", "name": "friends.filters", "alignY": "center" },
           { "type": "part", "name": "friends.list", "id": "main", "row": 1 } ] },
         { "type": "part", "name": "friends.spotlight", "column": 1 }
+### Scarlett Default's Store, as it is written
+
+```json
+{
+  "surface": "store",
+  "variants": {
+    "default": {
+      "type": "grid",
+      "rows": [44, "*"],
+      "rowSpacing": 10,
+      "focus": { "start": "main" },
+      "children": [
+        { "type": "grid", "columns": ["*", 360], "columnSpacing": 18, "children": [
+          { "type": "grid", "columns": ["auto", "*"], "columnSpacing": 12, "alignY": "center", "children": [
+            { "type": "part", "name": "store.title", "alignY": "top" },
+            { "type": "part", "name": "store.status", "column": 1, "alignY": "top" } ] },
+          { "type": "searchBar", "id": "search", "column": 1, "width": 360, "search": "store.search", "typed": "store.search.typed",
+            "down": "main", "back": "main" } ] },
+        { "type": "shelves", "id": "main", "row": 1, "items": "store.sections", "activate": "store.open", "up": "search" }
       ]
     }
   }
@@ -381,6 +400,91 @@ from the game page's, because it is arranged differently and a part belongs to o
   empty line, board, tiles and edit row) are in the catalog as `Later`: several are drawn once per item, which a part
   can't be, and placing the sections from a layout would draw it on every tab switch and repeat the order the model's
   entries already give.
+This is the package's `layouts/store.json`, with exactly the numbers ShellPage.xaml had. The root `grid` is `StoreView`
+(the tab's view, which keeps its own margins in the XAML): a row 44 high over the shelves, 10 apart. In that row, in
+columns of what is left and 360, 18 apart, are the title and the status line beside it (each at the top of its column,
+the title's as wide as it needs, 12 apart, the two centred down the row; the Store's code moves the status line onto
+the title's baseline itself) and the search box, 360 wide.
+
+- `searchBar` is the Store's own search box: a frame (`StoreSearchFrame`, 44 high with its pill corners, its own look in
+  the XAML) holding a text box, the search glyph and Y. Typing searches once it pauses (`store.search.typed`), Enter at
+  once (`store.search`). `shelves` is its `ShelfView`, with the featured block at its top; the rows' motion and
+  virtualisation are the control's own, untouched. Each is only the Store's own control for now (`Availability`).
+- The parts are `store.title` and `store.status` (what the search is doing, or what the Store is).
+- The XAML also had a rail of sections in a column 0 wide, collapsed and never filled, left from an earlier Store. Nothing
+  showed it, so it is gone rather than placed: section 3's table named a `rail` for the Store because of it.
+- The regions keep the IDs the shell's code reads (`ScreenRegions.Main`, `Search`): the shelves are where the Store
+  starts, and the search box above them always shows. `StoreLayout.Check` holds a layout to these IDs and the start.
+
+The moves are the ones the shell made before: Up from the top shelf to the search box; Down and B from the box back to
+the shelves, Up from it Power; Down and B from the header into the shelves. Nothing else moves the cursor out of a
+region: Left, Right and Down past the last shelf go nowhere, and B on the shelves is the Store's own (it clears a
+search, or goes Home).
+
+### Scarlett Default's Game Pass, as it is written
+
+```json
+{
+  "surface": "game-pass",
+  "variants": {
+    "default": {
+      "type": "grid",
+      "rows": [44, "*"],
+      "rowSpacing": 10,
+      "focus": { "start": "main" },
+      "children": [
+        { "type": "grid", "columns": ["*", "auto", 360], "columnSpacing": 18, "children": [
+          { "type": "stack", "orientation": "horizontal", "spacing": 12, "children": [
+            { "type": "part", "name": "gamepass.title", "alignY": "center" },
+            { "type": "part", "name": "gamepass.count" } ] },
+          { "type": "part", "name": "gamepass.allGames", "column": 1, "alignY": "center" },
+          { "type": "searchBar", "id": "search", "column": 2, "width": 360, "typed": "gamepass.search", "down": "main", "back": "main" } ] },
+        { "type": "shelves", "id": "main", "row": 1, "items": "gamepass.shelves", "activate": "gamepass.open", "x": "gamepass.all", "up": "search" },
+        { "type": "part", "name": "gamepass.results", "row": 1 },
+        { "type": "part", "name": "gamepass.loading", "rowSpan": 2, "align": "center" }
+      ]
+    }
+  }
+}
+```
+
+This is the package's `layouts/game-pass.json`, with exactly the numbers ShellPage.xaml had. The root `grid` is
+`GamePassView` (the tab's view, which keeps its own margins in the XAML): a row 44 high over the shelves, 10 apart. In
+that row, in columns of what is left, what it needs and 360, 18 apart, are the title and the count (in a row, 12 apart,
+the title centred down it), X All games (centred down the row) and the search bar, 360 wide. The search results share
+the shelves' cell, and the loading spinner sits in the middle of both rows. (The XAML also had the spinner span two
+columns of a grid that has one, which changed nothing, so the layout doesn't say it.)
+
+- `searchBar` is Game Pass's `CatalogSearchBar` (the catalog follows every keystroke, `gamepass.search`) and `shelves`
+  its `ShelfView`, with the featured block at its top; the rows' motion and virtualisation are the control's own,
+  untouched. Each is only Game Pass's own control for now (`Availability`), as the Store's are the Store's.
+- The parts are `gamepass.title` (the heading, which section 3's table left out), `gamepass.count`,
+  `gamepass.allGames` (X All games, which a touch opens too), `gamepass.results` and `gamepass.loading`.
+- The search results are a part, not a `coverGrid` region as section 3's table had them. While something is searched
+  they show in the shelves' place and the cursor stays on the shelves' region (`main`), as it always has: the shell's
+  code counts the start region as the content (its ring, Home's hero, a pointer's pick), and a second region would move
+  the cursor off it whenever a search starts or is cleared. So, like the Library's Downloads, the region stays the
+  place's and Game Pass's code drives whichever of the two shows; `coverGrid` stays the Library's.
+- The regions keep the IDs the shell's code reads (`ScreenRegions.Main`, `Search`): the shelves are where Game Pass
+  starts, and the search bar above them always shows. `GamePassLayout.Check` holds a layout to these IDs and the start.
+
+The moves are the Store's: Up from the top shelf (or the top row of results) to the search bar; Down and B from the bar
+back, Up from it Power; Down and B from the header into the shelves. Nothing else moves the cursor out of a region: B
+on the shelves or the results is Game Pass's own (it clears a search, or goes Home), and so is X (All games).
+
+What the Store and Game Pass add to "Converting a screen" below:
+
+- **XAML that never shows isn't a piece.** The Store's rail was collapsed in a column 0 wide; it went, with the code
+  that set its letters and its transition, instead of becoming a part no layout should place.
+- **Two controls in one place, one cursor.** When a screen swaps two controls in one place under one cursor (Game
+  Pass's shelves and search results), the region is the place's: the control the shell's code treats as the content is
+  the region, and the other is a part, as the Library's Downloads is.
+- **Feeds that change outside the model** (a loading flag or a catalogue read from the feed object) can't be noted
+  before the change. The model keeps the values it last announced while something listens, the surface tells it when
+  its feed changed, and it announces what differs (step 7 of the recipe, "note the feeds' values before", covers only
+  changes the model makes itself).
+- **A smart primitive shared by two screens** keeps one entry per surface in `Availability`, each with that screen's own
+  values (`LayoutCatalog.OwnControl`); each screen supplies its own control.
 
 ### 3. Parts per screen
 
@@ -394,6 +498,9 @@ Named from what is on screen today. Each row is one part or smart primitive a la
 | Game Pass | `gamepass.count`, `gamepass.allGames`, `searchBar`, `shelves`, `coverGrid` for search results, `gamepass.loading` |
 | Store | `rail`, `store.title`, `store.status`, `searchBar`, `shelves` |
 | Friends | `friends.filters` (LT, the service chips, RT), `friends.list` (the sections and rows), `friends.spotlight` (the picked friend's game and who they are, or the message while nobody is picked) |
+| Game Pass | `gamepass.title`, `gamepass.count`, `gamepass.allGames`, `searchBar`, `shelves`, `gamepass.results` (the search results in the shelves' place: a part, not a `coverGrid`, see "Scarlett Default's Game Pass"), `gamepass.loading` |
+| Store | `store.title`, `store.status`, `searchBar`, `shelves` (the XAML's rail was never shown, so it isn't a piece: see "Scarlett Default's Store") |
+| Friends | `friends.list`, `friends.empty` |
 | Game page | `gamepage.art`, `gamepage.back`, `gamepage.title` (chips, logo or name, status), `gamepage.buttons`, `gamepage.download`, `gamepage.launch` (loading stage and prompt), `gamepage.media`, `gamepage.description`, `hints` |
 | Media viewer | `mediaviewer.stage` |
 | Settings | `settings.rail` or `settings.hub`, `settings.page` (rows and preview) |
@@ -422,6 +529,13 @@ split into smaller ones later without breaking layouts that use the large one.
   or a lay-out finds them changed. Since the library has already changed when `LayOut` is called, the comparison is
   with the values as last told, kept only while something listens (the rail, its counts, the picked entry's listing
   and the stores), not with the library as it is at the call.
+  or a lay-out finds them changed. Game Pass's and the Store's models raise it too (step 6), for every action that
+  changes a feed, Game Pass's `Build`, the Store's `PickFront` and each step of a search (the status line as it goes,
+  the rows when it finds). Their loading feeds and the feeds read from the catalog change in the feed objects, outside
+  the models, so the shell's code tells each model when its feed changed (`CatalogChanged`, `ShelvesChanged`), and the
+  model compares every feed with the value it last announced, kept only while something listens. When nothing was kept
+  yet (something started listening since the last change), such a call announces every feed once. The front, the
+  shelves, the rows and the results are compared by the games they show.
 - **Item fields.** A template is drawn for one item of a feed (a game, a title, a store game, a friend). It binds to
   named fields of that item: `title`, `subtitle`, `art.cover`, `art.wide`, `art.square`, `art.logo`, `art.icon` (an
   app's own icon alone on a clear square; none for a game), `badge`, `installed`, `store`, `playTime`, `lastPlayed`. One projection per item type gives the fields; the names are the same
@@ -534,6 +648,11 @@ As built in step 4, part B (`Scarlett/Layout/FocusManager.cs`, free of XAML and 
   (`search`) above it on Game Pass and the Store (Up from the top onto it, Down and B back). A tab offers them as
   `IFocusSurface`; one that doesn't is one region, `main`. The Library's regions come from its layout since step 5,
   with the same IDs (`LibraryLayout.Focus`), and the Friends tab's since step 7 (`FriendsLayout.Focus`).
+- **A screen without a layout.** Friends and the other tabs join through regions written in code (`ScreenRegions`,
+  scaffolding until each has its layout): the content (`main`). A tab offers its regions as `IFocusSurface`; one that
+  doesn't is one region, `main`. The Library's regions come from its layout since step 5, and Game Pass's and the
+  Store's (the content, and the search bar above it: Up from the top onto it, Down and B back) since step 6, with the
+  same IDs (`LibraryLayout.Focus`, `GamePassLayout.Focus`, `StoreLayout.Focus`).
 - **Restoring.** The cursor is saved as a region ID, its place, and the item's focus ID (the IDs the view models
   already have), so it survives a rebuild and a theme change: a development switch puts it back on the same game in
   the region with the same ID when the new layout has it showing, otherwise where the layout starts.
@@ -635,18 +754,18 @@ reference is written (step 11):
 | `template` | no | no | `data` (a feed); the template is its `name` |
 | `carousel` | no | yes | `items`, `selected`, `tile`, `focusScale`, `previous`, `next`, `activate`, `x`, `y`, `menu`. For now only on Home, as Home's row: `items` `home.games`, `selected` `home.selected`, `previous` `home.previous`, `next` `home.next`, `activate` `home.open`, `y` `home.close`, `tile` `home-tile`; anything else is an error that says it isn't available yet |
 | `coverGrid` | no | yes | `items`, `selected`, `tile`, `activate`, `x`, `y`, `menu`. For now only on the Library, as its grid: `items` `library.tiles`, `activate` `library.open`, `x` `library.sort.set`; anything else is an error |
-| `shelves` | no | yes | `items`, `tile`, `activate`, `x`, `y`, `menu` |
+| `shelves` | no | yes | `items`, `tile`, `activate`, `x`, `y`, `menu`. For now only the Store's and Game Pass's own, as their shelves: on the Store `items` `store.sections`, `activate` `store.open`; on Game Pass `items` `gamepass.shelves`, `activate` `gamepass.open`, `x` `gamepass.all` |
 | `list` | no | yes | `items` (a feed of items), `selected` (a place), `itemTemplate` (a template from JSON), `orientation`, `spacing`, `cursor` (`glide` or `snap`: how the cursor travels along it; left out, the theme's `listCursor`), `previous`, `next`, `activate`, `x`, `y`, `menu`, and a `trailing` node drawn after the items and picked when `selected` equals the item count (Home's Full library place). At most `LayoutLimits.MaxListItems` (30) items are drawn; there is no virtualisation yet |
 | `padList` | no | yes | `items`, `selected`, `itemTemplate`, `previous`, `next`, `activate`, `x`, `y`, `menu` |
 | `rail` | no | yes | `items`, `selected`, `previous`, `next`, `activate`. For now only on the Library, as its rail: `items` `library.sections`, `selected` `library.section`, `previous` `library.section.previous`, `next` `library.section.next` |
-| `searchBar` | no | yes | `search`, `typed` (actions taking the text), `placeholder`. For now only on the Library, as its search bar: `typed` `library.search` (the grid follows every keystroke) |
+| `searchBar` | no | yes | `search`, `typed` (actions taking the text), `placeholder`. For now only the Library's and the Store's own, as their search bars: on the Library `typed` `library.search` (the grid follows every keystroke); on the Store `search` `store.search` (Enter) and `typed` `store.search.typed` (once typing pauses); on Game Pass `typed` `gamepass.search` |
 | `tabStrip` | no | no (LB / RB are global) | `items`. For now only the shell's own (LB, the tabs' icons with their dot, and RB), placed like a part: `items` isn't available yet |
 | `clock`, `statusArea`, `hints` | no | no | `size`, `color`; `hints` also `padding`. For now only the shell's own (the clock, the battery, the footer's hints), placed like a part: `size` and `color` aren't available yet, the hints' `padding` is |
 | `part` | no | per part | the part's parameters (none yet); the part is its `name` |
 
 Parts are filled for Home, the shell and the Library. Of the shell's, the header's Downloads, Settings and Power take
 the cursor; of Home's, the hero's buttons and both Quick Resume parts do; none of the Library's do (`library.count`,
-`library.sort`, `library.downloads`). A part the design names but no layout places yet
+`library.sort`, `library.downloads`). The Store's and Game Pass's don't either. A part the design names but no layout places yet
 (`shell.overlays`, `shell.toast`) is marked `Later` in the catalog: a layout that places it is told so, and nothing
 demands it. The other surfaces' parts are added as each is converted. A node type limited to some surfaces for now
 says so in the catalog (`NodeTypeSpec.Availability`: surface to the only value each property may have there, or any
@@ -665,16 +784,16 @@ A layout is drawn in two steps, once, when its surface is built:
   (numbers, colors, token names, words, text), the templates it draws with their states in order, the regions with
   their moves and actions, and where the cursor starts. The tests hold Scarlett Default's Home to today's numbers
   through it. What isn't drawn yet is an error with the file and path, never skipped: the smart primitives other
-  than `carousel`, `list`, the shell's own four (`tabStrip`, `statusArea`, `clock`, `hints`) and the Library's own
-  three (`rail`, `searchBar`, `coverGrid`), a token where a place,
+  than `carousel`, `list`, the shell's own four (`tabStrip`, `statusArea`, `clock`, `hints`), the Library's own
+  three (`rail`, `searchBar`, `coverGrid`) and `shelves` (the Store's and Game Pass's own), a token where a place,
   a container's spacing or a padding goes (those stay pixels until the shell
   is drawn from its layout), a grid place outside a grid, a part placed twice, a template that is missing, built in
   or places itself.
 - **Rendering** (`Layout/Rendering/LayoutRenderer`, XAML) applies the plan: layers and grids become `Grid`s, stacks
   `StackPanel`s, spacers empty `Border`s; a part is the surface's own element, moved out of wherever ShellPage.xaml
   declared it; a carousel is the element the surface supplies (Home's `RowHost`, drawn by Home's row code as before),
-  and so are the shell's tab strip, status area, clock and hints and the Library's rail, search bar and grid
-  (`LayoutResolver.Supplied`). It sets only what the
+  and so are the shell's tab strip, status area, clock and hints, the Library's rail, search bar and grid, and the
+  Store's and Game Pass's search bars and shelves (`LayoutResolver.Supplied`). It sets only what the
   plan gives, padding included. A root `layer` or `grid` with no place, padding or `when` of its own is the host
   itself (`HomeView`, `ShellFrame`), so the tree has no extra level. Code that needs a container gets it by its node `id` (Home's
   code fits the `hero` stack to the screen).
@@ -1191,6 +1310,27 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   region carrying every Required action, the last resorts equal the layouts and pass the checks, the checks' errors,
   the development theme inherits both, and the catalog's entries. Built in the VM with no errors or new warnings; the
   tests weren't run here, nothing was tried on screen or on a device.
+- **Step 6: the Store and Game Pass from their layouts** (branch `layout-store`, one commit each). Nothing a player
+  sees or does changes: both tabs are arranged at start-up from Scarlett Default's `layouts/store.json` and
+  `layouts/game-pass.json` (as written in "Scarlett Default's Store" and "Scarlett Default's Game Pass" above) instead
+  of being fixed in ShellPage.xaml. Their pieces stay named elements, now direct children of `StoreView` and
+  `GamePassView` with their own look; what placed them (the rows and columns, the spacings, the alignments, the search
+  boxes' width, the spinner's place) is the layouts'. The views stay the tabs' views, so their fades, the shift aside,
+  the warm-up, the catalogues loading late and the shelves letting their art go while hidden work on the same elements
+  as before; the shelves' insides are untouched. The catalog gained the Store's parts (`store.title`, `store.status`)
+  and Game Pass's (`gamepass.title`, `gamepass.count`, `gamepass.allGames`, `gamepass.results`, `gamepass.loading`),
+  `shelves` as the Store's and Game Pass's own control and `searchBar` as theirs too (`OwnControl`), and the resolver
+  and renderer place `shelves` as a supplied element. Section 3's table was corrected: the Store's rail was never on
+  screen (it is deleted, with the three lines that set it up), Game Pass has a title, and its search results are a part
+  in the shelves' place, not a cover grid region. Both tabs' regions and moves come from their layouts
+  (`StoreLayout.Focus`, `GamePassLayout.Focus`) and `ScreenRegions.Searchable` is gone. Both models raise
+  `FeedChanged`, comparing with the values last announced, and are told by their surfaces when their feeds change.
+  Tests: each layout resolves to the XAML's former numbers, every piece is placed once, the last resort equals it and
+  passes the check, the check's errors, the old search bar move tests read through the layouts, each tab's own moves
+  from the old code, the walk through the frame and each tab reaches every header button and Required action, the
+  development theme gets Scarlett Default's two layouts, the catalog and validator entries, and both models' change
+  notice. Built in the VM with no errors or new warnings; the tests weren't run here, nothing was tried on screen or on
+  a device.
 - **Phase 5 step 4: tokens for the overlay and the widget** (branch `theme-hud-tokens`, on `shell-tokens`). Nothing a
   player sees or does changes under Scarlett Default, and nothing more is written: without a theme in use the overlay
   draws the same values (now read from `OverlayService.Look`, made once at start and on `Palette.Changed` rather than

@@ -152,7 +152,7 @@ namespace Scarlett.Tests
             Assert.Empty(problems.Select(p => p.ToString()));
         }
 
-        private static void AssertSame(PlanNode expected, PlanNode actual)
+        internal static void AssertSame(PlanNode expected, PlanNode actual)
         {
             Assert.Equal((expected.Type, expected.Name, expected.Id), (actual.Type, actual.Name, actual.Id));
             Assert.Equal(expected.Placement, actual.Placement);
@@ -233,7 +233,7 @@ namespace Scarlett.Tests
         {
             foreach (var type in new[] { "rail", "searchBar", "coverGrid" })
             {
-                var problems = Validate("store", $$"""{ "type": "layer", "children": [ { "type": "{{type}}" } ] }""");
+                var problems = Validate("friends", $$"""{ "type": "layer", "children": [ { "type": "{{type}}" } ] }""");
                 Assert.Contains(problems, p => p.IsError && p.Path == "$.variants.default.children[0].type" && p.Message.Contains("library", StringComparison.Ordinal));
             }
         }

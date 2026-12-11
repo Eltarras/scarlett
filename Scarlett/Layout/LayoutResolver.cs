@@ -189,14 +189,15 @@ namespace Scarlett.Layout
         public static readonly IReadOnlyList<string> Drawn = new[]
         {
             "layer", "stack", "grid", "spacer", "part", "carousel", "tabStrip", "statusArea", "clock", "hints", "rail", "searchBar", "coverGrid",
-            "text", "image", "shape", "scroll", "button", "template", "list",
+            "shelves", "text", "image", "shape", "scroll", "button", "template", "list",
         };
 
         /// <summary>
         /// The smart primitives a surface supplies its own element for, which the renderer places like a part: Home's row,
-        /// the shell's tab strip, status area, clock and hints, and the Library's rail, search bar and cover grid.
+        /// the shell's tab strip, status area, clock and hints, and the Library's rail, search bar and cover grid (the
+        /// search bar also the Store's and Game Pass's), and the Store's and Game Pass's shelves.
         /// </summary>
-        public static readonly IReadOnlyList<string> Supplied = new[] { "carousel", "tabStrip", "statusArea", "clock", "hints", "rail", "searchBar", "coverGrid" };
+        public static readonly IReadOnlyList<string> Supplied = new[] { "carousel", "tabStrip", "statusArea", "clock", "hints", "rail", "searchBar", "coverGrid", "shelves" };
 
         private static readonly HashSet<string> DrawnTypes = new(Drawn, StringComparer.Ordinal);
 

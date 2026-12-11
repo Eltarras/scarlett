@@ -89,9 +89,30 @@ namespace Scarlett.Pages
             _homeFeed = new HomeFeed(text => ShowToast(text));
             _gamePassFeed = new GamePassFeed();
             _storeFeed = new StoreFeed(_gamePassFeed.CatalogAsync, GamePassFeed.InstalledIds);
+            // Game Pass's parts and controls go where Scarlett Default's layout puts them, before its code uses any of them.
+            var gamePass = SurfaceArrangement.Arrange(GamePassLayout.Surface, shell.ScarlettDefault, GamePassLayout.Resolve, GamePassLayout.LastResort, GamePassView,
+                new SurfaceBinding
+                {
+                    Parts = new Dictionary<string, FrameworkElement>
+                    {
+                        [GamePassLayout.Title] = GpTitleText, [GamePassLayout.Count] = GpCountText, [GamePassLayout.AllGames] = GpAllGames,
+                        [GamePassLayout.Results] = GpSearchResults, [GamePassLayout.Loading] = GpLoading,
+                    },
+                    Smart = new Dictionary<string, FrameworkElement> { [GamePassLayout.Search] = GamePassSearch, [GamePassLayout.Shelves] = GpShelves },
+                    Dispatcher = DispatcherQueue,
+                });
             _gamePassSurface = new GamePassSurface(this, _gamePassFeed, _storeFeed, GamePassView, GpCountText, GpAllGames, GamePassSearch,
-                GpShelves, GpSearchResults, GpLoading, GpLoadingSpinner);
-            _storeSurface = new StoreSurface(this, _storeFeed, StoreView, StoreHeaderTitle, StoreInfoText, StoreSearchFrame, StoreSearchBox, StoreShelves);
+                GpShelves, GpSearchResults, GpLoading, GpLoadingSpinner, gamePass?.Plan ?? GamePassLayout.LastResort());
+            // The Store's parts and controls go where Scarlett Default's layout puts them, before its code uses any of them.
+            var store = SurfaceArrangement.Arrange(StoreLayout.Surface, shell.ScarlettDefault, StoreLayout.Resolve, StoreLayout.LastResort, StoreView,
+                new SurfaceBinding
+                {
+                    Parts = new Dictionary<string, FrameworkElement> { [StoreLayout.Title] = StoreHeaderTitle, [StoreLayout.Status] = StoreInfoText },
+                    Smart = new Dictionary<string, FrameworkElement> { [StoreLayout.Search] = StoreSearchFrame, [StoreLayout.Shelves] = StoreShelves },
+                    Dispatcher = DispatcherQueue,
+                });
+            _storeSurface = new StoreSurface(this, _storeFeed, StoreView, StoreHeaderTitle, StoreInfoText, StoreSearchFrame, StoreSearchBox, StoreShelves,
+                store?.Plan ?? StoreLayout.LastResort());
             _libraryFeed = new LibraryFeed();
             // The Library's parts and controls go where Scarlett Default's layout puts them, before its code uses any of them.
             var library = SurfaceArrangement.Arrange(LibraryLayout.Surface, shell.ScarlettDefault, LibraryLayout.Resolve, LibraryLayout.LastResort, LibraryView,
@@ -199,7 +220,6 @@ namespace Scarlett.Pages
             foreach (var el in new UIElement[] { PlainBackdrop, Scrim, Toast })
                 el.OpacityTransition = new ScalarTransition { Duration = fade };
             InitAmbient();
-            StoreRailIndicator.TranslationTransition = new Vector3Transition { Duration = Motion.Normal };
 
             // Icons, as the in-game menu's tabs: the current one at full strength, the others dimmed.
             foreach (var tab in _tabs)
@@ -714,8 +734,6 @@ namespace Scarlett.Pages
             TourSkipGlyphHost.Child = ps ? PlayStationGlyphs.Face("B")! : TourSkipGlyph;
             RailLt.Text = PadFace.RemapText("LT");
             RailRt.Text = PadFace.RemapText("RT");
-            StoreLt.Text = PadFace.RemapText("LT");
-            StoreRt.Text = PadFace.RemapText("RT");
             TabLb.Text = PadFace.RemapText("LB");
             TabRb.Text = PadFace.RemapText("RB");
             SortGlyphHost.Child = ps ? PlayStationGlyphs.Face("X")! : SortGlyph;
