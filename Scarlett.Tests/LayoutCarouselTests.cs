@@ -303,7 +303,13 @@ namespace Scarlett.Tests
             Assert.Equal("games", regions.Main);
             var region = plan.Regions.Single(r => r.Id == "strip");
             Assert.Equal(new[] { "home.quick-resume.close", "home.quick-resume.next", "home.quick-resume.open", "home.quick-resume.previous" },
-                region.Carries.OrderBy(a => a, StringComparer.Ordinal));
+                region.Carries.Distinct().OrderBy(a => a, StringComparer.Ordinal));
+
+            // Home runs a drawn strip's own bindings, so it binds every press Home's strip answered: A opens, X and Y close.
+            Assert.True(region.Generic);
+            Assert.Equal("home.quick-resume.open", region.Buttons[region.ButtonFor(PadButton.A)!]);
+            Assert.Equal("home.quick-resume.close", region.Buttons[region.ButtonFor(PadButton.X)!]);
+            Assert.Equal("home.quick-resume.close", region.Buttons[region.ButtonFor(PadButton.Y)!]);
         }
 
         [Fact]

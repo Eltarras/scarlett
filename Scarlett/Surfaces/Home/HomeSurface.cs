@@ -1895,9 +1895,10 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// A press while Home is drawn from a layout other than Scarlett Default's. A region the layout draws itself (the
-        /// list of games, a button) runs the presses along its axis through its bound <c>previous</c> and <c>next</c>;
-        /// A, X, Y and ≡ on it were run by the shell when it binds them (<see cref="RenderedLayout.Press"/>), so here they
-        /// do nothing. The hero's buttons and Quick Resume keep Home's own handling inside them. A press a region can't use
+        /// list of games, a carousel or list of Quick Resume's games, any other list, carousel or button) runs the presses
+        /// along its axis through its bound <c>previous</c> and <c>next</c>; A, X, Y and ≡ on it were run by the shell
+        /// when it binds them (<see cref="RenderedLayout.Press"/>), so here they do nothing. The hero's buttons and Quick
+        /// Resume's own strip and panel keep Home's own handling inside them. A press a region can't use
         /// goes where the layout's named moves say (through the shell's cursor), and on from the frame's content when the
         /// layout names none: Up to the header.
         /// </summary>
@@ -1912,17 +1913,6 @@ namespace Scarlett.Surfaces
                 if (b == PadButton.Left && hero > 0) { _host.MoveCursor(from, 0); return true; }
                 if (b == PadButton.Right && hero == 0 && OptionsButton.Visibility == Visibility.Visible) { _host.MoveCursor(from, 1); return true; }
                 if (!move) return HeroInput(b, hero);
-            }
-            else if (_regions.IsQuickResume(from))
-            {
-                // Along the cards as today; A, Y and X as today.
-                string? step = _regions.Inside(from, b);
-                if (step == null && !move) return StripInput(b);
-                if (step != null && _model.Run(step == "next" ? HomeViewModel.QuickResumeNext : HomeViewModel.QuickResumePrevious))
-                {
-                    _host.MoveCursor(from);
-                    return true;
-                }
             }
             else if (_layout!.Region(from) is { } drawn && (drawn.Plan.Generic || from == _regions.Main))
             {
@@ -1944,6 +1934,17 @@ namespace Scarlett.Surfaces
                             case PadButton.Y: drawn.Run("y"); break;
                             case PadButton.X: drawn.Run("x"); break;
                         }
+                    return true;
+                }
+            }
+            else if (_regions.IsQuickResume(from))
+            {
+                // Quick Resume's own strip or panel: along the cards as today; A, Y and X as today.
+                string? step = _regions.Inside(from, b);
+                if (step == null && !move) return StripInput(b);
+                if (step != null && _model.Run(step == "next" ? HomeViewModel.QuickResumeNext : HomeViewModel.QuickResumePrevious))
+                {
+                    _host.MoveCursor(from);
                     return true;
                 }
             }

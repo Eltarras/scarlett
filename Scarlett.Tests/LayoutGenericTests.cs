@@ -163,6 +163,33 @@ namespace Scarlett.Tests
             Assert.Null(buttons.ButtonFor(PadButton.A));
         }
 
+        // Every list and carousel the layout draws on Home steps along its own axis through its bound previous and next,
+        // not only the games and Quick Resume's: a second list down, a carousel across.
+        [Fact]
+        public void EveryListAndCarouselOnHomeStepsAlongItsAxis()
+        {
+            var (plan, problems) = Resolve("""
+                { "type": "layer", "focus": { "start": "games" }, "children": [
+                  { "type": "list", "id": "games", "items": "home.games", "selected": "home.selected", "itemTemplate": "card",
+                    "previous": "home.previous", "next": "home.next", "down": "more" },
+                  { "type": "list", "id": "more", "items": "home.games", "selected": "home.selected", "itemTemplate": "card",
+                    "previous": "home.previous", "next": "home.next", "menu": "home.close", "up": "games", "down": "cards" },
+                  { "type": "carousel", "id": "cards", "items": "home.quick-resume", "selected": "home.quick-resume.selected", "tile": "tile",
+                    "previous": "home.quick-resume.previous", "next": "home.quick-resume.next", "up": "more" } ] }
+                """, Card, ParseTemplate("tile", """{ "type": "spacer", "width": 100 }"""));
+            Assert.Empty(problems);
+            var regions = new HomeRegions(plan!);
+            Assert.Equal(("games", "cards"), (regions.Main, regions.Strip));
+            Assert.Equal(("previous", "next"), (regions.Inside("more", PadButton.Up), regions.Inside("more", PadButton.Down)));
+            Assert.Null(regions.Inside("more", PadButton.Left));
+            Assert.Equal(("previous", "next"), (regions.Inside("cards", PadButton.Left), regions.Inside("cards", PadButton.Right)));
+
+            // ≡ on a list runs its menu action, through the shell.
+            var more = plan!.Regions.Single(r => r.Id == "more");
+            Assert.Equal("menu", more.ButtonFor(PadButton.Menu));
+            Assert.Null(plan.Regions.Single(r => r.Id == "games").ButtonFor(PadButton.Menu));
+        }
+
         [Fact]
         public void OnlyGenericRegionsOnHomeRunTheirBoundActionsForNow()
         {

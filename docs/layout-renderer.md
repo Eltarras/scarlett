@@ -1233,9 +1233,10 @@ players; the tests read it from the repository):
   `strip` of Quick Resume's games (`home.quick-resume` and `home.quick-resume.selected`, Quick Resume's actions,
   `game-carousel-tile`, 12 apart), inside a stack shown only in the strip position and itself shown only while
   Quick Resume has games; and `home.quickResume.dock` in the last row, 420 wide, whose list fits the height that row
-  leaves. The panel still shows only in its own position, so nothing overlaps in any of the three. Home drives the
-  carousel as it drove the strip (`HomeRegions` takes a carousel or list on `home.quick-resume` as the strip): Left and
-  Right step Quick Resume's pick, A, Y and X are the strip's, and the hero follows the cards.
+  leaves. The panel still shows only in its own position, so nothing overlaps in any of the three. Home counts the
+  carousel as Quick Resume's strip (`HomeRegions` takes a carousel or list on `home.quick-resume` as the strip), so the
+  hero follows the cards, and runs the carousel's own bindings: Left and Right its `previous` and `next`, A its
+  `activate`, X and Y its `x` and `y` (both close the game, as the strip's X and Y did).
 - Its moves, all named: the list Right to `buttons`; the buttons Left to `games` and Down to `strip`, `dock` or
   `games`, whichever shows first; the strip and the panel Up to `buttons` and Left to `games`. Up with no target
   (the list's first game, the buttons) goes on from the frame's content, which in the package's own frame has no Up;
