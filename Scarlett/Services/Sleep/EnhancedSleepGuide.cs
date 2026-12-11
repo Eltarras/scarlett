@@ -62,6 +62,13 @@ namespace Scarlett.Services.Sleep
     internal static class EnhancedSleepGuide
     {
         /// <summary>
+        /// How long to wait for a daemon just started to say what it is doing (Unknown until then), in steps: where the
+        /// permission can't be read without admin rights, it is the daemon being refused that says the setup is needed,
+        /// about half a second after it starts (seen on a Legion Go 2).
+        /// </summary>
+        internal const int DaemonAnswerTries = 20, DaemonAnswerStepMs = 300;
+
+        /// <summary>
         /// Whether switching Enhanced sleep on opens the guide, once the daemon has answered: there is something left
         /// for the player to do. Not when the daemon already owns the button, or failed (its row says so).
         /// </summary>

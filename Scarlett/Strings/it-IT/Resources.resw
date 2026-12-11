@@ -3779,4 +3779,79 @@ Menu · M    View · V</value>
     <value>Usa LaunchBox per le descrizioni e le copertine dei giochi</value>
     <comment>LibrarySettingsRows.cs — detail under LaunchBoxMetadata</comment>
   </data>
+  <data name="LegionControlTitle" xml:space="preserve">
+    <value>Lascia che Scarlett controlli la tua Legion Go</value>
+  </data>
+  <data name="LegionControlBody" xml:space="preserve">
+    <value>Legion Space gestisce ancora la tua Legion Go. Con Scarlett al comando, potenza, ventola e limite di carica si impostano dal menu di gioco di Scarlett, dal Command Center e dalle Impostazioni. Sperimentale sulla Legion Go.</value>
+  </data>
+  <data name="LegionControlLevelsDescription" xml:space="preserve">
+    <value>Silenzioso, Prestazioni e Turbo, anche per singolo gioco, dal menu di gioco o con LT / RT. Subito dopo scegli i loro watt.</value>
+  </data>
+  <data name="LegionControlFan" xml:space="preserve">
+    <value>Ventola, limite di carica e letture</value>
+  </data>
+  <data name="LegionControlFanDescription" xml:space="preserve">
+    <value>Un'impostazione della ventola, un limite di carica, e la temperatura dell'APU e la velocità della ventola nell'overlay e nel Command Center.</value>
+  </data>
+  <data name="LegionControlApproval" xml:space="preserve">
+    <value>Una richiesta di amministratore</value>
+  </data>
+  <data name="LegionControlApprovalDescription" xml:space="preserve">
+    <value>Scarlett installa un piccolo helper e chiude Legion Space. La stessa approvazione permette a Enhanced sleep di seguire il tasto di accensione. Puoi restituire il controllo a Legion Space nelle Impostazioni.</value>
+  </data>
+  <data name="LegionControlLater" xml:space="preserve">
+    <value>Potrai cambiarlo più tardi in {0}.</value>
+  </data>
+  <data name="LegionHelperTitle" xml:space="preserve">
+    <value>Aggiorna l'helper di Scarlett per Legion Go</value>
+  </data>
+  <data name="LegionHelperBody" xml:space="preserve">
+    <value>Scarlett controlla la tua Legion Go tramite un helper installato da una versione precedente. L'helper di questa versione è più veloce e fa di più.</value>
+  </data>
+  <data name="LegionHelperFast" xml:space="preserve">
+    <value>Cambi immediati</value>
+  </data>
+  <data name="LegionHelperFastDescription" xml:space="preserve">
+    <value>I limiti di potenza cambiano in millisecondi invece che in qualche secondo e non restano più bloccati su un limite basso mentre un gioco è in esecuzione.</value>
+  </data>
+  <data name="LegionHelperLightDescription" xml:space="preserve">
+    <value>Spegni e accendi la luce attorno al tasto di accensione in Impostazioni → Sistema.</value>
+  </data>
+  <data name="LegionHelperApprovalDescription" xml:space="preserve">
+    <value>Windows chiede una volta il permesso di installare il nuovo helper. Non cambia nient'altro.</value>
+  </data>
+  <data name="UpdateNow" xml:space="preserve">
+    <value>Aggiorna ora</value>
+  </data>
+  <data name="LegionPowerLevelsTitle" xml:space="preserve">
+    <value>Scegli i livelli di potenza</value>
+  </data>
+  <data name="LegionPowerLevelsBody" xml:space="preserve">
+    <value>Cosa usano Silenzioso, Prestazioni e Turbo nel menu di gioco, nel Command Center e con LT / RT. Sperimentale.</value>
+  </data>
+  <data name="LegionPowerLevelsLenovoChoice" xml:space="preserve">
+    <value>Le modalità Silenziosa, Bilanciata e Prestazioni di Lenovo, come in Legion Space.</value>
+  </data>
+  <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
+    <value>13, 17 e 25 W, come sulla ROG Ally.</value>
+  </data>
+  <data name="LegionPowerLevelsLenovoPreview" xml:space="preserve">
+    <value>Il firmware di Lenovo gestisce la ventola per ogni modalità e il colore del tasto di accensione indica la modalità, come con Legion Space.</value>
+  </data>
+  <data name="LegionPowerLevelsAsusPreview" xml:space="preserve">
+    <value>Funzionano nella modalità Personalizzata di Lenovo con i watt di Scarlett. Il tasto di accensione diventa viola.</value>
+  </data>
+  <data name="LegionPowerLevelsLater" xml:space="preserve">
+    <value>Potrai cambiarlo più tardi, e impostare i watt di ogni livello, in {0}.</value>
+  </data>
+  <data name="LegionSleepBody" xml:space="preserve">
+    <value>Enhanced sleep ora funziona sulla Legion Go: il tasto di accensione mette in pausa il gioco con Quick Resume e va in sospensione alla maniera di Scarlett. La configurazione richiede un minuto.</value>
+  </data>
+  <data name="LegionSleepBefore" xml:space="preserve">
+    <value>Windows chiede una volta l'approvazione di amministratore, a meno che il controllo di Scarlett non l'abbia già data. Poi premi una volta il tasto di accensione, così Scarlett può impararlo.</value>
+  </data>
+  <data name="LegionSleepPressNow" xml:space="preserve">
+    <value>Premi il tasto di accensione e aspetta 10 secondi. Solo questa volta la tua Legion Go va in sospensione nel modo normale di Windows. Poi premilo di nuovo per riattivarla e Scarlett completerà la configurazione qui.</value>
+  </data>
 </root>

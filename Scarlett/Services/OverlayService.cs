@@ -20,6 +20,9 @@ namespace Scarlett.Services
     /// </summary>
     public static class OverlayService
     {
+        /// <summary>Windows says the screen went on (true) or off (false); not for a dimmed screen. For whoever else wants to know.</summary>
+        internal static event Action<bool>? DisplayChanged;
+
         private static Thread? _thread;
         private static IntPtr _hwnd;
         private static WndProc? _proc; // kept alive for the window class
@@ -203,6 +206,8 @@ namespace Scarlett.Services
                             Sleep.IdleSleep.OnDisplay(setting.Data == 1);
                             ExternalControllerSwitch.OnDisplay(setting.Data == 1);
                             if (!Sleep.PanelOff.IgnoringDisplayNotices) Sleep.Hibernation.OnDisplay(setting.Data == 1);
+                            try { DisplayChanged?.Invoke(setting.Data == 1); }
+                            catch (Exception ex) { DebugLogger.Log($"[Power] screen {(setting.Data == 1 ? "on" : "off")}: not handled: {ex.Message}"); }
                         }
                         return (IntPtr)1;
                     }

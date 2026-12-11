@@ -211,9 +211,9 @@ namespace Scarlett.Surfaces
                     // The daemon has only just been started. Where the permission can't be read without admin rights, it
                     // is the daemon being refused that says the setup is needed, half a second later (a Legion Go 2:
                     // asked at once, the state read as ready, no prompt came, and the first sleeps were Windows' own).
-                    for (int i = 0; i < DaemonAnswerTries && PowerButtonService.DaemonState == PowerButtonDaemonState.Unknown; i++)
+                    for (int i = 0; i < EnhancedSleepGuide.DaemonAnswerTries && PowerButtonService.DaemonState == PowerButtonDaemonState.Unknown; i++)
                     {
-                        await System.Threading.Tasks.Task.Delay(DaemonAnswerStepMs);
+                        await System.Threading.Tasks.Task.Delay(EnhancedSleepGuide.DaemonAnswerStepMs);
                         if (turn != _enhancedSleepTurn || !SettingsStore.Data.EnhancedSleep) return;
                     }
                     var daemon = PowerButtonService.DaemonState;
@@ -231,8 +231,6 @@ namespace Scarlett.Surfaces
 
         /// <summary>Counts the switch's presses, so an earlier press's wait for the daemon gives way to the latest.</summary>
         private int _enhancedSleepTurn;
-        /// <summary>How long a freshly started daemon is given to say whether Windows lets it follow the button (6 s).</summary>
-        private const int DaemonAnswerTries = 20, DaemonAnswerStepMs = 300;
 
         /// <summary>
         /// Run Enhanced sleep's one-time setup (the Set up Enhanced sleep row, or switching it on where it is needed). How
