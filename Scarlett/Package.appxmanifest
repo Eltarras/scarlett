@@ -74,6 +74,16 @@
         <uap:Extension Category="windows.protocol">
           <uap:Protocol Name="scarlett" />
         </uap:Extension>
+        <!-- Opening a theme package from File Explorer starts or shows Scarlett and hands it the file to import
+             (docs/theme-packages.md, section 2). -->
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="scarlett-theme">
+            <uap:DisplayName>Scarlett theme</uap:DisplayName>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.scarlett-theme</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
       </Extensions>
     </Application>
   </Applications>

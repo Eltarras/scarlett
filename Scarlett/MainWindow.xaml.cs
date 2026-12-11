@@ -198,6 +198,9 @@ namespace Scarlett
             }
         }
 
+        /// <summary>Safe mode's page over the launcher (a second launch asked for safe mode while Scarlett is in it).</summary>
+        internal void ShowSafeModePage() => ShellPageControl.ShowSafeModePage();
+
         /// <summary>Show the launcher, optionally on a tab ("home", "library", ...).</summary>
         public void ShowShell(string? tab = null)
         {
