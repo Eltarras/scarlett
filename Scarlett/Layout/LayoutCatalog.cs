@@ -153,6 +153,12 @@ namespace Scarlett.Layout
         public const string Glide = "glide", Snap = "snap";
 
         /// <summary>
+        /// The tokens a <c>text</c> node (and a <c>button</c>'s own text) is drawn with when it gives no <c>size</c> or
+        /// <c>color</c>: the theme's body size and primary text color, so a theme's text follows the theme.
+        /// </summary>
+        public const string TextSize = "body", TextColor = "text";
+
+        /// <summary>
         /// The words a list's <c>cursor</c> and theme.json's <c>listCursor</c> take. <see cref="Glide"/> is the default: a
         /// list that says neither, in a theme that says neither, glides.
         /// </summary>

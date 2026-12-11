@@ -90,6 +90,24 @@ namespace Scarlett.Tests
             Assert.Equal(PlanOrientation.Horizontal, plan.Root.Children[3].Orientation);
         }
 
+        // A text that names no size or color is drawn with the theme's body size and text color, not WinUI's defaults, so
+        // a theme's text follows the theme. Both are tokens of their kind, and Scarlett Default gives each a value.
+        [Fact]
+        public void ATextWithoutSizeOrColorTakesTheThemesBodyAndTextTokens()
+        {
+            Assert.Equal(TokenKind.TypeSize, LayoutCatalog.Tokens[LayoutCatalog.TextSize]);
+            Assert.Equal(TokenKind.Color, LayoutCatalog.Tokens[LayoutCatalog.TextColor]);
+            var loaded = ThemeLoader.LoadAndValidate(new FolderPackageFiles(LayoutCatalogTests.DefaultPackageFolder()), _ => null);
+            Assert.True(loaded.Theme!.Values.Numbers.ContainsKey(LayoutCatalog.TextSize));
+            Assert.NotNull(loaded.Theme.Values.Color(LayoutCatalog.TextColor));
+
+            // The plan keeps only what the node gives; the defaults are the renderer's, read when the text is built.
+            var (plan, problems) = Resolve("""{ "type": "text", "id": "plain", "text": "Hi" }""");
+            Assert.Empty(problems);
+            Assert.False(plan!.Root.Style.ContainsKey("size"));
+            Assert.False(plan.Root.Style.ContainsKey("color"));
+        }
+
         [Fact]
         public void AListIsARegionWithItsTemplateTrailingNodeMovesAndActions()
         {

@@ -1059,7 +1059,9 @@ A layout is drawn in two steps, once, when its surface is built:
 The generic nodes, as the renderer draws them:
 
 - `text` is a `TextBlock` showing its literal, its feed's value, or its item's field; a line that doesn't wrap, or
-  has `maxLines`, ends in an ellipsis.
+  has `maxLines`, ends in an ellipsis. A text that gives no `size` or `color` takes the theme's `body` size and `text`
+  color (`LayoutCatalog.TextSize`, `TextColor`), as a `button`'s own `text` does, so a theme's text follows the theme
+  rather than WinUI's defaults.
 - `image` is a frame in the `placeholder` color (the art placeholder by default) holding the art, found through
   `ArtworkService` off the UI thread and decoded along the node's longer side at its size on screen (written, or as
   laid out). A logo is shown whole, other art fills its frame, unless `stretch` says otherwise. The picture is let go
