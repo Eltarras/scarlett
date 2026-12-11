@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Scarlett.Layout
 {
     /// <summary>
-    /// The regions of the screens that have no layout yet (Game Pass, the Store, Friends and every other tab), written
+    /// The regions of the screens that have no layout yet (Game Pass, the Store and every other tab), written
     /// here so they join the one cursor (<see cref="FocusManager"/>) as Home and the Library do from their layouts. This
     /// is scaffolding: each screen's regions and moves move into its own layout when that screen gets one. The moves are
     /// the ones the shell's own code made before (docs/layout-renderer.md, section 7). A move a screen doesn't name goes
@@ -23,7 +23,7 @@ namespace Scarlett.Layout
         /// <summary>The Library's rail of sections, left of its grid (the shell steps along it, ShellPage.Focus.cs).</summary>
         public const string Rail = "rail";
 
-        /// <summary>A screen that is all content: Friends, and every tab not named here. One graph serves them all.</summary>
+        /// <summary>A screen that is all content and has no layout: a plugin's page, and every tab not named here. One graph serves them all.</summary>
         public static readonly FocusGraph Plain = new(new[] { Region(Main) }, Main);
 
         /// <summary>
