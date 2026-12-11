@@ -4,6 +4,10 @@
   "description": "A component template: a tree of basic primitives drawn for one item, and its visual states.",
   "type": "object",
   "properties": {
+    "$schema": {
+      "description": "The schema an editor checks this file with. Scarlett ignores it.",
+      "type": "string"
+    },
     "name": {
       "description": "The name theme.json and layouts give the template, such as \"game-card\".",
       "type": "string",

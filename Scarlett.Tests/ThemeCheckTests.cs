@@ -24,7 +24,7 @@ namespace Scarlett.Tests
         public void ABundledThemeChecksAsScarlettLoadsIt(string id)
         {
             string folder = Path.Combine(ThemeSchemaTests.RepoRoot(), "Scarlett", "Themes", id);
-            var checkedByTool = ThemeCheck.Check(new FolderPackageFiles(folder), Official);
+            var checkedByTool = ThemeCheck.CheckFolder(folder, Official);
             var loadedByScarlett = ThemeLoader.LoadAndValidate(new FolderPackageFiles(folder), Official);
 
             Assert.Equal(loadedByScarlett.Problems.Select(ThemeCheck.Line), checkedByTool.Problems.Select(ThemeCheck.Line));
@@ -55,7 +55,7 @@ namespace Scarlett.Tests
                     """,
             });
 
-            var result = ThemeCheck.Check(new FolderPackageFiles(folder.Path), Official);
+            var result = ThemeCheck.CheckFolder(folder.Path, Official);
             var lines = result.Problems.Select(ThemeCheck.Line).ToList();
 
             Assert.True(result.HasErrors);
@@ -86,19 +86,27 @@ namespace Scarlett.Tests
                 [".DS_Store"] = "",
             });
             var package = new FolderPackageFiles(folder.Path);
-            var result = ThemeCheck.Check(package, Official);
-            Assert.Empty(result.Problems.Select(ThemeCheck.Line));
+            var result = ThemeCheck.CheckFolder(folder.Path, Official);
+            // A folder is held to an import's rules, so the file nothing names is said.
+            Assert.Equal(new[] { "templates/unused.json: $: warning: Nothing in theme.json names this file, so Scarlett never uses it. Name it there, or leave it out of the theme." },
+                result.Problems.Select(ThemeCheck.Line));
 
             var contents = ThemeCheck.Contents(folder.Path, result.Theme!);
             Assert.Equal(new[] { "README.md", "manifest.json", "templates/card.json", "theme.json" }, contents.Files);
-            Assert.Equal(new[] { "art/sketch.psd", "templates/unused.json" }, contents.LeftOut);
+            Assert.Equal(new[] { "art/sketch.psd", "templates/unused.json" }, contents.LeftOut.Select(l => l.Path));
+            Assert.Empty(contents.Refused);
 
             string first = Path.Combine(folder.Path, "..", Guid.NewGuid().ToString("N") + ThemeCheck.Extension);
             string second = Path.Combine(folder.Path, "..", Guid.NewGuid().ToString("N") + ThemeCheck.Extension);
             try
             {
-                Assert.Null(ThemeCheck.Pack(package, contents.Files, first));
-                Assert.Null(ThemeCheck.Pack(package, contents.Files, second));
+                var packed = ThemeCheck.Pack(package, contents.Files, first, Official);
+                Assert.True(packed.Packed, packed.Failure ?? string.Join("\n", packed.Reopened!.Problems.Select(ThemeCheck.Line)));
+                // What was written reopens clean through an import's checks.
+                Assert.Empty(packed.Reopened!.Problems.Select(ThemeCheck.Line));
+                using (var stream = File.OpenRead(first))
+                    Assert.Empty(ThemeCheck.CheckArchive(stream, Official).Problems.Select(ThemeCheck.Line));
+                Assert.True(ThemeCheck.Pack(package, contents.Files, second, Official).Packed);
                 using (var zip = ZipFile.OpenRead(first))
                 {
                     Assert.Equal(contents.Files, zip.Entries.Select(e => e.FullName));
@@ -113,6 +121,40 @@ namespace Scarlett.Tests
                 File.Delete(first);
                 File.Delete(second);
             }
+        }
+
+        [Fact]
+        public void AFolderIsHeldToAnImportsRulesUnlessItIsOneOfScarlettsOwn()
+        {
+            using var folder = new TemporaryFolder(new Dictionary<string, string>
+            {
+                ["manifest.json"] = Manifest.Replace("example.midnight", "scarlett.midnight"),
+                ["theme.json"] = """{ "apiVersion": 1 }""",
+            });
+            var lines = ThemeCheck.CheckFolder(folder.Path, Official).Problems.Select(ThemeCheck.Line).ToList();
+            AssertLine(lines, "manifest.json: $.id: error: IDs starting \"scarlett.\" belong to Scarlett's own themes.");
+        }
+
+        [Fact]
+        public void AnArchivesRefusalIsReportedAsOneLine()
+        {
+            var memory = new MemoryStream();
+            using (var zip = new ZipArchive(memory, ZipArchiveMode.Create, leaveOpen: true))
+            {
+                foreach (var (name, text) in new[] { ("manifest.json", Manifest), ("theme.json", """{ "apiVersion": 1 }"""), ("setup.exe", "MZ") })
+                {
+                    using var writer = new StreamWriter(zip.CreateEntry(name).Open());
+                    writer.Write(text);
+                }
+            }
+            memory.Position = 0;
+            var result = ThemeCheck.CheckArchive(memory, Official);
+            var line = Assert.Single(result.Problems.Select(ThemeCheck.Line));
+            Assert.StartsWith("setup.exe: $: error: ", line);
+            Assert.True(result.HasErrors);
+
+            var garbage = ThemeCheck.CheckArchive(new MemoryStream(new byte[] { 1, 2, 3, 4 }), Official);
+            Assert.StartsWith(PackageArchive.ArchiveLabel + ": $: error: ", Assert.Single(garbage.Problems.Select(ThemeCheck.Line)));
         }
 
         /// <summary>A theme folder written to the temporary folder for one test and deleted after it.</summary>

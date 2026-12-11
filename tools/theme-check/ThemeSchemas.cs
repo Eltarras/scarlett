@@ -81,7 +81,7 @@ namespace Scarlett.Authoring
                 {
                     "schemaVersion" => Const(LayoutLimits.SchemaVersion, "The manifest format. This Scarlett reads 1."),
                     "kind" => Const(PackageManifest.ThemeKind, "What the package is."),
-                    "apiVersion" => Const(LayoutLimits.ApiVersion, "The theme contract the package is written for."),
+                    "apiVersion" => ApiVersion("The theme contract the package is written for."),
                     "id" => PackageId("The theme's ID: a lowercase reverse-DNS name, such as \"example.midnight\"."),
                     "name" => NonEmptyText("The theme's name, shown in Settings."),
                     "version" => NonEmptyText("The theme's version, such as \"1.0.0\"."),
@@ -99,7 +99,7 @@ namespace Scarlett.Authoring
             {
                 properties[field] = field switch
                 {
-                    "apiVersion" => Const(LayoutLimits.ApiVersion, "The theme contract the definition is written for."),
+                    "apiVersion" => ApiVersion("The theme contract the definition is written for."),
                     "base" => PackageId($"The theme this one builds on, inheriting what it doesn't define. Left out, it is \"{ThemeLoader.DefaultId}\"."),
                     "templates" => Templates(),
                     "layouts" => Layouts(),
@@ -196,16 +196,33 @@ namespace Scarlett.Authoring
             return schema;
         }
 
-        private static JsonObject FileSchema(string title, string description, JsonObject properties, IEnumerable<string> required) => new()
+        /// <summary>
+        /// A file's schema: its fields, led by the <c>$schema</c> field the parser skips, so an author can point an editor
+        /// at the schema from the file itself.
+        /// </summary>
+        private static JsonObject FileSchema(string title, string description, JsonObject properties, IEnumerable<string> required)
         {
-            ["$schema"] = Draft,
-            ["title"] = title,
-            ["description"] = description,
-            ["type"] = "object",
-            ["properties"] = properties,
-            ["required"] = JsonList(required.ToArray()),
-            ["additionalProperties"] = false,
-        };
+            var fields = new JsonObject
+            {
+                [LayoutParser.SchemaKey] = new JsonObject { ["description"] = "The schema an editor checks this file with. Scarlett ignores it.", ["type"] = "string" },
+            };
+            foreach (var name in properties.Select(p => p.Key).ToList())
+            {
+                var value = properties[name];
+                properties.Remove(name);
+                fields[name] = value;
+            }
+            return new JsonObject
+            {
+                ["$schema"] = Draft,
+                ["title"] = title,
+                ["description"] = description,
+                ["type"] = "object",
+                ["properties"] = fields,
+                ["required"] = JsonList(required.ToArray()),
+                ["additionalProperties"] = false,
+            };
+        }
 
         private static JsonObject Templates()
         {
@@ -532,6 +549,15 @@ namespace Scarlett.Authoring
 
         private static JsonObject NonEmptyText(string description) =>
             new() { ["description"] = description, ["type"] = "string", ["pattern"] = "\\S" };
+
+        /// <summary>The theme contract versions this Scarlett reads; a newer one needs a newer Scarlett.</summary>
+        private static JsonObject ApiVersion(string description) => new()
+        {
+            ["description"] = description,
+            ["type"] = "integer",
+            ["minimum"] = LayoutLimits.MinApiVersion,
+            ["maximum"] = LayoutLimits.ApiVersion,
+        };
 
         private static JsonObject Const(int value, string description) => new() { ["description"] = description, ["const"] = value };
 

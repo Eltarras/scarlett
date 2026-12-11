@@ -6,8 +6,8 @@ using System.Text;
 namespace Scarlett.Authoring
 {
     /// <summary>
-    /// theme-check: checks a Scarlett theme with the app's own loader and validator, packs a theme folder into a
-    /// <c>.scarlett-theme</c>, and writes the JSON Schemas for a theme's files (docs/theme-packages.md, "The authoring
+    /// theme-check: checks a Scarlett theme's folder or <c>.scarlett-theme</c> with the app's own loader, validator and
+    /// import checks, packs a theme folder into a <c>.scarlett-theme</c>, and writes the JSON Schemas for a theme's files (docs/theme-packages.md, "The authoring
     /// kit"). Exits 0 when there are no errors (warnings are allowed), 1 when the theme has errors, and 2 when it couldn't
     /// do what was asked.
     /// </summary>
@@ -18,7 +18,8 @@ namespace Scarlett.Authoring
         private const string Usage = """
             theme-check: checks and packs Scarlett themes.
 
-              theme-check <folder>                      Checks the theme in the folder.
+              theme-check <folder>                      Checks the theme in the folder, as an import will.
+              theme-check <file.scarlett-theme>         Checks a packed theme as Scarlett's import does.
               theme-check pack <folder> [--out <file>]  Checks the theme, then writes it as a .scarlett-theme
                                                         (by default <id>.scarlett-theme in the current folder).
               theme-check schemas <folder>              Writes the JSON Schemas for a theme's files into the folder.
@@ -63,8 +64,29 @@ namespace Scarlett.Authoring
 
         private static int Check(string path)
         {
-            if (Open(path) is not { } package) return Failed;
-            var result = ThemeCheck.Check(package, Official);
+            ThemeLoadResult result;
+            if (Directory.Exists(path))
+                result = ThemeCheck.CheckFolder(path, Official);
+            else if (File.Exists(path) && path.EndsWith(ThemeCheck.Extension, StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    using var stream = File.OpenRead(path);
+                    result = ThemeCheck.CheckArchive(stream, Official).Load;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    Console.Error.WriteLine($"{path} couldn't be read: {e.Message}");
+                    return Failed;
+                }
+            }
+            else
+            {
+                Console.Error.WriteLine(File.Exists(path) || Directory.Exists(path)
+                    ? $"{path} is neither a folder nor a {ThemeCheck.Extension} file."
+                    : $"There is no folder or file at {path}.");
+                return Failed;
+            }
             Report(result);
             return result.Theme == null || result.HasErrors ? ThemeErrors : Passed;
         }
@@ -76,8 +98,7 @@ namespace Scarlett.Authoring
                 Console.Error.WriteLine($"{folder} isn't a folder. theme-check packs a theme's folder.");
                 return Failed;
             }
-            var package = new FolderPackageFiles(folder);
-            var result = ThemeCheck.Check(package, Official);
+            var result = ThemeCheck.CheckFolder(folder, Official);
             Report(result);
             if (result.Theme == null || result.HasErrors)
             {
@@ -86,17 +107,29 @@ namespace Scarlett.Authoring
             }
 
             var contents = ThemeCheck.Contents(folder, result.Theme);
-            foreach (var path in contents.LeftOut)
-                Console.WriteLine($"{path}: left out: theme.json doesn't name it, and besides the files it names a package carries only .txt and .md files.");
-            output ??= Path.Combine(Environment.CurrentDirectory, result.Theme.Id + ThemeCheck.Extension);
-            if (ThemeCheck.Pack(package, contents.Files, output) is { } why)
+            foreach (var (path, why) in contents.LeftOut) Console.WriteLine($"{path}: left out: {why}");
+            if (contents.Refused.Count > 0)
             {
-                Console.Error.WriteLine($"Not packed: {why}");
+                foreach (var problem in contents.Refused) Console.WriteLine(ThemeCheck.Line(problem));
+                Console.Error.WriteLine("Not packed: theme.json names files a theme package can't hold.");
+                return ThemeErrors;
+            }
+            output ??= Path.Combine(Environment.CurrentDirectory, result.Theme.Id + ThemeCheck.Extension);
+            var packed = ThemeCheck.Pack(new FolderPackageFiles(folder), contents.Files, output, Official);
+            if (packed.Failure != null)
+            {
+                Console.Error.WriteLine($"Not packed: {packed.Failure}");
                 return Failed;
             }
-            // Once Scarlett's archive reader is in (Layout/PackageArchive.cs), the archive just written is opened with it
-            // and checked as an import checks it, so a package that packs is one that imports.
-            Console.WriteLine($"Packed {contents.Files.Count} files into {Path.GetFullPath(output)}.");
+            if (!packed.Packed)
+            {
+                // The archive as written didn't pass an import's checks, so it was deleted.
+                Console.WriteLine("The packed archive, checked as an import:");
+                Report(packed.Reopened!.Load);
+                Console.Error.WriteLine("Not packed: the archive doesn't pass an import's checks.");
+                return ThemeErrors;
+            }
+            Console.WriteLine($"Packed {contents.Files.Count} files into {Path.GetFullPath(output)}, which passes an import's checks.");
             return Passed;
         }
 
@@ -118,22 +151,6 @@ namespace Scarlett.Authoring
                 Console.Error.WriteLine($"The schemas couldn't be written: {e.Message}");
                 return Failed;
             }
-        }
-
-        /// <summary>
-        /// What to check: a theme's folder, or a <c>.scarlett-theme</c> once Scarlett's archive reader is in. Null, with
-        /// the reason written, when it is neither.
-        /// </summary>
-        private static IPackageFiles? Open(string path)
-        {
-            if (Directory.Exists(path)) return new FolderPackageFiles(path);
-            if (File.Exists(path) && path.EndsWith(ThemeCheck.Extension, StringComparison.OrdinalIgnoreCase))
-            {
-                Console.Error.WriteLine($"Checking a {ThemeCheck.Extension} file needs Scarlett's archive reader, which this build doesn't have yet. Check the theme's folder instead.");
-                return null;
-            }
-            Console.Error.WriteLine($"{path} is neither a folder nor a {ThemeCheck.Extension} file.");
-            return null;
         }
 
         private static void Report(ThemeLoadResult result)

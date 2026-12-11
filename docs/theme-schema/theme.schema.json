@@ -4,9 +4,15 @@
   "description": "theme.json: the theme's tokens and the files of its templates and layouts.",
   "type": "object",
   "properties": {
+    "$schema": {
+      "description": "The schema an editor checks this file with. Scarlett ignores it.",
+      "type": "string"
+    },
     "apiVersion": {
       "description": "The theme contract the definition is written for.",
-      "const": 1
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1
     },
     "base": {
       "description": "The theme this one builds on, inheriting what it doesn't define. Left out, it is \"scarlett.default\".",

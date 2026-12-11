@@ -123,6 +123,22 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheParserSkipsTheSchemaFieldInEveryKindOfFile()
+        {
+            const string schema = "\"$schema\": \"../docs/theme-schema/layout.schema.json\", ";
+            var problems = new List<LayoutProblem>();
+            LayoutParser.ParseManifest("manifest.json", "{ " + schema + "\"id\": \"a.b\" }", problems);
+            LayoutParser.ParseTheme("theme.json", "{ " + schema + "\"apiVersion\": 1 }", problems);
+            LayoutParser.ParseLayout("layout.json", "{ " + schema + "\"surface\": \"home\", \"variants\": {} }", problems);
+            LayoutParser.ParseTemplate("template.json", "{ " + schema + "\"name\": \"card\", \"root\": { \"type\": \"spacer\" } }", problems);
+            Assert.Empty(problems.Select(p => p.ToString()));
+
+            // Every schema lets a file name its schema too.
+            foreach (var (_, json) in Generated)
+                Assert.NotNull(JsonNode.Parse(json)!["properties"]![LayoutParser.SchemaKey]);
+        }
+
+        [Fact]
         public void EveryNodeFieldTheSchemasGiveIsOneTheParserReads()
         {
             var schema = JsonNode.Parse(Generated[ThemeSchemas.LayoutSchema])!;

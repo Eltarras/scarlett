@@ -4,6 +4,10 @@
   "description": "A layout file: one surface's variants, each a tree of nodes.",
   "type": "object",
   "properties": {
+    "$schema": {
+      "description": "The schema an editor checks this file with. Scarlett ignores it.",
+      "type": "string"
+    },
     "surface": {
       "description": "The surface the file lays out.",
       "enum": [
