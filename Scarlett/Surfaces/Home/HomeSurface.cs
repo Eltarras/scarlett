@@ -194,6 +194,7 @@ namespace Scarlett.Surfaces
             // green that UpdatePlayButton may already have set by then.
             PlayButton.Background = PrimaryBrush();
             HeroLogo.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
+            HeroTitle.OpacityTransition = new ScalarTransition { Duration = Motion.Fast };
             HeroA.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
             HeroB.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
 
@@ -781,6 +782,7 @@ namespace Scarlett.Surfaces
                 HeroSource.Text = L10n.Get("Library");
                 HeroTitle.Text = L10n.Get("AllYourGames");
                 HeroTitle.Visibility = Visibility.Visible;
+                HeroTitle.Opacity = 1;
                 HeroLogo.Opacity = 0;
                 int stores = LibraryService.Games.Select(g => g.Source).Distinct().Count();
                 HeroMeta.Text = L10n.Format("Text0Games1Apps2Sources", LibraryService.Games.Count, LibraryService.Apps.Count, stores);
@@ -802,7 +804,61 @@ namespace Scarlett.Surfaces
             HeroTitle.Text = g.Name;
             HeroTitle.Visibility = Visibility.Visible;
             HeroLogo.Opacity = 0;
-            _ = SetHeroForAsync(g, ++_heroRequest);
+            int request = ++_heroRequest;
+            // A layout that doesn't place the hero's title shows no logo: nothing is decoded for it.
+            bool logo = !SettingsStore.Data.HideHomeGameLogos && !(_layout != null && HeroLogoBox.Parent == null);
+            // With a logo to come, the name stays hidden until the logo is known to be missing: shown first, it
+            // flashed up as plain text before the logo replaced it (Discord report by Callum).
+            HeroTitle.Opacity = logo ? 0 : 1;
+            _ = SetHeroForAsync(g, request);
+            if (logo) _ = SetHeroLogoAsync(g, request);
+        }
+
+        /// <summary>How long the hero waits for a logo before showing the name instead (a logo still to be downloaded).</summary>
+        private const int HeroLogoWaitMs = 250;
+
+        /// <summary>
+        /// The selected game's logo in place of its name. Looked up straight away, beside the background rather than
+        /// after it, and shown once decoded; the name is shown instead when there is no logo, it fails to load, or it
+        /// isn't on disk yet (then the logo replaces the name when its download is done).
+        /// </summary>
+        private async Task SetHeroLogoAsync(Game g, int request)
+        {
+            var lookup = Task.Run(() => ArtworkService.GetAsync(g, ArtKind.Logo));
+            if (await Task.WhenAny(lookup, Task.Delay(HeroLogoWaitMs)) != lookup)
+            {
+                if (request != _heroRequest) return;
+                HeroTitle.Opacity = 1;
+            }
+            string? logo;
+            try { logo = await lookup; }
+            catch (Exception ex) { DebugLogger.Log($"[Shell] logo lookup failed: {ex.Message}"); logo = null; }
+            if (request != _heroRequest) return;
+            if (logo == null) { HeroTitle.Opacity = 1; return; }
+            try
+            {
+                long t = FrameProbe.Stamp();
+                var image = new BitmapImage { DecodePixelHeight = 240 };
+                image.ImageOpened += (_, _) =>
+                {
+                    if (request != _heroRequest) return;
+                    HeroLogo.Opacity = 1;
+                    HeroTitle.Visibility = Visibility.Collapsed;
+                };
+                image.ImageFailed += (_, e) =>
+                {
+                    DebugLogger.Log($"[Shell] logo load failed: {e.ErrorMessage}");
+                    if (request == _heroRequest) HeroTitle.Opacity = 1;
+                };
+                image.UriSource = new Uri(logo);
+                HeroLogo.Source = image;
+                FrameProbe.AddWorkSince("logo", t);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Shell] logo load failed: {ex.Message}");
+                HeroTitle.Opacity = 1;
+            }
         }
 
         public void UpdateHeroMeta()
@@ -962,21 +1018,6 @@ namespace Scarlett.Surfaces
             long t = FrameProbe.Stamp();
             SetHero(path);
             FrameProbe.AddWorkSince("art", t);
-
-            if (data.HideHomeGameLogos) return;
-            // A layout that doesn't place the hero's title shows no logo: nothing is decoded for it.
-            if (_layout != null && HeroLogoBox.Parent == null) return;
-            var logo = await Task.Run(() => ArtworkService.GetAsync(g, ArtKind.Logo));
-            if (request != _heroRequest || logo == null) return;
-            try
-            {
-                t = FrameProbe.Stamp();
-                HeroLogo.Source = new BitmapImage { UriSource = new Uri(logo), DecodePixelHeight = 240 };
-                HeroLogo.Opacity = 1;
-                HeroTitle.Visibility = Visibility.Collapsed;
-                FrameProbe.AddWorkSince("logo", t);
-            }
-            catch (Exception ex) { DebugLogger.Log($"[Shell] logo load failed: {ex.Message}"); }
         }
 
         private void SetHero(string? path)

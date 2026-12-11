@@ -5,6 +5,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Home shows the game's logo without its name first.** Moving to a game on Home briefly showed its name in plain
+  text, which the logo then replaced once the background had loaded. The logo is now looked up at once and the name
+  only shows when the game has no logo, or while its logo is still being downloaded. Reported by Callum on Discord.
 - **A Global controller map, with In games and each game's own over it.** Settings → Controller's Outside games
   map is now the **Global** map: what it sets applies everywhere. While a game or app from your library is in
   front, the **In games** map changes only what it sets itself, and a game's or app's own map does the same over
