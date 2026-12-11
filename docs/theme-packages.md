@@ -268,18 +268,23 @@ This also mends a gap today: under the development theme the widget shows the pl
   what the catalog gives, as the translations check does. A schema says what one file can be checked for on its own:
   feeds, actions and parts are listed for every surface together, each with the surfaces it belongs to, and the
   validator still decides which surface's a layout may use, what the cursor can reach and which templates a theme has.
-  Editors then complete names and flag unknown ones as the author types. The parser reports a `$schema` field as
-  ignored, so an editor is pointed at the schemas by its own settings (VS Code's `json.schemas` with `fileMatch`).
+  Editors then complete names and flag unknown ones as the author types. Every file may name its schema in a
+  top-level `"$schema"` field, which the parser skips without a word.
 - **Validator.** `tools/theme-check`, a .NET console program with no WinUI that links the same XAML-free files the
-  tests link (`Scarlett/Layout/…`, and the archive reader once it is in) and embeds Scarlett Default as the app does.
+  tests link (`Scarlett/Layout/…`, the archive reader included) and embeds Scarlett Default as the app does.
   `theme-check <folder>` prints each problem as `file: $.path: error|warning: sentence` and exits 1 on an error (0 with
-  warnings only, 2 when it can't do what was asked); `theme-check pack <folder> [--out <file>]` checks the folder and
-  writes a `.scarlett-theme` with the manifest, theme.json, every layout and template theme.json names and any `.txt`
-  or `.md` file, in path order with one fixed time on every entry, so the same files always give the same archive;
-  any other file is named as left out. Checking a `.scarlett-theme`, and checking a packed archive again as an import
-  does, come with the archive reader (step 1). An author runs it from a checkout with
-  `dotnet run --project tools/theme-check -- <folder>`. The tests check the official themes through the same code, so
-  CI does.
+  warnings only, 2 when it can't do what was asked). A folder is going to be imported, so it is held to an import's
+  rules too (`ThemeImport.Validate`: no `scarlett.*` ID, an official base, a warning for a file nothing names); an
+  official or development theme checked as itself is checked as Scarlett loads it. `theme-check <file.scarlett-theme>`
+  runs `ThemeImport.Check`, the import's own checks, and an archive the reader refuses is that one line
+  (`entry: $: error: why`, or `.scarlett-theme: $: …` for the file as a whole). `theme-check pack <folder> [--out
+  <file>]` checks the folder and writes a `.scarlett-theme` with the manifest, theme.json, every layout and template
+  theme.json names and any text file, only of the types and under the names the archive reader accepts (a named file
+  it wouldn't is an error and nothing is written; pictures and fonts go in once theme.json can name them), in path
+  order with one fixed time on every entry, so the same files always give the same archive. Any other file is named as
+  left out. The archive is then opened again through `ThemeImport.Check` and kept only when that finds no error. An
+  author runs it from a checkout with `dotnet run --project tools/theme-check -- <folder>`. The tests check the
+  official themes through the same code, so CI does.
 - **Reference.** Phase 4's finishing step writes the first draft of the authoring reference (node types, parts and
   their parameters, item fields). Phase 5 publishes it with the surface contracts and the schemas, and both official
   themes as sample sources.
@@ -469,3 +474,13 @@ The design above follows the code where they differ.
   build with no new warnings, `theme-check --help` and the check of both bundled themes run in the VM (no problems),
   and the schemas were written by the tool itself. Not verified: the unit tests were not run, and the schemas were not
   tried in an editor.
+- **Step 3, the archive side** (branch `theme-check`, rebased on `theme-store`). theme-check links `PackageLimits.cs`
+  and `PackageArchive.cs`: it checks a `.scarlett-theme` with `ThemeImport.Check`, reporting the reader's refusal in
+  the same one-line form; a folder that isn't one of Scarlett's own is held to the import-only rules; `pack` takes only
+  the file types and names the reader accepts, reopens what it wrote through `ThemeImport.Check`, and deletes it and
+  exits 1 on any error, so an official theme (whose ID an import refuses) can't be packed as itself. The parser skips a
+  top-level `"$schema"` field in manifest, theme, layout and template files, and every schema lists it; theme.json's and
+  the manifest's `apiVersion` is the range `MinApiVersion` to `ApiVersion`. The schemas were written again by the tool.
+  Nothing a player sees changed. Verified: the app, the tests and the tool build with no new warnings; in the VM both
+  bundled themes check with no problems, a copy of Scarlett Default under another ID packs and the archive checks with
+  no problems, and packing a bundled theme as itself is refused at its ID. Not verified: the unit tests were not run.
