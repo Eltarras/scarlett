@@ -3,8 +3,8 @@
 Status: agreed 2026-12-10 (the five decisions below, as recommended). Steps 1 to 3 and parts A and B of step 4 are
 built (see [Progress](#progress)): Home and the frame around every screen are arranged from Scarlett Default's
 layouts, the cursor moves by the layouts' named moves through one focus manager, with nothing on screen or under the
-controller changed, and in Debug builds a development theme draws Home as a list and switches with Scarlett Default
-while Scarlett runs. It fills in phase 4 of
+controller changed, and in Debug builds a development theme draws Home as a list whose cursor glides, and the frame
+with the header at the bottom, and switches with Scarlett Default while Scarlett runs. It fills in phase 4 of
 [modular-architecture.md](modular-architecture.md#phase-4-layout-renderer-and-focus-manager-zero-visual-change) and
 keeps what that plan and [extension-design.md](extension-design.md) already decided: themes are data, the first theme
 release supports full layout reskins, and Scarlett Default is a theme package like any other.
@@ -440,7 +440,8 @@ Scarlett. Import, ZIP handling, the theme picker and recovery are phase 5 and fo
 
 A package is a folder with `manifest.json` (as [extension-design.md](extension-design.md#package-format-and-lifecycle)
 has it, `kind` `theme`), the `theme.json` it names, and the files that names. `theme.json` has `apiVersion`, an
-optional `base`, the token sections by kind (`colors`, `type`, `radii`, `durations`, `measures`, each token name to
+optional `base`, an optional `listCursor` (`glide` or `snap`: how the cursor travels inside the theme's lists that
+don't say; inherited from the base, `glide` when no package in the chain says; any other value is an error), the token sections by kind (`colors`, `type`, `radii`, `durations`, `measures`, each token name to
 its value), `templates` (name to file, or `"builtIn"`) and `layouts` (surface to file). This replaces the draft in
 modular-architecture.md, whose sections (`typography`, `shape`, `motion`) and list of template files came before the
 token names were settled:
@@ -479,7 +480,7 @@ reference is written (step 11):
 | `carousel` | no | yes | `items`, `selected`, `tile`, `focusScale`, `previous`, `next`, `activate`, `x`, `y`, `menu`. For now only on Home, as Home's row: `items` `home.games`, `selected` `home.selected`, `previous` `home.previous`, `next` `home.next`, `activate` `home.open`, `y` `home.close`, `tile` `home-tile`; anything else is an error that says it isn't available yet |
 | `coverGrid` | no | yes | `items`, `selected`, `tile`, `activate`, `x`, `y`, `menu` |
 | `shelves` | no | yes | `items`, `tile`, `activate`, `x`, `y`, `menu` |
-| `list` | no | yes | `items` (a feed of items), `selected` (a place), `itemTemplate` (a template from JSON), `orientation`, `spacing`, `previous`, `next`, `activate`, `x`, `y`, `menu`, and a `trailing` node drawn after the items and picked when `selected` equals the item count (Home's Full library place). At most `LayoutLimits.MaxListItems` (30) items are drawn; there is no virtualisation yet |
+| `list` | no | yes | `items` (a feed of items), `selected` (a place), `itemTemplate` (a template from JSON), `orientation`, `spacing`, `cursor` (`glide` or `snap`: how the cursor travels along it; left out, the theme's `listCursor`), `previous`, `next`, `activate`, `x`, `y`, `menu`, and a `trailing` node drawn after the items and picked when `selected` equals the item count (Home's Full library place). At most `LayoutLimits.MaxListItems` (30) items are drawn; there is no virtualisation yet |
 | `padList` | no | yes | `items`, `selected`, `itemTemplate`, `previous`, `next`, `activate`, `x`, `y`, `menu` |
 | `rail` | no | yes | `items`, `selected`, `previous`, `next`, `activate` |
 | `searchBar` | no | yes | `search`, `typed` (actions taking the text), `placeholder` |
@@ -534,8 +535,14 @@ The generic nodes, as the renderer draws them:
 - `template` draws its template for the item its `data` feed gives, again whenever that feed changes, keeping its
   states.
 - `list` draws a template per item in a scroll, again when its items feed changes; when its selected feed changes it
-  only moves the `selected` and `focused` states and brings the pick into view. Its trailing node gets the ring when
-  picked with the cursor.
+  only moves the `selected` and `focused` states and brings the pick into view. How the cursor shows is its `cursor`
+  (choice 8). With `snap`, the picked item's `focused` state shows it, and the trailing node has a ring of its own
+  when picked with the cursor. With `glide` (the default), the `focused` state is still set, and the list also draws
+  one ring in the highlight's colour on the picked item's bounds, which slides to the next pick as the settings lists'
+  highlight does (a translation transition over `Motion.Fast`, run by the compositor) and covers the trailing node
+  too. The ring is moved only when the pick or the items change, so it costs nothing while the cursor rests; it shows
+  and hides at once, so between regions the cursor snaps. A template meant for a gliding list leaves the ring out of
+  its `focused` state.
 
 Each node reads its tokens when it is built: colors, type sizes, weights, radii, durations and measures come from
 `Palette`, `TypeRamp`, `Shape`, `Motion`, `Effects` and `Metrics` (`LayoutTokens`). The accent family and the
@@ -593,8 +600,17 @@ As built in step 3 (Debug builds only; `DevPreview`, `ShellPage.DevTheme.cs`):
   stack out of the tree); and puts the cursor back on the same game in the region with the same ID, or where the new
   layout starts when it has no such region showing. It logs `[Layout] theme: <id> applied in X ms`, with each problem.
   A package whose Home can't be loaded, validated or drawn leaves Home on Scarlett Default, and says so in that line.
-- **What stays Home-only.** Only Home is drawn again; the shell, the other tabs and the overlays aren't rebuilt, and a
-  package's other layouts aren't used: the frame is always Scarlett Default's, drawn once at start. Only the accent family and the highlight of its tokens are applied.
+- **The frame too** (step 4, part B). The package is loaded once for the frame and Home. The frame is disposed and
+  drawn again into `ShellFrame` from the package's `shell.json` (`ShellArrangement.ArrangeTheme`), at start when
+  `dev-theme` names the package and on every switch, both ways; switching back draws Scarlett Default's from its
+  start-up load. A package without a `shell.json` (it inherits Scarlett Default's), or one whose frame can't be
+  resolved or drawn, gets Scarlett Default's, and the log line says so (`; frame: Scarlett Default's, as the package
+  has no shell.json`); otherwise it ends `; frame: <id>'s`. The cursor gets the new frame's regions
+  (`FocusManager.Reframe`): on the header it stays on the button with the same ID if the new frame shows it, otherwise
+  it goes where the showing tab starts; on a tab it isn't moved. The showing tab and Home's state stay as they were.
+  Moving the frame takes the tabs' views out of the tree and back in, so their own Loaded and Unloaded code runs.
+- **What stays as it was.** Only the frame and Home are drawn again; the other tabs and the overlays aren't rebuilt,
+  and a package's other layouts aren't used. Only the accent family and the highlight of its tokens are applied.
 
 ### 10. The proof
 
@@ -614,10 +630,17 @@ The package as written (`Scarlett/Themes/scarlett.dev.list-home/`, embedded in D
 players; the tests read it from the repository):
 
 - `theme.json`: base `scarlett.default`, an amber accent family (`accent`, `accentMuted`, `accentDim`; the highlight
-  stays the player's), the templates `game-list-row` and `game-details-pane`, and `layouts/home.json`. Everything
-  else is inherited. Its texts are plain English: a development package holds no translated strings.
-- `layouts/home.json`: a `grid` with a 420-pixel column and a star column, inside margins of 48, 96, 48 and 56 (the
-  header above, the footer's hints below, at the Ally's 1280 by 720). On the left, on a sunken panel, the `list`
+  stays the player's), the templates `game-list-row` and `game-details-pane`, `layouts/shell.json` and
+  `layouts/home.json`. No `listCursor`, so its list glides, the default. Everything else is inherited. Its texts are
+  plain English: a development package holds no translated strings.
+- `layouts/shell.json` (choice 10): Scarlett Default's frame with the header at the bottom (`alignY` `bottom`, the same
+  72 high and 40 of padding) and the footer's hints at the top right. Its moves: the content Down to Power (so a move a
+  tab doesn't name goes on from the content to the header by Down, and Up from the top of a tab goes nowhere); the
+  header's buttons Left and Right between them as Scarlett Default's, Up and B into the showing tab. Nothing in code
+  knows where the header is. Only Home is laid out for it: the other tabs keep their own margins, made for a header at
+  the top, so the header covers the bottom of their content.
+- `layouts/home.json`: a `grid` with a 420-pixel column and a star column, inside margins of 48, 64, 48 and 96 (the
+  footer's hints above, the header below, at the Ally's 1280 by 720). On the left, on a sunken panel, the `list`
   `games` on `home.games` and `home.selected` with `game-list-row`, `previous` / `next` / `activate` / `y` bound to
   Home's actions, a trailing "Full library" place, and `home.empty` over it. On the right, in rows: the
   `game-details-pane` template on `home.hero` while it has a game, otherwise a short "All your games" block (two
@@ -626,9 +649,11 @@ players; the tests read it from the repository):
   part still shows only in its own position, so nothing overlaps in any of the three.
 - Its moves, all named: the list Right to `buttons`; the buttons Left to `games` and Down to `strip`, `dock` or
   `games`, whichever shows first; the strip and the panel Up to `buttons` and Left to `games`. Up with no target
-  (the list's first game, the buttons) leaves for the header. The cursor starts on `games`.
+  (the list's first game, the buttons) goes on from the frame's content, which in the package's own frame has no Up;
+  Down past the list's last place (Full library) goes on to the header. The cursor starts on `games`.
 - `game-list-row`: a small cover, the game's name, its state line (`subtitle`) and its Quick Resume badge, over a
-  rounded shape; `selected` fills the shape and brightens the name, `focused` adds the highlight's stroke.
+  rounded shape; `selected` fills the shape and brightens the name, `focused` brightens both lines (the list's gliding
+  ring is the highlight).
 - `game-details-pane`: the wide art (352 by 198), the name and the state line.
 
 Under it Home's own code keeps the hero's art (behind everything, as now), the buttons' labels, the stats and Quick
@@ -807,3 +832,21 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   what their catalogues had loaded, and matched once both had). The walk never had Downloads showing in the header
   and reached the Library's rail only four times. Home is still pixel for pixel main's, and the development list
   layout draws and switches as before. Not tried on a device.
+- **Step 4, part B, second half: cursor motion in lists and the development frame** (branch `focus-motion`). Nothing a
+  player sees or does changes under Scarlett Default: its screens use no `list`, and its frame is drawn as part A
+  draws it. The format gained `list`'s `cursor` and theme.json's `listCursor` (`glide` or `snap`, choice 8; glide by
+  default, inherited from a base, any other word an error); the plan says whether a list glides (`PlanNode.Glides`),
+  and a gliding list draws one ring that slides between its items on the compositor (`LayoutList`, section "Drawing a
+  layout"). The development package glides (it says neither) and its row template no longer draws a ring of its own;
+  snap is covered by the tests. It also gained `layouts/shell.json` (choice 10) with the header at the bottom and the
+  hints at the top, and its Home's margins were turned round to fit. The frame is drawn from the applied package's
+  `shell.json` at start and on every development switch, both ways (section 9: `ShellArrangement.ArrangeTheme`,
+  `ShellLayout.IsScarlettDefaults`, `FocusManager.Reframe`; the package is loaded once for the frame and Home,
+  `HomeLayout.ResolveTheme`). Tests: the setting's parsing, default, inheritance and errors; the development frame's
+  arrangement and moves through the focus manager (content to header by Down, header back by Up and B, the buttons with
+  and without Downloads, the Library's grid and search bar in it); its Home in it; the reachability walk of both
+  packages' Home inside the development frame in each Quick Resume position; and a switch of frame there and back
+  keeping the cursor on the header button or the tab. Built in the VM with no errors or new warnings; the tests weren't
+  run here, nothing was tried on screen or on a device. Not yet seen: the ring's slide, the frame drawn at the bottom,
+  and whether moving the tabs' views out of the tree and back on a switch leaves any of them (the Library's grid, the
+  shelves) needing a tab switch to show again.

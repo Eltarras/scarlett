@@ -97,7 +97,7 @@ namespace Scarlett.Layout
             {
                 if (!IsObject(root, file, "$", "theme.json", problems)) return null;
                 int? api = null;
-                string? baseId = null;
+                string? baseId = null, listCursor = null;
                 var tokens = new Dictionary<string, IReadOnlyDictionary<string, LayoutValue>>(StringComparer.Ordinal);
                 var templates = new Dictionary<string, string>(StringComparer.Ordinal);
                 var layouts = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -111,6 +111,9 @@ namespace Scarlett.Layout
                             break;
                         case "base":
                             baseId = String(p.Value, file, path, problems);
+                            break;
+                        case "listCursor":
+                            listCursor = String(p.Value, file, path, problems);
                             break;
                         case "templates":
                             StringMap(p.Value, file, path, templates, problems);
@@ -134,7 +137,7 @@ namespace Scarlett.Layout
                             break;
                     }
                 }
-                return new ThemeDefinition(file) { ApiVersion = api, Base = baseId, Tokens = tokens, Templates = templates, Layouts = layouts };
+                return new ThemeDefinition(file) { ApiVersion = api, Base = baseId, ListCursor = listCursor, Tokens = tokens, Templates = templates, Layouts = layouts };
             });
 
         public static PackageManifest? ParseManifest(string file, string json, List<LayoutProblem> problems) =>

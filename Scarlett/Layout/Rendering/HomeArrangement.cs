@@ -56,22 +56,17 @@ namespace Scarlett.Layout.Rendering
         }
 
         /// <summary>
-        /// Draws Home from the bundled package <paramref name="themeId"/> (with its bases): its own Home layout, bound to
-        /// Home's <paramref name="model"/> and its games' fields, or Scarlett Default's when the package inherits it. When
-        /// the package isn't bundled, or its layout can't be loaded, validated or drawn, Scarlett Default's is drawn
-        /// instead and the result has no theme; every problem goes to <paramref name="problems"/>.
+        /// Draws Home from <paramref name="loaded"/>, a bundled package already loaded and validated with its bases (the
+        /// frame is drawn from the same load): its own Home layout, bound to Home's <paramref name="model"/> and its games'
+        /// fields, or Scarlett Default's when the package inherits it. When its layout can't be loaded, validated or
+        /// drawn, Scarlett Default's is drawn instead and the result has no theme; every problem, the load's first, goes
+        /// to <paramref name="problems"/>.
         /// </summary>
-        public static ArrangedHome ArrangeTheme(string themeId, Grid homeView, IReadOnlyDictionary<string, FrameworkElement> parts, FrameworkElement row,
+        public static ArrangedHome ArrangeTheme(ThemeLoadResult loaded, Grid homeView, IReadOnlyDictionary<string, FrameworkElement> parts, FrameworkElement row,
             SurfaceModel model, IItemProjection items, List<LayoutProblem> problems)
         {
             var timings = new LayoutTimings();
-            var package = Bundled(themeId);
-            if (package == null)
-            {
-                problems.Add(LayoutProblem.Error(themeId, "$", $"\"{themeId}\" isn't a theme package bundled with this build of Scarlett."));
-                return Fallback(homeView, parts, row, problems, timings);
-            }
-            var result = HomeLayout.BuildTheme(package, Bundled, timings);
+            var result = HomeLayout.ResolveTheme(loaded, timings);
             problems.AddRange(result.Problems);
             if (result.Plan == null) return Fallback(homeView, parts, row, problems, timings);
 
@@ -95,7 +90,7 @@ namespace Scarlett.Layout.Rendering
             var drawn = LayoutRenderer.TryRender(result.Plan, homeView, binding, problems);
             timings.AddDraw(drawing);
             if (drawn == null) return Fallback(homeView, parts, row, problems, timings);
-            DebugLogger.Log($"[Layout] home ({themeId}): {timings}");
+            DebugLogger.Log($"[Layout] home ({result.Theme!.Id}): {timings}");
             // Home's code fits only Scarlett Default's hero stack; another layout's is its own, so Home gets one out of the tree.
             return new ArrangedHome(drawn, new StackPanel(), result.Theme, false);
         }

@@ -120,6 +120,15 @@ namespace Scarlett.Layout
 
         private static readonly string[] Orientations = { "vertical", "horizontal" };
 
+        /// <summary>How the cursor travels inside a <c>list</c>: one ring that slides between its items, or each item lighting up.</summary>
+        public const string Glide = "glide", Snap = "snap";
+
+        /// <summary>
+        /// The words a list's <c>cursor</c> and theme.json's <c>listCursor</c> take. <see cref="Glide"/> is the default: a
+        /// list that says neither, in a theme that says neither, glides.
+        /// </summary>
+        public static readonly IReadOnlyList<string> ListCursors = new[] { Glide, Snap };
+
         /// <summary>
         /// The alignments a node can take in its parent with <c>align</c>, which sets both axes: a corner or an edge's
         /// middle (<c>top</c> is centred horizontally, <c>left</c> vertically), <c>center</c>, or <c>stretch</c> on both.
@@ -264,10 +273,11 @@ namespace Scarlett.Layout
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template)), Buttons),
             Node("shelves", NodeKind.Smart, false, true, Props(P("items", PropertyKind.Feed), P("tile", PropertyKind.Template)), Buttons),
             // A list of items drawn with a template each, and an optional "trailing" node after them that is picked when
-            // "selected" equals the number of items (Home's Full library place).
+            // "selected" equals the number of items (Home's Full library place). "cursor" says how the cursor travels
+            // along it (ListCursors), and when it is left out the theme's "listCursor" does.
             Node("list", NodeKind.Smart, false, true,
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("itemTemplate", PropertyKind.Template), W("orientation", Orientations),
-                    P("spacing", PropertyKind.Number)),
+                    P("spacing", PropertyKind.Number), W("cursor", Glide, Snap)),
                 Steps, Buttons),
             Node("padList", NodeKind.Smart, false, true,
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("itemTemplate", PropertyKind.Template)), Steps, Buttons),

@@ -6,7 +6,7 @@
       "focus": { "start": "games", "enter": {
         "down": [ { "id": "buttons", "when": { "feed": "home.hero" } }, "games" ],
         "back": [ { "id": "buttons", "when": { "feed": "home.hero" } }, "games" ] } },
-      "margin": [48, 96, 48, 56],
+      "margin": [48, 64, 48, 96],
       "columns": [420, "*"],
       "columnSpacing": 40,
       "children": [

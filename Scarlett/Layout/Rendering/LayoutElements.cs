@@ -114,6 +114,14 @@ namespace Scarlett.Layout.Rendering
     /// trailing node after them. The items are drawn again when the items feed changes; a new pick only moves the
     /// <c>selected</c> and <c>focused</c> states. At most <see cref="LayoutLimits.MaxListItems"/> items are drawn: no
     /// virtualisation yet, as Home's row has at most 30 games.
+    /// <para>
+    /// How the cursor shows (docs/layout-renderer.md, choice 8): with <c>snap</c> only the picked item's <c>focused</c>
+    /// state does (and the trailing node's own ring); with <c>glide</c> the list also draws one ring in the highlight's
+    /// color over the picked item, which slides to the next pick as the settings lists' highlight does (a translation
+    /// transition over <see cref="Motion.Fast"/>, run by the compositor). The ring is moved only when the pick or the
+    /// items change, so it costs nothing while the cursor rests; it shows and hides at once, so between regions the
+    /// cursor snaps.
+    /// </para>
     /// </summary>
     internal sealed class LayoutList : IDisposable
     {
@@ -122,20 +130,43 @@ namespace Scarlett.Layout.Rendering
         private readonly List<TemplateInstance> _items = new();
         private readonly FrameworkElement? _trailing;
         private readonly Border? _trailingRing;
+        private readonly Border? _glideRing;
         private readonly IReadOnlyList<TemplateHost> _trailingHosts;
         private readonly string _where;
         private int _total, _selected = -1;
-        private bool _cursor, _warned;
+        private bool _cursor, _warned, _ringPlaced;
 
-        public LayoutList(PlanOrientation? orientation, double? spacing, Func<object?, TemplateInstance?> build, FrameworkElement? trailing,
+        public LayoutList(PlanOrientation? orientation, double? spacing, bool glide, Func<object?, TemplateInstance?> build, FrameworkElement? trailing,
             IReadOnlyList<TemplateHost> trailingHosts, string where)
         {
             bool across = orientation == PlanOrientation.Horizontal;
             _panel = new StackPanel { Orientation = across ? Orientation.Horizontal : Orientation.Vertical };
             if (spacing is double gap) _panel.Spacing = gap;
+            UIElement content = _panel;
+            if (glide)
+            {
+                // The ring lies over the items, on the picked one's bounds, so the scroll never cuts it off.
+                _glideRing = new Border
+                {
+                    IsHitTestVisible = false,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Top,
+                    BorderThickness = Shape.FocusRingThickness,
+                    CornerRadius = new CornerRadius(Shape.RadiusMedium),
+                    BorderBrush = Palette.FocusRingBrush,
+                    Opacity = 0,
+                    TranslationTransition = new Vector3Transition { Duration = Motion.Fast },
+                };
+                var layer = new Grid();
+                layer.Children.Add(_panel);
+                layer.Children.Add(_glideRing);
+                // Placed again once the items are laid out (and whenever their sizes change), without the slide.
+                _panel.SizeChanged += (_, _) => PlaceRing(animate: false);
+                content = layer;
+            }
             Element = new ScrollViewer
             {
-                Content = _panel,
+                Content = content,
                 IsTabStop = false,
                 HorizontalScrollMode = across ? ScrollMode.Enabled : ScrollMode.Disabled,
                 HorizontalScrollBarVisibility = across ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Disabled,
@@ -148,11 +179,15 @@ namespace Scarlett.Layout.Rendering
             _where = where;
             if (trailing != null)
             {
-                // The trailing node shows the highlight's ring when it is picked and the list has the cursor.
-                _trailingRing = LayoutStates.Ring(Shape.RadiusMedium);
+                // The trailing node shows the highlight's ring when it is picked and the list has the cursor: its own
+                // when the list snaps, the list's sliding one when it glides.
                 var host = new Grid();
                 host.Children.Add(trailing);
-                host.Children.Add(_trailingRing);
+                if (!glide)
+                {
+                    _trailingRing = LayoutStates.Ring(Shape.RadiusMedium);
+                    host.Children.Add(_trailingRing);
+                }
                 _trailing = host;
             }
         }
@@ -183,6 +218,7 @@ namespace Scarlett.Layout.Rendering
             if (_trailing != null) _panel.Children.Add(_trailing);
             Mark(_selected, true);
             BringIntoView(animate: false);
+            PlaceRing(animate: false);
         }
 
         /// <summary>Moves the pick to the selected feed's value (a place in the list, the item count for the trailing node).</summary>
@@ -194,13 +230,15 @@ namespace Scarlett.Layout.Rendering
             _selected = index;
             Mark(_selected, true);
             BringIntoView(animate: true);
+            PlaceRing(animate: true);
         }
 
-        /// <summary>The list has the cursor, or no longer: the picked item's <c>focused</c> state follows.</summary>
+        /// <summary>The list has the cursor, or no longer: the picked item's <c>focused</c> state follows, and the gliding ring shows or hides at once.</summary>
         public void ShowCursor(bool on)
         {
             _cursor = on;
             Mark(_selected, true);
+            PlaceRing(animate: false);
         }
 
         private void Mark(int index, bool picked)
@@ -212,7 +250,7 @@ namespace Scarlett.Layout.Rendering
             }
             else if (index == _total && _trailing != null)
             {
-                _trailingRing!.BorderBrush = picked && _cursor ? Palette.FocusRingBrush : LayoutStates.NoRing;
+                if (_trailingRing != null) _trailingRing.BorderBrush = picked && _cursor ? Palette.FocusRingBrush : LayoutStates.NoRing;
                 foreach (var host in _trailingHosts)
                 {
                     host.Set(LayoutCatalog.Selected, picked);
@@ -221,11 +259,47 @@ namespace Scarlett.Layout.Rendering
             }
         }
 
+        private FrameworkElement? Picked => _selected >= 0 && _selected < _items.Count ? _items[_selected].Root : _selected == _total ? _trailing : null;
+
         private void BringIntoView(bool animate)
         {
-            FrameworkElement? picked = _selected >= 0 && _selected < _items.Count ? _items[_selected].Root : _selected == _total ? _trailing : null;
+            var picked = Picked;
             if (picked == null || picked.XamlRoot == null) return;
             picked.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = animate });
+        }
+
+        /// <summary>
+        /// Puts the gliding ring on the picked item: sliding there from where it was with <paramref name="animate"/> once
+        /// it has been placed, otherwise at once. It shows only while the list has the cursor. Nothing happens for a list
+        /// that snaps, or before the items are laid out (the panel's size change places it then).
+        /// </summary>
+        private void PlaceRing(bool animate)
+        {
+            if (_glideRing == null) return;
+            var picked = Picked;
+            bool laidOut = picked != null && picked.ActualHeight > 0;
+            _glideRing.Opacity = _cursor && laidOut ? 1 : 0;
+            if (!laidOut) return;
+            Windows.Foundation.Point at;
+            try { at = picked!.TransformToVisual(_panel).TransformPoint(default); }
+            catch { return; } // not in the panel's tree yet
+            _glideRing.Width = picked.ActualWidth;
+            _glideRing.Height = picked.ActualHeight;
+            var to = new System.Numerics.Vector3((float)at.X, (float)at.Y, 0);
+            if (_glideRing.Translation == to) return;
+            if (animate && _ringPlaced)
+            {
+                _glideRing.Translation = to;
+            }
+            else
+            {
+                // Without its transition for this one change, so the ring is there at once.
+                var slide = _glideRing.TranslationTransition;
+                _glideRing.TranslationTransition = null;
+                _glideRing.Translation = to;
+                _glideRing.TranslationTransition = slide;
+            }
+            _ringPlaced = true;
         }
 
         public void Dispose()

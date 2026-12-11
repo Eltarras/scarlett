@@ -233,7 +233,8 @@ namespace Scarlett.Layout
     internal sealed record TemplateFile(string File, string Name, LayoutNode? Root, IReadOnlyDictionary<string, TemplateState> States);
 
     /// <summary>
-    /// A theme's <c>theme.json</c>: the contract version, the theme it builds on, its token sections (section → token
+    /// A theme's <c>theme.json</c>: the contract version, the theme it builds on, how the cursor travels inside its lists,
+    /// its token sections (section → token
     /// name → value), its templates (name → file, or <see cref="BuiltIn"/> for one drawn by Scarlett's own controls)
     /// and its layouts (surface → file).
     /// </summary>
@@ -244,6 +245,9 @@ namespace Scarlett.Layout
 
         public int? ApiVersion { get; init; }
         public string? Base { get; init; }
+
+        /// <summary>How the cursor travels inside the theme's lists that don't say (<c>listCursor</c>); null when it doesn't say either.</summary>
+        public string? ListCursor { get; init; }
         public IReadOnlyDictionary<string, IReadOnlyDictionary<string, LayoutValue>> Tokens { get; init; } =
             new Dictionary<string, IReadOnlyDictionary<string, LayoutValue>>();
         public IReadOnlyDictionary<string, string> Templates { get; init; } = new Dictionary<string, string>();
@@ -281,6 +285,12 @@ namespace Scarlett.Layout
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, LayoutValue>> Tokens)
     {
         public string Id => Packages[0].Manifest.Id ?? "";
+
+        /// <summary>
+        /// How the cursor travels inside a list that doesn't say: the nearest <c>listCursor</c> in the chain, or
+        /// <see cref="LayoutCatalog.Glide"/> when none says.
+        /// </summary>
+        public string ListCursor { get; init; } = LayoutCatalog.Glide;
 
         private HashSet<string>? _templateNames;
 

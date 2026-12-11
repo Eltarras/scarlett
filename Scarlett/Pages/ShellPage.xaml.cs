@@ -62,17 +62,17 @@ namespace Scarlett.Pages
         {
             InitializeComponent();
             // The frame goes where Scarlett Default's layout puts it, first, before anything reads where its pieces are.
-            var frameParts = new Dictionary<string, FrameworkElement>
+            _shellParts = new Dictionary<string, FrameworkElement>
             {
                 [ShellLayout.Backdrop] = ShellBackdrop, [ShellLayout.Content] = ShellContent, [ShellLayout.Profile] = HeaderProfile,
                 [ShellLayout.Downloads] = DownloadIndicator, [ShellLayout.Settings] = HeaderSettings, [ShellLayout.Power] = HeaderPower,
             };
-            var shell = ShellArrangement.Arrange(ShellFrame, frameParts,
-                new Dictionary<string, FrameworkElement>
-                {
-                    [ShellLayout.Tabs] = HeaderTabs, [ShellLayout.Status] = BatteryPanel, [ShellLayout.Clock] = ClockText, [ShellLayout.Hints] = FooterHints,
-                });
-            MakeFocus(shell.Layout?.Plan, frameParts);
+            _shellSmart = new Dictionary<string, FrameworkElement>
+            {
+                [ShellLayout.Tabs] = HeaderTabs, [ShellLayout.Status] = BatteryPanel, [ShellLayout.Clock] = ClockText, [ShellLayout.Hints] = FooterHints,
+            };
+            var shell = _shellArranged = ShellArrangement.Arrange(ShellFrame, _shellParts, _shellSmart);
+            MakeFocus(shell.Layout?.Plan);
             _panels = new PanelStack(PanelHost, Scrim, _surfaces, FocusTopScreen);
             _settings = new SettingsSurface(this, _panels, _contributions);
             _textEntry = new TextEntry(this, _settings);

@@ -73,9 +73,11 @@ namespace Scarlett.Layout
             var templates = new Dictionary<string, TemplateFile>(StringComparer.Ordinal);
             var builtIn = new HashSet<string>(StringComparer.Ordinal);
             var tokens = new Dictionary<string, Dictionary<string, LayoutValue>>(StringComparer.Ordinal);
+            string listCursor = LayoutCatalog.Glide;
             for (int i = chain.Count - 1; i >= 0; i--)
             {
                 var (loaded, ownLayouts, ownTemplates) = chain[i];
+                if (loaded.Definition.ListCursor is string cursor) listCursor = cursor;
                 foreach (var (surface, layout) in ownLayouts) layouts[surface] = layout;
                 foreach (var (name, source) in loaded.Definition.Templates)
                 {
@@ -102,7 +104,10 @@ namespace Scarlett.Layout
                 layouts,
                 templates,
                 builtIn,
-                tokens.ToDictionary(t => t.Key, t => (IReadOnlyDictionary<string, LayoutValue>)t.Value, StringComparer.Ordinal));
+                tokens.ToDictionary(t => t.Key, t => (IReadOnlyDictionary<string, LayoutValue>)t.Value, StringComparer.Ordinal))
+            {
+                ListCursor = listCursor,
+            };
             return new ThemeLoadResult(theme, problems);
         }
 

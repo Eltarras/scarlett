@@ -106,7 +106,7 @@ namespace Scarlett.Layout
     {
         public const string Up = "up", Down = "down", Left = "left", Right = "right", Back = "back";
 
-        private readonly string? _content;
+        private string? _content;
 
         public FocusManager(FocusGraph frame)
         {
@@ -115,7 +115,7 @@ namespace Scarlett.Layout
         }
 
         /// <summary>The frame's regions: the header's buttons and the content, where the showing screen is.</summary>
-        public FocusGraph Frame { get; }
+        public FocusGraph Frame { get; private set; }
 
         /// <summary>The showing screen's regions; null until the shell shows its first tab.</summary>
         public FocusGraph? Screen { get; private set; }
@@ -144,6 +144,18 @@ namespace Scarlett.Layout
 
         /// <summary>The showing screen was drawn again from another layout: its regions change, the cursor isn't moved.</summary>
         public void Redraw(FocusGraph screen) => Screen = screen;
+
+        /// <summary>
+        /// The frame was drawn again from another layout (a development switch): its regions change. A cursor on the
+        /// frame stays on the region with the same ID when the new frame has it showing, otherwise it goes to where the
+        /// showing screen starts; a cursor on the screen isn't moved.
+        /// </summary>
+        public void Reframe(FocusGraph frame)
+        {
+            Frame = frame;
+            _content = frame.Named(ShellLayout.Content);
+            if (Cursor.InFrame && !frame.Takes(new MoveTarget(Cursor.Region)) && Start is { } start) Cursor = start;
+        }
 
         /// <summary>Where <paramref name="move"/> takes the cursor from where it is, or null when it stays.</summary>
         public FocusSpot? Find(string move) => Find(Cursor, move);

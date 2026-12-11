@@ -36,6 +36,10 @@ namespace Scarlett.Layout
             else if (api != LayoutLimits.ApiVersion)
                 problems.Add(LayoutProblem.Error(file, "$.apiVersion", $"This Scarlett reads theme API version {LayoutLimits.ApiVersion}, not {api}."));
 
+            if (definition.ListCursor is string listCursor && !Contains(LayoutCatalog.ListCursors, listCursor))
+                problems.Add(LayoutProblem.Error(file, "$.listCursor",
+                    $"\"{listCursor}\" isn't one of {List(LayoutCatalog.ListCursors)}: how the cursor travels inside a list that doesn't say."));
+
             foreach (var (section, tokens) in definition.Tokens)
             {
                 string sectionPath = "$." + section;
