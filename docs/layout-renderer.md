@@ -63,8 +63,9 @@ A layout is a tree of nodes, one JSON file per surface. There are three kinds of
 - **Smart primitives:** `carousel`, `coverGrid`, `shelves`, `list`, `padList`, `rail`, `searchBar`, `tabStrip`, `clock`,
   `statusArea`, `hints`. Each wraps a control Scarlett already has, with its motion, virtualization and controller
   input, and binds to any feed of the right shape. `carousel` on Home's games is the Home row with `HomeRowMotion`, and
-  on any other feed of games a row of tiles drawn from a template that scrolls with the same motion (section "Drawing a
-  layout"); `coverGrid` is `CoverGrid`; `shelves` is `ShelfView`; `padList` is `PadList`.
+  on any other feed of items (games, store games or friends: section 4) a row of tiles drawn from a template that
+  scrolls with the same motion (section "Drawing a layout"); `list` draws any feed of items too; `coverGrid` is
+  `CoverGrid`; `shelves` is `ShelfView`; `padList` is `PadList`.
 - **Parts:** pieces of one surface that Scarlett builds itself, named `surface.part` (`home.hero.buttons`,
   `gamepage.media`). A part is today's view code for that region, given the typed view model as now. It only works on
   its own surface. It has a small set of parameters, written down per part, and otherwise takes its look from tokens.
@@ -699,27 +700,78 @@ split into smaller ones later without breaking layouts that use the large one.
   model compares every feed with the value it last announced, kept only while something listens. When nothing was kept
   yet (something started listening since the last change), such a call announces every feed once. The front, the
   shelves, the rows and the results are compared by the games they show.
-- **Item fields.** A template is drawn for one item of a feed (a game, a title, a store game, a friend). It binds to
-  named fields of that item: `title`, `subtitle`, `art.cover`, `art.wide`, `art.square`, `art.logo`, `art.icon` (an
-  app's own icon alone on a clear square; none for a game), `badge`, `installed`, `store`, `playTime`, `lastPlayed`. One projection per item type gives the fields; the names are the same
-  ones plugins get in `GameInfo`. Images load through `ArtworkService` at the size the node is drawn at.
+- **Item fields.** A template is drawn for one item of a feed. Every feed of items, or of one item, says what its
+  items are (`LayoutCatalog.FeedItems`), and each kind of item has its own fields (`LayoutCatalog.FieldsOf`): a
+  template binds to them by name. A name gives the same kind of value in every kind that has it (`title` is text,
+  `installed` a yes or no), so a template is checked on its own against every field there is, and again against the
+  items of each feed a `list`, a `carousel` or a `template` node draws it for. Images load through `ArtworkService` at
+  the size the node is drawn at, into its cache, and are let go with the node.
+
+  | Kind | Feeds |
+  | --- | --- |
+  | Game | `home.games`, `home.quick-resume`, `home.hero` (one), `library.tiles` |
+  | Store game | `store.front`, `store.games`, `gamepass.front`, `gamepass.games`, `gamepass.search.results` |
+  | Friend | `friends.people`, `friends.playing`, `friends.online`, `friends.offline`, `friends.selected` (one) |
+
+  A game's fields (the names the plugins get in `GameInfo`):
 
   | Field | Kind | For a game |
   | --- | --- | --- |
-  | `title` | text | its name |
+  | `title` | text | its name (a Library title's name) |
   | `subtitle` | text | the hero's state line: Suspended or running in the background (and paused), otherwise the last-played line |
   | `store` | text | the store as Home's source pill names it |
   | `lastPlayed` | text | "Last played" and how long ago, or "Not played yet" |
   | `playTime` | text | time played as the hero's pill shows it; empty when nothing is recorded |
   | `badge` | text | "Running" or "Suspended" while the game is in Quick Resume; empty otherwise |
-  | `installed` | flag | true for every library game, as `GameInfo` has it |
+  | `installed` | flag | true for every library game, as `GameInfo` has it; a Library title's own (false for one only owned) |
   | `art.cover`, `art.wide`, `art.square`, `art.logo` | art | the cover, landscape, square and logo art |
+  | `art.icon` | art | an app's own icon alone on a clear square (`ArtKind.Icon`, as the Library's Apps draw it); none for a game |
 
   Every text is one of Home's translated strings, made by the same helpers (`L10n`, `RelativeTime`, `PlayStats`,
-  `HomeFeed`), so no new string needs translating. A field of the wrong kind for its node is an error (an image needs
-  an art field, a `when` a text or flag field), and a field needs an item: inside a template, or with a `feed` that
-  gives one item (`home.hero`). The projection is `IItemProjection` (`GameProjection` for games, made in the app by
-  `GameFields.Create`).
+  `HomeFeed`), so no new string needs translating. The Library's tiles are games: a game's or an app's, a title's (its
+  copy played last; a title only owned in a store has its name, `installed` false and its store's cover and wide art),
+  an achievements tile's game; Recent unlocks and the Add tiles have their `title` as the grid names them and nothing
+  else (`LibraryTileProjection`, made in the app by `GameFields.ForLibrary`).
+
+  A store game's fields (the Store's `StoreGame`, Game Pass's `StoreItem`; a View all tile isn't one):
+
+  | Field | Kind | For a store game |
+  | --- | --- | --- |
+  | `title` | text | its name |
+  | `price` | text | on the Store the cheapest copy's price as the game page shows it ("Game Pass" when that is the way); on Game Pass the price the catalog gives, often none |
+  | `badge` | text | what its shelf tile's badge says: on the Store the price or Installed, Owned or a download's state; on Game Pass Installed, Coming soon, Leaving soon or a download's state |
+  | `installed` | flag | a copy is installed |
+  | `art.cover`, `art.wide` | art | the store's cover and wide art, under the shelves' own cache keys, found by name when the store gives none |
+
+  A friend's fields (`Person`; never their ID or profile):
+
+  | Field | Kind | For a friend |
+  | --- | --- | --- |
+  | `name` | text | their name |
+  | `status` | text | the line under it as the Friends tab writes it (playing, online, last played, last online) |
+  | `game` | text | the game they play now, or played last |
+  | `service` | text | Steam, Epic or Xbox |
+  | `online` | flag | they are online |
+  | `art.avatar` | art | their picture from the service (cached as Scarlett's other art is) |
+
+  The store games' price, badge and installed depend on the library and the downloads, so each tab makes its own
+  projection (`StoreSurface.Items`, `GamePassSurface.Items`, `StoreProjection`); a friend's is `FriendsSurface.Items`
+  (`FriendProjection`). Each field is read from the item the model already holds, only when a template asks for it:
+  no list is copied and nothing is worked out ahead.
+
+  A field of the wrong kind for its node is an error (an image needs an art field, a `when` a text or flag field), and
+  a field needs an item: inside a template, or with a `feed` that gives one item (`home.hero`, `friends.selected`). A
+  field the items haven't got is an error at the node that draws them, which names the fields they have. The
+  projection is `IItemProjection` (`GameProjection` for games, made in the app by `GameFields.Create`); an art field gives
+  an `ArtSource` (a library game's art by shape, or a picture by its address and cache key), never a path.
+- **Actions on an item.** A `list` or a drawn `carousel` runs its buttons' actions with nothing, so the action acts on
+  what the model has picked (Home's `home.open`, Friends' `friends.play`), or, for an action that takes the item it
+  acts on (`library.open`, `store.open`, `gamepass.open`; `ActionSpec.Takes`), with its own pick: the item at its
+  `selected` feed's place in its `items` feed, read when the button is pressed. An action that takes a place, text or
+  anything else is an error on a list's button, and so is one that takes an item of another kind; `previous` and
+  `next` take nothing. An action that takes the item on a list with no `selected` feed is a warning, since there is no
+  pick to give: the Library, the Store and Game Pass keep their picks in their own controls, so they have no place feed
+  yet.
 - **No paths or launch targets.** A field never gives a file path, a launch argument or an account ID. An action
   bound on an item runs on that item's own identity, held by Scarlett.
 
@@ -752,6 +804,9 @@ States, as drawn:
   its own nodes. Only `opacity` animates, over the state's duration on the compositor (scaled like every other motion,
   so reduced motion stops it); every other property switches at once. A change to any other property is a warning.
 - A template is built from basic primitives only, and holds no `button` (a region inside an item) yet.
+- A template is drawn for one kind of item: the fields it reads (and those of a template it places for the same item)
+  must be fields of the items of the feed each `list`, `carousel` or `template` node draws it for (section 4). A
+  template drawn for games on Home and for friends on another screen would be refused at the second.
 - A template node or a list naming a template that is built in (`"builtIn"` in `theme.json`) is an error: a built-in
   template is drawn only by Scarlett's own control. So is one that is missing, or one that places itself.
 - A carousel's `tile` is a template like a list's, and its root gives its `width` (an error otherwise): every tile is
@@ -949,10 +1004,10 @@ reference is written (step 11):
 | `spacer` | no | no | |
 | `button` | yes (its content) | yes | `activate`, `x`, `y`, `menu`, `text`, `radius` (the highlight's ring follows it) |
 | `template` | no | no | `data` (a feed); the template is its `name` |
-| `carousel` | no | yes | `items`, `selected`, `tile`, `spacing`, `focusScale`, `previous`, `next`, `activate`, `x`, `y`, `menu`. On Home with `items` `home.games` (or none) it is Home's own row (`LayoutCatalog.IsHomeRow`), with only Home's values: `selected` `home.selected`, `previous` `home.previous`, `next` `home.next`, `activate` `home.open`, `y` `home.close`, `tile` `home-tile`; anything else is an error that says it isn't available yet. Anywhere else it is drawn from its `tile` (a template from JSON whose root gives its `width`) on a feed of games (`LayoutCatalog.GameFeeds`: `home.games` and `home.quick-resume` for now; the Library's tiles, the shelves and the friends aren't games), `spacing` apart, with the surface's own actions; `focusScale` is the row's only. A feed that isn't one of games is an error that names those of the surface, or says where they are |
+| `carousel` | no | yes | `items`, `selected`, `tile`, `spacing`, `focusScale`, `previous`, `next`, `activate`, `x`, `y`, `menu`. On Home with `items` `home.games` (or none) it is Home's own row (`LayoutCatalog.IsHomeRow`), with only Home's values: `selected` `home.selected`, `previous` `home.previous`, `next` `home.next`, `activate` `home.open`, `y` `home.close`, `tile` `home-tile`; anything else is an error that says it isn't available yet. Anywhere else it is drawn from its `tile` (a template from JSON whose root gives its `width`) on a feed of items (`LayoutCatalog.FeedItems`: games, store games or friends, section 4), `spacing` apart, with the surface's own actions, which must take nothing or its item (section 4); `focusScale` is the row's only. A feed that isn't one of items is an error that names those of the surface, or says it has none |
 | `coverGrid` | no | yes | `items`, `selected`, `tile`, `activate`, `x`, `y`, `menu`. For now only on the Library, as its grid: `items` `library.tiles`, `activate` `library.open`, `x` `library.sort.set`; anything else is an error |
 | `shelves` | no | yes | `items`, `tile`, `activate`, `x`, `y`, `menu`. For now only the Store's and Game Pass's own, as their shelves: on the Store `items` `store.sections`, `activate` `store.open`; on Game Pass `items` `gamepass.shelves`, `activate` `gamepass.open`, `x` `gamepass.all` |
-| `list` | no | yes | `items` (a feed of items), `selected` (a place), `itemTemplate` (a template from JSON), `orientation`, `spacing`, `cursor` (`glide` or `snap`: how the cursor travels along it; left out, the theme's `listCursor`), `previous`, `next`, `activate`, `x`, `y`, `menu`, and a `trailing` node drawn after the items and picked when `selected` equals the item count (Home's Full library place). At most `LayoutLimits.MaxListItems` (30) items are drawn; there is no virtualisation yet |
+| `list` | no | yes | `items` (a feed of items, section 4), `selected` (a place), `itemTemplate` (a template from JSON), `orientation`, `spacing`, `cursor` (`glide` or `snap`: how the cursor travels along it; left out, the theme's `listCursor`), `previous`, `next`, `activate`, `x`, `y`, `menu`, and a `trailing` node drawn after the items and picked when `selected` equals the item count (Home's Full library place). At most `LayoutLimits.MaxListItems` (30) items are drawn; there is no virtualisation yet |
 | `padList` | no | yes | `items`, `selected`, `itemTemplate`, `previous`, `next`, `activate`, `x`, `y`, `menu`. For now only a side panel's own list (`PadList`), placed like a part: none of its properties is available yet |
 | `rail` | no | yes | `items`, `selected`, `previous`, `next`, `activate`. For now only on the Library, as its rail: `items` `library.sections`, `selected` `library.section`, `previous` `library.section.previous`, `next` `library.section.next` |
 | `searchBar` | no | yes | `search`, `typed` (actions taking the text), `placeholder`. For now only the Library's and the Store's own, as their search bars: on the Library `typed` `library.search` (the grid follows every keystroke); on the Store `search` `store.search` (Enter) and `typed` `store.search.typed` (once typing pauses); on Game Pass `typed` `gamepass.search` |
@@ -1021,7 +1076,7 @@ The generic nodes, as the renderer draws them:
   and hides at once, so between regions the cursor snaps. A template meant for a gliding list leaves the ring out of
   its `focused` state.
 - A `carousel` other than Home's row (`LayoutCarousel`) is a clipped row whose tiles sit `spacing` apart on a canvas,
-  each drawn from its `tile` for one game, with room for the ring at both ends and over and under them. Only the tiles
+  each drawn from its `tile` for one item, with room for the ring at both ends and over and under them. Only the tiles
   in view are built, and one more at each side (`CarouselWindow`, free of XAML and tested); while the row scrolls,
   those shown anywhere on the way. A tile that leaves them is taken down, which lets its art go, as a list's items do
   when they are drawn again; nothing else is let go while the screen is hidden, as with a list. When the pick changes
@@ -1599,3 +1654,25 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   Home at 1280 by 720; the shelves' IDs, order, owner and visibility. Built in the VM with no errors or new warnings;
   the tests weren't run here, nothing was tried on screen or on a device. Not yet seen: the on-screen check on a real
   screen, its fallback redrawing a surface after the first frame, and the spatial header on a living-room PC.
+- **Phase 4 closing, part B: item shapes for the other screens' feeds** (branch `layout-close-b`). Nothing a player
+  sees or does changes: Scarlett Default's layouts still use each screen's own control, and nothing new runs unless a
+  layout binds the new shapes. The catalog says what the items of every feed of items are (`FeedItems`: games, store
+  games or friends) and each kind's fields (`FieldsOf`, section 4); `art.icon` is a game field with a reader (an app's
+  icon, `ArtKind.Icon`), so the field list and the kinds can't disagree again (the catalog's old `ItemFields` list is
+  gone). The Library's tiles are games (`LibraryListing` is the list of its tiles, so nothing is copied;
+  `LibraryTileProjection`, `GameFields.ForLibrary`); the Store and Game Pass expose their featured block
+  (`store.front`, `gamepass.front`, whose records are now the lists of their games) and one flat feed each of the games
+  their rows show (`store.games`, `gamepass.games`, read from the rows as they are read), with Game Pass's search
+  results, as store games (`StoreProjection`, made by each tab: `StoreSurface.Items`, `GamePassSurface.Items`); a feed
+  per shelf doesn't fit the contract, whose IDs are fixed. Friends are a new kind (`FriendProjection`,
+  `FriendsSurface.Items`), with a new place feed, `friends.selected.place`, for a list's pick. Art comes from an
+  `ArtSource` (a game's art by shape, or a picture by address and cache key), loaded by the same `ArtSlot`. The
+  validator checks a template's fields against the items each `list`, drawn `carousel` and `template` node draws it for,
+  in one error naming the fields those items have, and a list's actions against what they take (`ActionSpec.Takes`);
+  `store.open` takes a store game and `library.open` a tile too, and a list or carousel runs an action that takes its
+  item with its pick (`RenderedRegion.Run`). The models announce their new feeds (`FeedChanged`) only while something
+  listens. Wiring each tab's projection into the binding a non-default layout of that tab is drawn with is left to
+  that work. Tests: the catalog's kinds and fields, each new shape validated, resolved and read from a model's items,
+  and the refusals with their messages. Built in the VM with no errors or new warnings; the tests weren't run here,
+  nothing was tried on screen or on a device. Not yet seen: any of the new art loading (store art by address, avatars
+  into the cache).
