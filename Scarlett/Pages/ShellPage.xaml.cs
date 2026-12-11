@@ -75,10 +75,13 @@ namespace Scarlett.Pages
             var shell = _shellArranged = ShellArrangement.Arrange(ShellFrame, _shellParts, _shellSmart,
                 DeviceProfile.IsLivingRoom ? LayoutDevice.LivingRoom : LayoutDevice.Handheld);
             MakeFocus(shell.Layout?.Plan);
+            // Every other screen is arranged once, below, from the theme the frame and Home are drawn from at start (a
+            // development theme in a Debug build) where it has a usable layout of its own, otherwise from Scarlett Default's.
+            var layouts = _layouts = new LayoutSources(shell.ScarlettDefault, StartTheme(shell.ScarlettDefault));
             _panels = new PanelStack(PanelHost, Scrim, _surfaces, FocusTopScreen);
-            // Panels and Settings are drawn from Scarlett Default's layouts each time one opens; the layouts are resolved once, here.
-            PanelArrangement.Resolve(shell.ScarlettDefault);
-            _settings = new SettingsSurface(this, _panels, _contributions, SettingsArrangement.Resolve(shell.ScarlettDefault));
+            // Panels and Settings are drawn from their layouts each time one opens; the layouts are resolved once, here.
+            PanelArrangement.Resolve(layouts);
+            _settings = new SettingsSurface(this, _panels, _contributions, SettingsArrangement.Resolve(layouts));
             _textEntry = new TextEntry(this, _settings);
             _controlSwitch = new ControlSwitchSurface(_surfaces, Root, Toast, () => Focus(FocusState.Programmatic));
             _input = new ControllerInput(DispatcherQueue);
@@ -93,8 +96,8 @@ namespace Scarlett.Pages
             _homeFeed = new HomeFeed(text => ShowToast(text));
             _gamePassFeed = new GamePassFeed();
             _storeFeed = new StoreFeed(_gamePassFeed.CatalogAsync, GamePassFeed.InstalledIds);
-            // Game Pass's parts and controls go where Scarlett Default's layout puts them, before its code uses any of them.
-            var gamePass = SurfaceArrangement.Arrange(GamePassLayout.Surface, shell.ScarlettDefault, GamePassLayout.Resolve, GamePassLayout.LastResort, GamePassView,
+            // Game Pass's parts and controls go where its layout puts them, before its code uses any of them.
+            var gamePass = SurfaceArrangement.Arrange(GamePassLayout.Surface, layouts, GamePassLayout.Resolve, GamePassLayout.LastResort, GamePassView,
                 new SurfaceBinding
                 {
                     Parts = new Dictionary<string, FrameworkElement>
@@ -107,8 +110,8 @@ namespace Scarlett.Pages
                 });
             _gamePassSurface = new GamePassSurface(this, _gamePassFeed, _storeFeed, GamePassView, GpCountText, GpAllGames, GamePassSearch,
                 GpShelves, GpSearchResults, GpLoading, GpLoadingSpinner, gamePass?.Plan ?? GamePassLayout.LastResort());
-            // The Store's parts and controls go where Scarlett Default's layout puts them, before its code uses any of them.
-            var store = SurfaceArrangement.Arrange(StoreLayout.Surface, shell.ScarlettDefault, StoreLayout.Resolve, StoreLayout.LastResort, StoreView,
+            // The Store's parts and controls go where its layout puts them, before its code uses any of them.
+            var store = SurfaceArrangement.Arrange(StoreLayout.Surface, layouts, StoreLayout.Resolve, StoreLayout.LastResort, StoreView,
                 new SurfaceBinding
                 {
                     Parts = new Dictionary<string, FrameworkElement> { [StoreLayout.Title] = StoreHeaderTitle, [StoreLayout.Status] = StoreInfoText },
@@ -118,8 +121,8 @@ namespace Scarlett.Pages
             _storeSurface = new StoreSurface(this, _storeFeed, StoreView, StoreHeaderTitle, StoreInfoText, StoreSearchFrame, StoreSearchBox, StoreShelves,
                 store?.Plan ?? StoreLayout.LastResort());
             _libraryFeed = new LibraryFeed();
-            // The Library's parts and controls go where Scarlett Default's layout puts them, before its code uses any of them.
-            var library = SurfaceArrangement.Arrange(LibraryLayout.Surface, shell.ScarlettDefault, LibraryLayout.Resolve, LibraryLayout.LastResort, LibraryView,
+            // The Library's parts and controls go where its layout puts them, before its code uses any of them.
+            var library = SurfaceArrangement.Arrange(LibraryLayout.Surface, layouts, LibraryLayout.Resolve, LibraryLayout.LastResort, LibraryView,
                 new SurfaceBinding
                 {
                     Parts = new Dictionary<string, FrameworkElement>
@@ -134,8 +137,8 @@ namespace Scarlett.Pages
                 });
             _librarySurface = new LibrarySurface(this, _libraryFeed, _contributions, LibraryView, LibRail, LibRailIndicator, LibCountText, LibrarySearch,
                 SortHint, SortText, LibGrid, DownloadsScroll, DownloadsList, library?.Plan ?? LibraryLayout.LastResort());
-            // The game page's parts go where Scarlett Default's layout puts them, before its code uses any of them.
-            var gamePage = SurfaceArrangement.Arrange(GamePageLayout.Surface, shell.ScarlettDefault, GamePageLayout.Resolve, GamePageLayout.LastResort,
+            // The game page's parts go where its layout puts them, before its code uses any of them.
+            var gamePage = SurfaceArrangement.Arrange(GamePageLayout.Surface, layouts, GamePageLayout.Resolve, GamePageLayout.LastResort,
                 GamePageOverlay, new SurfaceBinding
                 {
                     Parts = new Dictionary<string, FrameworkElement>
@@ -148,7 +151,7 @@ namespace Scarlett.Pages
                     Dispatcher = DispatcherQueue,
                 });
             // And the media viewer's, which the game page makes.
-            SurfaceArrangement.Arrange(MediaViewerLayout.Surface, shell.ScarlettDefault, MediaViewerLayout.Resolve, MediaViewerLayout.LastResort,
+            SurfaceArrangement.Arrange(MediaViewerLayout.Surface, layouts, MediaViewerLayout.Resolve, MediaViewerLayout.LastResort,
                 MediaViewer, new SurfaceBinding
                 {
                     Parts = new Dictionary<string, FrameworkElement> { [MediaViewerLayout.Stage] = MediaStage },
@@ -166,8 +169,8 @@ namespace Scarlett.Pages
                 GpDescScroll = GpDescScroll, GpDesc = GpDesc, GpMediaLabel = GpMediaLabel, GpMedia = GpMedia, GpHints = GpHints,
                 MediaViewer = MediaViewer, MediaImage = MediaImage, MediaVideoHost = MediaVideoHost,
             }, gamePage?.Plan ?? GamePageLayout.LastResort());
-            // The loading screen's parts go where Scarlett Default's layout puts them, inside the game page's place for it.
-            SurfaceArrangement.Arrange(LaunchLayout.Surface, shell.ScarlettDefault, LaunchLayout.Resolve, LaunchLayout.LastResort, GpLaunch,
+            // The loading screen's parts go where its layout puts them, inside the game page's place for it.
+            SurfaceArrangement.Arrange(LaunchLayout.Surface, layouts, LaunchLayout.Resolve, LaunchLayout.LastResort, GpLaunch,
                 new SurfaceBinding
                 {
                     Parts = new Dictionary<string, FrameworkElement>
@@ -209,8 +212,8 @@ namespace Scarlett.Pages
             {
                 Root = Root, Toast = Toast, ToastText = ToastText, WelcomeTour = WelcomeTour,
                 // The menu builds its view each time it opens: its layout is resolved once here and drawn then.
-                MenuLayout = MenuArrangement.Resolve(GameMenuLayout.Surface, shell.ScarlettDefault, GameMenuLayout.Resolve, GameMenuLayout.LastResort, DispatcherQueue),
-                CardLayout = MenuArrangement.Resolve(QuickAccessLayout.Surface, shell.ScarlettDefault, QuickAccessLayout.Resolve, QuickAccessLayout.LastResort, DispatcherQueue),
+                MenuLayout = MenuArrangement.Resolve(GameMenuLayout.Surface, layouts, GameMenuLayout.Resolve, GameMenuLayout.LastResort, DispatcherQueue),
+                CardLayout = MenuArrangement.Resolve(QuickAccessLayout.Surface, layouts, QuickAccessLayout.Resolve, QuickAccessLayout.LastResort, DispatcherQueue),
             });
             // Its pages open in Settings or on the menu; its categories are registered below.
             _controllerPages = new ControllerPages(this, _settings);

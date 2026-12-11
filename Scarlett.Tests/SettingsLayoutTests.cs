@@ -195,17 +195,14 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheDevelopmentThemeGetsScarlettDefaultsSettingsAndPanels()
+        public void TheDevelopmentThemeGetsScarlettDefaultsSettings()
         {
-            // The development theme has no settings.json or panel.json: it inherits Scarlett Default's, with no problems.
+            // The development theme has no settings.json: it inherits Scarlett Default's, with no problems. Its panels are
+            // its own (ThemeLayoutSourcesTests).
             var settings = SettingsLayout.Build(Find(DevId)!, Find);
             Assert.Empty(settings.Problems.Select(p => p.ToString()));
             Assert.Equal("scarlett.default/layouts/settings.json", settings.Plan!.File);
             AssertSamePlan(DefaultSettings(), settings.Plan);
-            var panel = PanelLayout.Build(Find(DevId)!, Find);
-            Assert.Empty(panel.Problems.Select(p => p.ToString()));
-            Assert.Equal("scarlett.default/layouts/panel.json", panel.Plan!.File);
-            AssertSamePlan(DefaultPanel(), panel.Plan);
         }
 
         [Fact]

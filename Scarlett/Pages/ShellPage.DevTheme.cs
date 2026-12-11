@@ -1,4 +1,3 @@
-using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Scarlett.Layout;
 using Scarlett.Layout.Rendering;
@@ -11,8 +10,9 @@ namespace Scarlett.Pages
 {
     // Development only: the frame and Home drawn from a bundled theme package other than Scarlett Default, and switched
     // while Scarlett runs (docs/layout-renderer.md, "The proof"). Nothing here runs unless a dev-theme file is in
-    // LocalState in a Debug build (DevPreview.Theme); only the frame and Home are drawn again, the rest of the shell
-    // isn't rebuilt.
+    // LocalState in a Debug build (DevPreview.Theme). The package named at start arranges every screen at start-up
+    // (StartTheme); a switch draws only the frame and Home again, and the other screens take the new package's layouts
+    // at the next start.
     public sealed partial class ShellPage
     {
         /// <summary>Home's parts by name, as the layouts place them.</summary>
@@ -27,18 +27,35 @@ namespace Scarlett.Pages
         /// <summary>Home as drawn now (Scarlett Default's layout from start-up until a development theme is applied).</summary>
         private ArrangedHome _homeArranged;
 
+        /// <summary>Where the screens other than the frame and Home took their layouts from at start-up: the start's theme and Scarlett Default.</summary>
+        private readonly LayoutSources _layouts;
+
         /// <summary>The package Home is drawn from now, or null for Scarlett Default.</summary>
         private string? _devTheme;
 
         /// <summary>The package whose frame, or whose Home, failed the on-screen check: from then on Scarlett Default's is drawn in its place.</summary>
         private string? _frameFailedFor, _homeFailedFor;
 
-        /// <summary>Applies the package dev-theme names at start and listens for the file naming another.</summary>
+        /// <summary>
+        /// The theme the screens are arranged from at start-up, with the device <paramref name="scarlettDefault"/> was
+        /// loaded for: the package dev-theme names, as App.OnLaunched loaded it to apply its token values
+        /// (PackageTokens.LoadedAtStart), so it is read once. Null under Scarlett Default, without the file, in a Release
+        /// build, or when the package can't be used; then nothing is loaded or logged here. Its load's problems are logged
+        /// once, here.
+        /// </summary>
+        private static ThemeLoadResult? StartTheme(ThemeLoadResult scarlettDefault)
+        {
+            if (NotDefault(DevPreview.Theme) is not string id || PackageTokens.LoadedAtStart is not { } loaded || loaded.Theme?.Id != id) return null;
+            foreach (var problem in loaded.Problems) DebugLogger.Log("[Layout] " + problem);
+            return loaded with { Device = scarlettDefault.Device };
+        }
+
+        /// <summary>Applies the package dev-theme names at start (from the start's load, when there is one) and listens for the file naming another.</summary>
         private void StartDevTheme()
         {
             if (!DevPreview.ThemeSwitching) return;
             DevPreview.ThemeFileChanged = name => DispatcherQueue.TryEnqueue(() => ApplyDevTheme(name, keepCursor: true));
-            if (NotDefault(DevPreview.Theme) is string id) ApplyDevTheme(id, keepCursor: false);
+            if (NotDefault(DevPreview.Theme) is string id) ApplyDevTheme(id, keepCursor: false, atStart: _layouts.Theme);
         }
 
         /// <summary>F9: Scarlett Default and the dev-theme file's package (the list Home when it names none) in turn.</summary>
@@ -57,7 +74,8 @@ namespace Scarlett.Pages
         /// ignored; one whose Home can't be drawn leaves Home on Scarlett Default, with the problems logged.
         /// </summary>
         /// <param name="again">Draw the package again although it is the one applied: one of its layouts just failed the on-screen check.</param>
-        private void ApplyDevTheme(string name, bool keepCursor, bool again = false)
+        /// <param name="atStart">The package as loaded at start-up, whose problems are logged already; null to load it here.</param>
+        private void ApplyDevTheme(string name, bool keepCursor, bool again = false, ThemeLoadResult? atStart = null)
         {
             string id = name.Length == 0 ? ThemeLoader.DefaultId : name;
             if (id == (_devTheme ?? ThemeLoader.DefaultId) && !again) return;
@@ -72,11 +90,12 @@ namespace Scarlett.Pages
             var saved = _homeSurface.SaveCursor();
             bool toDefault = id == ThemeLoader.DefaultId;
             var scarlettDefault = _shellArranged.ScarlettDefault;
-            var loaded = toDefault ? scarlettDefault : (ThemeLoader.LoadAndValidate(package, HomeArrangement.Bundled) with { Device = scarlettDefault.Device });
-            // Another package's load problems are logged once, here (Scarlett Default's were at start-up); the frame's and
-            // Home's own follow.
+            if (atStart?.Theme?.Id != id) atStart = null;
+            var loaded = toDefault ? scarlettDefault : atStart ?? (ThemeLoader.LoadAndValidate(package, HomeArrangement.Bundled) with { Device = scarlettDefault.Device });
+            // Another package's load problems are logged once, here (Scarlett Default's and the start's theme's were at
+            // start-up); the frame's and Home's own follow.
             var problems = new List<LayoutProblem>();
-            if (!toDefault) problems.AddRange(loaded.Problems);
+            if (!toDefault && atStart == null) problems.AddRange(loaded.Problems);
 
             // The frame first, so the cursor's frame regions are the new ones before Home's are.
             _shellArranged.Layout?.Dispose();
@@ -89,7 +108,7 @@ namespace Scarlett.Pages
                 ? HomeArrangement.Arrange(HomeView, _homeParts, RowHost, scarlettDefault)
                 : HomeArrangement.ArrangeTheme(loaded, HomeView, _homeParts, RowHost, _homeSurface.Model, GameFields.Create(() => _homeFeed.PausedKey), homeProblems,
                     failedHome);
-            // Home's problems start with the load's, which are in the list already.
+            // Home's problems start with the load's, which are logged already.
             for (int i = toDefault ? 0 : loaded.Problems.Count; i < homeProblems.Count; i++) problems.Add(homeProblems[i]);
             if (_homeArranged.Theme != null) PackageTokens.Apply(_homeArranged.Theme);
             else PackageTokens.RestoreDefault(scarlettDefault.Theme);
@@ -131,15 +150,15 @@ namespace Scarlett.Pages
         /// </summary>
         private void CheckOnScreen(string id, RenderedLayout? frame, RenderedLayout? home)
         {
-            if (frame != null) WhenLaidOut(ShellFrame, () => Check(frame, ShellFrame, isHome: false));
+            if (frame != null) SurfaceArrangement.WhenLaidOut(ShellFrame, () => Check(frame, ShellFrame, isHome: false));
             if (home == null) return;
-            if (_homeSurface.Presenting) WhenLaidOut(HomeView, () => Check(home, HomeView, isHome: true));
+            if (_homeSurface.Presenting) SurfaceArrangement.WhenLaidOut(HomeView, () => Check(home, HomeView, isHome: true));
             else
             {
                 void Presented()
                 {
                     _homeSurface.Presented -= Presented;
-                    WhenLaidOut(HomeView, () => Check(home, HomeView, isHome: true));
+                    SurfaceArrangement.WhenLaidOut(HomeView, () => Check(home, HomeView, isHome: true));
                 }
                 _homeSurface.Presented += Presented;
             }
@@ -156,23 +175,6 @@ namespace Scarlett.Pages
                 else _frameFailedFor = id;
                 ApplyDevTheme(id, keepCursor: true, again: true);
             }
-        }
-
-        /// <summary>Runs <paramref name="then"/> on the dispatcher once <paramref name="element"/> has a size, after the work queued before it.</summary>
-        private void WhenLaidOut(FrameworkElement element, Action then)
-        {
-            if (element.ActualWidth > 0 && element.ActualHeight > 0)
-            {
-                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => then());
-                return;
-            }
-            void Sized(object sender, SizeChangedEventArgs e)
-            {
-                if (e.NewSize.Width <= 0 || e.NewSize.Height <= 0) return;
-                element.SizeChanged -= Sized;
-                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => then());
-            }
-            element.SizeChanged += Sized;
         }
     }
 }

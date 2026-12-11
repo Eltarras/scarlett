@@ -172,12 +172,18 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheDevelopmentThemeGetsScarlettDefaultsLibrary()
+        public void APackageWithoutALibraryLayoutGetsScarlettDefaults()
         {
-            // The development theme has no library.json: it inherits Scarlett Default's, with no problems.
-            var result = LibraryLayout.Build(Find(DevId)!, Find);
+            // A package with no library.json inherits Scarlett Default's, with no problems. (The development theme has a
+            // Library of its own: ThemeLayoutSourcesTests.)
+            var bare = new MemoryPackageFiles(new Dictionary<string, string>
+            {
+                ["manifest.json"] = """{ "schemaVersion": 1, "kind": "theme", "apiVersion": 1, "id": "example.bare", "name": "Bare", "version": "1.0.0", "theme": "theme.json" }""",
+                ["theme.json"] = """{ "apiVersion": 1 }""",
+            });
+            var result = LibraryLayout.Build(bare, Find);
             Assert.Empty(result.Problems.Select(p => p.ToString()));
-            Assert.Equal(DevId, result.Theme!.Id);
+            Assert.Equal("example.bare", result.Theme!.Id);
             Assert.Equal("scarlett.default/layouts/library.json", result.Plan!.File);
             AssertSame(DefaultLibrary().Root, result.Plan.Root);
         }

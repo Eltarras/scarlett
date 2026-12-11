@@ -981,6 +981,35 @@ Scarlett. Import, ZIP handling, the theme picker and recovery are phase 5 and fo
   must load, validate and resolve with no problems, and its Home must place every Home part and the row once.
 - The package's token sections are applied to the static tokens before the shell is built ("Token values" below).
   For Scarlett Default the values are the compiled ones, and a test holds the two equal.
+- **An error costs only what it is in** (`ThemeLoadResult`, `ThemeLoader.ScopeOf`). An error in a layout file, or at
+  `theme.json`'s `layouts` entry naming it (a file that is missing, say), costs that surface: it uses Scarlett Default's
+  (`LayoutFails`). One in a template file, or at its `templates` entry, costs the surfaces whose layouts draw that
+  template (`TemplateFails`; the resolver says which template stopped the layout). A token value that can't be used (the
+  wrong kind, a name that isn't a token, a negative size) is left out when the chain is merged, so that token keeps the
+  value of the theme the package builds on, in the end Scarlett Default's, and nothing else is lost. Every other error
+  rejects the package (`Rejected`): one in a manifest, anywhere else in `theme.json` (`apiVersion`, `base`, `listCursor`),
+  or in the chain of bases (one missing, a circle, too long). Each is logged once with its file and path, when the
+  package is loaded. A rejected package applies no token value and draws no layout.
+- **At start-up every screen follows the active theme** (`LayoutSources`, one path for all of them). The active theme is
+  the one the frame and Home are drawn from at start: in phase 4 the package `dev-theme` names (Debug builds only), as
+  `App.OnLaunched` loads it to apply its token values (`PackageTokens.LoadedAtStart`), so it is read once; the shell
+  logs its problems once and gives it the device. For each screen arranged once at start-up (the Library, Game Pass,
+  the Store, Friends, the game page, the media viewer, the loading screen, Settings, the side panels, the in-game menu
+  and Quick access), `LayoutSources.Resolve` takes the theme's own layout for it when the theme has one (not inherited
+  from Scarlett Default) that loads, validates, resolves and passes the screen's own `Check`; otherwise Scarlett
+  Default's, from the shell's load, with a warning naming the theme's file when the theme's own failed; and the screen's
+  arrangement draws its last resort when neither can be used. The log line says which: `[Layout] library from
+  scarlett.dev.list-home: … ms`. Without a theme it is the screen's own resolve on Scarlett Default and nothing else, so
+  the same files are read and the same work done as before: one embedded load of Scarlett Default at start-up, and no
+  other package. With a theme the package is loaded once (it was loaded twice before, for the tokens and for the
+  frame and Home) and each screen with a layout of its own resolves it once more than Scarlett Default's.
+- **A screen's on-screen check.** A screen drawn by the renderer from a theme's own layout (the tabs, the game page, the
+  media viewer and the loading screen) is measured once, the first time it is laid out (a tab when it is first shown
+  or warmed, an overlay when it first opens), by the frame's and Home's check (`HomeArrangement.OnScreen`, one size
+  handler hooked only then, `SurfaceArrangement.WhenLaidOut`). Such a screen can't be arranged again while Scarlett
+  runs, so a failure is logged and its layout stays until the next start. Settings, the panels and the menus aren't
+  measured: they are drawn again on every opening (the panels by their own code, not the renderer), and a check there
+  would sit on that path; the validator's walk of their named moves stands for it.
 
 A package is a folder with `manifest.json` (as [extension-design.md](extension-design.md#package-format-and-lifecycle)
 has it, `kind` `theme`), the `theme.json` it names, and the files that names. `theme.json` has `apiVersion`, an
@@ -1215,9 +1244,12 @@ As built in step 3 (Debug builds only; `DevPreview`, `ShellPage.DevTheme.cs`):
   (`FocusManager.Reframe`): on the header it stays on the button with the same ID if the new frame shows it, otherwise
   it goes where the showing tab starts; on a tab it isn't moved. The showing tab and Home's state stay as they were.
   Moving the frame takes the tabs' views out of the tree and back in, so their own Loaded and Unloaded code runs.
-- **What stays as it was.** Only the frame and Home are drawn again; the other tabs and the overlays aren't rebuilt,
-  and a package's other layouts aren't used. Of its tokens only the accent family and the highlight are applied; the
-  others apply at the next start, which the log says once per switch.
+- **What stays as it was.** Only the frame and Home are drawn again; the other tabs and the overlays aren't rebuilt.
+  They keep the layouts they were arranged with at start-up (the start's theme's own where it has them, section 8) and
+  take the new package's at the next start: a live re-arrangement of every screen is phase 5's. So after F9 from the
+  development theme the Library keeps its rail on the right inside Scarlett Default's frame until Scarlett is started
+  again. Of its tokens only the accent family and the highlight are applied; the others apply at the next start, which
+  the log says once per switch.
 
 ### 10. The proof
 
@@ -1237,8 +1269,8 @@ The package as written (`Scarlett/Themes/scarlett.dev.list-home/`, embedded in D
 players; the tests read it from the repository):
 
 - `theme.json`: base `scarlett.default`, an amber accent family (`accent`, `accentMuted`, `accentDim`; the highlight
-  stays the player's), the templates `game-list-row`, `game-details-pane` and `game-carousel-tile`, `layouts/shell.json` and
-  `layouts/home.json`. No `listCursor`, so its list glides, the default. Everything else is inherited. Its texts are
+  stays the player's), the templates `game-list-row`, `game-details-pane` and `game-carousel-tile`, `layouts/shell.json`,
+  `layouts/home.json`, `layouts/library.json` and `layouts/panel.json`. No `listCursor`, so its list glides, the default. Everything else is inherited. Its texts are
   plain English: a development package holds no translated strings.
 - `layouts/shell.json` (choice 10): Scarlett Default's frame with the header at the bottom (`alignY` `bottom`, the same
   72 high and 40 of padding) and the footer's hints at the top right. Its moves: the content Down to Power (so a move a
@@ -1263,6 +1295,13 @@ players; the tests read it from the repository):
   `games`, whichever shows first; the strip and the panel Up to `buttons` and Left to `games`. Up with no target
   (the list's first game, the buttons) goes on from the frame's content, which in the package's own frame has no Up;
   Down past the list's last place (Full library) goes on to the header. The cursor starts on `games`.
+- `layouts/library.json`: Scarlett Default's Library turned round, the rail in a 190-pixel column at the right and the
+  count, search bar, sort, grid and Downloads in the column before it. The regions keep their IDs (`main`, `search`,
+  `rail`); Right from the grid's last column goes to the rail, and Left, B and Right from the rail back to the grid
+  (A on the rail goes in as Right does, which is the shell's code). Down past the grid's bottom goes on to the header
+  below; Left from its first column goes nowhere.
+- `layouts/panel.json`: every side panel (Settings' pages too) with its hints in a row of their own above the list,
+  12 over it, instead of under it. The extra content and the list keep rows of their own, as `PanelLayout.Check` needs.
 - `game-list-row`: a small cover, the game's name, its state line (`subtitle`) and its Quick Resume badge, over a
   rounded shape; `selected` fills the shape and brightens the name, `focused` brightens both lines (the list's gliding
   ring is the highlight).
@@ -1326,9 +1365,10 @@ warm-up and its focus code, and the tests that hold its moves.
    actions its regions bind included, and `Focus(plan, …)`, which gives `FocusGraph.FromPlan` the screen's own answers
    to whether a region is showing and whether a move's `when` holds. Link the file into the tests.
 5. **Arranging it.** In the shell's constructor, before the surface is made and before anything reads a size, call
-   `SurfaceArrangement.Arrange(surface, shell.ScarlettDefault, X.Resolve, X.LastResort, view, binding)` with the parts
-   by name and the controls by node type in the `SurfaceBinding`. It resolves from the package the shell loaded,
-   falls back to the last resort, and logs the problems and `[Layout] <surface>: … ms`. Hand the surface
+   `SurfaceArrangement.Arrange(surface, layouts, X.Resolve, X.LastResort, view, binding)` with the parts
+   by name and the controls by node type in the `SurfaceBinding`. It resolves through `LayoutSources` (the start's
+   theme's own layout, otherwise Scarlett Default's from the shell's load, section 8), falls back to the last resort,
+   and logs the problems and `[Layout] <surface>: … ms`. Hand the surface
    `drawn?.Plan ?? X.LastResort()`, and make its `IFocusSurface.Focus` from it once (the shell keeps a search bar's
    cursor when the same graph is shown again, by reference). The frame and Home keep their own arrangements because a
    development switch draws them again from another package (`ArrangeTheme`), and Home's code fits the hero's stack.
@@ -1740,6 +1780,26 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   development strip binding every press Home's strip answered. Built in the VM with no errors or new warnings; the tests
   weren't run here, nothing was tried on screen or on a device. Not yet seen: a button's ring and its actions on Home
   under the development theme, and ≡ on a list that binds `menu`.
+- **Phase 4 closing, part A: every screen follows the active theme** (branch `layout-close-a`). Nothing a player sees or
+  does changes under Scarlett Default: without a `dev-theme` file (always, in a Release build) each screen resolves
+  Scarlett Default's layout from the shell's one load, as before, through `LayoutSources` with no theme. With a
+  development theme named at start, every screen arranged once at start-up takes the theme's own layout for it when it
+  has a usable one, otherwise Scarlett Default's, then the last resort (section 8); the frame and Home keep their own
+  arrangement and the live switch, which redraws only them (section 9). The theme's load from `App.OnLaunched` is
+  reused, so the package is read once. A load's errors now cost only what they are in: a layout file its surface, a
+  template file the surfaces that draw it, a token value that token (Scarlett Default's value stays); a manifest,
+  `theme.json` or base error still rejects the package (`ThemeLoadResult.Rejected`, `LayoutFails`, `TemplateFails`,
+  `ThemeLoader.ScopeOf`; the loader merges only token values that fit). A screen drawn by the renderer from a theme's own
+  layout is checked on screen once, when first laid out, and only logs a failure. The development theme gained a
+  Library with its rail on the right and panels with their hints above the list. Tests: both layouts load, validate,
+  resolve and pass their screens' checks and walks (the Library inside the development frame, with and without
+  Downloads); every screen takes the theme's own layout or Scarlett Default's, and with no theme exactly Scarlett
+  Default's; a broken layout, one that fails its screen's check and a missing file cost only that screen; a broken
+  template costs Home and not the panels; manifest, `theme.json` and base errors reject the package; a bad token value
+  keeps Scarlett Default's for that token only. Built in the VM with no errors or new warnings; the tests weren't run
+  here, nothing was tried on screen or on a device. Not yet seen: the Library with its rail on the right (its rail's
+  indicator, touch and the tour's ring there), the panels' hints above the list, and the on-screen check of a tab
+  measured while it is warmed up off to the side.
 - **Phase 5 step 4: tokens for the overlay and the widget** (branch `theme-hud-tokens`, on `shell-tokens`). Nothing a
   player sees or does changes under Scarlett Default, and nothing more is written: without a theme in use the overlay
   draws the same values (now read from `OverlayService.Look`, made once at start and on `Palette.Changed` rather than
