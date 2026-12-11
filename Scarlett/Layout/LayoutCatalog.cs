@@ -439,7 +439,14 @@ namespace Scarlett.Layout
                 {
                     Required("friends.select.previous"), Required("friends.select.next"), Optional("friends.select"), Required("friends.play"),
                     Optional("friends.profile"), Optional("friends.filter.previous"), Optional("friends.filter.next"), Optional("friends.filter.set"),
-                }),
+                },
+                // The service chips above the list, the list (its own sections, rows and scrolling), and the panel beside it
+                // with the friend's game and who they are, or the message while nobody is picked. The list is where the
+                // cursor is: Up and Down step the friends, A opens the game, Y the profile, LT and RT the filter.
+                Part("friends.filters"),
+                Part("friends.list", true, "friends.select.previous", "friends.select.next", "friends.select", "friends.play", "friends.profile",
+                    "friends.filter.previous", "friends.filter.next"),
+                Part("friends.spotlight")),
 
             // The game page with its loading screen, which shows behind it (LaunchViewModel).
             Surface("game-page",

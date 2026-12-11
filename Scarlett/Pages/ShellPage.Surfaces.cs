@@ -126,7 +126,7 @@ namespace Scarlett.Pages
             // The service's name as the icon, not translated: its own mark (the Xbox sphere) is Microsoft's.
             AddTab(_gamePassSurface, L10n.Get("GamePass"), "\uE7FC", 200, d => !d.HideGamePass, words: "GAME\nPASS");
             AddTab(_storeSurface, L10n.Get("Store"), "\uE719", 300, d => !d.HideStore);               // Shop
-            AddTab(new FriendsSurface(this, _friendsFeed, FriendsView), L10n.Get("Friends"), "\uE716", 400, d => !d.HideFriends); // People
+            AddTab(new FriendsSurface(this, _friendsFeed, FriendsView, _shellArranged.ScarlettDefault), L10n.Get("Friends"), "\uE716", 400, d => !d.HideFriends); // People
         }
 
         /// <summary>A tab under its screen's ID, shown for the settings unless <paramref name="visible"/> says otherwise.</summary>

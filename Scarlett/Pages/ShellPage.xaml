@@ -318,7 +318,7 @@
                     </Grid>
                 </Grid>
 
-                <!-- ── Friends (built in ShellPage.Friends.cs) ─────────────── -->
+                <!-- ── Friends (built in FriendsSurface, arranged from layouts/friends.json) ── -->
                 <Grid x:Name="FriendsView" Margin="48,80,48,52"/>
 
                 <!-- Over the tabs' views, under everything else: takes the touches while one tab fades into another. -->

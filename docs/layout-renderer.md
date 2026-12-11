@@ -282,6 +282,54 @@ Power; Left from its first column to the rail; Down and B from the search bar ba
 A and B from the rail back to the grid (B then goes Home, as it did), Up from its top Power, nothing past its bottom;
 Down and B from the header into the grid. Nothing else moves the cursor out of a region.
 
+### Scarlett Default's Friends, as it is written
+
+```json
+{
+  "surface": "friends",
+  "variants": {
+    "default": {
+      "type": "grid",
+      "columns": [430, "*"],
+      "columnSpacing": 28,
+      "focus": { "start": "main" },
+      "children": [
+        { "type": "grid", "rows": ["auto", "*"], "rowSpacing": 12, "children": [
+          { "type": "part", "name": "friends.filters", "alignY": "center" },
+          { "type": "part", "name": "friends.list", "id": "main", "row": 1 } ] },
+        { "type": "part", "name": "friends.spotlight", "column": 1 }
+      ]
+    }
+  }
+}
+```
+
+This is the package's `layouts/friends.json`, with exactly the numbers `FriendsSurface` built its page with. The root
+`grid` is `FriendsView` (the tab's view, which keeps its margins in the XAML): the list's column 430 wide, 28 from the
+panel. In it, the chips in a row as tall as they need, centred down it, 12 over the list.
+
+- The screen has more than the design's first table said, and no empty part of its own: `friends.filters` is LT, a
+  chip per service with how many friends it shows, and RT (shown once there are friends); `friends.list` is the list
+  as a whole, with its Playing now, Online and Offline sections, its rows and its scrolling; `friends.spotlight` is the
+  panel beside it, with the picked friend's game, art and who they are, or, while nobody is picked, the message that
+  stands in for an empty tab (checking, nobody yet, or link Steam, Epic or Xbox in Settings). There is no sign-in
+  prompt or chat on the tab.
+- The tab is built in code, not in ShellPage.xaml, and only when it is first shown or warmed, so it is arranged then:
+  the first time its page is built, `FriendsSurface` makes the three parts (a horizontal stack for the chips, a grid
+  that holds the list's scroll, and the panel with its corners and colour) and arranges them with
+  `SurfaceArrangement.Arrange`, logged once as `[Layout] friends: … ms`. Every build after that fills the same parts
+  again: the chips and the panel's contents are made again, and so is the list's scroll, which starts at the top and
+  scrolls to the pick as before. The layout is resolved when the tab is made, since the cursor needs its regions before
+  the tab is first shown, so the log line's resolve shows as 0.
+- Its one region is the list (`main`, `FriendsLayout.Focus`). It names no moves, as the tab made none: Up from the
+  first friend goes on to the header's last button, Down past the last friend and Left and Right go nowhere, B goes
+  Home by the tab's own code, and the header's Down and B come back to the list. The list carries every action the
+  controller runs there (Up and Down, A, Y, LT and RT). `FriendsLayout.Check` holds a layout to the list's ID and the
+  start.
+- For the recipe below: a screen built in code gets its parts from its own code at the moment it builds its page, and
+  keeps them; a piece that its code made again on every build (here the list's scroll) goes inside a part that is
+  kept, so the layout is drawn once and nothing about the piece changes.
+
 ### 3. Parts per screen
 
 Named from what is on screen today. Each row is one part or smart primitive a layout can place.
@@ -293,7 +341,7 @@ Named from what is on screen today. Each row is one part or smart primitive a la
 | Library | `rail` on `library.sections`, `searchBar`, `library.sort`, `library.count`, `coverGrid` on `library.tiles`, `library.downloads` |
 | Game Pass | `gamepass.count`, `gamepass.allGames`, `searchBar`, `shelves`, `coverGrid` for search results, `gamepass.loading` |
 | Store | `rail`, `store.title`, `store.status`, `searchBar`, `shelves` |
-| Friends | `friends.list`, `friends.empty` |
+| Friends | `friends.filters` (LT, the service chips, RT), `friends.list` (the sections and rows), `friends.spotlight` (the picked friend's game and who they are, or the message while nobody is picked) |
 | Game page | `gamepage.art`, `gamepage.back`, `gamepage.title` (chips, logo or name, status), `gamepage.buttons`, `gamepage.download`, `gamepage.launch` (loading stage and prompt), `gamepage.media`, `gamepage.description`, `hints` |
 | Media viewer | `mediaviewer.stage` |
 | Settings | `settings.rail` or `settings.hub`, `settings.page` (rows and preview) |
@@ -428,11 +476,11 @@ As built in step 4, part B (`Scarlett/Layout/FocusManager.cs`, free of XAML and 
   follows), the footer's hints follow, and the move sounds. Showing a tab puts the cursor where the tab starts without
   a sound; showing the same tab again leaves it on its search bar. A search bar keeps its own path (A to type, the
   keyboard) and leaves by its moves.
-- **A screen without a layout.** Game Pass, the Store, Friends and the other tabs join through regions written in
+- **A screen without a layout.** Game Pass, the Store and the other tabs join through regions written in
   code (`ScreenRegions`, scaffolding until each has its layout): the content (`main`) everywhere; the search bar
   (`search`) above it on Game Pass and the Store (Up from the top onto it, Down and B back). A tab offers them as
   `IFocusSurface`; one that doesn't is one region, `main`. The Library's regions come from its layout since step 5,
-  with the same IDs (`LibraryLayout.Focus`).
+  with the same IDs (`LibraryLayout.Focus`), and the Friends tab's since step 7 (`FriendsLayout.Focus`).
 - **Restoring.** The cursor is saved as a region ID, its place, and the item's focus ID (the IDs the view models
   already have), so it survives a rebuild and a theme change: a development switch puts it back on the same game in
   the region with the same ID when the new layout has it showing, otherwise where the layout starts.
@@ -1030,3 +1078,16 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   and the Library reaches every header button and Required action, the development theme gets Scarlett Default's
   Library, the catalog and validator entries, and the model's change notice. Built in the VM with no errors or new
   warnings; the tests weren't run here, nothing was tried on screen or on a device.
+- **Step 7: Friends from its layout** (branch `layout-friends`). Nothing a player sees or does changes: the Friends tab
+  is arranged from Scarlett Default's `layouts/friends.json` (as written in "Scarlett Default's Friends" above) instead
+  of `FriendsSurface` placing its pieces itself. Its parts are `friends.filters`, `friends.list` and `friends.spotlight`
+  (the design's `friends.empty` is the panel's own message, so it isn't a part). They are made and arranged the first
+  time the page is built, as the page was before, and filled again on every build; the two grids that placed them are
+  the layout's. The catalog gained the three parts, the list taking the cursor and carrying the tab's actions. The tab's
+  region comes from the layout (`FriendsLayout.Focus`); `ScreenRegions.Plain` stays for tabs without a layout. The
+  model raises `FeedChanged` for every action and `Refresh`, its lists compared by the friends in them. Tests: the
+  layout resolves to the page's former numbers, each part is placed once, the last resort equals it and passes the
+  check, the check's errors, the moves through the layout and the plain graph's answers, the walk through the frame and
+  the tab reaches every header button and Required action, the development theme gets Scarlett Default's, the catalog,
+  and the model's change notice. Built in the VM with no errors or new warnings; the tests weren't run here, nothing
+  was tried on screen or on a device.
