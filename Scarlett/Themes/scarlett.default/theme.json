@@ -156,6 +156,8 @@
     "game-pass": "layouts/game-pass.json",
     "game-page": "layouts/game-page.json",
     "media-viewer": "layouts/media-viewer.json",
-    "launch": "layouts/launch.json"
+    "launch": "layouts/launch.json",
+    "settings": "layouts/settings.json",
+    "panel": "layouts/panel.json"
   }
 }

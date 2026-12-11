@@ -74,7 +74,9 @@ namespace Scarlett.Pages
             var shell = _shellArranged = ShellArrangement.Arrange(ShellFrame, _shellParts, _shellSmart);
             MakeFocus(shell.Layout?.Plan);
             _panels = new PanelStack(PanelHost, Scrim, _surfaces, FocusTopScreen);
-            _settings = new SettingsSurface(this, _panels, _contributions);
+            // Panels and Settings are drawn from Scarlett Default's layouts each time one opens; the layouts are resolved once, here.
+            PanelArrangement.Resolve(shell.ScarlettDefault);
+            _settings = new SettingsSurface(this, _panels, _contributions, SettingsArrangement.Resolve(shell.ScarlettDefault));
             _textEntry = new TextEntry(this, _settings);
             _controlSwitch = new ControlSwitchSurface(_surfaces, Root, Toast, () => Focus(FocusState.Programmatic));
             _input = new ControllerInput(DispatcherQueue);
