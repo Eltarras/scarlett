@@ -67,15 +67,20 @@ namespace Scarlett.Surfaces
             Changed?.Invoke();
             try
             {
+                // StoreCatalog reads and parses its files off the UI thread; what is left here is short (laps gp:load:*).
                 Catalog = await FetchCatalogAsync(force);
                 Lists = await StoreCatalog.GamePassListIdsAsync(force);
+                long t = FrameProbe.Stamp();
                 var known = Catalog.Select(i => i.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 var missing = Lists.Values.SelectMany(v => v).Where(id => !known.Contains(id)).Distinct().ToList();
+                FrameProbe.AddWorkSince("gp:load:missing", t);
                 Extras = missing.Count > 0 ? await StoreCatalog.GamePassExtrasAsync(missing, force) : new();
             }
             catch (Exception ex) { DebugLogger.Log($"[GamePass] load failed: {ex.Message}"); }
             Ready = true;
+            long done = FrameProbe.Stamp();
             Changed?.Invoke();
+            FrameProbe.AddWorkSince("gp:load:changed", done);
         }
 
         // StoreCatalog keeps what it fetched in LocalCache\catalog, a file per list, and reads a file instead of the network

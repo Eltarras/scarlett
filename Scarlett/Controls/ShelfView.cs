@@ -41,7 +41,17 @@ namespace Scarlett.Controls
             public readonly List<Tile> Tiles = new();
         }
 
-        private sealed record Tile(Border Border, StoreItem Item, TextBlock Badge, CardArtwork Artwork, CardGlow Glow);
+        private sealed class Tile(Border border, StoreItem item, TextBlock badge, CardArtwork artwork, CardGlow glow, string badgeText)
+        {
+            public Border Border { get; } = border;
+            public StoreItem Item { get; } = item;
+            public TextBlock Badge { get; } = badge;
+            public CardArtwork Artwork { get; } = artwork;
+            public CardGlow Glow { get; } = glow;
+            // The words the badge shows, as last written (UpdateBadges compares with these rather than read them back
+            // from the TextBlock for every tile on every price refresh).
+            public string BadgeText = badgeText;
+        }
 
         private readonly ScrollViewer _scroll = new()
         {
@@ -80,6 +90,23 @@ namespace Scarlett.Controls
         private string? _artPath;
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
         private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
+
+        // SetShelves builds the rows in view (and down to the focused row) at once, and the others one per idle turn, a
+        // frame or more apart: Game Pass's hundred-odd tiles made in one go took one frame 60 ms on the VM. What is still to
+        // be built: the rows, how many of them are, and the badges and brushes they are made with. A new SetShelves
+        // replaces them; the turn already queued then goes on with the new rows. Rows below the view arrive within a few
+        // frames; until then a press down past the last row built stays where it is.
+        private List<Shelf> _toBuild = new();
+        private int _built;
+        private Func<StoreItem, string?> _badge = _ => null;
+        private TileBrushes? _brushes;
+        private bool _buildQueued;
+        private DispatcherQueueTimer? _buildTimer;
+        private static readonly TimeSpan BuildGap = TimeSpan.FromMilliseconds(16);
+        // One IsOnScreen per walk took 8 ms on the VM, on Game Pass's shelves, which the walk presses along first (the
+        // Store's after them stayed under 0.5 ms): likely the first transform into a row's scroller in the run. It is asked
+        // once, on an idle turn after shelves are first laid out, rather than on a press (shelf:onscreen:first).
+        private static bool _onScreenAsked;
 
         public event Action<StoreItem>? Activated;
         internal event Action? SelectedWithPointer;
@@ -162,63 +189,141 @@ namespace Scarlett.Controls
             _rows.Children.Clear();
             _data.Clear();
             _ringed = null;
-            var brushes = new TileBrushes();
+            _toBuild = new List<Shelf>();
             foreach (var shelf in shelves)
-            {
-                if (shelf.Items.Count == 0) continue;
-                // The row runs edge to edge and reaches above / below its tiles so their glows aren't cut off; the padding
-                // puts the tiles back where they were. Glows get their own layer under all tiles so none tints a neighbour.
-                var padding = new Thickness(RowInset, 4 + GlowTop, RowInset, 4 + GlowBottom);
-                var tiles = new StackPanel { Orientation = Orientation.Horizontal, Spacing = TileGap, Padding = padding };
-                var glows = new StackPanel { Orientation = Orientation.Horizontal, Spacing = TileGap, Padding = padding };
-                var hs = new ScrollViewer
-                {
-                    Content = new Grid { Children = { glows, tiles } }, Margin = new Thickness(0, -GlowTop, 0, -GlowBottom),
-                    HorizontalScrollMode = ScrollMode.Enabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
-                    VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                };
-                hs.ViewChanged += (_, _) => QueueArtwork();
-                hs.SizeChanged += (_, _) => QueueArtwork();
-                bool ranked = shelf.RankedCovers;
-                var row = new Row { Scroll = hs, Pitch = (ranked ? CoverW : TileW) + 6 + TileGap };
-                int r = _data.Count;
-                for (int i = 0; i < shelf.Items.Count; i++)
-                {
-                    var item = shelf.Items[i];
-                    int? rank = ranked && !item.Id.StartsWith("gpall:", StringComparison.Ordinal) ? i + 1 : null;
-                    var tile = MakeTile(item, badge(item), ranked, rank, brushes);
-                    int c = i;
-                    tile.Artwork.Resolved += () =>
-                    {
-                        tile.Glow.SetArt(tile.Artwork.Path);
-                        if (!_inHeader && _row == r && _col == c) NotifyArt();
-                    };
-                    tile.Border.Tapped += (_, _) =>
-                    {
-                        if (!_inHeader && ReferenceEquals(_ringed, tile)) Activated?.Invoke(item);
-                        else
-                        {
-                            _inHeader = false;
-                            _row = r; _col = c;
-                            SelectWithPointer();
-                            UpdateRing(true);
-                        }
-                    };
-                    glows.Children.Add(tile.Glow.Element);
-                    tiles.Children.Add(tile.Border);
-                    row.Tiles.Add(tile);
-                }
-                // Added after the previous row, so the title draws over that row's glow.
-                _rows.Children.Add(new TextBlock { Text = shelf.Title, FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold, Margin = new Thickness(RowInset + 2, 7, RowInset, 0) });
-                _rows.Children.Add(hs);
-                _data.Add(row);
-            }
+                if (shelf.Items.Count > 0) _toBuild.Add(shelf);
+            _built = 0;
+            _badge = badge;
+            _brushes = new TileBrushes();
+            int now = RowsToBuildNow();
+            long t = FrameProbe.Stamp();
+            while (_built < now) BuildRow();
+            FrameProbe.AddWorkSince("shelf:build-now", t);
+            // At least down to the focused row is built, so it stays where it was.
             _row = Math.Min(_row, Math.Max(0, _data.Count - 1));
             _col = _data.Count == 0 ? 0 : Math.Min(_col, _data[_row].Tiles.Count - 1);
             _empty.Text = emptyText;
-            _empty.Visibility = _data.Count == 0 && !_hasHeader ? Visibility.Visible : Visibility.Collapsed;
+            _empty.Visibility = _toBuild.Count == 0 && !_hasHeader ? Visibility.Visible : Visibility.Collapsed;
             UpdateRing(false);
             QueueArtwork();
+            if (_built < _toBuild.Count) QueueBuild(afterGap: false);
+        }
+
+        /// <summary>
+        /// How many rows SetShelves builds at once: down to the focused row, and while the shelves are showing and laid out,
+        /// on past the bottom of the view and one more (whose art is started ahead). Hidden (a tab built before it is first
+        /// shown, or behind another), only down to the focused row: the rest come over the next frames.
+        /// </summary>
+        private int RowsToBuildNow()
+        {
+            int rows = _toBuild.Count;
+            int needed = Math.Min(rows, _row + 1);
+            if (!_active || !IsLoaded) return needed;
+            // Showing but not laid out yet (the first time the page shows): the window's height stands in for the view's.
+            double view = _scroll.ViewportHeight;
+            if (view <= 0) view = XamlRoot?.Size.Height ?? 0;
+            if (view <= 0) return needed;
+            // From the top of the page to the bottom of the view as it is scrolled now...
+            double reach = _scroll.VerticalOffset + view;
+            double y = _hasHeader ? FrontNavigation.Height + FrontNavigation.Gap : 0;
+            int count = 0;
+            while (count < rows && y < reach) y += LeastHeight(_toBuild[count++]);
+            // ...and a view's worth below the focused row, which the page is about to be scrolled to (UpdateRing).
+            int below = _row;
+            for (double h = 0; below < rows && h < view; below++) h += LeastHeight(_toBuild[below]);
+            return Math.Min(rows, Math.Max(needed, Math.Max(count, below) + 1));
+        }
+
+        /// <summary>A row's height at the least (its title, its tiles and the gaps between): reckoning with less builds more rows at once, never fewer than are in view.</summary>
+        private static double LeastHeight(Shelf shelf) => (shelf.RankedCovers ? CoverH : TileH) + 6 + 8 + 2 * 8 + 20;
+
+        /// <param name="afterGap">A row has just been built: the next waits <see cref="BuildGap"/> first.</param>
+        private void QueueBuild(bool afterGap)
+        {
+            if (_buildQueued) return;
+            if (!afterGap)
+            {
+                _buildQueued = DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, BuildMore);
+                return;
+            }
+            if (_buildTimer == null)
+            {
+                _buildTimer = DispatcherQueue.CreateTimer();
+                _buildTimer.Interval = BuildGap;
+                _buildTimer.IsRepeating = false;
+                _buildTimer.Tick += (_, _) =>
+                {
+                    _buildQueued = false;
+                    QueueBuild(afterGap: false);
+                };
+            }
+            _buildQueued = true;
+            _buildTimer.Start();
+        }
+
+        /// <summary>The next row SetShelves left to build, on an idle turn.</summary>
+        private void BuildMore()
+        {
+            _buildQueued = false;
+            if (_built >= _toBuild.Count) return;
+            long t = FrameProbe.Stamp();
+            BuildRow();
+            FrameProbe.AddWorkSince("shelf:build-row", t);
+            if (_built < _toBuild.Count) QueueBuild(afterGap: true);
+        }
+
+        /// <summary>Builds the next row of <see cref="_toBuild"/> and adds it below the others.</summary>
+        private void BuildRow()
+        {
+            var shelf = _toBuild[_built++];
+            var brushes = _brushes ??= new TileBrushes();
+            var badge = _badge;
+            // The row runs edge to edge and reaches above / below its tiles so their glows aren't cut off; the padding
+            // puts the tiles back where they were. Glows get their own layer under all tiles so none tints a neighbour.
+            var padding = new Thickness(RowInset, 4 + GlowTop, RowInset, 4 + GlowBottom);
+            var tiles = new StackPanel { Orientation = Orientation.Horizontal, Spacing = TileGap, Padding = padding };
+            var glows = new StackPanel { Orientation = Orientation.Horizontal, Spacing = TileGap, Padding = padding };
+            var hs = new ScrollViewer
+            {
+                Content = new Grid { Children = { glows, tiles } }, Margin = new Thickness(0, -GlowTop, 0, -GlowBottom),
+                HorizontalScrollMode = ScrollMode.Enabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
+                VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            };
+            hs.ViewChanged += (_, _) => QueueArtwork();
+            hs.SizeChanged += (_, _) => QueueArtwork();
+            bool ranked = shelf.RankedCovers;
+            var row = new Row { Scroll = hs, Pitch = (ranked ? CoverW : TileW) + 6 + TileGap };
+            int r = _data.Count;
+            for (int i = 0; i < shelf.Items.Count; i++)
+            {
+                var item = shelf.Items[i];
+                int? rank = ranked && !item.Id.StartsWith("gpall:", StringComparison.Ordinal) ? i + 1 : null;
+                var tile = MakeTile(item, badge(item), ranked, rank, brushes);
+                int c = i;
+                tile.Artwork.Resolved += () =>
+                {
+                    tile.Glow.SetArt(tile.Artwork.Path);
+                    if (!_inHeader && _row == r && _col == c) NotifyArt();
+                };
+                tile.Border.Tapped += (_, _) =>
+                {
+                    if (!_inHeader && ReferenceEquals(_ringed, tile)) Activated?.Invoke(item);
+                    else
+                    {
+                        _inHeader = false;
+                        _row = r; _col = c;
+                        SelectWithPointer();
+                        UpdateRing(true);
+                    }
+                };
+                glows.Children.Add(tile.Glow.Element);
+                tiles.Children.Add(tile.Border);
+                row.Tiles.Add(tile);
+            }
+            // Added after the previous row, so the title draws over that row's glow.
+            _rows.Children.Add(new TextBlock { Text = shelf.Title, FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold, Margin = new Thickness(RowInset + 2, 7, RowInset, 0) });
+            _rows.Children.Add(hs);
+            _data.Add(row);
         }
 
         /// <param name="keepArtwork">Inactive but likely back soon: keep the decoded art (see CoverGrid.SetActive).</param>
@@ -230,7 +335,18 @@ namespace Scarlett.Controls
                 return;
             }
             _active = active;
-            if (active) QueueArtwork();
+            if (active)
+            {
+                // Shown before SetShelves' last rows came: the ones in view are built now, so the page never shows half built.
+                long t = FrameProbe.Stamp();
+                int now = RowsToBuildNow();
+                if (_built < now)
+                {
+                    while (_built < now) BuildRow();
+                    FrameProbe.AddWorkSince("shelf:build-shown", t);
+                }
+                QueueArtwork();
+            }
             else if (!keepArtwork) HideArtwork();
             else
             {
@@ -354,6 +470,16 @@ namespace Scarlett.Controls
             foreach (var tile in ahead)
                 if (!_visible.Contains(tile)) _ahead.Enqueue(tile);
             if (_ahead.Count > 0 || _headerAhead) QueueAhead();
+            if (!_onScreenAsked && _data.Count > 0)
+            {
+                _onScreenAsked = true;
+                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+                {
+                    long first = FrameProbe.Stamp();
+                    IsOnScreen(_row, _col);
+                    FrameProbe.AddWorkSince("shelf:onscreen:first", first);
+                });
+            }
             FrameProbe.AddWorkSince("shelf:realize", t);
         }
 
@@ -413,11 +539,14 @@ namespace Scarlett.Controls
         /// <summary>Refresh price / download badges in place.</summary>
         public void UpdateBadges(Func<StoreItem, string?> badge)
         {
+            // Rows still to be built take their badges as they are now, too.
+            _badge = badge;
             foreach (var row in _data)
                 foreach (var tile in row.Tiles)
                 {
                     var text = badge(tile.Item) ?? "";
-                    if (text == tile.Badge.Text) continue;
+                    if (text == tile.BadgeText) continue;
+                    tile.BadgeText = text;
                     tile.Badge.Text = text;
                     ((FrameworkElement)tile.Badge.Parent).Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
                 }
@@ -486,7 +615,7 @@ namespace Scarlett.Controls
                 useFallback = true;
                 artwork.Reload();
             };
-            return new Tile(tile, item, badgeText, artwork, glow);
+            return new Tile(tile, item, badgeText, artwork, glow, badge ?? "");
         }
 
         private static Border BadgeBox(TextBlock text, VerticalAlignment alignment, Brush background) => new()
@@ -596,7 +725,7 @@ namespace Scarlett.Controls
             if (_data.Count == 0) return b is not (PadButton.Left or PadButton.Up);
             // Scrolled away with touch or the mouse? The highlight jumps to what's on screen first.
             long find = FrameProbe.Stamp();
-            bool away = b is PadButton.Left or PadButton.Right or PadButton.Up or PadButton.Down && !IsOnScreen(_row, _col);
+            bool away = b is PadButton.Left or PadButton.Right or PadButton.Up or PadButton.Down && !IsOnScreen(_row, _col, timed: true);
             var onScreen = away ? FindOnScreen() : null;
             FrameProbe.AddWorkSince(away ? "shelf:find" : "shelf:onscreen", find);
             if (onScreen is (int vr, int vc))
@@ -625,7 +754,12 @@ namespace Scarlett.Controls
                     ScrollToHeader(animate: true);
                     break;
                 case PadButton.Up: return false;
-                case PadButton.Down when _row < _data.Count - 1: EnterRow(_row + 1, FocusX()); break;
+                case PadButton.Down when _row < _data.Count - 1 || _built < _toBuild.Count:
+                    // A row the idle turns haven't built yet (Down just after the shelves landed): built now, never a lost press.
+                    while (_row >= _data.Count - 1 && _built < _toBuild.Count) BuildRow();
+                    if (_row >= _data.Count - 1) return true;
+                    EnterRow(_row + 1, FocusX());
+                    break;
                 case PadButton.A when Current != null: Activated?.Invoke(Current); return true;
                 default: return true;
             }
@@ -685,15 +819,23 @@ namespace Scarlett.Controls
         }
 
         /// <summary>Whether a tile is (at least half) inside both the page's and its row's visible area.</summary>
-        private bool IsOnScreen(int row, int col)
+        /// <param name="timed">A press's own check (Step): its two halves are timed apart (shelf:onscreen:row / :page).</param>
+        private bool IsOnScreen(int row, int col, bool timed = false)
         {
             if (row >= _data.Count || col >= _data[row].Tiles.Count) return false;
             var tile = _data[row].Tiles[col].Border;
             if (tile.ActualWidth <= 0 || _scroll.ActualHeight <= 0) return true;   // not laid out yet: nothing to correct
             try
             {
+                long t = timed ? FrameProbe.Stamp() : 0;
                 var inRow = tile.TransformToVisual(_data[row].Scroll).TransformPoint(new Windows.Foundation.Point(tile.ActualWidth / 2, 0));
+                if (timed)
+                {
+                    FrameProbe.AddWorkSince("shelf:onscreen:row", t);
+                    t = FrameProbe.Stamp();
+                }
                 var inPage = tile.TransformToVisual(_scroll).TransformPoint(new Windows.Foundation.Point(0, tile.ActualHeight / 2));
+                if (timed) FrameProbe.AddWorkSince("shelf:onscreen:page", t);
                 // Both scrollers reach past what counts as on screen (see Bleed / GlowTop).
                 return inRow.X >= RowInset && inRow.X <= _data[row].Scroll.ActualWidth - RowInset && inPage.Y >= GlowTop && inPage.Y <= _scroll.ActualHeight;
             }
