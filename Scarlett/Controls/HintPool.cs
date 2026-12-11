@@ -5,12 +5,20 @@ namespace Scarlett.Controls
 {
     /// <summary>
     /// The footer's button hints (a glyph and its words), kept once built. Every tab, and the cursor's place on it, brings
-    /// its own set of hints, and building a hint's elements again for each (a keycap, a label and the panel holding them)
-    /// was most of the footer's cost on a tab switch at low power. A hint asked for again is taken back as it was, words
-    /// and all, so going back and forth between tabs builds nothing and sets no text.
-    /// Up to <see cref="PerGlyph"/> hints are kept for each glyph. Past that, words keep changing (the Friends tab's "Play"
-    /// and the friend's game, with every friend): a hint with that glyph changes only its words, the one already in that
-    /// place if there is one (as the footer did before), else the least recently shown.
+    /// its own set of hints. Building a hint's elements again for each (a keycap, a label and the panel holding them) was
+    /// most of the footer's cost on a tab switch at low power, and taking one out of the footer or putting one in costs
+    /// nearly as much: XAML takes the whole hint out of the page or into it, and lays it out and draws it again.
+    /// Changing a hint's words costs only those words. So each hint is chosen, in this order:
+    /// <list type="number">
+    /// <item>the same hint, showing now: nothing changes;</item>
+    /// <item>a hint showing now with the same glyph (the one in that place first) takes the new words: the footer keeps
+    /// its children, and with every set of hints in the same order of glyphs (A, X, Y, the triggers, B, ≡, ⧉) going from
+    /// one tab to another mostly only changes words;</item>
+    /// <item>a hint not showing with the same words, then one with the same glyph (the least recently shown), which takes
+    /// the words;</item>
+    /// <item>only when there is none, a new one.</item>
+    /// </list>
+    /// So no more hints are kept for a glyph than one set of hints has with it at once.
     /// Invalidation: <see cref="Clear"/> whenever what a hint looks like changes rather than what it says: the theme's
     /// colours, or the pad's button faces (a PlayStation "A" and an Xbox "A" are the same glyph here). The words come
     /// with each take, so a change of language only changes words.
@@ -18,9 +26,6 @@ namespace Scarlett.Controls
     /// </summary>
     internal sealed class HintPool<T> where T : class
     {
-        /// <summary>Hints kept per glyph: enough for every tab's words for it ("Play", "Open", "Play / Install", "Select"...).</summary>
-        internal const int PerGlyph = 6;
-
         private sealed class Entry
         {
             public required string Glyph;
@@ -47,40 +52,56 @@ namespace Scarlett.Controls
         /// <summary>How many hints are kept, shown or not.</summary>
         public int Count => _entries.Count;
 
-        /// <summary>The items for these hints, in their order: kept ones wherever possible, each item at most once.</summary>
+        /// <summary>
+        /// The items for these hints, in their order, each item at most once: the ones showing now wherever their glyph
+        /// is still wanted, then kept ones, then new ones (see the class). The caller shows exactly these.
+        /// </summary>
         public IReadOnlyList<T> Take(IReadOnlyList<(string Glyph, string Label)> hints)
         {
             long now = ++_clock;
             var taken = new Entry?[hints.Count];
 
-            // The same hint as before.
+            // 1. The same hint, showing now.
             for (int i = 0; i < hints.Count; i++)
-                foreach (var e in _entries)
+                foreach (var e in _shown)
                     if (e.Used != now && e.Glyph == hints[i].Glyph && e.Label == hints[i].Label) { taken[i] = Use(e, now); break; }
 
+            // 2. A hint showing now with this glyph takes the words: the one in this place if it can, else the first.
+            for (int i = 0; i < hints.Count; i++)
+            {
+                if (taken[i] != null) continue;
+                var glyph = hints[i].Glyph;
+                Entry? showing = i < _shown.Count && _shown[i].Used != now && _shown[i].Glyph == glyph ? _shown[i] : null;
+                if (showing == null)
+                    foreach (var e in _shown)
+                        if (e.Used != now && e.Glyph == glyph) { showing = e; break; }
+                if (showing != null) taken[i] = Relabel(Use(showing, now), hints[i].Label);
+            }
+
+            // 3. A kept hint with these words.
+            for (int i = 0; i < hints.Count; i++)
+            {
+                if (taken[i] != null) continue;
+                foreach (var e in _entries)
+                    if (e.Used != now && e.Glyph == hints[i].Glyph && e.Label == hints[i].Label) { taken[i] = Use(e, now); break; }
+            }
+
+            // 4. A kept hint with this glyph, the least recently shown, takes the words; with none to spare, a new one.
             for (int i = 0; i < hints.Count; i++)
             {
                 if (taken[i] != null) continue;
                 var (glyph, label) = hints[i];
-                int kept = 0;
                 Entry? spare = null;
                 foreach (var e in _entries)
+                    if (e.Used != now && e.Glyph == glyph && (spare == null || e.Used < spare.Used)) spare = e;
+                if (spare != null)
                 {
-                    if (e.Glyph != glyph) continue;
-                    kept++;
-                    if (e.Used != now && (spare == null || e.Used < spare.Used)) spare = e;
-                }
-                // Room for one more with this glyph (or none to spare): a new one.
-                if (kept < PerGlyph || spare == null)
-                {
-                    var made = new Entry { Glyph = glyph, Label = label, Item = _build(glyph, label), Used = now };
-                    _entries.Add(made);
-                    taken[i] = made;
+                    taken[i] = Relabel(Use(spare, now), label);
                     continue;
                 }
-                // Words that keep changing: the one in that place takes them if it can, else the least recently shown.
-                if (i < _shown.Count && _shown[i].Used != now && _shown[i].Glyph == glyph) spare = _shown[i];
-                taken[i] = Relabel(Use(spare, now), label);
+                var made = new Entry { Glyph = glyph, Label = label, Item = _build(glyph, label), Used = now };
+                _entries.Add(made);
+                taken[i] = made;
             }
 
             _shown = new List<Entry>(taken.Length);

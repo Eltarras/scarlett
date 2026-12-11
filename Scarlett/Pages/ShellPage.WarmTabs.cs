@@ -73,8 +73,8 @@ namespace Scarlett.Pages
                 long t = FrameProbe.Stamp();
                 if (!build)
                 {
-                    if (_views[at].Visibility == Visibility.Visible) continue;
-                    _views[at].Visibility = Visibility.Visible;
+                    if (_viewLaidOut[at]) continue;
+                    LayOutView(at);
                     return;
                 }
                 if (tab.Value.Surface is not IWarmSurface warm) continue;
