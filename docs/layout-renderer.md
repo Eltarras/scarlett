@@ -48,7 +48,7 @@ Also agreed: nothing on the controller reaches a development layout (the combina
 | Area | State | What it means for phase 4 |
 | --- | --- | --- |
 | Views | Before phase 4, hand-built: `ShellPage.xaml` held the frame and most screens' elements (556 lines, 142 named elements), handed to each surface as a parts object (`HomeParts`, `GamePageParts`), and positions were fixed in XAML. Now the XAML still declares the pieces, but where each goes comes from a layout: every screen's pieces are parts or smart primitives the renderer places (sections 2 and 3). The surfaces still fill and update them in code. | A layout places every piece; inside a part nothing changed. |
-| View models | Every screen has one, free of XAML and tested, with feeds and actions under stable IDs ([surface-contracts.md](surface-contracts.md)). Before phase 4 nothing read them by ID; now the validator checks a layout against them, and Home's drawn layout reads its feeds and runs its actions by ID. The views still use the typed properties. | The contract a layout binds to is read. Only Home hands its model to a drawn layout yet (section 4). |
+| View models | Every screen has one, free of XAML and tested, with feeds and actions under stable IDs ([surface-contracts.md](surface-contracts.md)). Before phase 4 nothing read them by ID; now the validator checks a layout against them, and a drawn layout on Home or one of four tabs reads its feeds and runs its actions by ID. The views still use the typed properties. | The contract a layout binds to is read. Home, the Library, the Store, Game Pass and Friends hand their models to a drawn layout; the other screens don't yet (section 4). |
 | Change notice | Before phase 4 none: a view ran an action on its model and then redrew what it knew changed. Now every model but the in-game menu's raises `FeedChanged` (section 4). | Generic nodes and templates redraw from the notice. |
 | Motion | The Home row runs on the compositor (`HomeRowMotion`): a press starts an animation or two and no later frame needs the UI thread. Tab switching and the shelves were tuned recently. | This code must keep running as it is, inside whatever the renderer builds. |
 | Focus | Before step 4, part B the shell kept one cursor as zones (`Content`, `Header`, `Hero`, `Rail`, `Strip`), with the moves between them written by hand. Now the focus manager holds the regions and the moves come from the layouts (section 7); each screen still keeps its own pick in its model. | A layout that moves a piece takes its moves with it. |
@@ -801,20 +801,24 @@ split into smaller ones later without breaking layouts that use the large one.
   field the items haven't got is an error at the node that draws them, which names the fields they have. The
   projection is `IItemProjection` (`GameProjection` for games, made in the app by `GameFields.Create`); an art field gives
   an `ArtSource` (a library game's art by shape, or a picture by its address and cache key), never a path.
-- **Which screens hand their items over.** As built, only Home hands a drawn layout its model and its items' fields
-  (`SurfaceBinding.Model` and `Items`, under a theme's layout). The other screens' feeds of items are checked by the
-  validator and resolved like Home's, but those screens draw their layouts with no model and no projection, so a node
-  that reads a feed or a field there is refused when it is drawn and the screen draws its last resort (section 8).
-  Closing part B left wiring each tab's projection into its binding to the work that draws that tab from a theme's
-  layout with feeds.
+- **Which screens hand their items over.** Home, the Library, the Store, Game Pass and Friends hand a drawn layout
+  their model and their items' fields (`SurfaceBinding.Model`, and `Items`, made only when a node first reads a field
+  through `SurfaceBinding.ItemsFrom`: the Library's `GameFields.ForLibrary`, the Store's and Game Pass's own
+  `StoreProjection`, Friends' `FriendProjection`). Closing part B left that wiring to later; the tabs got it when they
+  handed over their drawing (Progress, last bullet). The other screens (the game page, the media viewer, the loading
+  screen, Settings, the panels and the menus) still draw their layouts with no model and no projection, so a node that
+  reads a feed or a field there is refused when it is drawn and the screen draws its last resort (section 8).
 - **Actions on an item.** A `list` or a drawn `carousel` runs its buttons' actions with nothing, so the action acts on
   what the model has picked (Home's `home.open`, Friends' `friends.play`), or, for an action that takes the item it
   acts on (`library.open`, `store.open`, `gamepass.open`; `ActionSpec.Takes`), with its own pick: the item at its
   `selected` feed's place in its `items` feed, read when the button is pressed. An action that takes a place, text or
   anything else is an error on a list's button, and so is one that takes an item of another kind; `previous` and
-  `next` take nothing. An action that takes the item on a list with no `selected` feed is a warning, since there is no
-  pick to give: the Library, the Store and Game Pass keep their picks in their own controls, so they have no place feed
-  yet.
+  `next` take nothing. A list or carousel with no `selected` feed keeps its own pick (`ListPick`), since the Library,
+  the Store and Game Pass keep their picks in their own controls and have no place feed: it starts on the first item,
+  steps one item at a time along its axis and stops at the ends, stays on the same item (by its focus ID, `ItemKeys`)
+  when the items change, otherwise at the same place moved back onto the last item, and hands that item to an action
+  that takes one. A list picks among the 30 it draws. Its `previous` and `next` are then never run, so binding either
+  without `selected` is a warning.
 - **No paths or launch targets.** A field never gives a file path, a launch argument or an account ID. An action
   bound on an item runs on that item's own identity, held by Scarlett.
 
@@ -838,9 +842,9 @@ milliseconds) and `set`, the properties it changes by node `id`:
 
 States, as drawn:
 
-- `selected` is on while the item is the one its list's `selected` feed picks; `focused` while it is picked and the
-  list has the cursor (and, for a `template` inside a `button`, while the button has it). `pressed` and `disabled`
-  are parsed and validated, but nothing turns them on yet.
+- `selected` is on while the item is the one its list picks (at its `selected` feed's place, or its own pick); `focused`
+  while it is picked and the list has the cursor (and, for a `template` inside a `button`, while the button has it).
+  `pressed` and `disabled` are parsed and validated, but nothing turns them on yet.
 - Several states can be on at once. Each property follows the last state in the order `selected`, `focused`,
   `pressed`, `disabled` that is on and sets it; with none on, it is back at the value the template gave it.
 - A state may change `opacity`, `color`, `size`, `weight`, `text`, `fill`, `stroke`, `strokeWidth` and `radius` of
@@ -869,16 +873,17 @@ by the theme's own `template` nodes, lists and carousels.
 - A focusable node names the actions its buttons run: `activate` for A, and optionally `x`, `y`, `menu`.
   Smart primitives also name their moves (`previous`, `next`).
 - Who presses them. A part and a control a screen supplies (Home's row, the Library's rail, grid and search bar, the
-  shelves, a panel's list) run their own actions. A region the renderer draws itself (a `button`, a `list`, a
-  `carousel` drawn from its tile: `LayoutCatalog.IsGeneric`) runs what it binds through the surface's model: with the
-  cursor on it, A, X, Y and ≡ run its `activate`, `x`, `y` and `menu` from the shell (`RenderedLayout.Press`, before ≡
-  would open Options), and the presses along a list's or carousel's axis its `previous` and `next` from the screen
-  (Home's `LayoutInput`). A press it binds nothing to is the screen's, as before. This works on a surface whose cursor
-  is the launcher's and that hands the shell its drawing (`ILayoutSurface`): Home today, under a theme's layout; a tab
-  joins when it is drawn from a theme's layout and hands its drawing over (and is added to
-  `LayoutCatalog.RunsGenericActions`). The game page, Settings and the in-game menu have input of their own: each would
-  need its input code to ask its drawn layout the same way (`Press` with the region it has the cursor on), which none
-  does, so a generic region there runs nothing.
+  shelves, a panel's list) run their own actions. A region the renderer draws itself (a `button`, a `list`, a `carousel`
+  drawn from its tile: `LayoutCatalog.IsGeneric`) runs what it binds through the surface's model: with the cursor on it,
+  A, X, Y and ≡ run its `activate`, `x`, `y` and `menu` from the shell (`RenderedLayout.Press`, before ≡ would open
+  Options), and the presses along a list's or carousel's axis its `previous` and `next` from the screen
+  (`DrawnRegions.Press`, from Home's `LayoutInput` and each tab's own input). A press it binds nothing to is the
+  screen's, as before. This works on a surface whose cursor is the launcher's and that hands the shell its drawing
+  (`ILayoutSurface`, listed in `LayoutCatalog.RunsGenericActions`): Home, the Library, the Store, Game Pass and Friends,
+  under a theme's layout. Under Scarlett Default's no tab draws a generic region, so a tab's press costs a null check,
+  and a press of A, X, Y or ≡ a type check and one getter call. The game page, Settings and the in-game menu have input
+  of their own: each would need its input code to ask its drawn layout the same way (`Press` with the region it has the
+  cursor on), which none does, so a generic region there runs nothing.
 - LB / RB, ≡, View, B and the Settings and power buttons stay global. A layout can't unbind them. Where a region
   has no use of its own for B (Home's buttons and Quick Resume, the Library's rail, the header), it sends B on as the
   `back` move (section 7).
@@ -943,30 +948,34 @@ As built in step 4, part B (`Scarlett/Layout/FocusManager.cs`, free of XAML and 
   The rectangles are asked for only when a spatial move is made: the graph's `bounds` answer (each region's element in
   window coordinates, `LayoutBounds.Of`) is called for the cursor's region and every other showing region once, which
   allocates one transform object per region on that press and nothing else; a press a named move answers asks nothing.
-  As built, only the frame and Home give their graphs the answer (`ShellPage.Focus`, `HomeSurface`), so only they move
-  spatially. The other tabs and the screens that aren't tabs (the game page, Settings, the in-game menu) are drawn
-  from the active theme at start-up too (section 8) but keep named moves only: a tab's graph is built when the tab is
-  made, with no `bounds`, so its `spatial` is read and does nothing there, and the screens that aren't tabs read their
-  moves through their own code (`GamePageLayout.Next`, `SettingsLayout.Move`), so a spatial rule there would mean
-  changing their input handling.
+  As built, the frame and Home give their graphs the answer (`ShellPage.Focus`, `HomeSurface`), and so does a tab
+  (the Library, the Store, Game Pass, Friends) whose layout draws a generic region (`DrawnRegions.Focus`, which also
+  reads a move's `when` from the tab's feeds). A tab whose layout draws none, as every Scarlett Default tab layout,
+  builds its graph with no `bounds` and no `when`, so its `spatial` is read and does nothing there. The screens that
+  aren't tabs (the game page, Settings, the in-game menu) keep named moves only: they read their moves through their
+  own code (`GamePageLayout.Next`, `SettingsLayout.Move`), so a spatial rule there would mean changing their input
+  handling.
 - **Reachability.** Before a layout is used, the validator walks the named moves and checks that every action the
-  contract marks Required is on a region the cursor can reach, in each variant. It checks that each target and entry
-  is a region and that a target's `when` compares one of the surface's feeds, then follows every move (`back` too)
-  from `focus.start` and from every place `focus.enter` lands; every target of a list counts, as any of them may be the
-  one taken. A Required action no reached region carries is an error at the variant, which names the regions that
-  carry it if no move leads to them. A generic region's bound actions count only on a surface where something presses
-  them (`LayoutCatalog.RunsBoundActions`, section 6): a button binding a Friends action carries nothing yet, so the
-  walk reports that action out of reach. Any other region no move leads to is a warning at its path. A variant with no
-  start, or one that isn't spatial and has several regions and no named moves, is left to the on-screen check, with a
-  warning when it has Required actions. A spatial variant is checked here only for what it names (each target a
-  region); what the named moves don't reach is walked after drawing. The moves that go on from the frame aren't in a
-  surface's file; the tests walk the frame and the tab together. Scarlett Default's shell and Home, and the development
-  theme's Home, pass with no problems.
+  contract marks Required is on a region the cursor can reach, in each variant. It checks that each target and entry is
+  a region and that a target's `when` compares one of the surface's feeds, then follows every move (`back` too) from
+  `focus.start` and from every place `focus.enter` lands; every target of a list counts, as any of them may be the one
+  taken. A Required action no reached region carries is an error at the variant, which names the regions that carry it
+  if no move leads to them. A generic region's bound actions count only on a surface where something presses them
+  (`LayoutCatalog.RunsBoundActions`, section 6): on Home and the four tabs they count; a button binding a game page
+  action carries nothing yet, so the walk reports that action out of reach. Any other region no move leads to is a
+  warning at its path. A variant with no start, or one that isn't spatial and has several regions and no named moves, is
+  left to the on-screen check, with a warning when it has Required actions. A spatial variant is checked here only for
+  what it names (each target a region); what the named moves don't reach is walked after drawing. The moves that go on
+  from the frame aren't in a surface's file; the tests walk the frame and the tab together. Scarlett Default's shell and
+  Home, and the development theme's Home, pass with no problems.
 - **The on-screen check** (step 11, `LayoutGeometry`, rectangles in and problems out, tested). Once a theme's layout is
   drawn and laid out, it is measured (`LayoutBounds.Check`): every showing region that carries an action the contract
   marks Required must have a rectangle that isn't empty and lies inside the host
   (half a pixel allowed), and in a spatial variant the walk from the start and every entry, by every named move's
-  showing targets and the spatial rule over the measured rectangles, must reach each of them. A failure is an error at
+  showing targets and the spatial rule over the measured rectangles, must reach each of them. The walk takes the
+  spatial rule from the variant, not from the screen, so on a screen that measures but doesn't move spatially (the game
+  page, the media viewer, the loading screen, a tab whose layout draws no generic region) a spatial variant can pass
+  with a region only the spatial rule reaches, which the cursor then can't. A failure is an error at
   the region's path, logged, and the package is drawn again with Scarlett Default's layout for that surface, as a
   switch to a package whose layout can't be used is: the frame keeps Scarlett Default's
   (`ShellArrangement.ArrangeTheme`, the log saying its shell.json failed the on-screen check) and Home draws Scarlett
@@ -1133,7 +1142,8 @@ A layout is drawn in two steps, once, when its surface is built:
   grid, a part placed twice, a template that is missing, built in or places itself. A measure token there is read from
   the theme's values (`LoadedTheme.Values`, asked for only when a layout writes one), so the plan holds pixels. One
   more is found only while drawing: on a surface that hands the renderer no model or no item fields (every one but
-  Home, section 4), a node that reads a feed or a field is an error, and the screen draws its last resort.
+  Home and the four tabs, section 4), a node that reads a feed or a field is an error, and the screen draws its last
+  resort.
 - **Rendering** (`Layout/Rendering/LayoutRenderer`, XAML) applies the plan: layers and grids become `Grid`s, stacks
   `StackPanel`s, spacers empty `Border`s; a part is the surface's own element, moved out of wherever ShellPage.xaml
   declared it; Home's row (a carousel on Home's games, `LayoutCatalog.IsHomeRow`) is the element the surface supplies
@@ -1293,9 +1303,10 @@ The package as written (`Scarlett/Themes/scarlett.dev.list-home/`, embedded in D
 players; the tests read it from the repository):
 
 - `theme.json`: base `scarlett.default`, an amber accent family (`accent`, `accentMuted`, `accentDim`; the highlight
-  stays the player's), the templates `game-list-row`, `game-details-pane` and `game-carousel-tile`,
-  `layouts/shell.json`, `layouts/home.json`, `layouts/library.json` and `layouts/panel.json`. No `listCursor`, so its
-  list glides, the default. Everything else is inherited. Its texts are plain English: a development package holds no
+  stays the player's), the templates `game-list-row`, `game-details-pane`, `game-carousel-tile` and
+  `store-game-tile`, `layouts/shell.json`, `layouts/home.json`, `layouts/library.json`, `layouts/store.json` and
+  `layouts/panel.json`. No `listCursor`, so its list glides, the default. Everything else (the other screens' layouts,
+  the other templates, the other tokens) is inherited. Its texts are plain English: a development package holds no
   translated strings.
 - `layouts/shell.json` (choice 10): Scarlett Default's frame with the header at the bottom (`alignY` `bottom`, the same
   72 high and 40 of padding) and the footer's hints at the top right. Its moves: the content Down to Power (so a move a
@@ -1325,6 +1336,11 @@ players; the tests read it from the repository):
   `rail`); Right from the grid's last column goes to the rail, and Left, B and Right from the rail back to the grid
   (A on the rail goes in as Right does, which is the shell's code). Down past the grid's bottom goes on to the header
   below; Left from its first column goes nowhere.
+- `layouts/store.json`: Scarlett Default's Store with a row between the search bar and the shelves: a `carousel`
+  `games` on `store.games` drawn with `store-game-tile`, 14 apart, shown only while there are games, with A bound to
+  `store.open`. It binds no `selected`, so it keeps its own pick and A opens the picked game. The search bar's Down
+  goes to the carousel when it shows, otherwise to the shelves; the carousel's Up goes to the search bar and Down to
+  the shelves, and the shelves' Up to the carousel or the search bar.
 - `layouts/panel.json`: every side panel (Settings' pages too) with its hints in a row of their own above the list,
   12 over it, instead of under it. The extra content and the list keep rows of their own, as `PanelLayout.Check` needs.
 - `game-list-row`: a small cover, the game's name, its state line (`subtitle`) and its Quick Resume badge, over a
@@ -1334,6 +1350,8 @@ players; the tests read it from the repository):
 - `game-carousel-tile`: 176 by 99, the wide art under a shade with the name and the Quick Resume badge;
   `selected` lifts the shade and brightens the name, `focused` brightens it further (the carousel's ring is the
   highlight).
+- `store-game-tile`: 240 by 135, a store game's wide art under a shade with its name and its price (shown while it has
+  one); `selected` lifts the shade and brightens the name, `focused` brightens it further.
 
 Under it Home's own code keeps the hero's art (behind everything, as now), the buttons' labels, the stats and Quick
 Resume following the game picked, now also when the list moves the selection. The row's code does nothing while the
@@ -1767,31 +1785,32 @@ built.
   Home at 1280 by 720; the shelves' IDs, order, owner and visibility. Built in the VM with no errors or new warnings;
   the tests weren't run here, nothing was tried on screen or on a device. Not yet seen: the on-screen check on a real
   screen, its fallback redrawing a surface after the first frame, and the spatial header on a living-room PC.
-- **Phase 4 closing, part B: item shapes for the other screens' feeds** (branch `layout-close-b`). Nothing a player
-  sees or does changes: Scarlett Default's layouts still use each screen's own control, and nothing new runs unless a
-  layout binds the new shapes. The catalog says what the items of every feed of items are (`FeedItems`: games, store
-  games or friends) and each kind's fields (`FieldsOf`, section 4); `art.icon` is a game field with a reader (an app's
-  icon, `ArtKind.Icon`), so the field list and the kinds can't disagree again (the catalog's old `ItemFields` list is
-  gone). The Library's tiles are games (`LibraryListing` is the list of its tiles, so nothing is copied;
-  `LibraryTileProjection`, `GameFields.ForLibrary`); the Store and Game Pass expose their featured block
-  (`store.front`, `gamepass.front`, whose records are now the lists of their games) and one flat feed each of the games
-  their rows show (`store.games`, `gamepass.games`, read from the rows as they are read), with Game Pass's search
-  results, as store games (`StoreProjection`, made by each tab: `StoreSurface.Items`, `GamePassSurface.Items`); a feed
-  per shelf doesn't fit the contract, whose IDs are fixed. Friends are a new kind (`FriendProjection`,
-  `FriendsSurface.Items`), with a new place feed, `friends.selected.place`, for a list's pick. Art comes from an
-  `ArtSource` (a game's art by shape, or a picture by address and cache key), loaded by the same `ArtSlot`. The
-  validator checks a template's fields against the items each `list`, drawn `carousel` and `template` node draws it for,
-  in one error naming the fields those items have, and a list's actions against what they take (`ActionSpec.Takes`);
-  `store.open` takes a store game and `library.open` a tile too, and a list or carousel runs an action that takes its
-  item with its pick (`RenderedRegion.Run`). The models announce their new feeds (`FeedChanged`) only while something
-  listens. Wiring each tab's projection into the binding a non-default layout of that tab is drawn with is left to
-  that work. Tests: the catalog's kinds and fields, each new shape validated, resolved and read from a model's items,
-  and the refusals with their messages. Built in the VM with no errors or new warnings; the tests weren't run here,
-  nothing was tried on screen or on a device. Not yet seen: any of the new art loading (store art by address, avatars
-  into the cache).
+- **Phase 4 closing, part B: item shapes for the other screens' feeds** (branch `layout-close-b`). Nothing a player sees
+  or does changes: Scarlett Default's layouts still use each screen's own control, and nothing new runs unless a layout
+  binds the new shapes. The catalog says what the items of every feed of items are (`FeedItems`: games, store games or
+  friends) and each kind's fields (`FieldsOf`, section 4); `art.icon` is a game field with a reader (an app's icon,
+  `ArtKind.Icon`), so the field list and the kinds can't disagree again (the catalog's old `ItemFields` list is gone).
+  The Library's tiles are games (`LibraryListing` is the list of its tiles, so nothing is copied;
+  `LibraryTileProjection`, `GameFields.ForLibrary`); the Store and Game Pass expose their featured block (`store.front`,
+  `gamepass.front`, whose records are now the lists of their games) and one flat feed each of the games their rows show
+  (`store.games`, `gamepass.games`, read from the rows as they are read), with Game Pass's search results, as store
+  games (`StoreProjection`, made by each tab: `StoreSurface.Items`, `GamePassSurface.Items`); a feed per shelf doesn't
+  fit the contract, whose IDs are fixed. Friends are a new kind (`FriendProjection`, `FriendsSurface.Items`), with a new
+  place feed, `friends.selected.place`, for a list's pick. Art comes from an `ArtSource` (a game's art by shape, or a
+  picture by address and cache key), loaded by the same `ArtSlot`. The validator checks a template's fields against the
+  items each `list`, drawn `carousel` and `template` node draws it for, in one error naming the fields those items have,
+  and a list's actions against what they take (`ActionSpec.Takes`); `store.open` takes a store game and `library.open` a
+  tile too, and a list or carousel runs an action that takes its item with its pick (`RenderedRegion.Run`). The models
+  announce their new feeds (`FeedChanged`) only while something listens. Wiring each tab's projection into the binding a
+  non-default layout of that tab is drawn with is left to that work (done since: see "the tabs hand over their drawing"
+  below). Tests: the catalog's kinds and fields, each new shape validated, resolved and read from a model's items, and
+  the refusals with their messages. Built in the VM with no errors or new warnings; the tests weren't run here, nothing
+  was tried on screen or on a device. Not yet seen: any of the new art loading (store art by address, avatars into the
+  cache).
 - **Phase 4 closing, part C: small gaps between the design and the code** (branch `layout-close-c`, one commit each).
   Nothing a player sees or does changes under Scarlett Default: its layouts write numbers, use no generic region, and
-  Home hands the shell no drawing under it, so a press of A, X, Y or ≡ costs one type check more. Of the five reported
+  Home hands the shell no drawing under it, so a press of A, X, Y or ≡ costs one type check more (on the tabs, since
+  they hand over their drawing, also one getter call: see the last bullet). Of the five reported
   gaps, all were true. A measure token in a margin, a size, a spacing, a padding or a grid length, which the validator
   took and the resolver refused, is now read from the theme's values over its bases' when the plan is built
   (`LoadedTheme.Values`, asked for only when a layout writes one), with an error naming the kind of a token that isn't

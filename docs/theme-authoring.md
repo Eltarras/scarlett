@@ -14,8 +14,8 @@ Scarlett draws every screen from the active theme, which players always have as 
 builds a bundled package can be the active theme in its place. At start-up every screen takes that package's own
 layout when it has one that can be used, and Scarlett Default's otherwise, one screen at a time (section 5, "Which
 screens take a package's own layout"). What a layout can draw on a screen still depends on what that screen's code
-hands it: today only Home hands over its feeds, so a node that reads a feed is drawn only on Home (section 4, "Where
-each node type may be used").
+hands it: today Home, the Library, the Store, Game Pass and Friends hand over their feeds, so a node that reads a feed
+is drawn only on those five (section 4, "Where each node type may be used").
 
 ## Contents
 
@@ -419,7 +419,9 @@ above. A spatial frame steps between its own header buttons the same way.
 
 Spatial moves are opt-in per variant; leave `spatial` out (or `false`) and only named moves move the cursor. Scarlett
 Default names every move and is spatial nowhere. Today the frame (`shell`) and Home move spatially when their variant
-asks; every other screen accepts and checks `spatial` but moves by its named moves only.
+asks, and so do the Library, the Store, Game Pass and Friends when their layout also draws a region of your own (a
+`button`, a `list` or a drawn `carousel`). Any other screen, and one of those four tabs whose layout draws no such
+region, accepts and checks `spatial` but moves by its named moves only.
 
 ## 4. Node types
 
@@ -444,14 +446,17 @@ negative.
 
 A region names the actions its buttons run with `activate` (A), `x` (X), `y` (Y) and `menu` (≡), and a smart
 primitive that steps its own items names `previous` and `next`. Each is an action ID of the surface. LB / RB, View, B
-and the Settings and power buttons stay global; a layout can't take them. ≡ opens Options, except on Home where the
-region the cursor is on is one you built that binds `menu`: it runs that instead.
+and the Settings and power buttons stay global; a layout can't take them. ≡ opens Options, except where the region
+the cursor is on is one you built that binds `menu` on a screen that runs it (below): it runs that instead.
 
 Who presses them: a screen's own controls and parts run their own actions, as they always have. A region you build
-(a `button`, a `list`, or a `carousel` drawn from your template) runs what it binds on Home: A, X, Y and ≡ run its
-`activate`, `x`, `y` and `menu`, and a list or carousel steps along its axis (Up and Down for a vertical list, Left
-and Right for a horizontal one or a carousel) with its `previous` and `next`. On every other screen nothing runs a
-region you build yet, and the checks don't count its actions as reachable there (section 7).
+(a `button`, a `list`, or a `carousel` drawn from your template) runs what it binds on Home, the Library, the Store,
+Game Pass and Friends: A, X, Y and ≡ run its `activate`, `x`, `y` and `menu`, and a list or carousel steps along its
+axis (Up and Down for a vertical list, Left and Right for a horizontal one or a carousel). At its ends, across its
+axis, and on B where it names a `back` move, the cursor leaves it by the layout's moves; a press it binds nothing to
+(LT, RT, B without `back`, an X or Y it leaves free) is the screen's own. On the game page, the media viewer, the
+loading screen, Settings, the side panels and the menus nothing runs a region you build yet, and the checks don't
+count its actions as reachable there (section 7).
 
 ### `grid`
 
@@ -555,8 +560,9 @@ allowed in a template.
 | `text` | text | none (centred over its children; `body` size and `text` colour) |
 | `radius` | radius | `radiusMedium`: the ring's corners follow it |
 
-On Home, A, X, Y and ≡ run the button's `activate`, `x`, `y` and `menu` while it has the cursor. On any other screen
-its actions aren't run yet, so the checks don't count them as reachable there ("Buttons a region binds" above).
+On Home, the Library, the Store, Game Pass and Friends, A, X, Y and ≡ run the button's `activate`, `x`, `y` and
+`menu` while it has the cursor. On any other screen its actions aren't run yet, so the checks don't count them as
+reachable there ("Buttons a region binds" above).
 
 ### `template`
 
@@ -597,7 +603,7 @@ another region the cursor reaches. The same holds for the other smart primitives
 | --- | --- | --- |
 | `items` | feed (a list of items) | required |
 | `tile` | template (from a file) whose root gives its `width` | required |
-| `selected` | feed (a place in a list) | none: nothing is picked |
+| `selected` | feed (a place in a list) | none: the carousel keeps its own pick, as a list does |
 | `spacing` | number (pixels or measure token) | 0 |
 | `previous`, `next`, `activate`, `x`, `y`, `menu` | action | none |
 
@@ -624,14 +630,14 @@ The development theme draws Quick Resume's games this way in the strip's place:
 ### `list`
 
 A list of items drawn with a template each, which the cursor steps through. No children (but see `trailing`); takes the
-cursor. Its `items` is any feed of items of its surface (section 5); today it is drawn only on Home ("Where each node
-type may be used" below).
+cursor. Its `items` is any feed of items of its surface (section 5); today it is drawn on Home, the Library, the
+Store, Game Pass and Friends ("Where each node type may be used" below).
 
 | Property | Kind | Default |
 | --- | --- | --- |
 | `items` | feed (a list of items) | required |
 | `itemTemplate` | template (from a file) | required |
-| `selected` | feed (a place in a list) | none: nothing is picked |
+| `selected` | feed (a place in a list) | none: the list keeps its own pick |
 | `orientation` | `vertical`, `horizontal` | `vertical` |
 | `spacing` | number (pixels or measure token) | 0 |
 | `cursor` | `glide`, `snap` | the theme's `listCursor`, `glide` when none says |
@@ -648,12 +654,17 @@ type may be used" below).
   for a gliding list leaves the ring out of its `focused` state. With `snap`, only the template's `focused` state shows
   the cursor, and the trailing node gets a ring of its own.
 - Between regions the cursor always snaps.
-- On Home, Up and Down along a vertical list (Left and Right along a horizontal one) run its `previous` and `next`,
-  and A, X, Y and ≡ its `activate`, `x`, `y` and `menu`. An action that acts on the screen's own pick (`home.open`,
-  `friends.play`) is run with nothing. An action that takes the item it acts on (`library.open`, `store.open`,
-  `gamepass.open`) is run with the list's pick: the item at the `selected` feed's place in `items`, read when the
-  button is pressed. A list with no `selected` has no pick, so such an action runs with none and does nothing (a
-  warning). An action that takes anything else, or an item of another kind, is an error on a list.
+- With `selected`, the pick is the screen's: Up and Down along a vertical list (Left and Right along a horizontal one)
+  run its `previous` and `next`, and the screen moves the pick. Without `selected`, the list keeps its own pick: it
+  starts on the first item, steps one item at a time along its axis and stops at the ends, and when the items change
+  it stays on the same item while that is still there, otherwise at the same place (the last item's, when the list got
+  shorter). Its `previous` and `next` are then never run, and binding either is a warning. The Library, the Store and
+  Game Pass have no place feed, so a list of their items keeps its own pick. On Home, give the games' list `selected`
+  `home.selected`, so Home's hero follows it.
+- A, X, Y and ≡ run its `activate`, `x`, `y` and `menu` (on the screens "Buttons a region binds" names). An action that
+  acts on the screen's own pick (`home.open`, `friends.play`) is run with nothing. An action that takes the item it
+  acts on (`library.open`, `store.open`, `gamepass.open`) is run with the list's pick, read when the button is pressed.
+  An action that takes anything else, or an item of another kind, is an error on a list.
 
 ### `coverGrid`
 
@@ -725,10 +736,11 @@ may be placed at most once.
 | `part` | no | per part | the part's own surface |
 
 A node that reads a feed or an item's field (`text` or `image` with `feed` or `field`, `template`, `list`, a drawn
-`carousel`, a `when` on a feed) needs the screen to hand its layout its view model and its items' fields. Today only
-Home does, for a layout other than Scarlett Default's. On any other screen the checks accept such a node, but it is
-refused when it is drawn, and the screen falls back to its fixed arrangement (Scarlett Default's, written in code;
-section 7). Containers, `shape`, `spacer`, a `text` with its own `text`, and a `button` draw on every screen.
+`carousel`, a `when` on a feed) needs the screen to hand its layout its view model and its items' fields. Today Home,
+the Library, the Store, Game Pass and Friends do. On any other screen (the game page, the media viewer, the loading
+screen, Settings, the side panels, the menus) the checks accept such a node, but it is refused when it is drawn, and the
+screen falls back to its fixed arrangement (Scarlett Default's, written in code; section 7). Containers, `shape`,
+`spacer`, a `text` with its own `text`, and a `button` draw on every screen.
 
 ## 5. Surfaces
 
@@ -744,8 +756,8 @@ copy", "while it downloads", "over a game") counts as always.
 Feed shapes: a feed is a plain value (a `text` can show it, a `when` can compare it), a list of items, one item, or a
 place in a list. The feeds of items are Home's games, the Library's tiles, the Store's and Game Pass's games and
 Friends' people; each surface's table or feed list below gives their shapes, and section 6 the fields of each kind of
-item. The checks hold a layout to these shapes on every surface, but only Home hands its feeds to a drawn layout yet
-(section 4, "Where each node type may be used").
+item. The checks hold a layout to these shapes on every surface, and Home, the Library, the Store, Game Pass and
+Friends hand their feeds to a drawn layout (section 4, "Where each node type may be used").
 
 **Which screens take a package's own layout.** Every screen, once, at start-up: the frame, Home, the Library, Game
 Pass, the Store, Friends, the game page, the media viewer, the loading screen, Settings, the side panels, the in-game
@@ -821,11 +833,11 @@ What Home's code needs:
 - **Scarlett Default's layout** (or a package that inherits it): a `stack` with the ID `hero` holding the hero's lines
   (Home fits it to the screen), and the `carousel` exactly once.
 - **Any other layout:** exactly one place for the games, either the `carousel` or a `list` whose `items` is
-  `home.games`, and it needs an `id`. No `hero` stack is needed. Home's code finds its regions by what they are, not
-  by ID: the games, the part `home.hero.buttons`, and Quick Resume (its two parts, or a `list` or drawn `carousel` on
-  `home.quick-resume`, which takes the strip's place). Every `list` and drawn `carousel` steps along its axis with its
-  `previous` and `next`, and every region you build runs its `activate`, `x`, `y` and `menu` on A, X, Y and ≡
-  (section 4, "Buttons a region binds").
+  `home.games`, and it needs an `id`. No `hero` stack is needed. Home's code finds its regions by what they are, not by
+  ID: the games, the part `home.hero.buttons`, and Quick Resume (its two parts, or a `list` or drawn `carousel` on
+  `home.quick-resume`, which takes the strip's place). Every `list` and drawn `carousel` steps along its axis (with its
+  `previous` and `next` when it has `selected`, otherwise its own pick), and every region you build runs its `activate`,
+  `x`, `y` and `menu` on A, X, Y and ≡ (section 4, "Buttons a region binds").
 - Home's parts that a layout leaves out simply aren't on screen.
 
 **Home's shelves** (`home.shelf`). Which of Home's rows of games show is asked of Home's shelves, each of which names
@@ -1205,8 +1217,7 @@ A friend's fields:
 
 A text field goes in a `text`, an art field in an `image`, and a text or yes-or-no field in a `when`; any other
 pairing is an error. Every text is one of Scarlett's own translated strings, or a name as the store or service gives
-it. Today only Home's items are handed to a drawn layout (section 4); the Library's, the Store's, Game Pass's and
-Friends' items are checked the same way but can't be drawn yet.
+it. Every kind above is handed to a drawn layout on its own screen (section 4).
 
 ## 7. What Scarlett checks
 
@@ -1239,7 +1250,10 @@ Home once it is on screen, a tab the first time it is shown or made ready in the
 viewer and the loading screen the first time they open. Every showing region that carries a Required action must take
 room on the screen and lie inside it (half a pixel is allowed). In a spatial variant the cursor must also reach each
 such region from `focus.start` and from every place `focus.enter` lands, by the named moves and the spatial rule over
-the measured places. It never runs again, per frame or when a feed changes. Settings, the side panels, the in-game
+the measured places. The walk uses the spatial rule wherever the variant says `spatial`, also on a screen that moves
+by named moves only (the game page, the media viewer, the loading screen, or a tab whose layout draws no region of
+your own; "Spatial moves" above), so there a pass doesn't show the cursor gets there: name the moves. It never runs
+again, per frame or when a feed changes. Settings, the side panels, the in-game
 menu and Quick access aren't measured, as they are drawn again each time they open; the reachability walk of their
 named moves stands for it.
 
@@ -1376,7 +1390,7 @@ The sentences below are the messages as Scarlett writes them, with the names it 
 | error (when drawn) | The template "…" gives its root no "width". A carousel's tiles are all as wide as their template's root says, so it can tell which are in view without building the rest. |
 | error | "…" takes …, and a list (a carousel) steps with an action that takes nothing. Bind one that moves the pick itself, or leave "…" out. |
 | error | "…" takes …, and a list (a carousel) runs its buttons with nothing (the action acts on what the screen has picked) or with its picked item, one of the … of "…". Bind an action that takes one of those. |
-| warning | "…" acts on the list's (the carousel's) picked item, and the list has no "selected" feed to say which, so it runs with none and does nothing. |
+| warning | The list (carousel) has no "selected" feed, so it keeps its own pick and steps it itself: "…" is never run. Bind "selected" to follow the screen's pick, or leave "…" out. |
 | error (when drawn) | The template "…" places itself, so it would never end. Take the "template" node out of it. |
 
 **`when`**
@@ -1405,7 +1419,7 @@ The sentences below are the messages as Scarlett writes them, with the names it 
 | error | A template is built from basic primitives, and "…" isn't one. Use …. |
 | error (when drawn) | "…" is already placed at …. A part is one element, so it can be placed once. |
 | error (when drawn) | This element is already placed elsewhere in the layout; an element can be placed once. |
-| error (when drawn) | This surface hands its layout no view model (no item fields), so the "…" can't read its feed (show its item's field). Every screen but Home gives this for a node that reads a feed or a field. |
+| error (when drawn) | This surface hands its layout no view model (no item fields), so the "…" can't read its feed (show its item's field). Every screen but Home, the Library, the Store, Game Pass and Friends gives this for a node that reads a feed or a field. |
 
 **Regions, moves and reachability**
 
@@ -1429,10 +1443,11 @@ The sentences below are the messages as Scarlett writes them, with the names it 
 
 The reachability walk starts at `focus.start` and at every place `focus.enter` lands (every target of a list counts),
 follows every named move (`back` too) to regions, and collects the actions the reached regions carry: a part's own,
-those a screen's own control binds, and those a region you build binds with `activate`, `x`, `y`, `menu`, `previous`
-and `next` where something runs them (on Home only, today). A variant without a start, or one that isn't spatial and
-has several regions and no named moves, passes here with a warning and is left to the on-screen check. A spatial
-variant is checked here only for what it names (each target a region); what it reaches is walked on screen.
+those a screen's own control binds, and those a region you build binds with `activate`, `x`, `y`, `menu`, `previous` and
+`next` where something runs them (on Home, the Library, the Store, Game Pass and Friends, today). A variant without a
+start, or one that isn't spatial and has several regions and no named moves, passes here with a warning and is left to
+the on-screen check. A spatial variant is checked here only for what it names (each target a region); what it reaches is
+walked on screen.
 
 **On screen** (the on-screen check, above)
 
