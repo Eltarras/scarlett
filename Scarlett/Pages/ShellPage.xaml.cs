@@ -88,6 +88,8 @@ namespace Scarlett.Pages
             IdleSleepNotice.CoverChanged += _notice.SetCovered;
             _input = new ControllerInput(DispatcherQueue);
             _input.Pressed += OnPad;
+            // Holding View and ≡ opens the recovery panel anywhere in the launcher (ShellPage.Recovery.cs).
+            InitRecovery();
             // The screens show a PlayStation pad's own buttons while one is connected (Services\PadFace.cs).
             PadFace.Changed += OnPadFaceChanged;
             Unloaded += (_, _) => PadFace.Changed -= OnPadFaceChanged;
@@ -303,7 +305,8 @@ namespace Scarlett.Pages
 
             _clock.Tick += (_, _) => { UpdateStatus(); _gameOptions.OfferArtworkRefresh(); };
             KeyDown += OnKeyDown;
-            // Development only: a dev-theme file draws Home from another bundled theme package (ShellPage.DevTheme.cs).
+            // The theme this start draws, when it isn't Scarlett Default, draws the frame and Home; in a Debug build a
+            // dev-theme file can switch them (ShellPage.DevTheme.cs).
             StartDevTheme();
             // Placed once the icons have a size (and again when a tab is hidden or shown), without the slide.
             TabStrip.SizeChanged += (_, _) => PlaceTabDot(animate: false);
@@ -366,6 +369,8 @@ namespace Scarlett.Pages
             _ = _controlSwitchFlow.CheckArmouryCrateAsync();
             _ = _controlSwitchFlow.CheckGHelperControllerModeAsync();
             _ = _controlSwitchFlow.CheckUnfinishedSwitchAsync();
+            // The first time: the start marker's ten seconds, the theme toast, safe mode's page (ShellPage.Recovery.cs).
+            OnShellStarted();
         }
 
         private Version? _updateAnnounced;
@@ -548,6 +553,8 @@ namespace Scarlett.Pages
             if (Services.Sleep.SleepCoordinator.Active) { Services.Sleep.SleepCoordinator.OnPadButton(b); return; }
             // The press that keeps the device awake (Sleep when idle's notice) does nothing else.
             if (Services.Sleep.IdleSleep.TakesPadPress()) return;
+            // Safe mode's page and the recovery panel are above everything, the tour and the control switch included.
+            if (RecoveryInput(b)) return;
             // A device control switch running (or showing why it failed) is the stack's modal window: nothing behind it can be
             // driven. Otherwise the welcome tour, while it runs, is the stack's guide: it has each press first and holds back
             // what it doesn't allow.

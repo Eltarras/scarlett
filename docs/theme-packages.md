@@ -510,3 +510,23 @@ The design above follows the code where they differ.
   Preview, the Keep theme prompt, Export a copy, Theme authoring, "Go back to Scarlett" over a game, the file type
   association. Verified: the app and tests compile; tests written for the page's rules and the colour entry; not run
   here.
+- **Step 6, start-up, safe mode and recovery** (branch `themes-startup`). `Extensions/ThemeStart.cs` (free of WinUI)
+  decides a start's theme once: safe mode gives Scarlett Default and touches nothing; a Debug build's `dev-theme` wins
+  over the store as before; a store with no index, or Scarlett Default selected with nothing pending, gives Scarlett
+  Default with no file written (so a start with nothing imported does what it did); otherwise `BeginStart` picks the
+  theme and writes the marker, and `ThemeStore.Load` validates it again, a theme that can't be used giving Scarlett
+  Default for that start with the selection kept. `ActiveTheme` (`ActiveTheme.Start.cs`) runs it in `App.OnLaunched`
+  before the token values, keeps the load (`Loaded`, `Start`, `NotUsedAtStart` for the theme's row) and loads Scarlett
+  Default once for every arrangement (`ScarlettDefault(timings)`, which `ShellArrangement` and Home's fallback use in
+  place of their own loads); `PackageTokens.ApplyAtStart` takes the load. The shell draws the frame and Home from the
+  start's theme as the development switch did. The marker is cleared ten seconds after the shell first comes to the
+  front, with `CleanUp` off the UI thread; a theme not drawn is named in a toast. `--safe-mode` (`StartArguments`) is
+  read in `Program.Main`; a redirected launch carrying it restarts the running Scarlett in safe mode;
+  `App.RestartApp(arguments)` passes it; `ActiveTheme.RestartInSafeMode()` is for Settings. Safe mode's page and the
+  recovery panel are `Surfaces/Recovery/RecoveryCard.cs`, drawn in code from `RecoveryLook` (held to the compiled
+  tokens by a test). The hold (`RecoveryHold`) is counted in `ControllerInput`'s poll, only while the shell says the
+  launcher is in front and nothing is over a game, starting, switching or asleep; the presses keep their own actions
+  and the panel closes the menu and panels they opened. `.scarlett-theme` is associated with Scarlett; an opened file
+  goes to `ActiveTheme.ImportRequested`. Not done: an app execution alias for typing `scarlett --safe-mode` (the
+  manifest validator in the build tools crashes on one). Verified: the app and tests build; tests written; not run, and
+  nothing tried in the VM or on a device.

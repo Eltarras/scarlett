@@ -264,44 +264,28 @@ namespace Scarlett.Layout.Rendering
     {
         /// <summary>
         /// At launch, before the XAML resources are installed and any window is built: gives every token the value the
-        /// theme <paramref name="themeId"/> (the dev-theme file's, in a Debug build) sets, except the accent family and the
-        /// highlight, which <see cref="Apply"/> applies when the shell draws the theme. A token that already has the value
-        /// isn't written; a value the theme gives that can't be used was left out when it was loaded, so the token keeps
-        /// the value of the theme it builds on (in the end Scarlett Default's), and the error is logged by the shell with
-        /// the load's other problems. Nothing at all happens for Scarlett Default or no theme, whose values are the
-        /// compiled ones, so its start-up does no more than before; nor for a package that isn't bundled or is rejected
-        /// (<see cref="ThemeLoadResult.Rejected"/>), which is logged. The load is kept (<see cref="LoadedAtStart"/>), so the
-        /// shell arranges its screens from it without reading the package again.
+        /// theme this start draws (<paramref name="loaded"/>, from Extensions.ActiveTheme, which loaded and validated it
+        /// once) sets, except the accent family and the highlight, which <see cref="Apply"/> applies when the shell draws
+        /// the theme. A token that already has the value isn't written; a value the theme gives that can't be used was
+        /// left out when it was loaded, so the token keeps the value of the theme it builds on (in the end Scarlett
+        /// Default's), and the error is logged by the shell with the load's other problems. Nothing at all happens for
+        /// Scarlett Default (null), whose values are the compiled ones, so its start-up does no more than before.
         /// </summary>
-        public static void ApplyAtStart(string? themeId)
+        public static void ApplyAtStart(ThemeLoadResult? loaded)
         {
-            if (string.IsNullOrEmpty(themeId) || themeId == ThemeLoader.DefaultId) return;
+            if (loaded?.Theme is not { } theme || theme.Id == ThemeLoader.DefaultId || loaded.Rejected) return;
             long started = Stopwatch.GetTimestamp();
-            var package = HomeArrangement.Bundled(themeId);
-            var loaded = package != null ? ThemeLoader.LoadAndValidate(package, HomeArrangement.Bundled) : null;
-            if (loaded?.Theme == null || loaded.Rejected)
-            {
-                DebugLogger.Log($"[Layout] tokens: \"{themeId}\" {(package == null ? "isn't bundled" : "can't be used")}; Scarlett's own values are kept");
-                return;
-            }
-            LoadedAtStart = loaded;
-            var values = TokenValues.From(loaded.Theme.Tokens);
+            var values = TokenValues.From(theme.Tokens);
             int changed = 0;
             foreach (var (name, argb) in values.ColorValues)
                 if (!TokenValues.IsAppliedLive(name) && LayoutTokens.SetColor(name, Palette.Argb(argb))) changed++;
             foreach (var (name, number) in values.Numbers)
                 if (LayoutTokens.SetNumber(name, number)) changed++;
-            DebugLogger.Log($"[Layout] tokens: {themeId}'s values applied at start, {changed} changed, in {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms");
-            _startId = themeId;
+            DebugLogger.Log($"[Layout] tokens: {theme.Id}'s values applied at start, {changed} changed, in {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms");
+            _startId = theme.Id;
             _atStart = values;
             PublishToWidget();
         }
-
-        /// <summary>
-        /// The theme <see cref="ApplyAtStart"/> loaded and applied (for a handheld; the shell sets the device), or null
-        /// when it applied none. The shell arranges every screen from it at start-up.
-        /// </summary>
-        public static ThemeLoadResult? LoadedAtStart { get; private set; }
 
         /// <summary>
         /// Applies <paramref name="theme"/>'s accent family and highlight now, and logs once how many of its other values

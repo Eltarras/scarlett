@@ -4109,4 +4109,73 @@ Menu · M    View · V</value>
   <data name="ThemeNotInstalled" xml:space="preserve">
     <value>Impossibile installare il tema. Controlla che ci sia spazio sull'unità e riprova.</value>
   </data>
+  <data name="ThemeFellBackToast" xml:space="preserve">
+    <value>{0} non si è avviato correttamente due volte di fila, quindi ora è in uso {1}.</value>
+  </data>
+  <data name="ThemeCantBeUsedToast" xml:space="preserve">
+    <value>{0} non può essere usato, quindi per ora è in uso Scarlett Default.</value>
+  </data>
+  <data name="ThemeNeedsNewerToast" xml:space="preserve">
+    <value>{0} richiede una versione più recente di Scarlett, quindi per ora è in uso Scarlett Default.</value>
+  </data>
+  <data name="SafeModeTitle" xml:space="preserve">
+    <value>Scarlett è stato avviato in modalità provvisoria</value>
+  </data>
+  <data name="SafeModeBodyTheme" xml:space="preserve">
+    <value>È in uso Scarlett Default. {0} è ancora installato e selezionato.</value>
+  </data>
+  <data name="SafeModeBodyNoTheme" xml:space="preserve">
+    <value>È in uso Scarlett Default e nessun altro tema è selezionato.</value>
+  </data>
+  <data name="RecoveryResetTheme" xml:space="preserve">
+    <value>Ripristina tema</value>
+  </data>
+  <data name="SafeModeResetDetail" xml:space="preserve">
+    <value>Usa Scarlett Default d’ora in poi. {0} resta installato.</value>
+  </data>
+  <data name="SafeModeRemoveTheme" xml:space="preserve">
+    <value>Rimuovi il tema</value>
+  </data>
+  <data name="SafeModeRemoveDetail" xml:space="preserve">
+    <value>Elimina {0} e usa Scarlett Default.</value>
+  </data>
+  <data name="SafeModeRemoveConfirmBody" xml:space="preserve">
+    <value>L’operazione non può essere annullata. D’ora in poi verrà usato Scarlett Default.</value>
+  </data>
+  <data name="SafeModeContinue" xml:space="preserve">
+    <value>Continua in modalità provvisoria</value>
+  </data>
+  <data name="SafeModeContinueDetail" xml:space="preserve">
+    <value>Fino alla chiusura di Scarlett. Non viene modificato nulla.</value>
+  </data>
+  <data name="SafeModeRestart" xml:space="preserve">
+    <value>Riavvia normalmente</value>
+  </data>
+  <data name="SafeModeRestartDetail" xml:space="preserve">
+    <value>Avvia di nuovo Scarlett con il tema selezionato.</value>
+  </data>
+  <data name="ThemeResetDone" xml:space="preserve">
+    <value>È in uso Scarlett Default.</value>
+  </data>
+  <data name="ThemeResetFailed" xml:space="preserve">
+    <value>Impossibile ripristinare il tema. Riprova.</value>
+  </data>
+  <data name="ThemeRemovedToast" xml:space="preserve">
+    <value>{0} è stato rimosso. È in uso Scarlett Default.</value>
+  </data>
+  <data name="ThemeRemoveFailed" xml:space="preserve">
+    <value>Impossibile rimuovere il tema. Riprova.</value>
+  </data>
+  <data name="RecoveryTitle" xml:space="preserve">
+    <value>Ripristino del tema</value>
+  </data>
+  <data name="RecoveryBody" xml:space="preserve">
+    <value>Se {0} non si vede o non funziona bene, torna a Scarlett Default. Scarlett si riavvia e {0} resta installato.</value>
+  </data>
+  <data name="RecoveryBodyNotDrawn" xml:space="preserve">
+    <value>{0} è selezionato ma non è stato possibile usarlo, quindi viene mostrato Scarlett Default. Ripristina tema seleziona Scarlett Default in modo definitivo.</value>
+  </data>
+  <data name="RecoveryBodyDefault" xml:space="preserve">
+    <value>È in uso Scarlett Default, quindi non c’è nessun tema da ripristinare.</value>
+  </data>
 </root>
