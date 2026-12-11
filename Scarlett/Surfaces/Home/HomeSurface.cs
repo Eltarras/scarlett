@@ -331,7 +331,8 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// Takes its regions from the layout drawn now: which are the games, the buttons and the cards, and the graph the
         /// shell's cursor moves on. A region shows while its element and everything around it does; a move's <c>when</c>
-        /// reads Home's feeds; the buttons have two places while Options shows.
+        /// reads Home's feeds; the buttons have two places while Options shows; a region's place on screen is its
+        /// element's, asked only when a layout that says "spatial" makes a move a region doesn't name.
         /// </summary>
         internal void UseRegions(RenderedLayout? drawn)
         {
@@ -341,7 +342,8 @@ namespace Scarlett.Surfaces
             Focus = FocusGraph.FromPlan(plan, start: _regions.Main,
                 showing: id => _drawn?.Region(id) is not { } region || region.IsShowing,
                 holds: when => when.Feed != null && LayoutValues.Shows(when.Is, when.Not, _model.Read(when.Feed)),
-                places: id => id == _regions.Buttons && OptionsButton.Visibility == Visibility.Visible ? 2 : 1);
+                places: id => id == _regions.Buttons && OptionsButton.Visibility == Visibility.Visible ? 2 : 1,
+                bounds: id => _drawn?.Region(id) is { } region ? LayoutBounds.Of(region.Element) : null);
         }
 
         public void AddHints(List<(string Glyph, string Label)> hints)

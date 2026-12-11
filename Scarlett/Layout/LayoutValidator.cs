@@ -8,8 +8,8 @@ namespace Scarlett.Layout
     /// Checks a theme's layouts, templates and token sections against <see cref="LayoutCatalog"/> before anything is
     /// built from them (docs/layout-renderer.md, "Loading and validating a package"). Errors stop a layout from being
     /// used; warnings don't, so a newer optional field doesn't break an older Scarlett. Controller reachability is
-    /// checked here from the named moves only (each variant is walked from <c>focus.start</c>); the spatial check needs
-    /// the screen laid out and comes with spatial moves (step 11).
+    /// checked here from the named moves only (each variant is walked from <c>focus.start</c>); a spatial variant's walk
+    /// needs the screen laid out, so it is done once the variant is drawn (the on-screen check).
     /// </summary>
     internal static class LayoutValidator
     {
@@ -125,7 +125,7 @@ namespace Scarlett.Layout
             if (template.Root == null) return problems;
             var context = new Context(template.File, null, templates, fromJson, true, problems);
             CheckTree(template.Root, context, LayoutLimits.MaxTemplateNodes, "template");
-            if (template.Root.FocusStart != null)
+            if (template.Root.FocusStart != null || template.Root.FocusSpatial)
                 problems.Add(LayoutProblem.Warning(template.File, template.Root.Path + ".focus",
                     "A template doesn't choose where the cursor starts; the layout that places it does. \"focus\" is ignored here."));
 
@@ -244,7 +244,7 @@ namespace Scarlett.Layout
                 context.Error(node.Path + ".children",
                     $"A \"{node.Type}\" can't hold children. Put them in a \"grid\", \"stack\" or \"layer\" beside it, or in a template it draws.");
 
-            if ((node.FocusStart != null || node.FocusEnter.Count > 0) && !isRoot)
+            if ((node.FocusStart != null || node.FocusEnter.Count > 0 || node.FocusSpatial) && !isRoot)
                 context.Warning(node.Path + ".focus", "Only a variant's root says where the cursor starts and lands, so this \"focus\" is ignored.");
 
             if (node.When != null) CheckWhen(node.When, context);
@@ -677,15 +677,18 @@ namespace Scarlett.Layout
             foreach (var action in surface.Actions)
                 if (action.Required && (action.RequiredWith == null || action.RequiredWith.Any(parts.Contains))) required.Add(action);
 
-            if (start == null || (!anyMoves && regions.Count > 1))
+            if (start == null || (!anyMoves && regions.Count > 1 && !root.FocusSpatial))
             {
-                // The spatial check, which lays the screen out, decides these; nothing can be said from the file alone.
+                // The on-screen check, which lays the screen out, decides these; nothing can be said from the file alone.
                 if (required.Count > 0)
                     context.Warning(root.Path, start == null
                         ? "The variant doesn't say where the cursor starts (\"focus\": { \"start\": id }), so whether its Required actions can be reached is left to the on-screen check."
                         : "The variant names no moves, so whether its Required actions can be reached is left to the on-screen check. Name \"up\", \"down\", \"left\" and \"right\" to check it here.");
                 return;
             }
+            // In a spatial variant a move a region doesn't name goes to the nearest region on screen, so what the named
+            // moves don't reach can only be told once the variant is drawn: the on-screen check walks it then.
+            if (root.FocusSpatial) return;
 
             var reached = new HashSet<LayoutNode>(ReferenceEqualityComparer.Instance) { start };
             var queue = new Queue<LayoutNode>();
@@ -718,7 +721,7 @@ namespace Scarlett.Layout
             foreach (var region in regions)
                 if (!reached.Contains(region) && !named.Contains(region))
                     context.Warning(region.Path,
-                        $"No named move leads to {Describe(region)} from \"{start.Id}\", so the cursor can't reach it until spatial moves come. Name a move to it from a region the cursor reaches.");
+                        $"No named move leads to {Describe(region)} from \"{start.Id}\", so the cursor can't reach it. Name a move to it from a region the cursor reaches, or let the variant move spatially (\"focus\": {{ \"spatial\": true }}).");
         }
 
         /// <summary>Checks a move's (or an entry's) targets: each a region, each <c>when</c> on a feed of the surface. Returns the regions.</summary>

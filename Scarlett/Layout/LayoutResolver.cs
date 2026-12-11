@@ -164,6 +164,9 @@ namespace Scarlett.Layout
         /// <summary>Where the cursor lands coming in from the frame, by the move's name (<c>focus.enter</c>); a move not named lands on the start.</summary>
         public IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> FocusEnter { get; init; } = LayoutNode.NoMoves;
 
+        /// <summary>Whether a move a region doesn't name goes to the nearest region on screen in that direction (<c>focus.spatial</c>).</summary>
+        public bool FocusSpatial { get; init; }
+
         /// <summary>The regions in the layout, in the tree's order.</summary>
         public IReadOnlyList<PlanRegion> Regions { get; init; } = Array.Empty<PlanRegion>();
 
@@ -229,6 +232,7 @@ namespace Scarlett.Layout
                 Templates = resolution.Plans,
                 FocusStart = root.FocusStart,
                 FocusEnter = root.FocusEnter,
+                FocusSpatial = root.FocusSpatial,
                 Regions = RegionsOf(tree, surface),
             };
         }
