@@ -2578,8 +2578,8 @@ Menu · M    View · V</value>
     <value>Utilizza lo stesso account dell'app Xbox</value>
     <comment>OnboardingPage.Accounts.cs</comment>
   </data>  <data name="Wide" xml:space="preserve">
-    <value>Wide</value>
-    <comment>HomeTheme.cs</comment>
+    <value>Largo</value>
+    <comment>[AI] HomeTheme.cs</comment>
   </data>  <data name="WindowsOnlyLetsChangeHomeScreen" xml:space="preserve">
     <value>Windows permette di cambiare la schermata Home solo nell'edizione handheld completa della modalità Xbox. Passa a questa modalità tramite Xbox Full Screen Experience Tool, poi riapri Scarlett.</value>
     <comment>SetupPage.xaml.cs</comment>
