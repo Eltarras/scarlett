@@ -149,6 +149,7 @@
     <Compile Include="../Scarlett/Layout/ItemFields.cs" Link="Layout/ItemFields.cs" />
     <Compile Include="../Scarlett/Layout/LayoutValues.cs" Link="Layout/LayoutValues.cs" />
     <Compile Include="../Scarlett/Layout/ThemeTokens.cs" Link="Layout/ThemeTokens.cs" />
+    <Compile Include="../Scarlett/Theming/WidgetTheme.cs" Link="Theming/WidgetTheme.cs" />
     <Compile Include="../Scarlett/Layout/SurfaceLayout.cs" Link="Layout/SurfaceLayout.cs" />
     <Compile Include="../Scarlett/Layout/HomeRegions.cs" Link="Layout/HomeRegions.cs" />
     <Compile Include="../Scarlett/Layout/FocusManager.cs" Link="Layout/FocusManager.cs" />

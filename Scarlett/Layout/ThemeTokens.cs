@@ -1,3 +1,4 @@
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 
@@ -67,6 +68,24 @@ namespace Scarlett.Layout
             names.AddRange(Numbers.Keys);
             names.Sort(StringComparer.Ordinal);
             return names;
+        }
+
+        /// <summary>
+        /// What the Command Center widget is sent of the themes' values in use (<see cref="WidgetTheme"/>): of
+        /// <paramref name="atStart"/>, the theme applied at launch, the values applied then (all but the accent family and
+        /// the highlight); of <paramref name="live"/>, the theme applied now, the accent family and highlight it gives,
+        /// which are shown over the player's choices. Null when neither gives a value the widget takes, as under Scarlett
+        /// Default: the widget then keeps its own values and the player's choices, as before.
+        /// </summary>
+        public static WidgetTheme? ForWidget(string? startId, TokenValues atStart, string? liveId, TokenValues live)
+        {
+            var colors = new List<KeyValuePair<string, uint>>();
+            foreach (var (name, argb) in atStart.ColorValues)
+                if (!IsAppliedLive(name)) colors.Add(new(name, argb));
+            bool fromLive = false;
+            foreach (var name in AppliedLive)
+                if (live.Color(name) is uint argb) { colors.Add(new(name, argb)); fromLive = true; }
+            return WidgetTheme.From((fromLive ? liveId : startId) ?? "", colors, atStart.Numbers);
         }
 
         public static bool IsAppliedLive(string name)
