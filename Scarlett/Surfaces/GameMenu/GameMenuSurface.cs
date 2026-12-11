@@ -7,6 +7,8 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Controls;
+using Scarlett.Layout;
+using Scarlett.Layout.Rendering;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
@@ -33,6 +35,8 @@ namespace Scarlett.Surfaces
         public required Border Toast;
         public required TextBlock ToastText;
         public required Grid WelcomeTour;
+        /// <summary>Where the full menu's tab bar and page go over a game (Scarlett Default's <c>gamemenu.json</c>), drawn each time the menu is built.</summary>
+        public required MenuArrangement MenuLayout;
     }
 
     /// <summary>
@@ -2298,17 +2302,16 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// Layout A, the top bar: the pause chip on the left; in the middle the tabs' icons between LB / RB, with the dot
         /// under the current one; battery and time on the right. The tab's contents below it, the button
-        /// hints at the foot.
+        /// hints at the foot. The bar (gamemenu.tabs) and the page under it (gamemenu.page) are placed by the menu's
+        /// layout (Scarlett Default's gamemenu.json: the bar along the top, the page in the rest).
         /// </summary>
         private FrameworkElement BuildTopBarFrame(bool preview)
         {
-            var layout = new Grid();
-            layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(TopBarHeight) });
-            layout.RowDefinitions.Add(new RowDefinition());
-            layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(FooterHeight) });
+            // The bar, as tall as the top bar's token, so the layout's row fits it.
+            var bar = new Grid { Height = TopBarHeight };
 
             // A dark band behind the bar, as the side rail has, so the tabs, the status and the time read over any game.
-            layout.Children.Add(new Border { Background = Paint(MenuBand), BorderBrush = Paint(MenuEdge), BorderThickness = new Thickness(0, 0, 0, 1) });
+            bar.Children.Add(new Border { Background = Paint(MenuBand), BorderBrush = Paint(MenuEdge), BorderThickness = new Thickness(0, 0, 0, 1) });
             var top = new Grid { Padding = new Thickness(MenuPad, 0, MenuPad, 0) };
             top.ColumnDefinitions.Add(new ColumnDefinition());
             top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -2359,15 +2362,20 @@ namespace Scarlett.Surfaces
             _menuStatus = new TextBlock { FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.Medium, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(_menuStatus, 2);
             top.Children.Add(_menuStatus);
-            layout.Children.Add(top);
+            bar.Children.Add(top);
 
+            // The page: the tab's contents, and the hints in a row of the footer's height at the foot.
+            var page = new Grid();
+            page.RowDefinitions.Add(new RowDefinition());
+            page.RowDefinitions.Add(new RowDefinition { Height = new GridLength(FooterHeight) });
             _menuBody = new Grid();
-            Grid.SetRow(_menuBody, 1);
-            layout.Children.Add(_menuBody);
-
+            page.Children.Add(_menuBody);
             var hints = MenuHints();
-            Grid.SetRow(hints, 2);
-            layout.Children.Add(hints);
+            Grid.SetRow(hints, 1);
+            page.Children.Add(hints);
+
+            var layout = new Grid();
+            _ui.MenuLayout.Draw(layout, new Dictionary<string, FrameworkElement> { [GameMenuLayout.Tabs] = bar, [GameMenuLayout.Page] = page });
             return layout;
         }
 

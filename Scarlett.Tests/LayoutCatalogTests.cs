@@ -45,7 +45,7 @@ namespace Scarlett.Tests
             Assert.Equal(ThemeLoader.DefaultId, theme.Id);
             Assert.Equal("Scarlett Default", theme.Packages[0].Manifest.Name);
             Assert.Single(theme.Packages);
-            Assert.Equal(new[] { "friends", "home", "library", "shell" }, Sorted(theme.Layouts.Keys));
+            Assert.Equal(new[] { "friends", "game-menu", "home", "library", "shell" }, Sorted(theme.Layouts.Keys));
             Assert.Equal(LayoutCatalog.BuiltInTemplates.OrderBy(n => n), theme.BuiltInTemplates.OrderBy(n => n));
             Assert.Empty(theme.Templates);
             // Every token section, holding the compiled values (ThemeTokenValuesTests).

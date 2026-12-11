@@ -465,23 +465,11 @@ namespace Scarlett.Layout
                 new[] { "settings.layout", "settings.categories", "settings.category" },
                 new[] { Required("settings.category.previous"), Required("settings.category.next"), Optional("settings.category.select") }),
 
-            Surface("game-menu",
-                new[]
-                {
-                    "gamemenu.context", "gamemenu.tabs", "gamemenu.tab", "gamemenu.cursor", "gamemenu.actions", "gamemenu.tiles",
-                    "gamemenu.switch-to", "gamemenu.power-mode",
-                    // Quick access, the card: its Game tab's sections and the lists in them.
-                    "gamemenu.game.sections", "gamemenu.open-now", "gamemenu.recent", "gamemenu.apps",
-                },
-                new[]
-                {
-                    // "Yes, over a game" depends on where the menu is open, not on the layout.
-                    Required("gamemenu.resume"), Required("gamemenu.home"), Required("gamemenu.suspend"), Required("gamemenu.close-game"),
-                    Required("gamemenu.close"), Required("gamemenu.tab.previous"), Required("gamemenu.tab.next"), Optional("gamemenu.tab.select"),
-                    Optional("gamemenu.select"), Optional("gamemenu.switch-to.select"), Optional("gamemenu.power.previous"),
-                    Optional("gamemenu.power.next"), Optional("gamemenu.back-to-scarlett"),
-                    Optional("gamemenu.open-now.running.select"), Optional("gamemenu.recent.start"), Optional("gamemenu.full-menu"),
-                }),
+            // The full menu over a game. Its tab bar and its page (the tab's contents with the hints along the foot) are
+            // its parts; the page is its one region, since the menu's cursor moves on screen among the page's items and LB /
+            // RB, B and Y are the menu's own buttons wherever it is. What is inside the page is built per tab, in code.
+            Surface("game-menu", GameMenuFeeds(), GameMenuActions(),
+                Part("gamemenu.tabs"), Part("gamemenu.page", true, GameMenuActionIds()), Later("gamemenu.tileGrid")),
 
             // Tokens only in the first theme release, so nothing is required of a layout yet.
             Surface("livingroom",
@@ -512,6 +500,29 @@ namespace Scarlett.Layout
             }
             return _partOwners.TryGetValue(part, out var owner) ? owner : null;
         }
+
+        /// <summary>The in-game menu's feeds, which Quick access's card shares (both are drawn from GameMenuViewModel).</summary>
+        private static string[] GameMenuFeeds() => new[]
+        {
+            "gamemenu.context", "gamemenu.tabs", "gamemenu.tab", "gamemenu.cursor", "gamemenu.actions", "gamemenu.tiles",
+            "gamemenu.switch-to", "gamemenu.power-mode",
+            // Quick access, the card: its Game tab's sections and the lists in them.
+            "gamemenu.game.sections", "gamemenu.open-now", "gamemenu.recent", "gamemenu.apps",
+        };
+
+        /// <summary>The in-game menu's actions, which Quick access's card shares.</summary>
+        private static ActionSpec[] GameMenuActions() => new[]
+        {
+            // "Yes, over a game" depends on where the menu is open, not on the layout.
+            Required("gamemenu.resume"), Required("gamemenu.home"), Required("gamemenu.suspend"), Required("gamemenu.close-game"),
+            Required("gamemenu.close"), Required("gamemenu.tab.previous"), Required("gamemenu.tab.next"), Optional("gamemenu.tab.select"),
+            Optional("gamemenu.select"), Optional("gamemenu.switch-to.select"), Optional("gamemenu.power.previous"),
+            Optional("gamemenu.power.next"), Optional("gamemenu.back-to-scarlett"),
+            Optional("gamemenu.open-now.running.select"), Optional("gamemenu.recent.start"), Optional("gamemenu.full-menu"),
+        };
+
+        /// <summary>Every action of the menu: its page carries them all, being its one region.</summary>
+        private static string[] GameMenuActionIds() => GameMenuActions().Select(a => a.Id).ToArray();
 
         // ── Templates, variants and states ───────────────────────────────────
 

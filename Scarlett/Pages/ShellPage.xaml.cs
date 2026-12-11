@@ -151,6 +151,8 @@ namespace Scarlett.Pages
             _gameMenu = new GameMenuSurface(this, _homeFeed, _homeSurface, _livingRoom, new GameMenuParts
             {
                 Root = Root, Toast = Toast, ToastText = ToastText, WelcomeTour = WelcomeTour,
+                // The menu builds its view each time it opens: its layout is resolved once here and drawn then.
+                MenuLayout = MenuArrangement.Resolve(GameMenuLayout.Surface, shell.ScarlettDefault, GameMenuLayout.Resolve, GameMenuLayout.LastResort, DispatcherQueue),
             });
             // Its pages open in Settings or on the menu; its categories are registered below.
             _controllerPages = new ControllerPages(this, _settings);
