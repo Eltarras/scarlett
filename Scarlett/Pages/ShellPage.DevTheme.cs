@@ -84,7 +84,7 @@ namespace Scarlett.Pages
             // Home's problems start with the load's, which are in the list already.
             for (int i = toDefault ? 0 : loaded.Problems.Count; i < homeProblems.Count; i++) problems.Add(homeProblems[i]);
             if (_homeArranged.Theme != null) PackageTokens.Apply(_homeArranged.Theme);
-            else PackageTokens.RestoreDefault();
+            else PackageTokens.RestoreDefault(scarlettDefault.Theme);
             string? homeTheme = _homeArranged.Theme is { } theme && theme.Id != ThemeLoader.DefaultId ? theme.Id : null;
             bool ownFrame = !toDefault && _shellArranged.Kept == null;
             // The package counts as applied while either is drawn from it, so the next switch takes both back.

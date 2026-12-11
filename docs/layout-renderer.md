@@ -434,9 +434,8 @@ Scarlett. Import, ZIP handling, the theme picker and recovery are phase 5 and fo
   the layout by the tests). The shell's own check (`ShellLayout.Check`) needs every part and smart primitive of the
   frame placed exactly once: one left out would leave that piece off the screen. The tests make this practically a build failure: Scarlett Default
   must load, validate and resolve with no problems, and its Home must place every Home part and the row once.
-- The package's token sections are applied to the static tokens before the shell is built. For Scarlett Default the
-  values are the compiled ones, and a test holds the two equal. Until step 3 Scarlett Default's `theme.json` has no
-  token values at all, so the compiled tokens are the only ones.
+- The package's token sections are applied to the static tokens before the shell is built ("Token values" below).
+  For Scarlett Default the values are the compiled ones, and a test holds the two equal.
 
 A package is a folder with `manifest.json` (as [extension-design.md](extension-design.md#package-format-and-lifecycle)
 has it, `kind` `theme`), the `theme.json` it names, and the files that names. `theme.json` has `apiVersion`, an
@@ -570,12 +569,31 @@ they show changes, and the frame binds none.
 ### Token values
 
 `theme.json`'s token sections (`colors`, `type`, `radii`, `durations`, `measures`) give a theme's values
-(`TokenValues`, free of XAML: a value of the wrong kind, or a name that isn't a token, is dropped). In step 3 only
-the tokens that already change while Scarlett runs are applied: `accent`, `accentMuted`, `accentDim` and `focusRing`,
-through `Appearance`, the path the player's own color choices take, so everything drawn with the shared brushes
-changes at once. `PackageTokens.Apply(theme)` applies a loaded theme's; every other token it sets is logged once as
-not applied. Applying Scarlett Default (which sets none) or `PackageTokens.RestoreDefault()` gives the player's own
-choices back. The rest are applied from step 4, when the shell is rebuilt from its layout.
+(`TokenValues`, free of XAML: a value of the wrong kind, or a name that isn't a token, is dropped). They reach the
+screen two ways (choice 9, step 4, part C):
+
+- **Live: the accent family and the highlight** (`accent`, `accentMuted`, `accentDim`, `focusRing`;
+  `TokenValues.AppliedLive`), through `Appearance`, the path the player's own color choices take, so everything drawn
+  with the shared brushes changes at once. `PackageTokens.Apply(theme)` applies a loaded theme's when Home is drawn
+  from it; `PackageTokens.RestoreDefault` gives the player's own choices back.
+- **At start-up: every other token.** Each token's value is kept in a static property (`Palette`, `TypeRamp`,
+  `Shape`, `Motion`, `Effects`, `Metrics`), which the code and XAML's `x:Bind` read when they build, and
+  `TokenResources` copies a few into the application's resources when it is installed. So a theme's values are
+  written into those properties first thing in `App.OnLaunched` (`PackageTokens.ApplyAtStart`), before the resources
+  are installed and any window is built, and everything is built with them. `LayoutTokens` holds the one table of
+  where each token is kept, read when a generic node is built and written here; durations are kept in milliseconds and
+  the Home row's speeds per second, both before `Motion.Scale`, and `focusRingRadius` follows `radiusMedium` and
+  `ringGap` until a theme gives it a value of its own. A token that already has the value isn't written. The theme is
+  the one `dev-theme` names (Debug builds only, a package that loads with no errors); for Scarlett Default, or with no
+  file, nothing at all is done, as its values are the compiled ones, so its start-up does no more than before.
+- **A switch while Scarlett runs** changes the layout and the accent family at once, as before, and logs once how
+  many of the theme's other values differ from the ones in use: `[Layout] tokens: <id> gives N other token values
+  than the ones in use; they apply on the next start`. There is no live rebuild of the shell (phase 5).
+
+Scarlett Default's `theme.json` writes out every token but the accent family and the highlight (the player's) and
+`focusRingRadius` (derived), with the values the Theming code compiles in; the tests read those from the code and hold
+the two equal, and hold `LayoutTokens`' table to the catalog's tokens. A package inherits Scarlett Default's values
+for the tokens it doesn't set. The command center widget and the overlay aren't given a theme's values (phase 5).
 
 ### 9. Changing the theme while Scarlett runs
 
@@ -610,7 +628,8 @@ As built in step 3 (Debug builds only; `DevPreview`, `ShellPage.DevTheme.cs`):
   it goes where the showing tab starts; on a tab it isn't moved. The showing tab and Home's state stay as they were.
   Moving the frame takes the tabs' views out of the tree and back in, so their own Loaded and Unloaded code runs.
 - **What stays as it was.** Only the frame and Home are drawn again; the other tabs and the overlays aren't rebuilt,
-  and a package's other layouts aren't used. Only the accent family and the highlight of its tokens are applied.
+  and a package's other layouts aren't used. Of its tokens only the accent family and the highlight are applied; the
+  others apply at the next start, which the log says once per switch.
 
 ### 10. The proof
 
@@ -850,3 +869,23 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   run here, nothing was tried on screen or on a device. Not yet seen: the ring's slide, the frame drawn at the bottom,
   and whether moving the tabs' views out of the tree and back on a switch leaves any of them (the Library's grid, the
   shelves) needing a tab switch to show again.
+- **Step 4, part C: the other token values** (branch `shell-tokens`, on `focus-motion`). Nothing a player sees or does
+  changes under Scarlett Default, and its start-up does nothing new: `PackageTokens.ApplyAtStart` returns at once
+  without a `dev-theme` file (always, in a Release build). With one naming another package, every token that package
+  sets (its own and those inherited from Scarlett Default) is written into the Theming code's static properties first
+  thing in `App.OnLaunched`, before `TokenResources` is installed and any window is built; the accent family and the
+  highlight stay live, as before (section "Token values"). To make every catalog token settable, the durations and the
+  Home row's speeds got settable values before scaling (`Motion.QuickMs` … `SlowMs`, `TileRate`, `RingRate`,
+  `ScrollRate`), `Shape.FocusRingRadius` an override, and `Palette.XboxGreen` a setter; what they give is unchanged.
+  `LayoutTokens` reads and writes every token through one table (which also gave a layout the eight measures it
+  couldn't read before: `coverGrid.tileMinWidth`, `iconSize`, `iconTileHeight` and five of `gameMenu`'s).
+  `TokenValues.AppliedNow` and `NotAppliedYet` became `AppliedLive` and `AppliedAtStart`. Scarlett Default's
+  `theme.json` writes out the compiled values (127 tokens). The development theme sets a purple-tinted `background`,
+  `surface`, `surfaceSunken` and `surfaceRaised`, `type` `body` 15 and `title` 26, `radiusMedium` 14 and
+  `radiusLarge` 18, `durationFast` 400 and the measures `focusRingWidth` 4 and `list.rowHeight` 60, so after a restart
+  with `dev-theme` naming it the backgrounds, the list's type and corners, the ring's width and slide and Settings'
+  rows show them. Tests: the app's table names exactly the catalog's tokens, each a settable property; Scarlett
+  Default's values equal the compiled ones, read from the source; every token can be set from a package and reaches
+  `TokenValues`; a wrong kind or an unknown name is dropped and is an error; the development theme's values differ from
+  Scarlett Default's. Built in the VM with no errors or new warnings; the tests weren't run here, nothing was tried on
+  screen or on a device.

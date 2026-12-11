@@ -7,16 +7,15 @@ namespace Scarlett.Layout
     /// The token values a loaded theme gives (theme.json's <c>colors</c>, <c>type</c>, <c>radii</c>, <c>durations</c> and
     /// <c>measures</c>), read into numbers: colors as ARGB, everything else in pixels or milliseconds. Only values the
     /// validator accepts are kept, so a bad one is never applied. Free of XAML; the app applies them
-    /// (Layout/Rendering/PackageTokens.cs).
+    /// (PackageTokens, in Layout/Rendering/LayoutTokens.cs).
     /// </summary>
     internal sealed class TokenValues
     {
         /// <summary>
-        /// The tokens applied when a theme is applied, in this step: the ones Scarlett already changes while it runs (the
-        /// accent family and the highlight, through the same path as the player's own color choices). Every other token a
-        /// package sets is valid but not applied until the shell is drawn from its layout.
+        /// The tokens a theme changes while Scarlett runs (the accent family and the highlight, through the same path as
+        /// the player's own color choices). Every other token is applied once, at start-up, before the shell is built.
         /// </summary>
-        public static readonly IReadOnlyList<string> AppliedNow = new[] { "accent", "accentMuted", "accentDim", "focusRing" };
+        public static readonly IReadOnlyList<string> AppliedLive = new[] { "accent", "accentMuted", "accentDim", "focusRing" };
 
         public static readonly TokenValues None = new(new Dictionary<string, uint>(), new Dictionary<string, double>());
 
@@ -59,20 +58,20 @@ namespace Scarlett.Layout
         /// <summary>The color a token is given, when it is.</summary>
         public uint? Color(string name) => ColorValues.TryGetValue(name, out var argb) ? argb : null;
 
-        /// <summary>The tokens this theme sets that aren't applied yet, by name, in a stable order.</summary>
-        public List<string> NotAppliedYet()
+        /// <summary>The tokens this theme sets that apply only at start-up (all but <see cref="AppliedLive"/>), by name, in a stable order.</summary>
+        public List<string> AppliedAtStart()
         {
             var names = new List<string>();
             foreach (var name in ColorValues.Keys)
-                if (!IsAppliedNow(name)) names.Add(name);
+                if (!IsAppliedLive(name)) names.Add(name);
             names.AddRange(Numbers.Keys);
             names.Sort(StringComparer.Ordinal);
             return names;
         }
 
-        public static bool IsAppliedNow(string name)
+        public static bool IsAppliedLive(string name)
         {
-            foreach (var applied in AppliedNow)
+            foreach (var applied in AppliedLive)
                 if (applied == name) return true;
             return false;
         }

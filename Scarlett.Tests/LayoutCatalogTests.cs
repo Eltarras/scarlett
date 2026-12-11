@@ -22,7 +22,7 @@ namespace Scarlett.Tests
     /// </summary>
     public sealed class LayoutCatalogTests
     {
-        private static string RepoRoot()
+        internal static string RepoRoot()
         {
             var dir = new DirectoryInfo(AppContext.BaseDirectory);
             while (dir != null && !File.Exists(Path.Combine(dir.FullName, "Scarlett.sln"))) dir = dir.Parent;
@@ -48,8 +48,8 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { "home", "shell" }, Sorted(theme.Layouts.Keys));
             Assert.Equal(LayoutCatalog.BuiltInTemplates.OrderBy(n => n), theme.BuiltInTemplates.OrderBy(n => n));
             Assert.Empty(theme.Templates);
-            // No token values yet: the compiled tokens stay until the package's are applied.
-            Assert.Empty(theme.Tokens);
+            // Every token section, holding the compiled values (ThemeTokenValuesTests).
+            Assert.Equal(Sorted(LayoutCatalog.TokenSections.Keys), Sorted(theme.Tokens.Keys));
         }
 
         // ── The catalog against the view models ──────────────────────────────

@@ -333,7 +333,7 @@ namespace Scarlett.Tests
         // ── Token values ─────────────────────────────────────────────────────
 
         [Fact]
-        public void TokenValuesKeepOnlyValidEntriesAndSayWhichApplyNow()
+        public void TokenValuesKeepOnlyValidEntriesAndSayWhichApplyLive()
         {
             var problems = new List<LayoutProblem>();
             var theme = LayoutParser.ParseTheme("theme.json", """
@@ -349,10 +349,10 @@ namespace Scarlett.Tests
             Assert.Equal(0x40FF3366u, values.Color("accentDim"));
             Assert.Null(values.Color("bogus"));
             Assert.Null(values.Color("text"));
-            Assert.Equal(new[] { "radiusMedium", "surface" }, values.NotAppliedYet());
-            Assert.Equal(new[] { "accent", "accentMuted", "accentDim", "focusRing" }, TokenValues.AppliedNow);
-            Assert.True(TokenValues.IsAppliedNow("focusRing"));
-            Assert.False(TokenValues.IsAppliedNow("surface"));
+            Assert.Equal(new[] { "radiusMedium", "surface" }, values.AppliedAtStart());
+            Assert.Equal(new[] { "accent", "accentMuted", "accentDim", "focusRing" }, TokenValues.AppliedLive);
+            Assert.True(TokenValues.IsAppliedLive("focusRing"));
+            Assert.False(TokenValues.IsAppliedLive("surface"));
             Assert.Same(TokenValues.None, TokenValues.From(new Dictionary<string, IReadOnlyDictionary<string, LayoutValue>>()));
         }
 
