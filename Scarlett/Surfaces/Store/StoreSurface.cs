@@ -26,8 +26,8 @@ namespace Scarlett.Surfaces
     /// </summary>
     internal sealed class StoreSurface : ISurface, ISearchable, IShelfSurface, IOptionsSurface, IFocusSurface
     {
-        /// <summary>Its content and its search box above it, which always shows.</summary>
-        public FocusGraph Focus { get; } = ScreenRegions.Searchable();
+        /// <summary>Its shelves and its search box above them, which always shows, as its layout names them.</summary>
+        public FocusGraph Focus { get; }
 
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
 
@@ -41,10 +41,12 @@ namespace Scarlett.Surfaces
         private readonly TextBox _searchBox;
         private readonly FrontBlock _front = new("store_u");
 
-        /// <param name="view">The tab's page (ShellPage.xaml), with its header, search box and shelves below.</param>
+        /// <param name="view">The tab's page (ShellPage.xaml), arranged from its layout: its header, search box and shelves below.</param>
+        /// <param name="layout">The plan the view was arranged from (Scarlett Default's <c>store.json</c>, or its last resort), whose regions the cursor moves between.</param>
         public StoreSurface(IShellHost host, StoreFeed feed, Grid view, TextBlock title, TextBlock info, Border searchFrame,
-            TextBox searchBox, ShelfView shelves)
+            TextBox searchBox, ShelfView shelves, LayoutPlan layout)
         {
+            Focus = StoreLayout.Focus(layout);
             _host = host;
             _feed = feed;
             _view = view;
@@ -59,6 +61,7 @@ namespace Scarlett.Surfaces
             _model.StatusChanged += UpdateInfo;
             feed.Changed += () =>
             {
+                _model.ShelvesChanged();
                 // Loading: the header steps aside and the shelves say so. Loaded: the front and shelves fill in, then their prices.
                 if (!_feed.Loading) PickFront();
                 ShowStore();

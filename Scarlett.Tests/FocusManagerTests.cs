@@ -48,6 +48,17 @@ namespace Scarlett.Tests
         /// </summary>
         internal static FocusGraph LibraryGraph(bool searchShowing) => LibraryLayout.Focus(DefaultLibrary(), () => searchShowing);
 
+        internal static LayoutPlan DefaultStore()
+        {
+            var package = new FolderPackageFiles(LayoutCatalogTests.DefaultPackageFolder());
+            var result = StoreLayout.Build(package, id => id == ThemeLoader.DefaultId ? package : null);
+            Assert.Empty(result.Problems.Select(p => p.ToString()));
+            return result.Plan!;
+        }
+
+        /// <summary>The Store's regions as StoreSurface gives them to the cursor, from Scarlett Default's <c>store.json</c>.</summary>
+        internal static FocusGraph StoreGraph() => StoreLayout.Focus(DefaultStore());
+
         /// <summary>
         /// What Home's moves depend on: where Quick Resume goes, whether it has games, whether the row's pick is a game
         /// (<c>home.on-game</c>), and whether the hero shows a Quick Resume card rather than the row's pick (which it does
@@ -264,8 +275,12 @@ namespace Scarlett.Tests
 
         public static IEnumerable<object[]> SearchScreens() => new[] { new object[] { "library" }, new object[] { "gamepass" }, new object[] { "store" } };
 
-        private static FocusGraph SearchScreen(string screen) =>
-            screen == "library" ? LibraryGraph(searchShowing: true) : ScreenRegions.Searchable();
+        private static FocusGraph SearchScreen(string screen) => screen switch
+        {
+            "library" => LibraryGraph(searchShowing: true),
+            "store" => StoreGraph(),
+            _ => ScreenRegions.Searchable(),
+        };
 
         [Theory]
         [MemberData(nameof(SearchScreens))]

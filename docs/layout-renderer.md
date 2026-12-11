@@ -298,6 +298,25 @@ Down and B from the header into the grid. Nothing else moves the cursor out of a
           { "type": "part", "name": "friends.filters", "alignY": "center" },
           { "type": "part", "name": "friends.list", "id": "main", "row": 1 } ] },
         { "type": "part", "name": "friends.spotlight", "column": 1 }
+### Scarlett Default's Store, as it is written
+
+```json
+{
+  "surface": "store",
+  "variants": {
+    "default": {
+      "type": "grid",
+      "rows": [44, "*"],
+      "rowSpacing": 10,
+      "focus": { "start": "main" },
+      "children": [
+        { "type": "grid", "columns": ["*", 360], "columnSpacing": 18, "children": [
+          { "type": "grid", "columns": ["auto", "*"], "columnSpacing": 12, "alignY": "center", "children": [
+            { "type": "part", "name": "store.title", "alignY": "top" },
+            { "type": "part", "name": "store.status", "column": 1, "alignY": "top" } ] },
+          { "type": "searchBar", "id": "search", "column": 1, "width": 360, "search": "store.search", "typed": "store.search.typed",
+            "down": "main", "back": "main" } ] },
+        { "type": "shelves", "id": "main", "row": 1, "items": "store.sections", "activate": "store.open", "up": "search" }
       ]
     }
   }
@@ -381,6 +400,26 @@ from the game page's, because it is arranged differently and a part belongs to o
   empty line, board, tiles and edit row) are in the catalog as `Later`: several are drawn once per item, which a part
   can't be, and placing the sections from a layout would draw it on every tab switch and repeat the order the model's
   entries already give.
+This is the package's `layouts/store.json`, with exactly the numbers ShellPage.xaml had. The root `grid` is `StoreView`
+(the tab's view, which keeps its own margins in the XAML): a row 44 high over the shelves, 10 apart. In that row, in
+columns of what is left and 360, 18 apart, are the title and the status line beside it (each at the top of its column,
+the title's as wide as it needs, 12 apart, the two centred down the row; the Store's code moves the status line onto
+the title's baseline itself) and the search box, 360 wide.
+
+- `searchBar` is the Store's own search box: a frame (`StoreSearchFrame`, 44 high with its pill corners, its own look in
+  the XAML) holding a text box, the search glyph and Y. Typing searches once it pauses (`store.search.typed`), Enter at
+  once (`store.search`). `shelves` is its `ShelfView`, with the featured block at its top; the rows' motion and
+  virtualisation are the control's own, untouched. Each is only the Store's own control for now (`Availability`).
+- The parts are `store.title` and `store.status` (what the search is doing, or what the Store is).
+- The XAML also had a rail of sections in a column 0 wide, collapsed and never filled, left from an earlier Store. Nothing
+  showed it, so it is gone rather than placed: section 3's table named a `rail` for the Store because of it.
+- The regions keep the IDs the shell's code reads (`ScreenRegions.Main`, `Search`): the shelves are where the Store
+  starts, and the search box above them always shows. `StoreLayout.Check` holds a layout to these IDs and the start.
+
+The moves are the ones the shell made before: Up from the top shelf to the search box; Down and B from the box back to
+the shelves, Up from it Power; Down and B from the header into the shelves. Nothing else moves the cursor out of a
+region: Left, Right and Down past the last shelf go nowhere, and B on the shelves is the Store's own (it clears a
+search, or goes Home).
 
 ### 3. Parts per screen
 
@@ -394,6 +433,8 @@ Named from what is on screen today. Each row is one part or smart primitive a la
 | Game Pass | `gamepass.count`, `gamepass.allGames`, `searchBar`, `shelves`, `coverGrid` for search results, `gamepass.loading` |
 | Store | `rail`, `store.title`, `store.status`, `searchBar`, `shelves` |
 | Friends | `friends.filters` (LT, the service chips, RT), `friends.list` (the sections and rows), `friends.spotlight` (the picked friend's game and who they are, or the message while nobody is picked) |
+| Store | `store.title`, `store.status`, `searchBar`, `shelves` (the XAML's rail was never shown, so it isn't a piece: see "Scarlett Default's Store") |
+| Friends | `friends.list`, `friends.empty` |
 | Game page | `gamepage.art`, `gamepage.back`, `gamepage.title` (chips, logo or name, status), `gamepage.buttons`, `gamepage.download`, `gamepage.launch` (loading stage and prompt), `gamepage.media`, `gamepage.description`, `hints` |
 | Media viewer | `mediaviewer.stage` |
 | Settings | `settings.rail` or `settings.hub`, `settings.page` (rows and preview) |
@@ -635,18 +676,18 @@ reference is written (step 11):
 | `template` | no | no | `data` (a feed); the template is its `name` |
 | `carousel` | no | yes | `items`, `selected`, `tile`, `focusScale`, `previous`, `next`, `activate`, `x`, `y`, `menu`. For now only on Home, as Home's row: `items` `home.games`, `selected` `home.selected`, `previous` `home.previous`, `next` `home.next`, `activate` `home.open`, `y` `home.close`, `tile` `home-tile`; anything else is an error that says it isn't available yet |
 | `coverGrid` | no | yes | `items`, `selected`, `tile`, `activate`, `x`, `y`, `menu`. For now only on the Library, as its grid: `items` `library.tiles`, `activate` `library.open`, `x` `library.sort.set`; anything else is an error |
-| `shelves` | no | yes | `items`, `tile`, `activate`, `x`, `y`, `menu` |
+| `shelves` | no | yes | `items`, `tile`, `activate`, `x`, `y`, `menu`. For now only the Store's own, as its shelves: `items` `store.sections`, `activate` `store.open` |
 | `list` | no | yes | `items` (a feed of items), `selected` (a place), `itemTemplate` (a template from JSON), `orientation`, `spacing`, `cursor` (`glide` or `snap`: how the cursor travels along it; left out, the theme's `listCursor`), `previous`, `next`, `activate`, `x`, `y`, `menu`, and a `trailing` node drawn after the items and picked when `selected` equals the item count (Home's Full library place). At most `LayoutLimits.MaxListItems` (30) items are drawn; there is no virtualisation yet |
 | `padList` | no | yes | `items`, `selected`, `itemTemplate`, `previous`, `next`, `activate`, `x`, `y`, `menu` |
 | `rail` | no | yes | `items`, `selected`, `previous`, `next`, `activate`. For now only on the Library, as its rail: `items` `library.sections`, `selected` `library.section`, `previous` `library.section.previous`, `next` `library.section.next` |
-| `searchBar` | no | yes | `search`, `typed` (actions taking the text), `placeholder`. For now only on the Library, as its search bar: `typed` `library.search` (the grid follows every keystroke) |
+| `searchBar` | no | yes | `search`, `typed` (actions taking the text), `placeholder`. For now only the Library's and the Store's own, as their search bars: on the Library `typed` `library.search` (the grid follows every keystroke); on the Store `search` `store.search` (Enter) and `typed` `store.search.typed` (once typing pauses) |
 | `tabStrip` | no | no (LB / RB are global) | `items`. For now only the shell's own (LB, the tabs' icons with their dot, and RB), placed like a part: `items` isn't available yet |
 | `clock`, `statusArea`, `hints` | no | no | `size`, `color`; `hints` also `padding`. For now only the shell's own (the clock, the battery, the footer's hints), placed like a part: `size` and `color` aren't available yet, the hints' `padding` is |
 | `part` | no | per part | the part's parameters (none yet); the part is its `name` |
 
 Parts are filled for Home, the shell and the Library. Of the shell's, the header's Downloads, Settings and Power take
 the cursor; of Home's, the hero's buttons and both Quick Resume parts do; none of the Library's do (`library.count`,
-`library.sort`, `library.downloads`). A part the design names but no layout places yet
+`library.sort`, `library.downloads`). The Store's (`store.title`, `store.status`) don't either. A part the design names but no layout places yet
 (`shell.overlays`, `shell.toast`) is marked `Later` in the catalog: a layout that places it is told so, and nothing
 demands it. The other surfaces' parts are added as each is converted. A node type limited to some surfaces for now
 says so in the catalog (`NodeTypeSpec.Availability`: surface to the only value each property may have there, or any
@@ -665,16 +706,16 @@ A layout is drawn in two steps, once, when its surface is built:
   (numbers, colors, token names, words, text), the templates it draws with their states in order, the regions with
   their moves and actions, and where the cursor starts. The tests hold Scarlett Default's Home to today's numbers
   through it. What isn't drawn yet is an error with the file and path, never skipped: the smart primitives other
-  than `carousel`, `list`, the shell's own four (`tabStrip`, `statusArea`, `clock`, `hints`) and the Library's own
-  three (`rail`, `searchBar`, `coverGrid`), a token where a place,
+  than `carousel`, `list`, the shell's own four (`tabStrip`, `statusArea`, `clock`, `hints`), the Library's own
+  three (`rail`, `searchBar`, `coverGrid`) and `shelves` (the Store's own), a token where a place,
   a container's spacing or a padding goes (those stay pixels until the shell
   is drawn from its layout), a grid place outside a grid, a part placed twice, a template that is missing, built in
   or places itself.
 - **Rendering** (`Layout/Rendering/LayoutRenderer`, XAML) applies the plan: layers and grids become `Grid`s, stacks
   `StackPanel`s, spacers empty `Border`s; a part is the surface's own element, moved out of wherever ShellPage.xaml
   declared it; a carousel is the element the surface supplies (Home's `RowHost`, drawn by Home's row code as before),
-  and so are the shell's tab strip, status area, clock and hints and the Library's rail, search bar and grid
-  (`LayoutResolver.Supplied`). It sets only what the
+  and so are the shell's tab strip, status area, clock and hints, the Library's rail, search bar and grid, and the
+  Store's search bar and shelves (`LayoutResolver.Supplied`). It sets only what the
   plan gives, padding included. A root `layer` or `grid` with no place, padding or `when` of its own is the host
   itself (`HomeView`, `ShellFrame`), so the tree has no extra level. Code that needs a container gets it by its node `id` (Home's
   code fits the `hero` stack to the screen).

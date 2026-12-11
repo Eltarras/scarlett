@@ -32,7 +32,9 @@ namespace Scarlett.Surfaces
     /// <summary>
     /// The Store page's model: a featured block picked from the shelves, the shelves themselves (each previewing a few
     /// games and ending with View all), and search results above them while there are any. Moving along and between
-    /// shelves is the shelves control's own, so actions take the tile they act on.
+    /// shelves is the shelves control's own, so actions take the tile they act on. After every change it makes, and when
+    /// told the shelves changed (<see cref="ShelvesChanged"/>), it announces each feed whose value differs from the one
+    /// it last announced (<see cref="SurfaceModel.FeedChanged"/>); with nothing listening nothing is noted.
     /// </summary>
     internal sealed class StoreViewModel : SurfaceModel
     {
@@ -108,9 +110,17 @@ namespace Scarlett.Surfaces
         /// <summary>Picks the featured block from the shelves as they are now. The shelves then preview the other games.</summary>
         public void PickFront()
         {
+            var before = Before();
             Front = FrontPicks.ForStore(_shelves(), game => game.Key);
             _frontKeys = Front.Games.Select(game => game.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Tell(before);
         }
+
+        /// <summary>
+        /// The shelves started or finished loading, or changed (StoreFeed): the feeds read from them are compared with
+        /// the ones last announced, and each that differs is announced.
+        /// </summary>
+        public void ShelvesChanged() => Tell(HasFeedListeners ? _told : null);
 
         /// <summary>The rows, top to bottom: the search results when there are any, then every shelf.</summary>
         public IReadOnlyList<StoreSection> Sections()
@@ -157,11 +167,7 @@ namespace Scarlett.Surfaces
                 if (q.Length == 0)
                 {
                     SetStatus(new(StoreSearchStatus.None));
-                    if (Results != null)
-                    {
-                        Results = null;
-                        ResultsChanged?.Invoke();
-                    }
+                    if (Results != null) SetResults(null);
                     return;
                 }
                 if (delayMs > 0) await Task.Delay(delayMs, cts.Token);
@@ -170,8 +176,7 @@ namespace Scarlett.Surfaces
                 var results = await _search(q);
                 if (cts.IsCancellationRequested) return;
                 foreach (var game in results) _games[game.Key] = game;
-                Results = (q, results);
-                ResultsChanged?.Invoke();
+                SetResults((q, results));
                 SetStatus(new(StoreSearchStatus.Done, q, results.Count));
             }
             catch (TaskCanceledException) { }
@@ -204,14 +209,77 @@ namespace Scarlett.Surfaces
 
         private void SetStatus(StoreSearchState state)
         {
+            var before = Before();
             SearchState = state;
+            Tell(before);
             StatusChanged?.Invoke();
+        }
+
+        private void SetResults((string Query, List<StoreGame> Results)? results)
+        {
+            var before = Before();
+            Results = results;
+            Tell(before);
+            ResultsChanged?.Invoke();
         }
 
         private bool StartSearch(object? text, int delayMs)
         {
             if (text is not string query) return false;
             _ = SearchAsync(query, delayMs);
+            return true;
+        }
+
+        // ── Change notice ───────────────────────────────────────────────
+
+        /// <summary>The feeds' values at a moment, to compare with another.</summary>
+        private sealed record Values(bool Loading, FrontPicks.Store<StoreGame>? Front, IReadOnlyList<StoreSection> Sections, StoreSearchState Status);
+
+        /// <summary>The feeds' values as last announced; kept only while something listens.</summary>
+        private Values? _told;
+
+        private Values Note() => new(_loading(), Front, Sections(), SearchState);
+
+        /// <summary>The values to compare a change with: the ones last announced, or now's; null when nothing listens, so nothing is noted.</summary>
+        private Values? Before() => HasFeedListeners ? _told ?? Note() : null;
+
+        /// <summary>
+        /// Announces each feed whose value differs from <paramref name="before"/>, once, now that the model is consistent,
+        /// and keeps the values for the next change. With nothing to compare with (the shelves changed before anything was
+        /// noted), every feed is announced. The front and the sections are compared by the games they show, not by the
+        /// lists that hold them.
+        /// </summary>
+        private void Tell(Values? before)
+        {
+            if (!HasFeedListeners) { _told = null; return; }
+            var now = Note();
+            _told = now;
+            if (before == null || before.Loading != now.Loading) Announce(LoadingFeed);
+            if (before == null || !SameFront(before.Front, now.Front)) Announce(FrontFeed);
+            if (before == null || !SameSections(before.Sections, now.Sections)) Announce(SectionsFeed);
+            if (before == null || before.Status != now.Status) Announce(SearchStatusFeed);
+        }
+
+        /// <summary>The same games in the same places of the featured block, picked from the same shelves.</summary>
+        public static bool SameFront(FrontPicks.Store<StoreGame>? a, FrontPicks.Store<StoreGame>? b)
+        {
+            static bool SamePick(FrontPicks.Pick<StoreGame>? x, FrontPicks.Pick<StoreGame>? y) =>
+                x == null || y == null ? x == y : x.Game.Key == y.Game.Key && x.Shelf == y.Shelf;
+            if (a == null || b == null) return a == b;
+            return SamePick(a.Feature, b.Feature) && SamePick(a.TopSpot, b.TopSpot) && SamePick(a.BottomSpot, b.BottomSpot)
+                && a.Deals.Select(game => game.Key).SequenceEqual(b.Deals.Select(game => game.Key));
+        }
+
+        /// <summary>The same rows in the same order, each with the same title, games shown, count and View all.</summary>
+        public static bool SameSections(IReadOnlyList<StoreSection> a, IReadOnlyList<StoreSection> b)
+        {
+            if (a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++)
+            {
+                var (x, y) = (a[i], b[i]);
+                if (x.Title != y.Title || x.Index != y.Index || x.ViewAll != y.ViewAll || x.Games.Count != y.Games.Count
+                    || !x.Shown.Select(game => game.Key).SequenceEqual(y.Shown.Select(game => game.Key))) return false;
+            }
             return true;
         }
     }
