@@ -8311,4 +8311,8 @@
     <value>Press the power button and wait 10 seconds. This once, your Legion Go sleeps the normal Windows way. Then press it again to wake it, and Scarlett finishes the set-up here.</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
+  <data name="NoAchievementsForThisGame" xml:space="preserve">
+    <value>This game has no achievements to show.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the card's Achievements tab: shown when the game in front has none, or no game is in front</comment>
+  </data>
 </root>

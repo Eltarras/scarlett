@@ -8105,6 +8105,10 @@ Menu · M    Exibir · V</value>
     <value>Metadados do LaunchBox atualizados · {0} jogos</value>
     <comment>LibrarySettingsRows.cs — success toast; {0} is the number of indexed games</comment>
   </data>
+  <data name="Metadata" xml:space="preserve">
+    <value>Metadados</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library section for optional game metadata sources</comment>
+  </data>
   <data name="UpdateLaunchBoxMetadata" xml:space="preserve">
     <value>Atualizar banco de dados do LaunchBox</value>
     <comment>LibrarySettingsRows.cs — Settings → Library action to download and index Metadata.zip</comment>
@@ -8207,5 +8211,9 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="LegionSleepPressNow" xml:space="preserve">
     <value>Pressione o botão liga/desliga e espere 10 segundos. Só desta vez, seu Legion Go suspende como no Windows. Depois pressione de novo para despertá-lo, e o Scarlett conclui a configuração aqui.</value>
+  </data>
+  <data name="NoAchievementsForThisGame" xml:space="preserve">
+    <value>Este jogo não tem conquistas para mostrar.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the card's Achievements tab: shown when the game in front has none, or no game is in front</comment>
   </data>
 </root>

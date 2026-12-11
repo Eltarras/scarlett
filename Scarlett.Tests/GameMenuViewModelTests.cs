@@ -58,7 +58,7 @@ namespace Scarlett.Tests
                     GameMenuViewModel.OverlayTile, GameMenuViewModel.RsrTile, GameMenuViewModel.Fsr4Tile, GameMenuViewModel.FrameGenTile,
                     GameMenuViewModel.FrameLimitTile, GameMenuViewModel.DesktopControlsTile,
                     GameMenuViewModel.RefreshRateTile });
-            Assert.Equal(new[] { "game", "performance", "controller", "system" }, GameMenuEntries.Tabs.Select(e => e.Id));
+            Assert.Equal(new[] { "game", "achievements", "performance", "controller", "system" }, GameMenuEntries.Tabs.Select(e => e.Id));
             Assert.Equal(new[] { "header", "actions", "open", "recent", "apps", "empty" }, GameMenuEntries.Sections.Select(e => e.Id));
             Assert.Equal(new[] { "game", "home", "quick" },
                 new[] { GameMenuViewModel.OverGameContext, GameMenuViewModel.OverHomeContext, GameMenuViewModel.QuickContext });

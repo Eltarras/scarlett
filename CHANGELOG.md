@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **An Achievements tab in Quick access.** Beside a game, the card has a new tab after Game with the game's
+  achievements: how many are unlocked, then the unlocked ones (newest first) and the locked ones, with their
+  icons, dates and progress. In Xbox mode Scarlett isn't in front when one is unlocked, so there is no pop-up;
+  now you can look at the list from the card. Hidden achievements stay hidden until you unlock them.
+- **Epic achievements in your language.** Their names and descriptions follow Scarlett's language, where Epic
+  has the game in it.
+
 ## 0.2.5 (2026-12-11)
 
 - **Scarlett speaks Indonesian.** The rest of the interface is now translated into Indonesian. Contributed by
