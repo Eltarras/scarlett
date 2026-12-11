@@ -8315,4 +8315,12 @@
     <value>This game has no achievements to show.</value>
     <comment>GameMenuSurface.QuickAchievementsTab.cs — the card's Achievements tab: shown when the game in front has none, or no game is in front</comment>
   </data>
+  <data name="OnBatteryLower" xml:space="preserve">
+    <value>on battery</value>
+    <comment>PowerService.SourceName — short suffix after a wattage, e.g. "17 W on battery"</comment>
+  </data>
+  <data name="PluggedInLower" xml:space="preserve">
+    <value>plugged in</value>
+    <comment>PowerService.SourceName — short suffix after a wattage, e.g. "25 W plugged in"</comment>
+  </data>
 </root>

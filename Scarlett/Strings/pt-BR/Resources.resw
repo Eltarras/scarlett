@@ -8216,4 +8216,12 @@ Menu · M    Exibir · V</value>
     <value>Este jogo não tem conquistas para mostrar.</value>
     <comment>GameMenuSurface.QuickAchievementsTab.cs — the card's Achievements tab: shown when the game in front has none, or no game is in front</comment>
   </data>
+  <data name="OnBatteryLower" xml:space="preserve">
+    <value>na bateria</value>
+    <comment>PowerService.SourceName — short suffix after a wattage, e.g. "17 W on battery"</comment>
+  </data>
+  <data name="PluggedInLower" xml:space="preserve">
+    <value>na tomada</value>
+    <comment>PowerService.SourceName — short suffix after a wattage, e.g. "25 W plugged in"</comment>
+  </data>
 </root>
