@@ -176,6 +176,10 @@
     <Compile Include="../Scarlett/Extensions/ThemeIndex.cs" Link="Extensions/ThemeIndex.cs" />
     <Compile Include="../Scarlett/Extensions/ThemeStore.cs" Link="Extensions/ThemeStore.cs" />
     <Compile Include="../Scarlett/Extensions/OfficialThemes.cs" Link="Extensions/OfficialThemes.cs" />
+    <Compile Include="../Scarlett/Extensions/ThemeStart.cs" Link="Extensions/ThemeStart.cs" />
+    <Compile Include="../Scarlett/Extensions/StartArguments.cs" Link="Extensions/StartArguments.cs" />
+    <Compile Include="../Scarlett/Surfaces/Recovery/RecoveryHold.cs" Link="Surfaces/RecoveryHold.cs" />
+    <Compile Include="../Scarlett/Surfaces/Recovery/RecoveryLook.cs" Link="Surfaces/RecoveryLook.cs" />
     <Compile Include="../Scarlett/Layout/ThemeLoader.cs" Link="Layout/ThemeLoader.cs" />
     <Compile Include="../Scarlett/Layout/LayoutResolver.cs" Link="Layout/LayoutResolver.cs" />
     <Compile Include="../Scarlett/Layout/HomeLayout.cs" Link="Layout/HomeLayout.cs" />
