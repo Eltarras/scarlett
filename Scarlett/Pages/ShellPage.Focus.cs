@@ -101,6 +101,20 @@ namespace Scarlett.Pages
             foreach (var tab in _tabs) tab.Value.Surface.RefreshFocus();
         }
 
+        /// <summary>
+        /// A press of A, X, Y or ≡ with the cursor on a region the showing tab's theme layout draws itself (a button, a
+        /// list, a carousel from its tile) that binds an action to it: the action runs on the tab's model, before ≡ would
+        /// open Options. Under Scarlett Default no tab hands over a drawing (<see cref="ILayoutSurface"/>), so this is one
+        /// type check per press. Returns true if used.
+        /// </summary>
+        private bool LayoutRegionInput(PadButton b)
+        {
+            if (b is not (PadButton.A or PadButton.X or PadButton.Y or PadButton.Menu)) return false;
+            if (ShowingTab is not ILayoutSurface { Drawn: { } drawn }) return false;
+            var at = _focus.Cursor;
+            return !at.InFrame && drawn.Press(at.Region, b);
+        }
+
         /// <summary>Handles input while the cursor is on the header or the Library's rail. Returns true if used.</summary>
         private bool FrameInput(PadButton b)
         {

@@ -91,7 +91,10 @@ The place in the parent, as the renderer applies it:
   `stretch`) and `alignY` (`top`, `center`, `bottom`, `stretch`) set one axis and leave the other at its default;
   they can't be given with `align`.
 - `margin` is one number for every side, two (sides, then top and bottom) or four (left, top, right, bottom).
-- `width`, `height` and their limits are pixels.
+- `width`, `height` and their limits are pixels. Each of these numbers, a margin's sides included, can be a measure
+  token instead (`"margin": ["homeRow.rowLeft", 0]`), and so can a container's spacing and padding and a grid's
+  lengths: the resolver reads it from the theme's values (its own over its bases', ending in Scarlett Default's) once,
+  when the plan is built. A token of another kind there is an error. Scarlett Default's layouts write numbers.
 - Whatever a node doesn't give keeps the element's own value: WinUI's default (stretch, no margin, sized by its
   content) or, for a part, what its XAML says.
 
@@ -434,7 +437,8 @@ from the game page's, because it is arranged differently and a part belongs to o
   layout). `gamemenu.tabs` is the whole bar: the band, the pause chip, LB, the tabs' icons with their dot, RB, and the
   battery and time; `gamemenu.page` is the tab's contents with the hints in a footer row under them. The bar keeps the
   `gameMenu.topBarHeight` token as its own height and the page the `gameMenu.footerHeight` row, so the layout's rows are
-  `auto` and `*` and the tokens go on working: a layout can't name a token where a place goes yet. The side rail (layout
+  `auto` and `*` and the tokens go on working (a layout could name them as measure tokens now, but Scarlett Default's
+  keeps the arrangement it was converted with). The side rail (layout
   C) is still arranged by the menu's code; with variants by setting (or a `when` on a word feed for the menu layout) it
   could be a second arrangement of the same two parts, the bar in a column as wide as the rail instead of a row.
 - **The card** (`layouts/quickaccess.json`) is the inside of Quick access's panel, beside a game or app and over Home
@@ -823,6 +827,17 @@ tiles and rows byte-for-byte what they are, and still lets a theme redesign any 
 
 - A focusable node names the actions its buttons run: `activate` for A, and optionally `x`, `y`, `menu`.
   Smart primitives also name their moves (`previous`, `next`).
+- Who presses them. A part and a control a screen supplies (Home's row, the Library's rail, grid and search bar, the
+  shelves, a panel's list) run their own actions. A region the renderer draws itself (a `button`, a `list`, a
+  `carousel` drawn from its tile: `LayoutCatalog.IsGeneric`) runs what it binds through the surface's model: with the
+  cursor on it, A, X, Y and ≡ run its `activate`, `x`, `y` and `menu` from the shell (`RenderedLayout.Press`, before ≡
+  would open Options), and the presses along a list's or carousel's axis its `previous` and `next` from the screen
+  (Home's `LayoutInput`). A press it binds nothing to is the screen's, as before. This works on a surface whose cursor
+  is the launcher's and that hands the shell its drawing (`ILayoutSurface`): Home today, under a theme's layout; a tab
+  joins when it is drawn from a theme's layout and hands its drawing over (and is added to
+  `LayoutCatalog.RunsGenericActions`). The game page, Settings and the in-game menu have input of their own: each would
+  need its input code to ask its drawn layout the same way (`Press` with the region it has the cursor on), which none
+  does, so a generic region there runs nothing.
 - LB / RB, ≡, View, B and the Settings and power buttons stay global. A layout can't unbind them. Where a region
   has no use of its own for B (Home's buttons and Quick Resume, the Library's rail, the header), it sends B on as the
   `back` move (section 7).
@@ -899,7 +914,9 @@ As built in step 4, part B (`Scarlett/Layout/FocusManager.cs`, free of XAML and 
   is a region and that a target's `when` compares one of the surface's feeds, then follows every move (`back` too)
   from `focus.start` and from every place `focus.enter` lands; every target of a list counts, as any of them may be the
   one taken. A Required action no reached region carries is an error at the variant, which names the regions that
-  carry it if no move leads to them. Any other region no move leads to is a warning at its path. A variant with no
+  carry it if no move leads to them. A generic region's bound actions count only on a surface where something presses
+  them (`LayoutCatalog.RunsBoundActions`, section 6): a button binding a Friends action carries nothing yet, so the
+  walk reports that action out of reach. Any other region no move leads to is a warning at its path. A variant with no
   start, or one that isn't spatial and has several regions and no named moves, is left to the on-screen check, with a
   warning when it has Required actions. A spatial variant is checked here only for what it names (each target a
   region); what the named moves don't reach is walked after drawing. The moves that go on from the frame aren't in a
@@ -1024,7 +1041,7 @@ says so in the catalog (`NodeTypeSpec.Availability`: surface to the only value e
 value where it names none).
 
 `padding` is the room a container (or the shell's hints) keeps inside its own edges, written as a margin is (one
-number, two or four) and in pixels for now, like a margin. The renderer sets it only when a node gives it.
+number, two or four, each pixels or a measure token). The renderer sets it only when a node gives it.
 
 ### Drawing a layout
 
@@ -1038,10 +1055,10 @@ A layout is drawn in two steps, once, when its surface is built:
   through it. What isn't drawn yet is an error with the file and path, never skipped (a carousel drawn from a template
   whose root has no `width` too): the smart primitives other
   than `carousel`, `list`, the shell's own four (`tabStrip`, `statusArea`, `clock`, `hints`), the Library's own
-  three (`rail`, `searchBar`, `coverGrid`) and `shelves` (the Store's and Game Pass's own), a token where a place,
-  a container's spacing or a padding goes (those stay pixels until the shell
-  is drawn from its layout), a grid place outside a grid, a part placed twice, a template that is missing, built in
-  or places itself.
+  three (`rail`, `searchBar`, `coverGrid`) and `shelves` (the Store's and Game Pass's own), a token that isn't a
+  measure (or has no value) where a place, a container's spacing or a padding goes, a grid place outside a grid, a
+  part placed twice, a template that is missing, built in or places itself. A measure token there is read from the
+  theme's values (`LoadedTheme.Values`, asked for only when a layout writes one), so the plan holds pixels.
 - **Rendering** (`Layout/Rendering/LayoutRenderer`, XAML) applies the plan: layers and grids become `Grid`s, stacks
   `StackPanel`s, spacers empty `Border`s; a part is the surface's own element, moved out of wherever ShellPage.xaml
   declared it; Home's row (a carousel on Home's games, `LayoutCatalog.IsHomeRow`) is the element the surface supplies
@@ -1055,7 +1072,9 @@ A layout is drawn in two steps, once, when its surface is built:
 The generic nodes, as the renderer draws them:
 
 - `text` is a `TextBlock` showing its literal, its feed's value, or its item's field; a line that doesn't wrap, or
-  has `maxLines`, ends in an ellipsis.
+  has `maxLines`, ends in an ellipsis. A text that gives no `size` or `color` takes the theme's `body` size and `text`
+  color (`LayoutCatalog.TextSize`, `TextColor`), as a `button`'s own `text` does, so a theme's text follows the theme
+  rather than WinUI's defaults.
 - `image` is a frame in the `placeholder` color (the art placeholder by default) holding the art, found through
   `ArtworkService` off the UI thread and decoded along the node's longer side at its size on screen (written, or as
   laid out). A logo is shown whole, other art fills its frame, unless `stretch` says otherwise. The picture is let go
@@ -1063,7 +1082,7 @@ The generic nodes, as the renderer draws them:
 - `shape` is a `Border` with its fill, stroke and corners. `scroll` scrolls its one child in one direction, with no
   scroll bar.
 - `button` draws its children and its `text` with the highlight's ring around them while it has the cursor; its
-  actions run through its region.
+  actions run through its region (section 6, "Who presses them").
 - `template` draws its template for the item its `data` feed gives, again whenever that feed changes, keeping its
   states.
 - `list` draws a template per item in a scroll, again when its items feed changes; when its selected feed changes it
@@ -1236,9 +1255,10 @@ players; the tests read it from the repository):
   `strip` of Quick Resume's games (`home.quick-resume` and `home.quick-resume.selected`, Quick Resume's actions,
   `game-carousel-tile`, 12 apart), inside a stack shown only in the strip position and itself shown only while
   Quick Resume has games; and `home.quickResume.dock` in the last row, 420 wide, whose list fits the height that row
-  leaves. The panel still shows only in its own position, so nothing overlaps in any of the three. Home drives the
-  carousel as it drove the strip (`HomeRegions` takes a carousel or list on `home.quick-resume` as the strip): Left and
-  Right step Quick Resume's pick, A, Y and X are the strip's, and the hero follows the cards.
+  leaves. The panel still shows only in its own position, so nothing overlaps in any of the three. Home counts the
+  carousel as Quick Resume's strip (`HomeRegions` takes a carousel or list on `home.quick-resume` as the strip), so the
+  hero follows the cards, and runs the carousel's own bindings: Left and Right its `previous` and `next`, A its
+  `activate`, X and Y its `x` and `y` (both close the game, as the strip's X and Y did).
 - Its moves, all named: the list Right to `buttons`; the buttons Left to `games` and Down to `strip`, `dock` or
   `games`, whichever shows first; the strip and the panel Up to `buttons` and Left to `games`. Up with no target
   (the list's first game, the buttons) goes on from the frame's content, which in the package's own frame has no Up;
@@ -1342,8 +1362,8 @@ warm-up and its focus code, and the tests that hold its moves.
     the code made the containers that placed them (`MenuArrangement.Draw`), and the layout is resolved once when the
     shell is built (`MenuArrangement.Resolve`), not on the opening path. Every part must be handed over on every drawing,
     even where it shows nothing (the card's Full menu row over Home is an empty grid), or the drawing fails. A size or
-    padding that is a token today stays on the part or the host (a layout can't name a token in a place yet), so the
-    layout gives `auto` there and the token keeps working.
+    padding that is a token today stayed on the part or the host when the menu was converted, so the layout gives
+    `auto` there and the token keeps working; a layout can now name a measure token in a place instead.
 
 ## Order of work
 
@@ -1698,6 +1718,28 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   and the refusals with their messages. Built in the VM with no errors or new warnings; the tests weren't run here,
   nothing was tried on screen or on a device. Not yet seen: any of the new art loading (store art by address, avatars
   into the cache).
+- **Phase 4 closing, part C: small gaps between the design and the code** (branch `layout-close-c`, one commit each).
+  Nothing a player sees or does changes under Scarlett Default: its layouts write numbers, use no generic region, and
+  Home hands the shell no drawing under it, so a press of A, X, Y or ≡ costs one type check more. Of the five reported
+  gaps, all were true. A measure token in a margin, a size, a spacing, a padding or a grid length, which the validator
+  took and the resolver refused, is now read from the theme's values over its bases' when the plan is built
+  (`LoadedTheme.Values`, asked for only when a layout writes one), with an error naming the kind of a token that isn't
+  a measure. A generic region (`LayoutCatalog.IsGeneric`: a `button`, a `list`, a `carousel` drawn from its tile) runs
+  what it binds: A, X, Y and ≡ from the shell (`RenderedLayout.Press`, `ILayoutSurface`), before ≡ would open Options,
+  and the steps along a list or carousel from Home, for every one of them, a drawn Quick Resume strip included (it ran
+  Home's own strip actions before; the development strip now binds X as that did). This is Home's under a theme's
+  layout only (`LayoutCatalog.RunsGenericActions`); a tab joins when it is drawn from a theme's layout and hands its
+  drawing over, and the game page, Settings and the in-game menu would need their own input code to ask their drawn
+  layout. The reachability walk and the on-screen check count a generic region's actions only where they run. A `text`
+  (and a button's own text) with no `size` or `color` takes `body` and `text` rather than WinUI's defaults (the
+  development theme's texts all name both, so it draws as before). surface-contracts.md writes Quick Resume's
+  placement words as a `when` compares them. Tests: measure tokens resolved in every place they go and from the package
+  over its base, the errors for another kind, an unknown name and no value, Scarlett Default giving every measure; the
+  text defaults' tokens; a generic region's press-to-button map, a part's none, which regions run their actions where,
+  reachability refusing a Friends button's actions, every list and carousel on Home stepping along its axis, and the
+  development strip binding every press Home's strip answered. Built in the VM with no errors or new warnings; the tests
+  weren't run here, nothing was tried on screen or on a device. Not yet seen: a button's ring and its actions on Home
+  under the development theme, and ≡ on a list that binds `menu`.
 - **Phase 5 step 4: tokens for the overlay and the widget** (branch `theme-hud-tokens`, on `shell-tokens`). Nothing a
   player sees or does changes under Scarlett Default, and nothing more is written: without a theme in use the overlay
   draws the same values (now read from `OverlayService.Look`, made once at start and on `Palette.Changed` rather than

@@ -308,6 +308,13 @@ namespace Scarlett.Layout
         public string ListCursor { get; init; } = LayoutCatalog.Glide;
 
         private HashSet<string>? _templateNames;
+        private TokenValues? _values;
+
+        /// <summary>
+        /// The token values the theme's chain gives (each over its base's, so ending in Scarlett Default's), read once
+        /// when first asked: a measure token written where a place goes is resolved from these.
+        /// </summary>
+        public TokenValues Values => _values ??= TokenValues.From(Tokens);
 
         /// <summary>Every template name a layout of this theme may use: its own, its bases' and Scarlett's built-in ones.</summary>
         public IReadOnlyCollection<string> TemplateNames

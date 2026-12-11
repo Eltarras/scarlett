@@ -153,6 +153,12 @@ namespace Scarlett.Layout
         public const string Glide = "glide", Snap = "snap";
 
         /// <summary>
+        /// The tokens a <c>text</c> node (and a <c>button</c>'s own text) is drawn with when it gives no <c>size</c> or
+        /// <c>color</c>: the theme's body size and primary text color, so a theme's text follows the theme.
+        /// </summary>
+        public const string TextSize = "body", TextColor = "text";
+
+        /// <summary>
         /// The words a list's <c>cursor</c> and theme.json's <c>listCursor</c> take. <see cref="Glide"/> is the default: a
         /// list that says neither, in a theme that says neither, glides.
         /// </summary>
@@ -331,6 +337,28 @@ namespace Scarlett.Layout
         /// other carousel is drawn by the renderer from a template, on any feed of items.
         /// </summary>
         public static bool IsHomeRow(string surface, string? items) => surface == "home" && (items == null || items == HomeRowFeed);
+
+        /// <summary>
+        /// Whether a node is a region the renderer draws itself and whose bound actions only run when something presses
+        /// them through the layout: a <c>button</c>, a <c>list</c>, or a <c>carousel</c> drawn from its tile (not Home's
+        /// row). A part or a control a screen supplies runs its own actions.
+        /// </summary>
+        public static bool IsGeneric(string type, string surface, string? items) =>
+            type is "button" or "list" || (type == "carousel" && !IsHomeRow(surface, items));
+
+        /// <summary>
+        /// The surfaces whose generic regions (<see cref="IsGeneric"/>) have their bound actions run: those whose cursor
+        /// is the launcher's and whose drawn layout the shell is handed (the shell runs A, X, Y and ≡ there, the screen
+        /// the steps along a list or carousel). Home for now; a tab joins once it is drawn from a theme's layout and hands
+        /// the shell its drawing (<c>ILayoutSurface</c>). The screens with input of their own (the game page, Settings, the
+        /// in-game menu, the panels) would each need their input code to ask their drawn layout the same way. On any other
+        /// surface a generic region's bound actions run nowhere, so the reachability walk doesn't count them.
+        /// </summary>
+        public static readonly IReadOnlySet<string> RunsGenericActions = new HashSet<string>(StringComparer.Ordinal) { "home" };
+
+        /// <summary>Whether a region of this type on this surface really runs the actions it binds.</summary>
+        public static bool RunsBoundActions(string type, string surface, string? items) =>
+            !IsGeneric(type, surface, items) || RunsGenericActions.Contains(surface);
 
         private static PropertySpec P(string name, PropertyKind kind) => new(name, kind);
 

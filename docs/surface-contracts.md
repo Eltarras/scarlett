@@ -49,8 +49,8 @@ Feeds:
 | `home.hero` | The game the hero shows, or none on the Full library tile. One game. |
 | `home.on-game` | Whether the tile picked is a game (not the Full library tile). Scarlett Default's Home reads it in its moves: Up from the row and the strip reaches the hero's buttons only on a game. |
 | `home.quick-resume.in-row` | Whether Quick Resume shares the row. |
-| `home.quick-resume.placement` | Where Quick Resume goes: `Row`, `Strip` (small cards above the row) or `Dock` (a panel beside the hero). |
 | `home.quick-resume` | The games in Quick Resume, when they're in the strip or the panel. Games. |
+| `home.quick-resume.placement` | Where Quick Resume goes: `row`, `strip` (small cards above the row) or `dock` (a panel beside the hero), the words a `when`'s `is` compares. |
 | `home.quick-resume.selected` | The card picked there. |
 
 Actions:

@@ -336,11 +336,17 @@ namespace Scarlett.Layout.Rendering
                 return text;
             }
 
+            /// <summary>
+            /// A text's size and color when it gives none (<see cref="LayoutCatalog.TextSize"/>, <see cref="LayoutCatalog.TextColor"/>),
+            /// so a theme's text follows the theme rather than WinUI's own defaults; read as a node that names them would.
+            /// </summary>
+            private static readonly PlanValue DefaultSize = PlanValue.Token(LayoutCatalog.TextSize), DefaultColor = PlanValue.Token(LayoutCatalog.TextColor);
+
             private static void StyleText(TextBlock text, IReadOnlyDictionary<string, PlanValue> style)
             {
-                if (style.TryGetValue("size", out var size) && LayoutTokens.Number(size) is double fontSize) text.FontSize = fontSize;
+                if (LayoutTokens.Number(style.TryGetValue("size", out var size) ? size : DefaultSize) is double fontSize) text.FontSize = fontSize;
                 if (style.TryGetValue("weight", out var weight) && LayoutTokens.Weight(weight) is { } fontWeight) text.FontWeight = fontWeight;
-                if (style.TryGetValue("color", out var color) && LayoutTokens.Brush(color) is { } brush) text.Foreground = brush;
+                if (LayoutTokens.Brush(style.TryGetValue("color", out var color) ? color : DefaultColor) is { } brush) text.Foreground = brush;
                 if (style.TryGetValue("opacity", out var opacity) && LayoutTokens.Number(opacity) is double alpha) text.Opacity = alpha;
                 if (style.TryGetValue("textAlign", out var align))
                     text.TextAlignment = align.Text switch { "center" => TextAlignment.Center, "right" => TextAlignment.Right, _ => TextAlignment.Left };
@@ -420,12 +426,18 @@ namespace Scarlett.Layout.Rendering
                 foreach (var child in node.Children)
                     if (Build(child, inside) is { } built) button.Children.Add(built);
                 if (node.Style.TryGetValue("text", out var literal))
-                    button.Children.Add(new TextBlock
+                {
+                    var label = new TextBlock
                     {
                         Text = literal.Text ?? "",
                         HorizontalAlignment = HorizontalAlignment.Center,
                         VerticalAlignment = VerticalAlignment.Center,
-                    });
+                    };
+                    // A button's own text takes the theme's body size and text color, as a text node that names none does.
+                    if (LayoutTokens.Number(DefaultSize) is double fontSize) label.FontSize = fontSize;
+                    if (LayoutTokens.Brush(DefaultColor) is { } brush) label.Foreground = brush;
+                    button.Children.Add(label);
+                }
                 double radius = node.Style.TryGetValue("radius", out var r) && LayoutTokens.Number(r) is double corner ? corner : Theming.Shape.RadiusMedium;
                 var ring = LayoutStates.Ring(radius);
                 button.Children.Add(ring);

@@ -50,6 +50,10 @@ namespace Scarlett.Layout
                         _axes[id] = PlanOrientation.Vertical;
                         break;
                 }
+                // Any other list or carousel the layout draws steps along its own axis through its bound actions too.
+                if (region.Type is "list" or "carousel" && node != null && !_axes.ContainsKey(id))
+                    _axes[id] = region.Type == "list" && node.Orientation != PlanOrientation.Horizontal
+                        ? PlanOrientation.Vertical : PlanOrientation.Horizontal;
             }
         }
 
@@ -71,8 +75,9 @@ namespace Scarlett.Layout
 
         /// <summary>
         /// The step a region runs itself for a direction along its axis: <c>previous</c> or <c>next</c> (Up / Down on a
-        /// list running down and on the panel, Left / Right on the row and the strip), or null when the direction isn't
-        /// along it. The hero's buttons have none here: Home moves between Play and Options itself.
+        /// list running down and on the panel, Left / Right on the row, the strip and any carousel), or null when the
+        /// direction isn't along it. The hero's buttons and a layout's buttons have none here: Home moves between Play and
+        /// Options itself.
         /// </summary>
         public string? Inside(string region, PadButton button)
         {

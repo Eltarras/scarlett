@@ -546,6 +546,7 @@ namespace Scarlett.Pages
             // over it but panels).
             if (_surfaces.Covered) { _surfaces.Route(b); return; }
             if (CatalogSearchInput(b)) return;
+            if (LayoutRegionInput(b)) return;
             switch (b)
             {
                 case PadButton.LB: SwitchTab(-1); return;

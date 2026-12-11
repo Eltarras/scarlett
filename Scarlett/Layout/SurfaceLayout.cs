@@ -89,7 +89,8 @@ namespace Scarlett.Layout
                 return new SurfaceLayoutResult(null, loaded.Theme, problems);
             }
             long start = Stopwatch.GetTimestamp();
-            var plan = LayoutResolver.Resolve(layout, VariantFor(layout, loaded.Device), problems, loaded.Theme.Templates, loaded.Theme.ListCursor);
+            var plan = LayoutResolver.Resolve(layout, VariantFor(layout, loaded.Device), problems, loaded.Theme.Templates, loaded.Theme.ListCursor,
+                () => loaded.Theme.Values);
             timings?.AddResolve(start);
             var result = new SurfaceLayoutResult(plan, loaded.Theme, problems);
             return result.HasErrors ? result with { Plan = null } : result;
