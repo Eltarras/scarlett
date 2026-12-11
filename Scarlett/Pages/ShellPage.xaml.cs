@@ -162,6 +162,17 @@ namespace Scarlett.Pages
                 GpDescScroll = GpDescScroll, GpDesc = GpDesc, GpMediaLabel = GpMediaLabel, GpMedia = GpMedia, GpHints = GpHints,
                 MediaViewer = MediaViewer, MediaImage = MediaImage, MediaVideoHost = MediaVideoHost,
             }, gamePage?.Plan ?? GamePageLayout.LastResort());
+            // The loading screen's parts go where Scarlett Default's layout puts them, inside the game page's place for it.
+            SurfaceArrangement.Arrange(LaunchLayout.Surface, shell.ScarlettDefault, LaunchLayout.Resolve, LaunchLayout.LastResort, GpLaunch,
+                new SurfaceBinding
+                {
+                    Parts = new Dictionary<string, FrameworkElement>
+                    {
+                        [LaunchLayout.Stage] = GpStageText, [LaunchLayout.Progress] = GpStageBar, [LaunchLayout.Prompt] = GpPromptCard,
+                        [LaunchLayout.Hint] = GpHint,
+                    },
+                    Dispatcher = DispatcherQueue,
+                });
             _launch = new LaunchSurface(this, _gamePage, _homeFeed, new LaunchParts
             {
                 Root = Root, GamePageOverlay = GamePageOverlay, GpStageText = GpStageText, GpStageBar = GpStageBar,

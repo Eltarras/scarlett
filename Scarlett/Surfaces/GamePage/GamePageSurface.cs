@@ -44,7 +44,7 @@ namespace Scarlett.Surfaces
         public required Border GpDlPause;
         public required TextBlock GpDlPauseText;
         public required Border GpDlCancel;
-        public required StackPanel GpLaunch;
+        public required Grid GpLaunch;
         public required StackPanel GpAbout, GpMediaBlock;
         public required Border GpDescFrame;
         public required ScrollViewer GpDescScroll;
@@ -153,7 +153,7 @@ namespace Scarlett.Surfaces
         private Border GpDlPause => _ui.GpDlPause;
         private TextBlock GpDlPauseText => _ui.GpDlPauseText;
         private Border GpDlCancel => _ui.GpDlCancel;
-        private StackPanel GpLaunch => _ui.GpLaunch;
+        private Grid GpLaunch => _ui.GpLaunch;
         private StackPanel GpAbout => _ui.GpAbout;
         private StackPanel GpMediaBlock => _ui.GpMediaBlock;
         private Border GpDescFrame => _ui.GpDescFrame;

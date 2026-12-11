@@ -509,7 +509,10 @@ namespace Scarlett.Layout
             Surface("media-viewer", GamePageFeeds, GamePageActions(viewer: true),
                 Part("mediaviewer.stage", true, "gamepage.media.previous", "gamepage.media.next")),
 
-            // The loading screen a game shows while it starts (LaunchViewModel), inside the game page.
+            // The loading screen a game shows while it starts (LaunchViewModel), inside the game page: the stage, its bar,
+            // a launcher's prompt relayed with its buttons, and the hint under it. It has the controller as a whole: its
+            // one region is the prompt, whose buttons are the only ones on it, and B (cancel) and Y (show a launcher's
+            // window, and come back from it) are carried there too.
             Surface("launch",
                 new[] { "launch.stage", "launch.progress", "launch.prompt", "launch.prompt.button", "launch.window" },
                 new[]
@@ -517,7 +520,11 @@ namespace Scarlett.Layout
                     // "With a prompt", "when offered" and "while it shows" depend on the launch, not on the layout.
                     Required("launch.cancel"), Required("launch.prompt.previous"), Required("launch.prompt.next"),
                     Required("launch.prompt.answer"), Required("launch.window.show"), Required("launch.window.back"),
-                }),
+                },
+                Part("launch.stage"), Part("launch.progress"),
+                Part("launch.prompt", true, "launch.prompt.previous", "launch.prompt.next", "launch.prompt.answer", "launch.cancel",
+                    "launch.window.show", "launch.window.back"),
+                Part("launch.hint")),
 
             Surface("settings",
                 new[] { "settings.layout", "settings.categories", "settings.category" },
