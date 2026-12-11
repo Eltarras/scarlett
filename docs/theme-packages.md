@@ -100,6 +100,8 @@ theme written for a newer version than this Scarlett reads is shown as "needs a 
   for the widget): for each installed theme its current and previous folders and when it was imported; the selected
   theme, the previous selection, and a pending selection while the Keep theme prompt is up. An empty or missing index
   means Scarlett Default. It is separate from `scarlett-settings.json`.
+- `start.json`: the start marker (section 6), the theme a start began with and how many starts in a row did so
+  without finishing. Kept apart from the index so a start doesn't rewrite the commit point.
 
 One service (`ThemeStore`, free of XAML and tested) does every import, update, rollback and removal, one at a time.
 Importing the same archive again (same ID and hash) says it is already installed. Importing another version of an
@@ -399,6 +401,58 @@ The design above follows the code where they differ.
 
 ## Progress
 
+- **Step 1, archive reader and import checks** (branch `theme-archive`). `Layout/PackageLimits.cs` holds the limits
+  table and the list of file types (extension, kind, largest size, most of a kind), so leaving pictures or fonts out of
+  the first release is removing their lines. `Layout/PackageArchive.cs` reads a `.scarlett-theme` held in memory (at
+  most 32 MiB, however long the stream says it is) and parses the ZIP's end record and central directory by hand rather
+  than through `ZipArchive`, so every field is checked: no ZIP64, no split archive, nothing between the directory and
+  the end record; per entry a name that is strict UTF-8 (or plain ASCII when the entry doesn't say UTF-8), passes
+  `PackagePaths.IsSafe`, has none of `< > " | ? *`, no segment that is a device name (with any extension) or ends in a
+  dot or space, at most 200 characters and 8 folders deep; not encrypted, stored or deflate only, not a link (a Unix
+  mode other than file or folder, or the reparse-point attribute), a local header that agrees with the directory, data
+  inside the file and not shared with another entry; no two names alike under upper-casing and composed Unicode, no
+  name both a file and a folder; an allowed extension, its kind's size and count limits, at most 100 times its packed
+  size, 64 MiB in all. The first failure refuses the whole file. `ZipPackageFiles` then inflates one entry at a time,
+  into a buffer of the stated size (already within the limits), refuses an entry that gives more or fewer bytes than
+  stated or a wrong CRC-32, counts what it really gets against the 64 MiB, and finds names as Windows would (ignoring
+  case), so the archive reads as its unpacked folder does. `ThemeImport.Check` runs that, then
+  `ThemeLoader.LoadAndValidate` over the archive with only official themes as bases (never a `scarlett.dev.*` one, even
+  in Debug builds), then the import-only checks: no `scarlett.*` ID, an ID that can name a folder (64 characters at most, no device name
+  as its first part), a base that is official (one message in place of
+  the loader's "isn't installed"), and a warning for a JSON file, picture or font nothing in theme.json names.
+  `ThemeImport.Validate` is the same over any `IPackageFiles`, for the unpacked folder. The loader reads API versions
+  `LayoutLimits.MinApiVersion` to `ApiVersion` (both 1); a manifest or theme.json above that, or a manifest format
+  above this Scarlett's, is reported with `LayoutProblem.NeedsNewerScarlett` (`ThemeLoadResult.NeedsNewerScarlett`)
+  and nothing more of that package is read, so nothing in it is called unknown. `LayoutValidator` checks the contrast
+  pairs on the colors as merged with the bases, falling back to Palette's compiled values for any the chain doesn't
+  set, and reports a pair at the nearest theme.json that sets one of the two. An archive that needs a newer Scarlett
+  can't be installed (it has an error); it is told apart for the page. Not done here: the manifest's `author`,
+  `description` and `preview` (still warnings as unknown fields; they come with the Themes page), the picture and font
+  header checks (step 9). Nothing in the app calls the new code, and Scarlett Default and the development package load
+  exactly as before (both pass the contrast check). Verified: the app and tests compile; tests written for each crafted
+  archive and a good one read from a folder and from the archive alike; not run here.
+- **Step 2, theme store** (branch `theme-store`, on `theme-archive`). New `Scarlett/Extensions/`: `ThemeIndex`
+  (`index.json` read and written by hand with `Utf8JsonWriter` and `JsonDocument`, a `format` number, entries whose ID
+  isn't a package ID or is reserved, or whose folder isn't one the store makes, left out; damaged or missing means
+  Scarlett Default), `OfficialThemes` (the official IDs in order, and a finder over the app's embedded packages that
+  never returns a `scarlett.dev.*` one) and `ThemeStore`, which takes its folder and the official finder as
+  parameters. `Check(stream)` gives an `ImportPlan` (new, the same archive, or another version with both versions and
+  whether the new one is older); `Install(plan)` unpacks into `staging\<random>\` (each file read through
+  `ZipPackageFiles`, written with `CreateNew` and flushed), validates the folder again with `ThemeImport.Validate`, moves
+  it to `themes\<id>\<version>-<hash8>\`, then writes the index to `index.json.tmp`, flushes it and moves it over
+  `index.json`; the replaced version becomes the previous one and the one before that is deleted after the write.
+  Importing the kept previous version again swaps the two without unpacking. `RollBack`, `Remove` (official themes
+  refused; the theme in use gives way to Scarlett Default in the same write), `Select`, `Propose` / `Keep` / `GoBack`
+  (the pending selection), `List` (official first, then imported by name), `Open`, `Load`. Every operation holds one
+  lock. A failure the store sees (an `IOException` or refused access while unpacking, moving or writing the index)
+  deletes what it made and leaves the index as it was; Scarlett ending half-way leaves at most a staging folder, a
+  version folder the index doesn't name or `index.json.tmp`, which `CleanUp` (for start-up) deletes; with a damaged
+  index it deletes no installed folder. `BeginStart` drops a pending selection, keeps a count of unfinished starts in
+  `start.json`, and on the third start after two unfinished ones selects the previous selection (or Scarlett Default)
+  with no previous kept, so a failing fallback goes to Scarlett Default rather than back; `ShellInteractive` clears the
+  marker. An archive that needs a newer Scarlett is not installed. Nothing in the app constructs the store yet.
+  Verified: the app and tests compile; tests written for each operation, each way one stops half-way, a damaged or
+  missing index and the official themes; not run here.
 - **Step 3, schemas and the validator program** (branch `theme-check`). `tools/theme-check/` is a .NET 9 console
   program (`theme-check.csproj`, `Program.cs`, `ThemeCheck.cs`, `ThemeSchemas.cs`) linking the loader, parser,
   catalog, validator and package files from `Scarlett/Layout/`, with Scarlett Default embedded under the app's resource

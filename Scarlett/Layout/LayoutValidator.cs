@@ -18,11 +18,99 @@ namespace Scarlett.Layout
         {
             var problems = new List<LayoutProblem>();
             foreach (var package in theme.Packages) ValidateDefinition(package.Definition, problems);
+            // A theme for a newer Scarlett names things this one doesn't know; calling each one unknown would mislead.
+            if (problems.Any(p => p.NeedsNewerScarlett)) return problems;
             var templates = theme.TemplateNames;
             var fromJson = new HashSet<string>(theme.Templates.Keys, StringComparer.Ordinal);
             foreach (var layout in theme.Layouts.Values) problems.AddRange(ValidateLayout(layout, templates, fromJson));
             foreach (var template in theme.Templates.Values) problems.AddRange(ValidateTemplate(template, templates, fromJson));
+            CheckContrast(theme, problems);
             return problems;
+        }
+
+        // ── Contrast ─────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// The color tokens the contrast check reads when no package in the chain sets them: Scarlett Default's compiled
+        /// values (Theming/Palette.cs), as ARGB.
+        /// </summary>
+        private static readonly IReadOnlyDictionary<string, uint> CompiledColors = new Dictionary<string, uint>(StringComparer.Ordinal)
+        {
+            ["background"] = 0xFF0A0A0A,
+            ["surface"] = 0xFF1C1C1C,
+            ["surfaceRaised"] = 0xFF282828,
+            ["text"] = 0xFFFFFFFF,
+            ["textSecondary"] = 0xFFC5C5C5,
+            ["focusRing"] = 0xFFFFFFFF,
+        };
+
+        /// <summary>
+        /// The pairs of color tokens that must stay readable, with the least contrast each needs (docs/theme-packages.md,
+        /// "New validator checks"): Settings, the Themes page and every row are drawn with them, so a theme that fails
+        /// one could hide the way back.
+        /// </summary>
+        internal static readonly IReadOnlyList<(string Foreground, string Background, double Minimum)> ContrastPairs = new[]
+        {
+            ("text", "background", 4.5), ("text", "surface", 4.5), ("text", "surfaceRaised", 4.5),
+            ("textSecondary", "background", 3.0), ("textSecondary", "surface", 3.0), ("textSecondary", "surfaceRaised", 3.0),
+            ("focusRing", "background", 3.0),
+        };
+
+        /// <summary>
+        /// Checks the contrast between the color tokens as merged with the bases. A pair below its minimum is reported at
+        /// the theme.json nearest the theme that sets one of the two.
+        /// </summary>
+        private static void CheckContrast(LoadedTheme theme, List<LayoutProblem> problems)
+        {
+            theme.Tokens.TryGetValue("colors", out var colors);
+            uint Color(string name) =>
+                colors != null && colors.TryGetValue(name, out var value) && value.IsString && LayoutValues.TryParseColor(value.Text, out uint argb)
+                    ? argb
+                    : CompiledColors[name];
+
+            foreach (var (foreground, background, minimum) in ContrastPairs)
+            {
+                double ratio = Contrast(Color(foreground), Color(background));
+                if (ratio >= minimum) continue;
+                string file = theme.Packages[0].Definition.File, path = "$.colors." + foreground;
+                foreach (var package in theme.Packages)
+                {
+                    if (!package.Definition.Tokens.TryGetValue("colors", out var own)) continue;
+                    if (own.ContainsKey(foreground)) { (file, path) = (package.Definition.File, "$.colors." + foreground); break; }
+                    if (own.ContainsKey(background)) { (file, path) = (package.Definition.File, "$.colors." + background); break; }
+                }
+                problems.Add(LayoutProblem.Error(file, path,
+                    $"\"{foreground}\" on \"{background}\" has a contrast of {Math.Floor(ratio * 100) / 100:0.##}:1, and it needs at least {minimum:0.#}:1 so Settings and the way back from a theme stay readable. Make one lighter or the other darker."));
+            }
+        }
+
+        /// <summary>
+        /// The contrast ratio between two colors as WCAG 2 measures it. A foreground that isn't opaque is drawn over the
+        /// background first, and a background that isn't opaque over black, as the window behind is.
+        /// </summary>
+        internal static double Contrast(uint foreground, uint background)
+        {
+            uint back = Over(background, 0xFF000000);
+            uint front = Over(foreground, back);
+            double a = Luminance(front), b = Luminance(back);
+            return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+        }
+
+        private static uint Over(uint top, uint bottom)
+        {
+            double alpha = (top >> 24) / 255.0;
+            uint Mix(int shift) => (uint)Math.Round(((top >> shift) & 0xFF) * alpha + ((bottom >> shift) & 0xFF) * (1 - alpha));
+            return 0xFF000000 | Mix(16) << 16 | Mix(8) << 8 | Mix(0);
+        }
+
+        private static double Luminance(uint argb)
+        {
+            static double Channel(uint value)
+            {
+                double c = value / 255.0;
+                return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+            }
+            return 0.2126 * Channel((argb >> 16) & 0xFF) + 0.7152 * Channel((argb >> 8) & 0xFF) + 0.0722 * Channel(argb & 0xFF);
         }
 
         // ── theme.json ───────────────────────────────────────────────────────
@@ -33,8 +121,10 @@ namespace Scarlett.Layout
             string file = definition.File;
             if (definition.ApiVersion is not int api)
                 problems.Add(LayoutProblem.Error(file, "$.apiVersion", $"theme.json doesn't say which theme API it is written for. Add \"apiVersion\": {LayoutLimits.ApiVersion}."));
-            else if (api != LayoutLimits.ApiVersion)
-                problems.Add(LayoutProblem.Error(file, "$.apiVersion", $"This Scarlett reads theme API version {LayoutLimits.ApiVersion}, not {api}."));
+            else if (api > LayoutLimits.ApiVersion)
+                problems.Add(LayoutProblem.NeedsNewer(file, "$.apiVersion", $"This theme needs a newer Scarlett: it is written for theme API version {api}, and this Scarlett reads up to {LayoutLimits.ApiVersion}."));
+            else if (api < LayoutLimits.MinApiVersion)
+                problems.Add(LayoutProblem.Error(file, "$.apiVersion", $"This Scarlett reads {ThemeLoader.ApiVersions}, not {api}."));
 
             foreach (var (section, tokens) in definition.Tokens)
             {
