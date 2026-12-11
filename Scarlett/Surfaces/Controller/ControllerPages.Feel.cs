@@ -337,19 +337,21 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The entry under the picture and its page: "Adjust triggers", "Adjust triggers, sticks and vibration", "Adjust
-        /// sticks and vibration" or "Reset", by what this controller takes.
+        /// sticks and vibration", "Adjust vibration and touchpad", "Adjust vibration" or "Reset", by what this controller takes.
         /// </summary>
         private static string AdjustTitle() =>
             FeelAdjustable ? L10n.Get(TriggersAdjustable ? "TriggersSticksAndVibration" : "SticksAndVibration")
-            : L10n.Get(TriggersAdjustable ? "TriggersAndReset" : VibrationAdjustable ? "AdjustVibration" : "Reset");
+            : L10n.Get(TriggersAdjustable ? "TriggersAndReset"
+                : VibrationAdjustable ? (Touchpad != null ? "AdjustVibrationAndTouchpad" : "AdjustVibration") : "Reset");
 
-        /// <summary>The entry's second line: both actuation points, then the vibration strength, where the controller takes them.</summary>
+        /// <summary>The entry's second line: both actuation points, then the vibration strength and the touchpad, where the controller takes them.</summary>
         private static string AdjustSummary()
         {
-            string triggers = TriggersSummary();
-            if (!VibrationAdjustable) return triggers;
-            string vibration = L10n.Format("VibrationSummary", VibrationText(Vibration(ControllerMap.PadMap)));
-            return triggers.Length > 0 ? triggers + " · " + vibration : vibration;
+            var parts = new List<string>();
+            if (TriggersSummary() is { Length: > 0 } triggers) parts.Add(triggers);
+            if (VibrationAdjustable) parts.Add(L10n.Format("VibrationSummary", VibrationText(Vibration(ControllerMap.PadMap))));
+            if (Touchpad is { } touchpad) parts.Add(L10n.Format("TouchpadSummary", TouchpadValue(touchpad)));
+            return string.Join(" · ", parts);
         }
     }
 }

@@ -130,7 +130,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="ArmouryCrateControlSwitchScarlettPerformance" xml:space="preserve">
-    <value>Armoury Crate 正在控制性能。在设置中切换到 Scarlett 性能控制，即可设置模式和每款游戏的配置文件。</value>
+    <value>Armoury Crate 正在控制性能。在设置中切换到 Scarlett 性能控制，即可设置模式和游戏预设。</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="ArmouryCrateControlSwitchScarlettPerformance2" xml:space="preserve">
@@ -306,7 +306,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="ClearThisMapDescription" xml:space="preserve">
-    <value>移除当前正在编辑的映射中的所有更改。游戏或应用的映射将恢复为遵循「游戏中」映射；背键则保留其在「游戏中」映射中的设置。</value>
+    <value>移除当前正在编辑的映射中的所有更改。游戏或应用的映射将恢复为遵循「游戏中」映射，「游戏中」映射恢复为遵循「全局」映射；背键则保留其在「全局」映射中的设置。</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="ClipStarts" xml:space="preserve">
@@ -2374,7 +2374,7 @@
   </data>
   <data name="TourSystemMenuButton" xml:space="preserve">
     <value>按 {0} 键{1}也能打开它，在这里和游戏中都可以。</value>
-    <comment>ShellPage.Onboarding.cs — {0} is the button (Command Center, Legion R), {1} where it is on the device (may be empty)</comment>
+    <comment>ShellPage.Onboarding.cs — {0} is the button (Command Center, Legion L), {1} where it is on the device (may be empty)</comment>
   </data>
   <data name="TourCloseSystemTitle" xml:space="preserve">
     <value>电源、显示和声音都在这里</value>
@@ -2640,8 +2640,8 @@
     <value>选择由什么来管理您 {0} 的电源。</value>
     <comment>OnboardingPage.xaml.cs — {0} is the device name</comment>
   </data>
-  <data name="PressLegionRToResumeSuspendAdjust" xml:space="preserve">
-    <value>在游戏中按 Legion R 可恢复、挂起或调整设置。在 Scarlett 中按它会打开同一个菜单，用于电源和设置。</value>
+  <data name="PressLegionLToResumeSuspendAdjust" xml:space="preserve">
+    <value>在游戏中按 Legion L 可恢复、挂起或调整设置。在 Scarlett 中按它会打开同一个菜单，用于电源和设置。</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="PressCommandCenterToResumeSuspend" xml:space="preserve">
@@ -3029,8 +3029,8 @@
     <value>性能模式</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="GameProfile" xml:space="preserve">
-    <value>游戏配置</value>
+  <data name="GamePreset" xml:space="preserve">
+    <value>游戏预设</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="OperatingMode" xml:space="preserve">
@@ -3041,12 +3041,12 @@
     <value>手动功耗上限</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="On0KeepsItsOwnSettingsOffUsesYourDefaults" xml:space="preserve">
-    <value>开：{0} 使用独立设置。关：使用默认设置。</value>
+  <data name="GamePresetDescription0" xml:space="preserve">
+    <value>开：{0} 使用自己的设置，在这里做的更改会保存到其中。关：使用你的常规设置，预设会保留。</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="Silent13WPerformance17WTurbo25WManual" xml:space="preserve">
-    <value>静音 13 W · 性能 17 W · 增强 25 W · 手动</value>
+  <data name="Silent0WPerformance1WTurbo2WManual" xml:space="preserve">
+    <value>静音 {0} W · 性能 {1} W · 增强 {2} W · 手动</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="7To35WChangingItSwitchesToManual" xml:space="preserve">
@@ -3114,7 +3114,7 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FrameRateLimitDescription" xml:space="preserve">
-    <value>开启游戏配置时，此游戏使用自己的上限；关闭时使用默认上限。上限越低越省电、越凉爽。</value>
+    <value>开启游戏预设时，此游戏使用自己的上限；关闭时使用常规上限。上限越低越省电、越凉爽。</value>
     <comment>GameMenuSurface.cs</comment>
   </data>
   <data name="LosslessScaleThisGame" xml:space="preserve">
@@ -3277,9 +3277,8 @@
     <value>「游戏中」映射</value>
     <comment>ShellPage.GameMenu.cs — in-game menu, Controller tab: opens the In games map</comment>
   </data>
-  <data name="AssignKeyboardKeysToControllerButtons" xml:space="preserve">
-    <value>把键盘按键分配给控制器按键。</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+  <data name="GlobalMap" xml:space="preserve">
+    <value>「全局」映射</value>
   </data>
   <data name="Triggers0" xml:space="preserve">
     <value>扳机 · {0}</value>
@@ -5936,17 +5935,15 @@
     <value>游戏中</value>
     <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used while a game or app from the library is in front and has no map of its own (was "Default map")</comment>
   </data>
-  <data name="MapOutsideGames" xml:space="preserve">
-    <value>游戏外</value>
-    <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used at Scarlett's home, on the desktop and in anything not in the library</comment>
-  </data>
-  <data name="PadFixedOutsideGames" xml:space="preserve">
-    <value>在游戏外，每个按键都保持原本功能，背键执行「游戏中」映射的设置。此处只能更改设备按键。</value>
-    <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in the Outside games map</comment>
+  <data name="MapGlobal" xml:space="preserve">
+    <value>全局</value>
   </data>
   <data name="PadFixedInApps" xml:space="preserve">
     <value>在应用中，控制器的工作方式与游戏外相同。应用的映射中只能更改设备按键。</value>
     <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in an app's map</comment>
+  </data>
+  <data name="PadFixedInGamesMap" xml:space="preserve">
+    <value>手柄按键遵循「全局」映射或游戏自己的映射。「游戏中」映射里只有设备按键可以不同。</value>
   </data>
   <data name="DeviceActionMenu" xml:space="preserve">
     <value>Scarlett 菜单</value>
@@ -6012,6 +6009,9 @@
     <value>使用「游戏中」：{0}</value>
     <comment>ShellPage.ControllerPanel.cs — device button assign page in a game's or app's map: follow the In games map. {0} is what the In games map does, e.g. Task View</comment>
   </data>
+  <data name="UseGlobal0" xml:space="preserve">
+    <value>使用「全局」：{0}</value>
+  </data>
   <data name="ScarlettAction" xml:space="preserve">
     <value>Scarlett</value>
     <comment>ShellPage.ControllerPanel.cs — device button assign page: section over Scarlett's own actions (in-game menu, Command Center widget, Library)</comment>
@@ -6030,15 +6030,17 @@
   </data>
   <data name="BaseMaps" xml:space="preserve">
     <value>基础映射</value>
-    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the In games and Outside games maps</comment>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the Global and In games maps</comment>
   </data>
   <data name="MapInGamesDescription" xml:space="preserve">
-    <value>当您游戏库中的游戏或应用位于前台且没有自己的映射时使用。</value>
+    <value>当您游戏库中的游戏或应用位于前台时，在「全局」映射之上使用，除非其自己的映射另有设置。</value>
     <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under In games</comment>
   </data>
-  <data name="MapOutsideGamesDescription" xml:space="preserve">
-    <value>用于 Scarlett 主页、桌面以及不在您游戏库中的任何内容。</value>
-    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under Outside games</comment>
+  <data name="MapGlobalDescription" xml:space="preserve">
+    <value>在任何地方使用，除非「游戏中」映射或游戏、应用自己的映射另有设置。</value>
+  </data>
+  <data name="MapGlobalPadNote" xml:space="preserve">
+    <value>在游戏外，手柄按键保持原本功能，因为 Scarlett 需要用到它们；在那里只有设备按键遵循此映射。</value>
   </data>
   <data name="AppsWithTheirOwnMap" xml:space="preserve">
     <value>拥有独立映射的应用</value>
@@ -6267,6 +6269,9 @@
   <data name="CommandCenterAddTile" xml:space="preserve">
     <value>添加磁贴</value>
   </data>
+  <data name="CommandCenterAllTilesAdded" xml:space="preserve">
+    <value>所有磁贴都已在 Command Center 中。</value>
+  </data>
   <data name="CommandCenterResetQuestion" xml:space="preserve">
     <value>要重置控制中心吗？</value>
   </data>
@@ -6319,5 +6324,245 @@
   <data name="LegionControllerExperimentalNote" xml:space="preserve">
     <value>此设备上为实验性功能。依据开源项目记录的协议实现；控制器会响应 Scarlett 的读取，但更改尚未在此设备上确认。</value>
     <comment>Settings — note under the stick lighting and vibration rows on a Legion Go, whose controller support is experimental</comment>
+  </data>
+  <data name="DeviceButtonY1" xml:space="preserve">
+    <value>Y1</value>
+  </data>
+  <data name="DeviceButtonY2" xml:space="preserve">
+    <value>Y2</value>
+  </data>
+  <data name="DeviceButtonY3" xml:space="preserve">
+    <value>Y3</value>
+  </data>
+  <data name="DeviceButtonM1" xml:space="preserve">
+    <value>M1</value>
+  </data>
+  <data name="DeviceButtonM2" xml:space="preserve">
+    <value>M2</value>
+  </data>
+  <data name="DeviceButtonM3" xml:space="preserve">
+    <value>M3</value>
+  </data>
+  <data name="DeviceButtonWheelClick" xml:space="preserve">
+    <value>滚轮按下</value>
+  </data>
+  <data name="DeviceKeyHeldWithButton" xml:space="preserve">
+    <value>按住按钮期间，该按键或组合键会一直保持按下。</value>
+  </data>
+  <data name="DeviceBackButtonsDescription" xml:space="preserve">
+    <value>控制器背面的按钮，以及鼠标滚轮按下。按住按钮期间，按键或组合键会一直保持按下；操作每按一次运行一次。</value>
+  </data>
+  <data name="Touchpad" xml:space="preserve">
+    <value>触控板</value>
+  </data>
+  <data name="TouchpadDescription" xml:space="preserve">
+    <value>打开或关闭控制器的触控板。所有游戏和应用共用一个设置。</value>
+  </data>
+  <data name="LegionTouchpadNote" xml:space="preserve">
+    <value>此设备上为实验性功能。依据开源项目记录的协议实现，尚未在 Legion Go 上试过。</value>
+  </data>
+  <data name="BackButtonsControllerNote" xml:space="preserve">
+    <value>Y1、Y2、Y3、M2 和 M3 也可以作为控制器按键使用。这会写入控制器本身（实验性），并在 Scarlett 控制设备期间生效。</value>
+  </data>
+  <data name="AdjustVibrationAndTouchpad" xml:space="preserve">
+    <value>调整振动和触控板</value>
+  </data>
+  <data name="TouchpadSummary" xml:space="preserve">
+    <value>触控板 {0}</value>
+  </data>
+  <data name="SecondaryBackButtonDescription" xml:space="preserve">
+    <value>按住此按键时，其他按键执行各自的次要功能。适用于所有游戏。</value>
+  </data>
+  <data name="SecondaryBackButtonNote" xml:space="preserve">
+    <value>实验性：在 Legion Go 上，手柄按键仍会发送自身的按下，游戏会在次要功能之外同时收到它。</value>
+  </data>
+  <data name="SecondaryFunctionHoldAnyOf0" xml:space="preserve">
+    <value>次要功能：按住 {0} 中的任意一个</value>
+  </data>
+  <data name="EnhancedSleepExperimentalNote" xml:space="preserve">
+    <value>此设备上为实验性功能，尚未在此类设备上测试。如果睡眠或唤醒出现问题，请关闭增强睡眠。</value>
+    <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
+  </data>
+  <data name="ControllerReconnectLegionNote" xml:space="preserve">
+    <value>此设备上为实验性功能。在这里，只有“仅手柄”会关闭并重新打开控制器，且仅在增强睡眠开启时；选择“整个控制器”时控制器保持开启。</value>
+    <comment>QuickResumeSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>
+  </data>
+  <data name="EnhancedSleepNeedsApprovalHandheld" xml:space="preserve">
+    <value>在这台掌机上，开启后 Windows 会请求一次管理员批准，以便 Scarlett 跟随电源键。在此之前，电源键按 Windows 的常规方式工作。</value>
+    <comment>FeatureSteps.cs — on the Enhanced sleep page of setup on a handheld other than the ROG Ally (the Legion Go line-up); EnhancedSleepNeedsApproval with "this handheld"</comment>
+  </data>
+  <data name="SetUpEnhancedSleepDescriptionHandheld" xml:space="preserve">
+    <value>在这台掌机上，Windows 需要先请求一次管理员批准，Scarlett 才能跟随电源键。在此之前，电源键按 Windows 的常规方式工作。同一次批准也会设置帧率计数器。</value>
+    <comment>SleepSettingsRows.cs — under Set up Enhanced sleep on a handheld other than the ROG Ally (the Legion Go line-up); SetUpEnhancedSleepDescription with "this handheld"</comment>
+  </data>
+  <data name="EnhancedSleepStepApprove" xml:space="preserve">
+    <value>在管理员提示中批准</value>
+    <comment>EnhancedSleepGuideCard.cs — the first step of the Enhanced sleep setup guide over Settings</comment>
+  </data>
+  <data name="EnhancedSleepStepSignOut" xml:space="preserve">
+    <value>注销并重新登录</value>
+    <comment>EnhancedSleepGuideCard.cs — the Enhanced sleep setup guide's step shown only when Windows needs a sign-out</comment>
+  </data>
+  <data name="EnhancedSleepStepPress" xml:space="preserve">
+    <value>按一次电源键</value>
+    <comment>EnhancedSleepGuideCard.cs — the Enhanced sleep setup guide's step that waits for the first power button press</comment>
+  </data>
+  <data name="EnhancedSleepStepReady" xml:space="preserve">
+    <value>增强睡眠已就绪</value>
+    <comment>EnhancedSleepGuideCard.cs — the last step of the Enhanced sleep setup guide</comment>
+  </data>
+  <data name="EnhancedSleepReadyDescription" xml:space="preserve">
+    <value>增强睡眠现在接管电源键。</value>
+    <comment>EnhancedSleepGuideCard.cs — under the steps of the Enhanced sleep setup guide once it is done</comment>
+  </data>
+  <data name="Connections" xml:space="preserve">
+    <value>Wi-Fi 和蓝牙</value>
+  </data>
+  <data name="ConnectionsSummary01" xml:space="preserve">
+    <value>Wi-Fi：{0} · 蓝牙：{1}</value>
+  </data>
+  <data name="NotConnected" xml:space="preserve">
+    <value>未连接</value>
+  </data>
+  <data name="AirplaneMode" xml:space="preserve">
+    <value>飞行模式</value>
+  </data>
+  <data name="AirplaneModeDescription" xml:space="preserve">
+    <value>关闭 Wi-Fi 和蓝牙。关闭飞行模式后，原来开启的会重新开启。</value>
+  </data>
+  <data name="WindowsSettings" xml:space="preserve">
+    <value>Windows 设置</value>
+  </data>
+  <data name="WindowsSettingsDescription" xml:space="preserve">
+    <value>在 Scarlett 上方打开 Windows 设置应用。关闭它即可返回。</value>
+  </data>
+  <data name="WiFiNetworks" xml:space="preserve">
+    <value>Wi-Fi 网络</value>
+  </data>
+  <data name="WiFiNetworksDescription" xml:space="preserve">
+    <value>加入附近的网络。使用屏幕键盘输入密码。</value>
+  </data>
+  <data name="NoPairedDevices" xml:space="preserve">
+    <value>没有已配对的设备</value>
+  </data>
+  <data name="RepairDevice" xml:space="preserve">
+    <value>重新配对</value>
+  </data>
+  <data name="RepairDeviceDescription" xml:space="preserve">
+    <value>忘记该设备并重新配对，适用于无法连接的设备。</value>
+  </data>
+  <data name="RemoveDeviceDescription" xml:space="preserve">
+    <value>忘记该设备。要再次使用，请在“配对新设备”中配对。</value>
+  </data>
+  <data name="Put0InPairingModeToRepair" xml:space="preserve">
+    <value>让 {0} 进入配对模式。Scarlett 一找到它就会重新配对。</value>
+  </data>
+  <data name="RepairForgotten0" xml:space="preserve">
+    <value>已忘记 {0}。之后要再次使用，请在“配对新设备”中配对。</value>
+  </data>
+  <data name="Pairing0" xml:space="preserve">
+    <value>正在配对 {0}…</value>
+  </data>
+  <data name="Paired0Again" xml:space="preserve">
+    <value>{0} 已重新配对</value>
+  </data>
+  <data name="CouldntFind0" xml:space="preserve">
+    <value>找不到 {0}。请在“配对新设备”中配对。</value>
+  </data>
+  <data name="CouldntPair0" xml:space="preserve">
+    <value>无法配对 {0}。请在“配对新设备”中重试。</value>
+  </data>
+  <data name="SearchingForDevices" xml:space="preserve">
+    <value>正在搜索设备… 请让你的设备进入配对模式。</value>
+  </data>
+  <data name="FoundCount0" xml:space="preserve">
+    <value>已找到：{0}</value>
+  </data>
+  <data name="SearchFinishedPickADevice" xml:space="preserve">
+    <value>搜索完成。选择一个设备进行配对。</value>
+  </data>
+  <data name="PairingInProgress" xml:space="preserve">
+    <value>正在配对…</value>
+  </data>
+  <data name="PairedDevices" xml:space="preserve">
+    <value>已配对的设备</value>
+  </data>
+  <data name="PairANewDevice" xml:space="preserve">
+    <value>配对新设备</value>
+  </data>
+  <data name="TurnWiFiOn" xml:space="preserve">
+    <value>开启 Wi-Fi</value>
+  </data>
+  <data name="TurnWiFiOff" xml:space="preserve">
+    <value>关闭 Wi-Fi</value>
+  </data>
+  <data name="TurnBluetoothOn" xml:space="preserve">
+    <value>开启蓝牙</value>
+  </data>
+  <data name="TurnBluetoothOff" xml:space="preserve">
+    <value>关闭蓝牙</value>
+  </data>
+  <data name="WiFiIsOff" xml:space="preserve">
+    <value>Wi-Fi 已关闭</value>
+  </data>
+  <data name="BluetoothIsOff" xml:space="preserve">
+    <value>蓝牙已关闭</value>
+  </data>
+  <data name="CouldntRemove0" xml:space="preserve">
+    <value>无法移除 {0}</value>
+  </data>
+  <data name="CouldntChange0" xml:space="preserve">
+    <value>无法开启或关闭{0}。请尝试 Windows 设置。</value>
+  </data>
+  <data name="TurnOn0ToConnectIt" xml:space="preserve">
+    <value>打开 {0} 即可连接</value>
+  </data>
+  <data name="PowerLevels" xml:space="preserve">
+    <value>功耗档位</value>
+  </data>
+  <data name="PowerLevelsLenovo" xml:space="preserve">
+    <value>联想</value>
+  </data>
+  <data name="PowerLevelsAsus" xml:space="preserve">
+    <value>华硕</value>
+  </data>
+  <data name="LegionPowerLevelsDescription" xml:space="preserve">
+    <value>实验性功能。静音、性能和增强所用的设置。联想：使用联想自己的安静、均衡和性能模式及其风扇设置。华硕：13、17 和 25 W，与 ROG Ally 相同。在下方更改某个档位即可设置其瓦数。联想档位也会改变电源键的颜色；华硕档位和已更改的档位显示为紫色。</value>
+  </data>
+  <data name="PowerLevelsChanged0" xml:space="preserve">
+    <value>{0}（已更改）</value>
+  </data>
+  <data name="ResetPowerLevelsTo0" xml:space="preserve">
+    <value>重置为{0}</value>
+  </data>
+  <data name="ResetPowerLevelsDescription" xml:space="preserve">
+    <value>将所有档位恢复为预设的瓦数</value>
+  </data>
+  <data name="LegionLevelLenovoQuiet" xml:space="preserve">
+    <value>使用联想的安静模式</value>
+  </data>
+  <data name="LegionLevelLenovoBalanced" xml:space="preserve">
+    <value>使用联想的均衡模式</value>
+  </data>
+  <data name="LegionLevelLenovoPerformance" xml:space="preserve">
+    <value>使用联想的性能模式</value>
+  </data>
+  <data name="LegionLevelCustom" xml:space="preserve">
+    <value>使用联想的自定义模式，按此瓦数运行</value>
+  </data>
+  <data name="LegionFanSetByLenovo" xml:space="preserve">
+    <value>由联想决定</value>
+  </data>
+  <data name="LegionFanSetByLenovoNote" xml:space="preserve">
+    <value>此功耗档位的联想模式控制风扇。档位使用自己的瓦数时，你的风扇模式会恢复。</value>
+  </data>
+  <data name="PowerButtonLight" xml:space="preserve">
+    <value>电源键灯光</value>
+  </data>
+  <data name="PowerButtonLightDescription" xml:space="preserve">
+    <value>电源键周围的灯光。其颜色表示联想的电源模式。</value>
+  </data>
+  <data name="LegionPowerButtonLightNote" xml:space="preserve">
+    <value>实验性功能。仅在 Legion Go 2 上试过。</value>
   </data>
 </root>

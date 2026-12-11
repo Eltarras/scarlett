@@ -5,6 +5,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **A Global controller map, with In games and each game's own over it.** Settings → Controller's Outside games
+  map is now the **Global** map: what it sets applies everywhere. While a game or app from your library is in
+  front, the **In games** map changes only what it sets itself, and a game's or app's own map does the same over
+  In games. A device button left unset follows the map before it (**Use Global** in the In games map, **Use In
+  games** in a game's), and each map counts only its own changes. Your buttons do what they did before the
+  update. The gamepad buttons, triggers, dead zones and vibration are set in the Global map or a game's own; the
+  In games map shows them as Global has them, and outside games they stay as they are.
+  - **Which map opens.** Settings → Controller, opened from Scarlett, starts on the Global map. Over a game or app,
+    the Controller tab of the in-game menu and of Quick access offers its own map (by name), In games and Global.
+    **Change map** (Y) still lists every map.
 - **Legion Go: fan, charge limit and readings, experimental.** With Scarlett in control of performance, the Legion
   Go line-up gets a fan setting (Automatic or Full speed; the Legion Go S also gets Quiet, Balanced and Performance
   fan curves), a charge limit (80% or 100%), and the APU's temperature and fan speed in the overlay and Command
@@ -23,11 +33,38 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
     from sleep, puts Scarlett's limit and fan setting back at once instead of up to 15 seconds later.
   - Handing control back to Legion Space turns Full speed off, and Legion Space's settings menu
     (LegionSettingMenu), which kept running, is now closed with the rest.
+  - **The power limit could get stuck under load** (at 7 W with a game running, changing it did nothing): the
+    helper now runs at normal priority so a game can't starve it, stops getting a pile of readings queued behind
+    it, and the limit you chose is written again as soon as it answers. Experimental.
 
   Based on [GoPilot](https://github.com/dlavia/GoPilot) by [dlavia](https://github.com/dlavia).
+- **Legion Go: the power button light on or off, experimental.** **Settings → System → Power button light** turns
+  the light around the power button off and on, as Legion Space's switch does; its colour still shows Lenovo's
+  power mode. The switch shows what the light reads, and once you have used it Scarlett sets it again at start and
+  after sleep if the light reads otherwise. It needs Scarlett control of performance and the helper this version
+  installs: on a Legion Go switched to Scarlett control by an older version, choose Scarlett again under
+  **Settings → Performance → Performance control** (one administrator prompt). Tried on a Legion Go 2 only.
+- **Legion Go: power levels, experimental.** Silent, Performance and Turbo now use Lenovo's own Quiet, Balanced and
+  Performance modes by default, at the watts the firmware states for them (7, 15 and 20 W on the Legion Go 2), so
+  Lenovo's fan behaviour and the power button's colour follow (ASUS and changed levels show purple: the colour can't
+  be set directly). **Settings → Performance → Power levels** switches to **ASUS**
+  (13, 17 and 25 W, as on the ROG Ally), and each level can be set to its own watts under it; the preset then
+  reads "(changed)", and **Reset** puts its values back. A level away from Lenovo's own value, Manual and other
+  limits run in Lenovo's Custom mode, as before, and the fan setting only applies there. The in-game menu, Command
+  Center and LT / RT use the levels' watts, and a profile set to a level follows it when the levels change.
+- **Legion Go: Enhanced sleep, experimental.** Settings → Sleep now appears on the Legion Go, Go 2 and Go S, with
+  everything under it: Enhanced sleep, download mode, Hibernate and its budget, the sleep animation and Sleep when
+  idle. The power button is followed through Windows' power events, as on the ROG Ally and Ally X, after the same
+  one-time administrator approval (already given if you switched to Scarlett control), and Scarlett takes it only
+  after it has heard one press. On the Legion Go 2 the sleep screen's hint points at the power button on the left
+  edge. With **Controller reconnect after sleep** set to **Gamepad only**, the controller's gamepad is switched off
+  in Windows before a game is frozen for sleep and on again once it has resumed, as on the Ally; only the gamepad's
+  own USB interface is switched, so Legion L and R, the back buttons and the touchpad stay on. Not tried on a
+  device yet. Known risks: Legion Go units on BIOS N3CN40WW or older may have a power button / Modern Standby
+  problem that the pulled N3CN42WW fixed, and some Legion Go 2 reviews report it not staying asleep.
 - **Legion Go controller (experimental).** Settings → Controller and the Command Center lighting tiles now work on
-  the Legion Go, Go 2 and Go S where the controller's protocol is known. None of it is confirmed on a device yet:
-  a Legion Go 2 answered Scarlett's read-only checks, but nothing was changed on it.
+  the Legion Go, Go 2 and Go S where the controller's protocol is known. Only the Legion Go 2's buttons are confirmed
+  on a device so far: a Go 2 answered Scarlett's read-only checks, but its lights and vibration were not changed.
   - **Stick lighting**, with the same rows as on the Ally. The Legion Go 2's controller is a Windows Dynamic
     Lighting device, so by default its lights are set through Windows; **Set the lights → On the controller**
     turns Dynamic Lighting off and sends Lenovo's own lighting commands instead.
@@ -35,10 +72,75 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
     **Adjust vibration** below the controller picture. Scarlett writes nothing until you change it, and puts the
     controller's own strength back when you return to 100%.
   - **Legion L and Legion R on the Legion Go 2.** Its controller sends a different report from the original Legion
-    Go's, which Scarlett didn't read, so the two buttons did nothing. Scarlett now reads both layouts. The back
-    buttons (Y1 to Y3, M1 to M3) and the wheel's click are read too, and shown in the developer button log, but
-    don't do anything yet.
+    Go's, which Scarlett didn't read, so the two buttons did nothing. Scarlett now reads both layouts, and each
+    button was checked by pressing it on a Go 2.
+  - **The back buttons can be mapped on the Legion Go and Go 2**: Y1 to Y3, M1 to M3 and the wheel's click, under
+    **Back buttons** on the controller picture, in the Global, In games and per-game maps like Legion L and R. Each
+    can run one of Scarlett's or Windows' actions, or send a keyboard key or combination, which is held down for as
+    long as you hold the button, so a back button can be a held modifier in a game. They do nothing until set, and
+    only while Scarlett is in control. A held key is let go when you let go of the button, and also when the
+    controllers detach or stop reporting, the screen turns off, Scarlett loses control or closes, or the button's
+    map changes. Not tried on a device yet.
+  - **Y1, Y2, Y3, M2 and M3 can be controller buttons** on the Legion Go and Go 2: A, B, X, Y, the bumpers, the
+    triggers, the D-pad, the stick clicks, View or Menu, chosen like any other value in the Global, In games and
+    per-game maps (M1 and the wheel's click can't). This is set inside the controller with its own remap command,
+    so it works in every game, and only while Scarlett is in control. Scarlett only ever changes back buttons it
+    set: one you mapped in Legion Space stays as it is unless you give it a controller button in Scarlett, and
+    handing control back to Legion Space clears the ones Scarlett set. Experimental: tried on a Legion Go 2 for Y1
+    as A only.
+  - **Legion L now opens Scarlett's menu** (Quick access over anything that isn't a game with the in-game menu)
+    **and Legion R the Library**. A choice you made for either button in an earlier build stays with that button.
+  - **Touchpad on or off** on the Legion Go and Go 2, under **Adjust vibration and touchpad** below the controller
+    picture and on the Controller card of the in-game menu and Quick access. One setting for the device, the same
+    in every game. Scarlett writes nothing until you switch it, then sends your choice again whenever the controller
+    comes back (start, wake, reattach). Not tried on a device yet.
+  - **Legion L and Legion R can be held**, on the whole Legion Go line-up: each has a **Hold** beside its press, in
+    the Global, In games and per-game maps, which does nothing until you set it. Once a hold is set for a button in
+    any map, its press runs when you let go within half a second, and holding it longer runs the hold instead; a
+    button with no hold anywhere still acts the moment you press it. Not tried on a device yet.
+  - **A back button can be the Secondary function button** on the Legion Go and Go 2, as a back paddle can on the
+    Ally: choose **Secondary function** on its page under **Back buttons**. While you hold it, Legion L and R, the
+    other back buttons and the gamepad buttons run their **secondary function** (an action, or a key or
+    combination) instead of their press, the same in every game. The role button does nothing else, and is never
+    sent as a controller button; choosing anything else for it, or resetting it in the Global or In games map,
+    removes the role. On a Legion Go a gamepad button keeps its own press: the game still sees it beside the
+    secondary function, since Scarlett runs that in software. Experimental, not tried on a device yet.
   - The developer button log (`dev-button-log`) now works on a Legion Go.
+- **Edit Command Center with the Menu button.** On Quick access's Command Center tab, press Menu to arrange the
+  tiles, and Menu again or B to finish; the board is saved as before. The Edit, Done and Reset rows under the board
+  and the Add tile are gone. While you edit, a second panel opens beside the card with every tile that isn't on the
+  board, drawn as it looks there and grouped under Performance, Display, Graphics, Overlay and System; only tiles
+  that work on your device and where the card is open are listed. Press Right from the board's right-hand column to
+  go into it, and A on a tile (or tap it) to add it to the end of the board. A tile you remove shows up there again,
+  and **Reset to default** is the panel's last row.
+- **Wi-Fi, Bluetooth and airplane mode without Windows' quick settings.** Xbox mode has no Game Bar quick settings,
+  so Scarlett now has its own. Quick access's Command Center has Wi-Fi and Bluetooth tiles (on the board as it comes,
+  where your device has the radio; a board you have edited keeps what it had, and the new tiles are under
+  **Wi-Fi and Bluetooth** in the edit panel), plus Airplane mode and Windows Settings tiles to add.
+  - **Wi-Fi** shows the network you are on. A opens a list: Wi-Fi on or off, then the networks nearby with their
+    signal. A saved or open network joins straight away; one that needs a password opens Settings → Wi-Fi and Bluetooth →
+    Wi-Fi, where you type it with the on-screen keyboard.
+  - **Bluetooth** shows On, Off or the device connected. A lists Bluetooth on or off, your paired devices (the
+    connected ones ticked) and **Pair a new device**.
+  - **Airplane mode** turns Wi-Fi and Bluetooth off, and turning it off brings back the ones that were on.
+    **Windows Settings** opens the Settings app over Scarlett; close it to come back.
+  - **Settings → Wi-Fi and Bluetooth**, right after Home, has the same switches and the Wi-Fi networks page. Under
+    the Bluetooth switch it lists your paired devices as Windows Settings does: each with an icon for what it is
+    (controller, headphones, speaker, keyboard, mouse, phone, computer, pen) and whether it is connected, kept up to
+    date while you look. A on a device offers **Re-pair**, which forgets it and pairs it again the moment it shows up in
+    pairing mode (for a device that won't connect), and **Remove**. **Pair a new device** searches nearby and lists
+    each device the moment it is found, with a searching line while it looks; the search stops after 30 seconds and
+    **Search again** starts it over. The living-room Quick settings use the same Wi-Fi and Bluetooth pages, which now
+    have their switch at the top and join saved networks without asking for the password again.
+- **Network, battery and time at the top right while Quick access is open.** Beside a game or app, a small strip in
+  the card's look shows how you are online (Wi-Fi with its signal, Ethernet, or offline), the battery with its
+  charge (left out on a PC without one) and the time, at the top right of the game's screen. It comes and goes with
+  the card, keeps up while it is open, and moves a performance overlay in that corner down out of its way. The
+  card no longer has a clock and battery at its foot; over Home the top bar shows them.
+- **Wi-Fi on Home's top bar.** Beside the battery, the Wi-Fi signal's bars (or Ethernet, or offline), kept up to date.
+- **B that closes Quick access no longer reaches the game.** The game got its focus back while the button that
+  closed the card (B, A on Resume, or the button that opens it) was still held, so it read that button too. The card
+  still slides away at once, but the game gets the focus back only once the buttons are let go (or after a second).
 
 ## 0.2.4 (2026-12-11)
 

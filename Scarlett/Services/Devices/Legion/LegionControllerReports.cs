@@ -1,3 +1,4 @@
+using Scarlett.Models;
 using System;
 using System.Collections.Generic;
 
@@ -23,9 +24,12 @@ namespace Scarlett.Services.Devices
     /// <summary>
     /// One report to send, as the controller sees it (for the Go and Go 2 with the report id 0x05 first; for the Go S
     /// without the zero report id Windows wants in front), and the command and sub-command of the reply it answers
-    /// with (null: no reply is documented).
+    /// with (null: no reply is documented). <paramref name="LengthReply"/>: the reply is laid out as the older commands
+    /// are, <c>04 &lt;len&gt; &lt;cmd&gt; &lt;sub&gt; &lt;device&gt; data</c>, for the device <paramref name="ReplyDevice"/>
+    /// (<see cref="LegionControllerReports.IsReply(LegionProtocol, ReadOnlySpan{byte}, LegionCommand)"/>).
     /// </summary>
-    internal sealed record LegionCommand(string Name, byte[] Bytes, byte? ReplyCmd = null, byte? ReplySub = null)
+    internal sealed record LegionCommand(string Name, byte[] Bytes, byte? ReplyCmd = null, byte? ReplySub = null,
+        bool LengthReply = false, byte? ReplyDevice = null)
     {
         public bool ExpectsReply => ReplyCmd != null;
     }
@@ -58,7 +62,7 @@ namespace Scarlett.Services.Devices
     }
 
     /// <summary>
-    /// The reports that set the Legion controllers' stick lighting and vibration strength, and how their replies read. Free of Windows calls so it can be tested; <see cref="LegionHid"/> sends them.
+    /// The reports that set the Legion controllers' stick lighting, vibration strength and touchpad, and how their replies read. Free of Windows calls so it can be tested; <see cref="LegionHid"/> sends them.
     /// Facts only, reimplemented from the projects' documented protocols (none of their code is included):
     /// <list type="bullet">
     /// <item>Linux hid-lenovo-go and hid-lenovo-go-s drivers, and their ABI documents (2025 firmware and the Go S: every
@@ -72,7 +76,7 @@ namespace Scarlett.Services.Devices
     /// <item>Handheld Companion (the same, from Windows; report lengths and the collection):
     /// https://github.com/Valkirie/HandheldCompanion/blob/main/HandheldCompanion/Devices/Lenovo/LegionGoTablet.cs,
     /// https://github.com/Valkirie/HandheldCompanion/blob/main/HandheldCompanion/Devices/Lenovo/LegionGoSZ1.cs</item>
-    /// <item>LegionGoRemapper (older Go firmware: lighting, and the only source for its vibration command):
+    /// <item>LegionGoRemapper (older Go firmware: lighting, and the only source for its vibration and touchpad commands):
     /// https://github.com/aarron-lee/LegionGoRemapper/blob/main/py_modules/legion_configurator.py</item>
     /// </list>
     /// Where the sources disagree, the majority is followed and the conflict is noted at the value.
@@ -81,7 +85,7 @@ namespace Scarlett.Services.Devices
     /// 64-byte input report (id 0x04). The 2025 firmware's reads below (version, light mode, light profile, lights on,
     /// vibration intensity, a profile's bytes) each got their answer within 15 ms, as input report 0x04 laid out
     /// <c>04 00 &lt;cmd&gt; &lt;sub&gt; &lt;device&gt; data</c>, among the controller's own status reports. No command
-    /// that changes anything has been sent to a Go 2 yet.</para>
+    /// that changes anything has been sent to a Go 2 yet, apart from the remap command (see <see cref="Remap"/>).</para>
     /// </summary>
     internal static class LegionControllerReports
     {
@@ -144,7 +148,7 @@ namespace Scarlett.Services.Devices
 
         /// <summary>The detachable controllers, addressed one at a time (all three sources).</summary>
         public const byte LegacyLeft = 0x03, LegacyRight = 0x04;
-        private const byte LegacyCmdSetProfile = 0x72, LegacyCmdLoadProfile = 0x73, LegacyCmdEnable = 0x70, LegacyCmdVibration = 0x67;
+        private const byte LegacyCmdSetProfile = 0x72, LegacyCmdLoadProfile = 0x73, LegacyCmdEnable = 0x70, LegacyCmdVibration = 0x67, LegacyCmdTouchpad = 0x6B;
 
         /// <summary>
         /// The brightness byte's top: 63 in Handheld Daemon and Handheld Companion (64 steps), 100 in LegionGoRemapper's
@@ -186,6 +190,83 @@ namespace Scarlett.Services.Devices
         /// <summary><c>05 06 67 02 &lt;dev&gt; &lt;0 off, 1 weak, 2 medium, 3 strong&gt; 01</c> (LegionGoRemapper only).</summary>
         public static byte[] LegacyVibration(byte dev, int level) => Legacy(LegacyCmdVibration, 0x02, dev, (byte)Math.Clamp(level, 0, 3));
 
+        /// <summary>
+        /// <c>05 06 6B 02 04 &lt;1 on | 0 off&gt; 01</c>: the touchpad on or off, addressed to the right controller, which
+        /// carries it (LegionGoRemapper's create_touchpad_command; no read command is documented).
+        /// </summary>
+        public static byte[] LegacyTouchpad(bool on) => Legacy(LegacyCmdTouchpad, 0x02, LegacyRight, (byte)(on ? 1 : 0));
+
+        // ── Back buttons as controller buttons ──────────────────────────
+        // LegionGoRemapper's remap command (written for the original Legion Go, where it says M1 is not supported):
+        // https://github.com/aarron-lee/LegionGoRemapper/blob/main/py_modules/legion_configurator.py
+        // Tried on a Legion Go 2 (controller 17EF:61EB) on 2026-12-11, sent as below with the rest of the report 0xCD
+        // (zeros were not tried): Y1 set to A on the left controller made Y1 act as the A button in Windows. The Go 2
+        // answered it although Scarlett speaks the 2025 commands to it, so it is sent the same on every Go firmware.
+        // While a button is remapped, its bit in the controller's button report (LegionButtons) still shows it pressed.
+
+        private const byte LegacyCmdRemap = 0x6C;
+        /// <summary>What the rest of a remap report is filled with: LegionGoRemapper's padding, as tried on the Go 2.</summary>
+        public const byte RemapFill = 0xCD;
+
+        /// <summary>
+        /// The action codes of the remap command for the controller buttons Scarlett offers (DeviceButtons.ControllerButtons),
+        /// and 0x00 for disabled (Target null). The stick directions it also has (0x04–0x07, 0x09–0x0C) aren't offered.
+        /// Null for a button it has no code for.
+        /// </summary>
+        public static byte? RemapAction(GamepadInputId? target) => target switch
+        {
+            null => 0x00,
+            GamepadInputId.LS => 0x03,
+            GamepadInputId.RS => 0x08,
+            GamepadInputId.DPadUp => 0x0D,
+            GamepadInputId.DPadDown => 0x0E,
+            GamepadInputId.DPadLeft => 0x0F,
+            GamepadInputId.DPadRight => 0x10,
+            GamepadInputId.A => 0x12,
+            GamepadInputId.B => 0x13,
+            GamepadInputId.X => 0x14,
+            GamepadInputId.Y => 0x15,
+            GamepadInputId.LB => 0x16,
+            GamepadInputId.LT => 0x17,
+            GamepadInputId.RB => 0x18,
+            GamepadInputId.RT => 0x19,
+            GamepadInputId.View => 0x23,
+            GamepadInputId.Menu => 0x24,
+            _ => null,
+        };
+
+        /// <summary>
+        /// The controller a back button is on, by its remap code: Y1 (0x1C) and Y2 (0x1D) on the left one, the others on
+        /// the right, by the hardware. Confirmed on the Go 2 for Y1 only; LegionController tries the other controller
+        /// when one refuses.
+        /// </summary>
+        public static byte RemapController(byte button) => button is 0x1C or 0x1D ? LegacyLeft : LegacyRight;
+
+        /// <summary>
+        /// <c>05 07 6C 02 &lt;controller&gt; &lt;button&gt; &lt;action&gt; 01</c>, the rest <see cref="RemapFill"/>: a back
+        /// button (its remap code) on one controller (3 left, 4 right) set to send a controller button, or 0x00 disabled.
+        /// </summary>
+        public static byte[] Remap(byte controller, byte button, byte action)
+        {
+            var buf = Legacy(LegacyCmdRemap, 0x02, controller, button, action);
+            for (int i = 8; i < buf.Length; i++) buf[i] = RemapFill;
+            return buf;
+        }
+
+        /// <summary>The remap command, answered as the older commands lay out their replies, for the controller it went to.</summary>
+        public static LegionCommand RemapCommand(byte controller, byte button, byte action, string name) =>
+            new(name, Remap(controller, button, action), LegacyCmdRemap, 0x02, LengthReply: true, ReplyDevice: controller);
+
+        /// <summary>
+        /// A remap reply's verdict from its data bytes (after <see cref="ReplyOffset"/>): seen on the Go 2,
+        /// <c>04 06 6C 02 03 01 01</c> when the left controller took it (Y1 set to A, and Y1 disabled) and
+        /// <c>04 07 6C 02 04 00 04 01</c> when the right one refused it (Y1 isn't on it). So 1 taken, 0 refused; null for
+        /// no reply or anything else.
+        /// </summary>
+        public static bool? RemapTaken(byte[]? replyData) => replyData is { Length: > 0 } data
+            ? data[0] switch { 1 => true, 0 => false, _ => null }
+            : null;
+
         // ── 2025 Go firmware and the Go 2 ───────────────────────────────
         // 05 <id> <cmd> <sub> <device> data…, zeros after (the kernel's mcu_property_out). Id 0 is the MCU's
         // configuration; the device byte is 0 (unspecified) for everything Scarlett sends. Each command is answered on
@@ -196,6 +277,13 @@ namespace Scarlett.Services.Devices
         public const byte GoGetFeature = 0x03, GoSetFeature = 0x04, GoGetMotor = 0x05, GoSetMotor = 0x06, GoGetRgb = 0x0F, GoSetRgb = 0x10;
         /// <summary>Feature sub-command: the lights on or off. Motor sub-command: the vibration intensity.</summary>
         public const byte GoFeatureLight = 0x08, GoMotorIntensity = 0x02;
+        /// <summary>
+        /// Feature sub-command: the touchpad on or off (the kernel's FEATURE_TOUCHPAD_ENABLE, sysfs touchpad/enabled), with
+        /// the firmware's booleans. The kernel sends it, read and write, with the device byte 0 (UNSPECIFIED), as it does
+        /// "lights on": hid-lenovo-go.c declares touchpad_enabled with LEGO_DEVICE_ATTR_RW(..., UNSPECIFIED, index,
+        /// feature_status), and its reply handler keeps the first data byte whatever device byte comes back.
+        /// </summary>
+        public const byte GoFeatureTouchpad = 0x07;
         /// <summary>Light sub-commands: mode (1 dynamic, 2 custom), profile in use (1–3); a profile's data is profile + 3.</summary>
         public const byte GoRgbMode = 0x02, GoRgbProfile = 0x03;
         public const byte GoRgbCustom = 0x02;
@@ -445,6 +533,25 @@ namespace Scarlett.Services.Devices
             };
         }
 
+        /// <summary>
+        /// The commands that switch the touchpad: the 2025 firmware's feature status (1 on, 2 off), the older firmware's
+        /// command to the right controller. None on the Go S, which has no documented command.
+        /// </summary>
+        public static IReadOnlyList<LegionCommand> TouchpadCommands(LegionProtocol protocol, bool on) => protocol switch
+        {
+            LegionProtocol.GoLegacy => [new($"touchpad {(on ? "on" : "off")}", LegacyTouchpad(on))],
+            LegionProtocol.Go2025 => [GoCommand($"touchpad {(on ? "on" : "off")}", GoSetFeature, GoFeatureTouchpad, on ? GoTrue : GoFalse)],
+            _ => [],
+        };
+
+        /// <summary>The read of whether the touchpad is on, or null where there is none (only the 2025 firmware has one).</summary>
+        public static LegionCommand? ReadTouchpadCommand(LegionProtocol protocol) =>
+            protocol == LegionProtocol.Go2025 ? GoCommand("read touchpad", GoGetFeature, GoFeatureTouchpad) : null;
+
+        /// <summary>A touchpad state as read: the 2025 firmware's 1 on / 2 off. Null for anything else (0 is "unknown").</summary>
+        public static bool? TouchpadOnOf(LegionProtocol protocol, byte value) =>
+            protocol == LegionProtocol.Go2025 ? value == GoTrue ? true : value == GoFalse ? false : null : null;
+
         /// <summary>The read of the vibration strength, or null where there is none (only the 2025 firmware has one).</summary>
         public static LegionCommand? ReadVibrationCommand(LegionProtocol protocol) =>
             protocol == LegionProtocol.Go2025 ? GoCommand("read vibration", GoGetMotor, GoMotorIntensity) : null;
@@ -471,6 +578,20 @@ namespace Scarlett.Services.Devices
             return protocol == LegionProtocol.GoS
                 ? report[0] == 0x00 && report[1] == cmd && report[2] == sub
                 : report[1] == McuConfig && report[2] == cmd && report[3] == sub;
+        }
+
+        /// <summary>
+        /// Whether an input report answers this command: <see cref="IsReply(LegionProtocol, ReadOnlySpan{byte}, byte, byte)"/>,
+        /// or for a command answered the older way (<see cref="LegionCommand.LengthReply"/>), a length in byte 1, then the
+        /// command, the sub-command and the device it went to (a Go 2 sent these replies to the remap command).
+        /// </summary>
+        public static bool IsReply(LegionProtocol protocol, ReadOnlySpan<byte> report, LegionCommand command)
+        {
+            if (command.ReplyCmd is not byte cmd || command.ReplySub is not byte sub) return false;
+            if (!command.LengthReply) return IsReply(protocol, report, cmd, sub);
+            return protocol != LegionProtocol.GoS && report.Length > ReplyOffset(protocol)
+                && report[1] >= 5 && report[2] == cmd && report[3] == sub
+                && (command.ReplyDevice is not byte device || report[4] == device);
         }
 
         /// <summary>A reply's data bytes (after <see cref="ReplyOffset"/>).</summary>

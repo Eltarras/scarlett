@@ -16,5 +16,7 @@ namespace Scarlett.Services.Devices
         public bool IsBuiltInGamepad(ushort vendorId, ushort productId) => AllyController.IsBuiltInGamepad(vendorId, productId);
         /// <summary>The Ally's vibration strength is part of <see cref="Feel"/>, with the dead zones.</summary>
         public IVibrationStrength? Vibration => null;
+        public ITouchpadSwitch? Touchpad => null;
+        public IBackButtonRemap? BackButtons => null;
     }
 }

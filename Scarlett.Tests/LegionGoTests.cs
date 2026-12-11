@@ -1,5 +1,6 @@
 using Scarlett.Services;
 using Scarlett.Services.Power;
+using System.Linq;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -182,6 +183,29 @@ namespace Scarlett.Tests
             var report = Go2Report();
             report[at] = value;
             Assert.Equal(expected, LegionButtons.Decode(LegionControllerKind.Detachable, report)?.ToString());
+        }
+
+        [Fact]
+        public void EveryDecodedExtraButtonIsADeviceButtonOfTheLegionGo()
+        {
+            // One entry each in LegionButtons.Extras and DeviceButtons' Legion Go list, with the same ids, in the same order.
+            Assert.Equal(DeviceButtons.ExtrasOn(DeviceButtonFamily.LegionGo).Select(e => e.Id), LegionButtons.Extras.Select(e => e.Id));
+            Assert.DoesNotContain(LegionButtons.Extras, e => e.Bit is LegionButtons.Buttons.LegionL or LegionButtons.Buttons.LegionR);
+        }
+
+        [Fact]
+        public void ExtraButtonsGoDownAndComeUp()
+        {
+            var y1AndWheel = LegionButtons.Buttons.Y1 | LegionButtons.Buttons.WheelClick;
+            Assert.Equal(new[] { (DeviceButtons.Y1, true), (DeviceButtons.WheelClick, true) },
+                LegionButtons.ExtraChanges(LegionButtons.Buttons.None, y1AndWheel | LegionButtons.Buttons.LegionL));
+            Assert.Equal(new[] { (DeviceButtons.Y1, false), (DeviceButtons.M2, true) },
+                LegionButtons.ExtraChanges(y1AndWheel, LegionButtons.Buttons.WheelClick | LegionButtons.Buttons.M2));
+            // Everything let go at once (the controller went away): every held one comes up.
+            Assert.Equal(new[] { (DeviceButtons.Y1, false), (DeviceButtons.WheelClick, false) },
+                LegionButtons.ExtraChanges(y1AndWheel, LegionButtons.Buttons.None));
+            // Legion L and R are not extra buttons.
+            Assert.Empty(LegionButtons.ExtraChanges(LegionButtons.Buttons.None, LegionButtons.Buttons.LegionL | LegionButtons.Buttons.LegionR));
         }
 
         [Fact]

@@ -48,6 +48,7 @@ namespace Scarlett.Services.Sleep
         private static readonly TimeSpan WakeLook = TimeSpan.FromSeconds(1), StoodStill = TimeSpan.FromSeconds(5), WakeNoticeGrace = TimeSpan.FromSeconds(2);
 
         private static DispatcherQueue? _ui;
+        private static DispatcherQueueTimer? _describeLater;
         private static GameSurfaceWindow? _surface;
         private static SleepScreen? _screen;
         private static CancellationTokenSource? _cancel, _sleepNow;
@@ -142,6 +143,13 @@ namespace Scarlett.Services.Sleep
             // Read here, on the notice's own thread: by the time the UI thread sees it, the switch may be over.
             bool duringSwitch = PanelOff.IgnoringDisplayNotices;
             if (!on) Interlocked.Exchange(ref _screenOffTicks, Stopwatch.GetTimestamp());
+            // Nothing a device button holds down stays down through a sleep: the keys go up, and a Legion Go's held
+            // buttons and timed presses or holds are let go (the layer with them).
+            if (!on)
+            {
+                DeviceButtonKeys.ReleaseAll("the screen turned off");
+                AllyButtons.LetGoLegionButtons();
+            }
             _ui?.TryEnqueue(() =>
             {
                 // A display coming back can leave Scarlett's window out of full screen (MainWindow.KeepFullScreen waits
@@ -270,6 +278,10 @@ namespace Scarlett.Services.Sleep
             // into the plans. Download mode can be hours long, so there it is planned when the sleep itself comes.
             var hibernate = download ? null : Hibernation.PrepareAsync();
             Current = download ? State.DownloadIntro : State.SleepAnimating;
+            // The sleep screens belong to the power button and B: a tap on the controller's touchpad is a click that takes
+            // the screen from them, and the performance overlay would then come up over the dark screen.
+            Safely("holding the touchpad off", () => Handheld.Current.ControllerConfig?.Touchpad?.HoldOff(true));
+            OverlayService.Changed();
             // The press that wakes the device must be seen even with a game in front.
             IdleSleep.UpdateControllerWatch();
             DebugLogger.Log($"[Sleep] {why}: {(download ? "download mode" : pauseDownloads ? "going to sleep, downloads paused (no download mode)" : "going to sleep")}, in front: {frontGame?.Name ?? "no game"}");
@@ -393,6 +405,8 @@ namespace Scarlett.Services.Sleep
                 _sawScreenOff = _darkScreenWentOff = false;
                 _flowClock = null;
                 Current = State.Idle;
+                Safely("giving the touchpad back", () => Handheld.Current.ControllerConfig?.Touchpad?.HoldOff(false));
+                OverlayService.Changed();
                 // Checks of Scarlett's window are held while dark or asleep: look now that the flow is over.
                 App.CheckMainWindowFullScreen("the sleep flow ended");
             }
@@ -409,6 +423,19 @@ namespace Scarlett.Services.Sleep
             _surface.ShowOver(_surfaceOver);
             var b = _surface.Bounds;
             DebugLogger.Log($"[Sleep] sleep screen over the display at {b.X},{b.Y} {b.Width}x{b.Height}");
+            // What is really there, now and once it has been laid out and drawn: the screen left a strip of the display
+            // uncovered on a Legion Go 2 while this line said it covered all of it.
+            var surface = _surface;
+            DebugLogger.Log($"[Sleep] sleep screen as shown: {surface.Describe()}");
+            // Kept in a field: a timer nothing holds may be collected before it fires.
+            var later = _describeLater = _ui?.CreateTimer();
+            if (later != null)
+            {
+                later.Interval = TimeSpan.FromMilliseconds(600);
+                later.IsRepeating = false;
+                later.Tick += (_, _) => { if (ReferenceEquals(_screen, screen)) DebugLogger.Log($"[Sleep] sleep screen after 600 ms: {surface.Describe()}"); };
+                later.Start();
+            }
             return screen;
         }
 

@@ -98,7 +98,10 @@
     <rescap:Capability Name="unvirtualizedResources" />
     <!-- Allowed to be the Xbox mode home app. -->
     <uap4:CustomCapability Name="Microsoft.appCategory.gamingHome_8wekyb3d8bbwe" />
+    <!-- Wi-Fi networks and Bluetooth devices: Settings → Connections and the living room's Quick settings. -->
     <DeviceCapability Name="wiFiControl" />
     <DeviceCapability Name="bluetooth" />
+    <!-- Turns Wi-Fi, Bluetooth and airplane mode on and off (Windows.Devices.Radios), as Windows' quick settings do. -->
+    <DeviceCapability Name="radios" />
   </Capabilities>
 </Package>

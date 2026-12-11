@@ -331,7 +331,7 @@ Progress (one PR per screen, each tested on the Ally before the next):
   settings and its pages, Running games, a checkout as a code for the phone), opened from the game menu's living-room Home
   menu, Settings and the game page. `LivingRoomViewModel` (no XAML; linked into the tests) has Quick settings' pages in
   their order, the running games and what can be done to one, the display Scarlett opens on and the number it's named by,
-  the link a checkout opens as on a phone, and the order Wi-Fi networks and Bluetooth devices are listed in.
+  the link a checkout opens as on a phone, and the order Wi-Fi networks are listed in (Bluetooth devices: `ConnectionRules`).
   `LivingRoomPanels` is the view, the old panel code unchanged. It opens them through `IShellHost` on the shell's panel
   stack (as a page of Settings when Settings is open), whose code drives them until the panels move onto the surface
   stack. No feed: no other screen reads its state, and the `DeviceProfile.IsLivingRoom` checks elsewhere stay where they

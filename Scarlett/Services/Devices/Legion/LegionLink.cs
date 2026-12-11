@@ -28,7 +28,8 @@ namespace Scarlett.Services.Devices
     /// The one way Scarlett talks to a Legion Go's firmware: which way that is (<see cref="Kind"/>), the requests
     /// (<see cref="Call"/>, the helper's protocol whichever way answers), the firmware's events, and one queue all firmware
     /// work runs on, in order, off the UI thread. Power limits (LegionPower), the fan and the charge limit
-    /// (<see cref="LegionFirmware"/>) and the readings (<see cref="LegionSensors"/>) all go through here.
+    /// (<see cref="LegionFirmware"/>), the power button light (<see cref="LegionPowerLight"/>) and the readings
+    /// (<see cref="LegionSensors"/>) all go through here.
     /// </summary>
     internal static class LegionLink
     {
@@ -39,6 +40,8 @@ namespace Scarlett.Services.Devices
         private static LegionModel? _model;
         private static volatile bool _paused;
         private static int _reconnecting;
+        /// <summary>The installed helper's protocol while it is the one in use (<see cref="LegionLinkKind.Helper"/>), else null.</summary>
+        private static int? _helperVersion;
 
         internal static LegionLinkKind Kind { get; private set; }
 
@@ -51,8 +54,35 @@ namespace Scarlett.Services.Devices
         /// </summary>
         internal static string? UnavailableReasonKey => Ready ? null : "LegionHelperNeeded";
 
+        /// <summary>
+        /// Why a request that came with helper protocol <paramref name="since"/> can't be made (a resource key), or null
+        /// when it can: <see cref="UnavailableReasonKey"/>, or the helper in use is an older one that doesn't take it yet
+        /// (<see cref="HelperBehind"/>: the handoff, run again, renews it).
+        /// </summary>
+        internal static string? UnavailableReasonKeyFor(int since) =>
+            UnavailableReasonKey ?? (Kind == LegionLinkKind.Helper && _helperVersion < since ? "LegionHelperNeeded" : null);
+
+        /// <summary>
+        /// The helper in use serves the pipe but is an older one than this Scarlett installs (<see cref="LegionHelperProtocol.Version"/>):
+        /// everything works through it, and the handoff should run again to put the current one in its place.
+        /// </summary>
+        internal static bool HelperBehind { get; private set; }
+
+        /// <summary>
+        /// The helper answers again: it connected, or it caught up with requests that had timed out (any thread). A write
+        /// that got no answer meanwhile can be sent again now.
+        /// </summary>
+        internal static event Action? HelperAnswering;
+
         /// <summary>A firmware event: "mode" with the new mode, or "resume" (any thread).</summary>
         internal static event Action<string, uint?>? FirmwareEvent;
+
+        /// <summary>
+        /// The firmware can be asked now: Scarlett calls it itself (raised at start), or the helper answers (it connected,
+        /// or caught up). Any thread. For what reads the firmware as soon as it can, such as the power button light
+        /// (<see cref="LegionPowerLight"/>).
+        /// </summary>
+        internal static event Action? Reachable;
 
         /// <summary>Where the helper is installed (a folder only administrators can write to).</summary>
         internal static string HelperPath =>
@@ -85,10 +115,13 @@ namespace Scarlett.Services.Devices
             else if (direct)
             {
                 Kind = LegionLinkKind.Direct;
-                if (_direct != null) return;
-                _direct = new LegionDirect(model);
-                _direct.EventLine += OnEventLine;
-                _direct.Watch();
+                if (_direct == null)
+                {
+                    _direct = new LegionDirect(model);
+                    _direct.EventLine += OnEventLine;
+                    _direct.Watch();
+                }
+                RaiseReachable();
             }
             else Refresh("start");
         }
@@ -105,24 +138,28 @@ namespace Scarlett.Services.Devices
             var kind = version switch
             {
                 null => LegionLinkKind.None,
-                >= LegionHelperProtocol.Version => LegionLinkKind.Helper,
+                >= LegionHelperProtocol.FirstPipeVersion => LegionLinkKind.Helper,
                 _ => LegionLinkKind.OldHelper,
             };
             if (kind != Kind || why == "start")
                 DebugLogger.Log($"[Lenovo] firmware reached through: {Describe(kind, version)} ({why})");
             Kind = kind;
+            HelperBehind = kind == LegionLinkKind.Helper && version < LegionHelperProtocol.Version;
+            _helperVersion = kind == LegionLinkKind.Helper ? version : null;
             if (kind != LegionLinkKind.Helper) { _client?.Close(); return; }
             if (_client == null)
             {
                 _client = new LegionHelperClient(LegionHelperProtocol.PipeName, LegionScripts.HelperTask);
                 _client.EventLine += OnEventLine;
                 _client.Disconnected += Reconnect;
+                _client.Answering += OnAnswering;
             }
             Queue(() => _client?.EnsureConnected());
         }
 
         private static string Describe(LegionLinkKind kind, int? version) => kind switch
         {
+            LegionLinkKind.Helper when version < LegionHelperProtocol.Version => $"an older Scarlett's helper (protocol {version}): working, until the handoff runs again to renew it",
             LegionLinkKind.Helper => $"Scarlett's helper (protocol {version})",
             LegionLinkKind.OldHelper => "an older Scarlett's one-shot helper: power limits only, a few seconds each, until the handoff runs again",
             _ => "nothing (Scarlett's helper isn't installed)",
@@ -173,6 +210,19 @@ namespace Scarlett.Services.Devices
             DebugLogger.Log($"[Lenovo] firmware event: {line}");
             try { FirmwareEvent?.Invoke(e.Kind, e.Value); }
             catch (Exception ex) { DebugLogger.Log($"[Lenovo] firmware event not handled: {ex.GetType().Name} {ex.Message}"); }
+        }
+
+        private static void OnAnswering()
+        {
+            try { HelperAnswering?.Invoke(); }
+            catch (Exception ex) { DebugLogger.Log($"[Lenovo] helper answering again: not handled: {ex.GetType().Name} {ex.Message}"); }
+            RaiseReachable();
+        }
+
+        private static void RaiseReachable()
+        {
+            try { Reachable?.Invoke(); }
+            catch (Exception ex) { DebugLogger.Log($"[Lenovo] firmware reachable: not handled: {ex.GetType().Name} {ex.Message}"); }
         }
 
         /// <summary>The connection dropped: keep one while Scarlett runs, a few seconds later (the helper may have restarted).</summary>

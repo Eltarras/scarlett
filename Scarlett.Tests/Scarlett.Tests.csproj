@@ -40,14 +40,19 @@
     <Compile Include="../Scarlett/Services/AllyButtonGestures.cs" Link="Services/AllyButtonGestures.cs" />
     <Compile Include="../Scarlett/Services/HoldShortcuts.cs" Link="Services/HoldShortcuts.cs" />
     <Compile Include="../Scarlett/Services/DeviceButtons.cs" Link="Services/DeviceButtons.cs" />
+    <Compile Include="../Scarlett/Services/DeviceKeyHolds.cs" Link="Services/DeviceKeyHolds.cs" />
+    <Compile Include="../Scarlett/Services/DevicePressOrHold.cs" Link="Services/DevicePressOrHold.cs" />
+    <Compile Include="../Scarlett/Services/BackButtonRemap.cs" Link="Services/BackButtonRemap.cs" />
     <Compile Include="../Scarlett/Services/HidHideState.cs" Link="Services/HidHideState.cs" />
     <Compile Include="../Scarlett/Models/DeviceButtonSettings.cs" Link="Models/DeviceButtonSettings.cs" />
     <Compile Include="../Scarlett/Services/WidgetPress.cs" Link="Services/WidgetPress.cs" />
     <Compile Include="../Scarlett/Services/ScarlettMenu.cs" Link="Services/ScarlettMenu.cs" />
     <Compile Include="../Scarlett/Services/QuickMenu.cs" Link="Services/QuickMenu.cs" />
+    <Compile Include="../Scarlett/Services/QuickStatus.cs" Link="Services/QuickStatus.cs" />
     <Compile Include="../Scarlett/Services/EdgeSwipe.cs" Link="Services/EdgeSwipe.cs" />
     <Compile Include="../Scarlett/Services/DesktopModeRules.cs" Link="Services/DesktopModeRules.cs" />
     <Compile Include="../Scarlett/Services/OpenNowRules.cs" Link="Services/OpenNowRules.cs" />
+    <Compile Include="../Scarlett/Services/ConnectionRules.cs" Link="Services/ConnectionRules.cs" />
     <Compile Include="../Scarlett/Services/KeyCombo.cs" Link="Services/KeyCombo.cs" />
     <Compile Include="../Scarlett/Services/HeldModifiers.cs" Link="Services/HeldModifiers.cs" />
     <Compile Include="../Scarlett/Services/SecondaryLayer.cs" Link="Services/SecondaryLayer.cs" />
@@ -64,9 +69,18 @@
     <Compile Include="../Scarlett/Services/Power/LegionModel.cs" Link="Power/LegionModel.cs" />
     <Compile Include="../Scarlett/Services/Devices/Handheld.Family.cs" Link="Devices/Handheld.Family.cs" />
     <Compile Include="../Scarlett/Services/LegionButtons.cs" Link="Services/LegionButtons.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Capabilities.cs" Link="Devices/Capabilities.cs" />
+    <Compile Include="../Scarlett/Services/Devices/IControllerLights.cs" Link="Devices/IControllerLights.cs" />
+    <Compile Include="../Scarlett/Services/Devices/GamepadInterfaceIds.cs" Link="Devices/GamepadInterfaceIds.cs" />
+    <Compile Include="../Scarlett/Services/GamepadRestartScript.cs" Link="Services/GamepadRestartScript.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Legion/LegionSleepFacts.cs" Link="Devices/Legion/LegionSleepFacts.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Legion/LegionPowerButton.cs" Link="Devices/Legion/LegionPowerButton.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Ally/AllyPowerButton.cs" Link="Devices/Ally/AllyPowerButton.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionControllerReports.cs" Link="Devices/Legion/LegionControllerReports.cs" />
     <Compile Include="../Scarlett/Services/Power/LegionScripts.cs" Link="Power/LegionScripts.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionHelperProtocol.cs" Link="Devices/LegionHelperProtocol.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Legion/LegionPowerLevelRules.cs" Link="Devices/LegionPowerLevelRules.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Legion/LegionHelperBacklog.cs" Link="Devices/LegionHelperBacklog.cs" />
     <Compile Include="../Scarlett/Services/Power/ControlSoftware.cs" Link="Power/ControlSoftware.cs" />
     <Compile Include="../Scarlett/Services/Power/ArmouryCrateScripts.cs" Link="Power/ArmouryCrateScripts.cs" />
     <Compile Include="../Scarlett/Services/FpsSetup.cs" Link="Services/FpsSetup.cs" />
@@ -88,6 +102,7 @@
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonReport.cs" Link="Sleep/PowerButtonReport.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonOwnership.cs" Link="Sleep/PowerButtonOwnership.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonAccess.cs" Link="Sleep/PowerButtonAccess.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/EnhancedSleepGuide.cs" Link="Sleep/EnhancedSleepGuide.cs" />
     <Compile Include="../Scarlett/Services/Sleep/RestartBudget.cs" Link="Sleep/RestartBudget.cs" />
     <Compile Include="../Scarlett/Services/Sleep/SleepModeDecision.cs" Link="Sleep/SleepModeDecision.cs" />
     <Compile Include="../Scarlett/Services/Sleep/HibernatePlanner.cs" Link="Sleep/HibernatePlanner.cs" />
@@ -121,7 +136,10 @@
     <Compile Include="../Scarlett/Surfaces/LivingRoom/LivingRoomViewModel.cs" Link="Surfaces/LivingRoomViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/GameMenu/GameMenuViewModel.cs" Link="Surfaces/GameMenuViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/GameMenu/CommandCenterBoard.cs" Link="Surfaces/CommandCenterBoard.cs" />
+    <Compile Include="../Scarlett/Models/GamePreset.cs" Link="Models/GamePreset.cs" />
+    <Compile Include="../Scarlett/Services/GamePresetRules.cs" Link="Services/GamePresetRules.cs" />
     <Compile Include="../Scarlett/Surfaces/Settings/SettingsViewModel.cs" Link="Surfaces/SettingsViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/Settings/EnhancedSleepGuideViewModel.cs" Link="Surfaces/EnhancedSleepGuideViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/SurfaceStack.cs" Link="Surfaces/SurfaceStack.cs" />
     <Compile Include="../Scarlett/Surfaces/ShellTabs.cs" Link="Surfaces/ShellTabs.cs" />
     <Compile Include="../Scarlett/Surfaces/Tour/WelcomeTourViewModel.cs" Link="Surfaces/WelcomeTourViewModel.cs" />

@@ -186,7 +186,7 @@ Run it once on battery and once plugged in, and attach both files. Add `-NoCaptu
 
 **5. Legion L and Legion R**
 
-- With Scarlett in control, does Legion L open the Library and Legion R the in-game menu, from the launcher
+- With Scarlett in control, does Legion L open the in-game menu and Legion R the Library, from the launcher
   and from inside a game?
 - The log lists the controller devices it found (`[AllyButtons] Legion HID: …`) and every press it decoded
   (`[AllyButtons] Legion: LegionL`). If a button does nothing, those lines say why. The Legion Go S is the
@@ -210,7 +210,21 @@ Run it once on battery and once plugged in, and attach both files. Add `-NoCaptu
 - With Legion Space in control, do both buttons still open Legion Space as usual, with Scarlett staying out
   of the way?
 
-**6. Anything else**
+**6. Enhanced sleep** (Settings → Quick Resume → Enhanced sleep, or Settings → Sleep)
+
+- Turn it on and approve the one-time setup (none is asked if Scarlett control already gave it). Then press the
+  power button: does Scarlett's sleep screen show, does the device sleep, and does it wake with the power button?
+  The first press still sleeps the Windows way: Scarlett listens to that one before it takes the button. Is the
+  hint on the sleep screen under your power button?
+- Set **Controller reconnect after sleep** to **Gamepad only** (Settings → Quick Resume), start a Unity game such
+  as Hollow Knight: Silksong, and sleep from inside it. After waking, does the game come back with the controller
+  working, without crashing? The log lines start with `[Legion] switching the gamepad off` and `[Legion] gamepad on`.
+- While the gamepad is off around sleep, do Legion L, Legion R, the back buttons and the touchpad still work?
+- Download mode, Sleep when idle and Hibernate: do they behave as on the Ally?
+- The diagnostics script lists the Kernel-Power events around a power button press (Sleep and power button), and
+  the XInput gamepad's collection with the interface Scarlett switches (Controllers).
+
+**7. Anything else**
 
 - Anything that felt wrong, slow or risky, even if you can't explain it. Screenshots of setup on the device
   are welcome.

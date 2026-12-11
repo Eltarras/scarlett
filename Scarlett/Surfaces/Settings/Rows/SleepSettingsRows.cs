@@ -13,9 +13,9 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Settings → Sleep: Enhanced sleep and the rows under it, only where Scarlett can take over the power button. On the
-    /// hub Sleep is a tile of its own, without a "Sleep" heading over its rows; in the rail its rows are a group of Quick
-    /// Resume, after Quick Resume's own, under that heading.
+    /// Settings → Sleep: Enhanced sleep and the rows under it, only where Scarlett can take over the power button (the
+    /// handheld's IPowerButton, used as a handheld). On the hub Sleep is a tile of its own, without a "Sleep" heading
+    /// over its rows; in the rail its rows are a group of Quick Resume, after Quick Resume's own, under that heading.
     /// </summary>
     internal sealed class SleepSettingsRows : SettingsRowsBase
     {
@@ -38,12 +38,14 @@ namespace Scarlett.Surfaces
             AddRows("quickResume.sleep", SettingsViewModel.QuickResumeId, 300, () => SleepRows(), visible: hub => !hub);
             // A setup from Settings or from first-run setup's answer; the rows live as long as the app.
             PowerButtonAccessService.Finished += OnEnhancedSleepSetupFinished;
+            // Development only: the setup guide on a PC, where the Sleep rows are hidden (dev-sleep-guide).
+            EnhancedSleepGuidePreview.StartIfAsked(Host, _dispatcher);
         }
 
         /// <summary>Settings opened: the animation previews start on "Going to sleep" again.</summary>
         public void SettingsOpened() => _sleepPreviewDownload = false;
 
-        /// <summary>The Sleep rows, only where Scarlett can take over the power button (a ROG Ally as a handheld).</summary>
+        /// <summary>The Sleep rows, only where Scarlett can take over the power button (PowerButtonService.CanRun).</summary>
         /// <param name="header">Start with a "Sleep" section heading (not wanted where Sleep is a category of its own).</param>
         private PadRow[] SleepRows(bool header = true)
         {
@@ -53,6 +55,7 @@ namespace Scarlett.Surfaces
             [
                 new() { Label = L10n.Get("EnhancedSleep"), Glyph = "",
                     Detail = L10n.Get("EnhancedSleepDescription"),
+                    Note = () => Services.Devices.Handheld.Current.PowerButton?.NoteKey is string note ? L10n.Get(note) : null,
                     IsOn = () => d.EnhancedSleep,
                     Adjust = _ => { d.EnhancedSleep = !d.EnhancedSleep; SettingsStore.Save(); PowerButtonService.Apply(); Hibernation.Apply(); EnhancedSleepSwitched(); },
                     Preview = () => SleepPreview(SleepAnimations.FromId(d.SleepAnimation)),
@@ -152,7 +155,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Under Enhanced sleep, on the Allys whose power button only Windows' power events show
+        /// Under Enhanced sleep, on the handhelds whose power button only Windows' power events show
         /// (PowerButtonAccessService.NeedsTrace) while it is on: the one-time setup while it is needed, a fact while it
         /// waits for a sign-out, while the daemon waits for its first power-button sleep or wake, or when it couldn't
         /// follow the button; nothing once it owns the button. Built with the page: Settings rebuilds after a setup.
@@ -164,8 +167,8 @@ namespace Scarlett.Surfaces
             var daemon = PowerButtonService.DaemonState;
             if (state == PowerButtonAccessState.NeedsSetup)
                 yield return new() { Label = L10n.Get("SetUpEnhancedSleep"), Glyph = "\uE7EF", Indent = true,
-                    Detail = L10n.Get("SetUpEnhancedSleepDescription"),
-                    Invoke = RunEnhancedSleepSetup };
+                    Detail = L10n.Get(Services.Devices.Handheld.Current.PowerButton?.SetUpDescriptionKey ?? "SetUpEnhancedSleepDescription"),
+                    Invoke = () => OpenEnhancedSleepGuide(startSetup: true) };
             else if (state == PowerButtonAccessState.NeedsSignOut)
                 yield return Fact("EnhancedSleepSignOutNeeded", "EnhancedSleepSetUpSignOut");
             else if (state == PowerButtonAccessState.Ready && daemon == PowerButtonDaemonState.Listening)
@@ -186,40 +189,90 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void EnhancedSleepSwitched()
         {
-            _dispatcher.TryEnqueue(() =>
+            int turn = ++_enhancedSleepTurn;
+            _dispatcher.TryEnqueue(async () =>
             {
-                Settings.Rebuild();
-                if (SettingsStore.Data.EnhancedSleep && PowerButtonAccessService.NeedsTrace
-                    && PowerButtonAccessService.State == PowerButtonAccessState.NeedsSetup) RunEnhancedSleepSetup();
+                try
+                {
+                    Settings.Rebuild();
+                    if (!SettingsStore.Data.EnhancedSleep || !PowerButtonAccessService.NeedsTrace) return;
+                    // The daemon has only just been started. Where the permission can't be read without admin rights, it
+                    // is the daemon being refused that says the setup is needed, half a second later (a Legion Go 2:
+                    // asked at once, the state read as ready, no prompt came, and the first sleeps were Windows' own).
+                    for (int i = 0; i < DaemonAnswerTries && PowerButtonService.DaemonState == PowerButtonDaemonState.Unknown; i++)
+                    {
+                        await System.Threading.Tasks.Task.Delay(DaemonAnswerStepMs);
+                        if (turn != _enhancedSleepTurn || !SettingsStore.Data.EnhancedSleep) return;
+                    }
+                    var daemon = PowerButtonService.DaemonState;
+                    var state = PowerButtonAccessService.State;
+                    DebugLogger.Log($"[Sleep] Enhanced sleep switched on: the daemon says {daemon}, access {state}");
+                    Settings.Rebuild();
+                    // The guide walks the player through what is left, over Settings; Settings closed meanwhile, the
+                    // setup still starts, with its toasts.
+                    if (Settings.Active != null && EnhancedSleepGuide.Opens(state, daemon)) OpenEnhancedSleepGuide(startSetup: true);
+                    else if (state == PowerButtonAccessState.NeedsSetup) RunEnhancedSleepSetup();
+                }
+                catch (Exception ex) { DebugLogger.Log("[Sleep] after switching Enhanced sleep: " + ex.Message); }
             });
         }
+
+        /// <summary>Counts the switch's presses, so an earlier press's wait for the daemon gives way to the latest.</summary>
+        private int _enhancedSleepTurn;
+        /// <summary>How long a freshly started daemon is given to say whether Windows lets it follow the button (6 s).</summary>
+        private const int DaemonAnswerTries = 20, DaemonAnswerStepMs = 300;
 
         /// <summary>
         /// Run Enhanced sleep's one-time setup (the Set up Enhanced sleep row, or switching it on where it is needed). How
         /// it went is shown by <see cref="OnEnhancedSleepSetupFinished"/>, which every announced setup reaches.
         /// </summary>
+        /// <remarks>While the setup guide is up it says how the setup goes, so the toasts would only say it twice.</remarks>
         private async void RunEnhancedSleepSetup()
         {
             if (PowerButtonAccessService.SetupRunning) return;
-            Host.ShowToast(L10n.Get("ApproveAdminPromptEnhancedSleep"), spinner: true, ms: 120000);
+            if (GuideOpen) _guide!.SetupStarted();
+            else Host.ShowToast(L10n.Get("ApproveAdminPromptEnhancedSleep"), spinner: true, ms: 120000);
             try
             {
-                if (await PowerButtonAccessService.SetupAsync() == null) Host.ShowToast(L10n.Get("ApproveAdminPromptEnhancedSleep"), ms: 3000);
+                if (await PowerButtonAccessService.SetupAsync() == null && !GuideOpen) Host.ShowToast(L10n.Get("ApproveAdminPromptEnhancedSleep"), ms: 3000);
             }
             catch (Exception ex)
             {
                 DebugLogger.Log("[Sleep] Enhanced sleep setup crashed: " + ex.Message);
-                Host.ShowToast(L10n.Get("EnhancedSleepSetupFailed"), ms: 6000);
+                if (GuideOpen) _guide!.SetupFinished(PowerButtonAccessResult.Failed, PowerButtonAccessService.State);
+                else Host.ShowToast(L10n.Get("EnhancedSleepSetupFailed"), ms: 6000);
             }
         }
 
         /// <summary>A setup for Enhanced sleep finished (from Settings or from first-run setup's answer): say how, and rebuild the rows.</summary>
         private void OnEnhancedSleepSetupFinished(PowerButtonAccessResult result, PowerButtonAccessState state) => _dispatcher.TryEnqueue(() =>
         {
-            Host.ShowToast(PowerButtonAccessService.Message(result, state), ms: 7000);
+            if (GuideOpen) _guide!.SetupFinished(result, state);
+            else Host.ShowToast(PowerButtonAccessService.Message(result, state), ms: 7000);
             Settings.Rebuild();
             Shell.RefreshGameMenuPerformance();
         });
+
+        /// <summary>Enhanced sleep's setup guide, made the first time it opens.</summary>
+        private EnhancedSleepGuideCard? _guide;
+
+        private bool GuideOpen => _guide?.IsOpen == true;
+
+        /// <summary>
+        /// The setup guide over Settings, at the step where things stand; with <paramref name="startSetup"/> and the
+        /// setup still needed, its administrator prompt comes at once.
+        /// </summary>
+        private void OpenEnhancedSleepGuide(bool startSetup)
+        {
+            if (_guide == null)
+            {
+                _guide = new EnhancedSleepGuideCard(Host, RunEnhancedSleepSetup);
+                // Settings isn't rebuilt while the card covers it: the rows catch up with the setup once it closes.
+                _guide.Closed += () => Settings.Rebuild();
+            }
+            DebugLogger.Log($"[Sleep] opening the Enhanced sleep setup guide{(startSetup ? ", starting the setup where needed" : "")}");
+            _guide.Open(startSetup);
+        }
 
         /// <summary>Settings → Sleep summary: "Enhanced sleep off", or "Enhanced sleep on · Lights out".</summary>
         private static string SleepSummary()

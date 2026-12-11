@@ -91,6 +91,59 @@ namespace Scarlett.Tests
             Assert.Throws<ArgumentException>(() => LegionScripts.HelperScript(new LegionScripts.HelperSettings("a'b", Sid, 7, 30, null)));
 
         [Fact]
+        public void HelperRaisesItsOwnPriority()
+        {
+            int raise = Helper.IndexOf("[System.Diagnostics.Process]::GetCurrentProcess().PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal", StringComparison.Ordinal);
+            int firmware = Helper.IndexOf("Get-WmiObject", StringComparison.Ordinal);
+            Assert.True(raise > 0 && raise < firmware, $"raise {raise}, firmware {firmware}");
+            Assert.Contains("try { [System.Diagnostics.Process]::GetCurrentProcess().PriorityClass", Helper); // never fails the start
+        }
+
+        [Fact]
+        public void HelperKeepsItsFirmwareObjectsAndFetchesOneAgainWhenItFails()
+        {
+            Assert.Contains("$objects = @{}", Helper);
+            Assert.Contains("if ($o) { $script:objects[$class] = $o }", Helper);
+            // Fetched in one place only (Lenovo), and only through Firmware once the helper runs.
+            const string Fetch = "Get-WmiObject -Namespace root\\WMI -Class $class";
+            Assert.True(Helper.Contains(Fetch) && Helper.IndexOf(Fetch, StringComparison.Ordinal) == Helper.LastIndexOf(Fetch, StringComparison.Ordinal));
+            Assert.DoesNotContain("$other.", Helper);
+            Assert.DoesNotContain("$zone.", Helper);
+            Assert.DoesNotContain("$fan.", Helper);
+            Assert.Contains("catch { Forget $OtherClass; [uint32]((Firmware $OtherClass).GetFeatureValue($id).value) }", Helper);
+            Assert.Contains("catch { Forget $OtherClass; $null = (Firmware $OtherClass).SetFeatureValue($id, $value) }", Helper);
+            Assert.Contains("catch { Forget $ZoneClass; [uint32]((Firmware $ZoneClass).GetSmartFanMode().Data) }", Helper);
+            Assert.Contains("catch { Forget $ZoneClass; $null = (Firmware $ZoneClass).SetSmartFanMode($mode) }", Helper);
+            Assert.Contains("try { Send-FanTable $table } catch { Forget $FanClass; Send-FanTable $table }", Helper);
+            // Optional readings are not tried twice: a feature the model lacks would cost a fetch on every poll.
+            Assert.Contains("function Try-Feature([uint32]$id) { try { [string][uint32]((Firmware $OtherClass).GetFeatureValue($id).value) } catch { '-' } }", Helper);
+            Assert.Contains("if (-not $objects[$ZoneClass] -or -not $objects[$OtherClass]) { exit 3 }", Helper);
+        }
+
+        [Fact]
+        public void HelperAnswersAsBefore()
+        {
+            // Scarlett parses these: their words must not change.
+            Assert.Contains("\"ok state mode $(Get-Mode) spl $(Get-Feature $IdSpl) sppt $(Get-Feature $IdSppt) fppt $(Get-Feature $IdFppt) full $(Try-Feature $FullFan)\"", Helper);
+            Assert.Contains("\"ok watts asked $watts was $before spl $(Get-Feature $IdSpl) sppt $(Get-Feature $IdSppt) fppt $(Get-Feature $IdFppt)\"", Helper);
+            Assert.Contains("\"ok sensors apu $(Try-Feature $ApuTemp) fan $(Try-Feature $FanSpeed)\"", Helper);
+        }
+
+        [Fact]
+        public void HelperSwitchesOnlyThePowerButtonLight()
+        {
+            Assert.Contains("$LightClass = 'LENOVO_LIGHTING_METHOD'", Helper);
+            Assert.Contains("$PowerLightId = [byte]3", Helper);
+            Assert.Contains("Check ($n -eq 1 -or ($n -eq 2 -and $words[1] -match '^[01]$'))", Helper);
+            // The brightness is written back as read; only the state is Scarlett's.
+            Assert.Contains("Set-Light $light[0] ([uint32]$words[1])", Helper);
+            Assert.Contains("if (-not $f) { throw 'no lighting interface' }", Helper);
+            // The words LegionLight reads, the same as LegionDirect's.
+            Assert.Contains("\"ok light power $($light[1])\"", Helper);
+            Assert.Contains("\"ok light power $now was $($light[1])\"", Helper);
+        }
+
+        [Fact]
         public void HelperEndsByItself()
         {
             Assert.Contains("$idleSeconds = 60", Helper);
@@ -119,6 +172,8 @@ namespace Scarlett.Tests
             Assert.Contains("Unregister-ScheduledTask -TaskName 'ScarlettLegionPower'", Change(enabled: true));
             // The helper stays running: no time limit, and a start while it runs is ignored.
             Assert.Contains("-MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero)", Change(enabled: false));
+            // Normal task priority (the default, 7, is below normal for CPU, I/O and memory: a game at 7 W starved it).
+            Assert.Contains("New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -Priority 4", Change(enabled: false));
             // The running helper is stopped first either way.
             Assert.Contains("Stop-ScheduledTask -TaskName 'ScarlettLegionPower'", Change(enabled: false));
             Assert.Contains("Stop-ScheduledTask -TaskName 'ScarlettLegionPower'", Change(enabled: true));

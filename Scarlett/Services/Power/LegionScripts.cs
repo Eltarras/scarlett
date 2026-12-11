@@ -52,7 +52,9 @@ namespace Scarlett.Services.Power
         /// instance, owned by Administrators (Scarlett checks that, so a program that took the name first isn't believed);</item>
         /// <item>it takes a fixed list of requests (<see cref="LegionHelperProtocol"/>), each value checked here against
         /// this model's range and the firmware's own capability table; there is no request that calls an arbitrary method;</item>
-        /// <item>it keeps its WMI objects, watches the firmware's mode-change event and the system's resume event, and
+        /// <item>it runs at normal task priority and raises its own process above normal, so a game at a low power limit
+        /// can't starve it (and with it the request that would raise the limit);</item>
+        /// <item>it keeps its WMI objects (fetched again once when a call on one throws), watches the firmware's mode-change event and the system's resume event, and
         /// passes them on as "event …" lines;</item>
         /// <item>it ends by itself <see cref="HelperSettings.IdleSeconds"/> after the last client left, when its own file
         /// changes or goes (the handoff renewed or removed it), and on "quit".</item>
@@ -74,6 +76,8 @@ namespace Scarlett.Services.Power
                 # Written by Scarlett's device-control handoff, started elevated by the {{HelperTask}} task. Serves
                 # \\.\pipe\{{s.PipeName}} to the signed-in user, takes only the requests below, checks every value itself.
                 $ErrorActionPreference = 'Stop'
+                # Rare, short work that must never wait behind a game for the processor (at a 7 W limit a game takes all of it).
+                try { [System.Diagnostics.Process]::GetCurrentProcess().PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch { }
                 $pipeName = '{{s.PipeName}}'
                 $userSid = '{{s.UserSid}}'
                 $minWatts = {{s.MinWatts}}
@@ -94,23 +98,51 @@ namespace Scarlett.Services.Power
                 $FanSpeed = [uint32]0x{{LenovoFirmware.FanSpeed:X8}}
                 $Custom = [uint32]{{LenovoFirmware.ModeCustom}}
 
+                # One firmware object per class, kept for the life of the helper: fetching one is the slow part of a call.
+                # A call on a kept object that throws drops it, fetches it again and is tried once more.
+                $ZoneClass = 'LENOVO_GAMEZONE_DATA'
+                $OtherClass = 'LENOVO_OTHER_METHOD'
+                $FanClass = 'LENOVO_FAN_METHOD'
                 function Lenovo([string]$class) { Get-WmiObject -Namespace root\WMI -Class $class | Select-Object -First 1 }
-                $zone = $null; $other = $null; $fan = $null
-                try { $zone = Lenovo 'LENOVO_GAMEZONE_DATA'; $other = Lenovo 'LENOVO_OTHER_METHOD' } catch { }
-                if (-not $zone -or -not $other) { exit 3 }
-                try { $fan = Lenovo 'LENOVO_FAN_METHOD' } catch { }
+                $objects = @{}
+                function Firmware([string]$class) {
+                    $o = $script:objects[$class]
+                    if (-not $o) {
+                        $o = Lenovo $class
+                        if ($o) { $script:objects[$class] = $o }
+                    }
+                    $o
+                }
+                function Forget([string]$class) { $script:objects.Remove($class) }
+                try { $null = Firmware $ZoneClass; $null = Firmware $OtherClass } catch { }
+                if (-not $objects[$ZoneClass] -or -not $objects[$OtherClass]) { exit 3 }
+                try { $null = Firmware $FanClass } catch { }
 
-                function Get-Feature([uint32]$id) { [uint32]($other.GetFeatureValue($id).value) }
-                function Set-Feature([uint32]$id, [uint32]$value) { $null = $other.SetFeatureValue($id, $value) }
-                function Try-Feature([uint32]$id) { try { [string](Get-Feature $id) } catch { '-' } }
-                function Get-Mode { [uint32]($zone.GetSmartFanMode().Data) }
-                function Set-Mode([uint32]$mode) { $null = $zone.SetSmartFanMode($mode) }
+                function Get-Feature([uint32]$id) {
+                    try { [uint32]((Firmware $OtherClass).GetFeatureValue($id).value) }
+                    catch { Forget $OtherClass; [uint32]((Firmware $OtherClass).GetFeatureValue($id).value) }
+                }
+                function Set-Feature([uint32]$id, [uint32]$value) {
+                    try { $null = (Firmware $OtherClass).SetFeatureValue($id, $value) }
+                    catch { Forget $OtherClass; $null = (Firmware $OtherClass).SetFeatureValue($id, $value) }
+                }
+                # Optional readings: no second try, so a feature this model lacks never costs a fetch on every poll.
+                function Try-Feature([uint32]$id) { try { [string][uint32]((Firmware $OtherClass).GetFeatureValue($id).value) } catch { '-' } }
+                function Get-Mode {
+                    try { [uint32]((Firmware $ZoneClass).GetSmartFanMode().Data) }
+                    catch { Forget $ZoneClass; [uint32]((Firmware $ZoneClass).GetSmartFanMode().Data) }
+                }
+                function Set-Mode([uint32]$mode) {
+                    try { $null = (Firmware $ZoneClass).SetSmartFanMode($mode) }
+                    catch { Forget $ZoneClass; $null = (Firmware $ZoneClass).SetSmartFanMode($mode) }
+                }
 
-                # The firmware's capability table (its ranges differ on battery and plugged in): read again after 10 s.
+                # The firmware's capability table (its ranges differ on battery and plugged in): read again after 60 s, and
+                # at once on 'caps', which Scarlett sends whenever the power source changes.
                 $caps = $null
                 $capsAt = [DateTime]::MinValue
                 function Read-Caps {
-                    if ($script:caps -and ([DateTime]::UtcNow - $script:capsAt).TotalSeconds -lt 10) { return $script:caps }
+                    if ($script:caps -and ([DateTime]::UtcNow - $script:capsAt).TotalSeconds -lt 60) { return $script:caps }
                     $rows = @{}
                     foreach ($row in @(Get-WmiObject -Namespace root\WMI -Class LENOVO_CAPABILITY_DATA_01)) { $rows[[uint32]$row.IDs] = $row }
                     $script:caps = $rows
@@ -155,15 +187,52 @@ namespace Scarlett.Services.Power
                     foreach ($b in 0, 10, 0, 0, 0) { $bytes.Add([byte]$b) }
                     foreach ($t in @({{temps}})) { $bytes.Add([byte]$t); $bytes.Add([byte]0) }
                     $bytes.Add([byte]0)
-                    $in = $fan.PSBase.GetMethodParameters('Fan_Set_Table')
-                    $in['FanTable'] = [byte[]]$bytes.ToArray()
-                    $null = $fan.PSBase.InvokeMethod('Fan_Set_Table', $in, $null)
+                    $table = [byte[]]$bytes.ToArray()
+                    try { Send-FanTable $table } catch { Forget $FanClass; Send-FanTable $table }
+                }
+                function Send-FanTable([byte[]]$table) {
+                    $f = Firmware $FanClass
+                    $in = $f.PSBase.GetMethodParameters('Fan_Set_Table')
+                    $in['FanTable'] = $table
+                    $null = $f.PSBase.InvokeMethod('Fan_Set_Table', $in, $null)
                 }
                 function Get-FanTable {
-                    $in = $fan.PSBase.GetMethodParameters('Fan_Get_Table')
+                    $f = Firmware $FanClass
+                    $in = $f.PSBase.GetMethodParameters('Fan_Get_Table')
                     $in['FanID'] = [byte]0
                     $in['SensorID'] = [byte]0
-                    (@($fan.PSBase.InvokeMethod('Fan_Get_Table', $in, $null)['FanTable']) | ForEach-Object { [string][uint32]$_ }) -join ','
+                    (@($f.PSBase.InvokeMethod('Fan_Get_Table', $in, $null)['FanTable']) | ForEach-Object { [string][uint32]$_ }) -join ','
+                }
+                function Has-Fan { try { [bool](Firmware $FanClass) } catch { $false } }
+
+                # The power button light, as Legion Space switches it: Lighting_ID {{LegionLight.PowerButtonId}}, state 1 on or 0 off, the
+                # brightness written back as read (the firmware ignores it for this light). Fetched on first use only.
+                $LightClass = '{{LegionLight.Class}}'
+                $PowerLightId = [byte]{{LegionLight.PowerButtonId}}
+                function Light-Object {
+                    $f = $null
+                    try { $f = Firmware $LightClass } catch { }
+                    if (-not $f) { throw '{{LegionLight.NoInterface}}' }
+                    $f
+                }
+                function Read-Light {
+                    $f = Light-Object
+                    $in = $f.PSBase.GetMethodParameters('Get_Lighting_Current_Status')
+                    $in['Lighting_ID'] = $PowerLightId
+                    $out = $f.PSBase.InvokeMethod('Get_Lighting_Current_Status', $in, $null)
+                    @([uint32]$out['Current_Brightness_Level'], [uint32]$out['Current_State_Type'])
+                }
+                function Write-Light([uint32]$brightness, [uint32]$state) {
+                    $f = Light-Object
+                    $in = $f.PSBase.GetMethodParameters('Set_Lighting_Current_Status')
+                    $in['Current_Brightness_Level'] = [byte]$brightness
+                    $in['Current_State_Type'] = [byte]$state
+                    $in['Lighting_ID'] = $PowerLightId
+                    $null = $f.PSBase.InvokeMethod('Set_Lighting_Current_Status', $in, $null)
+                }
+                function Get-Light { try { Read-Light } catch { Forget $LightClass; Read-Light } }
+                function Set-Light([uint32]$brightness, [uint32]$state) {
+                    try { Write-Light $brightness $state } catch { Forget $LightClass; Write-Light $brightness $state }
                 }
 
                 function Check([bool]$ok) { if (-not $ok) { throw 'bad request' } }
@@ -209,7 +278,7 @@ namespace Scarlett.Services.Power
                             'fanget' {
                                 Check ($n -eq 1)
                                 $table = '-'
-                                if ($fan) { try { $table = Get-FanTable } catch { } }
+                                if (Has-Fan) { try { $table = Get-FanTable } catch { } }
                                 "ok fanget full $(Try-Feature $FullFan) table $table"
                             }
                             'fantable' {
@@ -220,7 +289,7 @@ namespace Scarlett.Services.Power
                                     Check ($speeds[$i] -ge $fanFloor[$i] -and $speeds[$i] -le 100)
                                     if ($i -gt 0) { Check ($speeds[$i] -ge $speeds[$i - 1]) }
                                 }
-                                if (-not $fan) { throw 'LENOVO_FAN_METHOD not found' }
+                                if (-not (Has-Fan)) { throw 'LENOVO_FAN_METHOD not found' }
                                 if ((Get-Mode) -ne $Custom) { throw 'not in Custom mode' }
                                 Set-FanTable $speeds
                                 "ok fantable to $($words[1])"
@@ -238,6 +307,17 @@ namespace Scarlett.Services.Power
                                 $was = Try-Feature $Charge
                                 Set-Feature $Charge ([uint32]$words[1])
                                 "ok charge to $($words[1]) was $was reads $(Try-Feature $Charge)"
+                            }
+                            'light' {
+                                Check ($n -eq 1 -or ($n -eq 2 -and $words[1] -match '^[01]$'))
+                                $light = @(Get-Light)
+                                if ($n -eq 1) { "ok light power $($light[1])" }
+                                else {
+                                    Set-Light $light[0] ([uint32]$words[1])
+                                    $now = '-'
+                                    try { $after = @(Get-Light); $now = [string]$after[1] } catch { }
+                                    "ok light power $now was $($light[1])"
+                                }
                             }
                             'sensors' { Check ($n -eq 1); "ok sensors apu $(Try-Feature $ApuTemp) fan $(Try-Feature $FanSpeed)" }
                             'quit' { Check ($n -eq 1); $script:quit = $true; 'ok quit' }
@@ -377,8 +457,9 @@ namespace Scarlett.Services.Power
                         $action = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$helper`""
                         $principal = New-ScheduledTaskPrincipal -UserId '{{Quote(user)}}' -LogonType Interactive -RunLevel Highest
                         # The helper stays running while Scarlett is (it ends by itself a minute after Scarlett): no time limit,
-                        # and a start while it runs is ignored.
-                        $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero)
+                        # and a start while it runs is ignored. Priority 4 is normal CPU, I/O and memory priority; the default,
+                        # 7, is below normal for all three, and a game at a low power limit then starves the helper.
+                        $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -Priority 4
                         Register-ScheduledTask -TaskName '{{HelperTask}}' -Action $action -Principal $principal -Settings $settings -Force | Out-Null
                     }
                     {{others}}

@@ -12,6 +12,7 @@ namespace Scarlett.Services.Power
     ///   LENOVO_OTHER_METHOD       GetFeatureValue / SetFeatureValue: one value per feature id, e.g. a power limit
     ///   LENOVO_CAPABILITY_DATA_01 the range and default of each feature, per mode
     ///   LENOVO_FAN_METHOD         Fan_Get_Table / Fan_Set_Table: the fan curve (LegionFanTable)
+    ///   LENOVO_LIGHTING_METHOD    Get_ / Set_Lighting_Current_Status: the power button light (LegionLight)
     /// The firmware only honours written power limits while the mode is Custom; any other mode puts its own back.
     /// Class and method definitions: https://docs.kernel.org/wmi/devices/lenovo-wmi-gamezone.html and
     /// https://docs.kernel.org/wmi/devices/lenovo-wmi-other.html
@@ -67,6 +68,21 @@ namespace Scarlett.Services.Power
 
         /// <summary>Write a fan table: the bytes LegionFanTable.Bytes builds.</summary>
         internal static Outcome SetFanTable(byte[] table) => Invoke(Fan, "Fan_Set_Table", new (string, object)[] { ("FanTable", table) }, null, out _);
+
+        /// <summary>A light's brightness and state (Get_Lighting_Current_Status), as Legion Space reads them.</summary>
+        internal static Outcome GetLight(byte id, out uint brightness, out uint state)
+        {
+            var outcome = Invoke(Devices.LegionLight.Class, "Get_Lighting_Current_Status", new (string, object)[] { ("Lighting_ID", id) },
+                result => (Convert.ToUInt32(result["Current_Brightness_Level"]), Convert.ToUInt32(result["Current_State_Type"])), out object? read);
+            (brightness, state) = read is ValueTuple<uint, uint> pair ? pair : (0u, 0u);
+            return outcome;
+        }
+
+        /// <summary>Set a light's brightness and state (Set_Lighting_Current_Status).</summary>
+        internal static Outcome SetLight(byte id, uint brightness, uint state) =>
+            Invoke(Devices.LegionLight.Class, "Set_Lighting_Current_Status",
+                new (string, object)[] { ("Current_Brightness_Level", (byte)brightness), ("Current_State_Type", (byte)state), ("Lighting_ID", id) },
+                null, out _);
 
         /// <summary>The range the firmware itself gives for a feature (its capability table), or null when it can't be read.</summary>
         internal static (uint Min, uint Max, uint Step)? Range(uint id)

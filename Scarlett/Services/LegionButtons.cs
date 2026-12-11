@@ -17,8 +17,8 @@ namespace Scarlett.Services
     ///   Legion Go 2       04 00 A1 …: the same layout two bytes earlier (front 16, back 18, extra 19). Seen on a Go 2
     ///                     (83N0, 17EF:61EB, MCU firmware 0x0260422A) on 2026-12-11: about 42 reports a second, all
     ///                     with this header, and the battery, attachment, centred stick (0x80) and wheel-idle (0x80)
-    ///                     bytes each exactly two places before where the Go has them. The button positions follow from
-    ///                     that alignment; no press has been seen yet, so they are unconfirmed.
+    ///                     bytes each exactly two places before where the Go has them. Each button was then pressed
+    ///                     on that Go 2 and seen at its position: Legion L, Legion R, Y1 to Y3, M1 to M3, the wheel.
     ///   Legion Go S       00 …: no report id, 32 data bytes (USB interface 6; interface 3 is for settings); first data
     ///                     byte: 0x01 Legion L, 0x02 Legion R (its back buttons aren't read here)
     /// Sources (facts only, no code taken):
@@ -29,8 +29,9 @@ namespace Scarlett.Services
     ///                     (FRONT_IDX 18, BACK_IDX 20 with the report id kept; Go S read through hidapi, which drops a
     ///                     zero report id)
     ///   Handheld Daemon   https://github.com/hhd-dev/hhd/blob/master/src/hhd/device/legion_go/tablet/const.py
-    /// <see cref="AllyButtons"/> does the listening: Legion L and R act as the Ally's Library and Command Center
-    /// buttons; the rest are decoded (and shown in the developer raw log) but drive nothing yet.
+    /// <see cref="AllyButtons"/> does the listening: Legion L and R act as the Ally's Command Center and Library
+    /// buttons; the back buttons and the wheel's click are device buttons of their own (<see cref="Extras"/>), with a
+    /// press and a release each.
     /// </summary>
     internal static class LegionButtons
     {
@@ -43,6 +44,30 @@ namespace Scarlett.Services
             Y1 = 4, Y2 = 8, Y3 = 16, M1 = 32, M2 = 64, M3 = 128,
             /// <summary>The mouse wheel pressed (on the right controller's back).</summary>
             WheelClick = 256,
+        }
+
+        /// <summary>
+        /// The buttons that are device buttons of their own (DeviceButtons.ExtrasOn), by their id in the maps. Not Legion
+        /// L and R, which stand for the Ally's Command Center and Library buttons. A newly identified button is one bit in
+        /// <see cref="Buttons"/>, its place in <see cref="Decode"/>, and one entry here.
+        /// </summary>
+        internal static readonly (Buttons Bit, string Id)[] Extras =
+        {
+            (Buttons.Y1, DeviceButtons.Y1), (Buttons.Y2, DeviceButtons.Y2), (Buttons.Y3, DeviceButtons.Y3),
+            (Buttons.M1, DeviceButtons.M1), (Buttons.M2, DeviceButtons.M2), (Buttons.M3, DeviceButtons.M3),
+            (Buttons.WheelClick, DeviceButtons.WheelClick),
+        };
+
+        /// <summary>
+        /// Which extra buttons went down and which came up between two readings of the held buttons, as (id, down)
+        /// pairs in <see cref="Extras"/>' order.
+        /// </summary>
+        internal static System.Collections.Generic.List<(string Id, bool Down)> ExtraChanges(Buttons before, Buttons now)
+        {
+            var changes = new System.Collections.Generic.List<(string, bool)>();
+            foreach (var (bit, id) in Extras)
+                if ((before & bit) != (now & bit)) changes.Add((id, (now & bit) != 0));
+            return changes;
         }
 
         /// <summary>USB product ids of the detachable controllers (vendor 17EF).</summary>

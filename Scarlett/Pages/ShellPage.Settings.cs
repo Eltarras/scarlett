@@ -104,6 +104,7 @@ namespace Scarlett.Pages
             _systemSettings = new SystemSettingsRows(context, _livingRoom);
             _systemSettings.Register();
             new StickLightingSettingsRows(context).Register();
+            new ConnectionsSettingsRows(context, _livingRoom).Register();
             new UpdatesSettingsRows(context).Register();
 
             // The controller map editor's categories, whose pages share their rows. Controller has no rows: its page is

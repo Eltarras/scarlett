@@ -495,7 +495,7 @@ namespace Scarlett.Pages
             }
             if (DevPreview.Active && e.Key is VirtualKey.F1 or VirtualKey.F2 or VirtualKey.F3 or VirtualKey.F4)
             {
-                // Device preview: F1 is Legion L (the Library button), F2 is Legion R (the menu button); F3 holds the
+                // Device preview: F1 is Legion R (the Library button), F2 is Legion L (the menu button); F3 holds the
                 // Library / Armoury Crate button, F4 the Command Center button.
                 if (e.Key == VirtualKey.F3) AllyButtons.Simulate(AllyButtons.LegacyAcPress, held: true);
                 else if (e.Key == VirtualKey.F4) AllyButtons.Simulate(AllyButtons.CommandCenterPress, held: true);
@@ -807,9 +807,9 @@ namespace Scarlett.Pages
                 BatteryText.Text = p + "%";
                 // Segoe Fluent battery glyphs: 0xEBA0..0xEBAA (discharging), 0xEBAB..0xEBB5 (charging)
                 BatteryIcon.Glyph = ((char)((charging ? 0xEBAB : 0xEBA0) + Math.Clamp(p / 10, 0, 10))).ToString();
-                BatteryPanel.Visibility = Visibility.Visible;
+                BatteryReading.Visibility = Visibility.Visible;
             }
-            else BatteryPanel.Visibility = Visibility.Collapsed;
+            else BatteryReading.Visibility = Visibility.Collapsed;
         }
     }
 }

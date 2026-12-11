@@ -39,6 +39,8 @@ namespace Scarlett.Services.Devices
                         && words[1].Length <= 2 && w >= LegionModel.MinWatts && w <= _model.MaxWatts => Watts(w),
                     "fanfull" when words.Length == 2 && words[1] is "0" or "1" => SetFeature("fanfull", LenovoFirmware.FanFullSpeed, words[1]),
                     "charge" when words.Length == 2 && words[1] is "0" or "1" => SetFeature("charge", LenovoFirmware.ChargeLongLife, words[1]),
+                    "light" when words.Length == 1 => Light(null),
+                    "light" when words.Length == 2 && words[1] is "0" or "1" => Light(words[1] == "1"),
                     "fanget" when words.Length == 1 => FanGet(),
                     "fantable" => FanTable(words),
                     "fanreset" when words.Length == 1 => FanReset(),
@@ -104,6 +106,18 @@ namespace Scarlett.Services.Devices
             string was = Feature(id);
             Write(id, uint.Parse(value, CultureInfo.InvariantCulture));
             return $"ok {verb} to {value} was {was} reads {Feature(id)}";
+        }
+
+        /// <summary>As the helper's 'light': read the power button light, or switch it with the brightness read, then read it back.</summary>
+        private static string Light(bool? on)
+        {
+            var outcome = LenovoWmi.GetLight(LegionLight.PowerButtonId, out uint brightness, out uint was);
+            if (outcome == LenovoWmi.Outcome.Missing) throw new InvalidOperationException(LegionLight.NoInterface);
+            if (outcome != LenovoWmi.Outcome.Ok) throw new InvalidOperationException($"light not readable ({outcome})");
+            if (on is not bool wanted) return LegionLight.ReadAnswer(was);
+            outcome = LenovoWmi.SetLight(LegionLight.PowerButtonId, brightness, wanted ? LegionLight.StateOn : LegionLight.StateOff);
+            if (outcome != LenovoWmi.Outcome.Ok) throw new InvalidOperationException($"light not written ({outcome})");
+            return LegionLight.SwitchAnswer(LenovoWmi.GetLight(LegionLight.PowerButtonId, out _, out uint now) == LenovoWmi.Outcome.Ok ? (uint?)now : null, was);
         }
 
         private static string FanGet()

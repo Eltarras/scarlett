@@ -36,8 +36,8 @@ namespace Scarlett.Services.Sleep
     }
 
     /// <summary>
-    /// The pure part of letting Enhanced sleep follow the power button on the ROG Allys without an Xbox button, where
-    /// the button never reaches raw input and the daemon reads Windows' power events instead (Microsoft-Windows-Kernel-Power,
+    /// The pure part of letting Enhanced sleep follow the power button on the ROG Allys without an Xbox button and the
+    /// Legion Go line-up, where the button never reaches raw input and the daemon reads Windows' power events instead (Microsoft-Windows-Kernel-Power,
     /// <c>PowerButtonTrace</c>). Windows lets only SYSTEM and Administrators turn those events on. Its rule for
     /// them is a binary security descriptor in the registry (<see cref="SecurityKey"/>, value <see cref="ProviderValue"/>);
     /// one more entry in it, allowing "Performance Log Users" the right to turn the provider on (<see cref="EnableRight"/>),
@@ -269,11 +269,13 @@ namespace Scarlett.Services.Sleep
         }
 
         /// <summary>
-        /// Whether the daemon has to read Windows' power events on this device: an Ally whose button raw input is not
-        /// known to hear (<see cref="PowerButtonOwnership.IsTrusted"/>), or the developer override.
+        /// Whether the daemon has to read Windows' power events on this device: one of the handhelds whose button may only
+        /// be seen that way (<paramref name="traceFamily"/>: IPowerButton.NeedsTraceFamily, the Allys and the Legion Go
+        /// line-up) and whose button raw input is not known to hear (<see cref="PowerButtonOwnership.IsTrusted"/>), or the
+        /// developer override.
         /// </summary>
-        internal static bool NeedsTrace(bool isAlly, bool? modelHasXboxButton, bool traceOverride) =>
-            traceOverride || (isAlly && !PowerButtonOwnership.IsTrusted(modelHasXboxButton, traceOverride));
+        internal static bool NeedsTrace(bool traceFamily, bool? modelHasXboxButton, bool traceOverride) =>
+            traceOverride || (traceFamily && !PowerButtonOwnership.IsTrusted(modelHasXboxButton, traceOverride));
 
         /// <summary>
         /// Where Enhanced sleep stands. <paramref name="needsTrace"/>: <see cref="NeedsTrace"/>. <paramref name="daemon"/>:

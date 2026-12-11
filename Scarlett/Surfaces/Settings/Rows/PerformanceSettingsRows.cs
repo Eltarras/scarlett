@@ -76,8 +76,9 @@ namespace Scarlett.Surfaces
                 // The same rows as the View-button System panel: watts under Scarlett's control, modes under Armoury Crate.
                 DefaultPowerRow(PowerSource.Battery, stepper: true),
                 DefaultPowerRow(PowerSource.Plugged, stepper: true),
-                CpuBoostRow(),
             };
+            if (Services.Devices.Handheld.Current.PowerLevels is { } levels) rows.AddRange(PowerLevelRows(levels));
+            rows.Add(CpuBoostRow());
             if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal) rows.Add(FanModeRow(thermal));
             if (Services.Devices.Handheld.Current.ChargeLimit is { } charge) rows.Add(ChargeLimitRow(charge));
             return rows.ToArray();
@@ -298,11 +299,84 @@ namespace Scarlett.Surfaces
         {
             Label = L10n.Get("FanMode"), Glyph = "",
             Detail = L10n.Get(thermal.DescriptionKey),
-            Blocked = () => NeedsPerformanceControl() ?? (thermal.UnsupportedReasonKey is { } reason ? L10n.Get(reason) : null),
+            // While the device's own mode runs the fan (a Legion Go's level in one of Lenovo's modes), the row says so.
+            Blocked = () => NeedsPerformanceControl() ?? ((thermal.UnsupportedReasonKey ?? thermal.HeldReasonKey) is { } reason ? L10n.Get(reason) : null),
             Options = thermal.Choices.Select(choice => L10n.Get(choice.Key)).ToArray(),
             Selected = () => System.Array.FindIndex(thermal.Choices, choice => choice.Id == thermal.Normalize(SettingsStore.Data.FanMode)),
             Choose = i => CommandCenterBridge.Run(new JsonObject { ["t"] = "fanMode", ["v"] = thermal.Choices[i].Id }),
         };
+
+        /// <summary>
+        /// On a device with power levels of its own (a Legion Go's): which preset Silent, Performance and Turbo follow (the
+        /// maker's own modes first), "(changed)" while a level is set apart from it; under it one row per level, stepped
+        /// within the device's range and kept between its neighbours, with what it runs as; and, only while changed, a row
+        /// that puts the preset's values back. Each change is in force at once (the device's IPowerLevels saves it and
+        /// applies it); the rows are built again when the preset turns changed or unchanged, for the reset row.
+        /// </summary>
+        private IEnumerable<PadRow> PowerLevelRows(Services.Devices.IPowerLevels levels)
+        {
+            string PresetName(string preset) => L10n.Get(levels.PresetKey(preset));
+            // Home's hero and the Default rows show the levels' watts (PowerService.Describe): they follow the change.
+            void AfterLevelChange(bool changedBefore)
+            {
+                HostEvents.SettingChanged(nameof(ScarlettSettingsData.PowerLevelWatts));
+                if (levels.Changed != changedBefore) Settings.Rebuild();
+            }
+            var presets = levels.Presets;
+            yield return new PadRow
+            {
+                Label = L10n.Get("PowerLevels"), Glyph = "\uEC4A",
+                Detail = L10n.Get(levels.DescriptionKey),
+                Blocked = NeedsPerformanceControl,
+                // A list, so its value can say "(changed)"; the preset in use chosen again puts its values back.
+                ChoiceList = true,
+                ChooseAgain = _ => levels.Changed,
+                Options = presets.Select(PresetName).ToArray(),
+                Selected = () => Array.IndexOf(presets, levels.Preset),
+                Value = () => levels.Changed ? L10n.Format("PowerLevelsChanged0", PresetName(levels.Preset)) : PresetName(levels.Preset),
+                Choose = i =>
+                {
+                    bool before = levels.Changed;
+                    levels.SetPreset(presets[i]);
+                    HostEvents.SettingChanged(nameof(ScarlettSettingsData.PowerLevelPreset));
+                    if (before) Settings.Rebuild();
+                },
+            };
+            foreach (var level in new[] { "silent", "perf", "turbo" })
+            {
+                yield return new PadRow
+                {
+                    Label = L10n.Get(LevelWatts.NameKey(level)), Glyph = "\uE945", Indent = true, Stepper = true,
+                    Blocked = NeedsPerformanceControl,
+                    Value = () => levels.Watts(level) is int w ? $"{w} W" : "—",
+                    Note = () => levels.LevelNoteKey(level) is { } note ? L10n.Get(note) : null,
+                    Fraction = () => levels.Watts(level) is int w
+                        ? Math.Clamp((w - PowerService.MinWatts) / (double)Math.Max(1, PowerService.MaxWatts - PowerService.MinWatts), 0, 1) : 0,
+                    Adjust = dir =>
+                    {
+                        if (levels.Watts(level) is not int now) return;
+                        var (low, high) = levels.Range(level);
+                        int next = Math.Clamp(now + dir, low, high);
+                        if (next == now) return;
+                        bool before = levels.Changed;
+                        levels.SetWatts(level, next);
+                        AfterLevelChange(before);
+                    },
+                };
+            }
+            if (levels.Changed)
+                yield return new PadRow
+                {
+                    Label = L10n.Format("ResetPowerLevelsTo0", PresetName(levels.Preset)), Glyph = "\uE777", Indent = true,
+                    Detail = L10n.Get("ResetPowerLevelsDescription"),
+                    Blocked = NeedsPerformanceControl,
+                    Invoke = () =>
+                    {
+                        levels.Reset();
+                        AfterLevelChange(changedBefore: true);
+                    },
+                };
+        }
 
         private static PadRow DefaultPowerRow(PowerSource source, bool stepper = false) => new()
         {

@@ -62,7 +62,9 @@ namespace Scarlett.Services.Devices
         public IControllerPower? ControllerPower => null;
         public IPowerButton? PowerButton => null;
         public IStickLighting? Lighting => null;
+        public IPowerLight? PowerLight => null;
         public IControllerConfig? ControllerConfig => null;
         public IDeviceButtons? DeviceButtons => null;
+        public IPowerLevels? PowerLevels => null;
     }
 }

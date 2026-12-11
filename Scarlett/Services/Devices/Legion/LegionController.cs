@@ -1,3 +1,4 @@
+using Scarlett.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -192,6 +193,132 @@ namespace Scarlett.Services.Devices
                 + (ok ? Speak(exchange.Device) == LegionProtocol.GoLegacy ? "sent (this firmware doesn't answer)" : "taken" : "not taken"));
             if (ok) Written(state, strength != null);
             return ok;
+        }
+
+        // ── Touchpad ────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Whether the touchpad is on, as the controller says, with the command set that reached it; the state is null on
+        /// the older firmware (no read command) or when nothing answered. Null when the controller wasn't found.
+        /// </summary>
+        internal static (LegionProtocol Speaks, bool? On)? ReadTouchpad(string why)
+        {
+            LegionProtocol speaks = default;
+            var exchange = LegionHid.Send($"{why}, reading the touchpad", device =>
+            {
+                speaks = Speak(device);
+                return LegionControllerReports.ReadTouchpadCommand(speaks) is { } c ? new[] { c } : Array.Empty<LegionCommand>();
+            });
+            if (exchange == null) return null;
+            bool? on = null;
+            if (speaks == LegionProtocol.Go2025)
+            {
+                if (exchange.Results is [{ Reply: [var value, ..] }]) on = LegionControllerReports.TouchpadOnOf(speaks, value);
+                else
+                {
+                    NoAnswer(speaks, $"{why}, reading the touchpad");
+                    speaks = Speak(exchange.Device);
+                }
+            }
+            DebugLogger.Log($"[Legion] {why}: the touchpad reads {(on is bool b ? b ? "on" : "off" : speaks == LegionProtocol.GoLegacy ? "unknown (the older firmware has no read command)" : "unknown")}");
+            return (speaks, on);
+        }
+
+        /// <summary>
+        /// Switches the touchpad on or off, reading it first (logged) and writing only where it differs or can't be read.
+        /// True when the controller took it (on the older firmware, which doesn't answer: sent), or it already was so.
+        /// </summary>
+        internal static bool SetTouchpad(bool on, string why)
+        {
+            if (ReadTouchpad(why) is not { } read) return false;
+            var (speaks, current) = read;
+            if (speaks == LegionProtocol.GoS)
+            {
+                DebugLogger.Log($"[Legion] {why}: the Legion Go S has no known touchpad command; nothing written");
+                return false;
+            }
+            if (current == on)
+            {
+                DebugLogger.Log($"[Legion] {why}: the touchpad is already {(on ? "on" : "off")}");
+                return true;
+            }
+            IReadOnlyList<LegionCommand> commands = Array.Empty<LegionCommand>();
+            var exchange = LegionHid.Send(why, device => commands = LegionControllerReports.TouchpadCommands(Speak(device), on));
+            if (exchange == null) return false;
+            bool ok = AllTaken(exchange, commands);
+            DebugLogger.Log($"[Legion] {why}: touchpad {(on ? "on" : "off")} with the {Speak(exchange.Device)} commands: "
+                + (ok ? Speak(exchange.Device) == LegionProtocol.GoLegacy ? "sent (this firmware doesn't answer)" : "taken" : "not taken"));
+            return ok;
+        }
+
+        // ── Back buttons ────────────────────────────────────────────────
+
+        /// <summary>What a back button's remap write came to.</summary>
+        internal enum RemapResult
+        {
+            /// <summary>The controller said it took it.</summary>
+            Taken,
+            /// <summary>Written, and no reply came (the older firmware documents none): taken as done.</summary>
+            Unanswered,
+            /// <summary>Both controllers refused it, or it couldn't be written.</summary>
+            Refused,
+            /// <summary>The controller's configuration collection wasn't found (detached, off).</summary>
+            NotFound,
+        }
+
+        /// <summary>The controller each back button (by remap code) was taken on in this run, where that differs from what is assumed or was confirmed.</summary>
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<byte, byte> _remapController = new();
+
+        /// <summary>
+        /// Sets a back button (its remap code) to send a controller button, or (null) disabled, with the remap command
+        /// (<see cref="LegionControllerReports.Remap"/>), sent as it is whatever the firmware. Goes to the controller the
+        /// button is on (<see cref="LegionControllerReports.RemapController"/>, or the one that took it before in this
+        /// run); when that one refuses it, once to the other, which is then remembered for the button.
+        /// </summary>
+        internal static RemapResult SetBackButton(string name, byte button, GamepadInputId? target, string why)
+        {
+            if (LegionControllerReports.RemapAction(target) is not byte action)
+            {
+                DebugLogger.Log($"[Legion] {why}: {name} can't be set to {target} (no remap code)");
+                return RemapResult.Refused;
+            }
+            string what = target is { } t ? $"{name} as {t}" : $"{name} disabled";
+            byte first = _remapController.TryGetValue(button, out var known) ? known : LegionControllerReports.RemapController(button);
+            var result = Write(first);
+            if (result == RemapResult.Refused)
+            {
+                byte other = first == LegionControllerReports.LegacyLeft ? LegionControllerReports.LegacyRight : LegionControllerReports.LegacyLeft;
+                DebugLogger.Log($"[Legion] {why}: the {Side(first)} controller refused {what}; trying the {Side(other)} one");
+                result = Write(other);
+                if (result == RemapResult.Taken) _remapController[button] = other;
+            }
+            else if (result == RemapResult.Taken) _remapController[button] = first;
+            DebugLogger.Log($"[Legion] {why}: {what}: " + result switch
+            {
+                RemapResult.Taken => "taken",
+                RemapResult.Unanswered => "sent, no reply (taken as done)",
+                RemapResult.NotFound => "the controller wasn't found",
+                _ => "refused",
+            });
+            return result;
+
+            RemapResult Write(byte controller)
+            {
+                var exchange = LegionHid.Send(why, device => device == LegionProtocol.GoS
+                    ? Array.Empty<LegionCommand>()
+                    : new[] { LegionControllerReports.RemapCommand(controller, button, action, $"{what} ({Side(controller)})") });
+                if (exchange == null) return RemapResult.NotFound;
+                if (exchange.Results is not [var sent]) return RemapResult.Refused; // the Go S: no remap command known
+                if (!sent.Sent) return RemapResult.Refused;
+                return LegionControllerReports.RemapTaken(sent.Reply) switch
+                {
+                    true => RemapResult.Taken,
+                    false => RemapResult.Refused,
+                    null => RemapResult.Unanswered,
+                };
+            }
+
+            static string Side(byte controller) => controller == LegionControllerReports.LegacyLeft ? "left" : "right";
         }
 
         private static void Written(LegionControllerSettings state, bool written)

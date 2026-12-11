@@ -24,6 +24,7 @@ namespace Scarlett.Services.Devices
         private readonly object _connectGate = new();
         private readonly object _writeGate = new();
         private readonly ConcurrentDictionary<int, TaskCompletionSource<string?>> _pending = new();
+        private readonly LegionHelperBacklog _backlog = new();
         private NamedPipeClientStream? _pipe;
         private StreamWriter? _writer;
         private int _generation;
@@ -48,16 +49,30 @@ namespace Scarlett.Services.Devices
         /// <summary>The connection ended (on the reading thread).</summary>
         internal event Action? Disconnected;
 
+        /// <summary>The helper answers again: a connection was made, or it caught up with requests that had timed out.</summary>
+        internal event Action? Answering;
+
         /// <summary>
         /// Send one request and wait for its answer ("ok …" / "error …"), connecting first if needed. Null when the helper
-        /// couldn't be reached or didn't answer in time.
+        /// couldn't be reached or didn't answer in time, or for a poll skipped because an earlier request is still
+        /// unanswered (<see cref="LegionHelperBacklog"/>). Polls are waited for 4 s, writes 8 s.
         /// </summary>
-        internal string? Call(string command, int timeoutMs = 4000)
+        internal string? Call(string command)
         {
             if (!EnsureConnected()) return null;
+            switch (_backlog.Decide(command))
+            {
+                case LegionSendDecision.SkipFirst:
+                    DebugLogger.Log($"[Lenovo] helper: '{command}' not sent, {_backlog.Unanswered} earlier request(s) unanswered; polls wait until it answers");
+                    return null;
+                case LegionSendDecision.Skip:
+                    return null;
+            }
+            int timeoutMs = LegionHelperBacklog.TimeoutFor(command);
             int id = Interlocked.Increment(ref _nextId) % 999_999_999 + 1;
             var answer = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
             _pending[id] = answer;
+            _backlog.Sent(id);
             try
             {
                 lock (_writeGate) _writer!.WriteLine(LegionHelperProtocol.Request(id, command));
@@ -71,6 +86,7 @@ namespace Scarlett.Services.Devices
             }
             if (answer.Task.Wait(timeoutMs)) return answer.Task.Result;
             _pending.TryRemove(id, out _);
+            _backlog.TimedOut(id);
             DebugLogger.Log($"[Lenovo] helper: no answer to '{command}' within {timeoutMs} ms");
             return null;
         }
@@ -146,10 +162,13 @@ namespace Scarlett.Services.Devices
             }
             ServerVersion = version;
             int generation = Interlocked.Increment(ref _generation);
+            // Nothing sent on an earlier connection will be answered on this one.
+            _backlog.Dropped();
             _writer = new StreamWriter(pipe, new UTF8Encoding(false), 1024, leaveOpen: true) { AutoFlush = true, NewLine = "\n" };
             _pipe = pipe;
             new Thread(() => Read(reader, generation)) { IsBackground = true, Name = "Legion helper pipe" }.Start();
             DebugLogger.Log($"[Lenovo] helper connected (protocol {version})");
+            RaiseAnswering();
             return true;
         }
 
@@ -177,8 +196,15 @@ namespace Scarlett.Services.Devices
                 while (reader.ReadLine() is { } line)
                 {
                     if (LegionHelperProtocol.ParseEvent(line) != null) { EventLine?.Invoke(line["event ".Length..]); continue; }
-                    if (LegionHelperProtocol.ParseReply(line) is { } reply && _pending.TryRemove(reply.Id, out var waiting))
-                        waiting.TrySetResult(reply.Answer);
+                    if (LegionHelperProtocol.ParseReply(line) is not { } reply) continue;
+                    // A late answer too: the helper is alive, and everything sent before it is settled.
+                    bool caughtUp = generation == Volatile.Read(ref _generation) && _backlog.Answered(reply.Id);
+                    if (_pending.TryRemove(reply.Id, out var waiting)) waiting.TrySetResult(reply.Answer);
+                    if (caughtUp)
+                    {
+                        DebugLogger.Log("[Lenovo] helper: answering again (caught up with requests that had timed out)");
+                        RaiseAnswering();
+                    }
                 }
             }
             catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException) { }
@@ -189,6 +215,12 @@ namespace Scarlett.Services.Devices
                 DebugLogger.Log("[Lenovo] helper disconnected");
                 Disconnected?.Invoke();
             }
+        }
+
+        private void RaiseAnswering()
+        {
+            try { Answering?.Invoke(); }
+            catch (Exception ex) { DebugLogger.Log($"[Lenovo] helper answering: {ex.GetType().Name} {ex.Message}"); }
         }
 
         /// <summary>Close the connection of this generation, if it is still the current one. True when it was.</summary>
@@ -203,6 +235,7 @@ namespace Scarlett.Services.Devices
                 _writer = null;
             }
             try { pipe.Dispose(); } catch { }
+            _backlog.Dropped();
             foreach (var id in _pending.Keys)
                 if (_pending.TryRemove(id, out var waiting)) waiting.TrySetResult(null);
             return true;

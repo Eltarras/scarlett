@@ -239,6 +239,9 @@ namespace Scarlett.Surfaces
                 // The hero's line shows the default power limit.
                 case nameof(ScarlettSettingsData.DefaultWattsBattery):
                 case nameof(ScarlettSettingsData.DefaultWattsPlugged):
+                // A device's own power levels: a default set to one of them follows its watts.
+                case nameof(ScarlettSettingsData.PowerLevelPreset):
+                case nameof(ScarlettSettingsData.PowerLevelWatts):
                     UpdateHeroMeta();
                     break;
                 case nameof(ScarlettSettingsData.HomeQuickResume):

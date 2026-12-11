@@ -5,7 +5,8 @@ namespace Scarlett.Services.Devices
     /// and vibration values themselves are the shared settings the Ally uses too (StickLighting, DefaultVibration,
     /// GameVibration). A settings file copied from another device could hold vibration values: Scarlett only writes a
     /// strength on a Legion once the user picked one on it, which <see cref="VibrationSetOn"/> says (the handheld's
-    /// name, as IHandheld.Name). The lights follow AllyLighting's rule: nothing until a lighting row was changed.
+    /// name, as IHandheld.Name); the touchpad likewise (<see cref="TouchpadSetOn"/>). The lights follow AllyLighting's
+    /// rule: nothing until a lighting row was changed.
     /// </summary>
     public sealed class LegionControllerSettings
     {
@@ -20,5 +21,18 @@ namespace Scarlett.Services.Devices
         public int? VibrationOriginal { get; set; }
         /// <summary>Scarlett wrote a vibration strength and hasn't put the device's own back since.</summary>
         public bool VibrationWritten { get; set; }
+        /// <summary>
+        /// The handheld the user last switched the touchpad on (IHandheld.Name). The touchpad is only written where this
+        /// is this device, so a settings file copied from another one writes nothing.
+        /// </summary>
+        public string? TouchpadSetOn { get; set; }
+        /// <summary>The user's touchpad choice (on or off), sent again whenever the controller comes back.</summary>
+        public bool TouchpadOn { get; set; } = true;
+        /// <summary>
+        /// The back buttons (device button ids, "y1") Scarlett has set inside the controller to send a controller button
+        /// and not disabled since. Only these are ever written back to disabled, so a mapping made in Legion Space stays;
+        /// handing the device back disables them all. Null: none.
+        /// </summary>
+        public System.Collections.Generic.List<string>? BackButtonsMapped { get; set; }
     }
 }

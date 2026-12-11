@@ -136,6 +136,57 @@ namespace Scarlett.Tests
             Assert.Null(LegionControllerReports.ReadLightsOnCommand(LegionProtocol.GoLegacy));
         }
 
+        // ── Touchpad ────────────────────────────────────────────────────
+
+        [Fact]
+        public void NewerFirmwareSwitchesTheTouchpadAsAFeature()
+        {
+            // The kernel's GET/SET_FEATURE_STATUS with FEATURE_TOUCHPAD_ENABLE (7), device byte 0, 1 true / 2 false.
+            AssertReport("05 00 03 07 00", LegionControllerReports.ReadTouchpadCommand(LegionProtocol.Go2025)!.Bytes);
+            AssertCommands(LegionControllerReports.TouchpadCommands(LegionProtocol.Go2025, true).ToArray(), "05 00 04 07 00 01");
+            AssertCommands(LegionControllerReports.TouchpadCommands(LegionProtocol.Go2025, false).ToArray(), "05 00 04 07 00 02");
+            Assert.All(LegionControllerReports.TouchpadCommands(LegionProtocol.Go2025, true), c => Assert.True(c.ExpectsReply));
+            var read = LegionControllerReports.ReadTouchpadCommand(LegionProtocol.Go2025)!;
+            Assert.Equal((byte)0x03, read.ReplyCmd);
+            Assert.Equal((byte)0x07, read.ReplySub);
+        }
+
+        [Fact]
+        public void OlderFirmwareSwitchesTheTouchpadOnTheRightControllerAndCantReadIt()
+        {
+            // LegionGoRemapper: 05 06 6B 02 04 <1 on, 0 off> 01.
+            AssertCommands(LegionControllerReports.TouchpadCommands(LegionProtocol.GoLegacy, true).ToArray(), "05 06 6B 02 04 01 01");
+            AssertCommands(LegionControllerReports.TouchpadCommands(LegionProtocol.GoLegacy, false).ToArray(), "05 06 6B 02 04 00 01");
+            Assert.All(LegionControllerReports.TouchpadCommands(LegionProtocol.GoLegacy, false), c => Assert.False(c.ExpectsReply));
+            Assert.Null(LegionControllerReports.ReadTouchpadCommand(LegionProtocol.GoLegacy));
+        }
+
+        [Fact]
+        public void TheGoSHasNoTouchpadCommand()
+        {
+            Assert.Empty(LegionControllerReports.TouchpadCommands(LegionProtocol.GoS, true));
+            Assert.Null(LegionControllerReports.ReadTouchpadCommand(LegionProtocol.GoS));
+        }
+
+        [Fact]
+        public void TouchpadRepliesRead()
+        {
+            byte[] Reply(params byte[] bytes) { var r = new byte[64]; bytes.CopyTo(r, 0); return r; }
+            // A read's answer carries the state in its first data byte.
+            var on = Reply(0x04, 0x00, 0x03, 0x07, 0x00, 0x01);
+            Assert.True(LegionControllerReports.IsReply(LegionProtocol.Go2025, on, 0x03, 0x07));
+            Assert.False(LegionControllerReports.IsReply(LegionProtocol.Go2025, on, 0x03, 0x08)); // not the lights
+            Assert.True(LegionControllerReports.TouchpadOnOf(LegionProtocol.Go2025, LegionControllerReports.ReplyData(LegionProtocol.Go2025, on)[0]));
+            var off = Reply(0x04, 0x00, 0x03, 0x07, 0x00, 0x02);
+            Assert.False(LegionControllerReports.TouchpadOnOf(LegionProtocol.Go2025, LegionControllerReports.ReplyData(LegionProtocol.Go2025, off)[0]));
+            Assert.Null(LegionControllerReports.TouchpadOnOf(LegionProtocol.Go2025, 0)); // unknown
+            Assert.Null(LegionControllerReports.TouchpadOnOf(LegionProtocol.GoLegacy, 1));
+            // A set's answer: first data byte 0 when taken.
+            var set = Reply(0x04, 0x00, 0x04, 0x07, 0x00, 0x00);
+            Assert.True(LegionControllerReports.IsReply(LegionProtocol.Go2025, set, 0x04, 0x07));
+            Assert.True(LegionControllerReports.Taken(LegionControllerReports.ReplyData(LegionProtocol.Go2025, set)));
+        }
+
         // ── Legion Go S ─────────────────────────────────────────────────
 
         [Fact]
@@ -325,6 +376,97 @@ namespace Scarlett.Tests
             Assert.False(LegionControllerReports.Taken(null));
         }
 
+        // ── Back buttons as controller buttons ──────────────────────────
+
+        /// <summary>A remap report: 05 07 6C 02 &lt;controller&gt; &lt;button&gt; &lt;action&gt; 01, then 0xCD to 64 bytes.</summary>
+        private static void AssertRemap(string hex, byte[] report)
+        {
+            var body = hex.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(b => byte.Parse(b, NumberStyles.HexNumber)).ToArray();
+            Assert.Equal(64, report.Length);
+            Assert.Equal(LegionControllerReports.Hex(body, body.Length), LegionControllerReports.Hex(report, body.Length));
+            Assert.All(report.Skip(body.Length), b => Assert.Equal(LegionControllerReports.RemapFill, b));
+        }
+
+        [Fact]
+        public void Y1AsAOnTheLeftControllerIsTheReportTriedOnAGo2()
+        {
+            byte action = LegionControllerReports.RemapAction(Scarlett.Models.GamepadInputId.A)!.Value;
+            AssertRemap("05 07 6C 02 03 1C 12 01", LegionControllerReports.Remap(LegionControllerReports.LegacyLeft, 0x1C, action));
+            AssertRemap("05 07 6C 02 03 1C 00 01", LegionControllerReports.Remap(LegionControllerReports.LegacyLeft, 0x1C, LegionControllerReports.RemapAction(null)!.Value));
+        }
+
+        [Theory]
+        [InlineData(DeviceButtons.Y1, (byte)0x03, (byte)0x1C)]
+        [InlineData(DeviceButtons.Y2, (byte)0x03, (byte)0x1D)]
+        [InlineData(DeviceButtons.Y3, (byte)0x04, (byte)0x1E)]
+        [InlineData(DeviceButtons.M2, (byte)0x04, (byte)0x21)]
+        [InlineData(DeviceButtons.M3, (byte)0x04, (byte)0x22)]
+        public void EachRemappableButtonGoesToItsControllerAsDisabledAndAsB(string button, byte controller, byte code)
+        {
+            Assert.Equal(code, DeviceButtons.Extra(button)!.RemapCode);
+            Assert.Equal(controller, LegionControllerReports.RemapController(code));
+            var disabled = LegionControllerReports.RemapCommand(controller, code, 0x00, "disabled");
+            AssertRemap($"05 07 6C 02 {controller:X2} {code:X2} 00 01", disabled.Bytes);
+            var b = LegionControllerReports.RemapCommand(controller, code, LegionControllerReports.RemapAction(Scarlett.Models.GamepadInputId.B)!.Value, "B");
+            AssertRemap($"05 07 6C 02 {controller:X2} {code:X2} 13 01", b.Bytes);
+            Assert.True(b.ExpectsReply);
+        }
+
+        [Fact]
+        public void EveryOfferedControllerButtonHasAnActionCode()
+        {
+            var codes = DeviceButtons.ControllerButtons.Select(id => LegionControllerReports.RemapAction(id)).ToList();
+            Assert.All(codes, code => Assert.NotNull(code));
+            Assert.Equal(codes.Count, codes.Distinct().Count());
+            Assert.DoesNotContain((byte?)0x00, codes);
+            Assert.Equal((byte)0x00, LegionControllerReports.RemapAction(null));
+            // The ones checked against the list: A, View, Menu, the right trigger, the left stick's click.
+            Assert.Equal((byte)0x12, LegionControllerReports.RemapAction(Scarlett.Models.GamepadInputId.A));
+            Assert.Equal((byte)0x23, LegionControllerReports.RemapAction(Scarlett.Models.GamepadInputId.View));
+            Assert.Equal((byte)0x24, LegionControllerReports.RemapAction(Scarlett.Models.GamepadInputId.Menu));
+            Assert.Equal((byte)0x19, LegionControllerReports.RemapAction(Scarlett.Models.GamepadInputId.RT));
+            Assert.Equal((byte)0x03, LegionControllerReports.RemapAction(Scarlett.Models.GamepadInputId.LS));
+            // Not offered, no code.
+            Assert.Null(LegionControllerReports.RemapAction(Scarlett.Models.GamepadInputId.LStick));
+            Assert.Null(LegionControllerReports.RemapAction(Scarlett.Models.GamepadInputId.BackLeft));
+        }
+
+        [Fact]
+        public void ReadsTheRemapRepliesAGo2Gave()
+        {
+            byte[] Reply(params byte[] bytes) { var r = new byte[64]; bytes.CopyTo(r, 0); return r; }
+            var toLeft = LegionControllerReports.RemapCommand(LegionControllerReports.LegacyLeft, 0x1C, 0x12, "Y1 as A");
+            var toRight = LegionControllerReports.RemapCommand(LegionControllerReports.LegacyRight, 0x1C, 0x00, "Y1 disabled");
+
+            // Taken: 04 06 6C 02 03 01 01 (after Y1 → A and after Y1 → disabled, left controller).
+            var taken = Reply(0x04, 0x06, 0x6C, 0x02, 0x03, 0x01, 0x01);
+            Assert.True(LegionControllerReports.IsReply(LegionProtocol.Go2025, taken, toLeft));
+            Assert.True(LegionControllerReports.RemapTaken(LegionControllerReports.ReplyData(LegionProtocol.Go2025, taken)));
+            // Not an answer to the command sent to the other controller.
+            Assert.False(LegionControllerReports.IsReply(LegionProtocol.Go2025, taken, toRight));
+
+            // Refused: 04 07 6C 02 04 00 04 01 (Y1 → disabled sent to the right controller).
+            var refused = Reply(0x04, 0x07, 0x6C, 0x02, 0x04, 0x00, 0x04, 0x01);
+            Assert.True(LegionControllerReports.IsReply(LegionProtocol.Go2025, refused, toRight));
+            Assert.False(LegionControllerReports.RemapTaken(LegionControllerReports.ReplyData(LegionProtocol.Go2025, refused)));
+
+            // The same answer on the older firmware's ids, should it answer there.
+            Assert.True(LegionControllerReports.IsReply(LegionProtocol.GoLegacy, taken, toLeft));
+            // No reply, or one that says something else: unknown.
+            Assert.Null(LegionControllerReports.RemapTaken(null));
+            Assert.Null(LegionControllerReports.RemapTaken(Array.Empty<byte>()));
+            Assert.Null(LegionControllerReports.RemapTaken(new byte[] { 0x07 }));
+
+            // The Go 2's own reports, and the 2025 replies, aren't remap answers.
+            var go2Status = Reply(0x04, 0x00, 0xA1, 0x64, 0x04, 0x64, 0x04);
+            Assert.False(LegionControllerReports.IsReply(LegionProtocol.Go2025, go2Status, toLeft));
+            var touchpad = Reply(0x04, 0x00, 0x03, 0x07, 0x00, 0x01);
+            Assert.False(LegionControllerReports.IsReply(LegionProtocol.Go2025, touchpad, toLeft));
+            // A 2025 command still matches its own reply layout through the command overload.
+            var read = new LegionCommand("read touchpad", new byte[64], 0x03, 0x07);
+            Assert.True(LegionControllerReports.IsReply(LegionProtocol.Go2025, touchpad, read));
+        }
+
         [Fact]
         public void EveryReportIs64Bytes()
         {
@@ -334,9 +476,12 @@ namespace Scarlett.Tests
                 foreach (var c in LegionControllerReports.LightsCommands(protocol, look, true)
                              .Concat(LegionControllerReports.LightsCommands(protocol, LegionLook.Off))
                              .Concat(LegionControllerReports.VibrationCommands(protocol, LegionVibration.Low))
+                             .Concat(LegionControllerReports.TouchpadCommands(protocol, true))
+                             .Concat(LegionControllerReports.TouchpadCommands(protocol, false))
                              .Concat(LegionControllerReports.ReadLightsCommands(protocol)))
                     Assert.Equal(LegionControllerReports.Length, c.Bytes.Length);
             }
+            Assert.Equal(LegionControllerReports.Length, LegionControllerReports.Remap(LegionControllerReports.LegacyRight, 0x22, 0x24).Length);
         }
     }
 }

@@ -37,6 +37,13 @@ namespace Scarlett.Services.Power
         /// </summary>
         void Apply(int watts, PowerSource source, bool changed, int floor);
 
+        /// <summary>
+        /// <see cref="Apply(int, PowerSource, bool, int)"/> for a limit that stands for a power level (<paramref name="level"/>:
+        /// "silent", "perf" or "turbo"; null for Manual, a limit of its own, the idle limit or download mode's). Only a
+        /// device with power levels of its own (Devices.IPowerLevels) runs a level differently; the others write the watts.
+        /// </summary>
+        void Apply(int watts, PowerSource source, bool changed, int floor, string? level) => Apply(watts, source, changed, floor);
+
         /// <summary>Give the limits back to the firmware or the maker's software.</summary>
         void Restore();
 

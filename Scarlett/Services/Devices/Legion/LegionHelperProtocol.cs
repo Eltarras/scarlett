@@ -4,7 +4,8 @@ using System.Globalization;
 using System.Linq;
 
 // What Scarlett and its elevated Legion helper (LegionScripts.HelperScript) say to each other, and the values it writes
-// for the fan, the charge limit and the readings. Pure: no WMI, no pipe, so the tests can check every line.
+// for the fan, the charge limit, the power button light and the readings. Pure: no WMI, no pipe, so the tests can check
+// every line.
 // The helper's design (a service answering one line per request on a named pipe, the firmware's mode-change event, the
 // fan table's layout and the Go S's factory curve) follows GoPilot by Daniel Lavía, MIT:
 // https://github.com/dlavia/GoPilot (src/GoSPanel.Service: PipeServer.cs, CommandRouter.cs, LenovoWmi.cs, FanCurve.cs).
@@ -13,14 +14,14 @@ namespace Scarlett.Services.Devices
     /// <summary>
     /// The helper's protocol, version <see cref="Version"/>. One line each way, ASCII words separated by single spaces:
     /// <code>
-    /// on connecting      helper:  hello scarlett-legion-helper 2
+    /// on connecting      helper:  hello scarlett-legion-helper 4
     /// a request          Scarlett: 17 state
     /// its answer         helper:  17 ok state mode 255 spl 15 sppt 15 fppt 15 full 0     ("17 error …" when refused)
     /// a firmware event   helper:  event mode 3   /   event resume
     /// </code>
     /// An answer is "ok", the request's verb, then name/value pairs ("-" for a value that couldn't be read). The requests:
     /// <list type="table">
-    /// <item><term>version</term><description>ok version is 2</description></item>
+    /// <item><term>version</term><description>ok version is 4 (the helper's own version)</description></item>
     /// <item><term>state</term><description>mode, the three limits, full fan speed</description></item>
     /// <item><term>caps</term><description>the sustained limit's range in Custom, and its default in Quiet, Balanced and Performance</description></item>
     /// <item><term>mode [1|2|3]</term><description>read, or set one of Lenovo's own modes (never Custom: that is "watts")</description></item>
@@ -30,13 +31,29 @@ namespace Scarlett.Services.Devices
     /// <item><term>fantable s0,…,s9</term><description>a fan curve, only on a model with a known scale, never below its floor, never falling</description></item>
     /// <item><term>fanreset</term><description>the factory curve back (Custom mode entered again), same models only</description></item>
     /// <item><term>charge 0|1</term><description>the 80% charge limit off or on</description></item>
+    /// <item><term>light [0|1]</term><description>read, or switch off or on and read back, the power button light (since 4: <see cref="LegionLight"/>)</description></item>
     /// <item><term>sensors</term><description>APU temperature and fan speed</description></item>
     /// <item><term>quit</term><description>the helper ends</description></item>
     /// </list>
     /// </summary>
     internal static class LegionHelperProtocol
     {
-        internal const int Version = 2;
+        /// <summary>
+        /// The current helper. Every version from <see cref="FirstPipeVersion"/> on answers the requests of the ones
+        /// before it in the same words, a newer one only adding to them:
+        /// <list type="bullet">
+        /// <item>2: the first to serve the pipe.</item>
+        /// <item>3: runs at normal task priority and above-normal process priority, and keeps its firmware objects.</item>
+        /// <item>4: "light", the power button light (<see cref="LightVersion"/>).</item>
+        /// </list>
+        /// A device with an older pipe helper keeps using it for what it takes and is offered the handoff again, which
+        /// renews it; a request it lacks waits until then (LegionLink.UnavailableReasonKeyFor).
+        /// </summary>
+        internal const int Version = 4;
+        /// <summary>The first helper that answers "light".</summary>
+        internal const int LightVersion = 4;
+        /// <summary>The first helper that serves the pipe: every version from it on speaks this protocol.</summary>
+        internal const int FirstPipeVersion = 2;
         internal const string PipeName = "ScarlettLegionHelper";
         /// <summary>The helper file's first line, followed by its version: how Scarlett tells the pipe helper from 0.2.4's one-shot one.</summary>
         internal const string Marker = "# Scarlett Legion helper, protocol ";
@@ -196,6 +213,44 @@ namespace Scarlett.Services.Devices
 
         /// <summary>The value written for a limit, or null for one the firmware doesn't have.</summary>
         internal static uint? ValueFor(int percent) => percent switch { 80 => 1u, 100 => 0u, _ => null };
+    }
+
+    /// <summary>
+    /// The power button's light, switched as Legion Space switches it (SetPowerButtonLight): LENOVO_LIGHTING_METHOD's
+    /// Set_Lighting_Current_Status with Lighting_ID 3 and state 1 on or 0 off, the brightness written back as read (the
+    /// firmware ignores it for this light). Seen on a Go 2 (2026-12-11): it reads brightness 0, state 1; other ids ignore a
+    /// write, any other state turns the light off. Its colour isn't Scarlett's: the firmware shows Lenovo's mode with it.
+    /// <code>
+    /// light      ok light power 1
+    /// light 0    ok light power 0 was 1      (the state read back after the write, then the one before; "-" for none)
+    /// </code>
+    /// </summary>
+    internal static class LegionLight
+    {
+        internal const string Class = "LENOVO_LIGHTING_METHOD";
+        internal const byte PowerButtonId = 3;
+        internal const uint StateOff = 0, StateOn = 1;
+        /// <summary>The error the helper and LegionDirect answer when the firmware has no lighting interface at all.</summary>
+        internal const string NoInterface = "no lighting interface";
+
+        /// <summary>"light" reads the light; "light 1" / "light 0" switches it on or off, then reads it back.</summary>
+        internal static string Request(bool? on) => on switch { true => "light 1", false => "light 0", null => "light" };
+
+        /// <summary>The answer to "light": the state read.</summary>
+        internal static string ReadAnswer(uint state) => "ok light power " + Text(state);
+
+        /// <summary>The answer to "light 0|1": the state read back (null: not read) and the one before.</summary>
+        internal static string SwitchAnswer(uint? state, uint was) => $"ok light power {Text(state)} was {Text(was)}";
+
+        private static string Text(uint? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "-";
+
+        /// <summary>The light on (state 1) or off (any other state) in an answer to "light", or null when it gave none.</summary>
+        internal static bool? PowerOf(string? answer) =>
+            answer != null && answer.StartsWith("ok light ", StringComparison.Ordinal)
+            && LegionHelperProtocol.Number(LegionHelperProtocol.Values(answer), "power") is uint state ? (bool?)(state == StateOn) : null;
+
+        /// <summary>The firmware said it has no lighting interface: this device has no light Scarlett can switch.</summary>
+        internal static bool Missing(string? answer) => answer == "error " + NoInterface;
     }
 
     /// <summary>Readings that make sense; anything else is no reading.</summary>

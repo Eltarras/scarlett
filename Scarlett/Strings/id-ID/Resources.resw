@@ -130,7 +130,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="ArmouryCrateControlSwitchScarlettPerformance" xml:space="preserve">
-    <value>Armoury Crate sedang mengontrol performa. Beralihlah ke kontrol performa Scarlett di Pengaturan untuk mengatur mode dan profil per game.</value>
+    <value>Armoury Crate sedang mengontrol performa. Beralihlah ke kontrol performa Scarlett di Pengaturan untuk mengatur mode dan preset game.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="ArmouryCrateControlSwitchScarlettPerformance2" xml:space="preserve">
@@ -306,7 +306,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="ClearThisMapDescription" xml:space="preserve">
-    <value>Hapus semua perubahan pada pemetaan yang sedang diedit. Pemetaan game atau aplikasi akan kembali mengikuti Dalam Game; tombol belakang tetap mempertahankan pengaturannya di pemetaan Dalam Game.</value>
+    <value>Hapus semua perubahan pada pemetaan yang sedang diedit. Pemetaan game atau aplikasi akan kembali mengikuti Dalam Game, dan Dalam Game kembali mengikuti Global; tombol belakang tetap mempertahankan pengaturannya di pemetaan Global.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="ClipStarts" xml:space="preserve">
@@ -2370,7 +2370,7 @@
   </data>
   <data name="TourSystemMenuButton" xml:space="preserve">
     <value>Tombol {0}{1} juga membukanya, di sini maupun di atas game.</value>
-    <comment>ShellPage.Onboarding.cs — {0} is the button (Command Center, Legion R), {1} where it is on the device (may be empty)</comment>
+    <comment>ShellPage.Onboarding.cs — {0} is the button (Command Center, Legion L), {1} where it is on the device (may be empty)</comment>
   </data>
   <data name="TourCloseSystemTitle" xml:space="preserve">
     <value>Daya, Tampilan, dan Suara ada di sini</value>
@@ -2636,8 +2636,8 @@
     <value>Pilih pengelola daya untuk {0} Anda.</value>
     <comment>OnboardingPage.xaml.cs — {0} is the device name</comment>
   </data>
-  <data name="PressLegionRToResumeSuspendAdjust" xml:space="preserve">
-    <value>Tekan Legion R di dalam game untuk melanjutkan, menangguhkan, atau menyesuaikan pengaturan. Di Scarlett, tombol ini membuka menu yang sama untuk daya dan pengaturan.</value>
+  <data name="PressLegionLToResumeSuspendAdjust" xml:space="preserve">
+    <value>Tekan Legion L di dalam game untuk melanjutkan, menangguhkan, atau menyesuaikan pengaturan. Di Scarlett, tombol ini membuka menu yang sama untuk daya dan pengaturan.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="PressCommandCenterToResumeSuspend" xml:space="preserve">
@@ -3026,8 +3026,8 @@
     <value>Mode Daya</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="GameProfile" xml:space="preserve">
-    <value>Profil Game</value>
+  <data name="GamePreset" xml:space="preserve">
+    <value>Preset game</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="OperatingMode" xml:space="preserve">
@@ -3038,12 +3038,12 @@
     <value>Batas Daya Manual</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="On0KeepsItsOwnSettingsOffUsesYourDefaults" xml:space="preserve">
-    <value>Nyala: {0} menggunakan pengaturan terpisah. Mati: menggunakan pengaturan default Anda.</value>
+  <data name="GamePresetDescription0" xml:space="preserve">
+    <value>Nyala: {0} memakai pengaturannya sendiri, dan perubahan yang Anda buat di sini disimpan ke sana. Mati: memakai pengaturan biasa Anda, dan preset-nya tetap disimpan.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="Silent13WPerformance17WTurbo25WManual" xml:space="preserve">
-    <value>Senyap 13 W · Performa 17 W · Turbo 25 W · Manual</value>
+  <data name="Silent0WPerformance1WTurbo2WManual" xml:space="preserve">
+    <value>Senyap {0} W · Performa {1} W · Turbo {2} W · Manual</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="7To35WChangingItSwitchesToManual" xml:space="preserve">
@@ -3111,7 +3111,7 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FrameRateLimitDescription" xml:space="preserve">
-    <value>Jika Profil Game menyala, game ini menggunakan batasnya sendiri. Jika mati, batas default Anda yang digunakan. Batas yang lebih rendah lebih hemat daya dan lebih dingin.</value>
+    <value>Jika Preset game menyala, game ini memakai batasnya sendiri. Jika mati, batas biasa Anda yang dipakai. Batas yang lebih rendah lebih hemat daya dan lebih dingin.</value>
     <comment>GameMenuSurface.cs</comment>
   </data>
   <data name="LosslessScaleThisGame" xml:space="preserve">
@@ -3274,9 +3274,8 @@
     <value>Pemetaan Dalam Game</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="AssignKeyboardKeysToControllerButtons" xml:space="preserve">
-    <value>Tetapkan tombol keyboard ke tombol kontroler.</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+  <data name="GlobalMap" xml:space="preserve">
+    <value>Pemetaan Global</value>
   </data>
   <data name="Triggers0" xml:space="preserve">
     <value>Trigger · {0}</value>
@@ -5745,17 +5744,15 @@
     <value>Dalam Game</value>
     <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used while a game or app from the library is in front and has no map of its own (was "Default map")</comment>
   </data>
-  <data name="MapOutsideGames" xml:space="preserve">
-    <value>Di Luar Game</value>
-    <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used at Scarlett's home, on the desktop and in anything not in the library</comment>
-  </data>
-  <data name="PadFixedOutsideGames" xml:space="preserve">
-    <value>Di luar game, setiap tombol berfungsi seperti aslinya, dan tombol belakang mengikuti pemetaan Dalam Game. Hanya tombol perangkat yang dapat diubah di sini.</value>
-    <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in the Outside games map</comment>
+  <data name="MapGlobal" xml:space="preserve">
+    <value>Global</value>
   </data>
   <data name="PadFixedInApps" xml:space="preserve">
     <value>Di aplikasi, kontroler berfungsi seperti di luar game. Hanya tombol perangkat yang dapat diubah pada pemetaan aplikasi.</value>
     <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in an app's map</comment>
+  </data>
+  <data name="PadFixedInGamesMap" xml:space="preserve">
+    <value>Tombol gamepad mengikuti pemetaan Global, atau pemetaan khusus game. Hanya tombol perangkat yang dapat berbeda di pemetaan Dalam Game.</value>
   </data>
   <data name="DeviceActionMenu" xml:space="preserve">
     <value>Menu Scarlett</value>
@@ -5821,6 +5818,9 @@
     <value>Ikuti Dalam Game: {0}</value>
     <comment>ShellPage.ControllerPanel.cs — device button assign page in a game's or app's map: follow the In games map. {0} is what the In games map does, e.g. Task View</comment>
   </data>
+  <data name="UseGlobal0" xml:space="preserve">
+    <value>Ikuti Global: {0}</value>
+  </data>
   <data name="ScarlettAction" xml:space="preserve">
     <value>Scarlett</value>
     <comment>ShellPage.ControllerPanel.cs — device button assign page: section over Scarlett's own actions (in-game menu, Command Center widget, Library)</comment>
@@ -5839,15 +5839,17 @@
   </data>
   <data name="BaseMaps" xml:space="preserve">
     <value>Pemetaan Dasar</value>
-    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the In games and Outside games maps</comment>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the Global and In games maps</comment>
   </data>
   <data name="MapInGamesDescription" xml:space="preserve">
-    <value>Digunakan saat game atau aplikasi dari pustaka Anda berada di depan dan tidak memiliki pemetaan khusus.</value>
+    <value>Digunakan di atas pemetaan Global saat game atau aplikasi dari pustaka Anda berada di depan, kecuali pemetaan khususnya menentukan lain.</value>
     <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under In games</comment>
   </data>
-  <data name="MapOutsideGamesDescription" xml:space="preserve">
-    <value>Digunakan di Beranda Scarlett, di desktop, dan di apa pun yang tidak ada di pustaka Anda.</value>
-    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under Outside games</comment>
+  <data name="MapGlobalDescription" xml:space="preserve">
+    <value>Digunakan di mana saja, kecuali pemetaan Dalam Game atau pemetaan khusus game atau aplikasi menentukan lain.</value>
+  </data>
+  <data name="MapGlobalPadNote" xml:space="preserve">
+    <value>Di luar game, tombol gamepad tetap seperti aslinya karena Scarlett membutuhkannya; di sana hanya tombol perangkat yang mengikuti pemetaan ini.</value>
   </data>
   <data name="AppsWithTheirOwnMap" xml:space="preserve">
     <value>Aplikasi dengan Pemetaan Khusus</value>
@@ -6076,6 +6078,9 @@
   <data name="CommandCenterAddTile" xml:space="preserve">
     <value>Tambahkan ubin</value>
   </data>
+  <data name="CommandCenterAllTilesAdded" xml:space="preserve">
+    <value>Semua ubin sudah ada di Command Center.</value>
+  </data>
   <data name="CommandCenterResetQuestion" xml:space="preserve">
     <value>Setel ulang Command Center?</value>
   </data>
@@ -6128,5 +6133,245 @@
   <data name="LegionControllerExperimentalNote" xml:space="preserve">
     <value>Eksperimental di perangkat ini. Mengikuti protokol yang didokumentasikan oleh proyek sumber terbuka; kontroler menjawab pembacaan Scarlett, tetapi perubahan belum dikonfirmasi di perangkat ini.</value>
     <comment>Settings — note under the stick lighting and vibration rows on a Legion Go, whose controller support is experimental</comment>
+  </data>
+  <data name="DeviceButtonY1" xml:space="preserve">
+    <value>Y1</value>
+  </data>
+  <data name="DeviceButtonY2" xml:space="preserve">
+    <value>Y2</value>
+  </data>
+  <data name="DeviceButtonY3" xml:space="preserve">
+    <value>Y3</value>
+  </data>
+  <data name="DeviceButtonM1" xml:space="preserve">
+    <value>M1</value>
+  </data>
+  <data name="DeviceButtonM2" xml:space="preserve">
+    <value>M2</value>
+  </data>
+  <data name="DeviceButtonM3" xml:space="preserve">
+    <value>M3</value>
+  </data>
+  <data name="DeviceButtonWheelClick" xml:space="preserve">
+    <value>Klik roda</value>
+  </data>
+  <data name="DeviceKeyHeldWithButton" xml:space="preserve">
+    <value>Tombol atau kombinasi tombol ditahan selama tombol perangkat ditahan.</value>
+  </data>
+  <data name="DeviceBackButtonsDescription" xml:space="preserve">
+    <value>Tombol di bagian belakang kontroler, dan klik roda mouse. Tombol atau kombinasi tombol ditahan selama tombol perangkat ditahan; tindakan dijalankan satu kali setiap kali ditekan.</value>
+  </data>
+  <data name="Touchpad" xml:space="preserve">
+    <value>Touchpad</value>
+  </data>
+  <data name="TouchpadDescription" xml:space="preserve">
+    <value>Nyalakan atau matikan touchpad kontroler. Satu pengaturan untuk semua game dan aplikasi.</value>
+  </data>
+  <data name="LegionTouchpadNote" xml:space="preserve">
+    <value>Eksperimental di perangkat ini. Mengikuti protokol yang didokumentasikan oleh proyek sumber terbuka dan belum dicoba di Legion Go.</value>
+  </data>
+  <data name="BackButtonsControllerNote" xml:space="preserve">
+    <value>Y1, Y2, Y3, M2, dan M3 juga dapat berfungsi sebagai tombol kontroler. Itu diatur di dalam kontroler itu sendiri (eksperimental) dan berlaku selama Scarlett mengendalikan perangkat.</value>
+  </data>
+  <data name="AdjustVibrationAndTouchpad" xml:space="preserve">
+    <value>Atur getaran dan touchpad</value>
+  </data>
+  <data name="TouchpadSummary" xml:space="preserve">
+    <value>Touchpad {0}</value>
+  </data>
+  <data name="SecondaryBackButtonDescription" xml:space="preserve">
+    <value>Selama kamu menahan tombol ini, tombol lain menjalankan fungsi sekundernya. Berlaku untuk semua game.</value>
+  </data>
+  <data name="SecondaryBackButtonNote" xml:space="preserve">
+    <value>Eksperimental: di Legion Go, tombol gamepad tetap mengirim tekanannya sendiri, jadi game masih menerimanya di samping fungsi sekunder.</value>
+  </data>
+  <data name="SecondaryFunctionHoldAnyOf0" xml:space="preserve">
+    <value>Fungsi sekunder: tahan salah satu dari {0}</value>
+  </data>
+  <data name="EnhancedSleepExperimentalNote" xml:space="preserve">
+    <value>Eksperimental di perangkat ini: belum pernah diuji di perangkat seperti ini. Jika tidur atau bangun bermasalah, matikan Tidur Lanjutan.</value>
+    <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
+  </data>
+  <data name="ControllerReconnectLegionNote" xml:space="preserve">
+    <value>Eksperimental di perangkat ini. Di sini hanya Hanya gamepad yang mematikan dan menyalakan kontroler, dan hanya saat Tidur Lanjutan aktif; dengan Seluruh kontroler, kontroler tetap menyala.</value>
+    <comment>QuickResumeSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>
+  </data>
+  <data name="EnhancedSleepNeedsApprovalHandheld" xml:space="preserve">
+    <value>Di perangkat genggam ini, menyalakannya meminta persetujuan administrator dari Windows satu kali, agar Scarlett bisa mengikuti tombol daya. Sampai saat itu tombol daya bekerja seperti biasa di Windows.</value>
+    <comment>FeatureSteps.cs — on the Enhanced sleep page of setup on a handheld other than the ROG Ally (the Legion Go line-up); EnhancedSleepNeedsApproval with "this handheld"</comment>
+  </data>
+  <data name="SetUpEnhancedSleepDescriptionHandheld" xml:space="preserve">
+    <value>Di perangkat genggam ini, Scarlett hanya bisa mengikuti tombol daya setelah Windows meminta persetujuan administrator satu kali. Sampai saat itu tombol daya bekerja seperti biasa di Windows. Persetujuan yang sama juga menyiapkan penghitung frame.</value>
+    <comment>SleepSettingsRows.cs — under Set up Enhanced sleep on a handheld other than the ROG Ally (the Legion Go line-up); SetUpEnhancedSleepDescription with "this handheld"</comment>
+  </data>
+  <data name="EnhancedSleepStepApprove" xml:space="preserve">
+    <value>Setujui permintaan administrator</value>
+    <comment>EnhancedSleepGuideCard.cs — the first step of the Enhanced sleep setup guide over Settings</comment>
+  </data>
+  <data name="EnhancedSleepStepSignOut" xml:space="preserve">
+    <value>Keluar lalu masuk kembali</value>
+    <comment>EnhancedSleepGuideCard.cs — the Enhanced sleep setup guide's step shown only when Windows needs a sign-out</comment>
+  </data>
+  <data name="EnhancedSleepStepPress" xml:space="preserve">
+    <value>Tekan tombol daya sekali</value>
+    <comment>EnhancedSleepGuideCard.cs — the Enhanced sleep setup guide's step that waits for the first power button press</comment>
+  </data>
+  <data name="EnhancedSleepStepReady" xml:space="preserve">
+    <value>Tidur Lanjutan siap</value>
+    <comment>EnhancedSleepGuideCard.cs — the last step of the Enhanced sleep setup guide</comment>
+  </data>
+  <data name="EnhancedSleepReadyDescription" xml:space="preserve">
+    <value>Tidur Lanjutan sekarang menangani tombol daya.</value>
+    <comment>EnhancedSleepGuideCard.cs — under the steps of the Enhanced sleep setup guide once it is done</comment>
+  </data>
+  <data name="Connections" xml:space="preserve">
+    <value>Wi-Fi dan Bluetooth</value>
+  </data>
+  <data name="ConnectionsSummary01" xml:space="preserve">
+    <value>Wi-Fi: {0} · Bluetooth: {1}</value>
+  </data>
+  <data name="NotConnected" xml:space="preserve">
+    <value>Tidak terhubung</value>
+  </data>
+  <data name="AirplaneMode" xml:space="preserve">
+    <value>Mode pesawat</value>
+  </data>
+  <data name="AirplaneModeDescription" xml:space="preserve">
+    <value>Mematikan Wi-Fi dan Bluetooth. Saat dimatikan, yang tadinya aktif akan menyala lagi.</value>
+  </data>
+  <data name="WindowsSettings" xml:space="preserve">
+    <value>Pengaturan Windows</value>
+  </data>
+  <data name="WindowsSettingsDescription" xml:space="preserve">
+    <value>Membuka aplikasi Pengaturan Windows di atas Scarlett. Tutup untuk kembali.</value>
+  </data>
+  <data name="WiFiNetworks" xml:space="preserve">
+    <value>Jaringan Wi-Fi</value>
+  </data>
+  <data name="WiFiNetworksDescription" xml:space="preserve">
+    <value>Sambungkan ke jaringan terdekat. Ketik kata sandinya dengan keyboard layar.</value>
+  </data>
+  <data name="NoPairedDevices" xml:space="preserve">
+    <value>Tidak ada perangkat yang tersanding</value>
+  </data>
+  <data name="RepairDevice" xml:space="preserve">
+    <value>Sandingkan ulang</value>
+  </data>
+  <data name="RepairDeviceDescription" xml:space="preserve">
+    <value>Lupakan lalu sandingkan lagi, untuk perangkat yang tidak mau terhubung.</value>
+  </data>
+  <data name="RemoveDeviceDescription" xml:space="preserve">
+    <value>Lupakan perangkat ini. Untuk memakainya lagi, sandingkan dari Sandingkan perangkat baru.</value>
+  </data>
+  <data name="Put0InPairingModeToRepair" xml:space="preserve">
+    <value>Atur {0} ke mode penyandingan. Scarlett menyandingkannya lagi begitu menemukannya.</value>
+  </data>
+  <data name="RepairForgotten0" xml:space="preserve">
+    <value>{0} sudah dilupakan. Untuk memakainya lagi nanti, sandingkan dari Sandingkan perangkat baru.</value>
+  </data>
+  <data name="Pairing0" xml:space="preserve">
+    <value>Menyandingkan {0}…</value>
+  </data>
+  <data name="Paired0Again" xml:space="preserve">
+    <value>{0} tersanding lagi</value>
+  </data>
+  <data name="CouldntFind0" xml:space="preserve">
+    <value>Tidak dapat menemukan {0}. Sandingkan dari Sandingkan perangkat baru.</value>
+  </data>
+  <data name="CouldntPair0" xml:space="preserve">
+    <value>Tidak dapat menyandingkan {0}. Coba lagi dari Sandingkan perangkat baru.</value>
+  </data>
+  <data name="SearchingForDevices" xml:space="preserve">
+    <value>Mencari perangkat… Atur perangkat Anda ke mode penyandingan.</value>
+  </data>
+  <data name="FoundCount0" xml:space="preserve">
+    <value>Ditemukan: {0}</value>
+  </data>
+  <data name="SearchFinishedPickADevice" xml:space="preserve">
+    <value>Pencarian selesai. Pilih perangkat untuk menyandingkannya.</value>
+  </data>
+  <data name="PairingInProgress" xml:space="preserve">
+    <value>Menyandingkan…</value>
+  </data>
+  <data name="PairedDevices" xml:space="preserve">
+    <value>Perangkat tersanding</value>
+  </data>
+  <data name="PairANewDevice" xml:space="preserve">
+    <value>Sandingkan perangkat baru</value>
+  </data>
+  <data name="TurnWiFiOn" xml:space="preserve">
+    <value>Nyalakan Wi-Fi</value>
+  </data>
+  <data name="TurnWiFiOff" xml:space="preserve">
+    <value>Matikan Wi-Fi</value>
+  </data>
+  <data name="TurnBluetoothOn" xml:space="preserve">
+    <value>Nyalakan Bluetooth</value>
+  </data>
+  <data name="TurnBluetoothOff" xml:space="preserve">
+    <value>Matikan Bluetooth</value>
+  </data>
+  <data name="WiFiIsOff" xml:space="preserve">
+    <value>Wi-Fi mati</value>
+  </data>
+  <data name="BluetoothIsOff" xml:space="preserve">
+    <value>Bluetooth mati</value>
+  </data>
+  <data name="CouldntRemove0" xml:space="preserve">
+    <value>Tidak dapat menghapus {0}</value>
+  </data>
+  <data name="CouldntChange0" xml:space="preserve">
+    <value>Tidak dapat menyalakan atau mematikan {0}. Coba Pengaturan Windows.</value>
+  </data>
+  <data name="TurnOn0ToConnectIt" xml:space="preserve">
+    <value>Nyalakan {0} untuk menghubungkannya</value>
+  </data>
+  <data name="PowerLevels" xml:space="preserve">
+    <value>Level daya</value>
+  </data>
+  <data name="PowerLevelsLenovo" xml:space="preserve">
+    <value>Lenovo</value>
+  </data>
+  <data name="PowerLevelsAsus" xml:space="preserve">
+    <value>ASUS</value>
+  </data>
+  <data name="LegionPowerLevelsDescription" xml:space="preserve">
+    <value>Eksperimental. Yang dipakai Senyap, Performa, dan Turbo. Lenovo: mode Quiet, Balanced, dan Performance milik Lenovo sendiri, dengan kipasnya. ASUS: 13, 17, dan 25 W, seperti di ROG Ally. Ubah level di bawah untuk mengatur watt-nya. Level Lenovo juga mengatur warna tombol daya; level ASUS dan level yang diubah menampilkan ungu.</value>
+  </data>
+  <data name="PowerLevelsChanged0" xml:space="preserve">
+    <value>{0} (diubah)</value>
+  </data>
+  <data name="ResetPowerLevelsTo0" xml:space="preserve">
+    <value>Atur ulang ke {0}</value>
+  </data>
+  <data name="ResetPowerLevelsDescription" xml:space="preserve">
+    <value>Mengembalikan semua level ke watt preset</value>
+  </data>
+  <data name="LegionLevelLenovoQuiet" xml:space="preserve">
+    <value>Memakai mode Quiet Lenovo</value>
+  </data>
+  <data name="LegionLevelLenovoBalanced" xml:space="preserve">
+    <value>Memakai mode Balanced Lenovo</value>
+  </data>
+  <data name="LegionLevelLenovoPerformance" xml:space="preserve">
+    <value>Memakai mode Performance Lenovo</value>
+  </data>
+  <data name="LegionLevelCustom" xml:space="preserve">
+    <value>Memakai mode Custom Lenovo dengan watt ini</value>
+  </data>
+  <data name="LegionFanSetByLenovo" xml:space="preserve">
+    <value>Diatur Lenovo</value>
+  </data>
+  <data name="LegionFanSetByLenovoNote" xml:space="preserve">
+    <value>Mode Lenovo untuk level daya ini mengatur kipas. Mode kipas Anda kembali saat level memakai watt-nya sendiri.</value>
+  </data>
+  <data name="PowerButtonLight" xml:space="preserve">
+    <value>Lampu tombol daya</value>
+  </data>
+  <data name="PowerButtonLightDescription" xml:space="preserve">
+    <value>Lampu di sekitar tombol daya. Warnanya menunjukkan mode daya Lenovo.</value>
+  </data>
+  <data name="LegionPowerButtonLightNote" xml:space="preserve">
+    <value>Eksperimental. Baru dicoba di Legion Go 2.</value>
   </data>
 </root>

@@ -270,8 +270,11 @@ namespace Scarlett.Surfaces
 
         void OpenSettings();
 
-        /// <summary>The controller map for a game (null: the default game map), as a panel.</summary>
-        void OpenControllerMap(Game? game);
+        /// <summary>
+        /// The controller map for a game or app, as a panel; game null: the In games map (<paramref name="inGames"/>)
+        /// or the Global map.
+        /// </summary>
+        void OpenControllerMap(Game? game, bool inGames = false);
 
         /// <summary>Scarlett's menu is open, over a game or over Home.</summary>
         bool GameMenuOpen { get; }

@@ -21,7 +21,7 @@ namespace ScarlettWidget
     /// Scarlett Command Center: quick, on-the-fly changes, laid out like Scarlett's in-game menu. The Power tile first,
     /// full width: LT / RT step Silent → Performance → Turbo → Manual from anywhere, and A holds it so Left / Right set the
     /// watts (Manual). Then quick tiles two across: Brightness and Volume (A holds them, Left / Right change them), then
-    /// tiles that change on A: overlay style, RSR, FSR 4.1, AFMF, the frame rate limit, the game profile and desktop
+    /// tiles that change on A: overlay style, RSR, FSR 4.1, AFMF, the frame rate limit, Game preset and desktop
     /// controls for the app behind Game Bar. The Menu button opens a tile's options. More settings, under the tiles,
     /// opens the rarer ones as a list (display, cooling, CPU boost, Lossless Scaling, stick lighting, charge limit and a
     /// few Windows tools). Battery and the button hints run along the foot.
@@ -348,10 +348,11 @@ namespace ScarlettWidget
 
         private static bool HasGame(JsonObject s) => s?.Obj("game") != null;
 
-        /// <summary>True when the running game has its own settings (for either power source).</summary>
+        /// <summary>True when the running game has Game preset on (Scarlett's state says so; an older Scarlett's by its own power limits).</summary>
         private bool ProfileOn(JsonObject s)
         {
             if (Pending("profile") is bool p) return p;
+            if (s.Obj("preset")?.Bool("on") is bool on) return on;
             var g = s.Obj("watts")?.Obj("game");
             return g != null && ((g.Int("battery") ?? -1) >= 0 || (g.Int("plugged") ?? -1) >= 0);
         }
@@ -386,14 +387,21 @@ namespace ScarlettWidget
         private string EditMode(JsonObject s)
         {
             int w = EditWatts(s);
-            return w > 0 && EditManual(s) ? "manual" : ModeOf(w);
+            return w > 0 && EditManual(s) ? "manual" : ModeOf(s, w);
         }
 
-        private static string ModeOf(int watts)
+        private static string ModeOf(JsonObject s, int watts)
         {
-            foreach (var m in Modes) if (m.Watts == watts) return m.Id;
+            foreach (var m in Modes) if (LevelWatts(s, m.Id) == watts) return m.Id;
             return "manual";
         }
+
+        /// <summary>
+        /// The watts a mode stands for: the device's own power levels where Scarlett sends them ("levels", a Legion Go's,
+        /// whose Silent can be Lenovo's 7 W), otherwise <see cref="Modes"/>' (LevelWatts.State in the app).
+        /// </summary>
+        private static int LevelWatts(JsonObject s, string id) =>
+            s.Obj("levels").Int(id) is int w && w > 0 ? w : Modes.First(m => m.Id == id).Watts;
 
         private object Pending(string key) =>
             _pending.TryGetValue(key, out var v) && DateTime.UtcNow - v.At < TimeSpan.FromSeconds(2.5) ? v.Value : null;
@@ -412,13 +420,11 @@ namespace ScarlettWidget
             Apply(_state);
         }
 
+        /// <summary>Game preset on or off for the running game: Scarlett puts its saved settings in force, or the normal ones back.</summary>
         private void SetProfile(bool on)
         {
             Hold("profile", on);
-            var d = _state.Obj("watts")?.Obj("default");
-            foreach (var src in new[] { "battery", "plugged" })
-                Bridge.Send(Bridge.Cmd("watts").With("scope", "game").With("src", src).With("w", on ? (d?.Int(src) ?? 0) : -1)
-                    .With("manual", on && _state.Obj("watts")?.Obj("manual")?.Obj("default")?.Bool(src) == true));
+            Bridge.Send(Bridge.Cmd("preset").With("on", on));
             Apply(_state);
         }
 
@@ -431,7 +437,7 @@ namespace ScarlettWidget
                 int last = LastManual(_state), cur = EditWatts(_state);
                 SetWatts(last > 0 ? last : cur > 0 ? cur : 15, true);
             }
-            else SetWatts(Modes.First(m => m.Id == id).Watts, false);
+            else SetWatts(LevelWatts(_state, id), false);
         }
 
         /// <summary>
@@ -793,7 +799,7 @@ namespace ScarlettWidget
             // FSR 4.1 only where the driver has it (the AMD preview drivers with FSR 4 so far), and the frame rate limit.
             if (Gfx(s, "fsr4").Supported) key += "|fsr4";
             if (s.Obj("gfx")?.Obj("frtc")?.Bool("sup") == true) key += "|fps";
-            // The game profile, while a game runs and Scarlett controls performance.
+            // Game preset, while a game runs and Scarlett controls performance.
             if (HasGame(s) && CanSetModes(s)) key += "|profile";
             // Desktop controls, while there is an app behind Game Bar they can be turned on or off for.
             if (s.Obj("desk") != null) key += "|desk";
@@ -1165,7 +1171,7 @@ namespace ScarlettWidget
 
         /// <summary>
         /// The tiles under the Power tile, two across: Brightness and Volume (held with A), Overlay, RSR, FSR 4.1, AFMF, the
-        /// frame rate limit, the game profile and desktop controls. Each is left out where the device or Scarlett doesn't
+        /// frame rate limit, Game preset and desktop controls. Each is left out where the device or Scarlett doesn't
         /// have it; with no state at all yet, the common ones.
         /// </summary>
         private FrameworkElement QuickTiles(JsonObject s)
@@ -1195,9 +1201,9 @@ namespace ScarlettWidget
             Place(Tile("\uE786", "AFMF", st => GfxValue(st, "framegen"), () => ToggleGfx("framegen"), "gfx", st => Gfx(st, "framegen").Supported));
             if (s.Obj("gfx")?.Obj("frtc")?.Bool("sup") == true)
                 Place(Tile("\uE916", "FPS limit", st => FrameLimit(st) > 0 ? FrameLimit(st) + " FPS" : "Off", StepFrameLimit, "gfx"));
-            // The game's own power settings: on, it keeps them (for both power sources); off, it uses your defaults.
+            // Game preset: on, the game keeps its own settings; off, it uses the normal ones.
             if (HasGame(s) && CanSetModes(s))
-                Place(Tile("\uE7FC", "Game profile", st => ProfileOn(st) ? "On" : "Off", () => SetProfile(!ProfileOn(_state)), null));
+                Place(Tile("\uE7FC", "Game preset", st => ProfileOn(st) ? "On" : "Off", () => SetProfile(!ProfileOn(_state)), null));
             // The controller as mouse and keyboard in the app behind Game Bar.
             if (s.Obj("desk") != null)
                 Place(Tile("\uE962", "Desktop controls", st => DesktopOn(st) ? "On" : "Off", ToggleDesktop, "desk"));
@@ -1403,8 +1409,9 @@ namespace ScarlettWidget
                 knob.Visibility = w > 0 ? Visibility.Visible : Visibility.Collapsed;
                 for (int k = 0; k < dots.Count; k++)
                 {
-                    dots[k].Margin = new Thickness(X(Fraction(presets[k].Watts)) - DotSize / 2, 0, 0, 0);
-                    dots[k].Background = w > 0 && presets[k].Watts <= w ? PageBack : Caption; // dark on the light fill
+                    int level = LevelWatts(_state, presets[k].Id);
+                    dots[k].Margin = new Thickness(X(Fraction(level)) - DotSize / 2, 0, 0, 0);
+                    dots[k].Background = w > 0 && level <= w ? PageBack : Caption; // dark on the light fill
                 }
                 manualDot.Visibility = manualW > 0 ? Visibility.Visible : Visibility.Collapsed;
                 if (manualW > 0)
@@ -1782,7 +1789,7 @@ namespace ScarlettWidget
                     if (CanSetModes(st)) { Sheet.Children.Add(Note("Scarlett controls performance.")); break; }
                     string owner = Owner(st);
                     var others = AlsoRunning(st);
-                    Sheet.Children.Add(Note(owner + " is in control, so modes and game profiles can't be set from here. Scarlett can take over power modes and game profiles from it."
+                    Sheet.Children.Add(Note(owner + " is in control, so modes and game presets can't be set from here. Scarlett can take over power modes and game presets from it."
                         + (others.Count > 0 ? " Also running: " + string.Join(", ", others) + "." : "")));
                     var take = Wide(TakeControlName, () =>
                     {

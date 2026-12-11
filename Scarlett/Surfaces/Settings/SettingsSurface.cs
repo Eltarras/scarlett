@@ -26,6 +26,8 @@ namespace Scarlett.Surfaces
         private readonly PanelStack _panels;
         private readonly ContributionRegistry _contributions;
         private readonly SettingsViewModel _model = new();
+        /// <summary>Where the next Settings opened at the top opens instead (<see cref="OpenNextAt"/>).</summary>
+        private SettingsView.Position? _nextStart;
 
         /// <param name="host">The shell, which gets the keyboard focus back when a page closes.</param>
         /// <param name="panels">The panels Settings opens on.</param>
@@ -62,6 +64,8 @@ namespace Scarlett.Surfaces
         /// </summary>
         public PadPanel Create(SettingsView.Position? start)
         {
+            start ??= _nextStart;
+            _nextStart = null;
             var panel = new PadPanel(PanelSide.Full, "", L10n.Get("Settings"))
             {
                 Background = new SolidColorBrush(Palette.SurfaceSunken),
@@ -72,6 +76,13 @@ namespace Scarlett.Surfaces
             ShowView(panel, start);
             return panel;
         }
+
+        /// <summary>
+        /// The next Settings opened at the top (IShellHost.OpenSettings) opens at <paramref name="start"/> instead: a page
+        /// opened over Settings from elsewhere (Quick access's Connections tiles) then has its category under it, for B to go
+        /// back to. Null takes it back, for when Settings didn't open.
+        /// </summary>
+        public void OpenNextAt(SettingsView.Position? start) => _nextStart = start;
 
         /// <summary>
         /// A page over the screen: inside Settings when Settings is open (B goes back to the page before), otherwise a panel

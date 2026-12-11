@@ -15,6 +15,7 @@ namespace Scarlett.Tests
         [InlineData("$request = 'C:\\x'", 1)] // 0.2.4's one-shot helper has no marker
         [InlineData("# Scarlett Legion helper, protocol 2", 2)]
         [InlineData("\uFEFF# Scarlett Legion helper, protocol 3", 3)]
+        [InlineData("# Scarlett Legion helper, protocol 4", 4)]
         [InlineData("# Scarlett Legion helper, protocol x", 0)]
         public void TellsTheHelpersApartByTheirFirstLine(string? line, int? version) =>
             Assert.Equal(version, LegionHelperProtocol.VersionOf(line));
@@ -108,6 +109,39 @@ namespace Scarlett.Tests
             Assert.Equal(1u, LegionCharge.ValueFor(80));
             Assert.Equal(0u, LegionCharge.ValueFor(100));
             Assert.Null(LegionCharge.ValueFor(60));
+        }
+
+        [Fact]
+        public void PowerButtonLightIsLegionSpacesSwitch()
+        {
+            Assert.Equal("light", LegionLight.Request(null));
+            Assert.Equal("light 1", LegionLight.Request(true));
+            Assert.Equal("light 0", LegionLight.Request(false));
+            Assert.Equal((byte)3, LegionLight.PowerButtonId);
+            Assert.Equal("ok light power 1", LegionLight.ReadAnswer(1));
+            Assert.Equal("ok light power 0 was 1", LegionLight.SwitchAnswer(0, 1));
+            Assert.Equal("ok light power - was 1", LegionLight.SwitchAnswer(null, 1));
+        }
+
+        [Fact]
+        public void ReadsThePowerButtonLight()
+        {
+            Assert.True(LegionLight.PowerOf("ok light power 1"));
+            Assert.False(LegionLight.PowerOf("ok light power 0 was 1"));
+            Assert.False(LegionLight.PowerOf("ok light power 2")); // any other state is off
+            Assert.Null(LegionLight.PowerOf("ok light power - was 1")); // not read back
+            Assert.Null(LegionLight.PowerOf("ok charge to 1 was 0 reads 1"));
+            Assert.Null(LegionLight.PowerOf("error bad request")); // an older helper
+            Assert.Null(LegionLight.PowerOf(null));
+            Assert.True(LegionLight.Missing("error no lighting interface"));
+            Assert.False(LegionLight.Missing("error bad request"));
+        }
+
+        [Fact]
+        public void TheLightCameWithProtocolFour()
+        {
+            Assert.Equal(4, LegionHelperProtocol.LightVersion);
+            Assert.True(LegionHelperProtocol.Version >= LegionHelperProtocol.LightVersion);
         }
 
         [Fact]

@@ -96,7 +96,7 @@ namespace Scarlett.Services.Devices
                 DebugLogger.Log($"[Legion] WriteFile refused the report (error {error}); HidD_SetOutputReport {(sent ? "took it" : $"refused it too (error {Marshal.GetLastWin32Error()})")}");
             }
             if (!sent || !command.ExpectsReply) return new Result(sent, null);
-            return new Result(true, ReadReply(found, command.ReplyCmd!.Value, command.ReplySub!.Value));
+            return new Result(true, ReadReply(found, command));
         }
 
         /// <summary>The report as Windows takes it: the Go S's with a zero report id in front; padded to the collection's output length.</summary>
@@ -120,7 +120,7 @@ namespace Scarlett.Services.Devices
         }
 
         /// <summary>Reads input reports until one answers the command, or the timeout. Its data bytes, or null.</summary>
-        private static byte[]? ReadReply(Found found, byte cmd, byte sub)
+        private static byte[]? ReadReply(Found found, LegionCommand command)
         {
             long deadline = Environment.TickCount64 + ReplyTimeoutMs;
             var buffer = new byte[Math.Max(found.InputLength, LegionControllerReports.Length + 1)];
@@ -131,7 +131,7 @@ namespace Scarlett.Services.Devices
                 Array.Clear(buffer);
                 if (!Io(found.Handle, write: false, buffer, left, out int got) || got <= 0) return null;
                 var report = buffer.AsSpan(0, got);
-                if (LegionControllerReports.IsReply(found.Protocol, report, cmd, sub))
+                if (LegionControllerReports.IsReply(found.Protocol, report, command))
                     return LegionControllerReports.ReplyData(found.Protocol, report);
             }
             return null;
