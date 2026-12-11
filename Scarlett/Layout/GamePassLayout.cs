@@ -40,7 +40,7 @@ namespace Scarlett.Layout
 
         /// <summary>
         /// Loads a theme package (with its bases from <paramref name="findPackage"/>), validates it and resolves Game Pass's
-        /// default variant with Game Pass's own checks. A package with no <c>game-pass.json</c> inherits its base's. The
+        /// variant for the load's device with Game Pass's own checks. A package with no <c>game-pass.json</c> inherits its base's. The
         /// plan is null when anything is an error.
         /// </summary>
         public static SurfaceLayoutResult Build(IPackageFiles package, Func<string, IPackageFiles?> findPackage, LayoutTimings? timings = null) =>

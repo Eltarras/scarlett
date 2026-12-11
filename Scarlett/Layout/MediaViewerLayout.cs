@@ -27,7 +27,7 @@ namespace Scarlett.Layout
 
         public static readonly IReadOnlyList<string> Smart = new[] { Hints };
 
-        /// <summary>Loads a theme package with its bases, validates it and resolves the viewer's default variant with its checks.</summary>
+        /// <summary>Loads a theme package with its bases, validates it and resolves the viewer's variant for the load's device with its checks.</summary>
         public static SurfaceLayoutResult Build(IPackageFiles package, Func<string, IPackageFiles?> findPackage, LayoutTimings? timings = null) =>
             Resolve(ThemeLoader.LoadAndValidate(package, findPackage, timings), timings);
 

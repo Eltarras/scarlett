@@ -30,7 +30,7 @@ namespace Scarlett.Layout
 
         /// <summary>
         /// Loads a theme package (with its bases from <paramref name="findPackage"/>), validates it and resolves Settings'
-        /// default variant with Settings' own checks. A package with no <c>settings.json</c> inherits its base's.
+        /// variant for the load's device with Settings' own checks. A package with no <c>settings.json</c> inherits its base's.
         /// </summary>
         public static SurfaceLayoutResult Build(IPackageFiles package, Func<string, IPackageFiles?> findPackage, LayoutTimings? timings = null) =>
             Resolve(ThemeLoader.LoadAndValidate(package, findPackage, timings), timings);

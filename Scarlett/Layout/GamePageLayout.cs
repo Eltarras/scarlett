@@ -44,7 +44,7 @@ namespace Scarlett.Layout
 
         /// <summary>
         /// Loads a theme package (with its bases from <paramref name="findPackage"/>), validates it and resolves the game
-        /// page's default variant with the page's own checks. A package with no <c>game-page.json</c> inherits its base's.
+        /// page's variant for the load's device with the page's own checks. A package with no <c>game-page.json</c> inherits its base's.
         /// The plan is null when anything is an error.
         /// </summary>
         public static SurfaceLayoutResult Build(IPackageFiles package, Func<string, IPackageFiles?> findPackage, LayoutTimings? timings = null) =>

@@ -26,7 +26,7 @@ namespace Scarlett.Layout
 
         /// <summary>
         /// Loads a theme package (with its bases from <paramref name="findPackage"/>), validates it and resolves the
-        /// shell's default variant, then checks it places the whole frame. A package with no <c>shell.json</c> inherits
+        /// shell's variant for the load's device, then checks it places the whole frame. A package with no <c>shell.json</c> inherits
         /// its base's, so every chain ends at Scarlett Default's. The plan is null when anything is an error.
         /// </summary>
         public static SurfaceLayoutResult Build(IPackageFiles package, Func<string, IPackageFiles?> findPackage, LayoutTimings? timings = null) =>

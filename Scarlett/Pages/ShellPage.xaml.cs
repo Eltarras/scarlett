@@ -71,7 +71,9 @@ namespace Scarlett.Pages
             {
                 [ShellLayout.Tabs] = HeaderTabs, [ShellLayout.Status] = BatteryPanel, [ShellLayout.Clock] = ClockText, [ShellLayout.Hints] = FooterHints,
             };
-            var shell = _shellArranged = ShellArrangement.Arrange(ShellFrame, _shellParts, _shellSmart);
+            // Every screen gets its layouts' tv variant on a living-room PC; the profile is read once, here.
+            var shell = _shellArranged = ShellArrangement.Arrange(ShellFrame, _shellParts, _shellSmart,
+                DeviceProfile.IsLivingRoom ? LayoutDevice.LivingRoom : LayoutDevice.Handheld);
             MakeFocus(shell.Layout?.Plan);
             _panels = new PanelStack(PanelHost, Scrim, _surfaces, FocusTopScreen);
             // Panels and Settings are drawn from Scarlett Default's layouts each time one opens; the layouts are resolved once, here.

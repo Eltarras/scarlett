@@ -65,7 +65,7 @@ namespace Scarlett.Pages
             var saved = _homeSurface.SaveCursor();
             bool toDefault = id == ThemeLoader.DefaultId;
             var scarlettDefault = _shellArranged.ScarlettDefault;
-            var loaded = toDefault ? scarlettDefault : ThemeLoader.LoadAndValidate(package, HomeArrangement.Bundled);
+            var loaded = toDefault ? scarlettDefault : (ThemeLoader.LoadAndValidate(package, HomeArrangement.Bundled) with { Device = scarlettDefault.Device });
             // Another package's load problems are logged once, here (Scarlett Default's were at start-up); the frame's and
             // Home's own follow.
             var problems = new List<LayoutProblem>();

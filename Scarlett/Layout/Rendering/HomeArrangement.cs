@@ -36,19 +36,17 @@ namespace Scarlett.Layout.Rendering
         /// Moves Home's parts out of <paramref name="homeView"/> into the layout's tree, which then fills it, with
         /// <paramref name="row"/> as the carousel. The result holds the stack with the hero's lines, for Home's code.
         /// <paramref name="scarlettDefault"/> is the package as the shell loaded it at start-up, whose own problems the
-        /// shell has logged already; without it the package is read again.
+        /// shell has logged already, and which says the device the variant is picked for.
         /// </summary>
         public static ArrangedHome Arrange(Grid homeView, IReadOnlyDictionary<string, FrameworkElement> parts, FrameworkElement row,
-            ThemeLoadResult? scarlettDefault = null)
+            ThemeLoadResult scarlettDefault)
         {
             long started = Stopwatch.GetTimestamp();
             var timings = new LayoutTimings();
-            var result = scarlettDefault != null
-                ? HomeLayout.Resolve(scarlettDefault, timings)
-                : HomeLayout.Build(new EmbeddedPackageFiles(typeof(HomeArrangement).Assembly, ResourcePrefix), timings);
+            var result = HomeLayout.Resolve(scarlettDefault, timings);
             var problems = new List<LayoutProblem>(result.Problems);
             // The load's problems come first; the shell logged them when it loaded the package.
-            if (scarlettDefault != null) problems.RemoveRange(0, scarlettDefault.Problems.Count);
+            problems.RemoveRange(0, scarlettDefault.Problems.Count);
             var drawn = DrawDefault(result.Plan, homeView, parts, row, problems, timings, out bool lastResort);
             foreach (var problem in problems) DebugLogger.Log("[Layout] " + problem);
             DebugLogger.Log($"[Layout] home: {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms ({timings}){(lastResort ? " (layout not used: last-resort arrangement)" : "")}");
@@ -68,7 +66,7 @@ namespace Scarlett.Layout.Rendering
             var timings = new LayoutTimings();
             var result = HomeLayout.ResolveTheme(loaded, timings);
             problems.AddRange(result.Problems);
-            if (result.Plan == null) return Fallback(homeView, parts, row, problems, timings);
+            if (result.Plan == null) return Fallback(loaded.Device, homeView, parts, row, problems, timings);
 
             if (HomeLayout.IsScarlettDefaults(result.Plan, result.Theme!))
             {
@@ -89,7 +87,7 @@ namespace Scarlett.Layout.Rendering
             long drawing = Stopwatch.GetTimestamp();
             var drawn = LayoutRenderer.TryRender(result.Plan, homeView, binding, problems);
             timings.AddDraw(drawing);
-            if (drawn == null) return Fallback(homeView, parts, row, problems, timings);
+            if (drawn == null) return Fallback(loaded.Device, homeView, parts, row, problems, timings);
             DebugLogger.Log($"[Layout] home ({result.Theme!.Id}): {timings}");
             // Home's code fits only Scarlett Default's hero stack; another layout's is its own, so Home gets one out of the tree.
             return new ArrangedHome(drawn, new StackPanel(), result.Theme, false);
@@ -104,10 +102,12 @@ namespace Scarlett.Layout.Rendering
         }
 
         /// <summary>Scarlett Default's Home, drawn when another layout can't be: the theme asked for is left out.</summary>
-        private static ArrangedHome Fallback(Grid homeView, IReadOnlyDictionary<string, FrameworkElement> parts, FrameworkElement row,
+        private static ArrangedHome Fallback(LayoutDevice device, Grid homeView, IReadOnlyDictionary<string, FrameworkElement> parts, FrameworkElement row,
             List<LayoutProblem> problems, LayoutTimings timings)
         {
-            var result = HomeLayout.Build(new EmbeddedPackageFiles(typeof(HomeArrangement).Assembly, ResourcePrefix), timings);
+            var package = new EmbeddedPackageFiles(typeof(HomeArrangement).Assembly, ResourcePrefix);
+            var result = HomeLayout.Resolve(ThemeLoader.LoadAndValidate(package, id => id == ThemeLoader.DefaultId ? package : null, timings) with { Device = device },
+                timings);
             problems.AddRange(result.Problems);
             var drawn = DrawDefault(result.Plan, homeView, parts, row, problems, timings, out _);
             return new ArrangedHome(drawn, drawn?.Elements.GetValueOrDefault(HomeLayout.HeroStack) as StackPanel ?? new StackPanel(), null, true);
