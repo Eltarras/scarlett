@@ -141,6 +141,27 @@ namespace Scarlett.Services.Library
         public static Task<long> UpdateLaunchBoxIndexAsync() =>
             Task.Run(() => LaunchBoxMetadataIndex.DownloadAndBuildAsync(LaunchBoxFolder, LaunchBoxArchivePath));
 
+        /// <summary>
+        /// Downloads the database and builds the index (a few minutes), saying so through <paramref name="show"/> while it
+        /// runs and when it ends; open pages without details try again once it is done. Settings' update and setup's
+        /// LaunchBox switch both go through here. Never throws.
+        /// </summary>
+        public static async Task UpdateLaunchBoxWithNoticesAsync(Action<string, NoticeKind> show)
+        {
+            show(L10n.Get("UpdatingLaunchBoxMetadata"), NoticeKind.Working);
+            try
+            {
+                long games = await UpdateLaunchBoxIndexAsync();
+                show(L10n.Format("LaunchBoxMetadataUpdated0", games), NoticeKind.Info);
+                NotifyLaunchBoxChanged();
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Metadata] LaunchBox database update failed: {ex.Message}");
+                show(L10n.Get("LaunchBoxMetadataUpdateFailed"), NoticeKind.Error);
+            }
+        }
+
         // ── Deciding a page's source ────────────────────────────────────
 
         /// <summary>

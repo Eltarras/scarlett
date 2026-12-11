@@ -100,7 +100,11 @@ namespace Scarlett.Pages
                 steps => steps.RenderHoldShortcuts(), steps => steps.ApplyHoldShortcuts()),
             // The Library's Emulated section is on every device. Left out once the search finds no emulator and no game.
             new(EmulatedGamesId, _ => true, steps => steps.WantsEmulatedGames,
-                steps => steps.RenderEmulatedGames(), steps => steps.OpenEmulatedGames = steps._findEmulated),
+                steps => steps.RenderEmulatedGames(), steps =>
+                {
+                    steps.OpenEmulatedGames = steps._findEmulated;
+                    steps.GetLaunchBox = steps._setup && steps._launchBox;
+                }),
             // The tile layout for Settings, or the sidebar; in setup simply the choice between the two.
             new(SettingsLayoutId, _ => true, _ => true, steps => steps.RenderSettingsLayout(), steps => steps.ApplySettingsLayout()),
             // 0.2.2: the accent and highlight colors, the update screen's first page after the notes (in setup, right
@@ -183,6 +187,10 @@ namespace Scarlett.Pages
 
         /// <summary>After the screen has finished: open "Add emulated games" over Home.</summary>
         internal bool OpenEmulatedGames { get; private set; }
+        /// <summary>Setup's emulated games page asked for LaunchBox's database (MainWindow turns it on after setup).</summary>
+        internal bool GetLaunchBox { get; private set; }
+        /// <summary>The LaunchBox switch on the emulated games page: off until turned on (a download of a few hundred MB).</summary>
+        private bool _launchBox;
 
         /// <summary>
         /// Start from the current settings, before the first page. <paramref name="asksEnhancedSleep"/>: the Enhanced
@@ -215,6 +223,8 @@ namespace Scarlett.Pages
             _accent = ColorChoices.Accents[ColorChoices.IndexOf(ColorChoices.Accents, Appearance.Accent)];
             _highlight = ColorChoices.Highlights[ColorChoices.IndexOf(ColorChoices.Highlights, Appearance.Highlight)];
             OpenEmulatedGames = false;
+            GetLaunchBox = false;
+            _launchBox = false;
         }
 
         internal UIElement Render(string id) => Get(id).Render(this);
@@ -764,6 +774,16 @@ namespace Scarlett.Pages
             var page = Heading(L10n.Get("UpdateEmulatedTitle"), L10n.Get(tour ? "SetupEmulatedBody" : "UpdateEmulatedBody"));
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("UpdateEmulatedWhere"), L10n.Get("UpdateEmulatedWhereDescription")));
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("UpdateEmulatedHow"), L10n.Get("UpdateEmulatedHowDescription")));
+            // Descriptions and artwork for them from LaunchBox's games database: off unless turned on, as it is a large
+            // download, which starts once setup is over (MainWindow, ShellPage.GetLaunchBoxMetadata). Setup only: this
+            // page is never on the update screen, where Settings → Library → Metadata has it.
+            if (_setup && !SettingsStore.Data.LaunchBoxMetadataEnabled)
+            {
+                var launchBox = OnboardingPage.DetailRow(L10n.Get("SetupLaunchBoxTitle"), L10n.Get("SetupLaunchBoxDetail"), "\ue8f1",
+                    OnboardingPage.Switch(L10n.Get("SetupLaunchBoxTitle"), _launchBox, on => _launchBox = on));
+                launchBox.Margin = new Thickness(0, 10, 0, 0);
+                page.Children.Add(launchBox);
+            }
             bool look = _findEmulatedAnswer ?? true;
             var lookNow = _host.AddAction(L10n.Get("UpdateEmulatedLook"), () => AnswerEmulated(true), primary: look);
             var notNow = _host.AddAction(L10n.Get("NotNow"), () => AnswerEmulated(false), primary: !look);

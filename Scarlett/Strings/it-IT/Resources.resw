@@ -1091,10 +1091,10 @@
     <value>Armoury Crate è stato spento ma Scarlett non ha il controllo delle performance. Questo può accadere se uno switch non va a buon fine. Finché non scegli, i bottoni del Command Center non faranno nulla e nessuno controlla le performance.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>  <data name="AddEmulatedGames" xml:space="preserve">
-    <value>Aggiungi giochi emnulati</value>
+    <value>Aggiungi giochi emulati</value>
     <comment>ShellPage.Emulation.cs</comment>
   </data>  <data name="AddEmulatedGames2" xml:space="preserve">
-    <value>Aggiungi giochi emnulati...</value>
+    <value>Aggiungi giochi emulati...</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>  <data name="AddEmulatedGames2Description" xml:space="preserve">
     <value>Giochi per EmuDeck, RetroArch, Dolphin e altri emulatori trovati sul dispositivo.</value>
@@ -3011,10 +3011,10 @@ Menu · M    View · V</value>
     <value>Scorciatoie tasti</value>
     <comment>FeatureSteps.cs. The device buttons' holds, set per map in Settings → Controller</comment>
   </data>  <data name="UpdateHoldBody" xml:space="preserve">
-    <value>Tenere premuto uno di questi stasti per un secondo avvia uno shorcut; una breve vibrazione conferma che il comantdo è stato rilevato. La pressione funziona come prima.</value>
+    <value>Tenere premuto uno di questi tasti per un secondo avvia una scorciatoia; una breve vibrazione conferma che il comando è stato rilevato. La pressione funziona come prima.</value>
     <comment>FeatureSteps.cs</comment>
   </data>  <data name="SetupHoldBody" xml:space="preserve">
-    <value>Tenere premuto uno di questi stasti per un secondo avvia uno shorcut; una breve vibrazione conferma che il comantdo è stato rilevato. La pressione rapida resta invariata.</value>
+    <value>Tenere premuto uno di questi tasti per un secondo avvia una scorciatoia; una breve vibrazione conferma che il comando è stato rilevato. La pressione rapida resta invariata.</value>
     <comment>FeatureSteps.cs — first-run setup's version of UpdateHoldBody</comment>
   </data>  <data name="UpdateHoldLater" xml:space="preserve">
     <value>Sinistra / Destra  Cambia   ·   Pressioni brevi e prolungate sono modificabili in seguito in Impostazioni → Controller.</value>
@@ -3044,7 +3044,7 @@ Menu · M    View · V</value>
     <value>Cerca giochi emulati</value>
     <comment>FeatureSteps.cs — button</comment>
   </data>  <data name="UpdateEmulatedLater" xml:space="preserve">
-    <value>Potrai farlo in seguito in Raccolta → Giochi emulati o Impostazioni → Aggiungi giochi emulati.</value>
+    <value>Potrai farlo in seguito in Raccolta → Giochi emulati o Impostazioni → Raccolta → Aggiungi giochi emulati.</value>
     <comment>FeatureSteps.cs</comment>
   </data>  <data name="DiscordTitle" xml:space="preserve">
     <value>Unisciti a noi su Discord e aiutaci a migliorare Scarelett</value>
@@ -3056,7 +3056,7 @@ Menu · M    View · V</value>
     <value>Impossibile aprire il browser. Visita {0}.</value>
     <comment>DiscordInvite.cs — {0} is the link, e.g. discord.gg/abc</comment>
   </data>  <data name="MenuLayout" xml:space="preserve">
-    <value>Layout manu</value>
+    <value>Layout menu</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>  <data name="MenuLayoutDescription" xml:space="preserve">
     <value>Il modo in cui il menu sopra un gioco dispone le sezioni: schede su una barra in alto o lungo il bordo sinistro.</value>
@@ -3778,5 +3778,104 @@ Menu · M    View · V</value>
   <data name="UseLaunchBoxMetadataForGames" xml:space="preserve">
     <value>Usa LaunchBox per le descrizioni e le copertine dei giochi</value>
     <comment>LibrarySettingsRows.cs — detail under LaunchBoxMetadata</comment>
+  </data>
+  <data name="AccentColor" xml:space="preserve">
+    <value>Colore principale</value>
+  </data>
+  <data name="Colors" xml:space="preserve">
+    <value>Colori</value>
+  </data>
+  <data name="ColorsAccentDetail" xml:space="preserve">
+    <value>Interruttori, barre di avanzamento e il gioco in esecuzione.</value>
+  </data>
+  <data name="ColorsHint" xml:space="preserve">
+    <value>Sinistra / Destra  Cambia   ·   Ogni colore si applica subito.</value>
+  </data>
+  <data name="DiscordLater" xml:space="preserve">
+    <value>Puoi trovarlo in seguito in Impostazioni → Aggiornamenti e informazioni.</value>
+  </data>
+  <data name="EnhancedSleep" xml:space="preserve">
+    <value>Enhanced sleep</value>
+  </data>
+  <data name="ExperimentalLegionDescription" xml:space="preserve">
+    <value>Su questo modello Scarlett può gestire l’alimentazione e usare i pulsanti Legion L e Legion R. È una novità non ancora verificata su ogni Legion Go, quindi Legion Space resta al comando a meno che tu non scelga il controllo di Scarlett.</value>
+  </data>
+  <data name="ExperimentalPowerControlNote" xml:space="preserve">
+    <value>Il controllo di Scarlett è una novità su questo modello. Se qualcosa non funziona, torna a usare Armoury Crate nelle Impostazioni.</value>
+  </data>
+  <data name="HibernateAdaptive" xml:space="preserve">
+    <value>Ibernazione adattiva</value>
+  </data>
+  <data name="HibernateExperimental" xml:space="preserve">
+    <value>Ibernazione (sperimentale)</value>
+  </data>
+  <data name="HibernateStandard" xml:space="preserve">
+    <value>Ibernazione standard</value>
+  </data>
+  <data name="HighlightColor" xml:space="preserve">
+    <value>Colore di evidenziazione</value>
+  </data>
+  <data name="HighlightColorDescription" xml:space="preserve">
+    <value>L’anello intorno all’elemento su cui si trova il controller.</value>
+  </data>
+  <data name="NotNow" xml:space="preserve">
+    <value>Non ora</value>
+  </data>
+  <data name="OnYourPhoneOrAnotherDeviceGoTo0" xml:space="preserve">
+    <value>Sul telefono o su un altro dispositivo, vai su {0} e inserisci questo codice:</value>
+  </data>
+  <data name="OpenOnThisPC" xml:space="preserve">
+    <value>Apri su questo PC</value>
+  </data>
+  <data name="PasteCodeAndSignIn" xml:space="preserve">
+    <value>Incolla il codice e accedi</value>
+  </data>
+  <data name="ScarlettUsesXboxSignOnlyShow" xml:space="preserve">
+    <value>Scarlett usa il tuo accesso Xbox solo per mostrare i tuoi amici Xbox, a cosa giocano e i tuoi obiettivi Xbox. Questo accesso non è approvato da Microsoft, quindi potrebbe smettere di funzionare.</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Impostazioni</value>
+  </data>
+  <data name="SettingsLayout" xml:space="preserve">
+    <value>Layout delle impostazioni</value>
+  </data>
+  <data name="SetupColorsBody" xml:space="preserve">
+    <value>Scegli il colore principale di Scarlett e l’evidenziazione intorno all’elemento su cui si trova il controller. Li trovi anche in Impostazioni → Sistema → Colori.</value>
+  </data>
+  <data name="UpdateColorsBody" xml:space="preserve">
+    <value>Ora Scarlett usa gli stessi colori di Windows e dell’esperienza a schermo intero Xbox. Scegli il colore principale e l’evidenziazione intorno all’elemento su cui si trova il controller. Li trovi anche in Impostazioni → Sistema → Colori.</value>
+  </data>
+  <data name="SignInToXbox" xml:space="preserve">
+    <value>Accedi a Xbox</value>
+  </data>
+  <data name="SignedInToXbox" xml:space="preserve">
+    <value>Accesso a Xbox effettuato</value>
+  </data>
+  <data name="SignedInToXboxAs0" xml:space="preserve">
+    <value>Accesso a Xbox effettuato come {0}</value>
+  </data>
+  <data name="SleepAnimationDescription" xml:space="preserve">
+    <value>Cosa viene mostrato quando il pulsante di accensione mette il dispositivo in sospensione o avvia la modalità download. Si usa con Enhanced sleep.</value>
+  </data>
+  <data name="StartScarlettAtSignIn" xml:space="preserve">
+    <value>Avvia Scarlett all’accesso</value>
+  </data>
+  <data name="XboxFriends" xml:space="preserve">
+    <value>Account Xbox</value>
+  </data>
+  <data name="XboxSignInDidntFinishTryAgain" xml:space="preserve">
+    <value>L’accesso a Xbox non è stato completato. Riprova.</value>
+  </data>
+  <data name="ExperimentalLegionGo2Description" xml:space="preserve">
+    <value>Il controllo di Scarlett è pronto sulla Legion Go 2: gestisce l’alimentazione e usa i pulsanti Legion L, Legion R e i pulsanti posteriori. È ancora indicato come sperimentale mentre più persone lo provano, quindi Legion Space resta al comando a meno che tu non scelga il controllo di Scarlett.</value>
+  </data>
+  <data name="SetupLaunchBoxDetail" xml:space="preserve">
+    <value>Descrizioni, screenshot e immagini per i giochi emulati dal database dei giochi di LaunchBox. Scarica qualche centinaio di MB una sola volta, al termine della configurazione.</value>
+  </data>
+  <data name="SetupLaunchBoxTitle" xml:space="preserve">
+    <value>Dettagli da LaunchBox</value>
+  </data>
+  <data name="SetupXboxAccountDetail" xml:space="preserve">
+    <value>Vedi i tuoi amici e obiettivi Xbox. Microsoft non ha approvato questo accesso, quindi potrebbe smettere di funzionare.</value>
   </data>
 </root>

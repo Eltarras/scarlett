@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **First-run setup catches up.** Setup's account page can now sign in to Xbox, for your Xbox friends and
+  achievements, the same way as **Settings → Accounts**. Its emulated games page offers **Details from LaunchBox**,
+  which downloads LaunchBox's games database once setup is done. On a Legion Go 2, the device page says Scarlett control
+  is ready there. Setup's pages are now fully translated in Italian and Chinese.
 - **The frame counter counts each frame once.** Some games check before every frame whether the screen would take
   it, and the counter counted that check as a frame of its own, showing up to twice the real frame rate. It now
   skips those checks, and the overlay updates four times a second instead of once, redrawing only when what it

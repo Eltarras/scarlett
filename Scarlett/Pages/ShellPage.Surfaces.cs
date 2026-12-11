@@ -251,6 +251,14 @@ namespace Scarlett.Pages
         /// <summary>First-run setup's "Look for emulated games" (<see cref="AddGamePanels.OpenAddEmulatedGamesAfterTour"/>).</summary>
         internal void OpenAddEmulatedGamesAfterTour() => _addGame.OpenAddEmulatedGamesAfterTour();
 
+        /// <summary>After setup's LaunchBox switch: turn LaunchBox metadata on and download its database, with notices.</summary>
+        internal void GetLaunchBoxMetadata()
+        {
+            SettingsStore.Data.LaunchBoxMetadataEnabled = true;
+            SettingsStore.Save();
+            _ = GameMetadataService.UpdateLaunchBoxWithNoticesAsync(ShowToast);
+        }
+
         // ── The control switch, as MainWindow asks for it ──
 
         /// <summary>Living-room PCs leave power to Windows: give an Ally's power control back to Armoury Crate (<see cref="ControlSwitchFlow.HandPowerBackForLivingRoom"/>).</summary>

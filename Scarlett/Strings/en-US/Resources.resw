@@ -8195,4 +8195,20 @@
     <value>Use LaunchBox for game descriptions and artwork</value>
     <comment>LibrarySettingsRows.cs — detail under LaunchBoxMetadata</comment>
   </data>
+  <data name="SetupXboxAccountDetail" xml:space="preserve">
+    <value>See your Xbox friends and achievements. Microsoft hasn't approved this sign-in, so it may stop working.</value>
+    <comment>OnboardingPage.Accounts.cs — detail beside XboxFriends on setup's account list</comment>
+  </data>
+  <data name="ExperimentalLegionGo2Description" xml:space="preserve">
+    <value>Scarlett control is ready on the Legion Go 2: it manages power and uses the Legion L, Legion R and back buttons. It is still marked experimental while more people try it, so Legion Space stays in charge unless you choose Scarlett control.</value>
+    <comment>OnboardingPage.xaml.cs — setup's Device page on a Legion Go 2</comment>
+  </data>
+  <data name="SetupLaunchBoxTitle" xml:space="preserve">
+    <value>Details from LaunchBox</value>
+    <comment>FeatureSteps.cs — switch on setup's emulated games page</comment>
+  </data>
+  <data name="SetupLaunchBoxDetail" xml:space="preserve">
+    <value>Descriptions, screenshots and artwork for emulated games from LaunchBox's games database. Downloads a few hundred MB once setup is done.</value>
+    <comment>FeatureSteps.cs — detail under SetupLaunchBoxTitle</comment>
+  </data>
 </root>
