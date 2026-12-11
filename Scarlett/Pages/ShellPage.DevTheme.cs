@@ -28,12 +28,20 @@ namespace Scarlett.Pages
         /// <summary>The package Home is drawn from now, or null for Scarlett Default.</summary>
         private string? _devTheme;
 
-        /// <summary>Applies the package dev-theme names at start and listens for the file naming another.</summary>
+        /// <summary>Applies the package dev-theme names once the shell is first laid out, and listens for the file naming another.</summary>
         private void StartDevTheme()
         {
             if (!DevPreview.ThemeSwitching) return;
             DevPreview.ThemeFileChanged = name => DispatcherQueue.TryEnqueue(() => ApplyDevTheme(name, keepCursor: true));
-            if (NotDefault(DevPreview.Theme) is string id) ApplyDevTheme(id, keepCursor: false);
+            if (NotDefault(DevPreview.Theme) is not string id) return;
+            // A theme's layouts are checked on screen once drawn, so the theme is applied once the frame has its size.
+            void Apply(object sender, SizeChangedEventArgs e)
+            {
+                if (e.NewSize.Width <= 0 || e.NewSize.Height <= 0) return;
+                ShellFrame.SizeChanged -= Apply;
+                DispatcherQueue.TryEnqueue(() => ApplyDevTheme(id, keepCursor: false));
+            }
+            ShellFrame.SizeChanged += Apply;
         }
 
         /// <summary>F9: Scarlett Default and the dev-theme file's package (the list Home when it names none) in turn.</summary>
@@ -99,11 +107,8 @@ namespace Scarlett.Pages
 
             if (onHome)
                 CursorTo(_homeSurface.RestoreCursor(saved.Region, saved.Place, saved.Item));
-            else if (keepCursor)
-            {
-                // At start the shell shows its first tab later, which draws the cursor then.
+            else
                 RefreshFocusVisuals();
-            }
 
             foreach (var problem in problems) DebugLogger.Log("[Layout] " + problem);
             string applied = homeTheme ?? ThemeLoader.DefaultId;

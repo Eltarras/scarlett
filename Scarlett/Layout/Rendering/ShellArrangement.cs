@@ -53,7 +53,8 @@ namespace Scarlett.Layout.Rendering
         /// <summary>
         /// Draws the frame into <paramref name="frame"/> again (the layout drawn before is disposed first) from
         /// <paramref name="theme"/>, a package already loaded and validated, whose load problems are logged by the caller:
-        /// its own <c>shell.json</c>, or Scarlett Default's when it has none or its own can't be resolved or drawn, with
+        /// its own <c>shell.json</c>, or Scarlett Default's when it has none or its own can't be resolved, drawn or pass the
+        /// on-screen check, with
         /// <see cref="ArrangedShell.Kept"/> saying which. Development only: Scarlett Default's frame is drawn at start-up by
         /// <see cref="Arrange"/>. Problems go to <paramref name="problems"/>.
         /// </summary>
@@ -76,6 +77,11 @@ namespace Scarlett.Layout.Rendering
                     long drawing = Stopwatch.GetTimestamp();
                     if (result.Plan != null) drawn = LayoutRenderer.TryRender(result.Plan, frame, binding, problems);
                     timings.AddDraw(drawing);
+                    if (drawn != null && !HomeArrangement.OnScreen(drawn, frame, problems))
+                    {
+                        drawn.Dispose();
+                        drawn = null;
+                    }
                     if (drawn == null) kept = "its shell.json couldn't be used";
                     else DebugLogger.Log($"[Layout] shell ({theme.Theme.Id}): {timings}");
                 }

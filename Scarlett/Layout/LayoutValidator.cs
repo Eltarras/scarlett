@@ -9,7 +9,7 @@ namespace Scarlett.Layout
     /// built from them (docs/layout-renderer.md, "Loading and validating a package"). Errors stop a layout from being
     /// used; warnings don't, so a newer optional field doesn't break an older Scarlett. Controller reachability is
     /// checked here from the named moves only (each variant is walked from <c>focus.start</c>); a spatial variant's walk
-    /// needs the screen laid out, so it is done once the variant is drawn (the on-screen check).
+    /// needs the screen laid out, so it is done once the variant is drawn (<see cref="LayoutGeometry"/>).
     /// </summary>
     internal static class LayoutValidator
     {

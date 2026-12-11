@@ -177,6 +177,22 @@ namespace Scarlett.Layout.Rendering
                 return null;
             }
         }
+
+        /// <summary>
+        /// The on-screen check of a theme's layout just drawn into <paramref name="host"/> (<see cref="LayoutGeometry"/>):
+        /// lays the host out once, now, measures the layout's regions and the host, and returns the problems found. Null
+        /// when the host has no size yet, so nothing can be told. Run once per arrangement of a layout that isn't
+        /// Scarlett Default's; it allocates the list of regions and a transform per region.
+        /// </summary>
+        public static List<LayoutProblem>? Check(RenderedLayout drawn, FrameworkElement host)
+        {
+            host.UpdateLayout();
+            if (Of(host) is not { IsEmpty: false } surface) return null;
+            var measured = new List<MeasuredRegion>(drawn.Regions.Count);
+            foreach (var region in drawn.Regions)
+                measured.Add(new MeasuredRegion(region.Plan, region.IsShowing, Of(region.Element) ?? default));
+            return LayoutGeometry.Check(drawn.Plan, measured, surface);
+        }
     }
 
     /// <summary>A property a layout set on one of the surface's own elements, with the value it had before.</summary>
