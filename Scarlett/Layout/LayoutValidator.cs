@@ -385,32 +385,37 @@ namespace Scarlett.Layout
         /// <summary>
         /// Checks the fields a template from JSON reads from its item (a <c>text</c>'s or an <c>image</c>'s <c>field</c>, a
         /// <c>when</c>'s, and those of a template it places for the same item) are fields of the items of
-        /// <paramref name="feed"/>, which <paramref name="node"/> draws it for; each one that isn't is an error at the
-        /// node's <paramref name="property"/>, naming the fields those items have.
+        /// <paramref name="feed"/>, which <paramref name="node"/> draws it for. Those that aren't are one error at the node's
+        /// <paramref name="property"/>, naming them and the fields those items have.
         /// </summary>
         private static void CheckTemplateFields(LayoutNode node, string property, string? template, string feed, Context context)
         {
             if (template == null || context.Files == null || LayoutCatalog.ItemsOf(feed) is not ItemKind kind) return;
             var seen = new HashSet<string>(StringComparer.Ordinal);
+            var missing = new List<string>();
             void Walk(string name)
             {
                 if (!seen.Add(name) || !context.Files.TryGetValue(name, out var file) || file.Root == null) return;
                 foreach (var inner in file.Root.DescendantsAndSelf())
                 {
                     // A field read with a feed of its own is that feed's item's, checked where the template is checked.
-                    if (inner.Text("feed") == null && inner.Text("field") is string field) Check(name, file, inner.Path + ".field", field);
-                    if (inner.When?.Field is string compared) Check(name, file, inner.When.Path + ".field", compared);
+                    if (inner.Text("feed") == null && inner.Text("field") is string field) Check(name, field);
+                    if (inner.When?.Field is string compared) Check(name, compared);
                     if (inner.Type == "template" && inner.Text("data") == null && inner.Name != null) Walk(inner.Name);
                 }
             }
-            void Check(string name, TemplateFile file, string path, string field)
+            void Check(string name, string field)
             {
                 // A name that is no item's field at all is reported in the template itself.
                 if (!LayoutCatalog.ItemFieldKinds.ContainsKey(field) || LayoutCatalog.HasField(kind, field)) return;
-                context.Error(node.Path + "." + property,
-                    $"The template \"{name}\" reads \"{field}\" (at {path} in {file.File}), and the items of \"{feed}\" are {LayoutCatalog.Describe(kind)}, which have no \"{field}\". The fields of {LayoutCatalog.Describe(kind)} are {List(LayoutCatalog.FieldsOf(kind))}.");
+                string shown = name == template ? $"\"{field}\"" : $"\"{field}\" (in \"{name}\")";
+                if (!missing.Contains(shown)) missing.Add(shown);
             }
             Walk(template);
+            if (missing.Count == 0) return;
+            string kinds = LayoutCatalog.Describe(kind);
+            context.Error(node.Path + "." + property,
+                $"The items of \"{feed}\" are {kinds}, and the template \"{template}\" reads {string.Join(", ", missing)}, which {kinds} don't have. The fields of {kinds} are {List(LayoutCatalog.FieldsOf(kind))}.");
         }
 
         /// <summary>
