@@ -385,3 +385,36 @@ The design above follows the code where they differ.
 | Fonts and pictures from LocalState don't load in the packaged app as they do in a Debug build | Step 9 is tried from the signed package on the Ally before the second theme depends on it (extension-design.md asks for this). |
 | The View and ≡ hold clashes with a device's button map or a game's own use | It acts only in the launcher, never over a game, and is checked against the device buttons' holds before it is built. |
 | The second theme waits on its visual design | The design can start now; steps 1 to 6 don't need it. |
+
+## Progress
+
+- **Step 1, archive reader and import checks** (branch `theme-archive`). `Layout/PackageLimits.cs` holds the limits
+  table and the list of file types (extension, kind, largest size, most of a kind), so leaving pictures or fonts out of
+  the first release is removing their lines. `Layout/PackageArchive.cs` reads a `.scarlett-theme` held in memory (at
+  most 32 MiB, however long the stream says it is) and parses the ZIP's end record and central directory by hand rather
+  than through `ZipArchive`, so every field is checked: no ZIP64, no split archive, nothing between the directory and
+  the end record; per entry a name that is strict UTF-8 (or plain ASCII when the entry doesn't say UTF-8), passes
+  `PackagePaths.IsSafe`, has none of `< > " | ? *`, no segment that is a device name (with any extension) or ends in a
+  dot or space, at most 200 characters and 8 folders deep; not encrypted, stored or deflate only, not a link (a Unix
+  mode other than file or folder, or the reparse-point attribute), a local header that agrees with the directory, data
+  inside the file and not shared with another entry; no two names alike under upper-casing and composed Unicode, no
+  name both a file and a folder; an allowed extension, its kind's size and count limits, at most 100 times its packed
+  size, 64 MiB in all. The first failure refuses the whole file. `ZipPackageFiles` then inflates one entry at a time,
+  into a buffer of the stated size (already within the limits), refuses an entry that gives more or fewer bytes than
+  stated or a wrong CRC-32, counts what it really gets against the 64 MiB, and finds names as Windows would (ignoring
+  case), so the archive reads as its unpacked folder does. `ThemeImport.Check` runs that, then
+  `ThemeLoader.LoadAndValidate` over the archive with only official themes as bases (never a `scarlett.dev.*` one, even
+  in Debug builds), then the import-only checks: no `scarlett.*` ID, an ID that can name a folder (64 characters at most, no device name
+  as its first part), a base that is official (one message in place of
+  the loader's "isn't installed"), and a warning for a JSON file, picture or font nothing in theme.json names.
+  `ThemeImport.Validate` is the same over any `IPackageFiles`, for the unpacked folder. The loader reads API versions
+  `LayoutLimits.MinApiVersion` to `ApiVersion` (both 1); a manifest or theme.json above that, or a manifest format
+  above this Scarlett's, is reported with `LayoutProblem.NeedsNewerScarlett` (`ThemeLoadResult.NeedsNewerScarlett`)
+  and nothing more of that package is read, so nothing in it is called unknown. `LayoutValidator` checks the contrast
+  pairs on the colors as merged with the bases, falling back to Palette's compiled values for any the chain doesn't
+  set, and reports a pair at the nearest theme.json that sets one of the two. An archive that needs a newer Scarlett
+  can't be installed (it has an error); it is told apart for the page. Not done here: the manifest's `author`,
+  `description` and `preview` (still warnings as unknown fields; they come with the Themes page), the picture and font
+  header checks (step 9). Nothing in the app calls the new code, and Scarlett Default and the development package load
+  exactly as before (both pass the contrast check). Verified: the app and tests compile; tests written for each crafted
+  archive and a good one read from a folder and from the archive alike; not run here.

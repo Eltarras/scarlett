@@ -142,6 +142,8 @@
     <Compile Include="../Scarlett/Layout/LayoutCatalog.cs" Link="Layout/LayoutCatalog.cs" />
     <Compile Include="../Scarlett/Layout/LayoutValidator.cs" Link="Layout/LayoutValidator.cs" />
     <Compile Include="../Scarlett/Layout/PackageFiles.cs" Link="Layout/PackageFiles.cs" />
+    <Compile Include="../Scarlett/Layout/PackageLimits.cs" Link="Layout/PackageLimits.cs" />
+    <Compile Include="../Scarlett/Layout/PackageArchive.cs" Link="Layout/PackageArchive.cs" />
     <Compile Include="../Scarlett/Layout/ThemeLoader.cs" Link="Layout/ThemeLoader.cs" />
     <Compile Include="../Scarlett/Layout/LayoutResolver.cs" Link="Layout/LayoutResolver.cs" />
     <Compile Include="../Scarlett/Layout/HomeLayout.cs" Link="Layout/HomeLayout.cs" />
