@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.2.5 (2026-12-11)
+
+- **Scarlett speaks Indonesian.** The rest of the interface is now translated into Indonesian. Contributed by
+  [trubus155-bit](https://github.com/trubus155-bit).
+- **Button prompts follow a PlayStation controller everywhere.** Some prompts, such as the search bar's, stayed as
+  Xbox buttons with a DualSense in use, and some icons were missing or drawn wrong. Contributed by
+  [ibanezbass](https://github.com/ibanezbass).
 - **The update screen walks Legion Go owners through what is new.** After updating on a Legion Go, the update
   screen offers Scarlett control (or the helper update it needs), Lenovo or ASUS power levels, and Enhanced sleep,
   walking through its set-up up to the first power button press, then Hibernate with Adaptive suggested.
