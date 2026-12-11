@@ -319,7 +319,7 @@ namespace Scarlett.Tests
         [Fact]
         public void ATemplateStateChangesItsOwnNodesWithKnownValues()
         {
-            var problems = Template("""{ "type": "text", "id": "title", "field": "name" }""",
+            var problems = Template("""{ "type": "text", "id": "title", "field": "nickname" }""",
                 """{ "focused": { "set": { "subtitle": { "color": "accent" }, "title": { "color": "glow" } } }, "hovered": {} }""");
             Assert.True(Has(problems, "$.root.field", file: "templates/row.json"), string.Join("\n", problems));
             Assert.True(Has(problems, "$.states.focused.set.subtitle.color", file: "templates/row.json"), string.Join("\n", problems));
