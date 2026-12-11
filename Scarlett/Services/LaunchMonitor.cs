@@ -22,7 +22,11 @@ namespace Scarlett.Services
     /// screen says so clearly. Otherwise it's a launcher window that has stayed up a while and may just be its normal UI.
     /// </param>
     /// <param name="Hint">For a window that's only offered (not an alert): the line shown on the loading screen.</param>
-    public sealed record LaunchPrompt(IntPtr Hwnd, string Owner, string Title, string Text, List<PromptButton> Buttons, bool Alert = false, string? Hint = null)
+    /// <param name="FolderLauncher">
+    /// The window is the game's own launcher in its install folder (The Witcher 3's and Cyberpunk 2077's REDprelauncher),
+    /// which waits for the player's Play before the game starts: the loading screen brings it to the front by itself.
+    /// </param>
+    public sealed record LaunchPrompt(IntPtr Hwnd, string Owner, string Title, string Text, List<PromptButton> Buttons, bool Alert = false, string? Hint = null, bool FolderLauncher = false)
     {
         public bool Native => Buttons.Count > 0;
     }
@@ -472,7 +476,7 @@ namespace Scarlett.Services
                 if (fromLauncher && now - _seenWindows[hwnd] > TimeSpan.FromSeconds(fromFolderLauncher ? 3 : 15) && !IsHidden(hwnd)
                     && (launcherWindow == null || _seenWindows[hwnd] > launcherWindowSeen))
                 {
-                    launcherWindow = new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>());
+                    launcherWindow = new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>(), FolderLauncher: fromFolderLauncher);
                     launcherWindowSeen = _seenWindows[hwnd];
                 }
                 return true;
