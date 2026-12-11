@@ -1042,9 +1042,10 @@ namespace Scarlett
         /// widget): it toggles over a game or app; with Scarlett in front it is the menu over Home; over the full
         /// in-game menu it does nothing (QuickMenu.ForAction).
         /// </summary>
-        private void RunQuickMenuAction(string why)
+        private void RunQuickMenuAction(string why, bool lookedAgain = false)
         {
             if (!SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing || _shuttingDown) return;
+            if (!lookedAgain) _quickMenuPress++;
             bool quickOpen = ShellPageControl.QuickMenuOpen;
             bool fullOpen = ShellPageControl.GameMenuOverGame && !quickOpen;
             bool scarlettInFront = GameSession.IsForeground(_hwnd);
@@ -1061,33 +1062,85 @@ namespace Scarlett
                     else ShellPageControl.OpenHomeMenu();
                     break;
                 case QuickMenuStep.Sidebar:
-                    OpenQuickMenu(why);
+                    OpenQuickMenu(why, lookedAgain);
                     break;
             }
         }
+
+        // Counts the quick menu presses, so a second look (QuickMenu.LookAgainMs) is dropped once another press has come.
+        private int _quickMenuPress;
+
+        /// <summary>
+        /// A press found no window in front: the same press once more, shortly, unless another has come since. As a
+        /// Windows action whichever button it was: by then Scarlett may be in front (the menu over Home) or a window
+        /// has arrived (the sidebar over it).
+        /// </summary>
+        private async void LookAgainForQuickMenu(string why)
+        {
+            int press = _quickMenuPress;
+            await Task.Delay(QuickMenu.LookAgainMs);
+            if (_shuttingDown || press != _quickMenuPress) return;
+            RunQuickMenuAction(why, lookedAgain: true);
+        }
+
+        /// <summary>Game Bar or one of its widgets owns the window in front (a Store app's frame counts as the app inside it).</summary>
+        private static bool GameBarInFront(IntPtr front) =>
+            front != IntPtr.Zero && WidgetPress.IsGameBar(ProcessName(DesktopControlsService.WindowProcessId(front)));
 
         /// <summary>
         /// The quick menu over the window in front, or what stands in for it: the full menu over a recognised game in
         /// exclusive full screen (where no window shows over it) while the in-game menu is on; the Command Center widget
         /// when Scarlett's own window is in front of nothing it could open over (a game's loading screen). Not while
-        /// Scarlett is starting up, updating, shutting down or putting the device to sleep.
+        /// Scarlett is starting up, updating, shutting down or putting the device to sleep. What is in front decides
+        /// first (QuickMenu.OverFront): Game Bar is closed rather than opened under, its closed frame gives way to the
+        /// menu over Home, and with no window in front the press looks once more (<paramref name="lookedAgain"/>: this
+        /// is that second look).
         /// </summary>
-        private void OpenQuickMenu(string why)
+        private void OpenQuickMenu(string why, bool lookedAgain = false)
         {
             if (!SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing || _shuttingDown || Services.Sleep.SleepCoordinator.Active)
             {
                 DebugLogger.Log($"[QuickMenu] {why}: not now (setup, the update page, shutting down or sleep)");
                 return;
             }
+            if (!lookedAgain) _quickMenuPress++; // the menu button comes straight here
             var front = LaunchMonitor.Foreground;
             int pid = GameSession.ActualForegroundProcessId;
             // In desktop mode the desktop stands in for nothing in front (DesktopModeRules.QuickMenuTarget).
             var target = DesktopMode.QuickMenuTarget(front, pid);
-            if (target == IntPtr.Zero)
+            // The desktop stands in for Scarlett's window in desktop mode, so Game Bar's frame is left to the sidebar there.
+            bool gameBarFrame = !DesktopMode.Active && GameBarInFront(front);
+            switch (QuickMenu.OverFront(GameBarShowingNow(), gameBarFrame, target != IntPtr.Zero, lookedAgain, ControllerMap.QuickAccessReplacesGameBar))
             {
-                DebugLogger.Log($"[QuickMenu] {why}: nothing to open over (foreground 0x{front.ToInt64():X}, pid {pid}); the widget instead");
-                OpenWidget();
-                return;
+                case QuickMenuStep.CloseGameBar:
+                    DebugLogger.Log($"[QuickMenu] {why}: Game Bar is on screen (foreground 0x{front.ToInt64():X}, pid {pid}): closing it rather than opening under it");
+                    if (_widgetPressBusy) DebugLogger.Log("[QuickMenu] still settling the last Game Bar press");
+                    else CloseGameBar();
+                    return;
+                case QuickMenuStep.HomeMenu:
+                    // Game Bar is closed and its frame (Explorer's, in Xbox mode) still has the focus.
+                    bool home = App.TakeForeground(_hwnd, keepOnTop: false);
+                    DebugLogger.Log($"[QuickMenu] {why}: Game Bar's closed frame has the focus (0x{front.ToInt64():X}, pid {pid}); Scarlett in front instead={home}");
+                    if (!home)
+                    {
+                        // Windows refused: the widget's own buttons can still bring Scarlett forward.
+                        OpenWidget();
+                        return;
+                    }
+                    if (ShellPageControl.TryOpenTourMenu()) return;
+                    if (!ShellPageControl.HomeMenuOpen) ShellPageControl.OpenHomeMenu();
+                    return;
+                case QuickMenuStep.LookAgain:
+                    DebugLogger.Log($"[QuickMenu] {why}: nothing in front right now (foreground 0x{front.ToInt64():X}, pid {pid}); looking again in {QuickMenu.LookAgainMs} ms");
+                    LookAgainForQuickMenu(why);
+                    return;
+                case QuickMenuStep.Ignore:
+                    DebugLogger.Log($"[QuickMenu] {why}: nothing to open over (foreground 0x{front.ToInt64():X}, pid {pid}); Quick access replaces Game Bar, so nothing opens");
+                    return;
+                case QuickMenuStep.Widget:
+                    DebugLogger.Log($"[QuickMenu] {why}: nothing to open over (foreground 0x{front.ToInt64():X}, pid {pid}); the widget instead");
+                    OpenWidget();
+                    return;
             }
             if (target != front)
             {
@@ -1178,6 +1231,14 @@ namespace Scarlett
             $"widget installed: {ArmouryCrateServices.WidgetInstalled switch { true => "yes", false => "no", _ => "unknown" }}, " +
             $"Game Bar slot: {ArmouryCrateServices.WidgetSlot}, Developer Mode: {ArmouryCrateServices.DeveloperMode}";
 
+        /// <summary>Game Bar is on screen, by the widget's reports (WidgetPress.GameBarShowing).</summary>
+        private bool GameBarShowingNow()
+        {
+            var lastReport = CommandCenterBridge.LastWidgetHeartbeat;
+            return WidgetPress.GameBarShowing((DateTime.UtcNow - lastReport).TotalMilliseconds,
+                reportedSinceOwnClose: lastReport > _gameBarClosedAt.AddMilliseconds(WidgetPress.CloseSettleMs));
+        }
+
         private void OpenWidget()
         {
             // Without Scarlett's widget the Game Bar link can only open Game Bar on whatever is in its device slot
@@ -1189,10 +1250,7 @@ namespace Scarlett
                 return;
             }
             string foreground = ProcessName(GameSession.ForegroundProcessId);
-            var lastReport = CommandCenterBridge.LastWidgetHeartbeat;
-            bool showing = WidgetPress.GameBarShowing((DateTime.UtcNow - lastReport).TotalMilliseconds,
-                reportedSinceOwnClose: lastReport > _gameBarClosedAt.AddMilliseconds(WidgetPress.CloseSettleMs));
-            switch (WidgetPress.Decide(_widgetPressBusy, showing))
+            switch (WidgetPress.Decide(_widgetPressBusy, GameBarShowingNow()))
             {
                 case WidgetPressStep.Ignore:
                     DebugLogger.Log("[AllyButtons] Command Center: still settling the last press");
