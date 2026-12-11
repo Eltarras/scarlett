@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -17,15 +17,10 @@
     <resheader name="version">2.0</resheader>
     <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
     <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
-    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
-    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
-    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
-        <value>[base64 mime encoded serialized .NET Framework object]</value>
-    </data>
-    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
-        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
-        <comment>This is a comment</comment>
-    </data>
+    
+    
+    
+    
                 
     There are any number of "resheader" rows that contain simple 
     name/value pairs.
@@ -680,9 +675,6 @@
   </data>  <data name="LastPlayed2" xml:space="preserve">
     <value>Ultima partita </value>
     <comment>ShellPage.xaml.cs</comment>
-  </data><data name="Library" xml:space="preserve">
-    <value>Raccolta</value>
-    <comment>ShellPage.Library.cs</comment>
   </data>  <data name="License" xml:space="preserve">
     <value>Licenza</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -2567,9 +2559,6 @@ Menu · M    View · V</value>
   </data>  <data name="SteamStyleWideTilesGrowWhenSelected" xml:space="preserve">
     <value>Tile orizzontali in stile Steam che si ingrandiscono quando selezionate</value>
     <comment>HomeTheme.cs</comment>
-  </data><data name="Text000GBHeldBySuspendedGames" xml:space="preserve">
-    <value>{0:0.0} GB occupati da giochi sospesi</value>
-    <comment>Keep the numbered placeholders when translating.  ShellPage.GameMenu.cs</comment>
   </data>  <data name="TheSelectedTileGrowsAndStaysSquare" xml:space="preserve">
     <value>Il tile selezionato si ingrandisce e resta quadrato</value>
     <comment>HomeTheme.cs</comment>
@@ -2606,7 +2595,7 @@ Menu · M    View · V</value>
   </data>  <data name="SetupPageLivingRoomButton.Content" xml:space="preserve">
     <value>Usa come un PC da salotto</value>
   </data>  <data name="HibernateDescription" xml:space="preserve">
-    <value>Consenti al dispositivo di ibernarsi durante la sospensione, salvando i dati in memoria sull'unità e disattivando completamente l'alimentazione. I giochi sospesi restano pronti per essere ripresi al tuo ritorno, ma il riavvio dall'ibernazione richiederà un po' più di tempo.</value>
+    <value>Consente al dispositivo di ibernarsi durante la sospensione, salvando i dati in memoria sull'unità e disattivando completamente l'alimentazione. I giochi sospesi restano pronti per essere ripresi al tuo ritorno, ma il riavvio dall'ibernazione richiederà un po' più di tempo.</value>
     <comment>ShellPage.Sleep.cs, FeatureSteps.cs — what the Hibernate setting is, under its name in Settings, setup and the update screen</comment>
   </data>  <data name="EmulatorMissing" xml:space="preserve">
     <value>{0} è stato spostato. Apri Aggiungi giochi emulati e cerca di nuovo.</value>
@@ -3166,141 +3155,2668 @@ Menu · M    View · V</value>
   </data>  <data name="DesktopCardOffInGame" xml:space="preserve">
     <value>Disattivati in questo gioco</value>
     <comment>DesktopControlsOverlay.cs</comment>
-  </data>
-  <data name="DeviceActionWindows" xml:space="preserve">
+  </data>  <data name="DeviceActionWindows" xml:space="preserve">
     <value>Windows</value>
     <comment>ControllerMap.DeviceButtons.cs — Controller panel: the Xbox button's press or hold is left to Windows (a press opens Game Bar), as without Scarlett. Offered for the Xbox button only</comment>
-  </data>
-  <data name="DeviceButtonXbox" xml:space="preserve">
+  </data>  <data name="DeviceButtonXbox" xml:space="preserve">
     <value>Pulsante Xbox</value>
     <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Xbox button of the ROG Xbox Ally / Xbox Ally X (top left)</comment>
-  </data>
-  <data name="XboxHoldWindowsDescription" xml:space="preserve">
+  </data>  <data name="XboxHoldWindowsDescription" xml:space="preserve">
     <value>Fa ciò che farebbe Windows: apre Visualizzazione attività.</value>
     <comment>ControllerPages.cs — Controller panel, the Xbox button's hold assign page: under the Windows choice. The button is only listed while a driver keeps it from Windows, so Scarlett does what Windows would on a long press: Task View</comment>
-  </data>
-  <data name="QuickAccessReplacesGameBar" xml:space="preserve">
+  </data>  <data name="QuickAccessReplacesGameBar" xml:space="preserve">
     <value>Apri Quick access al posto della Game Bar</value>
     <comment>InGameSettingsRows.cs — Settings → In game: a switch. Quick access is Scarlett's sidebar over a game (the HoldActionQuickMenu action); Game Bar is Windows' own overlay</comment>
-  </data>
-  <data name="QuickAccessReplacesGameBarDescription" xml:space="preserve">
+  </data>  <data name="QuickAccessReplacesGameBarDescription" xml:space="preserve">
     <value>I pulsanti impostati per aprire la Game Bar o il widget Command Center aprono invece Quick access, la barra laterale di Scarlett sopra il gioco. Le impostazioni dei pulsanti restano invariate: disattiva l’opzione per tornare indietro. Su un touchscreen, anche uno scorrimento dal bordo sinistro apre Quick access.</value>
     <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar: what the switch does</comment>
-  </data>
-  <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
+  </data>  <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
     <value>{0}: resta a Windows e apre la Game Bar finché non è configurato il driver che lo nasconde a Windows. Presto si potrà configurare da Scarlett.</value>
     <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide; setting it up from Scarlett is planned</comment>
-  </data>
-  <data name="XboxPressWindowsDescription" xml:space="preserve">
+  </data>  <data name="XboxPressWindowsDescription" xml:space="preserve">
     <value>Fa ciò che farebbe Windows: apre la Game Bar. Windows non rileva il pulsante finché il driver del controller lo tiene nascosto.</value>
     <comment>ControllerPages.cs — Controller panel, the Xbox button's press assign page: under the Windows choice. The button is only listed while a driver keeps it from Windows, so Windows can't hear it and Scarlett does what Windows would</comment>
-  </data>
-  <data name="StickColourCustom" xml:space="preserve">
+  </data>  <data name="StickColourCustom" xml:space="preserve">
     <value>Personalizzato</value>
     <comment>Settings → System — stick lighting colour</comment>
-  </data>
-  <data name="StickColourCustomDescription" xml:space="preserve">
+  </data>  <data name="StickColourCustomDescription" xml:space="preserve">
     <value>Imposta un colore esatto per le luci delle levette con i cursori dei canali.</value>
     <comment>Settings → System — the custom colour page</comment>
-  </data>
-  <data name="QuickAccessRecent" xml:space="preserve">
+  </data>  <data name="QuickAccessRecent" xml:space="preserve">
     <value>Recenti</value>
-  </data>
-  <data name="QuickAccessListsEmpty" xml:space="preserve">
+  </data>  <data name="QuickAccessListsEmpty" xml:space="preserve">
     <value>I giochi e le app che apri compaiono qui.</value>
-  </data>
-  <data name="QuickAccessAppClosesRightAway" xml:space="preserve">
+  </data>  <data name="QuickAccessAppClosesRightAway" xml:space="preserve">
     <value>L'app si chiude subito. Tutto ciò che non è salvato va perso.</value>
-  </data>
-  <data name="BackToScarlett" xml:space="preserve">
+  </data>  <data name="BackToScarlett" xml:space="preserve">
     <value>Torna a Scarlett</value>
-  </data>
-  <data name="BackToScarlettDescription" xml:space="preserve">
+  </data>  <data name="BackToScarlettDescription" xml:space="preserve">
     <value>Torna alla modalità Xbox con Scarlett come schermata home</value>
-  </data>
-  <data name="CloseScarlett" xml:space="preserve">
+  </data>  <data name="CloseScarlett" xml:space="preserve">
     <value>Chiudi Scarlett</value>
-  </data>
-  <data name="CloseScarlettQuestion" xml:space="preserve">
+  </data>  <data name="CloseScarlettQuestion" xml:space="preserve">
     <value>Chiudere Scarlett?</value>
-  </data>
-  <data name="CloseScarlettDescription" xml:space="preserve">
+  </data>  <data name="CloseScarlettDescription" xml:space="preserve">
     <value>I pulsanti del controller e Quick access smettono di funzionare finché Scarlett non viene riaperto.</value>
-  </data>
-  <data name="QuickAccessDesktop" xml:space="preserve">
+  </data>  <data name="QuickAccessDesktop" xml:space="preserve">
     <value>Desktop</value>
-  </data>
-  <data name="DesktopModeStayed" xml:space="preserve">
+  </data>  <data name="DesktopModeStayed" xml:space="preserve">
     <value>Resti in modalità Xbox.</value>
-  </data>
-  <data name="DesktopModeKeepsScarlettRunning" xml:space="preserve">
+  </data>  <data name="DesktopModeKeepsScarlettRunning" xml:space="preserve">
     <value>Esci dalla modalità Xbox; Scarlett resta in esecuzione per Quick access</value>
-  </data>
-  <data name="DesktopModeKeepsScarlettRunning2" xml:space="preserve">
+  </data>  <data name="DesktopModeKeepsScarlettRunning2" xml:space="preserve">
     <value>Esci dalla modalità Xbox. Scarlett resta in esecuzione in background, così Quick access si apre anche sul desktop.</value>
-  </data>
-  <data name="DesktopModeKeepsGameRunning0" xml:space="preserve">
+  </data>  <data name="DesktopModeKeepsGameRunning0" xml:space="preserve">
     <value>{0} rimane in esecuzione sul desktop, così non perdi nulla.</value>
-  </data>
-  <data name="CommandCenterEdit" xml:space="preserve">
+  </data>  <data name="CommandCenterEdit" xml:space="preserve">
     <value>Modifica</value>
-  </data>
-  <data name="CommandCenterAddTile" xml:space="preserve">
+  </data>  <data name="CommandCenterAddTile" xml:space="preserve">
     <value>Aggiungi un riquadro</value>
-  </data>
-  <data name="CommandCenterResetQuestion" xml:space="preserve">
+  </data>  <data name="CommandCenterResetQuestion" xml:space="preserve">
     <value>Ripristinare Command Center?</value>
-  </data>
-  <data name="CommandCenterResetDescription" xml:space="preserve">
+  </data>  <data name="CommandCenterResetDescription" xml:space="preserve">
     <value>I riquadri tornano quelli iniziali, con il loro ordine e le loro dimensioni.</value>
-  </data>
-  <data name="Size" xml:space="preserve">
+  </data>  <data name="Size" xml:space="preserve">
     <value>Dimensione</value>
-  </data>
-  <data name="Move" xml:space="preserve">
+  </data>  <data name="Move" xml:space="preserve">
     <value>Sposta</value>
-  </data>
-  <data name="PowerDrawNow" xml:space="preserve">
+  </data>  <data name="PowerDrawNow" xml:space="preserve">
     <value>Consumo attuale</value>
-  </data>
-  <data name="UpdateQuickAccessTitle" xml:space="preserve">
+  </data>  <data name="UpdateQuickAccessTitle" xml:space="preserve">
     <value>Quick access al posto della Game Bar</value>
     <comment>FeatureSteps.cs — the Quick access page after an update: its title. Quick access is Scarlett's sidebar over a game (HoldActionQuickMenu); Game Bar is Windows' own overlay</comment>
-  </data>
-  <data name="UpdateQuickAccessBody" xml:space="preserve">
+  </data>  <data name="UpdateQuickAccessBody" xml:space="preserve">
     <value>Quick access è la barra laterale di Scarlett accanto al gioco, con Gioco, Command Center, Controller e Sistema. Il gioco resta in esecuzione. Ora può aprirsi dove i tuoi pulsanti aprono la Game Bar.</value>
     <comment>FeatureSteps.cs — the Quick access page after an update: under the title. Game, Command Center, Controller and System are the sidebar's four tabs</comment>
-  </data>
-  <data name="SetupQuickAccessTitle" xml:space="preserve">
+  </data>  <data name="SetupQuickAccessTitle" xml:space="preserve">
     <value>Quick access o Game Bar?</value>
     <comment>FeatureSteps.cs — the Quick access page in first-run setup: its title</comment>
-  </data>
-  <data name="SetupQuickAccessBody" xml:space="preserve">
+  </data>  <data name="SetupQuickAccessBody" xml:space="preserve">
     <value>Quick access è la barra laterale di Scarlett accanto al gioco, con Gioco, Command Center, Controller e Sistema. Il gioco resta in esecuzione. Può aprirsi dove i tuoi pulsanti aprirebbero la Game Bar.</value>
     <comment>FeatureSteps.cs — the Quick access page in first-run setup: under the title</comment>
-  </data>
-  <data name="UseQuickAccess" xml:space="preserve">
+  </data>  <data name="UseQuickAccess" xml:space="preserve">
     <value>Usa Quick access</value>
     <comment>FeatureSteps.cs — Quick access page: the first choice, shown with the Recommended badge</comment>
-  </data>
-  <data name="UseQuickAccessDescription" xml:space="preserve">
+  </data>  <data name="UseQuickAccessDescription" xml:space="preserve">
     <value>I pulsanti impostati per aprire la Game Bar o il widget Command Center aprono invece Quick access.</value>
     <comment>FeatureSteps.cs — under UseQuickAccess</comment>
-  </data>
-  <data name="KeepGameBar" xml:space="preserve">
+  </data>  <data name="KeepGameBar" xml:space="preserve">
     <value>Mantieni la Game Bar</value>
     <comment>FeatureSteps.cs — Quick access page: the second choice</comment>
-  </data>
-  <data name="KeepGameBarDescription" xml:space="preserve">
+  </data>  <data name="KeepGameBarDescription" xml:space="preserve">
     <value>Quei pulsanti continuano ad aprire la Game Bar e il widget Command Center.</value>
     <comment>FeatureSteps.cs — under KeepGameBar</comment>
-  </data>
-  <data name="QuickAccessPreviewBesideARunningGame" xml:space="preserve">
+  </data>  <data name="QuickAccessPreviewBesideARunningGame" xml:space="preserve">
     <value>Quick access accanto a un gioco in esecuzione</value>
     <comment>ShellPreview.cs — screen reader name of the drawing beside the UseQuickAccess choice</comment>
-  </data>
-  <data name="GameBarPreviewOverARunningGame" xml:space="preserve">
+  </data>  <data name="GameBarPreviewOverARunningGame" xml:space="preserve">
     <value>Game Bar sopra un gioco in esecuzione</value>
     <comment>ShellPreview.cs — screen reader name of the drawing beside the KeepGameBar choice</comment>
+  </data>  <data name="Automatic" xml:space="preserve">
+    <value>Automatico</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="ChooseTheGame" xml:space="preserve">
+    <value>Scegli il gioco</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="DetailsReset" xml:space="preserve">
+    <value>Dettagli reimpostati</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="DetailsUpdated" xml:space="preserve">
+    <value>Dettagli aggiornati</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="GameDetails" xml:space="preserve">
+    <value>Dettagli del gioco</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="GameDetailsDescription" xml:space="preserve">
+    <value>Descrizione, screenshot e trailer</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="HoldActionGameBar" xml:space="preserve">
+    <value>Game Bar</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="HoldActionKeyboard" xml:space="preserve">
+    <value>Tastiera su schermo</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="HoldActionNothing" xml:space="preserve">
+    <value>Nessuna azione</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="HoldActionQuickMenu" xml:space="preserve">
+    <value>Accesso rapido</value>
+    <comment>[AI] ShellPage.Settings.cs, ControllerMap.cs — a Windows action for a device button's hold or function: Scarlett's Quick access, a sidebar over the running game or app (it replaces Game Bar)</comment>
+  </data>  <data name="HoldActionRecord" xml:space="preserve">
+    <value>Registra quello che succede</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="HoldActionScreenshot" xml:space="preserve">
+    <value>Schermata</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="HoldActionTaskManager" xml:space="preserve">
+    <value>Gestione attività</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="HoldActionTaskView" xml:space="preserve">
+    <value>Visualizzazione attività</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="HoldArmouryCrate" xml:space="preserve">
+    <value>Tieni premuto Armoury Crate</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="HoldArmouryCrateDescription" xml:space="preserve">
+    <value>Cosa succede se tieni premuto il pulsante Armoury Crate per un secondo.</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="HoldLibrary" xml:space="preserve">
+    <value>Tieni premuto Library</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="HoldLibraryDescription" xml:space="preserve">
+    <value>Cosa succede se tieni premuto il pulsante Library per un secondo.</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="KeyboardKey" xml:space="preserve">
+    <value>Tasto della tastiera</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="LastPlayed" xml:space="preserve">
+    <value>Ultimo giocato</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="LetArmouryCrateControlPerformance" xml:space="preserve">
+    <value>Lascia che Armoury Crate controlli le prestazioni</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="LetArmouryCrateControlPerformanceDescription" xml:space="preserve">
+    <value>Scarlett passa alle modalità di Armoury Crate invece dei propri watt.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="LetScarlettControlPerformance" xml:space="preserve">
+    <value>Lascia che Scarlett controlli le prestazioni</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="LetScarlettControlPerformanceDescription" xml:space="preserve">
+    <value>Consigliato. Completa il passaggio e mantiene i watt che hai impostato per ogni gioco. Armoury Crate è già disattivato, quindi Windows non chiederà di nuovo.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Library" xml:space="preserve">
+    <value>Libreria</value>
+    <comment>[AI] ShellPage.Library.cs</comment>
+  </data>  <data name="LibraryGridAndHomePortraitTiles" xml:space="preserve">
+    <value>Griglia della libreria e tessere verticali in Home</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="LoadingDetails" xml:space="preserve">
+    <value>Caricamento dei dettagli…</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="Locked0" xml:space="preserve">
+    <value>Bloccato · {0}</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>  <data name="Logo" xml:space="preserve">
+    <value>Logo</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="LookUpDetails" xml:space="preserve">
+    <value>Cerca i dettagli</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="LookUpDetailsDescription" xml:space="preserve">
+    <value>Scegli questo gioco su Steam, Xbox o GOG</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="LookingForGames" xml:space="preserve">
+    <value>Ricerca dei giochi…</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="LookingForInstalledPrograms" xml:space="preserve">
+    <value>Ricerca dei programmi installati…</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="LookingForXboxArtworkThatFits" xml:space="preserve">
+    <value>Ricerca di artwork Xbox adatto…</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="LowestPrice" xml:space="preserve">
+    <value>Prezzo più basso</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="MakeAMapForAGame" xml:space="preserve">
+    <value>Crea una mappa per un gioco</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="Message0DidnOpenWindowCheckApp" xml:space="preserve">
+    <value>{0} non ha aperto una finestra. Controlla la finestra delle app per un messaggio da questa.</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
+  </data>  <data name="Message0UseTouchControllerYReturns" xml:space="preserve">
+    <value>{0}  ·  usa il tocco o il controller  ·  Y torna alla schermata di caricamento</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
+  </data>  <data name="NoDescriptionAvailable" xml:space="preserve">
+    <value>Nessuna descrizione disponibile.</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="NoGamesFoundTryAnotherName" xml:space="preserve">
+    <value>Nessun gioco trovato. Prova un altro nome.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="NoMatch" xml:space="preserve">
+    <value>Nessuna corrispondenza</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="NoneYet" xml:space="preserve">
+    <value>Ancora nessuno</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="NotNow" xml:space="preserve">
+    <value>Adesso no</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="NothingIsControllingPerformance" xml:space="preserve">
+    <value>Nessuno sta controllando le prestazioni</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="OnBatteryPluggedAppliedAutomaticallyWhile" xml:space="preserve">
+    <value>Con la batteria e con l'alimentatore, applicato automaticamente mentre questo gioco è in esecuzione</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="OnSaleOn0" xml:space="preserve">
+    <value>In offerta su {0}</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
+  </data>  <data name="OpenAdd" xml:space="preserve">
+    <value>Apri / aggiungi</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="OpenCategory" xml:space="preserve">
+    <value>Apri categoria</value>
+    <comment>[AI] SettingsView.cs</comment>
+  </data>  <data name="OpenEpicSignIn" xml:space="preserve">
+    <value>Apri l'accesso a Epic</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="OpenEpicSignInDescription" xml:space="preserve">
+    <value>Accedi nel browser e copia il valore authorizationCode mostrato al termine.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="WindowsAndAsusDriverUpdates" xml:space="preserve">
+    <value>Aggiornamenti di Windows e driver ASUS</value>
+    <comment>[AI] ShellPage.SettingsRows.cs: a row in Settings → Updates and about on a ROG Ally, shown as "Coming soon"</comment>
+  </data>  <data name="WindowsAndAsusDriverUpdatesDescription" xml:space="preserve">
+    <value>Controlla e installa gli aggiornamenti di Windows e i driver e il firmware ASUS da Scarlett. Fino ad allora, usa Windows Update e Armoury Crate o MyASUS.</value>
+    <comment>[AI] ShellPage.SettingsRows.cs</comment>
+  </data>  <data name="OpeningCheckoutOn0" xml:space="preserve">
+    <value>Apertura del checkout su {0}…</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
+  </data>  <data name="Options" xml:space="preserve">
+    <value>Opzioni</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="Overlay" xml:space="preserve">
+    <value>Overlay</value>
+    <comment>[AI] ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="OwnDescriptionHint" xml:space="preserve">
+    <value>Descrivi il gioco con parole tue</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="PasteCodeAndSignIn" xml:space="preserve">
+    <value>Incolla il codice e accedi</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="PasteFromClipboard" xml:space="preserve">
+    <value>Incolla dagli appunti</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Paused" xml:space="preserve">
+    <value>In pausa</value>
+    <comment>[AI] ShellPreview.cs</comment>
+  </data>  <data name="Performance" xml:space="preserve">
+    <value>Prestazioni</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Pick" xml:space="preserve">
+    <value>Scegli</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="PickCoverTileBannerOrLogo" xml:space="preserve">
+    <value>Scegli copertina, tessera, banner o logo</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="PickingUpWhereYouLeftOff" xml:space="preserve">
+    <value>Riprendi da dove avevi lasciato</value>
+    <comment>[AI] ShellPage.ResumeTransition.cs</comment>
+  </data>  <data name="Play" xml:space="preserve">
+    <value>Gioca</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Position" xml:space="preserve">
+    <value>Posizione</value>
+    <comment>[AI] ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="Power" xml:space="preserve">
+    <value>Alimentazione</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="PowerDrawNowDescription" xml:space="preserve">
+    <value>Dispositivo intero, dal sensore della batteria (solo quando non è collegato)</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="PowerLimits" xml:space="preserve">
+    <value>Limiti di potenza</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Profile" xml:space="preserve">
+    <value>Profilo</value>
+    <comment>[AI] ShellPage.Friends.cs</comment>
+  </data>  <data name="PullTriggerBarShowsHowFar" xml:space="preserve">
+    <value>Tira un grilletto: la barra mostra fino a che punto arriva, la linea indica il punto di attivazione e il numero è ciò che vedono i giochi (100% sulla linea).</value>
+    <comment>[AI] TriggerMeter.cs</comment>
+  </data>  <data name="ResetDetailsToAutomatic" xml:space="preserve">
+    <value>Reimposta su automatico</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="ReturnToGame" xml:space="preserve">
+    <value>Torna al gioco</value>
+    <comment>[AI] ShellPage.HomeQuickResume.cs</comment>
+  </data>  <data name="Running" xml:space="preserve">
+    <value>In esecuzione</value>
+    <comment>[AI] ShellPage.HomeQuickResume.cs</comment>
+  </data>  <data name="Save" xml:space="preserve">
+    <value>Salva</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Saved" xml:space="preserve">
+    <value>Salvato</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="ScarlettSetsTheseExactLimitsWhile" xml:space="preserve">
+    <value>Scarlett imposta questi limiti esatti mentre il gioco è in esecuzione (il controllo delle prestazioni di Armoury Crate è disattivato).</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="ScarlettUsesXboxSignOnlyShow" xml:space="preserve">
+    <value>Scarlett usa il tuo accesso Xbox solo per mostrare i tuoi amici Xbox, cosa giocano e i tuoi traguardi Xbox. Questo accesso non è approvato da Microsoft, quindi potrebbe smettere di funzionare.</value>
+    <comment>[AI] ShellPage.XboxSignIn.cs</comment>
+  </data>  <data name="Search" xml:space="preserve">
+    <value>Cerca</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="SearchByGameName" xml:space="preserve">
+    <value>Cerca per nome del gioco</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="SearchingFor0" xml:space="preserve">
+    <value>Ricerca di "{0}"…</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.Store.cs</comment>
+  </data>  <data name="Select" xml:space="preserve">
+    <value>Seleziona</value>
+    <comment>[AI] PadPanel.cs</comment>
+  </data>  <data name="Settings" xml:space="preserve">
+    <value>Impostazioni</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="SharpeningAmount" xml:space="preserve">
+    <value>Quantità di nitidezza</value>
+    <comment>[AI] ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="ShowInstallFolder" xml:space="preserve">
+    <value>Mostra cartella di installazione</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="ShutDown" xml:space="preserve">
+    <value>Arresta</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="ShutDownTheDevice" xml:space="preserve">
+    <value>Arrestare il dispositivo?</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="SignIn" xml:space="preserve">
+    <value>Accedi</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="SignInOnEpicsWebsiteDescription" xml:space="preserve">
+    <value>Accedi con la tua email e password Epic sulla pagina di Epic, dentro Scarlett.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="SignInToXbox" xml:space="preserve">
+    <value>Accedi a Xbox</value>
+    <comment>[AI] ShellPage.XboxSignIn.cs</comment>
+  </data>  <data name="SignInWithABrowserCode" xml:space="preserve">
+    <value>Accedi con un codice dal browser</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="SignInWithABrowserCodeDescription" xml:space="preserve">
+    <value>Per gli accessi con Google, Apple e altri, la pagina di Epic non consente l'accesso dentro Scarlett.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="SignOut" xml:space="preserve">
+    <value>Esci</value>
+    <comment>[AI] ShellPage.XboxSignIn.cs</comment>
+  </data>  <data name="SignOutXboxXboxFriendsLeave" xml:space="preserve">
+    <value>Uscire da Xbox? I tuoi amici Xbox e i traguardi Xbox non verranno più mostrati.</value>
+    <comment>[AI] ShellPage.XboxSignIn.cs</comment>
+  </data>  <data name="SignedInToEpicGames" xml:space="preserve">
+    <value>Accesso a Epic Games effettuato</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="SignedInToEpicGamesSyncingYourLibrary" xml:space="preserve">
+    <value>Accesso a Epic Games effettuato. Sincronizzazione della libreria…</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Sleep" xml:space="preserve">
+    <value>Sospensione</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Source" xml:space="preserve">
+    <value>Origine</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="SquareTile" xml:space="preserve">
+    <value>Tessera quadrata</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Starting" xml:space="preserve">
+    <value>Avvio…</value>
+    <comment>[AI] ShellPage.GamePage.cs, LaunchMonitor.cs</comment>
+  </data>  <data name="Status" xml:space="preserve">
+    <value>Stato</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="SteamDownloadsCanTBePausedFromScarlettYet" xml:space="preserve">
+    <value>I download di Steam non possono ancora essere messi in pausa da Scarlett</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="TapTheBoxToBringUpTheTouchKeyboard" xml:space="preserve">
+    <value>Tocca la casella per aprire la tastiera touch</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Text000GBHeldBySuspendedGames" xml:space="preserve">
+    <value>{0:0.0} GB occupati da giochi sospesi</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.GameMenu.cs</comment>
+  </data>  <data name="Text01Of2" xml:space="preserve">
+    <value>{0} · {1} di {2}</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>  <data name="Text0SBefore" xml:space="preserve">
+    <value>{0} s prima</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.Settings.cs</comment>
+  </data>  <data name="Text0WasUninstalled" xml:space="preserve">
+    <value>{0} è stato disinstallato</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>  <data name="ThisTrailerCanTBePlayed" xml:space="preserve">
+    <value>Questo trailer non può essere riprodotto</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="TimePlayed" xml:space="preserve">
+    <value>Tempo di gioco</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="TitleOnHome" xml:space="preserve">
+    <value>Titolo in Home</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Triggers" xml:space="preserve">
+    <value>Grilletti</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="TurnArmouryCrateBackOn" xml:space="preserve">
+    <value>Riattiva Armoury Crate</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="TurnArmouryCrateBackOnDescription" xml:space="preserve">
+    <value>Armoury Crate torna a controllare le prestazioni. Windows chiede se consentire a Windows PowerShell di apportare modifiche: scegli Sì.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="TurnArmouryCrateOffAgain" xml:space="preserve">
+    <value>Disattiva di nuovo Armoury Crate</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="TurnArmouryCrateOffAgainDescription" xml:space="preserve">
+    <value>Consigliato. Mantiene i watt che hai impostato per ogni gioco. Windows chiede l'approvazione di un amministratore.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="TypeAName" xml:space="preserve">
+    <value>Digita un nome</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="TypeATitle" xml:space="preserve">
+    <value>Digita un titolo</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="TypeWithTheKeyboard" xml:space="preserve">
+    <value>Digita con la tastiera</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Uninstall" xml:space="preserve">
+    <value>Disinstalla</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Uninstall0" xml:space="preserve">
+    <value>Disinstallare {0}?</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>  <data name="Uninstalling0" xml:space="preserve">
+    <value>Disinstallazione di {0}…</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>  <data name="Unlocked0" xml:space="preserve">
+    <value>Sbloccato · {0}</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>  <data name="Unmapped" xml:space="preserve">
+    <value>Non mappato</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="Up" xml:space="preserve">
+    <value>Su</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="UseDefault" xml:space="preserve">
+    <value>Usa predefinito</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="UseOriginalGame" xml:space="preserve">
+    <value>Usa il gioco originale</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="UseScarlettPerformanceControl" xml:space="preserve">
+    <value>Usa il controllo delle prestazioni di Scarlett</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="UseScarlettPerformanceControlDescription" xml:space="preserve">
+    <value>Watt per gioco con batteria e alimentatore. Disattiva il controllo delle prestazioni di Armoury Crate.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="UseTheDefaultMapForThisButton" xml:space="preserve">
+    <value>Usa la mappa predefinita per questo pulsante</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="UseTheDefaultTriggers" xml:space="preserve">
+    <value>Usa i grilletti predefiniti</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="UseTheDefaultTriggersDescription" xml:space="preserve">
+    <value>Questo gioco torna ai punti di attivazione della mappa predefinita.</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="UseTheEpicGamesLauncherRecommended" xml:space="preserve">
+    <value>Usa Epic Games Launcher (consigliato)</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="UseThis" xml:space="preserve">
+    <value>Usa questo</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="WhatEachStyleShows" xml:space="preserve">
+    <value>Cosa mostra ogni stile</value>
+    <comment>[AI] ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="WhatSNew" xml:space="preserve">
+    <value>Novità</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="WideAndExpandedTilesOnHome" xml:space="preserve">
+    <value>Tessere larghe ed espanse in Home</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="WindowsFullScreenExperienceSetting" xml:space="preserve">
+    <value>Impostazione dell'esperienza a schermo intero di Windows.</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="WriteYourOwnDescription" xml:space="preserve">
+    <value>Scrivi una descrizione personalizzata</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="WriteYourOwnDescriptionDetail" xml:space="preserve">
+    <value>Mostrata al posto del testo dello store</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="XboxArtworkNoReplacement" xml:space="preserve">
+    <value>Nessun artwork Xbox più adatto trovato</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="XboxArtworkThatUsedOldTile" xml:space="preserve">
+    <value>L'artwork Xbox che usava la vecchia forma delle tessere non si adatta più alle nuove tessere larghe. Scarlett riempie la tessera e può tagliare i bordi. Corregge le ricerche di artwork solo per i giochi Xbox con immagini non adatte. Le tue scelte restano invariate.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="XboxArtworkUpdatedCount" xml:space="preserve">
+    <value>Artwork aggiornato per {0} giochi Xbox</value>
+    <comment>[AI] {0} is the number of Xbox games whose tile artwork was updated. ShellPage.Panels.cs</comment>
+  </data>  <data name="XboxArtworkUpdatedSingle" xml:space="preserve">
+    <value>Artwork aggiornato per un gioco Xbox</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="XboxFriends" xml:space="preserve">
+    <value>Account Xbox</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="XboxSignInDidntFinishTryAgain" xml:space="preserve">
+    <value>L'accesso a Xbox non è stato completato. Riprova.</value>
+    <comment>[AI] ShellPage.XboxSignIn.cs</comment>
+  </data>  <data name="YourName" xml:space="preserve">
+    <value>Il tuo nome</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="YourNameDescription" xml:space="preserve">
+    <value>Il nome in cima a Home. Cancella il campo per usare il nome del tuo account Windows.</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="LaunchOptions" xml:space="preserve">
+    <value>Opzioni di avvio</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="LaunchOptionsDescription" xml:space="preserve">
+    <value>Aggiungi argomenti da riga di comando usati quando Scarlett avvia questo titolo. Cancella il campo per usare le opzioni di avvio predefinite.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="LaunchOptionsHint" xml:space="preserve">
+    <value>Inserisci gli argomenti, con le virgolette dove serve</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="LaunchOptionsUnavailable" xml:space="preserve">
+    <value>Il launcher attuale non può passare queste opzioni. Cancella le opzioni in Game options per usare l'avvio predefinito.</value>
+    <comment>[AI] GameLaunchOptions.cs, LibraryService.cs</comment>
+  </data>  <data name="LegendaryLaunchOptionsFailed" xml:space="preserve">
+    <value>Legendary non è riuscito ad avviare questo gioco con le opzioni salvate.</value>
+    <comment>[AI] LibraryService.cs</comment>
+  </data>  <data name="MinimalUiDescription" xml:space="preserve">
+    <value>Nasconde la pillola della fonte e l'intestazione autonoma Jump back in in Home.</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="ExperimentalLegionDescription" xml:space="preserve">
+    <value>Scarlett può gestire le prestazioni e usare i pulsanti Legion L e Legion R su questo modello. È una novità non ancora verificata su ogni Legion Go, quindi Legion Space resta in carica finché non scegli il controllo di Scarlett.</value>
+  </data>  <data name="ExperimentalPowerControlNote" xml:space="preserve">
+    <value>Il controllo di Scarlett è una novità su questo modello. Se qualcosa non funziona, torna ad Armoury Crate nelle impostazioni.</value>
+  </data>  <data name="SteamLaunchOptionsUnavailable" xml:space="preserve">
+    <value>Scarlett non è riuscita a trovare Steam per avviare questo gioco con le opzioni salvate.</value>
+    <comment>[AI] LibraryService.cs</comment>
+  </data>  <data name="LivingRoomGameMenuShortcut" xml:space="preserve">
+    <value>Premi {0} durante il gioco per aprire il menu in gioco di Scarlett.</value>
+    <comment>[AI] {0} is the menu button: "View + Menu" or "the Xbox button"</comment>
+  </data>  <data name="MenuButton" xml:space="preserve">
+    <value>Pulsante Menu</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="MenuButtonViewAndMenu" xml:space="preserve">
+    <value>View + Menu</value>
+    <comment>[AI] ShellPage.Settings.cs, ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="MenuButtonXbox" xml:space="preserve">
+    <value>Pulsante Xbox</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="MenuButtonDescription" xml:space="preserve">
+    <value>Cosa apre il menu in gioco di Scarlett e ti riporta in Home: View e Menu premuti insieme, oppure il pulsante Xbox. Mentre Scarlett è in esecuzione disattiva la scorciatoia di Windows su quel pulsante: View + Menu come pulsante Guide nelle app, oppure Game Bar sul pulsante Xbox.</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="PreviewInGameMenu" xml:space="preserve">
+    <value>Anteprima del menu</value>
+  </data>  <data name="StartScarlettAtSignIn" xml:space="preserve">
+    <value>Avvia Scarlett all'accesso</value>
+  </data>  <data name="StartScarlettAtSignInDescription" xml:space="preserve">
+    <value>Apri automaticamente il launcher a schermo intero quando accedi a Windows.</value>
+  </data>  <data name="RevertDisplayMode" xml:space="preserve">
+    <value>Torna alla modalità precedente</value>
+  </data>  <data name="PerformanceControlLivingRoom" xml:space="preserve">
+    <value>I PC da salotto lasciano la gestione dell'alimentazione a Windows. Restituisci il controllo ad Armoury Crate.</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="LivingRoomPowerManagedByWindows" xml:space="preserve">
+    <value>Windows gestisce l'alimentazione su un PC da salotto.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Language" xml:space="preserve">
+    <value>Lingua</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="LanguageDescription" xml:space="preserve">
+    <value>La lingua dei menu di Scarlett. Le nuove traduzioni compaiono qui man mano che vengono aggiunte.</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="WindowsDefaultLanguage" xml:space="preserve">
+    <value>Predefinita di Windows</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="WindowsDefaultLanguageDescription" xml:space="preserve">
+    <value>Usa la prima delle lingue preferite di Windows supportata da Scarlett.</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="Later" xml:space="preserve">
+    <value>Dopo</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="LanguageChangesOnNextStart" xml:space="preserve">
+    <value>Scarlett cambierà lingua al prossimo avvio.</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="LanguageNotChanged" xml:space="preserve">
+    <value>Impossibile cambiare la lingua.</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="GoingToSleep" xml:space="preserve">
+    <value>In sospensione</value>
+    <comment>[AI] SleepScreen.cs</comment>
+  </data>  <data name="EnteringDownloadMode" xml:space="preserve">
+    <value>Avvio della modalità download</value>
+    <comment>[AI] SleepScreen.cs</comment>
+  </data>  <data name="DownloadModeHeading" xml:space="preserve">
+    <value>MODALITÀ DOWNLOAD</value>
+    <comment>[AI] SleepScreen.cs</comment>
+  </data>  <data name="DownloadModeScreenOffIn" xml:space="preserve">
+    <value>Schermo spento tra {0} s</value>
+    <comment>[AI] SleepScreen.cs</comment>
+  </data>  <data name="DownloadModeExplain" xml:space="preserve">
+    <value>I download continuano a schermo spento. Il dispositivo va in sospensione quando finiscono.</value>
+    <comment>[AI] SleepScreen.cs</comment>
+  </data>  <data name="DownloadModeSleepNowHint" xml:space="preserve">
+    <value>Premi di nuovo per mettere in pausa i download e sospendere subito</value>
+    <comment>[AI] SleepScreen.cs: shown next to the power button during the download mode countdown</comment>
+  </data>  <data name="DownloadModeCancelWithB" xml:space="preserve">
+    <value>Annulla</value>
+    <comment>[AI] SleepScreen.cs: label next to a drawn B button</comment>
+  </data>  <data name="DownloadsPaused" xml:space="preserve">
+    <value>Download in pausa</value>
+    <comment>[AI] SleepScreen.cs: under "Going to sleep" when download mode was skipped or not used and the downloads were paused</comment>
+  </data>  <data name="DownloadModeUpNext" xml:space="preserve">
+    <value>A SEGUIRE</value>
+    <comment>[AI] SleepScreen.cs</comment>
+  </data>  <data name="DownloadModeMore" xml:space="preserve">
+    <value>+{0} altri</value>
+    <comment>[AI] SleepScreen.cs</comment>
+  </data>  <data name="EnhancedSleep" xml:space="preserve">
+    <value>Sospensione avanzata</value>
+    <comment>[AI] ShellPage.Sleep.cs</comment>
+  </data>  <data name="DownloadMode" xml:space="preserve">
+    <value>Modalità download</value>
+    <comment>[AI] ShellPage.Sleep.cs — Settings → Sleep row under Enhanced sleep: whether working downloads keep going with the screen off</comment>
+  </data>  <data name="DownloadModeDescription" xml:space="preserve">
+    <value>Con i download in corso, il pulsante di alimentazione spegne lo schermo e continua a scaricare invece di sospendere.</value>
+    <comment>[AI] ShellPage.Sleep.cs — detail under Download mode</comment>
+  </data>  <data name="DownloadModeOn" xml:space="preserve">
+    <value>Attiva</value>
+    <comment>[AI] ShellPage.Sleep.cs — Download mode choice: always</comment>
+  </data>  <data name="DownloadModeOnlyOnCharger" xml:space="preserve">
+    <value>Solo con alimentatore</value>
+    <comment>[AI] ShellPage.Sleep.cs — Download mode choice: only when plugged in at the moment the power button is pressed</comment>
+  </data>  <data name="DownloadModeOff" xml:space="preserve">
+    <value>Disattiva</value>
+    <comment>[AI] ShellPage.Sleep.cs — Download mode choice: never; the power button always sleeps</comment>
+  </data>  <data name="HibernateExperimental" xml:space="preserve">
+    <value>Ibernazione (sperimentale)</value>
+    <comment>[AI] ShellPage.Sleep.cs — the Hibernate setting under Enhanced sleep, marked as experimental like GyroAimingExperimental</comment>
+  </data>  <data name="HibernateUnavailable" xml:space="preserve">
+    <value>L'ibernazione è disattivata in Windows su questo dispositivo</value>
+    <comment>[AI] ShellPage.Sleep.cs — why the Hibernate setting can't be used</comment>
+  </data>  <data name="HibernateStandard" xml:space="preserve">
+    <value>Ibernazione standard</value>
+    <comment>[AI] ShellPage.Sleep.cs — Hibernate choice: every sleep hibernates about a minute after standby begins</comment>
+  </data>  <data name="HibernateAdaptive" xml:space="preserve">
+    <value>Ibernazione adattiva</value>
+    <comment>[AI] ShellPage.Sleep.cs — Hibernate choice: standby first, hibernate after a time Scarlett works out</comment>
+  </data>  <data name="HibernateAdaptiveNow0" xml:space="preserve">
+    <value>Adesso: iberna dopo {0} min di stand-by con la batteria</value>
+    <comment>[AI] ShellPage.Sleep.cs — note under Hibernate while Adaptive is chosen; {0} is a number of minutes</comment>
+  </data>  <data name="HibernateOffWhat" xml:space="preserve">
+    <value>La sospensione resta in stand-by moderno: il dispositivo si risveglia subito, ma la batteria continua a scaricarsi mentre dorme. Scarlett registra comunque quando e per quanto tempo il dispositivo dorme, solo su questo dispositivo, così l'ibernazione adattiva conosce le tue abitudini se la scegli in seguito.</value>
+    <comment>[AI] ShellPage.Sleep.cs — what the Off choice of Hibernate does</comment>
+  </data>  <data name="HibernateStandardWhat" xml:space="preserve">
+    <value>Iberna sempre il prima possibile (resta in stand-by moderno per circa un minuto prima di tagliare l'alimentazione). Il consumo della batteria durante la sospensione è quasi nullo.</value>
+    <comment>[AI] ShellPage.Sleep.cs — what Standard hibernate does</comment>
+  </data>  <data name="HibernateAdaptiveWhat" xml:space="preserve">
+    <value>Impara da quando e per quanto tempo il dispositivo dorme per capire se tornerai presto. Se tornerai presto, il dispositivo resta in stand-by moderno più a lungo; altrimenti iberna dopo cinque minuti. Usa al massimo il budget di batteria impostato per ogni sospensione prima di ibernare, stimato dalla velocità con cui si scarica il dispositivo in stand-by.</value>
+    <comment>[AI] ShellPage.Sleep.cs — what Adaptive hibernate does</comment>
+  </data>  <data name="HibernateBudget" xml:space="preserve">
+    <value>Budget batteria in stand-by</value>
+    <comment>[AI] ShellPage.Sleep.cs — Adaptive hibernate: how much battery standby may use per sleep before the device hibernates; the choices are percentages</comment>
+  </data>  <data name="HibernateBudgetDescription" xml:space="preserve">
+    <value>Ibernazione adattiva: la quantità massima di batteria che lo stand-by può usare ogni volta che il dispositivo dorme prima di ibernare. Scarlett la trasforma in un tempo di stand-by in base alla velocità di scarico di questo dispositivo: un budget maggiore mantiene il risveglio immediato più a lungo e costa più batteria per ogni sospensione. Scarlett non può controllare la batteria mentre il dispositivo dorme, quindi il tempo viene calcolato prima di ogni sospensione.</value>
+    <comment>[AI] ShellPage.Sleep.cs — detail under Standby battery budget</comment>
+  </data>  <data name="UsedWith0" xml:space="preserve">
+    <value>Usato con {0}</value>
+    <comment>[AI] Why a setting is blocked: it only matters with another setting's choice. {0} = that choice, e.g. "Adaptive hibernate"</comment>
+  </data>  <data name="EnhancedSleepDescription" xml:space="preserve">
+    <value>Il pulsante di alimentazione sospende i giochi prima di addormentarsi e mantiene i download attivi a schermo spento. Scarlett modifica l'impostazione del pulsante di alimentazione di Windows mentre è in esecuzione e la ripristina alla chiusura.</value>
+    <comment>[AI] ShellPage.Sleep.cs</comment>
+  </data>  <data name="SleepAnimation" xml:space="preserve">
+    <value>Animazione della sospensione</value>
+    <comment>[AI] ShellPage.Sleep.cs</comment>
+  </data>  <data name="SleepAnimationDescription" xml:space="preserve">
+    <value>Cosa appare quando il pulsante di alimentazione sospende il dispositivo o avvia la modalità download. Usata con la sospensione avanzata.</value>
+    <comment>[AI] ShellPage.Sleep.cs</comment>
+  </data>  <data name="SleepAnimationLightsOut" xml:space="preserve">
+    <value>Luci spente</value>
+    <comment>[AI] ShellPage.Sleep.cs</comment>
+  </data>  <data name="SleepAnimationBreathe" xml:space="preserve">
+    <value>Respiro</value>
+    <comment>[AI] ShellPage.Sleep.cs</comment>
+  </data>  <data name="SleepAnimationSundown" xml:space="preserve">
+    <value>Tramonto</value>
+    <comment>[AI] ShellPage.Sleep.cs</comment>
+  </data>  <data name="SleepAnimationButton" xml:space="preserve">
+    <value>Dal pulsante</value>
+    <comment>[AI] ShellPage.Sleep.cs</comment>
+  </data>  <data name="SleepAnimationMoon" xml:space="preserve">
+    <value>Luna</value>
+    <comment>[AI] ShellPage.Sleep.cs</comment>
+  </data>  <data name="PowerButtonFeaturesOff" xml:space="preserve">
+    <value>Le funzioni del pulsante di alimentazione di Scarlett sono disattivate. Il pulsante torna alla sospensione normale di Windows.</value>
+    <comment>[AI] PowerButtonNotice.cs</comment>
+  </data>  <data name="DownloadFailedDiskSpace" xml:space="preserve">
+    <value>Spazio su disco insufficiente per installare {0}</value>
+    <comment>[AI] ShellPage.xaml.cs. {0} is the game's name</comment>
+  </data>  <data name="Emulated" xml:space="preserve">
+    <value>Emulati</value>
+    <comment>[AI] ShellPage.Library.cs</comment>
+  </data>  <data name="LookingForEmulatedGames" xml:space="preserve">
+    <value>Ricerca di emulatori e dei loro giochi…</value>
+    <comment>[AI] ShellPage.Emulation.cs</comment>
+  </data>  <data name="EmulatedSearchFailed" xml:space="preserve">
+    <value>Impossibile completare la ricerca. Cerca di nuovo</value>
+    <comment>[AI] ShellPage.Emulation.cs</comment>
+  </data>  <data name="NoEmulatorsFound" xml:space="preserve">
+    <value>Nessun emulatore trovato</value>
+    <comment>[AI] ShellPage.Emulation.cs</comment>
+  </data>  <data name="NoEmulatedGamesFound" xml:space="preserve">
+    <value>Nessun gioco trovato per i tuoi emulatori</value>
+    <comment>[AI] ShellPage.Emulation.cs</comment>
+  </data>  <data name="EmulatedSearchPlaces" xml:space="preserve">
+    <value>Scarlett cerca nelle cartelle ROM di EmuDeck, nelle playlist di RetroArch e nelle cartelle dei giochi impostate in Dolphin, PCSX2, DuckStation, PPSSPP, Cemu, RPCS3, Ryujinx e xemu.</value>
+    <comment>[AI] ShellPage.Emulation.cs</comment>
+  </data>  <data name="Platforms" xml:space="preserve">
+    <value>Piattaforme</value>
+    <comment>[AI] ShellPage.Emulation.cs</comment>
+  </data>  <data name="StartsWithEmulator" xml:space="preserve">
+    <value>inizia con {0}</value>
+    <comment>[AI] ShellPage.Emulation.cs</comment>
+  </data>  <data name="NoEmulatorFor" xml:space="preserve">
+    <value>nessun emulatore trovato (serve {0})</value>
+    <comment>[AI] ShellPage.Emulation.cs</comment>
+  </data>  <data name="EmulatedFoundCount" xml:space="preserve">
+    <value>{0} trovati, {1} nella tua libreria</value>
+    <comment>[AI] ShellPage.Emulation.cs</comment>
+  </data>  <data name="Emulators" xml:space="preserve">
+    <value>Emulatori</value>
+    <comment>[AI] ShellPage.Emulation.cs</comment>
+  </data>  <data name="SearchAgain" xml:space="preserve">
+    <value>Cerca di nuovo</value>
+    <comment>[AI] ShellPage.Emulation.cs</comment>
+  </data>  <data name="FoundEmulators" xml:space="preserve">
+    <value>Trovati: {0}</value>
+    <comment>[AI] ShellPage.Emulation.cs</comment>
+  </data>  <data name="EmulatedGamesFound" xml:space="preserve">
+    <value>Giochi trovati ({0})</value>
+    <comment>[AI] ShellPage.Emulation.cs</comment>
+  </data>  <data name="Platform" xml:space="preserve">
+    <value>Piattaforma</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Emulator" xml:space="preserve">
+    <value>Emulatore</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="EmulatedCartridges" xml:space="preserve">
+    <value>Cartucce e custodie</value>
+  </data>  <data name="EmulatedCartridgesDescription" xml:space="preserve">
+    <value>Mostra i giochi emulati come la cartuccia o la custodia del disco della loro piattaforma. Con l'opzione disattivata mostra la copertina, come qualsiasi altro gioco.</value>
+  </data>  <data name="PerformanceMode" xml:space="preserve">
+    <value>Modalità prestazioni</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="StoreName0" xml:space="preserve">
+    <value>Nome sullo store: {0}</value>
+    <comment>[AI] ShellPage.Panels.cs — {0} is the name the store gives the game</comment>
+  </data>  <data name="Hide" xml:space="preserve">
+    <value>Nascondi</value>
+    <comment>[AI] ShellPage.Panels.cs — hides a game from Home and the Library</comment>
+  </data>  <data name="ShowInLibrary" xml:space="preserve">
+    <value>Mostra nella libreria</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="HidesItFromHomeAndTheLibrary" xml:space="preserve">
+    <value>Lo nasconde da Home e dalla libreria. Resta in Libreria → Nascosti.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="ModeSuffix" xml:space="preserve">
+    <value> (modalità)</value>
+    <comment>[AI] ShellPage.Panels.cs — follows a power default when Armoury Crate sets a mode instead of watts</comment>
+  </data>  <data name="OutsideGamesAndForGamesWithoutLimit" xml:space="preserve">
+    <value>Fuori dai giochi e per i giochi senza un limite proprio</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="NowSuffix" xml:space="preserve">
+    <value>  (attuale)</value>
+    <comment>[AI] ShellPage.Panels.cs — follows the power source that is in use right now</comment>
+  </data>  <data name="OnBattery" xml:space="preserve">
+    <value>Con la batteria</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="PluggedIn" xml:space="preserve">
+    <value>Con alimentatore</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="RunningGames" xml:space="preserve">
+    <value>Giochi in esecuzione</value>
+    <comment>[AI] ShellPage.Panels.cs, ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="LosslessScaleThisGame" xml:space="preserve">
+    <value>Scala questo gioco</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessScaleThisGameDescription0" xml:space="preserve">
+    <value>Avvia Lossless Scaling se non è in esecuzione, torna al gioco e preme la sua scorciatoia ({0}). Scegli di nuovo per fermarla.</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessShortcutUnsupported0" xml:space="preserve">
+    <value>Scarlett non può premere la scorciatoia di Lossless Scaling ({0}). Imposta una lettera, un numero o un tasto F nelle impostazioni di Lossless Scaling.</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessScaleWhen0Starts" xml:space="preserve">
+    <value>Scala all'avvio di {0}</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessScaleWhenStartsDescription" xml:space="preserve">
+    <value>Premi la scorciatoia quando il gioco è in primo piano da qualche secondo. Lascia disattivato se un profilo di Lossless Scaling scala già il gioco da solo.</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessOpen" xml:space="preserve">
+    <value>Apri Lossless Scaling</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessOpenMenuDescription" xml:space="preserve">
+    <value>La sua finestra, sopra il gioco: scegli lì generazione dei frame, scala e profili con il tocco o il mouse.</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessOpenDescription" xml:space="preserve">
+    <value>Scegli generazione dei frame, scala e profili per gioco nella sua finestra.</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessAndAfmf" xml:space="preserve">
+    <value>AMD Fluid Motion Frames è attivo anche lui. Generare frame con entrambi insieme di solito peggiora l'aspetto: disattivane uno.</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessAskedToScale" xml:space="preserve">
+    <value>Richiesta di scalare</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessAskedToStop" xml:space="preserve">
+    <value>Richiesta di fermare</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessDidNotStart" xml:space="preserve">
+    <value>Non è partito</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessGameNotInFront" xml:space="preserve">
+    <value>Il gioco non era in primo piano</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessCantPressShortcut" xml:space="preserve">
+    <value>Impossibile premere la scorciatoia</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessLooksScaled" xml:space="preserve">
+    <value>Sembra già scalato</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessStatus" xml:space="preserve">
+    <value>Su questo dispositivo</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessStatusDescription" xml:space="preserve">
+    <value>Un'app separata, venduta su Steam; Scarlett non la include. Quando è installata, la scheda Prestazioni del menu in gioco può avviarla e chiederle di scalare il gioco.</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessNotFound" xml:space="preserve">
+    <value>Non trovato</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessShortcut" xml:space="preserve">
+    <value>Scorciatoia di scala</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessShortcutFromSettings" xml:space="preserve">
+    <value>Lettura dalle impostazioni di Lossless Scaling. Scarlett preme gli stessi tasti; modificali in Lossless Scaling.</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessShortcutDefault" xml:space="preserve">
+    <value>Predefinito di Lossless Scaling. Le impostazioni non sono state lette, quindi Scarlett preme questo.</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessFrameGeneration" xml:space="preserve">
+    <value>Generazione dei frame</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessFrameGenerationDescription" xml:space="preserve">
+    <value>‹ › sceglie Disattivata, 2×, 3× o 4× e A applica. Lossless Scaling si riavvia per cambiarla: serve qualche secondo; il suo contatore dei frame viene disattivato.</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessCouldNotClose" xml:space="preserve">
+    <value>Impossibile chiuderla</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessSettingsUnchanged" xml:space="preserve">
+    <value>Impostazioni non modificate</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessFrameGenerationSettingsDescription" xml:space="preserve">
+    <value>Scelto per gioco nel menu in gioco o in Command Center: Scarlett chiude Lossless Scaling, cambia la generazione dei frame nel suo file di impostazioni e lo riavvia. Disattiva anche il contatore dei frame di Lossless Scaling, perché l'overlay di Scarlett mostra il frame rate del gioco e quello sullo schermo.</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessFrameGenReady" xml:space="preserve">
+    <value>Pronto</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="LosslessFrameGenUnavailable" xml:space="preserve">
+    <value>File di impostazioni non trovato</value>
+    <comment>[AI] ShellPage.LosslessScaling.cs</comment>
+  </data>  <data name="OverlayOnScreen" xml:space="preserve">
+    <value>Sullo schermo</value>
+    <comment>[AI] Services/OverlayService.cs</comment>
+  </data>  <data name="TriggersSticksAndVibration" xml:space="preserve">
+    <value>Regola grilletti, stick e vibrazione</value>
+    <comment>[AI] Controller panel — entry below the picture, where the controller takes all three</comment>
+  </data>  <data name="SticksAndVibration" xml:space="preserve">
+    <value>Regola stick e vibrazione</value>
+    <comment>[AI] Controller panel — entry below the picture, without trigger actuation</comment>
+  </data>  <data name="StickDeadZones" xml:space="preserve">
+    <value>Zone morte degli stick</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs</comment>
+  </data>  <data name="Sticks" xml:space="preserve">
+    <value>Stick</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs — heading above the Stick dead zones entry</comment>
+  </data>  <data name="StickDeadZonesDescription" xml:space="preserve">
+    <value>Quanto deve muoversi ogni stick prima che i giochi lo vedano, e quando lo vedono completamente inclinato</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs</comment>
+  </data>  <data name="StickDeadZonesSummary" xml:space="preserve">
+    <value>LS {0} · RS {1}</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs — the entry's value: each stick's inner / outer dead zone</comment>
+  </data>  <data name="StickDeadZonesPageHint" xml:space="preserve">
+    <value>D-pad: scegli e modifica · Stick: prova</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs — fixed line under the stick pictures on the dead zones page</comment>
+  </data>  <data name="LeftStickDeadZone" xml:space="preserve">
+    <value>Zona morta dello stick sinistro</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs</comment>
+  </data>  <data name="LeftStickOuterDeadZone" xml:space="preserve">
+    <value>Zona morta esterna dello stick sinistro</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs</comment>
+  </data>  <data name="RightStickDeadZone" xml:space="preserve">
+    <value>Zona morta dello stick destro</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs</comment>
+  </data>  <data name="RightStickOuterDeadZone" xml:space="preserve">
+    <value>Zona morta esterna dello stick destro</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs</comment>
+  </data>  <data name="HowFarMoveBeforeGamesSeeIt" xml:space="preserve">
+    <value>Quanto si muove lo stick prima che i giochi vedano il movimento</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs</comment>
+  </data>  <data name="HowFarPushBeforeFullTilt" xml:space="preserve">
+    <value>Quanto lo spingi prima che i giochi lo vedano completamente inclinato</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs</comment>
+  </data>  <data name="NoDeadZone" xml:space="preserve">
+    <value>Nessuna</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs — an inner dead zone of 0</comment>
+  </data>  <data name="StickDotShowsWhatGamesSee" xml:space="preserve">
+    <value>Il punto indica dove i giochi vedono lo stick. Dentro l'anello interno non vedono alcun movimento; sull'anello esterno, l'inclinazione massima. Il controller vibra quando lo stick raggiunge ogni anello.</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs — under the hint on the dead zones page</comment>
+  </data>  <data name="UseTheDefaultDeadZones" xml:space="preserve">
+    <value>Usa le zone morte predefinite</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs</comment>
+  </data>  <data name="UseTheDefaultDeadZonesDescription" xml:space="preserve">
+    <value>Questo gioco torna alle zone morte degli stick della mappa predefinita.</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs</comment>
+  </data>  <data name="Vibration" xml:space="preserve">
+    <value>Vibrazione</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs</comment>
+  </data>  <data name="VibrationStrength" xml:space="preserve">
+    <value>Intensità della vibrazione</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs</comment>
+  </data>  <data name="VibrationStrengthDescription" xml:space="preserve">
+    <value>Quanto vibra il controller. Ogni modifica produce una breve vibrazione alla nuova intensità.</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs</comment>
+  </data>  <data name="VibrationSummary" xml:space="preserve">
+    <value>Vibrazione {0}</value>
+    <comment>[AI] Controller panel — vibration strength under the entry, e.g. Vibration 60%</comment>
+  </data>  <data name="UseTheDefaultVibration" xml:space="preserve">
+    <value>Usa la vibrazione predefinita</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs</comment>
+  </data>  <data name="UseTheDefaultVibrationDescription" xml:space="preserve">
+    <value>Questo gioco torna all'intensità di vibrazione della mappa predefinita.</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs</comment>
+  </data>  <data name="FeelSetByAppInControl" xml:space="preserve">
+    <value>L'app che controlla questo dispositivo imposta questo valore mentre è in esecuzione.</value>
+    <comment>[AI] ShellPage.ControllerFeel.cs</comment>
+  </data>  <data name="JustNow" xml:space="preserve">
+    <value>proprio ora</value>
+    <comment>[AI] ShellPage.xaml.cs</comment>
+  </data>  <data name="Yesterday" xml:space="preserve">
+    <value>ieri</value>
+    <comment>[AI] ShellPage.xaml.cs</comment>
+  </data>  <data name="LastWeek" xml:space="preserve">
+    <value>la settimana scorsa</value>
+    <comment>[AI] ShellPage.xaml.cs</comment>
+  </data>  <data name="LessThanAMinute" xml:space="preserve">
+    <value>Meno di un minuto</value>
+    <comment>[AI] Services/Library/PlayStats.cs</comment>
+  </data>  <data name="PlaytimeMinutes" xml:space="preserve">
+    <value>{0} min</value>
+    <comment>[AI] Services/Library/PlayStats.cs</comment>
+  </data>  <data name="PlaytimeHours" xml:space="preserve">
+    <value>{0} h</value>
+    <comment>[AI] Services/Library/PlayStats.cs</comment>
+  </data>  <data name="PlaytimeHoursMinutes" xml:space="preserve">
+    <value>{0} h {1} min</value>
+    <comment>[AI] Services/Library/PlayStats.cs</comment>
+  </data>  <data name="LatestAchievement" xml:space="preserve">
+    <value>Ultimo: {0} · {1}</value>
+    <comment>[AI] ShellPage.xaml.cs</comment>
+  </data>  <data name="Never" xml:space="preserve">
+    <value>mai</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="NoneRecorded" xml:space="preserve">
+    <value>nessuna registrata</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="TheXboxButton" xml:space="preserve">
+    <value>il pulsante Xbox</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="EditValue" xml:space="preserve">
+    <value>Modifica valore</value>
+    <comment>[AI] Controls/SettingsView.cs</comment>
+  </data>  <data name="Temperatures" xml:space="preserve">
+    <value>Temperature</value>
+    <comment>[AI] Services/OverlayService.cs</comment>
+  </data>  <data name="TotalDraw" xml:space="preserve">
+    <value>Assorbimento totale</value>
+    <comment>[AI] Services/OverlayService.cs</comment>
+  </data>  <data name="Fan" xml:space="preserve">
+    <value>Ventola</value>
+    <comment>[AI] Services/OverlayService.cs</comment>
+  </data>  <data name="Nothing" xml:space="preserve">
+    <value>Niente</value>
+    <comment>[AI] ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="WhatThe0OverlayShowsInThisOrder" xml:space="preserve">
+    <value>Cosa mostra l'overlay {0}, in questo ordine.</value>
+    <comment>[AI] ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="NotAvailable" xml:space="preserve">
+    <value>Non disponibile</value>
+    <comment>[AI] ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="InstallerUnavailable" xml:space="preserve">
+    <value>Installer non disponibile</value>
+    <comment>[AI] Services/UpdateCheck.cs</comment>
+  </data>  <data name="UpToDate" xml:space="preserve">
+    <value>Aggiornato</value>
+    <comment>[AI] Services/UpdateCheck.cs</comment>
+  </data>  <data name="NotCheckedYet" xml:space="preserve">
+    <value>Non ancora controllato</value>
+    <comment>[AI] Services/UpdateCheck.cs</comment>
+  </data>  <data name="StoreSetup" xml:space="preserve">
+    <value>Configurazione store</value>
+    <comment>[AI] ShellPage.Settings.cs, ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="StoreSetupDescription" xml:space="preserve">
+    <value>Accedi ai client degli store o controlla i componenti Xbox.</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="NotSet" xml:space="preserve">
+    <value>Non impostato</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="SetWithCheck" xml:space="preserve">
+    <value>Impostato ✓</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="NoFriendsToShowYet" xml:space="preserve">
+    <value>Ancora nessun amico da mostrare.</value>
+    <comment>[AI] ShellPage.Friends.cs</comment>
+  </data>  <data name="LinkSteamEpicOrXboxInSettings" xml:space="preserve">
+    <value>Collega Steam, Epic o Xbox in Impostazioni → Account per vedere qui i tuoi amici.</value>
+    <comment>[AI] ShellPage.Friends.cs</comment>
+  </data>  <data name="Fps" xml:space="preserve">
+    <value>FPS</value>
+    <comment>[AI] Services/OverlayService.cs</comment>
+  </data>  <data name="Gpu" xml:space="preserve">
+    <value>GPU</value>
+    <comment>[AI] Services/OverlayService.cs</comment>
+  </data>  <data name="StandardGamepadLayoutChooseAHandheld" xml:space="preserve">
+    <value>Layout standard del controller. Scegli un modello handheld nelle impostazioni del dispositivo.</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="StandardGamepad" xml:space="preserve">
+    <value>Controller standard</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="PreviewAuto" xml:space="preserve">
+    <value>Auto</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="PreviewGamepad" xml:space="preserve">
+    <value>Controller</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="OnTheBackOfTheGripItCanSend" xml:space="preserve">
+    <value>Sul retro dell'impugnatura. Può inviare un pulsante del controller o un tasto della tastiera.</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="InEveryGame" xml:space="preserve">
+    <value>In tutti i giochi</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="InGame0" xml:space="preserve">
+    <value>In {0}</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="WhatTheGameSeesWhenYouPressIt" xml:space="preserve">
+    <value>Ciò che il gioco vede quando lo premi.</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="SendAnotherControllerButtonInstead" xml:space="preserve">
+    <value>Invia invece un altro pulsante del controller, oppure niente.</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="TheTriggersCantBeChangedOnTheAlly" xml:space="preserve">
+    <value>I grilletti del controller dell'Ally non possono essere modificati. Un tasto della tastiera funziona comunque.</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="ItselfSuffix" xml:space="preserve">
+    <value> (se stesso)</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="TheControllerTypesThisKeyItself" xml:space="preserve">
+    <value>Il controller digita questo tasto da solo.</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="TypedWhileTheButtonIsHeldBoth" xml:space="preserve">
+    <value>Digitato mentre il pulsante è tenuto premuto. Se invia un altro pulsante del controller, entrambi i pulsanti digitano il tasto.</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="TypedWhileTheButtonIsHeld" xml:space="preserve">
+    <value>Digitato mentre il pulsante è tenuto premuto.</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="None" xml:space="preserve">
+    <value>Nessuno</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="WhatThisButtonSendsInGames" xml:space="preserve">
+    <value>Cosa invia questo pulsante nei giochi.</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="UseDefault0" xml:space="preserve">
+    <value>Usa predefinito ({0})</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="NothingOrJustAKeyboardKey" xml:space="preserve">
+    <value>Niente (o solo un tasto della tastiera)</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="TheGameSeesThisButtonInstead" xml:space="preserve">
+    <value>Il gioco vede invece questo pulsante.</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="PickTheDefaultMapOrAGame" xml:space="preserve">
+    <value>Scegli una mappa di base, oppure la mappa di un gioco o di un'app.</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="MoreKeys" xml:space="preserve">
+    <value>Altri tasti</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="OnlyFor0YGoesBackToTheDefaultMap" xml:space="preserve">
+    <value>Solo per {0}. Y torna al tasto della mappa predefinita.</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="ForEveryGameWithoutItsOwnMap" xml:space="preserve">
+    <value>Per ogni gioco senza una mappa propria.</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="FaceButtons" xml:space="preserve">
+    <value>Pulsanti frontali</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="StickClicks" xml:space="preserve">
+    <value>Clic degli stick</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="DPad" xml:space="preserve">
+    <value>D-pad</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="Key0" xml:space="preserve">
+    <value>Tasto {0}</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="KeyboardKeysSentAlongsideControllerButtons" xml:space="preserve">
+    <value>Tasti della tastiera inviati insieme ai pulsanti del controller.</value>
+    <comment>[AI] ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="Instant" xml:space="preserve">
+    <value>Istantaneo</value>
+    <comment>[AI] ScarlettSettingsData.cs</comment>
+  </data>  <data name="FullPress" xml:space="preserve">
+    <value>Pressione completa</value>
+    <comment>[AI] ScarlettSettingsData.cs</comment>
+  </data>  <data name="LeftStickClick" xml:space="preserve">
+    <value>Clic dello stick sinistro</value>
+    <comment>[AI] GameControllerMapping.cs</comment>
+  </data>  <data name="RightStickClick" xml:space="preserve">
+    <value>Clic dello stick destro</value>
+    <comment>[AI] GameControllerMapping.cs</comment>
+  </data>  <data name="DPadUp" xml:space="preserve">
+    <value>D-pad su</value>
+    <comment>[AI] GameControllerMapping.cs</comment>
+  </data>  <data name="DPadDown" xml:space="preserve">
+    <value>D-pad giù</value>
+    <comment>[AI] GameControllerMapping.cs</comment>
+  </data>  <data name="DPadLeft" xml:space="preserve">
+    <value>D-pad sinistra</value>
+    <comment>[AI] GameControllerMapping.cs</comment>
+  </data>  <data name="DPadRight" xml:space="preserve">
+    <value>D-pad destra</value>
+    <comment>[AI] GameControllerMapping.cs</comment>
+  </data>  <data name="LeftBackButton" xml:space="preserve">
+    <value>M2</value>
+    <comment>[AI] GameControllerMapping.cs</comment>
+  </data>  <data name="RightBackButton" xml:space="preserve">
+    <value>M1</value>
+    <comment>[AI] GameControllerMapping.cs</comment>
+  </data>  <data name="ScarlettNowControlsPerformance" xml:space="preserve">
+    <value>Scarlett ora controlla le prestazioni</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="NotChangedAdminPromptDeclined" xml:space="preserve">
+    <value>Non modificato (richiesta di amministratore rifiutata o non riuscita)</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="EasiestTakesOverTheLaunchersSignIn" xml:space="preserve">
+    <value>Il più semplice: prende in carico l'accesso del launcher su questo dispositivo, senza digitare nulla. Il launcher si disconnette.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="EasiestSignInToTheLauncherFirst" xml:space="preserve">
+    <value>Il più semplice: accedi prima a Epic Games Launcher su questo dispositivo, poi scegli questa opzione. Il launcher si disconnette.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="NoEpicGamesLauncherSignInFound" xml:space="preserve">
+    <value>Nessun accesso a Epic Games Launcher trovato. Accedi prima al launcher oppure usa il sito di Epic.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="UseTheEpicLauncherSignInOrTheWebsite" xml:space="preserve">
+    <value>Usa l'accesso di Epic Games Launcher oppure accedi sul sito di Epic.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="EpicCouldnTAcceptThatCode" xml:space="preserve">
+    <value>Epic non è riuscita ad accettare quel codice. Apri l'accesso a Epic per ottenerne uno nuovo.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="SignInInYourBrowserThenPasteTheCodeHere" xml:space="preserve">
+    <value>Accedi nel browser, poi incolla qui il codice di autorizzazione usa una sola volta.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="SteamShortcutStartsWithSteamInput" xml:space="preserve">
+    <value>Scorciatoia Steam · parte da Steam, con la tua configurazione di Steam Input</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Games" xml:space="preserve">
+    <value>Giochi</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="ThisDevice" xml:space="preserve">
+    <value>Questo dispositivo</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="UpdateAvailableInstallsOnHome" xml:space="preserve">
+    <value>Scarlett {0} è disponibile · verrà installata la prossima volta che sarai in Home senza giochi in esecuzione</value>
+    <comment>[AI] ShellPage.xaml.cs</comment>
+  </data>  <data name="UpdateAvailableInSettings" xml:space="preserve">
+    <value>Scarlett {0} è disponibile · Impostazioni → Aggiornamenti e informazioni</value>
+    <comment>[AI] ShellPage.xaml.cs</comment>
+  </data>  <data name="ScarlettIsUpToDate" xml:space="preserve">
+    <value>Scarlett è aggiornata</value>
+    <comment>[AI] ShellPage.xaml.cs</comment>
+  </data>  <data name="NoVerifiedInstallerForThisDevice" xml:space="preserve">
+    <value>Per questo dispositivo GitHub non ha ancora un installer verificato</value>
+    <comment>[AI] ShellPage.xaml.cs</comment>
+  </data>  <data name="HomePreviewWithASuspendedGame0" xml:space="preserve">
+    <value>Anteprima di Home con un gioco sospeso {0}</value>
+    <comment>[AI] ShellPreview.cs</comment>
+  </data>  <data name="InGameMenuPreviewShowingResumeSuspend" xml:space="preserve">
+    <value>Anteprima del menu in gioco con Riprendi, Sospendi e la modalità di alimentazione attuale</value>
+    <comment>[AI] ShellPreview.cs</comment>
+  </data>  <data name="GameRowWithASuspendedGameAtTheFront" xml:space="preserve">
+    <value>Riga di giochi con un gioco sospeso in primo piano</value>
+    <comment>[AI] ShellPreview.cs</comment>
+  </data>  <data name="GameRowWithRecentGames" xml:space="preserve">
+    <value>Riga di giochi con i giochi recenti</value>
+    <comment>[AI] ShellPreview.cs</comment>
+  </data>  <data name="LatestEntriesFirst" xml:space="preserve">
+    <value>Voci più recenti prima</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="LogCopied" xml:space="preserve">
+    <value>Log copiato</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="NoLogEntriesYet" xml:space="preserve">
+    <value>Ancora nessuna voce nel log</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="NoVerifiedRepairInstaller" xml:space="preserve">
+    <value>Non esiste un installer di riparazione verificato per questa versione e architettura.</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="Press0OrCtrlShiftHToGetBackToScarlett" xml:space="preserve">
+    <value>Premi {0} o Ctrl + Shift + H per tornare a Scarlett.</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="SignInToTheSteamClient" xml:space="preserve">
+    <value>Accedi al client Steam. Quando proposto, usa l'accesso dal telefono di Steam.</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="LinkAnAccountToSeeAndInstallYourGames" xml:space="preserve">
+    <value>Collega un account per vedere e installare i tuoi giochi.</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="SignInToTheXboxAppForGameInstalls" xml:space="preserve">
+    <value>Accedi all'app Xbox per installare i giochi.</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="OpenTheMicrosoftStoreEntryForInstallation" xml:space="preserve">
+    <value>Apri la scheda del Microsoft Store per l'installazione o gli aggiornamenti.</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="Missing" xml:space="preserve">
+    <value>Mancante</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="InstallOrSignInToGOGGalaxy" xml:space="preserve">
+    <value>Installa o accedi a GOG Galaxy per gestire i download GOG.</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="LibraryRefreshed" xml:space="preserve">
+    <value>Libreria aggiornata</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="Downloads" xml:space="preserve">
+    <value>Download</value>
+    <comment>[AI] ShellPage.Library.cs</comment>
+  </data>  <data name="Manage" xml:space="preserve">
+    <value>Gestisci</value>
+    <comment>[AI] ShellPage.Library.cs</comment>
+  </data>  <data name="NotInstalled" xml:space="preserve">
+    <value>Non installato</value>
+    <comment>[AI] ShellPage.Library.cs</comment>
+  </data>  <data name="OneGame" xml:space="preserve">
+    <value>{0} gioco</value>
+    <comment>[AI] ShellPage.Library.cs</comment>
+  </data>  <data name="GameCount" xml:space="preserve">
+    <value>{0} giochi</value>
+    <comment>[AI] ShellPage.Library.cs</comment>
+  </data>  <data name="OneApp" xml:space="preserve">
+    <value>{0} app</value>
+    <comment>[AI] ShellPage.Library.cs</comment>
+  </data>  <data name="OneHidden" xml:space="preserve">
+    <value>{0} nascosto</value>
+    <comment>[AI] ShellPage.Library.cs</comment>
+  </data>  <data name="HiddenCount" xml:space="preserve">
+    <value>{0} nascosti</value>
+    <comment>[AI] ShellPage.Library.cs</comment>
+  </data>  <data name="ShowInLibraryHint" xml:space="preserve">
+    <value>  ·  ≡ Opzioni → Mostra nella libreria</value>
+    <comment>[AI] ShellPage.Library.cs</comment>
+  </data>  <data name="NoMatchesFor0" xml:space="preserve">
+    <value>Nessuna corrispondenza per "{0}"</value>
+    <comment>[AI] ShellPage.Library.cs</comment>
+  </data>  <data name="LeavingSoon" xml:space="preserve">
+    <value>In uscita a breve</value>
+    <comment>[AI] ShellPage.Library.cs</comment>
+  </data>  <data name="OneResult" xml:space="preserve">
+    <value>{0} risultato</value>
+    <comment>[AI] ShellPage.Library.cs</comment>
+  </data>  <data name="LoadingGamePass" xml:space="preserve">
+    <value>Caricamento di Game Pass…</value>
+    <comment>[AI] ShellPage.Library.cs</comment>
+  </data>  <data name="NoLibraryGamesAreRunning" xml:space="preserve">
+    <value>Nessun gioco della libreria è in esecuzione</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="RunningGame" xml:space="preserve">
+    <value>Gioco in esecuzione</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="SentACloseRequest" xml:space="preserve">
+    <value>Richiesta di chiusura inviata</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="ForceCloseGame" xml:space="preserve">
+    <value>Chiudi il gioco forzatamente</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="DownloadTheLatestVerifiedScarlettInstall" xml:space="preserve">
+    <value>Scaricare l'installer verificato più recente di Scarlett per riparare questa installazione? Il programma chiederà conferma prima di sostituire i file.</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="DownloadRepairInstaller" xml:space="preserve">
+    <value>Scarica l'installer di riparazione</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="GamingServices" xml:space="preserve">
+    <value>Gaming Services</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="GOGGalaxy" xml:space="preserve">
+    <value>GOG Galaxy</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="OpenOnYourPhone" xml:space="preserve">
+    <value>Apri sul telefono</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="UseThisAfterCompletingCheckout" xml:space="preserve">
+    <value>Usa questo dopo aver completato il checkout.</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="OpenOnThisPC" xml:space="preserve">
+    <value>Apri su questo PC</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="PressCtrlShiftHOr0ToReturn" xml:space="preserve">
+    <value>Premi Ctrl + Shift + H o {0} per tornare a Scarlett.</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="LauncherDisplay" xml:space="preserve">
+    <value>Display del launcher</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="PairAControllerOrHeadset" xml:space="preserve">
+    <value>Associa un controller o una cuffia.</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="WiFi" xml:space="preserve">
+    <value>Wi-Fi</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="Offline" xml:space="preserve">
+    <value>Offline</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="Unavailable" xml:space="preserve">
+    <value>Non disponibile</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="Selected" xml:space="preserve">
+    <value>Selezionato</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="WindowsMainDisplay" xml:space="preserve">
+    <value>Display principale di Windows</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="Display0" xml:space="preserve">
+    <value>Display {0}</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="MainDisplay" xml:space="preserve">
+    <value> · Display principale</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="WindowsSoundSettings" xml:space="preserve">
+    <value>Impostazioni audio di Windows</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="WindowsHasNoWiFiAdapter" xml:space="preserve">
+    <value>Windows non ha alcuna scheda Wi-Fi</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="Signal0Of5" xml:space="preserve">
+    <value>Segnale {0}/5</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="NoNetworksFound" xml:space="preserve">
+    <value>Nessuna rete trovata</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="ScanAgain" xml:space="preserve">
+    <value>Scansiona di nuovo</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="WindowsNetworkSettings" xml:space="preserve">
+    <value>Impostazioni di rete di Windows</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="NetworkPassword" xml:space="preserve">
+    <value>Password della rete</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="WiFiPassword" xml:space="preserve">
+    <value>Password Wi-Fi</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="EnterPassword" xml:space="preserve">
+    <value>Inserisci la password</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="WiFiConnectionFailed" xml:space="preserve">
+    <value>Connessione Wi-Fi non riuscita.</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="PutYourControllerOrHeadsetInPairingMode" xml:space="preserve">
+    <value>Metti il controller o la cuffia in modalità di associazione.</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="WindowsBluetoothSettings" xml:space="preserve">
+    <value>Impostazioni Bluetooth di Windows</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="Paired" xml:space="preserve">
+    <value>Associato</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="PairingEnded0TryScanningAgain" xml:space="preserve">
+    <value>Associazione terminata ({0}). Prova a scansionare di nuovo.</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="NoDevicesInPairingMode" xml:space="preserve">
+    <value>Nessun dispositivo in modalità di associazione</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="TurnYourControllerOnToReconnectUseBluetooth" xml:space="preserve">
+    <value>Accendi il controller per riconnetterlo. Usa Bluetooth per associarne uno nuovo.</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="NoCompatibleControllerConnected" xml:space="preserve">
+    <value>Nessun controller compatibile connesso</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="PairViaBluetooth" xml:space="preserve">
+    <value>Associa tramite Bluetooth</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="Press0OrCtrlShiftHToReturn" xml:space="preserve">
+    <value>Premi {0} o Ctrl + Shift + H per tornare.</value>
+    <comment>[AI] ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="PauseDownload" xml:space="preserve">
+    <value>Metti in pausa il download</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="HiddenAchievement" xml:space="preserve">
+    <value>Traguardo nascosto</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="RevealedWhenYouUnlockIt" xml:space="preserve">
+    <value>Rivelato quando lo sblocchi</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Hid0FindItUnderLibraryHidden" xml:space="preserve">
+    <value>Nascosto {0}. Lo trovi in Libreria → Nascosti.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="NameUnchanged" xml:space="preserve">
+    <value>Nome invariato</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Lowest" xml:space="preserve">
+    <value> · minimo</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="InYourLibrary" xml:space="preserve">
+    <value>nella tua libreria</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="InstallingFrom0YouCanLeaveThisPage" xml:space="preserve">
+    <value>Installazione da {0} · puoi lasciare questa pagina, il download continua</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="InstalledNotPlayedYet" xml:space="preserve">
+    <value>Installato · non ancora giocato</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="IncludedWithYourGamePassMembership" xml:space="preserve">
+    <value>Incluso con la tua membership Game Pass</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="LowestPrice0On1" xml:space="preserve">
+    <value>Prezzo più basso {0} su {1}</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="Was0" xml:space="preserve">
+    <value> · era {0}</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="NotAvailableOnYourStores" xml:space="preserve">
+    <value>Non disponibile sui tuoi store</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="Install" xml:space="preserve">
+    <value>Installa</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="InstallWithGamePass" xml:space="preserve">
+    <value>Installa con Game Pass</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="GetForFree" xml:space="preserve">
+    <value>Ottieni gratis</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="PausedStatus" xml:space="preserve">
+    <value>In pausa · </value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="InstallingStatus" xml:space="preserve">
+    <value>Installazione · </value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="DownloadingStatus" xml:space="preserve">
+    <value>Download · </value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="PlayOrInstallFrom" xml:space="preserve">
+    <value>Gioca o installa da</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="0RelayedByScarlett" xml:space="preserve">
+    <value>{0} · inoltrato da Scarlett</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="ItMayBeAnErrorSignInOrAQuestion" xml:space="preserve">
+    <value>Potrebbe essere un errore, un accesso o una domanda. Scarlett non può leggerlo da qui: mostralo per vedere cosa dice.</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="ShowIt" xml:space="preserve">
+    <value>Mostralo</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="PlayingNow" xml:space="preserve">
+    <value>In gioco ora</value>
+    <comment>[AI] ShellPage.Friends.cs</comment>
+  </data>  <data name="PlayingNowUpper" xml:space="preserve">
+    <value>IN GIOCO ORA</value>
+    <comment>[AI] ShellPage.Friends.cs</comment>
+  </data>  <data name="LastPlayedUpper" xml:space="preserve">
+    <value>ULTIMO GIOCATO</value>
+    <comment>[AI] ShellPage.Friends.cs</comment>
+  </data>  <data name="NotInYourLibrary" xml:space="preserve">
+    <value>Non è nella tua libreria</value>
+    <comment>[AI] ShellPage.Friends.cs</comment>
+  </data>  <data name="YouOwnIt" xml:space="preserve">
+    <value>Lo possiedi</value>
+    <comment>[AI] ShellPage.Friends.cs</comment>
+  </data>  <data name="Online" xml:space="preserve">
+    <value>Online</value>
+    <comment>[AI] ShellPage.Friends.cs</comment>
+  </data>  <data name="OnYourPhoneOrAnotherDeviceGoTo0" xml:space="preserve">
+    <value>Sul telefono o su un altro dispositivo, vai su {0} e inserisci questo codice:</value>
+    <comment>[AI] ShellPage.XboxSignIn.cs</comment>
+  </data>  <data name="SignedInToXboxAs0" xml:space="preserve">
+    <value>Accesso a Xbox effettuato come {0}</value>
+    <comment>[AI] ShellPage.XboxSignIn.cs</comment>
+  </data>  <data name="SignedInToXbox" xml:space="preserve">
+    <value>Accesso a Xbox effettuato</value>
+    <comment>[AI] ShellPage.XboxSignIn.cs</comment>
+  </data>  <data name="NothingFoundFor0" xml:space="preserve">
+    <value>Niente trovato per "{0}"</value>
+    <comment>[AI] ShellPage.Store.cs</comment>
+  </data>  <data name="PowerColon" xml:space="preserve">
+    <value>  ·  Alimentazione: </value>
+    <comment>[AI] ShellPage.xaml.cs</comment>
+  </data>  <data name="SearchLibrary" xml:space="preserve">
+    <value>Cerca nella libreria</value>
+    <comment>[AI] ShellPage.xaml</comment>
+  </data>  <data name="SearchPCGamePass" xml:space="preserve">
+    <value>Cerca in PC Game Pass</value>
+    <comment>[AI] ShellPage.xaml</comment>
+  </data>  <data name="GamePassPageHeader.Text" xml:space="preserve">
+    <value>PC Game Pass</value>
+    <comment>[AI] ShellPage.xaml</comment>
+  </data>  <data name="YouTurnedQuickResumeOffForThisGame" xml:space="preserve">
+    <value>Hai disattivato Quick Resume per questo gioco</value>
+    <comment>[AI] QuickResume.cs</comment>
+  </data>  <data name="ItUsesAntiCheatFrozenGameAsTampering" xml:space="preserve">
+    <value>Usa l'anti-cheat, che può considerare un gioco congelato come una manomissione</value>
+    <comment>[AI] QuickResume.cs</comment>
+  </data>  <data name="TheGameIsNotRunning" xml:space="preserve">
+    <value>Il gioco non è in esecuzione</value>
+    <comment>[AI] QuickResume.cs</comment>
+  </data>  <data name="WindowsDidnTAllowScarlettToFreeze" xml:space="preserve">
+    <value>Windows non ha consentito a Scarlett di congelare il gioco</value>
+    <comment>[AI] QuickResume.cs</comment>
+  </data>  <data name="WindowsDidNotStartScarlettSetup" xml:space="preserve">
+    <value>Windows non ha avviato Scarlett Setup.</value>
+    <comment>[AI] UpdateCheck.cs</comment>
+  </data>  <data name="ScarlettSetupIsLargerThanExpected" xml:space="preserve">
+    <value>Scarlett Setup è più grande del previsto.</value>
+    <comment>[AI] UpdateCheck.cs</comment>
+  </data>  <data name="SetupDownloadCouldNotBeVerified" xml:space="preserve">
+    <value>Non è stato possibile verificare il download di Scarlett Setup.</value>
+    <comment>[AI] UpdateCheck.cs</comment>
+  </data>  <data name="ThisBundleHasNothingWindowsCanInstall" xml:space="preserve">
+    <value>Questo pacchetto non contiene nulla che Windows possa installare</value>
+    <comment>[AI] XboxInstaller.cs</comment>
+  </data>  <data name="StoreWonTInstallThisBundlesGames" xml:space="preserve">
+    <value>Il Microsoft Store non installerà i giochi di questo pacchetto su questo account o dispositivo</value>
+    <comment>[AI] XboxInstaller.cs</comment>
+  </data>  <data name="StoreWonTInstallThisGame" xml:space="preserve">
+    <value>Il Microsoft Store non installerà questo gioco su questo account o dispositivo</value>
+    <comment>[AI] XboxInstaller.cs</comment>
+  </data>  <data name="TheStoreDidnTStartTheInstall" xml:space="preserve">
+    <value>Lo Store non ha avviato l'installazione</value>
+    <comment>[AI] XboxInstaller.cs</comment>
+  </data>  <data name="GettingTheLicense" xml:space="preserve">
+    <value>Recupero della licenza…</value>
+    <comment>[AI] XboxInstaller.cs</comment>
+  </data>  <data name="Starting0" xml:space="preserve">
+    <value>Avvio di {0}…</value>
+    <comment>[AI] XboxInstaller.cs</comment>
+  </data>  <data name="MicrosoftDownloadServiceNotAnswering" xml:space="preserve">
+    <value>Il servizio di download di Microsoft non risponde in questo momento (0x{0}). Riprova più tardi.</value>
+    <comment>[AI] XboxInstaller.cs</comment>
+  </data>  <data name="StoreErrorPlain" xml:space="preserve">
+    <value>Errore dello Store</value>
+    <comment>[AI] XboxInstaller.cs</comment>
+  </data>  <data name="StoreError0x0" xml:space="preserve">
+    <value>Errore dello Store 0x{0}</value>
+    <comment>[AI] XboxInstaller.cs</comment>
+  </data>  <data name="SteamIsnTInstalled" xml:space="preserve">
+    <value>Steam non è installato</value>
+    <comment>[AI] SteamInstaller.cs</comment>
+  </data>  <data name="StartingSteamInTheBackground" xml:space="preserve">
+    <value>Avvio di Steam in background…</value>
+    <comment>[AI] SteamInstaller.cs</comment>
+  </data>  <data name="SteamRemovedTheInstall" xml:space="preserve">
+    <value>Steam ha rimosso l'installazione (possiedi questo gioco?)</value>
+    <comment>[AI] SteamInstaller.cs</comment>
+  </data>  <data name="WaitingForSteam" xml:space="preserve">
+    <value>Attesa di Steam…</value>
+    <comment>[AI] SteamInstaller.cs</comment>
+  </data>  <data name="NoSteamLibraryFound" xml:space="preserve">
+    <value>Nessuna libreria Steam trovata</value>
+    <comment>[AI] SteamInstaller.cs</comment>
+  </data>  <data name="ThisEntryCanOnlyBeRemovedFromTheLibrary" xml:space="preserve">
+    <value>Questa voce può essere rimossa solo dalla libreria</value>
+    <comment>[AI] Uninstaller.cs</comment>
+  </data>  <data name="SteamSRecordOfThisGameIsMissing" xml:space="preserve">
+    <value>Il record di Steam per questo gioco è mancante</value>
+    <comment>[AI] Uninstaller.cs</comment>
+  </data>  <data name="SignInToEpicGamesInSettingsFirst" xml:space="preserve">
+    <value>Accedi a Epic Games nelle impostazioni prima</value>
+    <comment>[AI] Uninstaller.cs</comment>
+  </data>  <data name="TheGameSPackageWasnTFound" xml:space="preserve">
+    <value>Il pacchetto del gioco non è stato trovato</value>
+    <comment>[AI] Uninstaller.cs</comment>
+  </data>  <data name="GOGSUninstallerWasnTFound" xml:space="preserve">
+    <value>Il programma di disinstallazione di GOG non è stato trovato</value>
+    <comment>[AI] Uninstaller.cs</comment>
+  </data>  <data name="EpicLibraryCouldNotBeLoaded" xml:space="preserve">
+    <value>Impossibile caricare la libreria Epic.</value>
+    <comment>[AI] Legendary.cs</comment>
+  </data>  <data name="PreparingTheEpicDownloader" xml:space="preserve">
+    <value>Preparazione del downloader di Epic…</value>
+    <comment>[AI] Legendary.cs</comment>
+  </data>  <data name="SignInToEpicGamesInScarlettSettings" xml:space="preserve">
+    <value>Accedi a Epic Games nelle impostazioni di Scarlett prima</value>
+    <comment>[AI] Legendary.cs</comment>
+  </data>  <data name="LegendaryExitedWith0" xml:space="preserve">
+    <value>Legendary è terminato con {0}</value>
+    <comment>[AI] Legendary.cs</comment>
+  </data>  <data name="Load" xml:space="preserve">
+    <value>Carico</value>
+    <comment>[AI] OverlayService.cs</comment>
+  </data>  <data name="Temp" xml:space="preserve">
+    <value>Temp</value>
+    <comment>[AI] OverlayService.cs</comment>
+  </data>  <data name="ShelfTopSellers" xml:space="preserve">
+    <value>Più venduti</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="ShelfDeals" xml:space="preserve">
+    <value>Offerte</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="ShelfFreeGames" xml:space="preserve">
+    <value>Giochi gratuiti</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="ShelfOnSale" xml:space="preserve">
+    <value>In offerta</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="ShelfNewReleases" xml:space="preserve">
+    <value>Nuove uscite</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="ShelfFreeThisWeek" xml:space="preserve">
+    <value>Gratis questa settimana</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="ShelfFreeNext" xml:space="preserve">
+    <value>Gratis la prossima</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="ShelfMostPopular" xml:space="preserve">
+    <value>Più popolari</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="ShelfRecentlyAdded" xml:space="preserve">
+    <value>Aggiunti di recente</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="GenreActionAdventure" xml:space="preserve">
+    <value>Azione e avventura</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="GenreShooter" xml:space="preserve">
+    <value>Sparatutto</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="GenreRolePlaying" xml:space="preserve">
+    <value>Giochi di ruolo</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="GenreStrategy" xml:space="preserve">
+    <value>Strategia</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="GenreRacingFlying" xml:space="preserve">
+    <value>Gare e volo</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="GenreSports" xml:space="preserve">
+    <value>Sport</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="GenreFighting" xml:space="preserve">
+    <value>Picchiaduro</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="GenrePuzzleTrivia" xml:space="preserve">
+    <value>Rompicapo e quiz</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="GenrePlatformer" xml:space="preserve">
+    <value>Platform</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="GenreSimulation" xml:space="preserve">
+    <value>Simulazione</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="GenreFamilyKids" xml:space="preserve">
+    <value>Famiglia e bambini</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="GenreMusic" xml:space="preserve">
+    <value>Musica</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="GenreCardBoard" xml:space="preserve">
+    <value>Carte e giochi da tavolo</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="GenreEducational" xml:space="preserve">
+    <value>Istruttivi</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="GenreTools" xml:space="preserve">
+    <value>Strumenti</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="GenreOther" xml:space="preserve">
+    <value>Altro</value>
+    <comment>[AI] UnifiedStore.cs</comment>
+  </data>  <data name="Loading" xml:space="preserve">
+    <value>Caricamento…</value>
+    <comment>[AI] ShellPage.Store.cs</comment>
+  </data>  <data name="Owned" xml:space="preserve">
+    <value>Posseduti</value>
+    <comment>[AI] ShellPage.Store.cs</comment>
+  </data>  <data name="WasPrice" xml:space="preserve">
+    <value>  (era {0})</value>
+    <comment>[AI] ShellPage.Store.cs</comment>
+  </data>  <data name="PriceFree" xml:space="preserve">
+    <value>Gratis</value>
+    <comment>[AI] ShellPage.Store.cs</comment>
+  </data>  <data name="PriceFreeNow" xml:space="preserve">
+    <value>Gratis ora</value>
+    <comment>[AI] ShellPage.Store.cs</comment>
+  </data>  <data name="PriceFreeSoon" xml:space="preserve">
+    <value>Gratis a breve</value>
+    <comment>[AI] ShellPage.Store.cs</comment>
+  </data>  <data name="Playing0" xml:space="preserve">
+    <value>Sta giocando a {0}</value>
+    <comment>[AI] ShellPage.Friends.cs</comment>
+  </data>  <data name="LastPlayed0" xml:space="preserve">
+    <value>Ultimo gioco: {0}</value>
+    <comment>[AI] ShellPage.Friends.cs</comment>
+  </data>  <data name="LastPlayed0On1" xml:space="preserve">
+    <value>Ultimo gioco: {0}, {1}</value>
+    <comment>[AI] ShellPage.Friends.cs</comment>
+  </data>  <data name="LastOnline0" xml:space="preserve">
+    <value>Ultima volta online {0}</value>
+    <comment>[AI] ShellPage.Friends.cs</comment>
+  </data>  <data name="LookingForArtwork" xml:space="preserve">
+    <value>Ricerca dell'artwork…</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="Filter" xml:space="preserve">
+    <value>Filtra</value>
+    <comment>[AI] ShellPage.Friends.cs</comment>
+  </data>  <data name="OneDownload" xml:space="preserve">
+    <value>{0} download</value>
+    <comment>[AI] ShellPage.Library.cs</comment>
+  </data>  <data name="DownloadCount" xml:space="preserve">
+    <value>{0} download</value>
+    <comment>[AI] ShellPage.Library.cs</comment>
+  </data>  <data name="NoArtworkFoundTryAnotherName" xml:space="preserve">
+    <value>Nessun artwork trovato. Prova a cercare con un altro nome del gioco.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="NoArtworkFoundTryAnotherNameOrAddAKey" xml:space="preserve">
+    <value>Nessun artwork trovato. Prova a cercare con un altro nome del gioco, oppure aggiungi una chiave API di SteamGridDB nelle impostazioni per avere più risultati.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="UpdateFailed" xml:space="preserve">
+    <value>Aggiornamento non riuscito</value>
+    <comment>[AI] LaunchMonitor.cs</comment>
+  </data>  <data name="Updating0" xml:space="preserve">
+    <value>Aggiornamento di {0}…</value>
+    <comment>[AI] LaunchMonitor.cs</comment>
+  </data>  <data name="Loading0" xml:space="preserve">
+    <value>Caricamento di {0}…</value>
+    <comment>[AI] LaunchMonitor.cs</comment>
+  </data>  <data name="WaitingFor0" xml:space="preserve">
+    <value>Attesa di {0}…</value>
+    <comment>[AI] LaunchMonitor.cs — {0} is a launcher’s name, e.g. "Rockstar Games Launcher"</comment>
+  </data>  <data name="StartingSteam" xml:space="preserve">
+    <value>Avvio di Steam…</value>
+    <comment>[AI] LaunchMonitor.cs</comment>
+  </data>  <data name="SteamIsGettingTheGameReady" xml:space="preserve">
+    <value>Steam sta preparando il gioco…</value>
+    <comment>[AI] LaunchMonitor.cs</comment>
+  </data>  <data name="StartingTheGame" xml:space="preserve">
+    <value>Avvio del gioco…</value>
+    <comment>[AI] LaunchMonitor.cs</comment>
+  </data>  <data name="SigningInToEpicGames" xml:space="preserve">
+    <value>Accesso a Epic Games in corso…</value>
+    <comment>[AI] LaunchMonitor.cs</comment>
+  </data>  <data name="EpicGamesIsGettingTheGameReady" xml:space="preserve">
+    <value>Epic Games sta preparando il gioco…</value>
+    <comment>[AI] LaunchMonitor.cs</comment>
+  </data>  <data name="XboxIsGetting0Ready" xml:space="preserve">
+    <value>Xbox sta preparando {0}…</value>
+    <comment>[AI] LaunchMonitor.cs</comment>
+  </data>  <data name="XboxIsGettingTheGameReadyPressYToSeeItsScreen" xml:space="preserve">
+    <value>Xbox sta preparando il gioco  ·  premi Y per vedere lo schermo</value>
+    <comment>[AI] LaunchMonitor.cs</comment>
+  </data>  <data name="WaitingToStart" xml:space="preserve">
+    <value>In attesa di avviarsi</value>
+    <comment>[AI] ShellPage.GamePage.cs</comment>
+  </data>  <data name="DiskSpaceForAWindowsComponent" xml:space="preserve">
+    <value>Spazio su disco insufficiente per un componente Windows necessario ({0})</value>
+    <comment>[AI] XboxInstaller.cs — {0} is the component’s package name</comment>
+  </data>  <data name="NotEnoughDiskSpace" xml:space="preserve">
+    <value>Spazio su disco insufficiente</value>
+    <comment>[AI] XboxInstaller.cs</comment>
+  </data>  <data name="SteamAcceptedTheDownloadButDidnTStartIt" xml:space="preserve">
+    <value>Steam ha accettato il download ma non lo ha avviato</value>
+    <comment>[AI] SteamInstaller.cs</comment>
+  </data>  <data name="TurnOn" xml:space="preserve">
+    <value>Attiva</value>
+    <comment>[AI] Controls/SettingsView.cs — button hint for A on a switch that is off</comment>
+  </data>  <data name="TurnOff" xml:space="preserve">
+    <value>Disattiva</value>
+    <comment>[AI] Controls/SettingsView.cs — button hint for A on a switch that is on</comment>
+  </data>  <data name="UsedWhen0IsOn" xml:space="preserve">
+    <value>Usato quando {0} è attivo</value>
+    <comment>[AI] ShellPage.Settings.cs, ShellPage.Sleep.cs — note under a setting that depends on another; {0} is that setting’s name</comment>
+  </data>  <data name="UsedWhenTheOverlayIsOn" xml:space="preserve">
+    <value>Usato quando l'overlay è attivo</value>
+    <comment>[AI] ShellPage.OverlaySettings.cs — note under Position and Size while Style is Off</comment>
+  </data>  <data name="Needs0" xml:space="preserve">
+    <value>Richiede {0}</value>
+    <comment>[AI] ShellPage.OverlaySettings.cs — why a setting can’t be changed now; {0} is the setting it needs</comment>
+  </data>  <data name="NotAvailableWithThisGraphicsDriver" xml:space="preserve">
+    <value>Non disponibile con questo driver grafico</value>
+    <comment>[AI] ShellPage.OverlaySettings.cs — why an AMD Radeon setting can’t be changed</comment>
+  </data>  <data name="Tabs" xml:space="preserve">
+    <value>Schede</value>
+    <comment>[AI] ShellPage.SettingsRows.cs — Settings → Home section heading over the Game Pass, Store and Friends page switches</comment>
+  </data>  <data name="OnHome" xml:space="preserve">
+    <value>In Home</value>
+    <comment>[AI] ShellPage.SettingsRows.cs — Settings → Quick Resume section heading over Position and Background</comment>
+  </data>  <data name="Maintenance" xml:space="preserve">
+    <value>Manutenzione</value>
+    <comment>[AI] ShellPage.SettingsRows.cs — Settings → Library section heading over the refresh and re-download actions</comment>
+  </data>  <data name="UpdatesAndAbout" xml:space="preserve">
+    <value>Aggiornamenti e informazioni</value>
+    <comment>[AI] ShellPage.Settings.cs — Settings category name</comment>
+  </data>  <data name="NeedsScarlettPerformanceControl" xml:space="preserve">
+    <value>Richiede il controllo delle prestazioni di Scarlett</value>
+    <comment>[AI] ControllerMap.DeviceButtons.cs, ShellPage.PerformanceControls.cs — why a device button or a performance setting can't be changed while Armoury Crate controls performance</comment>
+  </data>  <data name="RsrOn" xml:space="preserve">
+    <value>RSR attivo</value>
+    <comment>[AI] ShellPage.SettingsRows.cs — Settings → Performance summary line part</comment>
+  </data>  <data name="RsrOff" xml:space="preserve">
+    <value>RSR disattivato</value>
+    <comment>[AI] ShellPage.SettingsRows.cs — Settings → Performance summary line part</comment>
+  </data>  <data name="MenuOn" xml:space="preserve">
+    <value>Menu attivo</value>
+    <comment>[AI] ShellPage.SettingsRows.cs — Settings → In game summary line part: the in-game menu is on</comment>
+  </data>  <data name="MenuOff" xml:space="preserve">
+    <value>Menu disattivato</value>
+    <comment>[AI] ShellPage.SettingsRows.cs — Settings → In game summary line part: the in-game menu is off</comment>
+  </data>  <data name="NoSources" xml:space="preserve">
+    <value>Nessuna fonte</value>
+    <comment>[AI] ShellPage.SettingsRows.cs — Settings → Library summary line: every game source is off</comment>
+  </data>  <data name="NoStoresConnected" xml:space="preserve">
+    <value>Nessuno store collegato</value>
+    <comment>[AI] ShellPage.SettingsRows.cs — Settings → Accounts summary line part</comment>
+  </data>  <data name="OneStoreConnected" xml:space="preserve">
+    <value>1 store collegato</value>
+    <comment>[AI] ShellPage.SettingsRows.cs — Settings → Accounts summary line part</comment>
+  </data>  <data name="StoresConnected0" xml:space="preserve">
+    <value>{0} store collegati</value>
+    <comment>[AI] ShellPage.SettingsRows.cs — Settings → Accounts summary line part; {0} is 2 or more</comment>
+  </data>  <data name="EnhancedSleepOn0" xml:space="preserve">
+    <value>Sospensione avanzata attiva · {0}</value>
+    <comment>[AI] ShellPage.Sleep.cs — Settings → Sleep summary line; {0} is the sleep animation's name</comment>
+  </data>  <data name="EnhancedSleepOff" xml:space="preserve">
+    <value>Sospensione avanzata disattivata</value>
+    <comment>[AI] ShellPage.Sleep.cs — Settings → Sleep summary line</comment>
+  </data>  <data name="ShowSleep" xml:space="preserve">
+    <value>Mostra la sospensione</value>
+    <comment>[AI] ShellPage.Sleep.cs — button (Y) that switches the animation preview to the going-to-sleep screen</comment>
+  </data>  <data name="ShowDownloadMode" xml:space="preserve">
+    <value>Mostra la modalità download</value>
+    <comment>[AI] ShellPage.Sleep.cs — button (Y) that switches the animation preview to the download-mode screen</comment>
+  </data>  <data name="PreviewGoingToSleep" xml:space="preserve">
+    <value>Anteprima: in sospensione</value>
+    <comment>[AI] ShellPage.Sleep.cs — line above the animation preview saying which screen it shows</comment>
+  </data>  <data name="PreviewDownloadMode" xml:space="preserve">
+    <value>Anteprima: modalità download</value>
+    <comment>[AI] ShellPage.Sleep.cs — line above the animation preview saying which screen it shows</comment>
+  </data>  <data name="Version" xml:space="preserve">
+    <value>Versione</value>
+    <comment>[AI] ShellPage.SettingsRows.cs — Settings → Updates and about: the installed Scarlett version</comment>
+  </data>  <data name="ScarlettOnDiscord" xml:space="preserve">
+    <value>Scarlett su Discord</value>
+    <comment>[AI] ShellPage.SettingsRows.cs — Settings → Updates and about → About row that opens the Discord invite</comment>
+  </data>  <data name="ScarlettOnDiscordDescription" xml:space="preserve">
+    <value>Domande, aiuto per la configurazione e notizie sulle nuove versioni.</value>
+    <comment>[AI] ShellPage.SettingsRows.cs — description of Scarlett on Discord</comment>
+  </data>  <data name="ScanWithYourPhone" xml:space="preserve">
+    <value>Scansiona con il telefono</value>
+    <comment>[AI] ShellPage.SettingsRows.cs — under the QR code of the Discord invite in the preview pane</comment>
+  </data>  <data name="SettingsLayout" xml:space="preserve">
+    <value>Layout delle impostazioni</value>
+    <comment>[AI] ShellPage.SettingsRows.cs — Settings → System: row choosing how Settings shows its categories</comment>
+  </data>  <data name="SettingsLayoutDescription" xml:space="preserve">
+    <value>Come le impostazioni mostrano le categorie: una barra laterale accanto alle impostazioni, oppure una pagina di tessere.</value>
+    <comment>[AI] ShellPage.SettingsRows.cs — description of Settings layout</comment>
+  </data>  <data name="HoldKey0" xml:space="preserve">
+    <value>Tieni premuto {0}</value>
+    <comment>[AI] Controls/KeyPicker.cs — key picker hint for A on a modifier key that is not held yet; {0} = Ctrl, Shift, Alt or Win</comment>
+  </data>  <data name="ReleaseKey0" xml:space="preserve">
+    <value>Rilascia {0}</value>
+    <comment>[AI] Controls/KeyPicker.cs — key picker hint for A on a modifier key that is held; {0} = Ctrl, Shift, Alt or Win</comment>
+  </data>  <data name="SaveKey0" xml:space="preserve">
+    <value>Salva {0}</value>
+    <comment>[AI] Controls/KeyPicker.cs — key picker hint for A or X while modifiers are held; {0} = the key or combination that is saved, e.g. Ctrl + Shift + I</comment>
+  </data>  <data name="ForACombinationPickAModifierFirst" xml:space="preserve">
+    <value>Per una combinazione, scegli prima Ctrl, Shift, Alt o Win, poi il tasto.</value>
+    <comment>[AI] ShellPage.ControllerPanel.cs — key picker subtitle, after the map sentence</comment>
+  </data>  <data name="KeyboardTab" xml:space="preserve">
+    <value>Tastiera</value>
+    <comment>[AI] Controls/KeyPicker.cs — tab of the on-screen keyboard (the other tab is More keys)</comment>
+  </data>  <data name="ModifierCtrl" xml:space="preserve">
+    <value>Ctrl</value>
+    <comment>[AI] Services/ControllerMap.cs — modifier key in a combination, e.g. Ctrl + Shift + S</comment>
+  </data>  <data name="ModifierShift" xml:space="preserve">
+    <value>Shift</value>
+    <comment>[AI] Services/ControllerMap.cs — modifier key in a combination</comment>
+  </data>  <data name="ModifierAlt" xml:space="preserve">
+    <value>Alt</value>
+    <comment>[AI] Services/ControllerMap.cs — modifier key in a combination</comment>
+  </data>  <data name="ModifierWin" xml:space="preserve">
+    <value>Win</value>
+    <comment>[AI] Services/ControllerMap.cs — modifier key in a combination (the Windows key)</comment>
+  </data>  <data name="FunctionDefault0" xml:space="preserve">
+    <value>{0} (predefinito)</value>
+    <comment>[AI] Services/ControllerMap.cs — an untouched button's primary function, e.g. "A (default)"</comment>
+  </data>  <data name="SecondaryFunction" xml:space="preserve">
+    <value>Funzione secondaria</value>
+    <comment>[AI] Services/ControllerMap.cs — a back paddle's role: held, the other buttons perform their secondary function</comment>
+  </data>  <data name="SecondaryNeedsChipRemapping" xml:space="preserve">
+    <value>Le funzioni secondarie richiedono un controller che Scarlett può rimappare: ROG Ally, ROG Ally X, ROG Xbox Ally o ROG Xbox Ally X.</value>
+    <comment>[AI] Services/ControllerMap.cs — why the secondary layer isn't available</comment>
+  </data>  <data name="PaddlesHaveNoSecondary" xml:space="preserve">
+    <value>I pulsanti posteriori non hanno una funzione secondaria. Impostane uno su Funzione secondaria per cambiare gli altri pulsanti mentre lo tieni premuto.</value>
+    <comment>[AI] Services/ControllerMap.cs — why a back paddle has no secondary slot</comment>
+  </data>  <data name="SecondaryAppInControl" xml:space="preserve">
+    <value>L'app che controlla questo dispositivo usa i pulsanti posteriori, quindi le funzioni secondarie non funzionano mentre è in esecuzione.</value>
+    <comment>[AI] Pages/ShellPage.ControllerPanel.cs — under the buttons, while a third-party app (G-Helper, Handheld Companion) has the controller</comment>
+  </data>  <data name="SecondaryInactive" xml:space="preserve">
+    <value>Imposta un pulsante posteriore su Funzione secondaria per usare questa opzione.</value>
+    <comment>[AI] Services/ControllerMap.cs — secondary slots, greyed while no paddle has the role</comment>
+  </data>  <data name="SecondaryOwnPressStillReachesGame" xml:space="preserve">
+    <value>Mentre il pulsante posteriore è tenuto premuto, la pressione del pulsante normale raggiunge comunque il gioco o l'app. Viene sostituito solo il suo tasto della tastiera.</value>
+    <comment>[AI] Services/ControllerMap.cs — the known limit of the secondary layer</comment>
+  </data>  <data name="SecondaryNeedsAPress" xml:space="preserve">
+    <value>Questo pulsante non invia nulla qui, quindi Scarlett non può rilevarne la pressione: la sua funzione secondaria funziona solo quando invia un pulsante del controller.</value>
+    <comment>[AI] Services/ControllerMap.cs — secondary of a button whose primary is Nothing</comment>
+  </data>  <data name="SecondaryControllerButtonUnavailable" xml:space="preserve">
+    <value>Non ancora disponibile: Scarlett non può inviare un altro pulsante del controller come funzione secondaria.</value>
+    <comment>[AI] Services/ControllerMap.cs — Controller button as a secondary</comment>
+  </data>  <data name="SecondaryFunctionIsForPaddles" xml:space="preserve">
+    <value>Solo un pulsante posteriore può essere impostato su Funzione secondaria.</value>
+    <comment>[AI] Services/ControllerMap.cs — Secondary function offered for another button</comment>
+  </data>  <data name="SecondaryIsGlobal" xml:space="preserve">
+    <value>Le funzioni secondarie sono le stesse in tutti i giochi.</value>
+    <comment>[AI] Services/ControllerMap.cs — why a secondary has no Use default</comment>
+  </data>  <data name="NeedsChipRemapping" xml:space="preserve">
+    <value>Scarlett non può rimappare il controller di questo dispositivo. Un tasto della tastiera funziona comunque, digitato nei giochi.</value>
+    <comment>[AI] Services/ControllerMap.cs — why Controller button / Nothing aren't available</comment>
+  </data>  <data name="WindowsActionsAreSecondaryOnly" xml:space="preserve">
+    <value>Le azioni di Windows possono essere solo funzioni secondarie.</value>
+    <comment>[AI] Services/ControllerMap.cs — why a primary can't be a Windows action</comment>
+  </data>  <data name="UseDefaultIsForGameMaps" xml:space="preserve">
+    <value>Solo la mappa di un gioco può seguire la mappa predefinita.</value>
+    <comment>[AI] Services/ControllerMap.cs — Use default in the default map</comment>
+  </data>  <data name="PaddleKeyNote" xml:space="preserve">
+    <value>Il pulsante posteriore invia solo questo tasto, nei giochi e ovunque. Il controller digita da solo un singolo tasto; per una combinazione digita F13 o F14 e Scarlett invia la combinazione.</value>
+    <comment>[AI] Services/ControllerMap.cs — a back paddle's keyboard key, default map</comment>
+  </data>  <data name="PaddleKeyNoteEveryGameRole" xml:space="preserve">
+    <value>Mentre questo gioco è in primo piano il pulsante posteriore invia solo questo tasto. La funzione secondaria, se scelta, si applica a tutti i giochi.</value>
+    <comment>[AI] Services/ControllerMap.cs — a back paddle's primary in a game's map</comment>
+  </data>  <data name="PrimaryFunction" xml:space="preserve">
+    <value>Funzione primaria</value>
+    <comment>[AI] Controller panel — a button's own function</comment>
+  </data>  <data name="SecondaryFunctionEveryGame" xml:space="preserve">
+    <value>Funzione secondaria · tutti i giochi</value>
+    <comment>[AI] Controller panel — section above a button's secondary function</comment>
+  </data>  <data name="SetABackPaddleToSecondaryFunction" xml:space="preserve">
+    <value>Imposta un pulsante posteriore su Funzione secondaria per usarlo</value>
+    <comment>[AI] Controller panel header — the secondary layer is off</comment>
+  </data>  <data name="SecondaryFunctionHold0" xml:space="preserve">
+    <value>Funzione secondaria: tieni premuto {0}</value>
+    <comment>[AI] Controller panel header — {0} = the back button set to Secondary function</comment>
+  </data>  <data name="SecondaryFunctionHoldEither" xml:space="preserve">
+    <value>Funzione secondaria: tieni premuto M1 o M2</value>
+    <comment>[AI] Controller panel header — both back buttons are set to Secondary function</comment>
+  </data>  <data name="SetInYourDeviceSoftware" xml:space="preserve">
+    <value>Imposta nel software del dispositivo</value>
+    <comment>[AI] Controller panel — a back button Scarlett can't change on this device</comment>
+  </data>  <data name="TriggersAndReset" xml:space="preserve">
+    <value>Regola i grilletti</value>
+    <comment>[AI] Controller panel — entry below the picture</comment>
+  </data>  <data name="TriggersSummary" xml:space="preserve">
+    <value>LT {0} · RT {1}</value>
+    <comment>[AI] Controller panel — trigger actuation points, e.g. LT 35% · RT Full press</comment>
+  </data>  <data name="StickLighting" xml:space="preserve">
+    <value>Illuminazione delle levette</value>
+    <comment>[AI] Settings → System — section and switch for the light rings around the Ally's sticks</comment>
+  </data>  <data name="StickLightingDescription" xml:space="preserve">
+    <value>Gli anelli luminosi attorno alle levette.</value>
+    <comment>[AI] Settings → System — under the Stick lighting switch</comment>
+  </data>  <data name="StickLightingNotSetYet" xml:space="preserve">
+    <value>Lasciata com'è finché non modifichi qualcosa qui</value>
+    <comment>[AI] Settings → System — note under Stick lighting before Scarlett has ever set the lights</comment>
+  </data>  <data name="StickLightingNeedsControl0" xml:space="preserve">
+    <value>Impostata da {0}. Richiede il controllo delle prestazioni di Scarlett</value>
+    <comment>[AI] Settings → System — why the lighting rows can't be changed; {0} is the app in control, e.g. Armoury Crate</comment>
+  </data>  <data name="StickLightingAppRunning0" xml:space="preserve">
+    <value>Impostata da {0}, che è in esecuzione accanto a Scarlett</value>
+    <comment>[AI] Settings → System — why the lighting rows can't be changed; {0} is a control app, e.g. G-Helper</comment>
+  </data>  <data name="StickLightingBrightness" xml:space="preserve">
+    <value>Luminosità</value>
+    <comment>[AI] Settings → System — stick lighting brightness</comment>
+  </data>  <data name="StickLightingLow" xml:space="preserve">
+    <value>Bassa</value>
+    <comment>[AI] Settings → System — stick lighting brightness level</comment>
+  </data>  <data name="StickLightingMedium" xml:space="preserve">
+    <value>Media</value>
+    <comment>[AI] Settings → System — stick lighting brightness level</comment>
+  </data>  <data name="StickLightingHigh" xml:space="preserve">
+    <value>Alta</value>
+    <comment>[AI] Settings → System — stick lighting brightness level</comment>
+  </data>  <data name="StickLightingColour" xml:space="preserve">
+    <value>Colore</value>
+    <comment>[AI] Settings → System — stick lighting colour</comment>
+  </data>  <data name="StickLightingColourNotUsed" xml:space="preserve">
+    <value>Ciclo colori e Arcobaleno scelgono i propri colori</value>
+    <comment>[AI] Settings → System — note under Colour while an effect that ignores it is chosen</comment>
+  </data>  <data name="StickLightingBrightnessByController" xml:space="preserve">
+    <value>Ciclo colori e Arcobaleno vengono attenuati dal controller stesso, cosa che alcuni Ally potrebbero non fare</value>
+    <comment>[AI] Settings → System — note under stick lighting Brightness while Colour cycle or Rainbow is chosen</comment>
+  </data>  <data name="StickLightingDynamicLighting" xml:space="preserve">
+    <value>Illuminazione dinamica di Windows</value>
+    <comment>[AI] Settings → System → Stick lighting — row on Allys whose stick lights Windows Dynamic Lighting runs; opens Windows' Dynamic Lighting settings</comment>
+  </data>  <data name="StickLightingDynamicLightingDescription" xml:space="preserve">
+    <value>Windows assegna queste luci a un'app alla volta. Scarlett le ha mentre è sullo schermo; per mantenere le sue luci durante i giochi, metti Scarlett al primo posto in Controllo della luce di sfondo.</value>
+    <comment>[AI] Settings → System → Stick lighting — under Windows Dynamic Lighting. 'Background light control' is the section name in Windows Settings → Personalization → Dynamic Lighting</comment>
+  </data>  <data name="StickLampsNotAsked" xml:space="preserve">
+    <value>Non usata ancora</value>
+    <comment>[AI] Settings → System → Stick lighting — value of the Windows Dynamic Lighting row before Scarlett has asked Windows for the lights</comment>
+  </data>  <data name="StickLampsOtherDuringGames" xml:space="preserve">
+    <value>Un'altra app durante i giochi</value>
+    <comment>[AI] Settings → System → Stick lighting — value of the Windows Dynamic Lighting row: Windows gave the lights to another app while Scarlett was in the background</comment>
+  </data>  <data name="StickLampsOtherApp" xml:space="preserve">
+    <value>Un'altra app</value>
+    <comment>[AI] Settings → System → Stick lighting — value of the Windows Dynamic Lighting row: Windows gives the lights to another app even with Scarlett on screen</comment>
+  </data>  <data name="StickLampsOtherDuringGamesNote" xml:space="preserve">
+    <value>Durante l'ultimo gioco Windows ha assegnato le luci a un'altra app. Seleziona per aprire Illuminazione dinamica e mettere Scarlett al primo posto in Controllo della luce di sfondo</value>
+    <comment>[AI] Settings → System → Stick lighting — note under the Windows Dynamic Lighting row</comment>
+  </data>  <data name="StickLampsOtherAppNote" xml:space="preserve">
+    <value>Windows non assegna le luci a Scarlett, quindi Scarlett le invia direttamente al controller: funziona solo quando l'illuminazione dinamica è disattivata per il controller</value>
+    <comment>[AI] Settings → System → Stick lighting — note under the Windows Dynamic Lighting row when Windows doesn't give Scarlett the lights even in front</comment>
+  </data>  <data name="StickLightingWay" xml:space="preserve">
+    <value>Imposta le luci</value>
+    <comment>[AI] Settings → System → Stick lighting — picker on Allys whose stick lights are a Windows Dynamic Lighting device: how Scarlett sets them</comment>
+  </data>  <data name="StickLightingWayDescription" xml:space="preserve">
+    <value>L'illuminazione dinamica di Windows gestisce queste luci quando non è disattivata.</value>
+    <comment>[AI] Settings → System → Stick lighting — under Set the lights</comment>
+  </data>  <data name="StickLightingWayController" xml:space="preserve">
+    <value>Sul controller</value>
+    <comment>[AI] Settings → System → Stick lighting — Set the lights option (the default): Scarlett sends the lights to the controller directly</comment>
+  </data>  <data name="StickLightingWayWindows" xml:space="preserve">
+    <value>Tramite l'illuminazione dinamica di Windows</value>
+    <comment>[AI] Settings → System → Stick lighting — Set the lights option: Scarlett sets the lights through Windows Dynamic Lighting</comment>
+  </data>  <data name="StickLightingWayControllerNote" xml:space="preserve">
+    <value>Scarlett disattiva l'illuminazione dinamica di Windows e imposta direttamente le luci del controller. Restano come impostate durante i giochi</value>
+    <comment>[AI] Settings → System → Stick lighting — note under Set the lights while On the controller is chosen</comment>
+  </data>  <data name="StickLightingWayWindowsNote" xml:space="preserve">
+    <value>Windows assegna le luci a un'app alla volta, quindi un gioco può prenderle. L'illuminazione dinamica resta attiva</value>
+    <comment>[AI] Settings → System → Stick lighting — note under Set the lights while Through Windows Dynamic Lighting is chosen</comment>
+  </data>  <data name="StickLightingSwitchDescription" xml:space="preserve">
+    <value>Mentre Scarlett imposta le luci sul controller, disattiva l'illuminazione dinamica per questo controller e per gli altri dispositivi che la usano, e la riattiva quando smette. Seleziona per aprire le impostazioni dell'illuminazione dinamica.</value>
+    <comment>[AI] Settings → System → Stick lighting — under the Windows Dynamic Lighting row while the lights are set on the controller</comment>
+  </data>  <data name="StickLightingSwitchOffForController" xml:space="preserve">
+    <value>Disattivata per il controller</value>
+    <comment>[AI] Settings → System → Stick lighting — value of the Windows Dynamic Lighting row: Dynamic Lighting is off for the Ally's controller only</comment>
+  </data>  <data name="StickLightingSwitchUnknown" xml:space="preserve">
+    <value>Non trovata</value>
+    <comment>[AI] Settings → System → Stick lighting — value of the Windows Dynamic Lighting row when Windows' Dynamic Lighting settings weren't found</comment>
+  </data>  <data name="StickLightingSwitchNotSetYet" xml:space="preserve">
+    <value>Scarlett la disattiva la prima volta che imposti le luci</value>
+    <comment>[AI] Settings → System → Stick lighting — note under the Windows Dynamic Lighting row before the lights were ever set</comment>
+  </data>  <data name="StickLightingSwitchTurnedOff" xml:space="preserve">
+    <value>Scarlett l'ha disattivata e la riattiva quando smette di impostare le luci</value>
+    <comment>[AI] Settings → System → Stick lighting — note under the Windows Dynamic Lighting row after Scarlett turned it off</comment>
+  </data>  <data name="StickLightingSwitchStillOn" xml:space="preserve">
+    <value>Scarlett non è riuscita a disattivarla, quindi le luci possono cambiare durante i giochi. Seleziona per disattivarla in Windows</value>
+    <comment>[AI] Settings → System → Stick lighting — note under the Windows Dynamic Lighting row when it is still on although Scarlett sets the lights on the controller</comment>
+  </data>  <data name="StickLightingEffect" xml:space="preserve">
+    <value>Effetto</value>
+    <comment>[AI] Settings → System — stick lighting effect</comment>
+  </data>  <data name="StickEffectStatic" xml:space="preserve">
+    <value>Statico</value>
+    <comment>[AI] Settings → System — stick lighting effect: one steady colour</comment>
+  </data>  <data name="StickEffectBreathing" xml:space="preserve">
+    <value>Respirazione</value>
+    <comment>[AI] Settings → System — stick lighting effect: the colour fades in and out</comment>
+  </data>  <data name="StickEffectColourCycle" xml:space="preserve">
+    <value>Ciclo colori</value>
+    <comment>[AI] Settings → System — stick lighting effect: both rings change colour together</comment>
+  </data>  <data name="StickEffectRainbow" xml:space="preserve">
+    <value>Arcobaleno</value>
+    <comment>[AI] Settings → System — stick lighting effect: colours run round the rings</comment>
+  </data>  <data name="StickColourRed" xml:space="preserve">
+    <value>Rosso</value>
+    <comment>[AI] Settings → System — stick lighting colour</comment>
+  </data>  <data name="StickColourOrange" xml:space="preserve">
+    <value>Arancione</value>
+    <comment>[AI] Settings → System — stick lighting colour</comment>
+  </data>  <data name="StickColourYellow" xml:space="preserve">
+    <value>Giallo</value>
+    <comment>[AI] Settings → System — stick lighting colour</comment>
+  </data>  <data name="StickColourGreen" xml:space="preserve">
+    <value>Verde</value>
+    <comment>[AI] Settings → System — stick lighting colour</comment>
+  </data>  <data name="StickColourCyan" xml:space="preserve">
+    <value>Ciano</value>
+    <comment>[AI] Settings → System — stick lighting colour</comment>
+  </data>  <data name="StickColourBlue" xml:space="preserve">
+    <value>Blu</value>
+    <comment>[AI] Settings → System — stick lighting colour</comment>
+  </data>  <data name="StickColourPurple" xml:space="preserve">
+    <value>Viola</value>
+    <comment>[AI] Settings → System — stick lighting colour</comment>
+  </data>  <data name="StickColourPink" xml:space="preserve">
+    <value>Rosa</value>
+    <comment>[AI] Settings → System — stick lighting colour</comment>
+  </data>  <data name="StickColourWhite" xml:space="preserve">
+    <value>Bianco</value>
+    <comment>[AI] Settings → System — stick lighting colour</comment>
+  </data>  <data name="PausedFunction0" xml:space="preserve">
+    <value>Conservata per dopo: {0}</value>
+    <comment>[AI] Controller panel — a back button set to Secondary function keeps its own function, {0}</comment>
+  </data>  <data name="SetLeftPaddleToSecondaryFunction" xml:space="preserve">
+    <value>Imposta M2 su Funzione secondaria</value>
+    <comment>[AI] Controller panel — fix for greyed secondary functions</comment>
+  </data>  <data name="SetRightPaddleToSecondaryFunction" xml:space="preserve">
+    <value>Imposta M1 su Funzione secondaria</value>
+    <comment>[AI] Controller panel — fix for greyed secondary functions</comment>
+  </data>  <data name="GroupMenuDescription" xml:space="preserve">
+    <value>Funzione primaria e secondaria di ogni pulsante. ←→ passa dall'una all'altra.</value>
+    <comment>[AI] Controller panel — group menu (A B X Y, D-pad)</comment>
+  </data>  <data name="GroupMenuDescriptionPrimary" xml:space="preserve">
+    <value>Cosa fa ogni pulsante.</value>
+    <comment>[AI] Controller panel — group menu on a device without secondary functions</comment>
+  </data>  <data name="UseDefaultDescription" xml:space="preserve">
+    <value>Questo gioco segue la mappa predefinita per questo pulsante.</value>
+    <comment>[AI] Controller panel — assign page, a game's map</comment>
+  </data>  <data name="SecondaryFunctionPaddleDescription" xml:space="preserve">
+    <value>Mentre tieni premuto questo pulsante posteriore, gli altri pulsanti eseguono la loro funzione secondaria. Si applica a tutti i giochi.</value>
+    <comment>[AI] Controller panel — assign page, a back button's primary</comment>
+  </data>  <data name="GyroAiming" xml:space="preserve">
+    <value>Mirino con giroscopio</value>
+    <comment>[AI] Controller panel — Gyro aiming's page title: device motion moves the view in games (the entry and the switch use GyroAimingExperimental)</comment>
+  </data>  <data name="GyroAimingExperimental" xml:space="preserve">
+    <value>Mirino con giroscopio (sperimentale)</value>
+    <comment>[AI] Controller panel — Gyro aiming's entry beside Adjust triggers and its switch, marked as experimental like ExperimentalDeviceName</comment>
+  </data>  <data name="GyroAimingDescription" xml:space="preserve">
+    <value>Mira muovendo il dispositivo. Scarlett trasforma il movimento in movimento del mouse, quindi funziona nei giochi che accettano mouse e controller insieme. Alcuni giochi cambiano i pulsanti mostrati mentre miri.</value>
+    <comment>[AI] Controller panel — Gyro aiming page description</comment>
+  </data>  <data name="GyroAimingSwitchDetail" xml:space="preserve">
+    <value>Funziona nei giochi che accettano mouse e controller insieme. Su alcuni handheld, tra cui ROG Ally, le opzioni del grilletto e dello stick destro funzionano solo in parte.</value>
+    <comment>[AI] Controller panel — Gyro aiming switch</comment>
+  </data>  <data name="GyroWhen" xml:space="preserve">
+    <value>Quando</value>
+    <comment>[AI] Controller panel — Gyro aiming: always, or only while a button is held</comment>
+  </data>  <data name="GyroWhenDetail" xml:space="preserve">
+    <value>Tenere premuto un pulsante mantiene ferma la visuale per il resto del tempo. LT è il tasto per mirare nella maggior parte degli sparatutto. Su alcuni handheld, tra cui ROG Ally, tirare l'altro grilletto mentre ne tieni uno premuto disattiva il giroscopio.</value>
+    <comment>[AI] Controller panel — Gyro aiming, When</comment>
+  </data>  <data name="GyroAlways" xml:space="preserve">
+    <value>Sempre nel gioco</value>
+    <comment>[AI] Controller panel — Gyro aiming, When: motion always moves the view while the game is in front</comment>
+  </data>  <data name="GyroWithStick" xml:space="preserve">
+    <value>Mentre si muove lo stick destro</value>
+    <comment>[AI] Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>
+  </data>  <data name="GyroWithStickDetail" xml:space="preserve">
+    <value>Molti giochi passano dal controller al mouse a ogni movimento, quindi usare entrambi insieme fa saltare la visuale. La pausa lascia prendere il controllo allo stick e ripristina il giroscopio poco dopo che lo rilasci. Su alcuni handheld, tra cui ROG Ally, la pausa non funziona e giroscopio e stick muovono la visuale insieme.</value>
+    <comment>[AI] Controller panel — Gyro aiming, While the right stick moves</comment>
+  </data>  <data name="GyroStickPause" xml:space="preserve">
+    <value>Metti in pausa il giroscopio</value>
+    <comment>[AI] Controller panel — Gyro aiming, While the right stick moves: gyro stops until the stick is let go</comment>
+  </data>  <data name="GyroStickBoth" xml:space="preserve">
+    <value>Usa entrambi</value>
+    <comment>[AI] Controller panel — Gyro aiming, While the right stick moves: stick and gyro move the view together</comment>
+  </data>  <data name="GyroWhileHolding0" xml:space="preserve">
+    <value>Mentre tieni premuto {0}</value>
+    <comment>[AI] Controller panel — Gyro aiming, When, {0} = LT, RT, LB or RB</comment>
+  </data>  <data name="GyroSensitivity" xml:space="preserve">
+    <value>Sensibilità</value>
+    <comment>[AI] Controller panel — Gyro aiming</comment>
+  </data>  <data name="GyroSensitivityDetail" xml:space="preserve">
+    <value>Quanto ruota la visuale mentre muovi il dispositivo.</value>
+    <comment>[AI] Controller panel — Gyro aiming, Sensitivity</comment>
+  </data>  <data name="GyroVerticalSpeed" xml:space="preserve">
+    <value>Velocità verticale</value>
+    <comment>[AI] Controller panel — Gyro aiming: up and down, compared with left and right</comment>
+  </data>  <data name="GyroVerticalSpeedDetail" xml:space="preserve">
+    <value>Su e giù, rispetto a sinistra e destra.</value>
+    <comment>[AI] Controller panel — Gyro aiming, Vertical speed</comment>
+  </data>  <data name="GyroPercent0" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>[AI] Controller panel — Gyro aiming, a sensitivity or speed, e.g. 125%</comment>
+  </data>  <data name="GyroTurnWith" xml:space="preserve">
+    <value>Ruota a sinistra e destra con</value>
+    <comment>[AI] Controller panel — Gyro aiming: which motion of the device turns the view</comment>
+  </data>  <data name="GyroTurnYaw" xml:space="preserve">
+    <value>Ruotando il dispositivo</value>
+    <comment>[AI] Controller panel — Gyro aiming, Turn left and right by: yaw</comment>
+  </data>  <data name="GyroTurnRoll" xml:space="preserve">
+    <value>Inclinandolo come un volante</value>
+    <comment>[AI] Controller panel — Gyro aiming, Turn left and right by: roll, like a steering wheel</comment>
+  </data>  <data name="GyroTurnDetail" xml:space="preserve">
+    <value>Scegli il movimento che si adatta a come tieni il dispositivo.</value>
+    <comment>[AI] Controller panel — Gyro aiming, Turn left and right by</comment>
+  </data>  <data name="GyroInvertHorizontal" xml:space="preserve">
+    <value>Inverti sinistra e destra</value>
+    <comment>[AI] Controller panel — Gyro aiming</comment>
+  </data>  <data name="GyroInvertVertical" xml:space="preserve">
+    <value>Inverti su e giù</value>
+    <comment>[AI] Controller panel — Gyro aiming</comment>
+  </data>  <data name="GyroUseDefault" xml:space="preserve">
+    <value>Usa le impostazioni predefinite del giroscopio</value>
+    <comment>[AI] Controller panel — Gyro aiming, a game with its own settings</comment>
+  </data>  <data name="GyroUseDefaultDescription" xml:space="preserve">
+    <value>Questo gioco torna alle impostazioni predefinite del giroscopio.</value>
+    <comment>[AI] Controller panel — Gyro aiming, Use the default gyro settings</comment>
+  </data>  <data name="GyroFollowsDefault" xml:space="preserve">
+    <value>Segue le impostazioni predefinite.</value>
+    <comment>[AI] Controller panel — Gyro aiming switch, a game without its own settings</comment>
+  </data>  <data name="GyroOffWhile0HasController" xml:space="preserve">
+    <value>Disattivato mentre {0} ha il controllo del controller.</value>
+    <comment>[AI] Controller panel — Gyro aiming switch, {0} = an app such as Armoury Crate or Handheld Companion</comment>
+  </data>  <data name="KeyboardKeyOrCombination" xml:space="preserve">
+    <value>Tasto o combinazione della tastiera</value>
+    <comment>[AI] Controller panel — assign page</comment>
+  </data>  <data name="WindowsAction" xml:space="preserve">
+    <value>Azione di Windows</value>
+    <comment>[AI] Controller panel — assign page</comment>
+  </data>  <data name="DeviceControlInControlNow" xml:space="preserve">
+    <value>In controllo ora</value>
+    <comment>[AI] ShellPage.SettingsRows.cs. Performance control option that has the device now</comment>
+  </data>  <data name="GHelperMouseMode" xml:space="preserve">
+    <value>G-Helper trasforma i comandi in un mouse</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="GHelperMouseModeDescription" xml:space="preserve">
+    <value>La modalità controller di G-Helper è Auto: fuori dai giochi mette i comandi integrati in modalità mouse, quindi i pulsanti smettono di funzionare in Scarlett. Imposta la modalità su Gamepad in G-Helper, oppure lascia che Scarlett controlli le prestazioni.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="GHelperLetScarlettControlDescription" xml:space="preserve">
+    <value>Disattiva G-Helper, così i comandi restano un controller, e imposta i watt per gioco. Windows chiede se consentire a Windows PowerShell di apportare modifiche: scegli Sì.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="GHelperKeep" xml:space="preserve">
+    <value>Mantieni G-Helper</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="GHelperKeepDescription" xml:space="preserve">
+    <value>Non mostrare di nuovo.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="ListAnd01" xml:space="preserve">
+    <value>{0} e {1}</value>
+    <comment>[AI] Joins the last item of a list: "G-Helper and Armoury Crate"</comment>
+  </data>  <data name="ListMore01" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>[AI] Joins the other items of a list: "A, B" (then ListAnd01 adds " and C")</comment>
+  </data>  <data name="TurnAppsOffAgain0" xml:space="preserve">
+    <value>Disattiva di nuovo {0}</value>
+    <comment>[AI] ShellPage.Panels.cs. Device control: other control apps running. {0} = a list of app names</comment>
+  </data>  <data name="KeepAppRunning0" xml:space="preserve">
+    <value>Mantieni {0} in esecuzione</value>
+    <comment>[AI] ShellPage.Panels.cs. Device control: keeping an app running. Prompt row and Settings switch. {0} = G-Helper, Handheld Companion…</comment>
+  </data>  <data name="KeepAppRunningPromptDescription0" xml:space="preserve">
+    <value>Scarlett continua a impostare la potenza e riporta i comandi in modalità controller quando torna in primo piano. {0} può comunque modificarli nel frattempo. Scarlett smette di chiederlo.</value>
+    <comment>[AI] ShellPage.Panels.cs. Device control: keeping an app running</comment>
+  </data>  <data name="KeepAppRunningDescription0" xml:space="preserve">
+    <value>Il passaggio di controllo non chiude più {0} e Scarlett smette di chiederlo. Chi ha il controllo imposta comunque la potenza e Scarlett riporta i comandi in modalità controller quando torna in primo piano.</value>
+    <comment>[AI] ShellPage.SettingsRows.cs. Performance control. {0} = G-Helper</comment>
+  </data>  <data name="KeepAppRunningUnscriptedDescription0" xml:space="preserve">
+    <value>Scarlett smette di chiedere di {0}, che non blocca più il passaggio di controllo. Scarlett non può disattivare o riattivare {0} da sola.</value>
+    <comment>[AI] ShellPage.SettingsRows.cs. Performance control. {0} = Handheld Companion</comment>
+  </data>  <data name="GHelperControllerAdvice" xml:space="preserve">
+    <value>In G-Helper, imposta il pulsante della modalità controller su Gamepad, oppure su Skip per lasciare i comandi invariati. Con Auto li trasforma in un mouse fuori dai giochi.</value>
+    <comment>[AI] ShellPage.SettingsRows.cs. Performance control. Gamepad, Skip and Auto are G-Helper's own labels, which G-Helper shows in English</comment>
+  </data>  <data name="UpdateProgress" xml:space="preserve">
+    <value>AGGIORNAMENTO · {0} DI {1}</value>
+    <comment>[AI] UpdatePage.xaml.cs — {0} is the page number, {1} the number of pages. Keep the numbered placeholders when translating.</comment>
+  </data>  <data name="ScarlettUpdated" xml:space="preserve">
+    <value>Scarlett aggiornata</value>
+    <comment>[AI] UpdatePage.xaml.cs — above the title of the what’s-new page</comment>
+  </data>  <data name="WhatsNewIn0" xml:space="preserve">
+    <value>Novità in {0}</value>
+    <comment>[AI] UpdatePage.xaml.cs — {0} is the version just installed, such as 0.1.10</comment>
+  </data>  <data name="UpdatedFrom0" xml:space="preserve">
+    <value>Aggiornata da {0}.</value>
+    <comment>[AI] UpdatePage.xaml.cs — {0} is the version Scarlett had before the update</comment>
+  </data>  <data name="UpdatedFromEarlier" xml:space="preserve">
+    <value>Ecco cosa è cambiato rispetto alla versione che avevi.</value>
+    <comment>[AI] UpdatePage.xaml.cs — under the what’s-new title when the earlier version isn’t known</comment>
+  </data>  <data name="ScarlettVersion0" xml:space="preserve">
+    <value>Scarlett {0}</value>
+    <comment>[AI] UpdatePage.xaml.cs — a label over one release’s notes when several were skipped; {0} is the version</comment>
+  </data>  <data name="UpdateNotesUnreleased" xml:space="preserve">
+    <value>Non ancora rilasciato</value>
+    <comment>[AI] UpdatePage.xaml.cs — label over notes for changes that aren’t in a release yet (development preview only)</comment>
+  </data>  <data name="FixesAndImprovements" xml:space="preserve">
+    <value>Correzioni e miglioramenti</value>
+    <comment>[AI] UpdatePage.xaml.cs — label over the smaller changes in a release</comment>
+  </data>  <data name="UpdateNotesHint" xml:space="preserve">
+    <value>Su / Giù  Scorri   ·   A  Continua</value>
+    <comment>[AI] UpdatePage.xaml.cs — controller hint on the what’s-new page</comment>
+  </data>  <data name="DiscordBody" xml:space="preserve">
+    <value>Scansiona il codice con il telefono, oppure apri l'invito su questo dispositivo.</value>
+    <comment>[AI] DiscordInvite.cs</comment>
+  </data>  <data name="DiscordFeedback" xml:space="preserve">
+    <value>Problemi e idee</value>
+    <comment>[AI] DiscordInvite.cs</comment>
+  </data>  <data name="DiscordFeedbackDescription" xml:space="preserve">
+    <value>Dicci cosa non funziona sul tuo dispositivo e cosa dovrebbe fare Scarlett.</value>
+    <comment>[AI] DiscordInvite.cs</comment>
+  </data>  <data name="DiscordHelp" xml:space="preserve">
+    <value>Aiuto per la configurazione</value>
+    <comment>[AI] DiscordInvite.cs</comment>
+  </data>  <data name="DiscordHelpDescription" xml:space="preserve">
+    <value>Chiedi qualsiasi cosa non funzioni come ti aspetti.</value>
+    <comment>[AI] DiscordInvite.cs</comment>
+  </data>  <data name="DiscordReleases" xml:space="preserve">
+    <value>Nuove versioni</value>
+    <comment>[AI] DiscordInvite.cs</comment>
+  </data>  <data name="DiscordReleasesDescription" xml:space="preserve">
+    <value>Le note di rilascio vengono pubblicate lì a ogni nuova versione.</value>
+    <comment>[AI] DiscordInvite.cs</comment>
+  </data>  <data name="DiscordLater" xml:space="preserve">
+    <value>Puoi trovarlo dopo in Impostazioni → Aggiornamenti e informazioni.</value>
+    <comment>[AI] DiscordInvite.cs</comment>
+  </data>  <data name="JoinTheDiscord" xml:space="preserve">
+    <value>Unisciti a Discord</value>
+    <comment>[AI] ShellPage.Settings.cs — About row</comment>
+  </data>  <data name="JoinTheDiscordDescription" xml:space="preserve">
+    <value>Aiutaci a migliorare Scarlett: segnala problemi, condividi idee e chiedi aiuto per la configurazione.</value>
+    <comment>[AI] ShellPage.Settings.cs — About row</comment>
+  </data>  <data name="StoreFrontSubtitle" xml:space="preserve">
+    <value>Ogni gioco una sola volta, al prezzo più basso</value>
+  </data>  <data name="FrontTopSeller" xml:space="preserve">
+    <value>Più venduto</value>
+  </data>  <data name="FrontNewRelease" xml:space="preserve">
+    <value>Nuova uscita</value>
+  </data>  <data name="PercentOff" xml:space="preserve">
+    <value>{0}% di sconto</value>
+  </data>  <data name="Included" xml:space="preserve">
+    <value>Incluso</value>
+  </data>  <data name="GamePassCountInstalled" xml:space="preserve">
+    <value>{0} giochi · {1} installati</value>
+  </data>  <data name="EmulatorLaunchOptionsDescription" xml:space="preserve">
+    <value>Con cosa viene avviato l'emulatore. {rom} indica il file del gioco. Se l'emulatore ha un'opzione per la schermata intera, aggiungila qui.</value>
+    <comment>[AI] ShellPage.Emulation.cs</comment>
+  </data>  <data name="PlatformForArtDescription" xml:space="preserve">
+    <value>Decide la cartuccia o la custodia in cui viene mostrato il gioco e dove cercare la sua copertina.</value>
+    <comment>[AI] ShellPage.Emulation.cs</comment>
+  </data>  <data name="RetroArchCoreDescription" xml:space="preserve">
+    <value>Il core con cui RetroArch esegue questo gioco.</value>
+    <comment>[AI] ShellPage.Emulation.cs</comment>
+  </data>  <data name="NoRetroArchCores" xml:space="preserve">
+    <value>Nessun core installato</value>
+    <comment>[AI] ShellPage.Emulation.cs</comment>
+  </data>  <data name="SetUpFrameCounterOnceDescription" xml:space="preserve">
+    <value>Consente all'overlay di mostrare i frame al secondo. Windows chiede una volta l'approvazione di un amministratore.</value>
+    <comment>[AI] ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="FinishFrameCounterSetupDescription" xml:space="preserve">
+    <value>Configurato, ma conta solo dal tuo prossimo accesso. Approva di nuovo per attivarlo ora.</value>
+    <comment>[AI] ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="FrameCounterOn" xml:space="preserve">
+    <value>Il contatore dei frame è attivo.</value>
+    <comment>[AI] ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="FrameCounterSetupNoAccess" xml:space="preserve">
+    <value>Contatore dei frame non configurato: Windows non ha dato al tuo account l'accesso agli eventi grafici.</value>
+    <comment>[AI] ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="DesktopControls" xml:space="preserve">
+    <value>Controlli desktop</value>
+    <comment>[AI] DesktopControls</comment>
+  </data>  <data name="HoldActionDesktopControls" xml:space="preserve">
+    <value>Controlli desktop attivi o disattivati</value>
+    <comment>[AI] ShellPage.Settings.cs</comment>
+  </data>  <data name="DesktopButtonView" xml:space="preserve">
+    <value>View</value>
+    <comment>[AI] DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopButtonMenu" xml:space="preserve">
+    <value>Menu</value>
+    <comment>[AI] DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopMouseLeftClick" xml:space="preserve">
+    <value>Clic sinistro</value>
+    <comment>[AI] DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopMouseRightClick" xml:space="preserve">
+    <value>Clic destro</value>
+    <comment>[AI] DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopMouseMiddleClick" xml:space="preserve">
+    <value>Clic centrale</value>
+    <comment>[AI] DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopMouseSlowPointer" xml:space="preserve">
+    <value>Puntatore lento mentre tieni premuto</value>
+    <comment>[AI] DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopStickPointer" xml:space="preserve">
+    <value>Puntatore</value>
+    <comment>[AI] DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopStickScroll" xml:space="preserve">
+    <value>Scorri</value>
+    <comment>[AI] DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopStickArrows" xml:space="preserve">
+    <value>Tasti freccia</value>
+    <comment>[AI] DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopPillOn" xml:space="preserve">
+    <value>Lo stick destro muove il puntatore · tieni premuto Menu per il layout</value>
+    <comment>[AI] DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopPillOnNoPointer" xml:space="preserve">
+    <value>Tieni premuto Menu per il layout</value>
+    <comment>[AI] DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopPillOffIn0" xml:space="preserve">
+    <value>Disattivati in {0}</value>
+    <comment>[AI] DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopPillOnIn0" xml:space="preserve">
+    <value>Attivi in {0}</value>
+    <comment>[AI] DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopPillOff" xml:space="preserve">
+    <value>Controlli desktop disattivati</value>
+    <comment>[AI] DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopCardLeftStick" xml:space="preserve">
+    <value>Stick sinistro</value>
+    <comment>[AI] DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopCardRightStick" xml:space="preserve">
+    <value>Stick destro</value>
+    <comment>[AI] DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopCardDPad" xml:space="preserve">
+    <value>D-pad</value>
+    <comment>[AI] DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopCardPaddles" xml:space="preserve">
+    <value>Pulsanti posteriori</value>
+    <comment>[AI] DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopCardHoldMenu" xml:space="preserve">
+    <value>tieni premuto: questa card</value>
+    <comment>[AI] DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopCardChange" xml:space="preserve">
+    <value>Cambia il layout</value>
+    <comment>[AI] DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopCardOffHere" xml:space="preserve">
+    <value>Disattivati in questa app</value>
+    <comment>[AI] DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopCardClose" xml:space="preserve">
+    <value>Chiudi</value>
+    <comment>[AI] DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopMap" xml:space="preserve">
+    <value>Mappa desktop</value>
+    <comment>[AI] ControllerMap.cs</comment>
+  </data>  <data name="DesktopMapDescription" xml:space="preserve">
+    <value>Usata nelle app che non sono giochi: puntatore, scorrimento e tasti.</value>
+    <comment>[AI] ShellPage.ControllerPanel.cs</comment>
+  </data>  <data name="OutsideGames" xml:space="preserve">
+    <value>Fuori dai giochi</value>
+    <comment>[AI] ShellPage.ControllerPanel.cs — map chooser section above the Desktop map</comment>
+  </data>  <data name="PointerAndSticks" xml:space="preserve">
+    <value>Puntatore e stick</value>
+    <comment>[AI] ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopSpeedSummary" xml:space="preserve">
+    <value>Puntatore {0}%  ·  Scorrimento {1}%</value>
+    <comment>[AI] ShellPage.DesktopControls.cs — {0} and {1} are percentages</comment>
+  </data>  <data name="DesktopButton0" xml:space="preserve">
+    <value>{0} · Mappa desktop</value>
+    <comment>[AI] ShellPage.DesktopControls.cs — {0} is a button such as A or View</comment>
+  </data>  <data name="DesktopMouse" xml:space="preserve">
+    <value>Mouse</value>
+    <comment>[AI] ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopKeyboard" xml:space="preserve">
+    <value>Tastiera</value>
+    <comment>[AI] ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopControlsDetail" xml:space="preserve">
+    <value>Il controller funziona come mouse e tastiera nelle app che non sono giochi. Si disattiva da solo nei giochi (a meno che non sia attivato per uno nelle sue opzioni), in Scarlett e nelle app che gestiscono il controller da sé.</value>
+    <comment>[AI] ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopPointerSpeed" xml:space="preserve">
+    <value>Velocità del puntatore</value>
+    <comment>[AI] ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopScrollSpeed" xml:space="preserve">
+    <value>Velocità di scorrimento</value>
+    <comment>[AI] ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopLeftStick" xml:space="preserve">
+    <value>Stick sinistro</value>
+    <comment>[AI] ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopRightStick" xml:space="preserve">
+    <value>Stick destro</value>
+    <comment>[AI] ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopEditMap" xml:space="preserve">
+    <value>Modifica la mappa desktop</value>
+    <comment>[AI] ShellPage.DesktopControls.cs: Settings → Desktop controls, the row that opens the controller picture on the Desktop map</comment>
+  </data>  <data name="DesktopViewAndMenu" xml:space="preserve">
+    <value>View e Menu</value>
+    <comment>[AI] ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopOffApps" xml:space="preserve">
+    <value>Disattivati in queste app</value>
+    <comment>[AI] ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopOffAppsEmpty" xml:space="preserve">
+    <value>Tieni premuto Menu in un'app e premi Y per disattivare i controlli desktop lì.</value>
+    <comment>[AI] ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopOnApps" xml:space="preserve">
+    <value>Attivi in queste app</value>
+    <comment>[AI] ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopOffAppDetail" xml:space="preserve">
+    <value>I controlli desktop restano disattivati mentre questa app è in primo piano. Rimuovila per riattivarli.</value>
+    <comment>[AI] ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopOnAppDetail" xml:space="preserve">
+    <value>I controlli desktop restano attivi in questa app, anche se sembra un gioco. Rimuovila per disattivarli di nuovo.</value>
+    <comment>[AI] ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="ClearDesktopMapDescription" xml:space="preserve">
+    <value>Riporta tutti i pulsanti della mappa desktop al layout predefinito. Velocità, stick ed elenchi di app restano invariati.</value>
+    <comment>[AI] ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopAimAssist" xml:space="preserve">
+    <value>Assistenza alla mira (sperimentale)</value>
+    <comment>[AI] ShellPage.DesktopControls.cs — marked as experimental like GyroAimingExperimental</comment>
+  </data>  <data name="DesktopAimAssistDetail" xml:space="preserve">
+    <value>Il puntatore rallenta sugli elementi cliccabili e si avvicina a essi. Non muove mai il puntatore da solo.</value>
+    <comment>[AI] ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopAimAssistOutline" xml:space="preserve">
+    <value>Evidenzia il bersaglio</value>
+    <comment>[AI] ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="Storage" xml:space="preserve">
+    <value>Archiviazione</value>
+    <comment>[AI] ShellPage.Storage.cs — Settings category</comment>
+  </data>  <data name="StorageFree0" xml:space="preserve">
+    <value>{0} liberi</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.Storage.cs — Settings summary; {0} is a size such as 212 GB</comment>
+  </data>  <data name="StorageMicroSdFree0" xml:space="preserve">
+    <value>microSD {0} liberi</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.Storage.cs — Settings summary; {0} is a size such as 98 GB</comment>
+  </data>  <data name="StorageDrives" xml:space="preserve">
+    <value>Unità</value>
+    <comment>[AI] ShellPage.Storage.cs — section heading</comment>
+  </data>  <data name="StorageFreeOf01" xml:space="preserve">
+    <value>{0} liberi di {1}</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is the free space, {1} the drive's size</comment>
+  </data>  <data name="StorageGamesSize0" xml:space="preserve">
+    <value>Giochi: {0}</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.Storage.cs — how much of a drive the listed games take; {0} is a size</comment>
+  </data>  <data name="StorageInternalSsd" xml:space="preserve">
+    <value>SSD interno</value>
+    <comment>[AI] ShellPage.Storage.cs — drive name on a handheld</comment>
+  </data>  <data name="StorageSystemDrive" xml:space="preserve">
+    <value>Unità di sistema</value>
+    <comment>[AI] ShellPage.Storage.cs — drive name on a living-room PC</comment>
+  </data>  <data name="StorageMicroSd" xml:space="preserve">
+    <value>Scheda microSD</value>
+    <comment>[AI] ShellPage.Storage.cs — drive name</comment>
+  </data>  <data name="StorageRemovableDrive" xml:space="preserve">
+    <value>Unità rimovibile</value>
+    <comment>[AI] ShellPage.Storage.cs — drive name</comment>
+  </data>  <data name="Drive" xml:space="preserve">
+    <value>Unità</value>
+    <comment>[AI] ShellPage.Storage.cs — a drive without a name, and the drive filter</comment>
+  </data>  <data name="StorageDriveName01" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is the drive's name, {1} its letter, e.g. Internal SSD (C:)</comment>
+  </data>  <data name="StorageInstalledGames" xml:space="preserve">
+    <value>Giochi installati</value>
+    <comment>[AI] ShellPage.Storage.cs — section heading</comment>
+  </data>  <data name="SortByName" xml:space="preserve">
+    <value>Nome</value>
+    <comment>[AI] ShellPage.Storage.cs — Sort by option</comment>
+  </data>  <data name="StorageAllDrives" xml:space="preserve">
+    <value>Tutte</value>
+    <comment>[AI] ShellPage.Storage.cs — drive filter option</comment>
+  </data>  <data name="StorageMeasuring" xml:space="preserve">
+    <value>Misurazione…</value>
+    <comment>[AI] ShellPage.Storage.cs — a game's size while it is measured</comment>
+  </data>  <data name="StorageUnknownSize" xml:space="preserve">
+    <value>Dimensione sconosciuta</value>
+    <comment>[AI] ShellPage.Storage.cs</comment>
+  </data>  <data name="Played0" xml:space="preserve">
+    <value>Giocato {0}</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is how long ago, e.g. 3 weeks ago</comment>
+  </data>  <data name="NeverPlayed" xml:space="preserve">
+    <value>Mai giocato</value>
+    <comment>[AI] ShellPage.Storage.cs</comment>
+  </data>  <data name="UninstallFrees01" xml:space="preserve">
+    <value>Disinstallare {0}? Libera {1}</value>
+    <comment>[AI] Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is the game, {1} its size</comment>
+  </data>  <data name="StorageNoGames" xml:space="preserve">
+    <value>Nessun gioco dello store installato</value>
+    <comment>[AI] ShellPage.Storage.cs</comment>
+  </data>  <data name="StorageNoGamesDescription" xml:space="preserve">
+    <value>I giochi installati da Steam, Xbox, Epic e GOG appaiono qui.</value>
+    <comment>[AI] ShellPage.Storage.cs</comment>
+  </data>  <data name="FreeUpSpace" xml:space="preserve">
+    <value>Libera spazio</value>
+    <comment>[AI] ShellPage.Library.cs — opens Settings → Storage from a download that ran out of disk space</comment>
+  </data>  <data name="Colors" xml:space="preserve">
+    <value>Colori</value>
+    <comment>[AI] ShellPage.SettingsRows.cs: the group at the top of Settings → System with the accent and highlight colors</comment>
+  </data>  <data name="AccentColor" xml:space="preserve">
+    <value>Colore di accento</value>
+    <comment>[AI] ShellPage.SettingsRows.cs and FeatureSteps.cs: the color of what's on, running or chosen</comment>
+  </data>  <data name="AccentColorDescription" xml:space="preserve">
+    <value>Il colore degli interruttori attivi, delle barre di avanzamento, del gioco in esecuzione e di tutto ciò che è attivo o selezionato. L'accento di Windows segue il colore scelto in Windows (Personalizzazione → Colori).</value>
+    <comment>[AI] ShellPage.SettingsRows.cs: under Accent color</comment>
+  </data>  <data name="HighlightColor" xml:space="preserve">
+    <value>Colore di evidenziazione</value>
+    <comment>[AI] ShellPage.SettingsRows.cs and FeatureSteps.cs: the color of the ring around whatever the controller is on</comment>
+  </data>  <data name="HighlightColorDescription" xml:space="preserve">
+    <value>L'anello attorno a ciò su cui è il controller.</value>
+    <comment>[AI] ShellPage.SettingsRows.cs: under Highlight color</comment>
+  </data>  <data name="WindowsAccent" xml:space="preserve">
+    <value>Accento di Windows</value>
+    <comment>[AI] An accent color choice: follow the accent color picked in Windows</comment>
+  </data>  <data name="HighlightWhite" xml:space="preserve">
+    <value>Bianco</value>
+    <comment>[AI] A highlight color choice: a white ring, like Windows and Xbox</comment>
+  </data>  <data name="SameAsAccent" xml:space="preserve">
+    <value>Uguale all'accento</value>
+    <comment>[AI] A highlight color choice: the ring takes the accent color</comment>
+  </data>  <data name="SwatchScarlettGreen" xml:space="preserve">
+    <value>Verde Scarlett</value>
+    <comment>[AI] A color choice: the green Scarlett used before</comment>
+  </data>  <data name="SwatchXboxGreen" xml:space="preserve">
+    <value>Verde Xbox</value>
+    <comment>[AI] A color choice</comment>
+  </data>  <data name="SwatchBlue" xml:space="preserve">
+    <value>Blu</value>
+    <comment>[AI] A color choice</comment>
+  </data>  <data name="SwatchTeal" xml:space="preserve">
+    <value>Turchese</value>
+    <comment>[AI] A color choice</comment>
+  </data>  <data name="SwatchPurple" xml:space="preserve">
+    <value>Viola</value>
+    <comment>[AI] A color choice</comment>
+  </data>  <data name="SwatchPink" xml:space="preserve">
+    <value>Rosa</value>
+    <comment>[AI] A color choice</comment>
+  </data>  <data name="SwatchRed" xml:space="preserve">
+    <value>Rosso</value>
+    <comment>[AI] A color choice</comment>
+  </data>  <data name="SwatchOrange" xml:space="preserve">
+    <value>Arancione</value>
+    <comment>[AI] A color choice</comment>
+  </data>  <data name="UpdateColorsBody" xml:space="preserve">
+    <value>Scarlett usa ora gli stessi colori di Windows e dell'esperienza a schermo intero di Xbox. Scegli il colore di accento e l'evidenziazione attorno a ciò su cui è il controller. Entrambi sono anche in Impostazioni → Sistema → Colori.</value>
+    <comment>[AI] FeatureSteps.cs — Colors page after the update</comment>
+  </data>  <data name="SetupColorsBody" xml:space="preserve">
+    <value>Scegli il colore di accento di Scarlett e l'evidenziazione attorno a ciò su cui è il controller. Entrambi sono anche in Impostazioni → Sistema → Colori.</value>
+    <comment>[AI] FeatureSteps.cs — Colors page in first-run setup</comment>
+  </data>  <data name="ColorsAccentDetail" xml:space="preserve">
+    <value>Interruttori, barre di avanzamento e gioco in esecuzione.</value>
+    <comment>[AI] FeatureSteps.cs — Colors page of the update screen and setup: under Accent color</comment>
+  </data>  <data name="ColorsHint" xml:space="preserve">
+    <value>Sinistra / Destra  Cambia   ·   Ogni colore appare subito.</value>
+    <comment>[AI] FeatureSteps.cs — Colors page of the update screen and setup: the hint beside the buttons</comment>
+  </data>  <data name="ChangeProgram" xml:space="preserve">
+    <value>Cambia programma</value>
+    <comment>[AI] ShellPage.Panels.cs — Options of a game or app added by hand: pick another program for it to start</comment>
+  </data>  <data name="ChangeProgramDescription" xml:space="preserve">
+    <value>Scegli un altro programma da avviare. Nome, artwork e tempo di gioco restano.</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="ChangeProgramBrowse" xml:space="preserve">
+    <value>Cambia programma · sfoglia</value>
+    <comment>[AI] ShellPage.Panels.cs</comment>
+  </data>  <data name="UseThisProgram" xml:space="preserve">
+    <value>Usa questo programma</value>
+    <comment>[AI] ShellPage.Panels.cs — the file picker's button when changing a program</comment>
+  </data>  <data name="OpenUse" xml:space="preserve">
+    <value>Apri / usa</value>
+    <comment>[AI] ShellPage.Panels.cs — hint in the folder browser when changing a program</comment>
+  </data>  <data name="Program0NowStartsWith1" xml:space="preserve">
+    <value>{0} ora si avvia con {1}</value>
+    <comment>[AI] ShellPage.Panels.cs — {0}: the game or app, {1}: the program picked for it</comment>
+  </data>  <data name="QuickMenuFullMenu" xml:space="preserve">
+    <value>Menu completo</value>
+    <comment>[AI] Surfaces/GameMenu/GameMenuSurface.QuickMenu.cs — Quick access's bottom row (Y): closes the sidebar and opens Scarlett's full in-game menu over the game, which pauses it</comment>
+  </data>  <data name="CommandCenter" xml:space="preserve">
+    <value>Command Center</value>
+    <comment>[AI] Surfaces/GameMenu/GameMenuSurface.cs — the name of Quick access's tab with the Power tile and the quick tiles, after the Command Center widget in Game Bar that the sidebar replaces (a product name: keep it in English unless the device's own name for the button differs)</comment>
+  </data>  <data name="QuickAccessNoGame" xml:space="preserve">
+    <value>Non è un gioco della tua libreria</value>
+    <comment>[AI] Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the heading of Quick access's Game tab when what is in front (an app, or a game Scarlett doesn't know) isn't in the library</comment>
   </data>
 </root>
