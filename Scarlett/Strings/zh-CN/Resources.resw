@@ -6276,4 +6276,120 @@
   <data name="Add" xml:space="preserve">
     <value>添加</value>
   </data>
+  <data name="PanelOffSetupDone" xml:space="preserve">
+    <value>下载模式现在会关闭屏幕。</value>
+    <comment>PanelOffSetup.cs — after the screen-off set-up finished</comment>
+  </data>
+  <data name="PanelOffSetupDeclined" xml:space="preserve">
+    <value>设置已取消。下载模式仍会显示黑屏。</value>
+    <comment>PanelOffSetup.cs — the admin prompt of the screen-off set-up was declined</comment>
+  </data>
+  <data name="PanelOffSetupBusy" xml:space="preserve">
+    <value>设置已在进行中。</value>
+    <comment>PanelOffSetup.cs — the screen-off set-up (or its removal) is already running</comment>
+  </data>
+  <data name="PanelOffSetupFailed" xml:space="preserve">
+    <value>设置未完成，已添加的内容已被移除。下载模式仍会显示黑屏。</value>
+    <comment>PanelOffSetup.cs, FeatureSteps.cs — the screen-off set-up failed and was rolled back</comment>
+  </data>
+  <data name="PanelOffRemoveDone" xml:space="preserve">
+    <value>已移除关闭屏幕设置。</value>
+    <comment>PanelOffSetup.cs — after the screen-off set-up was removed</comment>
+  </data>
+  <data name="PanelOffRemoveDeclined" xml:space="preserve">
+    <value>未移除任何内容。</value>
+    <comment>PanelOffSetup.cs — the admin prompt of the removal was declined</comment>
+  </data>
+  <data name="PanelOffRemoveFailed" xml:space="preserve">
+    <value>无法完全移除关闭屏幕设置。</value>
+    <comment>PanelOffSetup.cs — the removal didn't finish</comment>
+  </data>
+  <data name="PanelOffTitle" xml:space="preserve">
+    <value>下载模式可以关闭屏幕</value>
+    <comment>FeatureSteps.cs — update screen page title</comment>
+  </data>
+  <data name="PanelOffBody" xml:space="preserve">
+    <value>此前，下载模式会以最低亮度显示黑屏。完成一次性设置后，它会在下载继续进行时完全关闭屏幕。</value>
+    <comment>FeatureSteps.cs — update screen page body</comment>
+  </data>
+  <data name="PanelOffWhat" xml:space="preserve">
+    <value>会安装什么</value>
+    <comment>FeatureSteps.cs — benefit heading</comment>
+  </data>
+  <data name="PanelOffWhatDescription" xml:space="preserve">
+    <value>一个虚拟显示驱动程序（Virtual Display Driver，开源）。除下载模式熄屏期间外，Scarlett 会让它保持停用。</value>
+    <comment>FeatureSteps.cs — benefit text; “Virtual Display Driver” is the project's name, not translated</comment>
+  </data>
+  <data name="PanelOffApproval" xml:space="preserve">
+    <value>一次批准</value>
+    <comment>FeatureSteps.cs — benefit heading</comment>
+  </data>
+  <data name="PanelOffApprovalDescription" xml:space="preserve">
+    <value>Windows 会请求一次管理员批准。</value>
+    <comment>FeatureSteps.cs — benefit text</comment>
+  </data>
+  <data name="PanelOffFlicker" xml:space="preserve">
+    <value>设置过程中屏幕可能会闪烁一次。</value>
+    <comment>FeatureSteps.cs — muted line under the benefits</comment>
+  </data>
+  <data name="PanelOffLater" xml:space="preserve">
+    <value>您可以稍后在 {0} → 下载模式 中设置。</value>
+    <comment>FeatureSteps.cs — hint; {0} is the Settings place, e.g. Settings → Sleep</comment>
+  </data>
+  <data name="PanelOffApprovePrompt" xml:space="preserve">
+    <value>在管理员提示中批准，让下载模式可以关闭屏幕…</value>
+    <comment>FeatureSteps.cs, SleepSettingsRows.cs — shown while the admin prompt of the screen-off set-up is up</comment>
+  </data>
+  <data name="PanelOffRemoveApprovePrompt" xml:space="preserve">
+    <value>在管理员提示中批准，以移除关闭屏幕设置…</value>
+    <comment>SleepSettingsRows.cs — toast while the admin prompt of the removal is up</comment>
+  </data>
+  <data name="PanelOffRow" xml:space="preserve">
+    <value>关闭屏幕</value>
+    <comment>SleepSettingsRows.cs — row label under Download mode</comment>
+  </data>
+  <data name="PanelOffStateSetUp" xml:space="preserve">
+    <value>已设置</value>
+    <comment>SleepSettingsRows.cs — row value: the set-up is in place</comment>
+  </data>
+  <data name="PanelOffStateNotSetUp" xml:space="preserve">
+    <value>未设置</value>
+    <comment>SleepSettingsRows.cs — row value</comment>
+  </data>
+  <data name="PanelOffStateUpdate" xml:space="preserve">
+    <value>有可用更新</value>
+    <comment>SleepSettingsRows.cs — row value: the set-up can be brought up to date</comment>
+  </data>
+  <data name="PanelOffRowNotSetUpDescription" xml:space="preserve">
+    <value>下载模式会以最低亮度显示黑屏。设置一次即可完全关闭屏幕。</value>
+    <comment>SleepSettingsRows.cs — row detail</comment>
+  </data>
+  <data name="PanelOffRowSetUpDescription" xml:space="preserve">
+    <value>下载模式会完全关闭屏幕。</value>
+    <comment>SleepSettingsRows.cs — row detail</comment>
+  </data>
+  <data name="PanelOffRowUpdateDescription" xml:space="preserve">
+    <value>关闭屏幕设置有可用的更新。</value>
+    <comment>SleepSettingsRows.cs — row detail</comment>
+  </data>
+  <data name="PanelOffSetUp" xml:space="preserve">
+    <value>设置</value>
+    <comment>SleepSettingsRows.cs — action (Y) on the row: run the set-up</comment>
+  </data>
+  <data name="PanelOffUpdate" xml:space="preserve">
+    <value>更新</value>
+    <comment>SleepSettingsRows.cs — action (Y) on the row: run the set-up again to update it</comment>
+  </data>
+  <data name="PanelOffRemove" xml:space="preserve">
+    <value>移除关闭屏幕设置</value>
+    <comment>SleepSettingsRows.cs — row label</comment>
+  </data>
+  <data name="PanelOffRemoveDescription" xml:space="preserve">
+    <value>移除虚拟显示驱动程序以及该设置添加的所有内容。下载模式将恢复为黑屏。</value>
+    <comment>SleepSettingsRows.cs — row detail</comment>
+  </data>
+  <data name="PanelOffRemoveQuestion" xml:space="preserve">
+    <value>要移除关闭屏幕设置吗？下载模式将恢复为以最低亮度显示黑屏。</value>
+    <comment>SleepSettingsRows.cs — confirmation before removing</comment>
+  </data>
 </root>

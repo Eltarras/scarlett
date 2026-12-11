@@ -19,8 +19,11 @@
         "friends",
         "game-page",
         "media-viewer",
+        "launch",
         "settings",
+        "panel",
         "game-menu",
+        "quick-access",
         "livingroom",
         "tour"
       ]
@@ -818,25 +821,37 @@
           "then": {
             "properties": {
               "items": {
-                "const": "home.games"
+                "$ref": "#/definitions/feed"
               },
               "selected": {
-                "const": "home.selected"
+                "$ref": "#/definitions/feed"
               },
               "tile": {
-                "const": "home-tile"
+                "$ref": "#/definitions/template"
+              },
+              "focusScale": {
+                "$ref": "#/definitions/number"
+              },
+              "spacing": {
+                "$ref": "#/definitions/number"
               },
               "previous": {
-                "const": "home.previous"
+                "$ref": "#/definitions/action"
               },
               "next": {
-                "const": "home.next"
+                "$ref": "#/definitions/action"
               },
               "activate": {
-                "const": "home.open"
+                "$ref": "#/definitions/action"
+              },
+              "x": {
+                "$ref": "#/definitions/action"
               },
               "y": {
-                "const": "home.close"
+                "$ref": "#/definitions/action"
+              },
+              "menu": {
+                "$ref": "#/definitions/action"
               }
             },
             "propertyNames": {
@@ -867,10 +882,14 @@
                 "items",
                 "selected",
                 "tile",
+                "focusScale",
+                "spacing",
                 "previous",
                 "next",
                 "activate",
-                "y"
+                "x",
+                "y",
+                "menu"
               ]
             }
           }
@@ -889,25 +908,13 @@
           "then": {
             "properties": {
               "items": {
-                "$ref": "#/definitions/feed"
-              },
-              "selected": {
-                "$ref": "#/definitions/feed"
-              },
-              "tile": {
-                "$ref": "#/definitions/template"
+                "const": "library.tiles"
               },
               "activate": {
-                "$ref": "#/definitions/action"
+                "const": "library.open"
               },
               "x": {
-                "$ref": "#/definitions/action"
-              },
-              "y": {
-                "$ref": "#/definitions/action"
-              },
-              "menu": {
-                "$ref": "#/definitions/action"
+                "const": "library.sort.set"
               }
             },
             "propertyNames": {
@@ -936,12 +943,8 @@
                 "back",
                 "focus",
                 "items",
-                "selected",
-                "tile",
                 "activate",
-                "x",
-                "y",
-                "menu"
+                "x"
               ]
             }
           }
@@ -960,22 +963,19 @@
           "then": {
             "properties": {
               "items": {
-                "$ref": "#/definitions/feed"
-              },
-              "tile": {
-                "$ref": "#/definitions/template"
+                "enum": [
+                  "store.sections",
+                  "gamepass.shelves"
+                ]
               },
               "activate": {
-                "$ref": "#/definitions/action"
+                "enum": [
+                  "store.open",
+                  "gamepass.open"
+                ]
               },
               "x": {
-                "$ref": "#/definitions/action"
-              },
-              "y": {
-                "$ref": "#/definitions/action"
-              },
-              "menu": {
-                "$ref": "#/definitions/action"
+                "const": "gamepass.all"
               }
             },
             "propertyNames": {
@@ -1004,11 +1004,8 @@
                 "back",
                 "focus",
                 "items",
-                "tile",
                 "activate",
-                "x",
-                "y",
-                "menu"
+                "x"
               ]
             }
           }
@@ -1043,6 +1040,12 @@
               },
               "spacing": {
                 "$ref": "#/definitions/number"
+              },
+              "cursor": {
+                "enum": [
+                  "glide",
+                  "snap"
+                ]
               },
               "previous": {
                 "$ref": "#/definitions/action"
@@ -1094,6 +1097,7 @@
                 "itemTemplate",
                 "orientation",
                 "spacing",
+                "cursor",
                 "previous",
                 "next",
                 "activate",
@@ -1116,35 +1120,6 @@
             ]
           },
           "then": {
-            "properties": {
-              "items": {
-                "$ref": "#/definitions/feed"
-              },
-              "selected": {
-                "$ref": "#/definitions/feed"
-              },
-              "itemTemplate": {
-                "$ref": "#/definitions/template"
-              },
-              "previous": {
-                "$ref": "#/definitions/action"
-              },
-              "next": {
-                "$ref": "#/definitions/action"
-              },
-              "activate": {
-                "$ref": "#/definitions/action"
-              },
-              "x": {
-                "$ref": "#/definitions/action"
-              },
-              "y": {
-                "$ref": "#/definitions/action"
-              },
-              "menu": {
-                "$ref": "#/definitions/action"
-              }
-            },
             "propertyNames": {
               "enum": [
                 "type",
@@ -1169,16 +1144,7 @@
                 "left",
                 "right",
                 "back",
-                "focus",
-                "items",
-                "selected",
-                "itemTemplate",
-                "previous",
-                "next",
-                "activate",
-                "x",
-                "y",
-                "menu"
+                "focus"
               ]
             }
           }
@@ -1197,19 +1163,16 @@
           "then": {
             "properties": {
               "items": {
-                "$ref": "#/definitions/feed"
+                "const": "library.sections"
               },
               "selected": {
-                "$ref": "#/definitions/feed"
-              },
-              "activate": {
-                "$ref": "#/definitions/action"
+                "const": "library.section"
               },
               "previous": {
-                "$ref": "#/definitions/action"
+                "const": "library.section.previous"
               },
               "next": {
-                "$ref": "#/definitions/action"
+                "const": "library.section.next"
               }
             },
             "propertyNames": {
@@ -1239,7 +1202,6 @@
                 "focus",
                 "items",
                 "selected",
-                "activate",
                 "previous",
                 "next"
               ]
@@ -1260,13 +1222,14 @@
           "then": {
             "properties": {
               "search": {
-                "$ref": "#/definitions/action"
+                "const": "store.search"
               },
               "typed": {
-                "$ref": "#/definitions/action"
-              },
-              "placeholder": {
-                "type": "string"
+                "enum": [
+                  "library.search",
+                  "store.search.typed",
+                  "gamepass.search"
+                ]
               }
             },
             "propertyNames": {
@@ -1295,8 +1258,7 @@
                 "back",
                 "focus",
                 "search",
-                "typed",
-                "placeholder"
+                "typed"
               ]
             }
           }
@@ -1633,7 +1595,7 @@
       ]
     },
     "focus": {
-      "description": "On a variant's root: the node the cursor starts on, and where it lands coming in from the frame, by move.",
+      "description": "On a variant's root: the node the cursor starts on, where it lands coming in from the frame, by move, and whether a move a node doesn't name goes to the nearest node on screen that way.",
       "type": "object",
       "properties": {
         "start": {
@@ -1659,6 +1621,9 @@
             }
           },
           "additionalProperties": false
+        },
+        "spatial": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false
@@ -1684,10 +1649,12 @@
         "gamepass.loading",
         "gamepass.front",
         "gamepass.shelves",
+        "gamepass.games",
         "gamepass.search.results",
         "store.loading",
         "store.front",
         "store.sections",
+        "store.games",
         "store.search.status",
         "friends.people",
         "friends.playing",
@@ -1696,6 +1663,7 @@
         "friends.filters",
         "friends.filter",
         "friends.selected",
+        "friends.selected.place",
         "gamepage.title",
         "gamepage.copies",
         "gamepage.copy",
@@ -1755,10 +1723,12 @@
         "On game-pass.",
         "On game-pass.",
         "On game-pass.",
+        "On game-pass.",
         "On store.",
         "On store.",
         "On store.",
         "On store.",
+        "On store.",
         "On friends.",
         "On friends.",
         "On friends.",
@@ -1766,6 +1736,7 @@
         "On friends.",
         "On friends.",
         "On friends.",
+        "On friends.",
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
@@ -1775,26 +1746,26 @@
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
-        "On game-page.",
-        "On game-page.",
-        "On game-page.",
-        "On game-page.",
-        "On game-page.",
+        "On launch.",
+        "On launch.",
+        "On launch.",
+        "On launch.",
+        "On launch.",
         "On settings.",
         "On settings.",
         "On settings.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
         "On livingroom.",
         "On livingroom.",
         "On livingroom.",
@@ -1944,31 +1915,31 @@
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
-        "On game-page.",
-        "On game-page.",
-        "On game-page.",
-        "On game-page.",
-        "On game-page.",
-        "On game-page.",
+        "On launch.",
+        "On launch.",
+        "On launch.",
+        "On launch.",
+        "On launch.",
+        "On launch.",
         "On settings.",
         "On settings.",
         "On settings.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
-        "On game-menu.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
+        "On game-menu, quick-access.",
         "On livingroom.",
         "On livingroom.",
         "On livingroom.",
@@ -2005,7 +1976,45 @@
         "home.hero.stats",
         "home.quickResume.strip",
         "home.jumpLabel",
-        "home.empty"
+        "home.empty",
+        "library.count",
+        "library.sort",
+        "library.downloads",
+        "gamepass.title",
+        "gamepass.count",
+        "gamepass.allGames",
+        "gamepass.results",
+        "gamepass.loading",
+        "store.title",
+        "store.status",
+        "friends.filters",
+        "friends.list",
+        "friends.spotlight",
+        "gamepage.art",
+        "gamepage.back",
+        "gamepage.title",
+        "gamepage.buttons",
+        "gamepage.download",
+        "gamepage.launch",
+        "gamepage.media",
+        "gamepage.description",
+        "mediaviewer.stage",
+        "launch.stage",
+        "launch.progress",
+        "launch.prompt",
+        "launch.hint",
+        "settings.rail",
+        "settings.page",
+        "settings.hub",
+        "panel.title",
+        "panel.extra",
+        "panel.hints",
+        "gamemenu.tabs",
+        "gamemenu.page",
+        "quickaccess.tabs",
+        "quickaccess.page",
+        "quickaccess.fullMenu",
+        "quickaccess.foot"
       ],
       "enumDescriptions": [
         "On shell.",
@@ -2023,7 +2032,45 @@
         "On home.",
         "On home.",
         "On home.",
-        "On home."
+        "On home.",
+        "On library.",
+        "On library.",
+        "On library.",
+        "On game-pass.",
+        "On game-pass.",
+        "On game-pass.",
+        "On game-pass.",
+        "On game-pass.",
+        "On store.",
+        "On store.",
+        "On friends.",
+        "On friends.",
+        "On friends.",
+        "On game-page.",
+        "On game-page.",
+        "On game-page.",
+        "On game-page.",
+        "On game-page.",
+        "On game-page.",
+        "On game-page.",
+        "On game-page.",
+        "On media-viewer.",
+        "On launch.",
+        "On launch.",
+        "On launch.",
+        "On launch.",
+        "On settings.",
+        "On settings.",
+        "On settings.",
+        "On panel.",
+        "On panel.",
+        "On panel.",
+        "On game-menu.",
+        "On game-menu.",
+        "On quick-access.",
+        "On quick-access.",
+        "On quick-access.",
+        "On quick-access."
       ]
     },
     "template": {
@@ -2053,11 +2100,19 @@
         "art.wide",
         "art.square",
         "art.logo",
+        "art.icon",
         "badge",
         "installed",
         "store",
         "playTime",
-        "lastPlayed"
+        "lastPlayed",
+        "price",
+        "name",
+        "status",
+        "game",
+        "service",
+        "online",
+        "art.avatar"
       ]
     },
     "number": {

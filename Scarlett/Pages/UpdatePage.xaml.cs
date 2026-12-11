@@ -148,6 +148,8 @@ namespace Scarlett.Pages
             _current = pages[0];
             _showing = true;
             Visibility = Visibility.Visible;
+            // The screen-off set-up's state is read in the background: its page comes or goes once it is known.
+            _features.WatchPanelOff();
             Render();
             if (_input == null)
             {
@@ -167,6 +169,7 @@ namespace Scarlett.Pages
             Visibility = Visibility.Collapsed;
             _input?.Stop();
             StopPreviewSwap();
+            _features.StopWatchingPanelOff();
             // Leaving unfinished (Scarlett's setup screen taking over, or the screen failing) leaves the saved colors, not
             // ones the Colors page only previewed. Finish has saved them by now.
             _features.PutBackColors();
@@ -413,12 +416,17 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// This version's screen is done, and every step in the catalogue counts as offered, including the ones that
-        /// don't apply to this device, so none comes up after a later update.
+        /// don't apply to this device, so none comes up after a later update. One exception: the screen-off page, while
+        /// nothing is known yet of where its set-up stands (it is read in the background, and this screen can be done
+        /// before the answer is there). It stays unseen then, and is offered after the next update.
         /// </summary>
         private static void RecordSeen(ScarlettSettingsData settings)
         {
             settings.LastSeenVersion = UpdateFlow.Format(UpdateCheck.Installed);
-            settings.SeenUpdateSteps = (settings.SeenUpdateSteps ?? new List<string>()).Union(StepIds).ToList();
+            bool panelOffKnown = true;
+            try { panelOffKnown = Services.Sleep.PanelOffSetup.Known; } catch { }
+            var seen = StepIds.Where(id => panelOffKnown || id != FeatureSteps.PanelOffId);
+            settings.SeenUpdateSteps = (settings.SeenUpdateSteps ?? new List<string>()).Union(seen).ToList();
         }
 
         // ── Controls ────────────────────────────────────────────────────

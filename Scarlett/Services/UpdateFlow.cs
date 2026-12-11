@@ -104,6 +104,8 @@ namespace Scarlett.Services
         internal const string Colors = "colors";
         // 0.2.4
         internal const string QuickAccess = "quick-access";
+        // 0.2.5
+        internal const string PanelOff = "panel-off";
         // Retired, never to be used again: the approval page of 0.2.1's test builds, replaced by EnhancedSleepCompat (a
         // new id, so the builds that saved this one still see the new page).
         internal const string EnhancedSleepApproval = "enhanced-sleep-approval";
@@ -123,6 +125,7 @@ namespace Scarlett.Services
             (EnhancedSleepCompat, new(0, 2, 1), StepScreen.Update), (AchievementPopups, new(0, 2, 1), StepScreen.Update),
             (Colors, new(0, 2, 2), StepScreen.Update),
             (QuickAccess, new(0, 2, 4), StepScreen.Update),
+            (PanelOff, new(0, 2, 5), StepScreen.Update),
         };
 
         /// <summary>The screens a step is on; an id not in <see cref="Introduced"/> counts as an update-screen step.</summary>

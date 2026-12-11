@@ -24,6 +24,10 @@
     <!-- The loader times its stages with LayoutTimings, which lives beside the resolver. -->
     <Compile Include="../../Scarlett/Layout/SurfaceLayout.cs" Link="Layout/SurfaceLayout.cs" />
     <Compile Include="../../Scarlett/Layout/LayoutResolver.cs" Link="Layout/LayoutResolver.cs" />
+    <!-- The resolver reads token values and maps pad buttons to generic regions' buttons. -->
+    <Compile Include="../../Scarlett/Layout/ThemeTokens.cs" Link="Layout/ThemeTokens.cs" />
+    <Compile Include="../../Scarlett/Theming/WidgetTheme.cs" Link="Theming/WidgetTheme.cs" />
+    <Compile Include="../../Scarlett/Services/PadButton.cs" Link="Services/PadButton.cs" />
   </ItemGroup>
 
   <!-- Scarlett Default, which every theme builds on, embedded under the same names as in the app. -->

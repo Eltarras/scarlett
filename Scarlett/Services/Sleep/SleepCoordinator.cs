@@ -99,6 +99,8 @@ namespace Scarlett.Services.Sleep
             QuickResume.Changed += OnQuickResumeChanged;
             try { PanelOff.Init(Windows.Storage.ApplicationData.Current.LocalFolder.Path); }
             catch (Exception ex) { DebugLogger.Log($"[Sleep] panel: not available: {ex.Message}"); }
+            // What the screen-off set-up finds installed decides whether PanelOff may use the virtual display.
+            PanelOffSetup.Refresh();
             // Undo a dark download mode left behind by a crash (each does nothing if it wasn't left off): the picture on
             // the built-in panel first, then the controls and the brightness, then the virtual display off.
             _hardwareWork = Task.Run(() =>
@@ -285,6 +287,10 @@ namespace Scarlett.Services.Sleep
                 return;
             }
 
+            // A dark screen still takes touch: Windows' edge swipes (Task View from the bottom) stay off until the flow ends.
+            try { EdgeSwipeBlock.Hold(_surface?.Handle ?? IntPtr.Zero, App.MainHwnd, frontGame != null ? frontWindow : IntPtr.Zero); }
+            catch (Exception ex) { DebugLogger.Log($"[Sleep] holding the edge swipes off failed: {ex.Message}"); }
+
             bool controllerOff = false;
             // When the device was asked to sleep, for Windows' own record of the wake.
             var sleepUtc = DateTime.UtcNow;
@@ -393,6 +399,8 @@ namespace Scarlett.Services.Sleep
                 _sawScreenOff = _darkScreenWentOff = false;
                 _flowClock = null;
                 Current = State.Idle;
+                try { EdgeSwipeBlock.Release(); }
+                catch (Exception ex) { DebugLogger.Log($"[Sleep] giving the edge swipes back failed: {ex.Message}"); }
                 // Checks of Scarlett's window are held while dark or asleep: look now that the flow is over.
                 App.CheckMainWindowFullScreen("the sleep flow ended");
             }
