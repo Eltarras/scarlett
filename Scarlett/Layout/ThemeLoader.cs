@@ -38,6 +38,9 @@ namespace Scarlett.Layout
         /// load without it is for a handheld.
         /// </summary>
         public LayoutDevice Device { get; init; }
+
+        /// <summary>Whether the theme is written for a newer Scarlett: shown as such, and never applied.</summary>
+        public bool NeedsNewerScarlett => Problems.Any(p => p.NeedsNewerScarlett);
     }
 
     /// <summary>What a load's error costs: the whole package, one surface's layout, one template, or one token's value.</summary>
@@ -53,6 +56,21 @@ namespace Scarlett.Layout
     {
         public const string DefaultId = "scarlett.default";
         public const string ManifestFile = "manifest.json";
+
+        /// <summary>IDs under this belong to Scarlett's own themes; an imported package can't use one.</summary>
+        public const string ReservedPrefix = "scarlett.";
+
+        /// <summary>IDs under this are development packages: in Debug builds only, never listed or selected.</summary>
+        public const string DevelopmentPrefix = "scarlett.dev.";
+
+        /// <summary>The theme API versions this Scarlett reads, for messages.</summary>
+        internal static string ApiVersions => LayoutLimits.MinApiVersion == LayoutLimits.ApiVersion
+            ? $"theme API version {LayoutLimits.ApiVersion}"
+            : $"theme API versions {LayoutLimits.MinApiVersion} to {LayoutLimits.ApiVersion}";
+
+        public static bool IsReservedId(string? id) => id != null && id.StartsWith(ReservedPrefix, StringComparison.Ordinal);
+
+        public static bool IsDevelopmentId(string? id) => id != null && id.StartsWith(DevelopmentPrefix, StringComparison.Ordinal);
 
         /// <summary>
         /// Loads a package and its bases. <paramref name="findPackage"/> gives a package's files by its ID (the bundled
@@ -231,6 +249,13 @@ namespace Scarlett.Layout
             if (Read(manifest.Theme!, definitionFile, manifestFile, "$.theme") is not { } definitionBytes) return null;
             var definition = Parse(() => LayoutParser.ParseTheme(definitionFile, definitionBytes, problems));
             if (definition == null) return null;
+            // A theme.json for a newer Scarlett may name files in formats this one can't read, so none is read.
+            if (definition.ApiVersion > LayoutLimits.ApiVersion)
+            {
+                problems.Add(LayoutProblem.NeedsNewer(definitionFile, "$.apiVersion",
+                    $"This theme needs a newer Scarlett: it is written for theme API version {definition.ApiVersion}, and this Scarlett reads up to {LayoutLimits.ApiVersion}."));
+                return null;
+            }
 
             var layouts = new Dictionary<string, LayoutFile>(StringComparer.Ordinal);
             foreach (var (surface, path) in definition.Layouts)
@@ -277,12 +302,22 @@ namespace Scarlett.Layout
                 usable = false;
             }
 
-            if (manifest.SchemaVersion != LayoutLimits.SchemaVersion)
+            void Newer(string path, string message)
+            {
+                problems.Add(LayoutProblem.NeedsNewer(file, path, message));
+                usable = false;
+            }
+
+            if (manifest.SchemaVersion > LayoutLimits.SchemaVersion)
+                Newer("$.schemaVersion", $"This theme needs a newer Scarlett: its manifest is format {manifest.SchemaVersion}, and this Scarlett reads format {LayoutLimits.SchemaVersion}.");
+            else if (manifest.SchemaVersion != LayoutLimits.SchemaVersion)
                 Fail("$.schemaVersion", $"This Scarlett reads manifests with \"schemaVersion\": {LayoutLimits.SchemaVersion}.");
             if (manifest.Kind != PackageManifest.ThemeKind)
                 Fail("$.kind", $"This package isn't a theme. A theme's manifest has \"kind\": \"{PackageManifest.ThemeKind}\".");
-            if (manifest.ApiVersion != LayoutLimits.ApiVersion)
-                Fail("$.apiVersion", $"This Scarlett reads themes written for API version {LayoutLimits.ApiVersion}.");
+            if (manifest.ApiVersion > LayoutLimits.ApiVersion)
+                Newer("$.apiVersion", $"This theme needs a newer Scarlett: it is written for theme API version {manifest.ApiVersion}, and this Scarlett reads up to {LayoutLimits.ApiVersion}.");
+            else if (manifest.ApiVersion is not int api || api < LayoutLimits.MinApiVersion)
+                Fail("$.apiVersion", $"This Scarlett reads themes written for {ApiVersions}.");
             if (!IsPackageId(manifest.Id))
                 Fail("$.id", "The \"id\" must be a lowercase reverse-DNS name, such as \"example.midnight\".");
             if (string.IsNullOrWhiteSpace(manifest.Name))
