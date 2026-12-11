@@ -156,6 +156,46 @@ namespace Scarlett.Layout.Rendering
         }
     }
 
+    /// <summary>Where an element is on screen, as the focus manager's spatial rule and the on-screen check read it.</summary>
+    internal static class LayoutBounds
+    {
+        /// <summary>
+        /// The element's rectangle in the window, or null while it isn't in a window. Each call makes one transform
+        /// object, which is why it is asked only for a spatial move or the check after a theme's layout is drawn.
+        /// </summary>
+        public static FocusRect? Of(FrameworkElement element)
+        {
+            if (element.XamlRoot == null) return null;
+            try
+            {
+                var box = element.TransformToVisual(null).TransformBounds(new Windows.Foundation.Rect(0, 0, element.ActualWidth, element.ActualHeight));
+                return new FocusRect(box.X, box.Y, box.Width, box.Height);
+            }
+            catch (ArgumentException)
+            {
+                // Between being taken out of the tree and its XamlRoot going, an element can't be placed.
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// The on-screen check of a theme's layout just drawn into <paramref name="host"/> (<see cref="LayoutGeometry"/>):
+        /// lays out what changed since the last layout pass (nothing, as the shell runs it after one), measures the
+        /// layout's regions and the host, and returns the problems found. Null
+        /// when the host has no size yet, so nothing can be told. Run once per arrangement of a layout that isn't
+        /// Scarlett Default's; it allocates the list of regions and a transform per region.
+        /// </summary>
+        public static List<LayoutProblem>? Check(RenderedLayout drawn, FrameworkElement host)
+        {
+            host.UpdateLayout();
+            if (Of(host) is not { IsEmpty: false } surface) return null;
+            var measured = new List<MeasuredRegion>(drawn.Regions.Count);
+            foreach (var region in drawn.Regions)
+                measured.Add(new MeasuredRegion(region.Plan, region.IsShowing, Of(region.Element) ?? default));
+            return LayoutGeometry.Check(drawn.Plan, measured, surface);
+        }
+    }
+
     /// <summary>A property a layout set on one of the surface's own elements, with the value it had before.</summary>
     internal readonly record struct PlacedValue(FrameworkElement Element, DependencyProperty Property, object Value);
 

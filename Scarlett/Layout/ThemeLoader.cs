@@ -10,6 +10,13 @@ namespace Scarlett.Layout
     {
         public bool HasErrors => Problems.Any(p => p.IsError);
 
+        /// <summary>
+        /// The device the theme's layouts are arranged for, which picks each layout's variant
+        /// (<see cref="SurfaceLayout.VariantFor"/>). The shell sets it once, when it loads Scarlett Default at start-up; a
+        /// load without it is for a handheld.
+        /// </summary>
+        public LayoutDevice Device { get; init; }
+
         /// <summary>Whether the theme is written for a newer Scarlett: shown as such, and never applied.</summary>
         public bool NeedsNewerScarlett => Problems.Any(p => p.NeedsNewerScarlett);
     }

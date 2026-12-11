@@ -24,7 +24,7 @@ namespace Scarlett.Layout
 
         /// <summary>
         /// Loads a theme package (with its bases from <paramref name="findPackage"/>), validates it and resolves the
-        /// Friends tab's default variant with its own checks. A package with no <c>friends.json</c> inherits its base's.
+        /// Friends tab's variant for the load's device with its own checks. A package with no <c>friends.json</c> inherits its base's.
         /// The plan is null when anything is an error.
         /// </summary>
         public static SurfaceLayoutResult Build(IPackageFiles package, Func<string, IPackageFiles?> findPackage, LayoutTimings? timings = null) =>

@@ -31,6 +31,12 @@ namespace Scarlett.Layout
             "read {0:0.0}, parse {1:0.0}, validate {2:0.0}, resolve {3:0.0}, draw {4:0.0}", Read, Parse, Validate, Resolve, Draw);
     }
 
+    /// <summary>
+    /// The kind of device a layout is arranged for. A living-room PC (the Living-room PC device profile) gets a layout's
+    /// <c>tv</c> variant when it has one; everything else, and a living-room PC whose layout has none, gets <c>default</c>.
+    /// </summary>
+    internal enum LayoutDevice { Handheld, LivingRoom }
+
     /// <summary>A surface's layout as resolved for drawing (null when it can't be used), the theme it came from and every problem found on the way.</summary>
     internal sealed record SurfaceLayoutResult(LayoutPlan? Plan, LoadedTheme? Theme, IReadOnlyList<LayoutProblem> Problems)
     {
@@ -53,21 +59,27 @@ namespace Scarlett.Layout
     internal static class SurfaceLayout
     {
         /// <summary>
-        /// Loads <paramref name="package"/> (with its bases from <paramref name="findPackage"/>), validates everything it
-        /// will use and resolves <paramref name="variant"/> of its layout for <paramref name="surface"/>. The plan is null
-        /// when anything is an error; warnings alone don't stop it.
+        /// The variant of <paramref name="layout"/> a device gets: <c>tv</c> on a living-room PC when the layout has one,
+        /// otherwise <c>default</c>. Every surface asks this one question, a layout inherited from Scarlett Default too.
+        /// </summary>
+        public static string VariantFor(LayoutFile layout, LayoutDevice device) =>
+            device == LayoutDevice.LivingRoom && layout.Variants.ContainsKey(LayoutFile.TvVariant) ? LayoutFile.TvVariant : LayoutFile.DefaultVariant;
+
+        /// <summary>
+        /// Loads <paramref name="package"/> (with its bases from <paramref name="findPackage"/>) for a handheld, validates
+        /// everything it will use and resolves its layout for <paramref name="surface"/>. The plan is null when anything is
+        /// an error; warnings alone don't stop it.
         /// </summary>
         public static SurfaceLayoutResult Build(IPackageFiles package, Func<string, IPackageFiles?> findPackage, string surface,
-            string variant = LayoutFile.DefaultVariant, LayoutTimings? timings = null) =>
-            Resolve(ThemeLoader.LoadAndValidate(package, findPackage, timings), surface, variant, timings);
+            LayoutTimings? timings = null) =>
+            Resolve(ThemeLoader.LoadAndValidate(package, findPackage, timings), surface, timings);
 
         /// <summary>
         /// As <see cref="Build"/>, from a theme already loaded and validated, so a package whose layouts draw several
-        /// surfaces is read once: the shell's and Home's come from one load at start-up. The result's problems start with
-        /// the load's.
+        /// surfaces is read once: the shell's and Home's come from one load at start-up. The variant is the one the load's
+        /// device gets (<see cref="VariantFor"/>). The result's problems start with the load's.
         /// </summary>
-        public static SurfaceLayoutResult Resolve(ThemeLoadResult loaded, string surface, string variant = LayoutFile.DefaultVariant,
-            LayoutTimings? timings = null)
+        public static SurfaceLayoutResult Resolve(ThemeLoadResult loaded, string surface, LayoutTimings? timings = null)
         {
             var problems = new List<LayoutProblem>(loaded.Problems);
             if (loaded.Theme == null || loaded.HasErrors) return new SurfaceLayoutResult(null, loaded.Theme, problems);
@@ -77,20 +89,20 @@ namespace Scarlett.Layout
                 return new SurfaceLayoutResult(null, loaded.Theme, problems);
             }
             long start = Stopwatch.GetTimestamp();
-            var plan = LayoutResolver.Resolve(layout, variant, problems, loaded.Theme.Templates, loaded.Theme.ListCursor);
+            var plan = LayoutResolver.Resolve(layout, VariantFor(layout, loaded.Device), problems, loaded.Theme.Templates, loaded.Theme.ListCursor);
             timings?.AddResolve(start);
             var result = new SurfaceLayoutResult(plan, loaded.Theme, problems);
             return result.HasErrors ? result with { Plan = null } : result;
         }
 
         /// <summary>
-        /// As <see cref="Resolve"/> for the default variant, then <paramref name="check"/> adds what
-        /// the screen's own code needs of the plan; the plan is null when that finds an error too.
+        /// As <see cref="Resolve"/>, then <paramref name="check"/> adds what the screen's own code needs of the plan; the
+        /// plan is null when that finds an error too.
         /// </summary>
         public static SurfaceLayoutResult ResolveChecked(ThemeLoadResult loaded, string surface, Action<LayoutPlan, List<LayoutProblem>> check,
             LayoutTimings? timings = null)
         {
-            var built = Resolve(loaded, surface, LayoutFile.DefaultVariant, timings);
+            var built = Resolve(loaded, surface, timings);
             if (built.Plan == null) return built;
             var problems = new List<LayoutProblem>(built.Problems);
             check(built.Plan, problems);

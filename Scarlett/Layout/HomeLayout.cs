@@ -30,7 +30,7 @@ namespace Scarlett.Layout
         public const string HeroStack = "hero";
 
         /// <summary>
-        /// Loads Scarlett Default, validates it and resolves Home's default variant. The plan is null when anything is
+        /// Loads Scarlett Default, validates it and resolves Home's variant for the load's device. The plan is null when anything is
         /// an error; warnings alone don't stop it. <paramref name="timings"/>, when given, gets each stage's time.
         /// </summary>
         public static HomeLayoutResult Build(IPackageFiles scarlettDefault, LayoutTimings? timings = null) =>
@@ -39,7 +39,7 @@ namespace Scarlett.Layout
         /// <summary>As <see cref="Build"/>, from Scarlett Default already loaded and validated (the shell loads it once at start-up).</summary>
         public static HomeLayoutResult Resolve(ThemeLoadResult scarlettDefault, LayoutTimings? timings = null)
         {
-            var built = SurfaceLayout.Resolve(scarlettDefault, Surface, LayoutFile.DefaultVariant, timings);
+            var built = SurfaceLayout.Resolve(scarlettDefault, Surface, timings);
             var problems = new List<LayoutProblem>(built.Problems);
             if (built.Plan == null) return new HomeLayoutResult(null, problems);
             Check(built.Plan, problems);
@@ -61,7 +61,7 @@ namespace Scarlett.Layout
 
         /// <summary>
         /// Loads any theme package (with its bases from <paramref name="findPackage"/>), validates it and resolves Home's
-        /// default variant, with Home's own checks: <see cref="Check"/> when the layout is Scarlett Default's (the theme's
+        /// variant for the load's device, with Home's own checks: <see cref="Check"/> when the layout is Scarlett Default's (the theme's
         /// own or inherited), <see cref="CheckOther"/> otherwise. The plan is null when anything is an error.
         /// </summary>
         public static SurfaceLayoutResult BuildTheme(IPackageFiles package, Func<string, IPackageFiles?> findPackage, LayoutTimings? timings = null) =>
@@ -70,7 +70,7 @@ namespace Scarlett.Layout
         /// <summary>As <see cref="BuildTheme"/>, from a theme already loaded and validated (a development switch loads it once for the frame and Home).</summary>
         public static SurfaceLayoutResult ResolveTheme(ThemeLoadResult loaded, LayoutTimings? timings = null)
         {
-            var built = SurfaceLayout.Resolve(loaded, Surface, LayoutFile.DefaultVariant, timings);
+            var built = SurfaceLayout.Resolve(loaded, Surface, timings);
             if (built.Plan == null) return built;
             var problems = new List<LayoutProblem>(built.Problems);
             if (IsScarlettDefaults(built.Plan, built.Theme!)) Check(built.Plan, problems);

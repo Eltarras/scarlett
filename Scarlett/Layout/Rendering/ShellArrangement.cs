@@ -31,14 +31,17 @@ namespace Scarlett.Layout.Rendering
     {
         /// <summary>
         /// Moves the frame's parts and the shell's own elements for its smart primitives (by node type) out of
-        /// <paramref name="frame"/> into the layout's tree, which then fills it.
+        /// <paramref name="frame"/> into the layout's tree, which then fills it. <paramref name="device"/> is the device
+        /// profile as Scarlett starts: the load carries it, so every surface arranged from it gets its layout's variant
+        /// for that device.
         /// </summary>
-        public static ArrangedShell Arrange(Grid frame, IReadOnlyDictionary<string, FrameworkElement> parts, IReadOnlyDictionary<string, FrameworkElement> smart)
+        public static ArrangedShell Arrange(Grid frame, IReadOnlyDictionary<string, FrameworkElement> parts, IReadOnlyDictionary<string, FrameworkElement> smart,
+            LayoutDevice device)
         {
             long started = Stopwatch.GetTimestamp();
             var timings = new LayoutTimings();
             var package = new EmbeddedPackageFiles(typeof(ShellArrangement).Assembly, HomeArrangement.ResourcePrefix);
-            var loaded = ThemeLoader.LoadAndValidate(package, id => id == ThemeLoader.DefaultId ? package : null, timings);
+            var loaded = ThemeLoader.LoadAndValidate(package, id => id == ThemeLoader.DefaultId ? package : null, timings) with { Device = device };
             var problems = new List<LayoutProblem>();
             var drawn = DrawDefault(loaded, logged: 0, frame, Binding(frame, parts, smart), problems, timings, out bool lastResort);
 
@@ -50,12 +53,14 @@ namespace Scarlett.Layout.Rendering
         /// <summary>
         /// Draws the frame into <paramref name="frame"/> again (the layout drawn before is disposed first) from
         /// <paramref name="theme"/>, a package already loaded and validated, whose load problems are logged by the caller:
-        /// its own <c>shell.json</c>, or Scarlett Default's when it has none or its own can't be resolved or drawn, with
+        /// its own <c>shell.json</c>, or Scarlett Default's when it has none, its own can't be resolved or drawn, or it
+        /// failed the on-screen check after it was last drawn (<paramref name="failedOnScreen"/>), with
         /// <see cref="ArrangedShell.Kept"/> saying which. Development only: Scarlett Default's frame is drawn at start-up by
         /// <see cref="Arrange"/>. Problems go to <paramref name="problems"/>.
         /// </summary>
         public static ArrangedShell ArrangeTheme(ThemeLoadResult theme, ThemeLoadResult scarlettDefault, Grid frame,
-            IReadOnlyDictionary<string, FrameworkElement> parts, IReadOnlyDictionary<string, FrameworkElement> smart, List<LayoutProblem> problems)
+            IReadOnlyDictionary<string, FrameworkElement> parts, IReadOnlyDictionary<string, FrameworkElement> smart, List<LayoutProblem> problems,
+            bool failedOnScreen = false)
         {
             var timings = new LayoutTimings();
             var binding = Binding(frame, parts, smart);
@@ -65,6 +70,7 @@ namespace Scarlett.Layout.Rendering
             {
                 if (theme.Theme == null || theme.HasErrors) kept = "the package has errors";
                 else if (ShellLayout.IsScarlettDefaults(theme.Theme)) kept = "the package has no shell.json";
+                else if (failedOnScreen) kept = "its shell.json failed the on-screen check";
                 else
                 {
                     var result = ShellLayout.Resolve(theme, timings);

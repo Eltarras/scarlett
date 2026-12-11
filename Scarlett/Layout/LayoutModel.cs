@@ -194,6 +194,12 @@ namespace Scarlett.Layout
         /// </summary>
         public IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> FocusEnter { get; init; } = NoMoves;
 
+        /// <summary>
+        /// Whether a move a region doesn't name goes to the nearest showing region in that direction on screen
+        /// (<c>"focus": { "spatial": true }</c>); without it such a move goes nowhere. Only a variant's root has it.
+        /// </summary>
+        public bool FocusSpatial { get; init; }
+
         internal static readonly IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> NoMoves = new Dictionary<string, IReadOnlyList<MoveTarget>>();
 
         /// <summary>The other properties as written, by name.</summary>

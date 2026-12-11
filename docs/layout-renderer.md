@@ -104,7 +104,23 @@ is hidden by a frame around it instead, so the two never fight. Layouts have no 
 names what it places with `name`; every other property is the node type's own (the catalog below).
 
 A layout has a `default` variant and may have a `tv` one, used when the device profile is Living-room PC. More
-variants (by screen shape) can be added later without breaking a layout that has only these.
+variants (by screen shape) can be added later without breaking a layout that has only these. As built in step 11:
+
+- Every surface asks one question, `SurfaceLayout.VariantFor(layout, device)`: `tv` on a living-room PC when the layout
+  has one, otherwise `default`. A layout inherited from Scarlett Default is asked the same way. The device travels with
+  the load (`ThemeLoadResult.Device`, a `LayoutDevice`): the shell reads `DeviceProfile.IsLivingRoom` once, when it loads
+  Scarlett Default in its constructor (`ShellArrangement.Arrange`), and every screen resolved from that load, a
+  development package loaded later included, gets its variant for that device. A load without it is for a handheld, so
+  the tests drive both. The last resorts are the `default` arrangement on either device.
+- The profile is read once. Settings → System → Device profile and first-run setup change it while Scarlett runs, with
+  no restart (Settings rebuilds its own rows), so a changed profile picks its variants at the next start. There is no
+  live switch.
+- Scarlett Default has no `tv` variant. What differs on a living-room PC today is behaviour or tokens, never placement a
+  layout owns: the interface scale (`InterfaceScale`), the in-game menu's and Settings' rows (power, brightness, AMD,
+  Quick settings, Running games), the welcome tour's words, the checkout code, the window and start-up handling. None of
+  it is a margin, size or part a layout places, so nothing moved into a `tv` variant and a living-room PC is arranged
+  exactly as a handheld. The development theme's frame has a small one (taller header, wider padding, and spatial moves
+  along the header, section 7), so the path is exercised.
 
 ### 2. Scarlett Default's Home, as it is written
 
@@ -806,18 +822,47 @@ As built in step 4, part B (`Scarlett/Layout/FocusManager.cs`, free of XAML and 
 - **Restoring.** The cursor is saved as a region ID, its place, and the item's focus ID (the IDs the view models
   already have), so it survives a rebuild and a theme change: a development switch puts it back on the same game in
   the region with the same ID when the new layout has it showing, otherwise where the layout starts.
-- **Spatial moves (later, step 11).** Where no neighbour is named, the manager will pick the nearest region in that
-  direction from the rectangles actually on screen: one that overlaps the cursor's row or column first, then by
-  distance. Not built: today a move that names nothing leaves the cursor where it is.
+- **Spatial moves** (step 11). Opt-in per variant: `"focus": { "start": "row", "spatial": true }`. In a spatial variant
+  a direction a region doesn't name goes to the nearest showing region on screen that way (`SpatialMove`, on plain
+  rectangles, `FocusRect`): a region lies that way when it reaches further in that direction than the cursor's region
+  and starts beyond its near edge (one around the cursor, as the frame's content around the header, lies in no
+  direction); one that overlaps the cursor's row (Left, Right) or column (Up, Down) comes first, then the smallest gap,
+  then the middle closest across the move, then the first in the tree. A named move still wins, and a region that names
+  a move whose targets can't be taken isn't filled spatially; `back` is never spatial. From a tab the order is the named
+  move, the spatial rule inside the tab, then on to the frame by the frame's named moves. A spatial frame steps between
+  its own regions the same way, and a pick of the content enters the showing tab as a move to it does. Without
+  `spatial` a move that names nothing goes where it did, and no Scarlett Default layout sets it (a test holds that).
+  The rectangles are asked for only when a spatial move is made: the graph's `bounds` answer (each region's element in
+  window coordinates, `LayoutBounds.Of`) is called for the cursor's region and every other showing region once, which
+  allocates one transform object per region on that press and nothing else; a press a named move answers asks nothing.
+  The frame and Home give their graphs the answer, as they are the screens a theme can draw now. The other tabs and
+  the screens that aren't tabs (the game page, Settings, the in-game menu) keep named moves only: they are drawn from
+  Scarlett Default alone, and the latter read their moves through their own code (`GamePageLayout.Next`,
+  `SettingsLayout.Move`), so a spatial rule there would mean changing their input handling.
 - **Reachability.** Before a layout is used, the validator walks the named moves and checks that every action the
   contract marks Required is on a region the cursor can reach, in each variant. It checks that each target and entry
   is a region and that a target's `when` compares one of the surface's feeds, then follows every move (`back` too)
   from `focus.start` and from every place `focus.enter` lands; every target of a list counts, as any of them may be the
   one taken. A Required action no reached region carries is an error at the variant, which names the regions that
   carry it if no move leads to them. Any other region no move leads to is a warning at its path. A variant with no
-  start, or with several regions and no named moves, is left to the spatial check, with a warning when it has Required
-  actions. The moves that go on from the frame aren't in a surface's file; the tests walk the frame and the tab
-  together. Scarlett Default's shell and Home, and the development theme's Home, pass with no problems.
+  start, or one that isn't spatial and has several regions and no named moves, is left to the on-screen check, with a
+  warning when it has Required actions. A spatial variant is checked here only for what it names (each target a
+  region); what the named moves don't reach is walked after drawing. The moves that go on from the frame aren't in a
+  surface's file; the tests walk the frame and the tab together. Scarlett Default's shell and Home, and the development
+  theme's Home, pass with no problems.
+- **The on-screen check** (step 11, `LayoutGeometry`, rectangles in and problems out, tested). Once a theme's layout is
+  drawn and laid out, it is measured (`LayoutBounds.Check`): every showing region that
+  carries an action the contract marks Required must have a rectangle that isn't empty and lies inside the host
+  (half a pixel allowed), and in a spatial variant the walk from the start and every entry, by every named move's
+  showing targets and the spatial rule over the measured rectangles, must reach each of them. A failure is an error at
+  the region's path, logged, and the package is drawn again with Scarlett Default's layout for that surface, as a
+  switch to a package whose layout can't be used is: the frame keeps Scarlett Default's (`ShellArrangement.ArrangeTheme`,
+  the log saying its shell.json failed the on-screen check) and Home draws Scarlett Default's
+  (`HomeArrangement.ArrangeTheme`'s fallback). A theme is still drawn when it is applied, a development theme named at
+  start in the shell's constructor, before the first frame; the check follows, once per arrangement, on the dispatcher:
+  the frame's once the frame has a size, Home's once Home has come on screen and set its regions for the layout, so
+  what Home's code shows and hides is measured as the player sees it. It never runs per frame or on a feed change, and
+  never for Scarlett Default's own layouts, which the tests hold, so start-up without a theme pays nothing.
 
 ### 8. Loading and validating a package
 
@@ -832,8 +877,9 @@ Scarlett. Import, ZIP handling, the theme picker and recovery are phase 5 and fo
   node or at one that doesn't take the cursor, a `when` on an unknown feed, a missing `default` variant, a Required
   action no region the cursor reaches carries, and the limits: depth 12, 400 nodes per variant, 60 per template
   (`LayoutLimits`). Warnings: a property the node type doesn't know (so a newer optional field doesn't break an older
-  Scarlett), an unknown variant, state or token section. A variant with no named moves at all, or without
-  `focus.start`, is left to the on-screen check with a warning.
+  Scarlett), an unknown variant, state or token section. A variant that isn't spatial and has no named moves at all, or one without
+  `focus.start`, is left to the on-screen check with a warning; a spatial variant is walked on screen (section 7, "The
+  on-screen check"). `spatial` that isn't true or false is an error; `focus` anywhere but a variant's root is a warning.
 - A Required action is one the contract marks Yes. Where the contract ties it to something a layout can leave out,
   it is required only while that is in the layout: Quick Resume's actions while `home.quickResume.strip` or
   `home.quickResume.dock` is. Conditions on
@@ -847,7 +893,8 @@ Scarlett. Import, ZIP handling, the theme picker and recovery are phase 5 and fo
   the package (`..`, `.`, empty segments, rooted paths, drive letters, backslashes) and links. A package inherits the
   layouts, templates and tokens it doesn't define from its `base`, `scarlett.default` when it names none; Scarlett
   Default has no base, and a chain is at most four packages long.
-- A surface with no layout in the active package, or whose layout fails, uses Scarlett Default's. The loader decides
+- A surface with no layout in the active package, or whose layout fails (on screen too, for a theme's frame and Home),
+  uses Scarlett Default's. The loader decides
   the first: a package inherits every layout it doesn't define from its base, and every chain of bases ends at
   Scarlett Default, so a package without `shell.json` (the development theme, for one) gets Scarlett Default's
   `layouts/shell.json`, named `scarlett.default/layouts/shell.json` in its problems. If Scarlett
@@ -1266,7 +1313,9 @@ One pull request per step, each tested on the Ally before the next, as in phase 
 5. **Library.** 6. **Store and Game Pass.** 7. **Friends.** 8. **Game page, media viewer and loading screen.**
 9. **Settings frame and side panels.** 10. **In-game menu.**
 11. **Finish.** The `tv` variants, the off-screen reachability check, `home.shelf` for the Home row and Quick
-    Resume, and the first draft of the authoring reference (node types, parts and their parameters, fields).
+    Resume, and the first draft of the authoring reference (node types, parts and their parameters, fields). Built:
+    the `tv` variant chosen per device, spatial moves, the on-screen check and `home.shelf` (the code); the authoring
+    reference is written on its own.
 
 ## What phase 4 leaves out
 
@@ -1553,6 +1602,25 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   the VM with no errors or new warnings; the tests weren't run here, nothing was tried on screen or on a device. Not
   yet seen: the carousel drawn, its scroll and ring in motion, tiles being built and taken down as it scrolls, and
   Home's strip code running with its own strip out of the tree.
+- **Step 11: the tv variant, spatial moves, the on-screen check and Home's shelves** (branch `layout-finish`, one
+  commit each). Nothing a player sees or does changes under Scarlett Default, on a handheld or a living-room PC. Every
+  surface resolves its layout's `tv` variant on a living-room PC when it has one (`SurfaceLayout.VariantFor`, the device
+  carried by the shell's load of Scarlett Default, read once at start-up); Scarlett Default has none, as every
+  living-room difference is behaviour or tokens (section 1), and the development theme's frame has a small one. The
+  format gained `focus.spatial` (section 7): a spatial variant sends a move a region doesn't name to the nearest
+  showing region on screen that way (`SpatialMove`, `FocusGraph.Nearest`), the frame and Home giving their regions'
+  rectangles only when such a move is made; no Scarlett Default layout sets it. The validator checks a spatial variant
+  only for what it names, and a theme's frame and Home are checked on screen once laid out (`LayoutGeometry`,
+  `LayoutBounds.Check`), the frame once it has a size and Home once it is on screen with its regions set, falling back
+  to Scarlett Default's on a failure; a development theme named at start is still drawn in the shell's constructor. `home.shelf` has Home's four built-in shelves (`HomeShelves`), which Home's model
+  and surface ask instead of deciding inline (modular-architecture.md, surface-contracts.md). Tests: the variant per
+  device and layout, Scarlett Default arranged alike on both devices with its last resorts, the development frame's
+  `tv` variant, both variants validated; the spatial rule on rectangles, through the focus manager (named first, hidden
+  regions passed over, `back` never, on to the frame, off without `spatial`), the development `tv` frame along its
+  header, and no Scarlett Default layout spatial; the on-screen check's errors, walks and entries, and the development
+  Home at 1280 by 720; the shelves' IDs, order, owner and visibility. Built in the VM with no errors or new warnings;
+  the tests weren't run here, nothing was tried on screen or on a device. Not yet seen: the on-screen check on a real
+  screen, its fallback redrawing a surface after the first frame, and the spatial header on a living-room PC.
 - **Phase 5 step 4: tokens for the overlay and the widget** (branch `theme-hud-tokens`, on `shell-tokens`). Nothing a
   player sees or does changes under Scarlett Default, and nothing more is written: without a theme in use the overlay
   draws the same values (now read from `OverlayService.Look`, made once at start and on `Palette.Changed` rather than

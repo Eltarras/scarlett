@@ -1,7 +1,9 @@
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Scarlett.Layout;
 using Scarlett.Layout.Rendering;
 using Scarlett.Services;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 
@@ -28,6 +30,9 @@ namespace Scarlett.Pages
         /// <summary>The package Home is drawn from now, or null for Scarlett Default.</summary>
         private string? _devTheme;
 
+        /// <summary>The package whose frame, or whose Home, failed the on-screen check: from then on Scarlett Default's is drawn in its place.</summary>
+        private string? _frameFailedFor, _homeFailedFor;
+
         /// <summary>Applies the package dev-theme names at start and listens for the file naming another.</summary>
         private void StartDevTheme()
         {
@@ -51,10 +56,12 @@ namespace Scarlett.Pages
         /// values are applied, or the player's own colours given back. A package that isn't bundled is logged and
         /// ignored; one whose Home can't be drawn leaves Home on Scarlett Default, with the problems logged.
         /// </summary>
-        private void ApplyDevTheme(string name, bool keepCursor)
+        /// <param name="again">Draw the package again although it is the one applied: one of its layouts just failed the on-screen check.</param>
+        private void ApplyDevTheme(string name, bool keepCursor, bool again = false)
         {
             string id = name.Length == 0 ? ThemeLoader.DefaultId : name;
-            if (id == (_devTheme ?? ThemeLoader.DefaultId)) return;
+            if (id == (_devTheme ?? ThemeLoader.DefaultId) && !again) return;
+            bool failedFrame = _frameFailedFor == id, failedHome = _homeFailedFor == id;
             if (HomeArrangement.Bundled(id) is not { } package)
             {
                 DebugLogger.Log($"[Layout] theme: \"{id}\" isn't a theme package bundled with this build; ignored");
@@ -65,7 +72,7 @@ namespace Scarlett.Pages
             var saved = _homeSurface.SaveCursor();
             bool toDefault = id == ThemeLoader.DefaultId;
             var scarlettDefault = _shellArranged.ScarlettDefault;
-            var loaded = toDefault ? scarlettDefault : ThemeLoader.LoadAndValidate(package, HomeArrangement.Bundled);
+            var loaded = toDefault ? scarlettDefault : (ThemeLoader.LoadAndValidate(package, HomeArrangement.Bundled) with { Device = scarlettDefault.Device });
             // Another package's load problems are logged once, here (Scarlett Default's were at start-up); the frame's and
             // Home's own follow.
             var problems = new List<LayoutProblem>();
@@ -73,14 +80,15 @@ namespace Scarlett.Pages
 
             // The frame first, so the cursor's frame regions are the new ones before Home's are.
             _shellArranged.Layout?.Dispose();
-            _shellArranged = ShellArrangement.ArrangeTheme(loaded, scarlettDefault, ShellFrame, _shellParts, _shellSmart, problems);
+            _shellArranged = ShellArrangement.ArrangeTheme(loaded, scarlettDefault, ShellFrame, _shellParts, _shellSmart, problems, failedFrame);
             MakeFocus(_shellArranged.Layout?.Plan);
 
             _homeArranged.Layout?.Dispose();
             var homeProblems = new List<LayoutProblem>();
             _homeArranged = toDefault
                 ? HomeArrangement.Arrange(HomeView, _homeParts, RowHost, scarlettDefault)
-                : HomeArrangement.ArrangeTheme(loaded, HomeView, _homeParts, RowHost, _homeSurface.Model, GameFields.Create(() => _homeFeed.PausedKey), homeProblems);
+                : HomeArrangement.ArrangeTheme(loaded, HomeView, _homeParts, RowHost, _homeSurface.Model, GameFields.Create(() => _homeFeed.PausedKey), homeProblems,
+                    failedHome);
             // Home's problems start with the load's, which are in the list already.
             for (int i = toDefault ? 0 : loaded.Problems.Count; i < homeProblems.Count; i++) problems.Add(homeProblems[i]);
             if (_homeArranged.Theme != null) PackageTokens.Apply(_homeArranged.Theme);
@@ -106,10 +114,65 @@ namespace Scarlett.Pages
             }
 
             foreach (var problem in problems) DebugLogger.Log("[Layout] " + problem);
+            // The package's own frame and Home are checked on screen later, once each is laid out.
+            if (!toDefault) CheckOnScreen(id, ownFrame ? _shellArranged.Layout : null, _homeArranged.ScarlettDefaults ? null : _homeArranged.Layout);
             string applied = homeTheme ?? ThemeLoader.DefaultId;
             DebugLogger.Log($"[Layout] theme: {applied} applied in {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms" +
                 (applied != id ? $" (\"{id}\" couldn't be used for Home: {problems.Count} problem{(problems.Count == 1 ? "" : "s")}, Scarlett Default drawn instead)" : "") +
                 (_shellArranged.Kept is { } kept ? $"; frame: Scarlett Default's, as {kept}" : ownFrame ? $"; frame: {id}'s" : ""));
+        }
+
+        /// <summary>
+        /// The on-screen check of a package's frame and Home just drawn (docs/layout-renderer.md, section 7), once each:
+        /// on the dispatcher after the frame has a size and, for Home, after Home has come on screen and set its regions
+        /// for the layout, so what it shows and hides is measured as the player sees it. A layout drawn over by then is
+        /// left alone. A failure is logged and the package is drawn again with Scarlett Default's layout for that surface,
+        /// as a switch to a package whose layout can't be used does. Nothing here runs for Scarlett Default.
+        /// </summary>
+        private void CheckOnScreen(string id, RenderedLayout? frame, RenderedLayout? home)
+        {
+            if (frame != null) WhenLaidOut(ShellFrame, () => Check(frame, ShellFrame, isHome: false));
+            if (home == null) return;
+            if (_homeSurface.Presenting) WhenLaidOut(HomeView, () => Check(home, HomeView, isHome: true));
+            else
+            {
+                void Presented()
+                {
+                    _homeSurface.Presented -= Presented;
+                    WhenLaidOut(HomeView, () => Check(home, HomeView, isHome: true));
+                }
+                _homeSurface.Presented += Presented;
+            }
+
+            void Check(RenderedLayout drawn, FrameworkElement host, bool isHome)
+            {
+                if (drawn != (isHome ? _homeArranged.Layout : _shellArranged.Layout)) return;
+                var problems = new List<LayoutProblem>();
+                bool passed = HomeArrangement.OnScreen(drawn, host, problems);
+                foreach (var problem in problems) DebugLogger.Log("[Layout] " + problem);
+                if (passed) return;
+                DebugLogger.Log($"[Layout] {drawn.Plan.Surface}: {id}'s layout failed the on-screen check; Scarlett Default's is drawn in its place");
+                if (isHome) _homeFailedFor = id;
+                else _frameFailedFor = id;
+                ApplyDevTheme(id, keepCursor: true, again: true);
+            }
+        }
+
+        /// <summary>Runs <paramref name="then"/> on the dispatcher once <paramref name="element"/> has a size, after the work queued before it.</summary>
+        private void WhenLaidOut(FrameworkElement element, Action then)
+        {
+            if (element.ActualWidth > 0 && element.ActualHeight > 0)
+            {
+                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => then());
+                return;
+            }
+            void Sized(object sender, SizeChangedEventArgs e)
+            {
+                if (e.NewSize.Width <= 0 || e.NewSize.Height <= 0) return;
+                element.SizeChanged -= Sized;
+                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => then());
+            }
+            element.SizeChanged += Sized;
         }
     }
 }

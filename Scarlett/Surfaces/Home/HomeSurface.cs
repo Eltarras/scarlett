@@ -179,14 +179,16 @@ namespace Scarlett.Surfaces
         private bool _rowAway;
         private bool _dockSizeHooked;
 
-        public HomeSurface(IShellHost host, HomeFeed feed, FriendsFeed friends, HomeParts ui)
+        public HomeSurface(IShellHost host, HomeFeed feed, FriendsFeed friends, ContributionRegistry registry, HomeParts ui)
         {
             _host = host;
             _feed = feed;
             _friends = friends;
             _ui = ui;
+            // Home's own shelves (home.shelf); the model and the strip ask the registry which of them show.
+            HomeShelves.Register(registry);
             _model = new HomeViewModel(HomeFeed.QuickResumeGames, () => LibraryService.Recent, () => SettingsStore.Data.RecentCount,
-                () => HomeFeed.Placement, g => _ = PlayByStateAsync(g), CloseGameWithWarning, host.OpenLibrary);
+                () => HomeFeed.Placement, registry, g => _ = PlayByStateAsync(g), CloseGameWithWarning, host.OpenLibrary);
 
             // Set here rather than with x:Bind in XAML: x:Bind applies at Loading and would undo the running game's
             // green that UpdatePlayButton may already have set by then.
@@ -331,7 +333,8 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// Takes its regions from the layout drawn now: which are the games, the buttons and the cards, and the graph the
         /// shell's cursor moves on. A region shows while its element and everything around it does; a move's <c>when</c>
-        /// reads Home's feeds; the buttons have two places while Options shows.
+        /// reads Home's feeds; the buttons have two places while Options shows; a region's place on screen is its
+        /// element's, asked only when a layout that says "spatial" makes a move a region doesn't name.
         /// </summary>
         internal void UseRegions(RenderedLayout? drawn)
         {
@@ -341,7 +344,8 @@ namespace Scarlett.Surfaces
             Focus = FocusGraph.FromPlan(plan, start: _regions.Main,
                 showing: id => _drawn?.Region(id) is not { } region || region.IsShowing,
                 holds: when => when.Feed != null && LayoutValues.Shows(when.Is, when.Not, _model.Read(when.Feed)),
-                places: id => id == _regions.Buttons && OptionsButton.Visibility == Visibility.Visible ? 2 : 1);
+                places: id => id == _regions.Buttons && OptionsButton.Visibility == Visibility.Visible ? 2 : 1,
+                bounds: id => _drawn?.Region(id) is { } region ? LayoutBounds.Of(region.Element) : null);
         }
 
         public void AddHints(List<(string Glyph, string Label)> hints)
@@ -378,6 +382,12 @@ namespace Scarlett.Surfaces
         public static bool RowLayout => HomeFeed.Placement == QuickResumePlacement.Row;
         public static bool DockLayout => HomeFeed.Placement == QuickResumePlacement.Dock;
 
+        /// <summary>Home came on screen and brought its row, hero and Quick Resume up to date (the on-screen check of a theme waits for it).</summary>
+        internal event Action? Presented;
+
+        /// <summary>Whether Home is on screen with nothing over it.</summary>
+        internal bool Presenting => _homePresenting;
+
         /// <summary>
         /// Home is on screen with nothing over it, or no longer: the row and the hero are brought up to date, or their
         /// motion, clips and pending art stop.
@@ -396,6 +406,7 @@ namespace Scarlett.Surfaces
                 UpdateHero();
                 RefreshStripRing();
                 LayoutHomeRow();
+                Presented?.Invoke();
             }
             else
             {
@@ -1413,8 +1424,10 @@ namespace Scarlett.Surfaces
             _qrClipPlayer?.Stop();
             _qrClips.Clear();
             _qrStates.Clear();
-            bool dock = DockLayout;
-            if (games.Count == 0)
+            // The panel or the strip, whichever of Quick Resume's shelves shows for these games where they go now.
+            bool dock = _model.ShelfShows(HomeShelves.QuickResumeDock, games.Count);
+            bool strip = _model.ShelfShows(HomeShelves.QuickResumeStrip, games.Count);
+            if (!dock && !strip)
             {
                 QrStrip.Visibility = Visibility.Collapsed;
                 QrStripRow.Visibility = Visibility.Collapsed;
@@ -1426,7 +1439,7 @@ namespace Scarlett.Surfaces
                 if (StripHasCursor) _host.MoveCursor(_regions.Main);
                 return;
             }
-            QrStrip.Visibility = dock ? Visibility.Collapsed : Visibility.Visible;
+            QrStrip.Visibility = strip ? Visibility.Visible : Visibility.Collapsed;
             QrStripRow.Visibility = QrStrip.Visibility;
             QrDock.Visibility = dock ? Visibility.Visible : Visibility.Collapsed;
             DockScrim.Opacity = dock ? 1 : 0;
