@@ -80,8 +80,8 @@ namespace Scarlett.Tests
         [InlineData(ThemeSchemas.LayoutSchema, """{ "surface": "home", "variants": { "default": { "type": "text", "feed": "home.gmes" } } }""")]
         [InlineData(ThemeSchemas.LayoutSchema, """{ "surface": "home", "variants": { "default": { "type": "text", "text": "Hi", "color": "body" } } }""")]
         [InlineData(ThemeSchemas.LayoutSchema, """{ "surface": "hom", "variants": { "default": { "type": "stack" } } }""")]
-        // The carousel is Home's row for now, with Home's own feeds.
-        [InlineData(ThemeSchemas.LayoutSchema, """{ "surface": "home", "variants": { "default": { "type": "carousel", "items": "home.quick-resume" } } }""")]
+        // A carousel on any feed takes a carousel's properties only (whether it is Home's own row is the validator's).
+        [InlineData(ThemeSchemas.LayoutSchema, """{ "surface": "home", "variants": { "default": { "type": "carousel", "items": "home.quick-resume", "tiles": "card" } } }""")]
         // A smart primitive in a template, and a state Scarlett doesn't know.
         [InlineData(ThemeSchemas.TemplateSchema, """{ "name": "card", "root": { "type": "carousel" } }""")]
         [InlineData(ThemeSchemas.TemplateSchema, """{ "name": "card", "root": { "type": "text", "field": "title" }, "states": { "hovered": {} } }""")]

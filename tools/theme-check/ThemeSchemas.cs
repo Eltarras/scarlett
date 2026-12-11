@@ -398,13 +398,16 @@ namespace Scarlett.Authoring
 
         /// <summary>
         /// A node type's own properties. A type that is available only on some surfaces for now takes only the properties
-        /// those surfaces allow, and where every one of them allows a single value, only that value.
+        /// those surfaces allow, and where every one of them allows a single value, only that value. A carousel's
+        /// availability holds only for Home's own row (<see cref="LayoutCatalog.IsHomeRow"/>, which needs the layout's
+        /// surface and the node's feed together); any other carousel takes every property, so the schema leaves them all
+        /// open and the validator checks the row.
         /// </summary>
         private static IEnumerable<(string Name, JsonNode Value)> OwnProperties(NodeTypeSpec spec)
         {
             foreach (var property in spec.Properties.Values)
             {
-                if (spec.Availability == null)
+                if (spec.Availability == null || spec.Type == "carousel")
                 {
                     yield return (property.Name, Value(property));
                     continue;
@@ -487,12 +490,14 @@ namespace Scarlett.Authoring
             foreach (var move in LayoutNode.MoveNames) enter[move] = Ref("move");
             return new JsonObject
             {
-                ["description"] = "On a variant's root: the node the cursor starts on, and where it lands coming in from the frame, by move.",
+                ["description"] = "On a variant's root: the node the cursor starts on, where it lands coming in from the frame, by move, " +
+                    "and whether a move a node doesn't name goes to the nearest node on screen that way.",
                 ["type"] = "object",
                 ["properties"] = new JsonObject
                 {
                     ["start"] = new JsonObject { ["type"] = "string" },
                     ["enter"] = new JsonObject { ["type"] = "object", ["properties"] = enter, ["additionalProperties"] = false },
+                    ["spatial"] = new JsonObject { ["type"] = "boolean" },
                 },
                 ["additionalProperties"] = false,
             };
