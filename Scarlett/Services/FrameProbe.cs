@@ -39,10 +39,11 @@ namespace Scarlett.Services
         private static readonly List<int>[] AfterLayouts = new List<int>[After];
         private static double _frameStart, _frameDrawn;
         private static int _frameAfter = -1, _layouts;
-        // Per press: from the press to the end of the first frame drawn after it (what the eye waits for), and all the
+        // Per press: from the press until the UI thread is through the first frame after it (what the eye waits for), and all the
         // UI-thread work it led to over the frames after it, the press's own handling included.
         private static readonly List<double> PressLatency = new(), PressWork = new();
         private static double _markAt, _pressWork = -1;
+        private static bool _markFrameStarted;
 
         internal static bool Enabled { get; private set; }
 
@@ -97,10 +98,14 @@ namespace Scarlett.Services
             _frameDrawn = 0;
             _frameAfter = after;
             _layouts = 0;
+            // The first frame after a press: the press is answered once the UI thread has got through it.
+            double mark = 0;
+            if (_markAt > 0 && !_markFrameStarted) { _markFrameStarted = true; mark = _markAt; }
             _queue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
             {
                 double end = Clock.Elapsed.TotalMilliseconds, busy = end - now;
                 Busy.Add(busy);
+                if (mark > 0) PressLatency.Add(end - mark);
                 if (after < 0) return;
                 if (_pressWork >= 0) _pressWork += busy;
                 (AfterBusy[after] ??= new()).Add(busy);
@@ -112,7 +117,6 @@ namespace Scarlett.Services
         private static void OnDrawn(object? sender, RenderedEventArgs e)
         {
             _frameDrawn = Clock.Elapsed.TotalMilliseconds;
-            if (_markAt > 0 && _frameStart >= _markAt) { PressLatency.Add(_frameDrawn - _markAt); _markAt = 0; }
             if (_frameAfter < 0) return;
             (AfterDraw[_frameAfter] ??= new()).Add(_frameDrawn - _frameStart);
             (AfterLayouts[_frameAfter] ??= new()).Add(_layouts);
@@ -131,11 +135,13 @@ namespace Scarlett.Services
         internal static void Mark()
         {
             if (!Enabled) return;
-            // A second mark from inside the same press (the walk marks, then the tab switch it leads to marks again).
-            if (_markAt > 0 && _frameStart < _markAt) return;
+            // A second mark from inside the same press (the walk marks, then the tab switch it leads to marks again):
+            // no frame has started since the first.
+            if (_markAt > 0 && !_markFrameStarted) return;
             EndPress();
             _after = 0;
             _markAt = Clock.Elapsed.TotalMilliseconds;
+            _markFrameStarted = false;
             _pressWork = 0;
         }
 
@@ -191,7 +197,7 @@ namespace Scarlett.Services
             if (PressLatency.Count > 0)
             {
                 static string Stat(List<double> l) { var o = l.OrderBy(x => x).ToArray(); return FormattableString.Invariant($"p50={o[o.Length / 2]:F1} p95={o[Math.Min(o.Length - 1, (int)(o.Length * 0.95))]:F1} max={o[^1]:F1}"); }
-                DebugLogger.Log($"[Frame] {_segment} per press (n={PressLatency.Count}): to first frame drawn {Stat(PressLatency)} ms; all UI work it led to {(PressWork.Count > 0 ? Stat(PressWork) : "-")} ms");
+                DebugLogger.Log($"[Frame] {_segment} per press (n={PressLatency.Count}): to first frame done {Stat(PressLatency)} ms; all UI work it led to {(PressWork.Count > 0 ? Stat(PressWork) : "-")} ms");
             }
             PressLatency.Clear();
             PressWork.Clear();
