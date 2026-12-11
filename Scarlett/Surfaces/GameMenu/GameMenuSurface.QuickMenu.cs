@@ -186,9 +186,6 @@ namespace Scarlett.Surfaces
                 // The full menu's windows may still hold the overlay from the last time over a game.
                 ClearMenuWindows();
                 GameMenuOverlay.Background = Paint(Palette.Clear);
-                Root.Children.Remove(Toast);
-                if (!GameMenuOverlay.Children.Contains(Toast)) GameMenuOverlay.Children.Add(Toast);
-                PlaceToast(overSidebar: true);
                 TakeBackLeavingWindow(window);
                 // The sidebar is built away to the left and transparent, so the window's first frame shows nothing of it.
                 window.Content = GameMenuOverlay;
@@ -623,7 +620,6 @@ namespace Scarlett.Surfaces
                     _menuSidebarWidth = width;
                     if (_menuSidebar != null) _menuSidebar.Width = width;
                     FitMenuList();
-                    PlaceToast(overSidebar: true);
                 }
                 var bounds = _quickWindow.ShowSidebar(_menuHwnd, QuickWindowWidth);
                 OverlayService.SetSidebarInset(bounds.Width);

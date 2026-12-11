@@ -59,7 +59,7 @@ namespace Scarlett.Pages
             var shortcut = LosslessScaling.Shortcut;
             if (x > 0 && shortcut.Combo == 0)
             {
-                ShowToast(L10n.Format("LosslessShortcutUnsupported0", shortcut.Raw ?? ""), ms: 5000);
+                ShowToast(L10n.Format("LosslessShortcutUnsupported0", shortcut.Raw ?? ""), NoticeKind.Error);
                 return;
             }
             var window = _gameMenu.GameWindow;
@@ -73,7 +73,7 @@ namespace Scarlett.Pages
             var shortcut = LosslessScaling.Shortcut;
             if (shortcut.Combo == 0)
             {
-                ShowToast(L10n.Format("LosslessShortcutUnsupported0", shortcut.Raw ?? ""), ms: 5000);
+                ShowToast(L10n.Format("LosslessShortcutUnsupported0", shortcut.Raw ?? ""), NoticeKind.Error);
                 return;
             }
             var window = _gameMenu.GameWindow;

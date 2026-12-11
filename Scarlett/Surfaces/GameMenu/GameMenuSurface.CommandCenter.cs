@@ -857,7 +857,7 @@ namespace Scarlett.Surfaces
             var st = _menuState; if (st == null) return;
             if (Bool(st, "scarlett") == false)
             {
-                ShowToast(PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")), ms: 3500);
+                ShowToast(PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")));
                 return;
             }
             int w = MenuWatts(st);
@@ -902,7 +902,7 @@ namespace Scarlett.Surfaces
             if (Bool(Obj(_menuState, "sys"), "boost") is not bool b) return;
             var cmd = new JsonObject { ["t"] = "boost", ["on"] = !b };
             if (_menuHome) cmd["scope"] = "default"; // over Home a change is to the normal settings (GamePresets.Keep)
-            if (CommandCenterBridge.Run(cmd) != null) ShowToast(L10n.Get("CpuBoostNotChanged"));
+            if (CommandCenterBridge.Run(cmd) != null) ShowToast(L10n.Get("CpuBoostNotChanged"), NoticeKind.Error);
             else Local(s2 => Sub(s2, "sys")["boost"] = !b);
         }
 

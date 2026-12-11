@@ -338,9 +338,9 @@ namespace Scarlett.Pages
 
         void IShellHost.Confirm(PanelSide side, string question, string yes, Action action) => Confirm(side, question, yes, action);
 
-        void IShellHost.ShowToast(string text, int ms, bool spinner) => ShowToast(text, spinner, ms);
+        void IShellHost.ShowToast(string text, NoticeKind kind) => ShowToast(text, kind);
 
-        void IShellHost.HideToast() => Toast.Opacity = 0;
+        void IShellHost.HideToast() => _notice.Hide();
 
         void IShellHost.OpenStorageToFreeSpace() => OpenStorageToFreeSpace();
 

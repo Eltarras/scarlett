@@ -110,7 +110,7 @@ namespace Scarlett.Surfaces
         private async void MenuJoinWifi(WiFiAdapter adapter, WiFiAvailableNetwork network)
         {
             if (Connections.ConnectedNetwork() == network.Ssid) return;
-            ShowToast(L10n.Format("ConnectingTo0", network.Ssid), spinner: true);
+            ShowToast(L10n.Format("ConnectingTo0", network.Ssid), NoticeKind.Working);
             switch (await Connections.JoinAsync(adapter, network, null))
             {
                 case WifiJoinOutcome.Joined:
@@ -122,10 +122,10 @@ namespace Scarlett.Surfaces
                     break;
                 case WifiJoinOutcome.NeedsPassword:
                     // The menu closed while Windows was trying: Settings isn't opened over whatever is in front now.
-                    ShowToast(L10n.Get("CouldnTConnectCheckPasswordOrWindowsSettings"));
+                    ShowToast(L10n.Get("CouldnTConnectCheckPasswordOrWindowsSettings"), NoticeKind.Error);
                     break;
                 default:
-                    ShowToast(L10n.Get("WiFiConnectionFailed"));
+                    ShowToast(L10n.Get("WiFiConnectionFailed"), NoticeKind.Error);
                     break;
             }
             if (_menuOpen) ApplyMenuState();
@@ -161,7 +161,7 @@ namespace Scarlett.Surfaces
         private async void MenuSetRadio(ConnectionRadio kind, bool on)
         {
             if (!await Connections.SetAsync(kind, on))
-                ShowToast(L10n.Format("CouldntChange0", L10n.Get(kind == ConnectionRadio.WiFi ? "WiFi" : "Bluetooth")));
+                ShowToast(L10n.Format("CouldntChange0", L10n.Get(kind == ConnectionRadio.WiFi ? "WiFi" : "Bluetooth")), NoticeKind.Error);
             if (_menuOpen) ApplyMenuState();
         }
 
@@ -169,7 +169,7 @@ namespace Scarlett.Surfaces
         private async void MenuToggleAirplaneMode()
         {
             if (!await Connections.SetAirplaneModeAsync(!Connections.Status.AirplaneMode))
-                ShowToast(L10n.Format("CouldntChange0", L10n.Get("AirplaneMode")));
+                ShowToast(L10n.Format("CouldntChange0", L10n.Get("AirplaneMode")), NoticeKind.Error);
             if (_menuOpen) ApplyMenuState();
         }
 

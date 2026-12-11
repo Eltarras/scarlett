@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Notifications at the top of the screen.** Scarlett's messages ("Added to Games", "Connected to …",
+  "Couldn't …") no longer appear as a block of text in the middle of the screen. They use the card that Sleep when
+  idle shows before the device sleeps, at the top centre, over a game or Scarlett. Errors are drawn red. Messages go
+  sooner: 3 seconds for information and 5 for errors, a little longer when the text runs to a second line, and
+  work in progress (with a spinner) stays only until its result shows.
 - **A Global controller map, with In games and each game's own over it.** Settings → Controller's Outside games
   map is now the **Global** map: what it sets applies everywhere. While a game or app from your library is in
   front, the **In games** map changes only what it sets itself, and a game's or app's own map does the same over

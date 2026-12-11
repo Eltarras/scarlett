@@ -214,7 +214,7 @@ namespace Scarlett.Surfaces
             string? Needs(AmdGraphics.Feature f, string parent) => Unsupported(f) ?? (f.On ? null : L10n.Format("Needs0", L10n.Get(parent)));
             string Amount(AmdGraphics.Feature f) => !f.Supported || !f.On || f.Max <= f.Min ? "—" : $"{100 * (f.Sharpness - f.Min) / (f.Max - f.Min)}%";
             int Nudge(AmdGraphics.Feature f, int dir) => Math.Clamp(f.Sharpness + dir * Math.Max(1, (f.Max - f.Min) / 10), f.Min, f.Max);
-            void Report(string? error) { if (error != null) Host.ShowToast(error); }
+            void Report(string? error) { if (error != null) Host.ShowToast(error, NoticeKind.Error); }
 
             return new List<PadRow>
             {
@@ -291,7 +291,7 @@ namespace Scarlett.Surfaces
             Adjust = _ =>
             {
                 if (CommandCenterBridge.Run(new JsonObject { ["t"] = "boost", ["on"] = !(CpuBoost.Get() ?? true) }) != null)
-                    Host.ShowToast(L10n.Get("CpuBoostNotChanged"));
+                    Host.ShowToast(L10n.Get("CpuBoostNotChanged"), NoticeKind.Error);
             },
         };
 

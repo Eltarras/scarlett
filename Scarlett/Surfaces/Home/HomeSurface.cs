@@ -1713,7 +1713,7 @@ namespace Scarlett.Surfaces
             {
                 if (QuickResume.Games.FirstOrDefault(x => x.Key == g.Key) is { } entry)
                 {
-                    if (!await QuickResume.ForceCloseSuspendedAsync(entry)) { _host.ShowToast(L10n.Format("WindowsDidntLetScarlettClose0", g.Name), ms: 4500); return; }
+                    if (!await QuickResume.ForceCloseSuspendedAsync(entry)) { _host.ShowToast(L10n.Format("WindowsDidntLetScarlettClose0", g.Name), NoticeKind.Error); return; }
                 }
                 else GameSession.ForceClose(g);
                 _host.ShowToast(L10n.Format("0Closed", g.Name));

@@ -214,7 +214,8 @@ namespace Scarlett.Surfaces
 
         private async Task RemoveAsync(BluetoothEntry device)
         {
-            Host.ShowToast(await Connections.UnpairAsync(device) ? L10n.Format("Removed0", device.Name) : L10n.Format("CouldntRemove0", device.Name));
+            bool removed = await Connections.UnpairAsync(device);
+            Host.ShowToast(removed ? L10n.Format("Removed0", device.Name) : L10n.Format("CouldntRemove0", device.Name), removed ? NoticeKind.Info : NoticeKind.Error);
             PairedDevicesChanged();
         }
 
@@ -250,14 +251,14 @@ namespace Scarlett.Surfaces
         private async void SwitchRadio(ConnectionRadio kind)
         {
             if (!await Connections.SetAsync(kind, Connections.IsOn(kind) != true))
-                Host.ShowToast(L10n.Format("CouldntChange0", L10n.Get(kind == ConnectionRadio.WiFi ? "WiFi" : "Bluetooth")));
+                Host.ShowToast(L10n.Format("CouldntChange0", L10n.Get(kind == ConnectionRadio.WiFi ? "WiFi" : "Bluetooth")), NoticeKind.Error);
             Follow();
         }
 
         private async void SwitchAirplaneMode()
         {
             if (!await Connections.SetAirplaneModeAsync(!Connections.Status.AirplaneMode))
-                Host.ShowToast(L10n.Format("CouldntChange0", L10n.Get("AirplaneMode")));
+                Host.ShowToast(L10n.Format("CouldntChange0", L10n.Get("AirplaneMode")), NoticeKind.Error);
             Follow();
         }
 

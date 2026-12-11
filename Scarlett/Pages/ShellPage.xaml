@@ -548,14 +548,5 @@
                 </StackPanel>
             </Border>
         </Grid>
-
-        <!-- ── Toast ───────────────────────────────────────────────── -->
-        <Border x:Name="Toast" Opacity="0" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
-                Background="{x:Bind t:Palette.PaintAlpha(t:Palette.Surface, 230)}" CornerRadius="{x:Bind t:Shape.CornerXL}" Padding="28,18">
-            <StackPanel Orientation="Horizontal" Spacing="14">
-                <ProgressRing x:Name="ToastSpinner" Width="22" Height="22" Foreground="{x:Bind t:Palette.Paint(t:Palette.Text)}"/>
-                <TextBlock x:Name="ToastText" FontSize="{x:Bind t:TypeRamp.Subtitle}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" VerticalAlignment="Center"/>
-            </StackPanel>
-        </Border>
     </Grid>
 </UserControl>
