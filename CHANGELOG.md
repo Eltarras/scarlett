@@ -5,6 +5,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The update screen walks Legion Go owners through what is new.** After updating on a Legion Go, the update
+  screen offers Scarlett control (or the helper update it needs), Lenovo or ASUS power levels, and Enhanced sleep,
+  walking through its set-up up to the first power button press, then Hibernate with Adaptive suggested.
 - **First-run setup catches up.** Setup's account page can now sign in to Xbox, for your Xbox friends and
   achievements, the same way as **Settings → Accounts**. Its emulated games page offers **Details from LaunchBox**,
   which downloads LaunchBox's games database once setup is done. On a Legion Go 2, the device page says Scarlett control
