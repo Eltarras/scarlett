@@ -125,6 +125,17 @@ namespace Scarlett
             // XInput pads and Windows.Gaming.Input doesn't list them), so DualSenseInput reads their HID reports
             // with Raw Input, always on — whatever is in front.
             DualSenseInput.Start();
+            // A swipe in from the left edge opens Quick access, as it opens Game Bar in Xbox mode, while "Open Quick
+            // access instead of Game Bar" is on (LeftSwipeOn). A handheld's own touch screen only: a living-room PC
+            // keeps Windows' swipes.
+            _touchSwipes = !DeviceProfile.IsLivingRoom && TouchScreenInput.Usable();
+            if (_touchSwipes)
+            {
+                TouchScreenInput.Swiped += kind => DispatcherQueue.TryEnqueue(() => { if (kind == SwipeKind.InFromLeft) OnLeftSwipe(); else OnSwipeBack(); });
+                TouchScreenInput.Start();
+            }
+            // Windows' own swipe from that edge is off meanwhile, and back once Scarlett's is not wanted.
+            ApplyWindowsLeftEdge(LeftSwipeOn);
             // The menu over Home takes nothing from a game: Scarlett is in front then anyway.
             _controllerMapping = new GameControllerMapping(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
             GameControllerMapping.ActionRequested += OnSecondaryAction;
@@ -241,6 +252,8 @@ namespace Scarlett
             if (_shuttingDown) return;
             UpdateMenuShortcut();
             ApplyLivingRoomDisplay();
+            // "Open Quick access instead of Game Bar" may have changed: the left edge swipe goes with it.
+            if (LeftSwipeOn != _leftEdgeTaken) ApplyWindowsLeftEdge(LeftSwipeOn);
         });
 
         /// <summary>A living-room PC's menu shortcuts (the controller's menu button, the keyboard's) are on.</summary>
@@ -283,6 +296,30 @@ namespace Scarlett
             if (xboxButton == data.WindowsXboxButtonBefore && viewAndMenu == data.WindowsViewAndMenuBefore) return;
             data.WindowsXboxButtonBefore = xboxButton;
             data.WindowsViewAndMenuBefore = viewAndMenu;
+            SettingsStore.Save();
+        }
+
+        /// <summary>
+        /// The swipe in from the left edge is Scarlett's: it opens Quick access while "Open Quick access instead of
+        /// Game Bar" is on. With that off the swipe is Windows' again and opens Game Bar, as the buttons do.
+        /// </summary>
+        private bool LeftSwipeOn => !_shuttingDown && _touchSwipes && ControllerMap.QuickAccessReplacesGameBar;
+        // Scarlett reads this device's touch screen (TouchScreenInput.Usable at start).
+        private bool _touchSwipes;
+        // What ApplyWindowsLeftEdge was last asked for, so a saved setting only reaches Windows when this changed.
+        private bool _leftEdgeTaken;
+
+        /// <summary>
+        /// Windows opens Game Bar with a swipe in from the left edge in Xbox mode. While Scarlett's own swipe opens
+        /// Quick access, Windows' is off (WindowsLeftEdgeSwipe); what was there is put back when Scarlett closes.
+        /// </summary>
+        private void ApplyWindowsLeftEdge(bool takeOver)
+        {
+            _leftEdgeTaken = takeOver;
+            var data = SettingsStore.Data;
+            int? before = WindowsLeftEdgeSwipe.Apply(takeOver, data.WindowsLeftEdgeBefore);
+            if (before == data.WindowsLeftEdgeBefore) return;
+            data.WindowsLeftEdgeBefore = before;
             SettingsStore.Save();
         }
 
@@ -682,6 +719,8 @@ namespace Scarlett
             _keyboardShortcuts.Dispose();
             BackgroundGamepad.SetShortcutActive(false);
             DualSenseInput.Stop(); // its listener window and the pads' descriptions go with it
+            TouchScreenInput.Stop();
+            ApplyWindowsLeftEdge(takeOver: false);
             ApplyWindowsShortcuts(livingRoomMenu: false);
             ShellPageControl.CloseGameMenuWindow();
             ShellPageControl.CloseLoadingSurface();
@@ -1065,6 +1104,84 @@ namespace Scarlett
                     OpenQuickMenu(why, lookedAgain);
                     break;
             }
+        }
+
+        /// <summary>
+        /// A finger came in from the screen's left edge (TouchScreenInput): Quick access opens, as a button set to it
+        /// opens it. It only opens: a swipe with a menu already up does nothing, where a button would close it.
+        /// </summary>
+        private void OnLeftSwipe()
+        {
+            if (!LeftSwipeOn || Services.Sleep.SleepCoordinator.Active) return; // off: the swipe is Windows' and opens Game Bar
+            if (!SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing) return;
+            WatchForGameBarAfterSwipe();
+            if (ShellPageControl.QuickMenuOpen || ShellPageControl.HomeMenuOpen || ShellPageControl.GameMenuOverGame)
+            {
+                DebugLogger.Log("[QuickMenu] left swipe: a menu is open already");
+                return;
+            }
+            // Game Bar may take the focus from the sidebar a moment after it opens: it keeps its place meanwhile.
+            ShellPageControl.HoldQuickFocus(SwipeGameBarWatchMs);
+            RunQuickMenuAction("left swipe");
+        }
+
+        /// <summary>A finger swiped back to the left (TouchScreenInput): the open quick menu closes, as B closes it.</summary>
+        private void OnSwipeBack()
+        {
+            if (_shuttingDown) return;
+            if (ShellPageControl.QuickMenuOpen) ShellPageControl.CloseQuickMenu("swipe back", giveBack: true);
+            else if (ShellPageControl.HomeMenuOpen) ShellPageControl.ResumeFromMenu();
+        }
+
+        // In Xbox mode Windows opens Game Bar with the same swipe from the left edge, about a fifth of a second after
+        // it, and Game Bar takes the focus from whatever Scarlett opened. Until Windows can be told not to, Scarlett
+        // watches for Game Bar this long after a swipe and closes it.
+        private const int SwipeGameBarWatchMs = 1500;
+        private DispatcherQueueTimer? _swipeWatch;
+        private long _swipeWatchUntil;
+        private bool _swipeOverGameBarFrame;
+
+        private void WatchForGameBarAfterSwipe()
+        {
+            _swipeWatchUntil = Environment.TickCount64 + SwipeGameBarWatchMs;
+            // Game Bar's closed frame can be in front before the swipe (QuickMenu.OverFront): that alone is not Game Bar opening.
+            _swipeOverGameBarFrame = GameBarInFront(LaunchMonitor.Foreground);
+            if (_swipeWatch == null)
+            {
+                _swipeWatch = DispatcherQueue.CreateTimer();
+                _swipeWatch.Interval = TimeSpan.FromMilliseconds(50);
+                _swipeWatch.IsRepeating = true;
+                _swipeWatch.Tick += (_, _) => CheckGameBarAfterSwipe();
+            }
+            _swipeWatch.Start();
+        }
+
+        private void CheckGameBarAfterSwipe()
+        {
+            if (_shuttingDown || Environment.TickCount64 > _swipeWatchUntil)
+            {
+                _swipeWatch?.Stop();
+                return;
+            }
+            if (_widgetPressBusy) return;
+            bool showing = GameBarShowingNow();
+            if (!showing && (_swipeOverGameBarFrame || !GameBarInFront(LaunchMonitor.Foreground))) return;
+            _swipeWatch?.Stop();
+            DebugLogger.Log($"[QuickMenu] left swipe: Windows opened Game Bar too ({(showing ? "its widget reported" : "its frame is in front")}); closing it");
+            CloseGameBarAfterSwipe();
+            // Windows' own swipe is on again (turned on in Settings since Scarlett turned it off): off once more.
+            ApplyWindowsLeftEdge(takeOver: true);
+        }
+
+        private async void CloseGameBarAfterSwipe()
+        {
+            ShellPageControl.HoldQuickFocus(WidgetPress.CloseSettleMs + 400);
+            CloseGameBar();
+            await Task.Delay(WidgetPress.CloseSettleMs + 100);
+            if (_shuttingDown) return;
+            if (ShellPageControl.QuickMenuOpen) ShellPageControl.RetakeQuickFocus();
+            else if (ShellPageControl.HomeMenuOpen && !GameSession.IsForeground(_hwnd))
+                DebugLogger.Log($"[QuickMenu] left swipe: Scarlett in front again after Game Bar={App.TakeForeground(_hwnd, keepOnTop: false)}");
         }
 
         // Counts the quick menu presses, so a second look (QuickMenu.LookAgainMs) is dropped once another press has come.

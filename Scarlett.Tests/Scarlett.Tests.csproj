@@ -45,6 +45,7 @@
     <Compile Include="../Scarlett/Services/WidgetPress.cs" Link="Services/WidgetPress.cs" />
     <Compile Include="../Scarlett/Services/ScarlettMenu.cs" Link="Services/ScarlettMenu.cs" />
     <Compile Include="../Scarlett/Services/QuickMenu.cs" Link="Services/QuickMenu.cs" />
+    <Compile Include="../Scarlett/Services/EdgeSwipe.cs" Link="Services/EdgeSwipe.cs" />
     <Compile Include="../Scarlett/Services/DesktopModeRules.cs" Link="Services/DesktopModeRules.cs" />
     <Compile Include="../Scarlett/Services/OpenNowRules.cs" Link="Services/OpenNowRules.cs" />
     <Compile Include="../Scarlett/Services/KeyCombo.cs" Link="Services/KeyCombo.cs" />

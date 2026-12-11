@@ -5786,7 +5786,7 @@
     <comment>InGameSettingsRows.cs — Settings → In game: a switch. Quick access is Scarlett's sidebar over a game (the HoldActionQuickMenu action); Game Bar is Windows' own overlay</comment>
   </data>
   <data name="QuickAccessReplacesGameBarDescription" xml:space="preserve">
-    <value>Tombol yang diatur untuk membuka Game Bar atau widget Command Center akan membuka Quick access, bilah samping Scarlett di atas game. Pengaturan tombol Anda tidak berubah: matikan opsi ini untuk kembali.</value>
+    <value>Tombol yang diatur untuk membuka Game Bar atau widget Command Center akan membuka Quick access, bilah samping Scarlett di atas game. Pengaturan tombol Anda tidak berubah: matikan opsi ini untuk kembali. Di layar sentuh, usapan dari tepi kiri juga membuka Quick access.</value>
     <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar: what the switch does</comment>
   </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">

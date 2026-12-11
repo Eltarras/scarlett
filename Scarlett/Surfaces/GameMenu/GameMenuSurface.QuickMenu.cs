@@ -46,6 +46,28 @@ namespace Scarlett.Surfaces
         // Counts openings and closings, so a check or message from an earlier one does nothing.
         private int _quickGeneration;
         private bool _quickForegroundWatched;
+        // Until then (Environment.TickCount64) the sidebar keeps its place without the focus: see HoldQuickFocus.
+        private long _quickFocusHeldUntil;
+
+        /// <summary>
+        /// For this long the sidebar neither fails its check for the focus nor closes for having lost it: something
+        /// known has taken the focus and is on its way out (Game Bar, opened by Windows with the same swipe from the
+        /// left edge that opened the sidebar, while MainWindow closes it).
+        /// </summary>
+        public void HoldQuickFocus(int ms) => _quickFocusHeldUntil = Math.Max(_quickFocusHeldUntil, Environment.TickCount64 + ms);
+
+        /// <summary>Ask for the focus again for the open sidebar (what took it has gone).</summary>
+        public void RetakeQuickFocus()
+        {
+            if (!QuickOpen || _quickWindow is not { } window) return;
+            LaunchMonitor.BringToFront(window.Handle);
+            bool front = GameSession.IsForeground(window.Handle) || App.TakeForeground(window.Handle, keepOnTop: true);
+            DebugLogger.Log($"[QuickMenu] focus asked for again: in front={front}");
+            if (!front) return;
+            _quickFocused = true;
+            GameMenuOverlay.Focus(FocusState.Programmatic);
+            RefreshPresentation();
+        }
         /// <summary>
         /// The sidebar leaving: a still picture of it in the window, sliding away after the menu has closed
         /// (HideQuickMenuWindow). Null when nothing is leaving; replaced or dropped, a late end of the slide does nothing.
@@ -189,6 +211,16 @@ namespace Scarlett.Surfaces
         {
             await Task.Delay(QuickFocusCheckMs);
             if (generation != _quickGeneration || !QuickOpen || _quickWindow is not { } window) return;
+            // Held (HoldQuickFocus): look once the hold is over, asking for the focus again first if it went.
+            while (!GameSession.IsForeground(window.Handle) && _quickFocusHeldUntil - Environment.TickCount64 is > 0 and var held)
+            {
+                await Task.Delay((int)Math.Min(held, 5000) + 50);
+                if (generation != _quickGeneration || !QuickOpen || !ReferenceEquals(_quickWindow, window)) return;
+                if (_quickFocusHeldUntil > Environment.TickCount64 || GameSession.IsForeground(window.Handle)) continue;
+                RetakeQuickFocus();
+                await Task.Delay(100);
+                if (generation != _quickGeneration || !QuickOpen || !ReferenceEquals(_quickWindow, window)) return;
+            }
             bool front = GameSession.IsForeground(window.Handle);
             DebugLogger.Log($"[QuickMenu] focus after {QuickFocusCheckMs} ms: in front={front} (at once={frontAtOnce}, "
                 + $"foreground 0x{LaunchMonitor.Foreground.ToInt64():X}, pid {GameSession.ActualForegroundProcessId})");
@@ -228,6 +260,7 @@ namespace Scarlett.Surfaces
         private bool QuickMenuLostFocus(string why)
         {
             if (!QuickOpen || !_quickFocused || _quickWindow is not { } window || _menuResuming) return false;
+            if (Environment.TickCount64 < _quickFocusHeldUntil) return false;
             var front = LaunchMonitor.Foreground;
             if (front == IntPtr.Zero || front == window.Handle) return false;
             DebugLogger.Log($"[QuickMenu] lost the focus ({why}) to 0x{front.ToInt64():X} (pid {GameSession.ActualForegroundProcessId}): closing");
