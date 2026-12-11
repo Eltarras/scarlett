@@ -7986,4 +7986,8 @@
     <value>kontroler lain</value>
     <comment>ExternalControllerSwitch.cs — stands in for a controller's name in BuiltInControlsOffWhile0IsConnected</comment>
   </data>
+  <data name="GenericControllerConnected" xml:space="preserve">
+    <value>{0} terhubung sebagai kontroler generik, yang tidak dapat digunakan oleh sebagian besar game dan Scarlett. Hubungkan melalui adaptor USB-nya atau dalam mode Xbox-nya.</value>
+    <comment>ExternalControllerSwitch.cs — toast, once a run per controller, for a controller Windows lists only as a generic game controller (an 8BitDo pad over Bluetooth in plain HID mode); {0} is its name, or AnotherController</comment>
+  </data>
 </root>

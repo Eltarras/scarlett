@@ -67,11 +67,24 @@ namespace Scarlett.Services
 
         /// <summary>
         /// A gamepad with these USB ids, which Windows lists as a gamepad, is another controller: not a handheld's own
-        /// (<paramref name="builtIn"/>), and not a virtual one (Steam Input's, vendor 28DE, or one shown as a wired Xbox 360
-        /// controller, 045E:028E, the way pad-emulation drivers do), which comes and goes with the built-in controls.
+        /// (<paramref name="builtIn"/>), and not a virtual one, which comes and goes with the built-in controls: Steam
+        /// Input's (vendor 28DE), or a pad-emulation driver's shown as a wired Xbox 360 controller (045E:028E). Those ids
+        /// are also a real wired Xbox 360 controller's and what many third-party pads and receivers report (8BitDo's
+        /// 2.4 GHz adapters among them), so they count when such a pad is plugged into USB (<paramref name="real360"/>,
+        /// Xbox360Pads.RealPresent).
         /// </summary>
-        public static bool IsOtherController(ushort vendorId, ushort productId, bool builtIn) =>
-            !builtIn && vendorId != 0x28DE && !(vendorId == 0x045E && productId == 0x028E);
+        public static bool IsOtherController(ushort vendorId, ushort productId, bool builtIn, bool real360) =>
+            !builtIn && vendorId != 0x28DE && !(vendorId == 0x045E && productId == 0x028E && !real360);
+
+        /// <summary>
+        /// A controller Windows lists only as a generic game controller (not a gamepad: <paramref name="gamepad"/> is
+        /// false), such as an 8BitDo pad paired over Bluetooth in its plain HID mode. Most games and Scarlett itself
+        /// can't use it, so the built-in controls stay on and the player is told once how to connect it instead. Not a
+        /// handheld's own controls (which have such parts of their own), Steam Input's, or a Sony pad (Scarlett reads a
+        /// DualSense itself).
+        /// </summary>
+        public static bool IsGenericController(ushort vendorId, bool builtIn, bool gamepad) =>
+            !gamepad && !builtIn && vendorId != 0x28DE && vendorId != 0x054C;
 
         public static BuiltInDecision Decide(in ExternalControllerFacts f)
         {

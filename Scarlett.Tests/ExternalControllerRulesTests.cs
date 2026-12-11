@@ -18,10 +18,21 @@ namespace Scarlett.Tests
         [Fact]
         public void OnlyRealOtherGamepadsCount()
         {
-            Assert.True(ExternalControllerRules.IsOtherController(0x045E, 0x0B13, builtIn: false)); // Xbox Wireless Controller
-            Assert.False(ExternalControllerRules.IsOtherController(0x0B05, 0x1B4C, builtIn: true)); // an Ally's own
-            Assert.False(ExternalControllerRules.IsOtherController(0x28DE, 0x11FF, builtIn: false)); // Steam Input's virtual pad
-            Assert.False(ExternalControllerRules.IsOtherController(0x045E, 0x028E, builtIn: false)); // emulated Xbox 360 pad
+            Assert.True(ExternalControllerRules.IsOtherController(0x045E, 0x0B13, builtIn: false, real360: false)); // Xbox Wireless Controller
+            Assert.False(ExternalControllerRules.IsOtherController(0x0B05, 0x1B4C, builtIn: true, real360: false)); // an Ally's own
+            Assert.False(ExternalControllerRules.IsOtherController(0x28DE, 0x11FF, builtIn: false, real360: true)); // Steam Input's virtual pad
+            Assert.False(ExternalControllerRules.IsOtherController(0x045E, 0x028E, builtIn: false, real360: false)); // emulated Xbox 360 pad
+            Assert.True(ExternalControllerRules.IsOtherController(0x045E, 0x028E, builtIn: false, real360: true)); // a real one, or an 8BitDo receiver
+        }
+
+        [Fact]
+        public void GenericControllersAreToldApart()
+        {
+            Assert.True(ExternalControllerRules.IsGenericController(0x2DC8, builtIn: false, gamepad: false)); // 8BitDo over Bluetooth, plain HID
+            Assert.False(ExternalControllerRules.IsGenericController(0x2DC8, builtIn: false, gamepad: true)); // the same pad in its Xbox mode
+            Assert.False(ExternalControllerRules.IsGenericController(0x0B05, builtIn: true, gamepad: false)); // a handheld's own parts
+            Assert.False(ExternalControllerRules.IsGenericController(0x054C, builtIn: false, gamepad: false)); // DualSense
+            Assert.False(ExternalControllerRules.IsGenericController(0x28DE, builtIn: false, gamepad: false)); // Steam Input
         }
 
         [Fact]

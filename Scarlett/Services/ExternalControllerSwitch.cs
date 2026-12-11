@@ -17,8 +17,10 @@ namespace Scarlett.Services
     /// first controller hears that one (Settings → Controller, on by default; the Command Center tile "Built-in controls"
     /// for one connection). Another controller is a gamepad Windows lists that isn't a handheld's own or a virtual one
     /// (<see cref="ExternalControllerRules.IsOtherController"/>); a DualSense isn't one, as Windows doesn't list it as a
-    /// gamepad. The switch is the device's own (IControllerPower: the Ally's chip, or only its gamepad with Gamepad only
-    /// set up; a Legion Go's gamepad), and while it is off for this the hold (<see cref="ControllerPowerHold"/>) keeps
+    /// gamepad. Nor is a controller Windows lists only as a generic game controller (an 8BitDo pad over Bluetooth in its
+    /// plain mode), which most games and Scarlett can't use: the player is told once how to connect it instead. The
+    /// switch is the device's own (IControllerPower: the Ally's chip, or only its gamepad with Gamepad only set up; a
+    /// Legion Go's gamepad), and while it is off for this the hold (<see cref="ControllerPowerHold"/>) keeps
     /// sleep, Quick Resume and the start-up check from switching it on behind it.
     /// When the last other controller goes, the built-in controls come back on after <see cref="ExternalControllerRules.Debounce"/>
     /// (a Bluetooth blip), and after a wake once the other controller has had <see cref="ExternalControllerRules.WakeGrace"/>
@@ -59,6 +61,8 @@ namespace Scarlett.Services
         // Stopwatch timestamps; 0: not in this run.
         private static long _removedAt, _wokeAt, _quickResumeAt;
         private static string? _otherName, _lastWhy;
+        // Generic game controllers (USB ids) the player has been told about in this run. Under Gate.
+        private static readonly HashSet<string> _hinted = new();
 
         /// <summary>The device has built-in controls Scarlett can switch: the setting's row is shown.</summary>
         internal static bool Available => Handheld.Current.ControllerPower != null;
@@ -89,6 +93,8 @@ namespace Scarlett.Services
             _later = new Timer(_ => Request("a wait ended"));
             Gamepad.GamepadAdded += (_, pad) => OnGamepad(pad, arrived: true);
             Gamepad.GamepadRemoved += (_, pad) => OnGamepad(pad, arrived: false);
+            // A generic game controller isn't a gamepad: only this says it connected (for the hint).
+            RawGameController.RawGameControllerAdded += (_, _) => Request("a game controller connected");
             QuickResume.Changed += OnQuickResumeChanged;
             HostEvents.Bus.Subscribe<SettingChanged>(e =>
             {
@@ -232,6 +238,7 @@ namespace Scarlett.Services
                     GameFrozen: _otherConnected && wanted && ScarlettInFront() && QuickResume.HasSuspendedGames,
                     Since(ref _removedAt), Since(ref _wokeAt), Since(ref _quickResumeAt), offFailed,
                     BuiltInBack: _builtInBack && offAgain < MaxOffAgain);
+                if (!_screenOff && SettingsStore.Data.BuiltInControlsOffForOtherController) HintGenericControllers();
                 var decision = ExternalControllerRules.Decide(facts);
                 if (decision.Step is BuiltInStep.Nothing or BuiltInStep.Wait)
                 {
@@ -355,16 +362,44 @@ namespace Scarlett.Services
             var names = new List<string>();
             try
             {
+                bool? real360 = null;
                 foreach (var pad in Gamepad.Gamepads)
                 {
                     var raw = RawGameController.FromGameController(pad);
                     if (raw == null) continue;
                     ushort vid = raw.HardwareVendorId, pid = raw.HardwareProductId;
-                    if (ExternalControllerRules.IsOtherController(vid, pid, IsBuiltIn(vid, pid))) names.Add(raw.DisplayName ?? "");
+                    // 045E:028E is a real pad's or a virtual one's: the devices say which (asked once per look).
+                    if (vid == 0x045E && pid == 0x028E) real360 ??= Xbox360Pads.RealPresent();
+                    if (ExternalControllerRules.IsOtherController(vid, pid, IsBuiltIn(vid, pid), real360 == true)) names.Add(raw.DisplayName ?? "");
                 }
             }
             catch (Exception ex) { DebugLogger.Log($"[ExternalController] couldn't list the gamepads: {ex.Message}"); }
             return names;
+        }
+
+        /// <summary>
+        /// Tell the player, once a run per controller and while Scarlett is in front to show it, about a controller
+        /// Windows lists only as a generic game controller (<see cref="ExternalControllerRules.IsGenericController"/>):
+        /// the built-in controls stay on for it, as most games and Scarlett can't use it, and it should be connected
+        /// in its Xbox mode or through its USB adapter instead.
+        /// </summary>
+        private static void HintGenericControllers()
+        {
+            try
+            {
+                foreach (var raw in RawGameController.RawGameControllers)
+                {
+                    ushort vid = raw.HardwareVendorId, pid = raw.HardwareProductId;
+                    if (!ExternalControllerRules.IsGenericController(vid, IsBuiltIn(vid, pid), Gamepad.FromGameController(raw) != null)) continue;
+                    string id = $"{vid:X4}:{pid:X4}", name = raw.DisplayName ?? "";
+                    lock (Gate) if (_hinted.Contains(id)) continue;
+                    if (!ScarlettInFront()) return;
+                    lock (Gate) _hinted.Add(id);
+                    DebugLogger.Log($"[ExternalController] {(name.Length == 0 ? "a controller" : name)} ({id}) is a generic game controller, not a gamepad: built-in controls left on");
+                    Say(() => L10n.Format("GenericControllerConnected", string.IsNullOrWhiteSpace(name) ? L10n.Get("AnotherController") : name));
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[ExternalController] couldn't list the game controllers: {ex.Message}"); }
         }
 
         /// <summary>Windows lists the built-in gamepad now (it is switched on).</summary>

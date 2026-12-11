@@ -161,7 +161,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   controller is connected, the **Built-in controls** tile, which you can add to Command Center, turns them back on (or
   off) for that connection. On Home with a game frozen in Quick Resume, switching off waits until a game runs. On a
   Legion Go the switch is the one Enhanced sleep uses, so it needs Enhanced sleep on and **Controller reconnect after
-  sleep** set to **Gamepad only**. A DualSense doesn't count as another controller yet. Suggested by King26 on Discord.
+  sleep** set to **Gamepad only**. Wired Xbox 360-style pads and USB receivers count (an 8BitDo 2.4 GHz adapter), but
+  not the virtual pads tools like Handheld Companion make. A controller Windows sees only as a generic game controller
+  (an 8BitDo paired over Bluetooth in its plain mode) leaves the built-in controls on, as most games and Scarlett can't
+  use it, and Scarlett says how to connect it instead. A DualSense doesn't count as another controller yet. Suggested by
+  King26 on Discord.
 
 ## 0.2.4 (2026-12-11)
 

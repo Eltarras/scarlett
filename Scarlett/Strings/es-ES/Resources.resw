@@ -2422,4 +2422,8 @@
     <value>otro mando</value>
     <comment>ExternalControllerSwitch.cs — stands in for a controller's name in BuiltInControlsOffWhile0IsConnected</comment>
   </data>
+  <data name="GenericControllerConnected" xml:space="preserve">
+    <value>{0} está conectado como un mando genérico, que la mayoría de los juegos y Scarlett no pueden usar. Conéctalo con su adaptador USB o en su modo Xbox.</value>
+    <comment>ExternalControllerSwitch.cs — toast, once a run per controller, for a controller Windows lists only as a generic game controller (an 8BitDo pad over Bluetooth in plain HID mode); {0} is its name, or AnotherController</comment>
+  </data>
 </root>
