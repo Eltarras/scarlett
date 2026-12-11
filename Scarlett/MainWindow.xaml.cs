@@ -164,10 +164,22 @@ namespace Scarlett
             AllyButtons.Pressed += OnAllyButtonPressed;
             AllyButtons.Held += OnAllyButtonHeld;
             AllyButtons.HasHold = HasHoldShortcut;
+            AllyButtons.LegionPressed += OnLegionButtonPressed;
+            AllyButtons.TimesHold = TimesDeviceHold;
+            AllyButtons.IsLayerButton = IsDeviceLayerButton;
+            AllyButtons.ExtraButton += OnExtraDeviceButton;
+            AllyButtons.ExtraHeld += OnExtraDeviceButtonHeld;
+            DeviceButtonKeys.Start();
             CommandCenterBridge.MenuRequested += OnWidgetMenuRequested;
             CommandCenterBridge.QuickMenuRequested += () => DispatcherQueue.TryEnqueue(() => RunQuickMenuAction("bridge action"));
             ShellPageControl.FullMenuRequested += (game, hwnd) => OpenGameMenu(game, hwnd, preferKeyboard: false);
             ShellPageControl.QuickMenuFailed += OnQuickMenuFailed;
+            // Before the listener: the controller's first report is what reads (and, once chosen, sends) the touchpad.
+            Handheld.Current.ControllerConfig?.Touchpad?.Start();
+            // The power button light is read once the firmware can be asked, and set again only where the user switched it.
+            Handheld.Current.PowerLight?.Start();
+            // The back buttons the controller sends as controller buttons follow the same map context as their presses.
+            BackButtonRemapApplier.Start(DispatcherQueue, DeviceButtonContext);
             AllyButtons.Start();
             Services.Sleep.SleepCoordinator.Init(DispatcherQueue);
             Services.Sleep.Hibernation.Init();
@@ -710,6 +722,12 @@ namespace Scarlett
             AllyButtons.Pressed -= OnAllyButtonPressed;
             AllyButtons.Held -= OnAllyButtonHeld;
             AllyButtons.HasHold = null;
+            AllyButtons.LegionPressed -= OnLegionButtonPressed;
+            AllyButtons.TimesHold = null;
+            AllyButtons.IsLayerButton = null;
+            AllyButtons.ExtraButton -= OnExtraDeviceButton;
+            AllyButtons.ExtraHeld -= OnExtraDeviceButtonHeld;
+            DeviceButtonKeys.ReleaseAll("Scarlett is closing");
             CommandCenterBridge.MenuRequested -= OnWidgetMenuRequested;
             _menuShortcut.Stop();
             UpdateXboxButton(); // stops watching it, and gives it back to Windows just below
@@ -814,7 +832,16 @@ namespace Scarlett
         /// does with it. Arrives on the button listener's thread: everything read here is a plain settings value, and
         /// the map is looked up on the UI thread.
         /// </summary>
-        private void OnAllyButtonPressed(byte code)
+        private void OnAllyButtonPressed(byte code) => OnDeviceButtonPressed(code, layer: null);
+
+        /// <summary>
+        /// A press of Legion L or R, with whether the secondary layer was held as the button went down: the press may
+        /// come at the release (the button has a hold somewhere), when the layer may have changed.
+        /// </summary>
+        private void OnLegionButtonPressed(byte code, bool layer) => OnDeviceButtonPressed(code, layer);
+
+        /// <summary>layer: whether the secondary layer was held, as the listener saw it; null: read when the press runs (the Allys).</summary>
+        private void OnDeviceButtonPressed(byte code, bool? layer)
         {
             if (!DeviceButtonApplies(code))
             {
@@ -822,7 +849,7 @@ namespace Scarlett
                 return;
             }
             if (Services.Sleep.SleepCoordinator.Active || !SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
-            DispatcherQueue.TryEnqueue(() => RunDeviceButton(code, held: false));
+            DispatcherQueue.TryEnqueue(() => RunDeviceButton(code, held: false, layer));
         }
 
         /// <summary>
@@ -857,9 +884,8 @@ namespace Scarlett
         }
 
         /// <summary>
-        /// Whether a button can have a hold now: it obeys its map and has a hold slot on this device (the Legion
-        /// buttons have none, and the Allys without an Xbox button type Ctrl+Alt+Del on a held Command Center
-        /// themselves: DeviceButtons.SlotExists). The Armoury Crate button's hold code (167, older Allys) counts
+        /// Whether a button can have a hold now: it obeys its map and has a hold slot on this device (the Allys
+        /// without an Xbox button type Ctrl+Alt+Del on a held Command Center themselves: DeviceButtons.SlotExists). The Armoury Crate button's hold code (167, older Allys) counts
         /// whenever that holds; the holds the chip's keyboard types (F22 = Library, F21 = Command Center) only while
         /// Scarlett is in charge, as for the press: otherwise Armoury Crate SE runs and acts on those keys itself.
         /// What the hold does, if anything, depends on the map in front and is looked up when it happens
@@ -878,6 +904,27 @@ namespace Scarlett
         private static bool DeviceButtonApplies(byte code) =>
             DeviceButtons.Applies(code, ControllerMap.DeviceFamily, PowerService.ScarlettControl, PowerService.ThirdPartyHasButtons);
 
+        /// <summary>
+        /// Whether a Legion button (by its id in the maps) has its press told from a hold as it goes down: it obeys its
+        /// map now and some map sets a hold for it (DeviceButtons.HoldSetAnywhere). Otherwise its press goes at once.
+        /// Asked on the listener's thread: everything read here is a plain settings value.
+        /// </summary>
+        private static bool TimesDeviceHold(string button)
+        {
+            if (ControllerMap.DeviceFamily is not { } family || !DeviceButtons.IsLegion(family)) return false;
+            bool applies = HoldShortcuts.PressCodeFor(button) is { } code ? DeviceButtonApplies(code)
+                : DeviceButtons.ExtraApplies(button, family, PowerService.ScarlettControl);
+            return applies && DeviceButtons.HoldSetAnywhere(SettingsStore.Data.DeviceButtons, family, button);
+        }
+
+        /// <summary>
+        /// Whether an extra button holds the secondary layer as it goes down: it has the Secondary function role and obeys
+        /// its map now. Asked on the listener's thread.
+        /// </summary>
+        private static bool IsDeviceLayerButton(string button) =>
+            ControllerMap.DeviceFamily is { } family && DeviceButtons.ExtraApplies(button, family, PowerService.ScarlettControl)
+            && DeviceButtons.IsLayerButton(SettingsStore.Data.DeviceButtons, family, button);
+
         private void OnAllyButtonHeld(byte code)
         {
             if (!SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
@@ -887,23 +934,20 @@ namespace Scarlett
         /// <summary>
         /// The library game or app whose map the device buttons follow now, by its key: the game the in-game menu is
         /// open over, else the game or app in front. Null: nothing from the library is in front (Scarlett's home, the
-        /// desktop, anything else), which is the Outside games map.
+        /// desktop, anything else), where only the Global map applies.
         /// </summary>
-        private string? DeviceButtonContext()
-        {
+        private string? DeviceButtonContext() =>
             // The quick menu's own window is in front, but the game or app beside it is what the player is in: the
             // foreground seam (GameSession.ForegroundProcessId) sees through the sidebar to it, library game or not.
-            if (ShellPageControl.QuickMenuOpen) return PowerService.GameOrAppForForegroundProcess(GameSession.ForegroundProcessId)?.Key;
-            if (ShellPageControl.GameMenuOpen) return ShellPageControl.GameMenuGame?.Key;
-            if (GameSession.IsForeground(_hwnd)) return null;
-            return PowerService.GameOrAppForForegroundProcess(GameSession.ForegroundProcessId)?.Key;
-        }
+            DeviceButtons.ContextOf(ShellPageControl.QuickMenuOpen, ShellPageControl.GameMenuOpen, ShellPageControl.GameMenuGame?.Key,
+                GameSession.IsForeground(_hwnd), () => PowerService.GameOrAppForForegroundProcess(GameSession.ForegroundProcessId)?.Key);
 
         /// <summary>
         /// Run a device button's press or hold as its map says (DeviceButtons decides, by the map in front and whether a
-        /// Secondary-function paddle is held). On the UI thread.
+        /// Secondary-function paddle or back button is held: <paramref name="layer"/> as the listener saw it, or, when
+        /// null, as it is now). On the UI thread.
         /// </summary>
-        private void RunDeviceButton(byte code, bool held)
+        private void RunDeviceButton(byte code, bool held, bool? layer = null)
         {
             if (_shuttingDown || ControllerMap.DeviceFamily is not { } family || HoldShortcuts.SlotFor(code) is not { } button) return;
             // The welcome tour asks for a Command Center press at Scarlett's home and shows the in-game menu for it.
@@ -913,10 +957,74 @@ namespace Scarlett
             string? context = DeviceButtonContext();
             bool quickAccess = ControllerMap.QuickAccessReplacesGameBar;
             var function = held ? DeviceButtons.ForHold(settings, family, button, context, quickAccess)
-                : DeviceButtons.ForPress(settings, family, button, context, GameControllerMapping.SecondaryLayerHeld, quickAccess);
+                : DeviceButtons.ForPress(settings, family, button, context, layer ?? GameControllerMapping.SecondaryLayerHeld, quickAccess);
             if (function is not { } run) return;
             if (held) Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
             RunDeviceFunction(run);
+        }
+
+        // ── Extra device buttons (a Legion Go's back buttons) ───────────
+
+        /// <summary>
+        /// One of the device's extra buttons went down or up (AllyButtons.ExtraButton, on the listener's thread), with
+        /// whether the secondary layer was held as it went down. Both go through the UI thread's queue, so a let-go is
+        /// always handled after its press.
+        /// </summary>
+        private void OnExtraDeviceButton(string button, bool down, bool layer)
+        {
+            if (!DispatcherQueue.TryEnqueue(() => RunExtraDeviceButton(button, down, layer)) && !down)
+                DeviceButtonKeys.Release(button, "let go");
+        }
+
+        /// <summary>An extra button with a hold was held past the hold time (AllyButtons.ExtraHeld, on the listener's thread).</summary>
+        private void OnExtraDeviceButtonHeld(string button)
+        {
+            if (!SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
+            DispatcherQueue.TryEnqueue(() => RunExtraDeviceHold(button));
+        }
+
+        /// <summary>
+        /// An extra button's hold runs what its map in front says, under the same condition as its press: an action once,
+        /// a key or combination tapped once (the button is still down, but the hold is one moment). On the UI thread.
+        /// </summary>
+        private void RunExtraDeviceHold(string button)
+        {
+            if (_shuttingDown || Services.Sleep.SleepCoordinator.Active || !SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing) return;
+            if (ControllerMap.DeviceFamily is not { } family || !DeviceButtons.ExtraApplies(button, family, PowerService.ScarlettControl)) return;
+            string? context = DeviceButtonContext();
+            var function = DeviceButtons.ForHold(SettingsStore.Data.DeviceButtons, family, button, context, ControllerMap.QuickAccessReplacesGameBar);
+            DebugLogger.Log($"[Input] {button} hold (map: {context ?? "global"}): {(function is { } set ? (set.IsKey ? "keys" : set.Action) : "nothing")}");
+            if (function is not { } run) return;
+            Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
+            RunDeviceFunction(run);
+        }
+
+        /// <summary>
+        /// An extra button's press runs what its map in front says, under the same condition as Legion L and R
+        /// (DeviceButtons.ExtraApplies): an action once, a key or combination held down until the button is let go
+        /// (DeviceButtonKeys). With the secondary layer held as it went down (<paramref name="layer"/>), its secondary
+        /// function instead, where it has one, held the same way. A controller button runs nothing here: the controller
+        /// sends it itself (BackButtonRemapApplier), and still reports the button pressed. Nor does a button with the
+        /// Secondary function role: it only holds the layer. A let-go puts its keys up, whatever else has changed
+        /// meanwhile. On the UI thread.
+        /// </summary>
+        private void RunExtraDeviceButton(string button, bool down, bool layer)
+        {
+            if (!down)
+            {
+                DeviceButtonKeys.Release(button, "let go");
+                return;
+            }
+            if (_shuttingDown || Services.Sleep.SleepCoordinator.Active || !SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing) return;
+            if (ControllerMap.DeviceFamily is not { } family || !DeviceButtons.ExtraApplies(button, family, PowerService.ScarlettControl)) return;
+            string? context = DeviceButtonContext();
+            var function = DeviceButtons.ForPress(SettingsStore.Data.DeviceButtons, family, button, context, layer,
+                ControllerMap.QuickAccessReplacesGameBar);
+            // A back button with nothing set is pressed all the time by the hand that holds the device: not worth a line.
+            if (function is not { } run) return;
+            DebugLogger.Log($"[Input] {button} press{(layer ? " (layer held)" : "")} (map: {context ?? "global"}): {(run.IsKey ? "keys" : run.Action)}");
+            if (run.IsKey && DeviceButtons.HoldsKeys(button)) DeviceButtonKeys.Press(button, run, context, layer);
+            else RunDeviceFunction(run);
         }
 
         // ── The Xbox Allys' Xbox button ─────────────────────────────────
@@ -974,7 +1082,7 @@ namespace Scarlett
             bool quickAccess = ControllerMap.QuickAccessReplacesGameBar;
             var function = held ? DeviceButtons.ForHold(settings, DeviceButtonFamily.XboxAlly, DeviceButtons.Xbox, context, quickAccess, systemButtonFree: true)
                 : DeviceButtons.ForPress(settings, DeviceButtonFamily.XboxAlly, DeviceButtons.Xbox, context, layerHeld: false, quickAccess, systemButtonFree: true);
-            DebugLogger.Log($"[Input] Xbox button {(held ? "hold" : "press")} (map: {context ?? "outside games"}): {(function is { } set ? (set.IsKey ? "keys" : set.Action) : "nothing")}");
+            DebugLogger.Log($"[Input] Xbox button {(held ? "hold" : "press")} (map: {context ?? "global"}): {(function is { } set ? (set.IsKey ? "keys" : set.Action) : "nothing")}");
             if (function is not { } run) return;
             if (held) Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
             PointerHider.ControllerUsed(); // the menu opened with the controller shows no mouse pointer
@@ -1128,7 +1236,7 @@ namespace Scarlett
         /// <summary>A finger swiped back to the left (TouchScreenInput): the open quick menu closes, as B closes it.</summary>
         private void OnSwipeBack()
         {
-            if (_shuttingDown) return;
+            if (_shuttingDown || Services.Sleep.SleepCoordinator.Active) return;
             if (ShellPageControl.QuickMenuOpen) ShellPageControl.CloseQuickMenu("swipe back", giveBack: true);
             else if (ShellPageControl.HomeMenuOpen) ShellPageControl.ResumeFromMenu();
         }
@@ -1221,8 +1329,11 @@ namespace Scarlett
                 return;
             }
             if (!lookedAgain) _quickMenuPress++; // the menu button comes straight here
-            var front = LaunchMonitor.Foreground;
-            int pid = GameSession.ActualForegroundProcessId;
+            // The window the player is playing: the one in front, or for a moment after Quick access closed with a button
+            // still held, the game it was over (its window keeps the focus until the button is let go:
+            // GameMenuSurface.CloseQuickMenu), so it opens over that game again. The quick menu itself is never open here.
+            var front = GameSession.PlayerForeground;
+            int pid = GameSession.ForegroundProcessId;
             // In desktop mode the desktop stands in for nothing in front (DesktopModeRules.QuickMenuTarget).
             var target = DesktopMode.QuickMenuTarget(front, pid);
             // The desktop stands in for Scarlett's window in desktop mode, so Game Bar's frame is left to the sidebar there.
@@ -1329,9 +1440,11 @@ namespace Scarlett
             IntPtr target = IntPtr.Zero;
             if (!menuOpen && !starting && inGameMenu)
             {
-                target = LaunchMonitor.Foreground;
+                // What the player is playing: the game, also while Quick access's window keeps the focus for it a moment
+                // after closing (GameMenuSurface.CloseQuickMenu).
+                target = GameSession.PlayerForeground;
                 game = PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId);
-                if (target != LaunchMonitor.Foreground) game = null;
+                if (target != GameSession.PlayerForeground) game = null;
             }
             switch (ScarlettMenu.Decide(menuOpen, starting, inGameMenu, game != null, scarlettInFront, quickMenuOutside))
             {

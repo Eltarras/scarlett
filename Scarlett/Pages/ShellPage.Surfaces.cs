@@ -145,7 +145,7 @@ namespace Scarlett.Pages
         /// <summary>The game under the menu, when it is open over a game.</summary>
         internal Game? GameMenuGame => _gameMenu.MenuGame;
 
-        /// <summary>The menu over a game (the Command Center button, Legion R, View + Menu, the keyboard shortcut).</summary>
+        /// <summary>The menu over a game (the Command Center button, Legion L, View + Menu, the keyboard shortcut).</summary>
         internal void OpenGameMenu(Game g, IntPtr hwnd, bool paused, bool allowFreeze, MenuPresentation presentation, MenuBackdrop? backdrop = null, long pressedAt = 0)
         {
             HideWelcomeTour();
@@ -421,7 +421,7 @@ namespace Scarlett.Pages
 
         void IShellHost.OpenSettings() => OpenSettings();
 
-        void IShellHost.OpenControllerMap(Game? game) => _controllerPages.OpenControllerMap(game);
+        void IShellHost.OpenControllerMap(Game? game, bool inGames) => _controllerPages.OpenControllerMap(game, inGames);
 
         bool IShellHost.GameMenuOpen => _gameMenu.IsOpen;
 

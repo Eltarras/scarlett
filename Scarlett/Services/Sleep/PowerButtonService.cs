@@ -45,7 +45,10 @@ namespace Scarlett.Services.Sleep
         private static bool _running, _gaveUp;
         private static string? _aumid, _stateFolder;
 
-        /// <summary>Where the feature can work: a ROG Ally used as a handheld (the button was measured there).</summary>
+        /// <summary>
+        /// Where the feature can work: a handheld whose power button Scarlett knows (IPowerButton: the ROG Ally, where it
+        /// was measured, and the Legion Go line-up, experimental), used as a handheld.
+        /// </summary>
         public static bool CanRun => CanRunAs(DeviceProfile.IsLivingRoom);
 
         /// <summary>As <see cref="CanRun"/>, for a device choice not saved yet (first-run setup asks before it saves).</summary>

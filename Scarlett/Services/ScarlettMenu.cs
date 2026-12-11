@@ -32,7 +32,7 @@ namespace Scarlett.Services
         InScarlett,
     }
 
-    /// <summary>What a press of the menu button (Command Center, Legion R, View + Menu, the keyboard shortcut) does now.</summary>
+    /// <summary>What a press of the menu button (Command Center, Legion L, View + Menu, the keyboard shortcut) does now.</summary>
     internal enum MenuRequestStep
     {
         /// <summary>Scarlett's menu is open (the full menu, over Home, or the quick menu): the press closes it (over a game, the game resumes).</summary>

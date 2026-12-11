@@ -114,6 +114,9 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DynamicLightingRemembered? DynamicLightingRemembered { get; set; }
+        /// <summary>A Legion's controller: where vibration was picked, and what was there before Scarlett's first write.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Scarlett.Services.Devices.LegionControllerSettings? LegionController { get; set; }
         /// <summary>
         /// Back paddles set to "Secondary function" (BackLeft / BackRight): while one is held, the other buttons perform
         /// their <see cref="SecondaryFunctions"/>. One layer for every game and outside games. A paddle in the role keeps
@@ -166,6 +169,16 @@ namespace Scarlett.Models
         public string? EpicInstallPath { get; set; }
         /// <summary>Battery charge limit (%) set from the Command Center widget.</summary>
         public int? ChargeLimit { get; set; }
+        /// <summary>
+        /// The power button light on or off, as last switched in Settings → System (a Legion Go's, LegionPowerLight). Null
+        /// until then: Scarlett leaves the light alone. Written again at start and after sleep where the light reads otherwise.
+        /// </summary>
+        public bool? PowerButtonLight { get; set; }
+        /// <summary>
+        /// The handheld <see cref="PowerButtonLight"/> was switched on (IHandheld.Name): the light is only written where this
+        /// is this device, so a settings file copied from another one writes nothing.
+        /// </summary>
+        public string? PowerButtonLightSetOn { get; set; }
         /// <summary>Per-game power limits (W) by game key. 0 = Armoury Crate; missing = use DefaultWatts.</summary>
         public Dictionary<string, int> GameWatts { get; set; } = new();
         /// <summary>
@@ -190,7 +203,7 @@ namespace Scarlett.Models
         /// <summary>Default limits (W) per power source. 0 = Armoury Crate.</summary>
         public int DefaultWattsBattery { get; set; }
         public int DefaultWattsPlugged { get; set; }
-        /// <summary>Per-game limits (W) per power source. 0 = Armoury Crate; missing = use the default.</summary>
+        /// <summary>Until Game preset: per-game limits (W) per power source, 0 = Armoury Crate. Moved into <see cref="GamePresets"/> as Scarlett starts.</summary>
         public Dictionary<string, int> GameWattsBattery { get; set; } = new();
         public Dictionary<string, int> GameWattsPlugged { get; set; } = new();
         /// <summary>
@@ -198,8 +211,22 @@ namespace Scarlett.Models
         /// Scarlett: the graphics driver's own value is left alone until then (FrameLimit).
         /// </summary>
         public int? DefaultFrameLimit { get; set; }
-        /// <summary>Frame rate limits (FPS, 0 = off) of games with Game profile on, by game key. Missing = use DefaultFrameLimit.</summary>
+        /// <summary>
+        /// Until Game preset: frame rate limits (FPS, 0 = off) of games with Game profile on, by game key. Read only to move
+        /// them into <see cref="GamePresets"/> as Scarlett starts (Services.GamePresets.Migrate), then emptied, as are
+        /// <see cref="GameWattsBattery"/> and <see cref="GameWattsPlugged"/>.
+        /// </summary>
         public Dictionary<string, int> GameFrameLimit { get; set; } = new();
+        /// <summary>Each game's own settings (Game preset), by game key: on or off, kept either way.</summary>
+        public Dictionary<string, GamePreset> GamePresets { get; set; } = new();
+        /// <summary>
+        /// The game whose preset is in force now, by key, and the normal settings it replaced: put back when the game
+        /// leaves, also after Scarlett closed while the preset was in force. Null while none is.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? GamePresetApplied { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public PresetValues? GamePresetNormal { get; set; }
         /// <summary>Performance overlay drawn over games: off / minimal / row / compact / full.</summary>
         public string OverlayStyle { get; set; } = "off";
         /// <summary>top-left / top / top-right / bottom-left / bottom-right.</summary>
@@ -274,6 +301,18 @@ namespace Scarlett.Models
         public List<string> ManualPower { get; set; } = new();
         /// <summary>The last Manual watts per profile (same keys as ManualPower): choosing Manual again goes back to it.</summary>
         public Dictionary<string, int> LastManualWatts { get; set; } = new();
+        /// <summary>
+        /// The power level each profile was set to (same keys as ManualPower; "silent", "perf" or "turbo"), on a device with
+        /// power levels of its own (a Legion Go's): the profile follows the level's watts when the levels change. Null
+        /// until the first start on such a device has recorded the levels already chosen (PowerService.MigrateLevels).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, string>? PowerLevelOf { get; set; }
+        /// <summary>A Legion Go's power levels: "lenovo" (Lenovo's own modes; also when missing) or "asus" (13 / 17 / 25 W).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? PowerLevelPreset { get; set; }
+        /// <summary>A Legion Go's power levels set apart from their preset (level id → watts); a level missing follows the preset.</summary>
+        public Dictionary<string, int> PowerLevelWatts { get; set; } = new();
         /// <summary>CPU boost turned off from Scarlett: the power plans Scarlett switches to get boost off too, until it's turned on or control is handed back.</summary>
         public bool CpuBoostOff { get; set; }
         /// <summary>Each power plan's boost values ("ac,dc", by plan GUID) from before Scarlett turned boost off, put back afterwards.</summary>

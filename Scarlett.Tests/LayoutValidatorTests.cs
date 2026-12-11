@@ -194,8 +194,9 @@ namespace Scarlett.Tests
             AssertOnly(Home(Grid(Hero, Row.Replace("\"tile\": \"home-tile\"", "\"tile\": \"game-card\""))), "$.variants.default.children[1].tile");
 
             // On another feed of items it is drawn from a template, so Home's built-in tile can't be its tile
-            // (LayoutCarouselTests holds the rest).
-            AssertOnly(Home(Grid(Hero, Row.Replace("\"home.games\"", "\"home.quick-resume\""))), "$.variants.default.children[1].tile");
+            // (LayoutCarouselTests holds the rest). It follows that feed's pick, so its previous and next run.
+            AssertOnly(Home(Grid(Hero, Row.Replace("\"home.games\"", "\"home.quick-resume\", \"selected\": \"home.quick-resume.selected\""))),
+                "$.variants.default.children[1].tile");
 
             // A surface with no feed of items has nothing a carousel can draw, and says so.
             var problems = Validate("""

@@ -89,7 +89,7 @@ namespace Scarlett.Pages
             HoldShortcutsId = FeatureStepIds.HoldShortcuts, EmulatedGamesId = FeatureStepIds.EmulatedGames,
             SettingsLayoutId = FeatureStepIds.SettingsLayout, DiscordId = FeatureStepIds.Discord, HibernateId = FeatureStepIds.Hibernate,
             EnhancedSleepCompatId = FeatureStepIds.EnhancedSleepCompat, AchievementPopupsId = FeatureStepIds.AchievementPopups,
-            ColorsId = FeatureStepIds.Colors, QuickAccessId = FeatureStepIds.QuickAccess;
+            ColorsId = FeatureStepIds.Colors, QuickAccessId = FeatureStepIds.QuickAccess, PanelOffId = FeatureStepIds.PanelOff;
 
         internal static readonly Step[] Catalogue =
         {
@@ -122,6 +122,13 @@ namespace Scarlett.Pages
                 steps => steps.RenderSleepAnimation(), steps => steps.ApplySleepAnimation()),
             new(HibernateId, steps => steps.HibernateCanRun(steps._host.LivingRoom), steps => steps.WantsHibernate,
                 steps => steps.RenderHibernate(), steps => steps.ApplyHibernate()),
+            // 0.2.5: download mode can switch the screen off, after a one-time set-up with an admin prompt. Update screen
+            // only, for people who already use download mode where the set-up is missing or out of date
+            // (PanelOffSetupRules.AskOnUpdate); in setup it rides along with Enhanced sleep's own prompt. The state is
+            // read in the background, so the page comes or goes once it is known (WatchPanelOff). The set-up runs on
+            // A, not in Apply.
+            new(PanelOffId, steps => steps.SleepCanRun(steps._host.LivingRoom), steps => steps.WantsPanelOff,
+                steps => steps.RenderPanelOff(), _ => { }),
             // Achievements are new: whether pop-ups show over games, their style and position. Every device.
             new(AchievementPopupsId, _ => true, _ => true, steps => steps.RenderAchievementPopups(), steps => steps.ApplyAchievementPopups()),
             // 0.2.4: Quick access in place of Game Bar, recommended. On a handheld with buttons that open Game Bar (the
@@ -220,10 +227,14 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// Where Enhanced sleep can work (PowerButtonService.CanRun), for a device that may not be saved yet. Setup
-        /// also shows it in a dev preview of an Ally, to be looked at in a VM; the service does nothing there.
+        /// also shows it in a dev preview of a handheld it runs on, to be looked at in a VM; the service does nothing there.
         /// </summary>
         internal bool SleepCanRun(bool livingRoom) =>
-            PowerButtonService.CanRunAs(livingRoom) || (_setup && !livingRoom && AllyModel.PreviewBoard != null);
+            PowerButtonService.CanRunAs(livingRoom) || (_setup && !livingRoom && PreviewHasSleep);
+
+        /// <summary>A dev preview of an Ally or a Legion Go (DevPreview), whose handheld has Enhanced sleep's power button.</summary>
+        private static bool PreviewHasSleep =>
+            (AllyModel.PreviewBoard != null || LegionModel.PreviewProduct != null) && Handheld.Current.PowerButton?.CanRun == true;
 
         /// <summary>
         /// Where the Sleep rows are in the Settings layout the user has (or has just chosen on the Settings layout page),
@@ -247,8 +258,11 @@ namespace Scarlett.Pages
             var turnOff = _host.AddAction(wasOn ? L10n.Get("UpdateSleepTurnOff") : L10n.Get("NotNow"), () => AnswerSleep(false), primary: !on);
             _host.InitialFocus = on ? turnOn : turnOff;
             _host.AddBack();
-            // On the Allys whose power button only Windows' power events show, it needs one approval first: said up front.
-            if (ApprovalNeeded) page.Children.Add(OnboardingPage.Text(L10n.Get("EnhancedSleepNeedsApproval"), TypeRamp.Body, OnboardingPage.Muted));
+            // Where the power button only Windows' power events show, it needs one approval first: said up front.
+            var button = Handheld.Current.PowerButton;
+            if (ApprovalNeeded) page.Children.Add(OnboardingPage.Text(L10n.Get(button?.NeedsApprovalKey ?? "EnhancedSleepNeedsApproval"), TypeRamp.Body, OnboardingPage.Muted));
+            // Where it is experimental (the Legion Go line-up), said too.
+            if (button?.NoteKey is string note) page.Children.Add(OnboardingPage.Text(L10n.Get(note), TypeRamp.Body, OnboardingPage.Muted));
             _host.SetHint(L10n.Format("UpdateSleepLater", SleepSettingsPlace()));
             return OnboardingPage.Split(page, ShellPreview.Device(SleepScreen.Preview(_sleepAnimation)));
         }
@@ -314,11 +328,12 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// Where the compatibility page belongs: Enhanced sleep can run here, and this is a model whose power button only
-        /// Windows' power events show (the ROG Ally and Ally X), whether the approval is done or not.
+        /// Windows' power events show (the ROG Ally and Ally X), whether the approval is done or not. Only an Ally: the
+        /// page is about what 0.2.0 did on one, and Enhanced sleep on any other handheld came later.
         /// </summary>
         internal bool SleepCompatCanRun(bool livingRoom)
         {
-            try { return PowerButtonService.CanRunAs(livingRoom) && PowerButtonAccessService.NeedsTrace; }
+            try { return Handheld.Current.Family == HandheldFamily.Ally && PowerButtonService.CanRunAs(livingRoom) && PowerButtonAccessService.NeedsTrace; }
             catch (Exception ex)
             {
                 DebugLogger.Log($"{_log} couldn't tell whether this device needs Enhanced sleep's power events: {ex.Message}");
@@ -430,14 +445,113 @@ namespace Scarlett.Pages
             finally { _approvalRunning = false; }
         }
 
+        // ── Download mode turns the screen off (0.2.5) ──────────────────
+
+        private bool _panelOffRunning;
+        private Action? _panelOffChanged;
+
+        /// <summary>
+        /// The page belongs in the update screen: Enhanced sleep on (the answer so far, so the compatibility page counts)
+        /// with download mode in use, and the screen-off set-up missing or out of date. Always in the dev preview.
+        /// </summary>
+        internal bool WantsPanelOff =>
+            _preview || PanelOffSetupRules.AskOnUpdate(PanelOffState(), _enhancedSleep, SettingsStore.Data.DownloadMode);
+
+        private PanelOffSetupState PanelOffState()
+        {
+            try { return PanelOffSetup.State; }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"{_log} couldn't tell where the screen-off set-up stands: {ex.Message}");
+                return PanelOffSetupState.NotOffered;
+            }
+        }
+
+        /// <summary>
+        /// Reads the screen-off set-up's state again and counts the pages again each time it changes, so the page comes
+        /// or goes once the state is known. Call on the UI thread when the screen opens; <see cref="StopWatchingPanelOff"/>
+        /// when it goes away.
+        /// </summary>
+        internal void WatchPanelOff()
+        {
+            StopWatchingPanelOff();
+            var ui = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+            // Raised on any thread.
+            _panelOffChanged = () => ui?.TryEnqueue(() => _host.PagesChanged());
+            PanelOffSetup.Changed += _panelOffChanged;
+            try { PanelOffSetup.Refresh(); }
+            catch (Exception ex) { DebugLogger.Log($"{_log} couldn't read the screen-off set-up again: {ex.Message}"); }
+        }
+
+        internal void StopWatchingPanelOff()
+        {
+            if (_panelOffChanged == null) return;
+            PanelOffSetup.Changed -= _panelOffChanged;
+            _panelOffChanged = null;
+        }
+
+        /// <summary>
+        /// What changes (the screen switched off completely rather than a black screen at the lowest brightness), what
+        /// gets installed and the one approval, and that the screen may flicker once. Set up now runs the set-up here
+        /// (its admin prompt); done goes on to the next page, anything else stays and says why. Not now leaves download
+        /// mode as it is.
+        /// </summary>
+        private UIElement RenderPanelOff()
+        {
+            var page = Heading(L10n.Get("PanelOffTitle"), L10n.Get("PanelOffBody"));
+            page.Children.Add(OnboardingPage.Benefit(L10n.Get("PanelOffWhat"), L10n.Get("PanelOffWhatDescription")));
+            page.Children.Add(OnboardingPage.Benefit(L10n.Get("PanelOffApproval"), L10n.Get("PanelOffApprovalDescription")));
+            page.Children.Add(OnboardingPage.Text(L10n.Get("PanelOffFlicker"), TypeRamp.Body, OnboardingPage.Muted));
+
+            var setUp = _host.AddAction(L10n.Get("SetUpNow"), () => _ = SetUpPanelOffAsync(), primary: true);
+            _host.AddAction(L10n.Get("NotNow"), () =>
+            {
+                DebugLogger.Log($"{_log} screen-off set-up: not now");
+                _host.Next();
+            });
+            _host.InitialFocus = setUp;
+            _host.AddBack();
+            _host.SetHint(_panelOffRunning ? L10n.Get("PanelOffApprovePrompt") : L10n.Format("PanelOffLater", SleepSettingsPlace()));
+            return OnboardingPage.Split(page, ShellPreview.Device(SleepScreen.Preview(_sleepAnimation, downloadMode: true)));
+        }
+
+        private async Task SetUpPanelOffAsync()
+        {
+            if (_panelOffRunning) return;
+            _panelOffRunning = true;
+            try
+            {
+                if (_preview)
+                {
+                    // Only ever seen by a developer: never an admin prompt or a driver install from a preview.
+                    DebugLogger.Log($"{_log} dev preview: would ask for admin to set up the screen-off set-up");
+                    _host.Next();
+                    return;
+                }
+                _host.SetHint(L10n.Get("PanelOffApprovePrompt"));
+                DebugLogger.Log($"{_log} screen-off set-up: asking for admin");
+                var result = await PanelOffSetup.SetUpAsync();
+                DebugLogger.Log($"{_log} screen-off set-up: {result}");
+                if (!_host.IsOnScreen(PanelOffId)) return;
+                if (result == PanelOffSetupResult.Done) _host.Next();
+                else _host.SetHint(PanelOffSetup.SetUpMessage(result));
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"{_log} screen-off set-up crashed: {ex.Message}");
+                if (_host.IsOnScreen(PanelOffId)) _host.SetHint(L10n.Get("PanelOffSetupFailed"));
+            }
+            finally { _panelOffRunning = false; }
+        }
+
         // ── Hibernate ───────────────────────────────────────────────────
 
         /// <summary>
         /// Where the Hibernate setting can be used: Enhanced sleep can run and Windows can hibernate this PC. Setup's
-        /// dev preview of an Ally shows it too (a VM usually can't hibernate).
+        /// dev preview of a handheld it runs on shows it too (a VM usually can't hibernate).
         /// </summary>
         internal bool HibernateCanRun(bool livingRoom) =>
-            SleepCanRun(livingRoom) && (PowerActions.CanHibernate || (_setup && AllyModel.PreviewBoard != null));
+            SleepCanRun(livingRoom) && (PowerActions.CanHibernate || (_setup && PreviewHasSleep));
 
         /// <summary>The Hibernate page comes and goes with Enhanced sleep's answer, like the animation page.</summary>
         internal bool WantsHibernate => WantsSleepAnimation;
@@ -632,8 +746,8 @@ namespace Scarlett.Pages
         }
 
         /// <summary>
-        /// A hold changed here applies everywhere, so it goes into both base maps of the device buttons (In games and
-        /// Outside games); a game's own map keeps its own. Replaces the saved maps, never changes them in place.
+        /// A hold changed here applies everywhere, so it goes into the device buttons' Global map and the In games map
+        /// follows it; a game's own map keeps its own. Replaces the saved maps, never changes them in place.
         /// </summary>
         private void ApplyHoldShortcuts() =>
             SettingsStore.Data.DeviceButtons = DeviceButtons.WithSetupHolds(SettingsStore.Data.DeviceButtons, _holdsBefore, _holds);

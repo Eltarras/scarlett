@@ -51,7 +51,8 @@ namespace Scarlett.Surfaces
         // The categories' IDs: stable (not localized), shared by both layouts. A rebuild finds the open category by them.
         public const string HomeId = "home", PerformanceId = "performance", InGameId = "inGame", OverlayId = "overlay",
             QuickResumeId = "quickResume", SleepId = "sleep", LibraryId = "library", StorageId = "storage", AccountsId = "accounts",
-            ControllerId = "controller", DesktopControlsId = "desktopControlsSettings", SystemId = "system", UpdatesId = "updates";
+            ControllerId = "controller", DesktopControlsId = "desktopControlsSettings", SystemId = "system", ConnectionsId = "connections",
+            UpdatesId = "updates";
 
         public SettingsViewModel()
         {

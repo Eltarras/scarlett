@@ -322,10 +322,13 @@
                     <TextBlock x:Name="DownloadIndicatorText" FontSize="{x:Bind t:TypeRamp.Body}" FontWeight="{x:Bind t:TypeRamp.Medium}" VerticalAlignment="Center"/>
                 </StackPanel>
             </Border>
-            <!-- statusArea: the battery -->
-            <StackPanel x:Name="BatteryPanel" Orientation="Horizontal" Spacing="6">
-                <FontIcon x:Name="BatteryIcon" Glyph="&#xEBA7;" FontSize="{x:Bind t:TypeRamp.Subtitle}"/>
-                <TextBlock x:Name="BatteryText" FontSize="{x:Bind t:TypeRamp.Body}" FontWeight="{x:Bind t:TypeRamp.Medium}" VerticalAlignment="Center"/>
+            <!-- statusArea: the network and the battery (left out on a PC without one) -->
+            <StackPanel x:Name="BatteryPanel" Orientation="Horizontal" Spacing="16">
+                <controls:NetworkIndicator/>
+                <StackPanel x:Name="BatteryReading" Orientation="Horizontal" Spacing="6">
+                    <FontIcon x:Name="BatteryIcon" Glyph="&#xEBA7;" FontSize="{x:Bind t:TypeRamp.Subtitle}"/>
+                    <TextBlock x:Name="BatteryText" FontSize="{x:Bind t:TypeRamp.Body}" FontWeight="{x:Bind t:TypeRamp.Medium}" VerticalAlignment="Center"/>
+                </StackPanel>
             </StackPanel>
             <!-- clock -->
             <TextBlock x:Name="ClockText" FontSize="{x:Bind t:TypeRamp.Body}" FontWeight="{x:Bind t:TypeRamp.Medium}"/>
@@ -350,9 +353,20 @@
              hints at the bottom right) is Scarlett Default's layouts/game-page.json, drawn into GamePageOverlay when the
              shell is built (Layout/GamePageLayout.cs). -->
         <Grid x:Name="GamePageOverlay" Background="{x:Bind t:Palette.Paint(t:Palette.Background)}" Opacity="0" IsHitTestVisible="False" RequestedTheme="Dark">
-            <!-- The art and its two scrims, one part -->
+            <!-- The art and its two scrims, one part (Layout/GamePageLayout.cs). The art is a banner across the top as on Home
+                 (its height: Services/BannerFit.cs), fading into the page below. -->
             <Grid x:Name="GpArtLayer">
-                <Image x:Name="GpArt" Stretch="UniformToFill"/>
+                <Grid x:Name="GpArtHost" VerticalAlignment="Top">
+                    <Image x:Name="GpArt" Stretch="UniformToFill" VerticalAlignment="Top"/>
+                    <Rectangle>
+                        <Rectangle.Fill>
+                            <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
+                                <GradientStop Color="{x:Bind t:Palette.Background}" Offset="0"/>
+                                <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 0)}" Offset="0.6"/>
+                            </LinearGradientBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
+                </Grid>
                 <Rectangle>
                     <Rectangle.Fill>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">

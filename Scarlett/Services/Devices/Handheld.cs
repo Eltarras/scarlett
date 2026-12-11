@@ -40,15 +40,6 @@ namespace Scarlett.Services.Devices
         /// </summary>
         internal static bool IsBuiltInGamepad(ushort vendorId, ushort productId) =>
             AllyController.IsBuiltInGamepad(vendorId, productId) || LegionButtons.IsBuiltInGamepad(vendorId, productId);
-
-        /// <summary>
-        /// The charge limits the Settings row and the in-game menu offer. Those rows show wherever power control is, a
-        /// Legion Go included, where setting one fails for now: a device without a <see cref="IHandheld.ChargeLimit"/>
-        /// offers the Ally's, as before, until the rows ask for the capability.
-        /// </summary>
-        // Bridge until the Legion Go's firmware support (PR "legion-firmware"): its IChargeLimit replaces the fallback, the
-        // rows ask for the capability, and this goes.
-        internal static int[] ChargeLimitChoices => Current.ChargeLimit?.Choices ?? AllyChargeLimit.Percentages;
     }
 
     /// <summary>
@@ -71,7 +62,9 @@ namespace Scarlett.Services.Devices
         public IControllerPower? ControllerPower => null;
         public IPowerButton? PowerButton => null;
         public IStickLighting? Lighting => null;
+        public IPowerLight? PowerLight => null;
         public IControllerConfig? ControllerConfig => null;
         public IDeviceButtons? DeviceButtons => null;
+        public IPowerLevels? PowerLevels => null;
     }
 }

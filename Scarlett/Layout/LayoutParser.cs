@@ -13,6 +13,12 @@ namespace Scarlett.Layout
     /// </summary>
     internal static class LayoutParser
     {
+        /// <summary>
+        /// The field an author adds at the top of a file to point an editor at its schema (docs/theme-schema). Scarlett
+        /// reads nothing from it, so it is skipped without a word in every kind of file.
+        /// </summary>
+        public const string SchemaKey = "$schema";
+
         public static LayoutFile? ParseLayout(string file, string json, List<LayoutProblem> problems) =>
             ParseLayout(file, Encoding.UTF8.GetBytes(json), problems);
 
@@ -30,6 +36,8 @@ namespace Scarlett.Layout
                     {
                         case "surface":
                             surface = String(p.Value, file, path, problems);
+                            break;
+                        case SchemaKey:
                             break;
                         case "variants":
                             sawVariants = true;
@@ -70,6 +78,8 @@ namespace Scarlett.Layout
                             break;
                         case "root":
                             tree = ParseNode(p.Value, file, path, problems);
+                            break;
+                        case SchemaKey:
                             break;
                         case "states":
                             if (!IsObject(p.Value, file, path, "\"states\"", problems)) break;
@@ -121,6 +131,8 @@ namespace Scarlett.Layout
                         case "layouts":
                             StringMap(p.Value, file, path, layouts, problems);
                             break;
+                        case SchemaKey:
+                            break;
                         default:
                             // Every other object is a token section; the validator says which sections and names it knows.
                             if (p.Value.ValueKind == JsonValueKind.Object)
@@ -160,6 +172,7 @@ namespace Scarlett.Layout
                         "name" => manifest with { Name = String(p.Value, file, path, problems) },
                         "version" => manifest with { Version = String(p.Value, file, path, problems) },
                         "theme" => manifest with { Theme = String(p.Value, file, path, problems) },
+                        SchemaKey => manifest,
                         _ => Ignored(manifest, file, path, p.Name, problems),
                     };
                 }

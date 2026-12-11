@@ -102,12 +102,12 @@ namespace Scarlett.Tests
                 var layout = LayoutParser.ParseLayout("layouts/test.json",
                     $$"""{ "surface": "home", "variants": { "default": { "type": "layer", "children": [ {{list}} ] } } }""", parsed);
                 Assert.Empty(parsed);
-                return LayoutValidator.ValidateLayout(layout!, LayoutCatalog.BuiltInTemplates.ToList(), new List<string>())
+                return LayoutValidator.ValidateLayout(layout!, LayoutCatalog.BuiltInTemplates.Append("card").ToList(), new List<string> { "card" })
                     .Where(p => p.Path.StartsWith("$.variants.default.children[0]", StringComparison.Ordinal)).ToList();
             }
 
-            Assert.Empty(Check("""{ "type": "list", "id": "q", "items": "home.quick-resume", "activate": "home.quick-resume.open" }"""));
-            var warned = Check("""{ "type": "list", "id": "q", "items": "home.quick-resume", "next": "home.quick-resume.next", "activate": "home.quick-resume.open" }""");
+            Assert.Empty(Check("""{ "type": "list", "id": "q", "items": "home.quick-resume", "itemTemplate": "card", "activate": "home.quick-resume.open" }"""));
+            var warned = Check("""{ "type": "list", "id": "q", "items": "home.quick-resume", "itemTemplate": "card", "next": "home.quick-resume.next", "activate": "home.quick-resume.open" }""");
             var warning = Assert.Single(warned);
             Assert.False(warning.IsError);
             Assert.EndsWith(".next", warning.Path);

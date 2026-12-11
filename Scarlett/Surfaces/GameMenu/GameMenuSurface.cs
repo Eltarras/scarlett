@@ -98,6 +98,9 @@ namespace Scarlett.Surfaces
             public string? Title, Detail;
             /// <summary>A live line under the description ("Now drawing 14.2 W"), or null for none.</summary>
             public Func<string?>? Extra;
+            /// <summary>An action row's A keycap: shown only while the row is the one lit, so the hint reads
+            /// where the cursor is and nowhere else.</summary>
+            public UIElement? Hint;
         }
 
         private readonly IShellHost _host;
@@ -123,6 +126,8 @@ namespace Scarlett.Surfaces
             // The menu draws its own prompts: they follow the pad last touched like every other one
             // (Services\PadFace.cs), so it builds itself again when the faces flip while it is open.
             PadFace.Changed += OnPadFaceChanged;
+            // A game preset turned on or off, or put in force or back as the game in front changed: the menu shows what applies now.
+            GamePresets.Changed += () => { if (_menuOpen) RefreshMenuState(); };
         }
 
         // ShellPage.xaml's elements, by their names there.
@@ -141,7 +146,7 @@ namespace Scarlett.Surfaces
         private void HideResumeTransition(int delayMs = 0) => _host.HideResumeTransition(delayMs);
         private TimeSpan ResumeTransitionTime => _host.ResumeTransitionTime;
         private void OpenSettings() => _host.OpenSettings();
-        private void OpenControllerMap(Game? game) => _host.OpenControllerMap(game);
+        private void OpenControllerMap(Game? game, bool inGames) => _host.OpenControllerMap(game, inGames);
         private void RunFpsSetup() => _host.RunFpsSetup();
         private void FillLosslessScalingCard(StackPanel body, Game game, Func<string, Func<string>, Action?, Action<int>?, string?, Border> row) =>
             _host.FillLosslessScalingCard(body, game, row);
@@ -443,6 +448,8 @@ namespace Scarlett.Surfaces
         /// <param name="pressedAt">Stopwatch timestamp of the press that asked for the menu (0: now).</param>
         public void OpenGameMenu(Game g, IntPtr hwnd, bool paused, bool allowFreeze, MenuPresentation presentation, MenuBackdrop? backdrop = null, long pressedAt = 0)
         {
+            // Quick access closed a moment ago and its window still keeps the focus for the game: this menu has it now.
+            DropQuickHandBack("the full menu opened", reopening: false);
             CloseAllPanels();
             _menuCapture = backdrop;
             _menuOpenId++;
@@ -512,6 +519,7 @@ namespace Scarlett.Surfaces
                 if (_menuHome && tab is MenuTab open && _model.Tabs.Contains(open) && open != _model.Tab) SetMenuTab(open);
                 return;
             }
+            DropQuickHandBack("the menu over Home opened", reopening: false);
             // Whatever Scarlett shows (Settings, another panel, a page, any tab) stays as it is under the card, which is
             // opened over it (OpenOverPanels) and so has the presses ahead of it until it closes.
             string under = UnderCardName();
@@ -1075,6 +1083,10 @@ namespace Scarlett.Surfaces
             _menuSeeThrough = false;
             _menuAllowFreeze = false;
             _menuSidebar = null;
+            // The edit panel went with the menu's visuals: the next opening's window is the card's width.
+            _boardPanel = null;
+            _boardPanelList = null;
+            _panelKeys.Clear();
             if (home || quick) PlaceToast(overSidebar: false);
             if (home) _host.FocusShell(); // back to Home, where the menu was opened
         }
@@ -1505,10 +1517,18 @@ namespace Scarlett.Surfaces
                 else if (b == PadButton.B && slow) { _menuCloseAt = DateTime.UtcNow; ShowMenuDialog(); }
                 return;
             }
-            // Editing the card's Command Center board: its own buttons (A move, Y size, X remove, B done), nothing else.
+            // Editing the card's Command Center board: its own buttons (A move or add, Y size, X remove, Menu or B done),
+            // nothing else.
             if (_model.Editing && CardTilesShown)
             {
                 BoardEditInput(b);
+                return;
+            }
+            // Menu on Command Center edits its board (a tile held is let go first).
+            if (b == PadButton.Menu && CardTilesShown && !_tourMenuShowing)
+            {
+                StartBoardEdit();
+                UiSound.Play(ElementSoundKind.Invoke);
                 return;
             }
             // A held tile keeps the focus: Left / Right adjust it, A or B let go (B doesn't resume the game then).
@@ -1584,10 +1604,12 @@ namespace Scarlett.Surfaces
         /// the layout): candidates must lie in the direction; the score favours staying in line. On the settings
         /// board Up / Down stay in the column (only items above or below in line count), Left / Right go to the
         /// nearest edge (the next segment of a choice bar, or the next column), and ties go to the nearest centre.
+        /// With <paramref name="among"/>, only the items it accepts are candidates (the Command Center board or the edit
+        /// panel beside it). False when nothing lies that way.
         /// </summary>
-        private void MoveSpatial(int dx, int dy)
+        private bool MoveSpatial(int dx, int dy, Func<MenuItem, bool>? among = null)
         {
-            if (_menuItems.Count == 0) return;
+            if (_menuItems.Count == 0) return false;
             Windows.Foundation.Rect Bounds(Border el)
             {
                 try { return el.TransformToVisual(GameMenuOverlay).TransformBounds(new Windows.Foundation.Rect(0, 0, el.ActualWidth, el.ActualHeight)); }
@@ -1601,6 +1623,7 @@ namespace Scarlett.Surfaces
             for (int i = 0; i < _menuItems.Count; i++)
             {
                 if (i == _model.Cursor || _menuItems[i].El.ActualWidth <= 0) continue;
+                if (among != null && !among(_menuItems[i])) continue;
                 var r = Bounds(_menuItems[i].El);
                 double ox = r.X + r.Width / 2, oy = r.Y + r.Height / 2;
                 double primary, secondary, tie = 0;
@@ -1634,7 +1657,9 @@ namespace Scarlett.Surfaces
                 double score = (secondary > 0 ? 1e6 : 0) + primary + secondary * 3 + tie;
                 if (score < bestScore) { bestScore = score; best = i; }
             }
-            if (best >= 0) MoveMenuFocus(best);
+            if (best < 0) return false;
+            MoveMenuFocus(best);
+            return true;
         }
 
         /// <summary>The card a control on the settings board sits in: the board's columns hold the cards.</summary>
@@ -1679,6 +1704,7 @@ namespace Scarlett.Surfaces
                     Canvas.SetZIndex(_menuItems[i].El, on ? 1 : 0);
                 }
                 _menuItems[i].El.BorderBrush = on ? MenuRing(_menuItems[i]) : _menuItems[i].Idle ?? Paint(Palette.Clear);
+                if (_menuItems[i].Hint is { } hint) hint.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             }
             if (_menuCloseHint != null)
             {
@@ -1811,6 +1837,7 @@ namespace Scarlett.Surfaces
                 if (home)
                 {
                     st.Remove("game");
+                    st.Remove("preset");
                     (st["watts"] as JsonObject)?.Remove("game");
                 }
                 DispatcherQueue.TryEnqueue(() =>
@@ -1819,10 +1846,11 @@ namespace Scarlett.Surfaces
                     if (started < _menuLocalAt.AddMilliseconds(300)) return; // older than a change just made here
                     _menuState = st;
                     // The tiles were built before the state said which of them apply (brightness, and on the card the
-                    // frame rate limit, the game profile and desktop controls), or that has changed since: again.
-                    // Not while a tile is held or the board is being edited: what is under the cursor would change.
+                    // frame rate limit and desktop controls, and the Game preset switch above them), or that has changed
+                    // since: again. Not while a tile is held or the board is being edited: what is under the cursor would change.
                     if (_menuTileIds != null && _menuTileDevice != null && _menuGrabbed == null && !_model.Editing
-                        && !_menuTileIds.SequenceEqual(TileIdsFor(StateTileDevice(_menuTileDevice, st))))
+                        && (!_menuTileIds.SequenceEqual(TileIdsFor(StateTileDevice(_menuTileDevice, st)))
+                            || _menuPresetSwitchShown != PresetSwitchShows(StateTileDevice(_menuTileDevice, st))))
                     {
                         FillMenuRows();
                         return;
@@ -1865,7 +1893,9 @@ namespace Scarlett.Surfaces
         {
             if (!DeviceProfile.IsLivingRoom)
             {
-                if (CommandCenterBridge.Run(new JsonObject { ["t"] = "display", ["w"] = w, ["h"] = h, ["hz"] = hz }) is { } failed)
+                var cmd = new JsonObject { ["t"] = "display", ["w"] = w, ["h"] = h, ["hz"] = hz };
+                if (_menuHome) cmd["scope"] = "default"; // over Home a change is to the normal settings (GamePresets.Keep)
+                if (CommandCenterBridge.Run(cmd) is { } failed)
                     ShowToast(failed);
                 RefreshMenuState();
                 return;
@@ -1906,7 +1936,7 @@ namespace Scarlett.Surfaces
         {
             var st = _menuState;
             if (st == null) return;
-            bool game = Obj(st, "game") != null && MenuProfileOn(st);
+            bool game = Obj(st, "game") != null && MenuPresetOn(st);
             string scope = game ? "game" : "default", src = MenuSource(st);
             if (MenuWatts(st) == watts && (MenuMode(st) == "manual") == (manual && watts > 0)) return; // nothing changes (held at an end)
             Local(s2 =>
@@ -1959,17 +1989,22 @@ namespace Scarlett.Surfaces
             MenuSetOverlay("style", ids[ScarlettMenu.NextInCycle(ids.Count, ids.IndexOf(MenuOverlayStyle(st)))]);
         }
 
-        private void MenuGfxResult(string? error)
+        /// <summary>
+        /// After a change to one of the graphics driver's features: what went wrong, if anything; otherwise the change is
+        /// kept in the game's preset while one is in force (over Home in the normal settings, GamePresets.Keep).
+        /// </summary>
+        private void MenuGfxResult(string? error, PresetPart part)
         {
             if (error != null) ShowToast(error);
+            else GamePresets.Keep(part, forGame: !_menuHome);
             ApplyMenuState();
         }
 
-        private void MenuToggleRsr() => MenuGfxResult(AmdGraphics.SetRsr(!AmdGraphics.Read().Rsr.On, null));
-        private void MenuToggleFsr4() => MenuGfxResult(AmdGraphics.SetFsr4(!AmdGraphics.Read().Fsr4.On));
-        private void MenuToggleFrameGen() => MenuGfxResult(AmdGraphics.SetFrameGen(!AmdGraphics.Read().FrameGen.On));
+        private void MenuToggleRsr() => MenuGfxResult(AmdGraphics.SetRsr(!AmdGraphics.Read().Rsr.On, null), PresetPart.Rsr);
+        private void MenuToggleFsr4() => MenuGfxResult(AmdGraphics.SetFsr4(!AmdGraphics.Read().Fsr4.On), PresetPart.Fsr4);
+        private void MenuToggleFrameGen() => MenuGfxResult(AmdGraphics.SetFrameGen(!AmdGraphics.Read().FrameGen.On), PresetPart.FrameGen);
 
-        // The frame rate limit (the Performance tab's row, Quick access's tile): with Game profile on it is the game's own,
+        // The frame rate limit (the Performance tab's row, Quick access's tile): with Game preset on it is the game's own,
         // otherwise (and over Home) the default (FrameLimit).
         private static JsonObject? MenuFrtc(JsonObject? st) => Obj(Obj(st, "gfx"), "frtc");
         private static bool MenuFrameLimitSupported(JsonObject? st) => Bool(MenuFrtc(st), "sup") == true;
@@ -2007,18 +2042,16 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Game profile on or off for the game in front (the Performance tab's row, Quick access's tile): on, it keeps its
-        /// own power settings for both power sources, starting from the defaults; off, it uses the defaults.
+        /// Game preset on or off for the game in front (the switch at the top of Command Center, the Performance tab's row):
+        /// on, the game's saved settings come back, or the first time a copy of the settings in use; off, the normal
+        /// settings come back and the preset is kept (GamePresets). The rest of the state follows at the next refresh.
         /// </summary>
-        private void MenuToggleGameProfile()
+        private void MenuToggleGamePreset()
         {
             var st = _menuState; if (st == null) return;
-            bool on = !MenuProfileOn(st);
-            var d = Obj(Obj(st, "watts"), "default");
-            var dm = Obj(Obj(Obj(st, "watts"), "manual"), "default");
-            foreach (var src in new[] { "battery", "plugged" })
-                CommandCenterBridge.Run(new JsonObject { ["t"] = "watts", ["scope"] = "game", ["src"] = src, ["w"] = on ? (int)(Num(d, src) ?? 0) : -1, ["manual"] = on && Bool(dm, src) == true });
-            RefreshMenuState();
+            bool on = !MenuPresetOn(st);
+            if (CommandCenterBridge.Run(new JsonObject { ["t"] = "preset", ["on"] = on }) is { } error) { ShowToast(error); return; }
+            Local(s2 => Sub(s2, "preset")["on"] = on);
         }
 
         /// <summary>
@@ -2044,21 +2077,24 @@ namespace Scarlett.Surfaces
             var amd = DeviceProfile.IsLivingRoom ? null : AmdGraphics.Read();
             return StateTileDevice(new GameMenuDevice(PowerService.Supported, DeviceProfile.IsLivingRoom, Brightness: true,
                 amd?.Rsr.Supported == true, amd?.Fsr4.Supported == true, amd?.FrameGen.Supported == true,
-                FanMode: Services.Devices.Handheld.Current.Thermal?.Available == true), st);
+                FanMode: Services.Devices.Handheld.Current.Thermal?.Available == true, Lossless: LosslessScaling.Installed), st);
         }
 
         /// <summary>
         /// <paramref name="device"/> with what the state says (none yet: what is likely, as the Performance tab assumes):
         /// the screen's brightness, the frame rate limit, a game whose power profile Scarlett keeps, and an app or game
-        /// desktop controls can be turned on for.
+        /// desktop controls can be turned on for; and the radios Connections has found (all of them until it has read them).
         /// </summary>
         private GameMenuDevice StateTileDevice(GameMenuDevice device, JsonObject? st) => device with
         {
             Brightness = BrightnessTile(st),
             FrameLimit = st == null || MenuFrameLimitSupported(st),
-            GameProfile = st == null ? _menuGame != null : Obj(st, "game") != null && Bool(st, "scarlett") != false,
+            GamePreset = st == null ? _menuGame != null : Obj(st, "game") != null && Bool(st, "scarlett") != false,
             DesktopControls = st == null ? DesktopControlsService.LastApp != null : Obj(st, "desk") != null,
             CpuBoost = st == null || Bool(Obj(st, "sys"), "boost") != null,
+            LibraryGame = _menuGame != null,
+            Wifi = Connections.MayHave(ConnectionRadio.WiFi),
+            Bluetooth = Connections.MayHave(ConnectionRadio.Bluetooth),
         };
 
         /// <summary>
@@ -2102,7 +2138,7 @@ namespace Scarlett.Surfaces
             }
             if (NextQuickMode(MenuMode(st), dir) is not { } id) return;
             if (id == "manual") { int w = MenuWatts(st); MenuSetWatts(w > 0 ? w : 15, true); }
-            else MenuSetWatts(MenuModes.First(x => x.Id == id).Watts, false);
+            else MenuSetWatts(ModeWatts(st, id), false);
             if (sound) UiSound.Play(ElementSoundKind.Focus);
         }
 
@@ -2110,7 +2146,7 @@ namespace Scarlett.Surfaces
         {
             var st = _menuState;
             if (st == null) return;
-            bool game = Obj(st, "game") != null && MenuProfileOn(st);
+            bool game = Obj(st, "game") != null && MenuPresetOn(st);
             string where = game
                 ? L10n.Format(MenuSource(st) == "plugged" ? "SavedFor0PluggedIn" : "SavedFor0OnBattery", _menuGame?.Name ?? L10n.Get("ThisGame"))
                 : L10n.Get(MenuSource(st) == "plugged" ? "DefaultWhilePluggedIn" : "DefaultWhileOnBattery");
@@ -2175,9 +2211,10 @@ namespace Scarlett.Surfaces
         private static Border HintGlyph(string key)
         {
             if (PadFace.PlayStation) key = PadFace.RemapText(key);
+            bool round = key.Length == 1;
             return new Border
             {
-                MinWidth = 26, Height = 26, CornerRadius = new CornerRadius(key.Length == 1 ? Shape.Pill(26) : Shape.RadiusSmall), BorderThickness = new Thickness(1.5), Padding = new Thickness(6, 0, 6, 0),
+                MinWidth = 26, Height = 26, CornerRadius = new CornerRadius(round ? Shape.Pill(26) : Shape.RadiusSmall), BorderThickness = new Thickness(1.5), Padding = round ? new Thickness(0) : new Thickness(6, 0, 6, 0),
                 BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)),
                 Child = PlayStationGlyphs.Face(key) ?? PlayStationGlyphs.Symbol(key)
                     ?? new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
@@ -2187,9 +2224,12 @@ namespace Scarlett.Surfaces
         private static Border KeyGlyph(string key, Brush? fg = null, bool dark = false)
         {
             if (PadFace.PlayStation) key = PadFace.RemapText(key);
+            // A face or a symbol is a circle: its mark is square, so it must not take the breathing room
+            // a two-letter pill (LB, L1) does — with it, the mark's keycap comes out oblong.
+            bool round = key.Length == 1;
             return new Border
             {
-                MinWidth = 24, Height = 24, CornerRadius = Shape.PillCorner(24), BorderThickness = new Thickness(1.5), Padding = new Thickness(5, 0, 5, 0),
+                MinWidth = 24, Height = 24, CornerRadius = Shape.PillCorner(24), BorderThickness = new Thickness(1.5), Padding = round ? new Thickness(0) : new Thickness(5, 0, 5, 0),
                 BorderBrush = fg ?? Paint(Palette.TextTertiary),
                 Child = PlayStationGlyphs.Face(key, dark: dark) ?? PlayStationGlyphs.Symbol(key)
                     ?? new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.Bold, Foreground = fg ?? Paint(Palette.TextTertiary), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
@@ -2215,7 +2255,7 @@ namespace Scarlett.Surfaces
             _menuPreview = previewHost != null;
             _menuGrabbed = null;
             _menuHintsNormal = _menuHintsGrab = null;
-            _cardHintsNormal = _cardHintsEdit = null;
+            _cardHintsNormal = _cardHintsBoard = _cardHintsEdit = _cardHintsPanel = null;
             _menuLiveStatus = null;
             _menuHeading = null;
             _menuTopStatus = null;
@@ -2623,8 +2663,11 @@ namespace Scarlett.Surfaces
         private double SidebarLeft => _menuCard ? QuickCardMargin : 0;
         /// <summary>How far left the panel goes to be out of sight: its width and what it sits in from the edge.</summary>
         private double SidebarTravel => _menuSidebarWidth + SidebarLeft;
-        /// <summary>The width of Quick access's window, in design units: the card and its margin on both sides.</summary>
-        private double QuickWindowWidth => _menuSidebarWidth + 2 * QuickCardMargin;
+        /// <summary>
+        /// The width of Quick access's window, in design units: the card and its margin on both sides; while Command
+        /// Center's board is edited, the edit panel beside it too (as wide as the card, and a margin after it).
+        /// </summary>
+        private double QuickWindowWidth => _menuSidebarWidth + 2 * QuickCardMargin + (_boardPanel != null ? _menuSidebarWidth + QuickCardMargin : 0);
 
         private static string MenuTabGlyph(MenuTab tab) => tab switch
         {
@@ -2675,11 +2718,12 @@ namespace Scarlett.Surfaces
             _menuBody = new Grid();
 
             // The Full menu row in its own window (FillMenuRows puts it in, when it is offered); over Home its place stays
-            // empty. Then the foot: clock and battery (ApplyMenuState fills them in) beside the hints.
+            // empty. Then the foot: the hints. No battery or time in the card: beside a game the status strip at the
+            // screen's top right shows them (ShowQuickStatus), over Home its top bar does.
             var fullMenu = new Grid();
             if (window) _quickFullMenuHost = fullMenu;
-            _menuStatus = new TextBlock { FontWeight = TypeRamp.Medium };
-            var foot = QuickSidebarFoot(_menuStatus, SidebarHints());
+            _menuStatus = null;
+            var foot = QuickSidebarFoot(new TextBlock { Visibility = Visibility.Collapsed }, SidebarHints());
             _ui.CardLayout.Draw(layout, new Dictionary<string, FrameworkElement>
             {
                 [QuickAccessLayout.Tabs] = strip, [QuickAccessLayout.Page] = _menuBody, [QuickAccessLayout.FullMenu] = fullMenu, [QuickAccessLayout.Foot] = foot,
@@ -2770,23 +2814,38 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The sidebar's button hints: A Select, B Close; while Command Center's board is edited, A Move, Y Size, X Remove,
-        /// B Done in their place (ShowCardHints).
+        /// The sidebar's button hints: A Select, B Close; on Command Center Menu Edit among them; while its board is edited,
+        /// A Move, Y Size, X Remove, Menu or B Done in their place, or A Add, Menu or B Done with the cursor in the panel
+        /// beside it (ShowCardHints).
         /// </summary>
         private FrameworkElement SidebarHints()
         {
-            StackPanel Line(IEnumerable<(string Key, string Label)> prompts)
+            // menu: what a tap on the Menu button's hint does, as Menu itself does there (Command Center's edit).
+            StackPanel Line(IEnumerable<(string Key, string Label)> prompts, Action? menu = null)
             {
                 var hints = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, HorizontalAlignment = HorizontalAlignment.Right };
                 foreach (var (k, l) in prompts)
-                    hints.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Children = { PadPanel.Glyph(k), new TextBlock { Text = l, FontSize = TypeRamp.BodySmall, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center } } });
+                {
+                    // "≡/B": either button does it, their glyphs side by side.
+                    var hint = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
+                    foreach (var key in k.Split('/')) hint.Children.Add(PadPanel.Glyph(key));
+                    hint.Children.Add(new TextBlock { Text = l, FontSize = TypeRamp.BodySmall, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center });
+                    if (menu != null && k.StartsWith('≡'))
+                    {
+                        hint.Background = Paint(Palette.Clear); // the whole hint takes the tap, not only its glyph and text
+                        hint.Tapped += (_, e) => { e.Handled = true; menu(); };
+                    }
+                    hints.Children.Add(hint);
+                }
                 return hints;
             }
             _cardHintsNormal = Line(new[] { ("A", L10n.Get("Select")), ("B", L10n.Get("Close")) });
-            _cardHintsEdit = Line(BoardEditHints());
-            _cardHintsEdit.Visibility = Visibility.Collapsed;
+            _cardHintsBoard = Line(BoardHints(), TapStartBoardEdit);
+            _cardHintsEdit = Line(BoardEditHints(), TapFinishBoardEdit);
+            _cardHintsPanel = Line(BoardPanelHints(), TapFinishBoardEdit);
+            _cardHintsBoard.Visibility = _cardHintsEdit.Visibility = _cardHintsPanel.Visibility = Visibility.Collapsed;
             // The foot sets its margin and alignment (QuickSidebarFoot).
-            return new Grid { Children = { _cardHintsNormal, _cardHintsEdit } };
+            return new Grid { Children = { _cardHintsNormal, _cardHintsBoard, _cardHintsEdit, _cardHintsPanel } };
         }
 
         // The tab indicator: a dot under the current tab's icon (the sidebar and the top bar), or a bar beside the current
@@ -2881,15 +2940,35 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The dark layer under a dialog or dropdown: the whole screen over a game; on the card (beside a game or app, and
-        /// over Home), only the card, with its corners.
+        /// over Home), only the card, with its corners, and while Command Center's board is edited the panel beside it too
+        /// (a layer of its own over it, with its corners: the dialog still sits on the card).
         /// </summary>
-        private Grid MenuScrim() => _menuSidebar != null
-            ? new Grid
+        private Grid MenuScrim()
+        {
+            if (_menuSidebar == null) return new Grid { Background = Paint(Palette.ShadeAt(Theming.Opacity.Scrim)) };
+            var scrim = new Grid
             {
                 Background = Paint(Palette.ShadeAt(Theming.Opacity.Scrim)), Width = _menuSidebarWidth, HorizontalAlignment = HorizontalAlignment.Left,
                 Margin = _menuSidebar.Margin, CornerRadius = _menuSidebar.CornerRadius,
-            }
-            : new Grid { Background = Paint(Palette.ShadeAt(Theming.Opacity.Scrim)) };
+            };
+            if (_boardPanel is not { } panel) return scrim;
+            // Both cards' layers in one, laid from the card's edge as the card's alone is, so a dialog placed in it
+            // (PlaceOverMenu) lands where it does without the panel.
+            var card = new Border
+            {
+                Background = scrim.Background, Width = _menuSidebarWidth, HorizontalAlignment = HorizontalAlignment.Left, CornerRadius = _menuSidebar.CornerRadius,
+            };
+            var beside = new Border
+            {
+                Background = scrim.Background, Width = panel.Width, HorizontalAlignment = HorizontalAlignment.Left, CornerRadius = panel.CornerRadius,
+                Margin = new Thickness(panel.Margin.Left - _menuSidebar.Margin.Left, 0, 0, 0),
+            };
+            return new Grid
+            {
+                Width = panel.Margin.Left - _menuSidebar.Margin.Left + panel.Width, HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = _menuSidebar.Margin, Children = { card, beside },
+            };
+        }
 
         /// <summary>Dialogs and dropdowns over the menu: centred over a game; on the card, inside it.</summary>
         private void PlaceOverMenu(FrameworkElement box, double width)
@@ -2970,6 +3049,9 @@ namespace Scarlett.Surfaces
             if (_menuBody == null) return;
             // The board edited and no longer being edited (Done, another tab): saved once, now.
             if (!_model.Editing) SaveCommandCenterBoard();
+            // The edit panel beside the card goes once the edit is over or another tab shows (BuildQuickPerformanceTab
+            // builds it again while it goes on).
+            if (!(_model.Editing && CardTilesShown)) CloseBoardPanel();
             _menuBody.Children.Clear();
             _menuItems.Clear();
             _menuGrabbed = null;
@@ -2982,6 +3064,7 @@ namespace Scarlett.Surfaces
             _menuDetailShown = null;
             _menuTileIds = null;
             _menuTileDevice = null;
+            _menuPresetSwitchShown = false;
             if (_menuSidebar != null) _menuCloseHint = _menuCloseHintLabel = null; // the sidebar's is on its Game tab (the full menu's in its footer)
             if (!_menuRail) _menuLiveStatus = null; // the top bar's is in the Game tab's hero
             // The performance overlay would sit on the menu's top bar; it stays only where its own settings are. Over
@@ -3102,8 +3185,8 @@ namespace Scarlett.Surfaces
                     Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                     Children =
                     {
-                        new Border { Width = 28, Height = 28, CornerRadius = Shape.PillCorner(28), BorderThickness = new Thickness(2), BorderBrush = dark, VerticalAlignment = VerticalAlignment.Center,
-                            Child = new TextBlock { Text = "A", FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.Bold, Foreground = dark, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight } },
+                        // A PlayStation pad's cross comes as a picture: the black one where this button's ink is dark.
+                        KeyGlyph("A", dark, dark: Palette.TextOnAccent.R + Palette.TextOnAccent.G + Palette.TextOnAccent.B < 384),
                         new TextBlock { Text = L10n.Get("Resume"), FontSize = TypeRamp.TitleSmall, FontWeight = TypeRamp.Bold, Foreground = dark, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
                     },
                 },
@@ -3547,6 +3630,35 @@ namespace Scarlett.Surfaces
         private static SolidColorBrush ControlFill => Paint(MenuControl);
         private static TimeSpan ControlMotion => Motion.Fast;
 
+        /// <summary>
+        /// A switch, as the settings rows full screen and the Game preset switch above Command Center's board draw it: green
+        /// (the accent) with a dark knob when on, grey when off; the knob slides across. <paramref name="set"/> draws it on or off.
+        /// </summary>
+        private static Border NewMenuSwitch(out Action<bool> set)
+        {
+            var knob = new Border
+            {
+                Width = 20, Height = 20, CornerRadius = Shape.PillCorner(20), HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3, 0, 0, 0), Background = Paint(Palette.Selection),
+                TranslationTransition = new Vector3Transition { Duration = ControlMotion }, BackgroundTransition = new BrushTransition { Duration = ControlMotion },
+            };
+            var track = new Border
+            {
+                Width = 46, Height = 26, CornerRadius = Shape.PillCorner(26), Background = Paint(Palette.LightAt(Theming.Opacity.FocusDim)),
+                BackgroundTransition = new BrushTransition { Duration = ControlMotion }, Child = new Grid { Children = { knob } },
+            };
+            bool? shown = null;
+            set = now =>
+            {
+                if (shown == now) return;
+                shown = now;
+                track.Background = now ? Palette.AccentBrush : Paint(Palette.LightAt(Theming.Opacity.FocusDim));
+                knob.Background = now ? Paint(Palette.TextOnLight) : Paint(Palette.Selection);
+                knob.Translation = new System.Numerics.Vector3(now ? 20 : 0, 0, 0);
+            };
+            return track;
+        }
+
         /// <summary>The kind of control a settings row is, full screen (on the card every row is a list row).</summary>
         private enum RowKind
         {
@@ -3583,6 +3695,7 @@ namespace Scarlett.Surfaces
             if (_menuSidebar != null)
             {
                 if (_menuList != null) _menuList.Width = MenuListWidth;
+                PlaceBoardPanel(); // the edit panel beside the card, while its board is edited
                 return;
             }
             if (_menuBoard == null || _menuBoardShape == MenuBoardShape()) return;
@@ -3685,6 +3798,7 @@ namespace Scarlett.Surfaces
                 var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
                 Border? fill = null, knob = null;
                 FrameworkElement? slider = null;
+                FrameworkElement? hint = null;
                 if (fraction != null)
                 {
                     var track = new Grid { Width = trackWidth, Height = knobSize, VerticalAlignment = VerticalAlignment.Center };
@@ -3722,7 +3836,13 @@ namespace Scarlett.Surfaces
                 else
                 {
                     right.Children.Add(val);
-                    if (activate != null) right.Children.Add(KeyGlyph("A"));
+                    if (activate != null)
+                    {
+                        // The row's A keycap says what A does here — but only while the row is the one lit.
+                        hint = KeyGlyph("A");
+                        hint.Visibility = Visibility.Collapsed;
+                        right.Children.Add(hint);
+                    }
                 }
                 Grid.SetColumn(right, 1);
                 g.Children.Add(right);
@@ -3760,6 +3880,7 @@ namespace Scarlett.Surfaces
                 rowItem.Title = label;
                 rowItem.Detail = detail;
                 rowItem.Extra = extra;
+                rowItem.Hint = hint;
                 return el;
             }
             // A row's name, full screen.
@@ -3793,35 +3914,16 @@ namespace Scarlett.Surfaces
                 UIElement bumpOn = val;
                 Action<JsonObject>? draw = null;
                 Action<bool>? held = null;
+                FrameworkElement? hint = null;
                 double height = 50;
                 switch (kind)
                 {
                     case RowKind.Switch:
                     {
-                        // Green with a dark knob when on, grey when off; the knob slides across.
-                        var knob = new Border
-                        {
-                            Width = 20, Height = 20, CornerRadius = Shape.PillCorner(20), HorizontalAlignment = HorizontalAlignment.Left,
-                            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3, 0, 0, 0), Background = Paint(Palette.Selection),
-                            TranslationTransition = new Vector3Transition { Duration = ControlMotion }, BackgroundTransition = new BrushTransition { Duration = ControlMotion },
-                        };
-                        var track = new Border
-                        {
-                            Width = 46, Height = 26, CornerRadius = Shape.PillCorner(26), Background = Paint(Palette.LightAt(Theming.Opacity.FocusDim)),
-                            BackgroundTransition = new BrushTransition { Duration = ControlMotion }, Child = new Grid { Children = { knob } },
-                        };
+                        var track = NewMenuSwitch(out var setSwitch);
                         right.Children.Add(track);
                         bumpOn = track;
-                        bool? shown = null;
-                        draw = st =>
-                        {
-                            bool now = on?.Invoke(st) ?? false;
-                            if (shown == now) return;
-                            shown = now;
-                            track.Background = now ? Palette.AccentBrush : Paint(Palette.LightAt(Theming.Opacity.FocusDim));
-                            knob.Background = now ? Paint(Palette.TextOnLight) : Paint(Palette.Selection);
-                            knob.Translation = new System.Numerics.Vector3(now ? 20 : 0, 0, 0);
-                        };
+                        draw = st => setSwitch(on?.Invoke(st) ?? false);
                         break;
                     }
                     case RowKind.Dropdown:
@@ -3833,7 +3935,10 @@ namespace Scarlett.Surfaces
                         // A short state under the name ("Custom", what Lossless Scaling last did), when there is one.
                         var sub = new TextBlock { FontSize = TypeRamp.Label, Foreground = muted, TextTrimming = TextTrimming.CharacterEllipsis, Visibility = Visibility.Collapsed };
                         text.Children.Add(sub);
-                        right.Children.Add(KeyGlyph("A", Paint(MenuMuted)));
+                        // The row's A keycap says what A does here — but only while the row is the one lit.
+                        hint = KeyGlyph("A", Paint(MenuMuted));
+                        hint.Visibility = Visibility.Collapsed;
+                        right.Children.Add(hint);
                         draw = st =>
                         {
                             string v = value(st);
@@ -3935,6 +4040,7 @@ namespace Scarlett.Surfaces
                 item.Title = label;
                 item.Detail = detail;
                 item.Extra = extra;
+                item.Hint = hint;
                 return el;
             }
             // A live figure (the power draw): a big number over a small caption. It takes no focus; with
@@ -4104,25 +4210,30 @@ namespace Scarlett.Surfaces
                     var st0 = St();
                     bool scarlett = st0 == null || Bool(st0, "scarlett") == true;
                     // Armoury Crate's other performance controls, Scarlett's while it controls performance. Each is one
-                    // choice for the device, not per game (CpuBoost, FanProfiles). Full screen they have a card of their own.
-                    // The frame rate limit is not one of them: it belongs to the game's profile (FrameLimitRow).
+                    // choice for the device (CpuBoost, FanProfiles), kept per game with Game preset on (GamePresets). Full
+                    // screen they have a card of their own.
+                    // The frame rate limit is not one of them: it belongs to the game's preset (FrameLimitRow).
                     void DeviceRows(StackPanel body)
                     {
                         if (st0 == null || Bool(Obj(st0, "sys"), "boost") != null)
                             Row(body, RowKind.Switch, L10n.Get("CpuBoost"), st => Bool(Obj(st, "sys"), "boost") is bool b ? OnOff(b) : "—", null, _ => MenuToggleCpuBoost(),
                                 L10n.Get("CpuBoostDescription"), st => Bool(Obj(st, "sys"), "boost") != null, on: st => Bool(Obj(st, "sys"), "boost") == true);
-                        if (Services.Devices.Handheld.Current.Thermal?.Available == true)
+                        if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal)
                         {
-                            var fans = FanProfiles.Choices;
+                            var fans = thermal.Choices;
+                            // While the device's own mode runs the fan (a Legion Go's level in one of Lenovo's modes) the row
+                            // says so and can't be changed; the choice comes back with it.
                             Segments(body, L10n.Get("FanMode"), fans.Select(x => L10n.Get(x.Key)).ToArray(),
-                                st => Array.FindIndex(fans, x => x.Id == FanProfiles.Normalize(Str(Obj(st, "sys"), "fanMode"))),
+                                st => thermal.HeldReasonKey != null ? -1 : Array.FindIndex(fans, x => x.Id == thermal.Normalize(Str(Obj(st, "sys"), "fanMode"))),
                                 i => MenuSetFanMode(fans[i].Id),
-                                st => L10n.Get(FanProfiles.KeyFor(Str(Obj(st, "sys"), "fanMode"))), L10n.Get("FanModeDescription"),
-                                shortOptions: fans.Select(x => L10n.Get(x.Id == FanProfiles.Automatic ? "AutomaticShort" : x.Key == "Performance" ? "PerformanceShort" : x.Key)).ToArray());
+                                st => L10n.Get(thermal.HeldReasonKey != null ? thermal.HeldValueKey : thermal.KeyFor(Str(Obj(st, "sys"), "fanMode"))),
+                                L10n.Get(thermal.HeldReasonKey ?? thermal.DescriptionKey), enabled: _ => thermal.HeldReasonKey == null,
+                                shortOptions: fans.Select(x => L10n.Get(x.Id == FanProfiles.Automatic ? "AutomaticShort" : x.Key == "Performance" ? "PerformanceShort"
+                                    : x.Key == "FanFullSpeed" ? "FanFullSpeedShort" : x.Key)).ToArray());
                         }
                     }
                     // The frame rate limit, in the card of the power limits because it follows the game the same way: with Game
-                    // profile on it is the game's own, otherwise the default (FrameLimit). Hidden where the graphics driver
+                    // preset on it is the game's own, otherwise the default (FrameLimit). Hidden where the graphics driver
                     // doesn't have one. Full screen it is a dropdown; in a sidebar Left / Right step it.
                     void FrameLimitRow(StackPanel body)
                     {
@@ -4161,7 +4272,7 @@ namespace Scarlett.Surfaces
                         else
                         {
                             if (hasGame)
-                                Row(body, RowKind.Switch, L10n.Get("GameProfile"), st => OnOff(MenuProfileOn(st)), null, _ => MenuToggleGameProfile(), L10n.Format("On0KeepsItsOwnSettingsOffUsesYourDefaults", _menuGame?.Name ?? ""), on: MenuProfileOn);
+                                Row(body, RowKind.Switch, L10n.Get("GamePreset"), st => OnOff(MenuPresetOn(st)), null, _ => MenuToggleGamePreset(), L10n.Format("GamePresetDescription0", MenuPresetGameName(St())), on: MenuPresetOn);
                             // Windows isn't offered here: a setting saved with it shows no choice lit, and the value says so.
                             Segments(body, L10n.Get("OperatingMode"), MenuModeChoices.Select(x => L10n.Get(x.Key)).ToArray(),
                                 st => Array.FindIndex(MenuModeChoices, x => x.Id == MenuMode(st)),
@@ -4170,13 +4281,13 @@ namespace Scarlett.Surfaces
                                     var st = St(); if (st == null) return;
                                     int w = MenuWatts(st);
                                     if (MenuModeChoices[i].Id == "manual") MenuSetWatts(w > 0 ? w : 15, true);
-                                    else MenuSetWatts(MenuModeChoices[i].Watts, false);
+                                    else MenuSetWatts(ModeWatts(st, MenuModeChoices[i].Id), false);
                                 },
                                 st =>
                                 {
                                     int w = MenuWatts(st);
                                     return L10n.Get(MenuModes.First(x => x.Id == MenuMode(st)).Key) + (w > 0 ? $" · {w} W" : "");
-                                }, L10n.Get("Silent13WPerformance17WTurbo25WManual"),
+                                }, L10n.Format("Silent0WPerformance1WTurbo2WManual", ModeWatts(st0, "silent"), ModeWatts(st0, "perf"), ModeWatts(st0, "turbo")),
                                 note: st => MenuWatts(st) is int w and > 0 ? $"{w} W" : "", extra: MenuDrawLine,
                                 shortOptions: MenuModeChoices.Select(x => L10n.Get(x.Key == "Performance" ? "PerformanceShort" : x.Key)).ToArray());
                             Row(body, RowKind.Slider, L10n.Get("ManualPowerLimit"), st => MenuMode(st) == "manual" ? MenuWatts(st) + " W" : "—", null,
@@ -4267,11 +4378,23 @@ namespace Scarlett.Surfaces
             {
                 AddCard(L10n.Get("ControllerMapping"), body =>
                 {
-                    if (_menuGame is { } game)
-                        Row(body, RowKind.Button, L10n.Get("ThisGame"), _ => L10n.Get(ControllerMap.HasOwnMap(game) ? "Custom" : "Default"),
-                            () => MenuOpenControllerMap(game), null, icon: "");
-                    Row(body, RowKind.Button, L10n.Get("DefaultGameMap"), _ => "", () => MenuOpenControllerMap(null), null,
-                        L10n.Get("AssignKeyboardKeysToControllerButtons"), icon: "");
+                    // Over a game or app from the library: which map to open, its own (by name), In games or Global.
+                    // Anywhere else (over Home, beside a window outside the library) only the Global map applies.
+                    if (!_menuHome && (_menuGame ?? _menuApp) is { } front)
+                    {
+                        Row(body, RowKind.Button, front.Name, _ => L10n.Get(ControllerMap.HasOwnMap(front) ? "Custom" : "Default"),
+                            () => MenuOpenControllerMap(front), null, icon: "");
+                        Row(body, RowKind.Button, L10n.Get("DefaultGameMap"), _ => "", () => MenuOpenControllerMap(null, inGames: true), null,
+                            L10n.Get("MapInGamesDescription"), icon: "");
+                    }
+                    Row(body, RowKind.Button, L10n.Get("GlobalMap"), _ => "", () => MenuOpenControllerMap(null), null,
+                        L10n.Get("MapGlobalDescription"), icon: "");
+                    // The touchpad: one switch for the device, the same as on the Adjust page under the controller picture.
+                    if (ControllerPages.Touchpad is { } touchpad)
+                        Row(body, RowKind.Switch, L10n.Get("Touchpad"), _ => ControllerPages.TouchpadValue(touchpad), null,
+                            _ => ControllerPages.ToggleTouchpad(touchpad),
+                            ControllerPages.TouchpadBlocked(touchpad) ?? ControllerPages.TouchpadDetail(touchpad),
+                            enabled: _ => touchpad.Available, on: _ => touchpad.On);
                 });
                 if (ControllerPages.TriggersAdjustable)
                 {
@@ -4339,14 +4462,14 @@ namespace Scarlett.Surfaces
                         CommandCenterBridge.Run(new JsonObject { ["t"] = "mute", ["on"] = on });
                     }, on: st => Bool(Obj(st, "sys"), "mute") == true);
                 });
-                if (PowerService.Supported)
+                if (PowerService.Supported && Services.Devices.Handheld.Current.ChargeLimit is { } charge)
                     AddCard(L10n.Get("Battery"), body =>
                     {
-                        var limits = Services.Devices.Handheld.ChargeLimitChoices;
+                        var limits = charge.Choices;
                         Segments(body, L10n.Get("ChargeLimit"), limits.Select(x => $"{x}%").ToArray(),
                             st => Array.IndexOf(limits, (int)(Num(Obj(st, "sys"), "charge") ?? 100)),
                             i => MenuSetChargeLimit(limits[i]),
-                            MenuChargeLimitLabel, L10n.Get("60Percent80Percent100PercentLowerIsKinder"));
+                            MenuChargeLimitLabel, L10n.Get(charge.DescriptionKey));
                     });
                 AddCard(L10n.Get("PowerCard"), body =>
                 {

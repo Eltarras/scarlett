@@ -305,7 +305,7 @@ namespace Scarlett.Pages
             var details = Heading(L10n.Get("DeviceControl"),
                 L10n.Format("ChooseWhatManagesPowerOnYour", _detected?.Name));
             details.Children.Add(Benefit(L10n.Get("InGameMenu"), LegionModel.Current != null
-                ? L10n.Get("PressLegionRToResumeSuspendAdjust")
+                ? L10n.Get("PressLegionLToResumeSuspendAdjust")
                 : L10n.Get("PressCommandCenterToResumeSuspend")));
             details.Children.Add(Benefit(L10n.Get("PerGameTDP"), L10n.Get("SetSeparateWattLimitsBatteryPluggedIn")));
             details.Children.Add(Benefit(L10n.Get("SavePowerWhenYouSuspend"), L10n.Get("LowerPowerLimitWhenGamesSuspended")));
