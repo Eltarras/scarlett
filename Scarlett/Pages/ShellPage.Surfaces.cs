@@ -126,7 +126,7 @@ namespace Scarlett.Pages
             // The service's name as the icon, not translated: its own mark (the Xbox sphere) is Microsoft's.
             AddTab(_gamePassSurface, L10n.Get("GamePass"), "\uE7FC", 200, d => !d.HideGamePass, words: "GAME\nPASS");
             AddTab(_storeSurface, L10n.Get("Store"), "\uE719", 300, d => !d.HideStore);               // Shop
-            AddTab(new FriendsSurface(this, _friendsFeed, FriendsView), L10n.Get("Friends"), "\uE716", 400, d => !d.HideFriends); // People
+            AddTab(new FriendsSurface(this, _friendsFeed, FriendsView, _layouts), L10n.Get("Friends"), "\uE716", 400, d => !d.HideFriends); // People
         }
 
         /// <summary>A tab under its screen's ID, shown for the settings unless <paramref name="visible"/> says otherwise.</summary>
@@ -145,7 +145,7 @@ namespace Scarlett.Pages
         /// <summary>The game under the menu, when it is open over a game.</summary>
         internal Game? GameMenuGame => _gameMenu.MenuGame;
 
-        /// <summary>The menu over a game (the Command Center button, Legion R, View + Menu, the keyboard shortcut).</summary>
+        /// <summary>The menu over a game (the Command Center button, Legion L, View + Menu, the keyboard shortcut).</summary>
         internal void OpenGameMenu(Game g, IntPtr hwnd, bool paused, bool allowFreeze, MenuPresentation presentation, MenuBackdrop? backdrop = null, long pressedAt = 0)
         {
             HideWelcomeTour();
@@ -251,6 +251,14 @@ namespace Scarlett.Pages
         /// <summary>First-run setup's "Look for emulated games" (<see cref="AddGamePanels.OpenAddEmulatedGamesAfterTour"/>).</summary>
         internal void OpenAddEmulatedGamesAfterTour() => _addGame.OpenAddEmulatedGamesAfterTour();
 
+        /// <summary>After setup's LaunchBox switch: turn LaunchBox metadata on and download its database, with notices.</summary>
+        internal void GetLaunchBoxMetadata()
+        {
+            SettingsStore.Data.LaunchBoxMetadataEnabled = true;
+            SettingsStore.Save();
+            _ = GameMetadataService.UpdateLaunchBoxWithNoticesAsync(ShowToast);
+        }
+
         // ── The control switch, as MainWindow asks for it ──
 
         /// <summary>Living-room PCs leave power to Windows: give an Ally's power control back to Armoury Crate (<see cref="ControlSwitchFlow.HandPowerBackForLivingRoom"/>).</summary>
@@ -338,9 +346,9 @@ namespace Scarlett.Pages
 
         void IShellHost.Confirm(PanelSide side, string question, string yes, Action action) => Confirm(side, question, yes, action);
 
-        void IShellHost.ShowToast(string text, int ms, bool spinner) => ShowToast(text, spinner, ms);
+        void IShellHost.ShowToast(string text, NoticeKind kind) => ShowToast(text, kind);
 
-        void IShellHost.HideToast() => Toast.Opacity = 0;
+        void IShellHost.HideToast() => _notice.Hide();
 
         void IShellHost.OpenStorageToFreeSpace() => OpenStorageToFreeSpace();
 
@@ -421,7 +429,7 @@ namespace Scarlett.Pages
 
         void IShellHost.OpenSettings() => OpenSettings();
 
-        void IShellHost.OpenControllerMap(Game? game) => _controllerPages.OpenControllerMap(game);
+        void IShellHost.OpenControllerMap(Game? game, bool inGames) => _controllerPages.OpenControllerMap(game, inGames);
 
         bool IShellHost.GameMenuOpen => _gameMenu.IsOpen;
 

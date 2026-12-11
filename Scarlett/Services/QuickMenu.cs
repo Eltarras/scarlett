@@ -119,5 +119,43 @@ namespace Scarlett.Services
         /// </summary>
         public static int OverlayX(int x, int left, int margin, int sidebar) =>
             sidebar > 0 ? Math.Max(x, left + sidebar + margin) : x;
+
+        /// <summary>How often a waiting hand-back of the focus looks at the controller (<see cref="HandBackNow"/>).</summary>
+        public const int HandBackPollMs = 15;
+
+        /// <summary>
+        /// How long a hand-back waits for the controller's buttons at most: a button held on purpose (or a stuck reading)
+        /// must not keep the game from its focus for long.
+        /// </summary>
+        public const int HandBackGiveUpMs = 1000;
+
+        /// <summary>
+        /// What closing the quick menu does with the focus. Not given back (it went elsewhere, or the sidebar never had
+        /// it): nothing. Given back with a controller button still down (the B, A or menu button that closed it): it
+        /// waits, or the game would read that button as pressed the moment it is in front, or see it let go. Its window
+        /// hidden at once (the full menu, sleep): no window is left to keep the focus meanwhile, so at once.
+        /// </summary>
+        public static QuickFocusBack FocusBack(bool giveBack, bool buttonDown, bool hiddenAtOnce)
+        {
+            if (!giveBack) return QuickFocusBack.None;
+            return buttonDown && !hiddenAtOnce ? QuickFocusBack.Wait : QuickFocusBack.Now;
+        }
+
+        /// <summary>
+        /// A waiting hand-back goes ahead once no button is down, or once it has waited <see cref="HandBackGiveUpMs"/>
+        /// (<paramref name="waitedMs"/>) whatever is held.
+        /// </summary>
+        public static bool HandBackNow(bool buttonDown, long waitedMs) => !buttonDown || waitedMs >= HandBackGiveUpMs;
+    }
+
+    /// <summary>What closing the quick menu does with the focus (<see cref="QuickMenu.FocusBack"/>).</summary>
+    internal enum QuickFocusBack
+    {
+        /// <summary>It stays where it is.</summary>
+        None,
+        /// <summary>Back to what the menu was over, now.</summary>
+        Now,
+        /// <summary>Back to what the menu was over once the controller's buttons are let go; the sidebar's window keeps it meanwhile.</summary>
+        Wait,
     }
 }
