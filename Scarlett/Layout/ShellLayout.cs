@@ -73,6 +73,15 @@ namespace Scarlett.Layout
                     "The tab strip is drawn as blades, but there's no \"tabPanel\" for the open tab, so the blades cover its edges. Put \"shell.content\" in a \"tabPanel\"."));
         }
 
+        /// <summary>The frame's tab order (its tabStrip's <c>order</c>), or null when it keeps Scarlett's.</summary>
+        public static IReadOnlyList<string>? TabOrder(LayoutPlan? plan)
+        {
+            if (plan == null) return null;
+            foreach (var node in plan.Root.DescendantsAndSelf())
+                if (node.Type == Tabs) return node.TabOrder;
+            return null;
+        }
+
         /// <summary>Whether the frame draws the tabs as blades (a tabStrip with <c>style: blades</c>).</summary>
         public static bool HasBlades(LayoutPlan plan)
         {

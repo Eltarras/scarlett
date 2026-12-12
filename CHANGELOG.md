@@ -20,7 +20,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
     Scarlett's own dark greys and five dark tints: Slate, Midnight, Plum, Forest and Cocoa.
   - **Blades, a second official theme.** Every tab but the open one folds into a tall blade at the edge of the
     screen, those before it at the left and those after it at the right; LB and RB slide the next one open, and
-    tapping a blade opens its tab. It keeps your accent, highlight and Background choice. Like Scarlett Default, it
+    tapping a blade opens its tab. Home sits in the middle (Friends, Library, Home, Game Pass, Store) and is still
+    where Scarlett opens. It keeps your accent, highlight and Background choice. Like Scarlett Default, it
     can't be removed and updates with Scarlett.
   - Themes can't be previewed yet.
 - **Themes can move the tab bar.** Two new measures, `shell.contentTop` and `shell.contentBottom`, set the room the
@@ -30,7 +31,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   over its icons.
 - **Themes can fold the tabs into blades.** The `tabStrip` takes `style: blades`, a new `tabPanel` holds the open tab
   and moves beside the blades, and two new measures, `shell.bladeWidth` and `shell.bladeCurve`, set a blade's width and
-  how far its edge bows. Nothing changes with Scarlett Default.
+  how far its edge bows. Its `order` sets the order of the tabs, which LB and RB follow. Nothing changes with Scarlett
+  Default.
 - **A theme's background reaches every tab.** The wash over Game Pass and the Store's game art is a colour token,
   `artWash`, and with `backgroundPlain` (the Library and Friends) it follows a theme's `background` when the theme
   doesn't set it, so a theme that only gives its background no longer leaves those tabs grey.

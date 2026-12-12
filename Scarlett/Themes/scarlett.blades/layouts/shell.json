@@ -17,7 +17,7 @@
               { "type": "part", "name": "shell.settings", "id": "settings", "left": "downloads", "right": "power", "down": "content", "back": "content" },
               { "type": "part", "name": "shell.power", "id": "power", "left": "settings", "down": "content", "back": "content" } ] } ] },
           { "type": "hints", "align": "bottomRight", "height": 48, "padding": [40, 0] } ] },
-        { "type": "tabStrip", "style": "blades", "align": "stretch" }
+        { "type": "tabStrip", "style": "blades", "order": ["friends", "library", "home", "game-pass", "store"], "align": "stretch" }
       ]
     }
   }

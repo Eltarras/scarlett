@@ -220,7 +220,7 @@ namespace Scarlett.Tests
             {
                 var availability = LayoutCatalog.NodeTypes[type].Availability!;
                 Assert.Equal(new[] { "shell" }, availability.Keys);
-                if (type == "tabStrip") Assert.Equal(new[] { "dot", "style" }, Sorted(availability["shell"].Keys));
+                if (type == "tabStrip") Assert.Equal(new[] { "dot", "order", "style" }, Sorted(availability["shell"].Keys));
                 else Assert.Empty(availability["shell"]);
                 Assert.False(LayoutCatalog.NodeTypes[type].TakesCursor);
             }

@@ -298,7 +298,9 @@ namespace Scarlett.Pages
             RegisterTabs();
             RegisterSettingsCategories();
             _gameOptions.RegisterGameActions();
-            _tabs = _contributions.All(ShellContributions.Tabs);
+            // In the order the frame's tab strip gives, if it gives one (Blades puts Home in the middle).
+            _tabs = ShellTabs.Ordered(_contributions.All(ShellContributions.Tabs), tab => tab.Id, ShellLayout.TabOrder(_shellArranged.Layout?.Plan));
+            int home = TabPlace(_homeSurface);
             // Home is the tab from the start: ShowTab brings it up once the rest is ready.
             _surfaces.SetBase(_homeSurface);
             _homeSurface.UseRegions(_homeArranged.Layout);
@@ -306,13 +308,13 @@ namespace Scarlett.Pages
             _views = _tabs.Select(t => t.Value.Surface.View).ToArray();
 
             var fade = Motion.Normal;
-            for (int i = 1; i < _views.Length; i++) _views[i].Visibility = Visibility.Collapsed;
-            for (int i = 1; i < _views.Length; i++) _views[i].IsHitTestVisible = false;
+            for (int i = 0; i < _views.Length; i++) if (i != home) _views[i].Visibility = Visibility.Collapsed;
+            for (int i = 0; i < _views.Length; i++) if (i != home) _views[i].IsHitTestVisible = false;
             _viewShifts = _views.Select(_ => new TranslateTransform()).ToArray();
             for (int i = 0; i < _views.Length; i++) _views[i].RenderTransform = _viewShifts[i];
             // The views and Home's backdrop fade and slide on the compositor (LayerFade), so they get none of XAML's own
             // transitions: an element with one doesn't give its visual out.
-            _viewFades = _views.Select((view, i) => new LayerFade(view, shown: i == 0, aside: TabAside(right: true), away: () => TabFadedOut(i))).ToArray();
+            _viewFades = _views.Select((view, i) => new LayerFade(view, shown: i == home, aside: TabAside(right: i > home), away: () => TabFadedOut(i))).ToArray();
             _homeBackdropFade = new LayerFade(HomeBackdrop, shown: true);
             foreach (var el in new UIElement[] { PlainBackdrop, Scrim })
                 el.OpacityTransition = new ScalarTransition { Duration = fade };

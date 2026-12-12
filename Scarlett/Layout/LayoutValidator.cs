@@ -782,6 +782,21 @@ namespace Scarlett.Layout
                     if (!Contains(words!, value.Text!))
                         context.Error(path, $"\"{value.Text}\" isn't one of {List(words!)}.");
                     return;
+                case PropertyKind.Words:
+                    if (value.Kind != ValueKind.Array)
+                    {
+                        context.Error(path, $"This is a list of words, each one of {List(words!)}, not {value.Describe()}.");
+                        return;
+                    }
+                    var seen = new HashSet<string>(StringComparer.Ordinal);
+                    for (int i = 0; i < value.Items.Count; i++)
+                    {
+                        var item = value.Items[i];
+                        CheckValue(item, PropertyKind.Word, words, $"{path}[{i}]", context);
+                        if (item.IsString && Contains(words!, item.Text!) && !seen.Add(item.Text!))
+                            context.Error($"{path}[{i}]", $"\"{item.Text}\" is in the list twice.");
+                    }
+                    return;
                 case PropertyKind.Field:
                     if (!Text(value, path, context, "an item field")) return;
                     if (!LayoutCatalog.ItemFieldKinds.ContainsKey(value.Text!))

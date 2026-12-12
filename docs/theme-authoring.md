@@ -706,9 +706,11 @@ isn't available yet.
 ### `tabStrip`
 
 LB, the tabs' icons with their dot, and RB. No children; doesn't take the cursor (LB and RB switch tabs wherever it
-is). **Shell only**, placed, with two properties: `dot` puts the current tab's dot `below` the icons (the default) or
+is). **Shell only**, placed, with three properties: `dot` puts the current tab's dot `below` the icons (the default) or
 `above` them, for a tab bar along the bottom of the screen; `style` draws the tabs as `icons` in a row (the default) or
-as `blades`. `items` isn't available yet.
+as `blades`; `order` lists the built-in tabs (`home`, `library`, `game-pass`, `store`, `friends`, each at most once) in
+the order the frame shows them and LB and RB step through them. Tabs it leaves out follow in Scarlett's order, and Home
+stays the tab Scarlett opens on wherever it is. `items` isn't available yet.
 
 With `style: blades`, every tab the player shows but the open one is a tall blade the frame's height and
 `shell.bladeWidth` wide (section 2), at the screen's edge: the tabs before the open one stack at the left in tab order,

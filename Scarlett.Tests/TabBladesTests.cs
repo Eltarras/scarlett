@@ -63,6 +63,24 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheTabStripKeepsScarlettsOrderUnlessItGivesOne()
+        {
+            Assert.Null(ShellLayout.TabOrder(Frame("""{ "type": "tabStrip" }""").Plan));
+            var (plan, problems) = Frame("""{ "type": "tabStrip", "order": ["store", "home"] }""");
+            Assert.Empty(problems);
+            Assert.Equal(new[] { "store", "home" }, ShellLayout.TabOrder(plan));
+        }
+
+        [Fact]
+        public void AnOrderWithATabScarlettDoesntHaveOrOneTwiceIsAnError()
+        {
+            Assert.Contains(Validate("shell", """{ "type": "tabStrip", "order": ["home", "news"] }"""), p => p.IsError && p.Path.EndsWith(".order[1]", StringComparison.Ordinal));
+            Assert.Contains(Validate("shell", """{ "type": "tabStrip", "order": ["home", "library", "home"] }"""), p => p.IsError && p.Path.EndsWith(".order[2]", StringComparison.Ordinal));
+            Assert.Contains(Validate("shell", """{ "type": "tabStrip", "order": "home" }"""), p => p.IsError && p.Path.EndsWith(".order", StringComparison.Ordinal));
+            Assert.Empty(Validate("shell", """{ "type": "tabStrip", "order": ["friends", "library", "home", "game-pass", "store"] }"""));
+        }
+
+        [Fact]
         public void AStyleTheTabStripDoesntKnowIsAnError()
         {
             Assert.Contains(Validate("shell", """{ "type": "tabStrip", "style": "ribbons" }"""), p => p.IsError && p.Path.EndsWith(".style", StringComparison.Ordinal));
@@ -127,6 +145,9 @@ namespace Scarlett.Tests
             var tabs = root.Children[2];
             Assert.True(tabs.Blades);
             Assert.False(tabs.DotAbove);
+            // Home in the middle, the order LB and RB follow.
+            Assert.Equal(new[] { "friends", "library", "home", "game-pass", "store" }, tabs.TabOrder);
+            Assert.Equal(tabs.TabOrder, ShellLayout.TabOrder(result.Plan));
             var panel = root.Children[1];
             Assert.Equal(ShellLayout.Content, panel.Children[0].Name);
             Assert.Equal("content", panel.Children[0].Id);

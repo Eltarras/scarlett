@@ -34,6 +34,8 @@ namespace Scarlett.Layout
         Duration,
         /// <summary>One of a few words.</summary>
         Word,
+        /// <summary>A list of words, each one of a few and none twice.</summary>
+        Words,
         /// <summary>Free text, shown as written.</summary>
         Text,
         /// <summary>A field of the item a template is drawn for (<see cref="LayoutCatalog.ItemFieldKinds"/>).</summary>
@@ -376,6 +378,11 @@ namespace Scarlett.Layout
 
         private static PropertySpec W(string name, params string[] words) => new(name, PropertyKind.Word, words);
 
+        private static PropertySpec Ws(string name, params string[] words) => new(name, PropertyKind.Words, words);
+
+        /// <summary>The built-in tabs' IDs, which a tabStrip's <c>order</c> may name (Surfaces/ShellTabs.cs).</summary>
+        public static readonly string[] TabIds = { "home", "library", "game-pass", "store", "friends" };
+
         /// <summary>The buttons a focusable node can bind: A, and optionally X, Y and ≡.</summary>
         private static readonly PropertySpec[] Buttons =
             { P("activate", PropertyKind.Action), P("x", PropertyKind.Action), P("y", PropertyKind.Action), P("menu", PropertyKind.Action) };
@@ -542,9 +549,12 @@ namespace Scarlett.Layout
             // its layout like a part: binding them to a feed or styling them comes later. The hints take a padding, the
             // room they keep inside their own edges; the tab strip's "dot" puts the current tab's dot under the icons
             // (below, the default) or over them (above), for a tab bar at the bottom of the screen. Its "style" draws the
-            // tabs as icons in a row (the default) or as blades along the screen's edges, with no dot.
-            Node("tabStrip", NodeKind.Smart, false, false, Props(P("items", PropertyKind.Feed), W("dot", DotBelow, DotAbove), W("style", TabIcons, TabBlades)))
-                with { Availability = ShellOnly("dot", "style") },
+            // tabs as icons in a row (the default) or as blades along the screen's edges, with no dot. Its "order" lists the
+            // built-in tabs in the order the frame shows them and LB / RB step through them; tabs it leaves out follow in
+            // their own order. Home stays the tab Scarlett opens on wherever it is.
+            Node("tabStrip", NodeKind.Smart, false, false, Props(P("items", PropertyKind.Feed), W("dot", DotBelow, DotAbove), W("style", TabIcons, TabBlades),
+                    Ws("order", TabIds)))
+                with { Availability = ShellOnly("dot", "style", "order") },
             // The open tab's panel: holds children as a layer does and doesn't take the cursor. Beside a blades tab strip it
             // is as wide as the frame less one blade per other tab, and moves sideways with the blades when the tab
             // changes; otherwise it fills its place like a layer. The shell's only.

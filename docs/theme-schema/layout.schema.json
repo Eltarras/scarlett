@@ -1288,6 +1288,19 @@
                   "icons",
                   "blades"
                 ]
+              },
+              "order": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "home",
+                    "library",
+                    "game-pass",
+                    "store",
+                    "friends"
+                  ]
+                },
+                "uniqueItems": true
               }
             },
             "propertyNames": {
@@ -1316,7 +1329,8 @@
                 "back",
                 "focus",
                 "dot",
-                "style"
+                "style",
+                "order"
               ]
             }
           }
