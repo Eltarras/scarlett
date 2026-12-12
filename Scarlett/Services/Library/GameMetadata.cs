@@ -79,6 +79,31 @@ namespace Scarlett.Services.Library
             catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException) { return null; }
         }
 
+        /// <summary>
+        /// The store page's own background in Steam's appdetails record ("background_raw"): textless 16:9 art, kept
+        /// for Home. Null when the record has none or only Steam's stand-in (see <see cref="IsSteamPageBackground"/>).
+        /// </summary>
+        public static string? ParseSteamBackground(string appId, string json)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty(appId, out var root)
+                    || root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("success", out var ok) || ok.ValueKind != JsonValueKind.True
+                    || !root.TryGetProperty("data", out var d) || d.ValueKind != JsonValueKind.Object) return null;
+                var url = Str(d, "background_raw");
+                return IsSteamPageBackground(url) ? url : null;
+            }
+            catch (JsonException) { return null; }
+        }
+
+        /// <summary>
+        /// Whether a Steam background address is art the game's page uploaded (…/page_bg_raw.jpg). A game without one gets
+        /// a generated blue-tinted blur (…/images/storepagebackground/app/{id}), which counts as none.
+        /// </summary>
+        public static bool IsSteamPageBackground(string? url) =>
+            !string.IsNullOrWhiteSpace(url) && url.Contains("page_bg_raw", StringComparison.OrdinalIgnoreCase);
+
         // ── Xbox / Microsoft Store ──────────────────────────────────────
 
         /// <summary>The Microsoft Store product record (displaycatalog.mp.microsoft.com/v7.0/products?bigIds=…).</summary>

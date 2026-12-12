@@ -17,16 +17,19 @@ namespace Scarlett.Services.Library
 {
     /// <summary>
     /// The kinds of art. <see cref="Icon"/> is an app's own icon alone on a clear square (apps only: null for a game), for
-    /// showing an app as its icon; it is never offered in the artwork picker.
+    /// showing an app as its icon; it is never offered in the artwork picker. <see cref="Wide"/> is a textless 16:9
+    /// background for Home, chosen when it fills Home's backdrop better than the hero; no icon tile stands in for it, so
+    /// an app or a game added by hand usually has none (Home uses the hero then).
     /// </summary>
-    public enum ArtKind { Cover, Landscape, Hero, Logo, Square, Icon }
+    public enum ArtKind { Cover, Landscape, Hero, Logo, Square, Icon, Wide }
 
     /// <summary>One artwork option offered in the artwork picker.</summary>
     public sealed record ArtChoice(string Label, string ThumbUrl, string Url, bool CropToFill = false);
 
     /// <summary>
     /// Finds and caches art: cover (600x900, library), landscape (920x430, home cards), hero (wide banner)
-    /// logo (transparent title art), square (1:1 tiles for the Square Home themes) and an app's bare icon (256x256, clear).
+    /// logo (transparent title art), square (1:1 tiles for the Square Home themes), an app's bare icon (256x256, clear)
+    /// and a 16:9 Home background (the Microsoft Store's super hero art, Steam's store page background).
     /// Picks override the defaults. Rectangle tiles prefer official Steam headers and matching SteamGridDB grids.
     /// Other artwork gives Microsoft Store images priority for Xbox games. Automatic title matches must be exact.
     /// </summary>
@@ -37,11 +40,19 @@ namespace Scarlett.Services.Library
         private const int IconPixels = 256;
         internal const double LandscapeAspect = (double)LandscapeWidth / LandscapeHeight;
         internal const double CoverAspect = 2.0 / 3;
+        internal const double WideAspect = 16.0 / 9;
+
+        /// <summary>
+        /// Steam store page backgrounds as a game's default 16:9 Home background. When false, they are only offered in
+        /// the artwork picker.
+        /// </summary>
+        internal static bool SteamBackgroundsAutomatic = true;
 
         internal static double TileAspect(ArtKind kind) => kind switch
         {
             ArtKind.Cover => CoverAspect,
             ArtKind.Square or ArtKind.Icon => 1,
+            ArtKind.Wide => WideAspect,
             _ => LandscapeAspect,
         };
 
@@ -212,7 +223,8 @@ namespace Scarlett.Services.Library
             var xbox = XboxChoiceAsync(game, kind, search);
             var steam = SteamChoiceAsync(game, kind, search);
             var launchBox = LaunchBoxChoicesAsync(kind, search ?? game.MatchName);
-            var community = ApiKey == null ? Task.FromResult(new List<ArtChoice>())
+            // SteamGridDB has no 16:9 art.
+            var community = ApiKey == null || kind == ArtKind.Wide ? Task.FromResult(new List<ArtChoice>())
                 : search == null ? SgdbPickerChoicesAsync(game, kind) : SgdbSearchChoicesAsync(search, kind);
             var choices = await community;
             choices.AddRange(await launchBox);
@@ -223,8 +235,8 @@ namespace Scarlett.Services.Library
 
         /// <summary>
         /// The LaunchBox images for a kind of artwork, from the local index (when the player turned LaunchBox on in Settings):
-        /// a cover from front boxes, a landscape tile from banners and backgrounds, a hero from backgrounds, a logo from clear
-        /// logos, a square from square art and front boxes.
+        /// a cover from front boxes, a landscape tile from banners and backgrounds, a hero and a 16:9 background from
+        /// backgrounds (LaunchBox's fanart is mostly 16:9), a logo from clear logos, a square from square art and front boxes.
         /// </summary>
         private static Task<List<ArtChoice>> LaunchBoxChoicesAsync(ArtKind kind, string query)
         {
@@ -233,7 +245,7 @@ namespace Scarlett.Services.Library
             {
                 ArtKind.Cover => new[] { LaunchBoxImageKind.BoxFront },
                 ArtKind.Landscape => new[] { LaunchBoxImageKind.Banner, LaunchBoxImageKind.Background },
-                ArtKind.Hero => new[] { LaunchBoxImageKind.Background },
+                ArtKind.Hero or ArtKind.Wide => new[] { LaunchBoxImageKind.Background },
                 ArtKind.Logo => new[] { LaunchBoxImageKind.ClearLogo },
                 ArtKind.Square => new[] { LaunchBoxImageKind.Square, LaunchBoxImageKind.BoxFront },
                 _ => Array.Empty<LaunchBoxImageKind>(),
@@ -249,7 +261,7 @@ namespace Scarlett.Services.Library
                         {
                             string region = image.Region.Length == 0 ? "" : $" · {image.Region}";
                             return new ArtChoice($"LaunchBox · {image.Title} ({image.Platform}){region} · {LaunchBoxKindName(image.Kind)}",
-                                image.Url, image.Url, CropToFill: kind is ArtKind.Landscape or ArtKind.Hero);
+                                image.Url, image.Url, CropToFill: kind is ArtKind.Landscape or ArtKind.Hero or ArtKind.Wide);
                         })
                         .ToList();
                 }
@@ -299,6 +311,10 @@ namespace Scarlett.Services.Library
             if (kind == ArtKind.Square) return null;
             var steamId = search == null ? await SteamAppIdAsync(game) : null;
             steamId ??= await SteamTitleAppIdAsync(search ?? game.MatchName);
+            // Offered whether or not Steam backgrounds are used by default (SteamBackgroundsAutomatic).
+            if (kind == ArtKind.Wide)
+                return steamId != null && await SteamBackgroundUrlAsync(steamId) is string background
+                    ? new ArtChoice("Steam · store page", background, background, CropToFill: true) : null;
             if (steamId != null)
                 foreach (var url in SteamCdnUrls(steamId, kind))
                     if (await ExistsAsync(url)) return new ArtChoice("Steam", url, url);
@@ -379,10 +395,14 @@ namespace Scarlett.Services.Library
                     {
                         foreach (var choice in (await SgdbListAsync(probe, kind)).Take(3))
                             if (await DownloadAsync(choice.Url, file)) return file;
-                        // A wide slot can use a hero, a tall one a wide grid, rather than nothing
-                        var alt = kind == ArtKind.Cover ? ArtKind.Landscape : ArtKind.Hero;
-                        foreach (var choice in (await SgdbListAsync(probe, alt)).Take(2))
-                            if (await DownloadAsync(choice.Url, file)) return file;
+                        // A wide slot can use a hero, a tall one a wide grid, rather than nothing. A 16:9 background has
+                        // no stand-in: Home shows the hero in its place.
+                        if (kind != ArtKind.Wide)
+                        {
+                            var alt = kind == ArtKind.Cover ? ArtKind.Landscape : ArtKind.Hero;
+                            foreach (var choice in (await SgdbListAsync(probe, alt)).Take(2))
+                                if (await DownloadAsync(choice.Url, file)) return file;
+                        }
                     }
                     RememberMiss(file + ".miss", failedBefore);
                     return null;
@@ -645,7 +665,9 @@ namespace Scarlett.Services.Library
                 ArtKind.Landscape => (LandscapeWidth, LandscapeHeight),
                 ArtKind.Hero => (1920, 1080),
                 ArtKind.Square => (512, 512),
-                _ => (0, 0), // no logo: the name is shown instead (and the bare icon is BareIconAsync's)
+                // No logo: the name is shown instead (and the bare icon is BareIconAsync's). No 16:9 background: Home
+                // uses the hero's tile, which is 16:9 already.
+                _ => (0, 0),
             };
             if (w == 0) return null;
             try
@@ -765,6 +787,8 @@ namespace Scarlett.Services.Library
                 ArtKind.Cover => Pick("Poster") is string c ? c + "?w=600" : null,
                 ArtKind.Landscape => Pick("TitledHeroArt", "SuperHeroArt") is string l ? l + "?w=920" : null,
                 ArtKind.Hero => Pick("SuperHeroArt", "TitledHeroArt") is string h ? h + "?w=1920" : null,
+                // Only the textless one: the titled hero has the name painted in.
+                ArtKind.Wide => Pick("SuperHeroArt") is string w ? w + "?w=1920" : null,
                 ArtKind.Square => Pick("BoxArt", "FeaturePromotionalSquareArt") is string q ? q + "?w=512" : null,
                 _ => null, // the store's "Logo" is a square icon, not title art
             };
@@ -805,6 +829,9 @@ namespace Scarlett.Services.Library
         private static async Task<bool> DownloadSteamArtAsync(string? appId, ArtKind kind, string file)
         {
             if (string.IsNullOrEmpty(appId)) return false;
+            if (kind == ArtKind.Wide)
+                return SteamBackgroundsAutomatic && await SteamBackgroundUrlAsync(appId) is string background
+                    && await DownloadAsync(background, file);
             foreach (var url in SteamCdnUrls(appId, kind))
                 if (await DownloadAsync(url, file)) return true;
             return false;
@@ -820,8 +847,24 @@ namespace Scarlett.Services.Library
                 ArtKind.Landscape => SteamArtUrls(root, "header", ".jpg", language, false),
                 ArtKind.Hero => SteamArtUrls(root, "library_hero", ".jpg", language, true),
                 ArtKind.Logo => SteamArtUrls(root, "logo", ".png", language, true),
-                _ => Array.Empty<string>(), // Steam has no square art
+                // Steam has no square art, and its 16:9 background is in the store record (SteamBackgroundUrlAsync).
+                _ => Array.Empty<string>(),
             };
+        }
+
+        /// <summary>
+        /// The store page's own background (textless, 16:9) from Steam's app details; null when the game has none or Steam
+        /// couldn't be asked.
+        /// </summary>
+        private static async Task<string?> SteamBackgroundUrlAsync(string appId)
+        {
+            try { return await GameMetadataService.SteamBackgroundAsync(appId); }
+            catch (Exception ex)
+            {
+                RequestFailed();
+                DebugLogger.Log($"[Art] Steam store background for {appId} failed: {ex.Message}");
+                return null;
+            }
         }
 
         /// <summary>
@@ -898,6 +941,7 @@ namespace Scarlett.Services.Library
 
         private static async Task<List<ArtChoice>> SgdbListAsync(Game game, ArtKind kind)
         {
+            if (kind == ArtKind.Wide) return new(); // SteamGridDB has no 16:9 art
             if (game.Source == GameSource.Steam)
                 return await SgdbArtAsync("steam/" + game.SourceId, kind);
             return await SgdbTitleChoicesAsync(game.MatchName, kind);
@@ -932,6 +976,7 @@ namespace Scarlett.Services.Library
 
         private static async Task<List<ArtChoice>> SgdbArtAsync(string gamePath, ArtKind kind)
         {
+            if (kind == ArtKind.Wide) return new(); // no 16:9 art there
             var (path, query) = kind switch
             {
                 ArtKind.Cover => ("grids", "?dimensions=600x900&nsfw=false&humor=false"),

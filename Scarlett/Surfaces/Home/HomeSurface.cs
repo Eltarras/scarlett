@@ -147,7 +147,6 @@ namespace Scarlett.Surfaces
         private (HomeRowMotion.Part? Last, HomeRowMotion.Part? First, double Width) _labelsAt;
         /// <summary>Screen pixels per effective pixel: tiles the compositor draws are sized to whole pixels, as XAML sizes its own.</summary>
         private double _scale = 1;
-        private bool _heroOnA;
         private SolidColorBrush? _playBrush;
         private string? _heroPath;
         private string? _heroKey;
@@ -195,8 +194,7 @@ namespace Scarlett.Surfaces
             PlayButton.Background = PrimaryBrush();
             HeroLogo.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             HeroTitle.OpacityTransition = new ScalarTransition { Duration = Motion.Fast };
-            HeroA.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
-            HeroB.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
+            MakeArt();
 
             // The friends feed outlives the page (ShellSession): the subscription goes with the page's lifetime.
             Action friendsChanged = () => { if (_host.IsShowing(this)) UpdateHeroMeta(); };
@@ -260,6 +258,9 @@ namespace Scarlett.Surfaces
                 case nameof(ScarlettSettingsData.QuickResumeFrameHero):
                     ForgetHero();
                     UpdateHero();
+                    break;
+                case nameof(ScarlettSettingsData.HomeArtWhole):
+                    ShowWholeArt(SettingsStore.Data.HomeArtWhole);
                     break;
             }
         }
@@ -1048,8 +1049,8 @@ namespace Scarlett.Surfaces
             ShowHeroClip(sheet);
             var frame = SettingsStore.Data.QuickResumeFrameHero ? QuickResume.Games.FirstOrDefault(x => x.Key == g.Key)?.HeroFrame : null;
             // Finding the files (disk checks, maybe a download) happens on a pool thread, not in the input handler.
-            var path = await Task.Run(async () => frame != null && System.IO.File.Exists(frame) ? frame
-                     : await ArtworkService.GetAsync(g, ArtKind.Hero) ?? await ArtworkService.GetAsync(g, ArtKind.Landscape));
+            var shapes = _artShapes ?? HomeArtShapes.Rank(HomeArtShapes.HeroAspect);
+            var path = await Task.Run(async () => frame != null && System.IO.File.Exists(frame) ? frame : await BestArtAsync(g, shapes));
             if (request != _heroRequest) return;
             long t = FrameProbe.Stamp();
             SetHero(path);
@@ -1060,14 +1061,7 @@ namespace Scarlett.Surfaces
         {
             if (path == _heroPath) return;
             _heroPath = path;
-            var front = _heroOnA ? HeroB : HeroA;
-            var back = _heroOnA ? HeroA : HeroB;
-            _heroOnA = !_heroOnA;
-            if (path != null)
-                front.Source = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 1920 };
-            front.Opacity = path != null ? 1 : 0;
-            back.Opacity = 0;
-            ShowWholeArtFor(path);
+            ShowArt(path);
         }
 
         private void HomeInput(PadButton b)
@@ -1624,9 +1618,11 @@ namespace Scarlett.Surfaces
             // puts it beside its tabs (Blades), so the art shows whole there too.
             var backdrop = HeroHost.Parent as FrameworkElement;
             double across = backdrop is { ActualWidth: > 0 } ? backdrop.ActualWidth : width;
-            // Shown whole (Blades), the art and its blur fill all of Home, and the banner's fade darkens its lower half;
-            // otherwise the banner is as tall as BannerFit makes it.
-            HeroHost.Height = _wholeArt && backdrop is { ActualHeight: > 0 } ? backdrop.ActualHeight : BannerFit.Height(across, height);
+            double banner = BannerFit.Height(across, height);
+            // Shown whole, the art and its blur fill all of Home, and the banner's fade darkens its lower half; cropped, the
+            // art fills the banner, as tall as BannerFit makes it. Either way the art that fits the banner best is chosen.
+            HeroHost.Height = _wholeArt && backdrop is { ActualHeight: > 0 } ? backdrop.ActualHeight : banner;
+            FitArtTo(across / banner);
 
             double top = _heroCompact ? 84 : 124, spacing = _heroCompact ? 8 : 12, logo = _heroCompact ? 92 : 120;
             double fontSize = _heroCompact ? TypeRamp.Spotlight : TypeRamp.Hero, lineHeight = _heroCompact ? 44 : 52;

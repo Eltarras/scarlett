@@ -735,9 +735,33 @@
     <value>Beranda dan Menu</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="HomeArtCrop" xml:space="preserve">
+    <value>Potong agar penuh</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
+  <data name="HomeArtFit" xml:space="preserve">
+    <value>Artwork game</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
+  <data name="HomeArtFitDescription" xml:space="preserve">
+    <value>Potong artwork agar memenuhi latar belakang Beranda, atau tampilkan seluruhnya di atas salinan yang diburamkan</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
+  <data name="HomeArtWhole" xml:space="preserve">
+    <value>Tampilkan utuh</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
   <data name="HomeBackground" xml:space="preserve">
     <value>Latar Belakang Beranda</value>
     <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="HomeBackground169" xml:space="preserve">
+    <value>Latar Belakang (16:9)</value>
+    <comment>GameOptionsPanels.Artwork.cs</comment>
+  </data>
+  <data name="HomeBackground169Description" xml:space="preserve">
+    <value>Latar belakang Beranda saat 16:9 lebih pas daripada spanduk</value>
+    <comment>GameOptionsPanels.Artwork.cs</comment>
   </data>
   <data name="HomeOnly" xml:space="preserve">
     <value>Hanya Beranda</value>

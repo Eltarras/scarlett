@@ -79,8 +79,7 @@ namespace Scarlett.Services.Library
                 switch (source)
                 {
                     case GameMetadata.SteamSource:
-                        return GameMetadata.ParseSteam(id, await Http.GetStringAsync(
-                            $"https://store.steampowered.com/api/appdetails?appids={escaped}&cc={UnifiedStore.Country}&l={GameDisplayName.StoreCode()}"));
+                        return GameMetadata.ParseSteam(id, await Http.GetStringAsync(SteamDetailsUrl(id)));
                     case GameMetadata.XboxSource:
                         return GameMetadata.ParseXbox(await Http.GetStringAsync(
                             $"https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={escaped}&market={UnifiedStore.Country}&languages={Language},en-us&MS-CV=DGU1mcuYo0WMMp+F.1"));
@@ -99,6 +98,16 @@ namespace Scarlett.Services.Library
                 return null;
             }
         }
+
+        private static string SteamDetailsUrl(string appId) =>
+            $"https://store.steampowered.com/api/appdetails?appids={Uri.EscapeDataString(appId)}&cc={UnifiedStore.Country}&l={GameDisplayName.StoreCode()}";
+
+        /// <summary>
+        /// The Steam store page's own background for an app (<see cref="GameMetadata.ParseSteamBackground"/>); null when it
+        /// has none. Throws when Steam can't be asked, so the caller can tell that apart from none.
+        /// </summary>
+        public static async Task<string?> SteamBackgroundAsync(string appId) =>
+            GameMetadata.ParseSteamBackground(appId, await Http.GetStringAsync(SteamDetailsUrl(appId)));
 
         /// <summary>
         /// Steam, Xbox, GOG and (when it is on) the local LaunchBox index searched at once, each in its own order; results

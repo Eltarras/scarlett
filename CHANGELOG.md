@@ -24,6 +24,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Windows closes it while you type. On the device's own screen, Scarlett now also opens the keyboard itself when
   Windows says it will show it and then doesn't. If the keyboard is closed while you're still in the search box, A
   brings it back. Reported by JuJoAr on Discord.
+- **Home's game art fits your screen.** The art behind Home now comes in the shape that suits its space best: the
+  wide banner on an ultrawide display, 16:9 art where Home is closer to 16:9 (between Blades' blades, or Scarlett
+  Default on a 16:10 handheld), and square art where Home is nearly square. It picks again when you connect another
+  display or change theme. 16:9 art comes from the Microsoft Store for Xbox games and from a game's Steam store page
+  background, and you can choose your own under a game's Artwork → Background (16:9). The art is cropped to fill and
+  centred, ending the same distance above the bottom as before; Settings → Home → Game art → Show whole shows all
+  of it instead, fading into a blurred copy of itself.
 - **Themes, first part: Settings → Extensions.** A Themes page lists Scarlett Default and any theme you import from a
   `.scarlett-theme` file (through Scarlett's own file browser, so it works with a controller, or by opening the file).
   Each theme shows its version, who made it and any problems it has, with **Apply**,
@@ -41,9 +48,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   - **Blades, a second official theme.** Every tab but the open one folds into a tall blade at the edge of the
     screen, those before it at the left and those after it at the right; LB and RB slide the next one open, and
     tapping a blade opens its tab. Home sits in the middle (Friends, Library, Home, Game Pass, Store) and is still
-    where Scarlett opens. Its game art shows whole across Home, fading into a blurred copy of itself below, so no
-    part of it is lost under the blades. It keeps your accent, highlight and Background choice. Like Scarlett
-    Default, it can't be removed and updates with Scarlett.
+    where Scarlett opens. It keeps your accent, highlight and Background choice. Like Scarlett Default, it can't be
+    removed and updates with Scarlett.
   - Themes can't be previewed yet.
 - **Plugins, first part: Settings → Extensions → Plugins.** Import a `.scarlett-plugin` the same way as a theme; a
   plugin comes in off and runs only once you approve exactly what it asks for (its permissions and the sites it may

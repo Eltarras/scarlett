@@ -585,9 +585,33 @@
   </data>  <data name="HomeAndMenu" xml:space="preserve">
     <value>Home e menu</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HomeArtCrop" xml:space="preserve">
+    <value>Ritaglia per riempire</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
+  <data name="HomeArtFit" xml:space="preserve">
+    <value>Artwork del gioco</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
+  <data name="HomeArtFitDescription" xml:space="preserve">
+    <value>Ritaglia l'artwork per riempire lo sfondo della Home, o mostralo per intero sopra una copia sfocata</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
+  <data name="HomeArtWhole" xml:space="preserve">
+    <value>Mostra per intero</value>
+    <comment>HomeSettingsRows.cs</comment>
   </data>  <data name="HomeBackground" xml:space="preserve">
     <value>Sfondo Home</value>
     <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="HomeBackground169" xml:space="preserve">
+    <value>Sfondo (16:9)</value>
+    <comment>GameOptionsPanels.Artwork.cs</comment>
+  </data>
+  <data name="HomeBackground169Description" xml:space="preserve">
+    <value>Lo sfondo della Home quando il 16:9 si adatta meglio del banner</value>
+    <comment>GameOptionsPanels.Artwork.cs</comment>
   </data>  <data name="HomeOnly" xml:space="preserve">
     <value>Solo Home</value>
     <comment>ShellPage.Settings.cs</comment>

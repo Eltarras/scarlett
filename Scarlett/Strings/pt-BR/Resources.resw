@@ -753,9 +753,33 @@
     <value>Início e menu</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="HomeArtCrop" xml:space="preserve">
+    <value>Cortar para preencher</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
+  <data name="HomeArtFit" xml:space="preserve">
+    <value>Arte do jogo</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
+  <data name="HomeArtFitDescription" xml:space="preserve">
+    <value>Corte a arte para preencher o fundo do Início ou mostre-a inteira sobre uma cópia desfocada</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
+  <data name="HomeArtWhole" xml:space="preserve">
+    <value>Mostrar inteira</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
   <data name="HomeBackground" xml:space="preserve">
     <value>Fundo do Início</value>
     <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="HomeBackground169" xml:space="preserve">
+    <value>Fundo (16:9)</value>
+    <comment>GameOptionsPanels.Artwork.cs</comment>
+  </data>
+  <data name="HomeBackground169Description" xml:space="preserve">
+    <value>O fundo do Início quando 16:9 se encaixa melhor que o banner</value>
+    <comment>GameOptionsPanels.Artwork.cs</comment>
   </data>
   <data name="HomeOnly" xml:space="preserve">
     <value>Só no Início</value>

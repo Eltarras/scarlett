@@ -757,9 +757,33 @@
     <value>Home and menu</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="HomeArtCrop" xml:space="preserve">
+    <value>Crop to fill</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
+  <data name="HomeArtFit" xml:space="preserve">
+    <value>Game art</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
+  <data name="HomeArtFitDescription" xml:space="preserve">
+    <value>Crop the art to fill Home's background, or show all of it over a blurred copy</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
+  <data name="HomeArtWhole" xml:space="preserve">
+    <value>Show whole</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
   <data name="HomeBackground" xml:space="preserve">
     <value>Home background</value>
     <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="HomeBackground169" xml:space="preserve">
+    <value>Background (16:9)</value>
+    <comment>GameOptionsPanels.Artwork.cs</comment>
+  </data>
+  <data name="HomeBackground169Description" xml:space="preserve">
+    <value>Home's background where 16:9 fits better than the banner</value>
+    <comment>GameOptionsPanels.Artwork.cs</comment>
   </data>
   <data name="HomeOnly" xml:space="preserve">
     <value>Home only</value>

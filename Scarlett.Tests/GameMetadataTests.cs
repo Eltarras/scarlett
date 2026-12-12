@@ -59,6 +59,33 @@ namespace Scarlett.Tests
         [InlineData("""not json""")]
         public void SteamWithoutARecordIsNull(string json) => Assert.Null(GameMetadata.ParseSteam("620", json));
 
+        [Theory]
+        [InlineData("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/page_bg_raw.jpg?t=1748630784", true)]
+        [InlineData("https://cdn.akamai.steamstatic.com/steam/apps/620/page_bg_raw.jpg", true)]
+        [InlineData("https://store.akamai.steamstatic.com/images/storepagebackground/app/620", false)]
+        [InlineData("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/620/page_bg_generated_v6b.jpg", false)]
+        [InlineData("", false)]
+        [InlineData(null, false)]
+        public void OnlyAPagesOwnBackgroundCounts(string? url, bool own) => Assert.Equal(own, GameMetadata.IsSteamPageBackground(url));
+
+        [Fact]
+        public void ReadsTheStorePageBackground()
+        {
+            const string url = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/page_bg_raw.jpg?t=1748630784";
+            var json = $$"""{ "1245620": { "success": true, "data": { "background_raw": "{{url}}" } } }""";
+
+            Assert.Equal(url, GameMetadata.ParseSteamBackground("1245620", json));
+        }
+
+        [Theory]
+        [InlineData("""{ "620": { "success": true, "data": { "background_raw": "https://store.akamai.steamstatic.com/images/storepagebackground/app/620" } } }""")]
+        [InlineData("""{ "620": { "success": true, "data": { "name": "Portal 2" } } }""")]
+        [InlineData("""{ "620": { "success": true, "data": { "background_raw": 5 } } }""")]
+        [InlineData("""{ "620": { "success": false } }""")]
+        [InlineData("""null""")]
+        [InlineData("""not json""")]
+        public void SteamsStandInBackgroundIsNone(string json) => Assert.Null(GameMetadata.ParseSteamBackground("620", json));
+
         // ── Xbox ────────────────────────────────────────────────────────
 
         private const string XboxJson = """

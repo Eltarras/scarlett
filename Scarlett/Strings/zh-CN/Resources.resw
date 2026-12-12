@@ -757,9 +757,33 @@
     <value>主页和菜单</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="HomeArtCrop" xml:space="preserve">
+    <value>裁剪填充</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
+  <data name="HomeArtFit" xml:space="preserve">
+    <value>游戏图像</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
+  <data name="HomeArtFitDescription" xml:space="preserve">
+    <value>裁剪图像以填满主页背景，或在模糊副本上完整显示</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
+  <data name="HomeArtWhole" xml:space="preserve">
+    <value>完整显示</value>
+    <comment>HomeSettingsRows.cs</comment>
+  </data>
   <data name="HomeBackground" xml:space="preserve">
     <value>主页背景</value>
     <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="HomeBackground169" xml:space="preserve">
+    <value>背景（16:9）</value>
+    <comment>GameOptionsPanels.Artwork.cs</comment>
+  </data>
+  <data name="HomeBackground169Description" xml:space="preserve">
+    <value>当 16:9 比横幅更合适时用作主页背景</value>
+    <comment>GameOptionsPanels.Artwork.cs</comment>
   </data>
   <data name="HomeOnly" xml:space="preserve">
     <value>仅主页</value>

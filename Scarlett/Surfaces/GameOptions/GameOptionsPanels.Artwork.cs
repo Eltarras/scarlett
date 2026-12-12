@@ -25,6 +25,7 @@ namespace Scarlett.Surfaces
                 new PadRow { Label = L10n.Get("Cover"), Detail = L10n.Get("LibraryGridAndHomePortraitTiles"), Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Cover) },
                 new PadRow { Label = L10n.Get("RectangleTile"), Detail = L10n.Get("WideAndExpandedTilesOnHome"), Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Landscape) },
                 new PadRow { Label = L10n.Get("Banner"), Detail = L10n.Get("HomeBackground"), Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Hero) },
+                new PadRow { Label = L10n.Get("HomeBackground169"), Detail = L10n.Get("HomeBackground169Description"), Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Wide) },
                 new PadRow { Label = L10n.Get("Logo"), Detail = L10n.Get("TitleOnHome"), Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Logo) },
                 new PadRow { Label = L10n.Get("SquareTile"), Detail = L10n.Get("HomeRowInSquareAndFixedSquare"), Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Square) },
                 new PadRow { Label = L10n.Get("ResetAllToDefault"), Glyph = "\uE777", Invoke = () => { ArtworkService.Reset(g); _host.CloseAllPanels(); RefreshArt(g); } },
@@ -34,13 +35,14 @@ namespace Scarlett.Surfaces
 
         private void OpenArtPicker(Game g, ArtKind kind)
         {
-            var name = L10n.Get(kind switch { ArtKind.Cover => "Cover", ArtKind.Landscape => "RectangleTile", ArtKind.Hero => "Banner", ArtKind.Square => "SquareTile", _ => "Logo" });
+            var name = L10n.Get(kind switch { ArtKind.Cover => "Cover", ArtKind.Landscape => "RectangleTile", ArtKind.Hero => "Banner", ArtKind.Wide => "HomeBackground169", ArtKind.Square => "SquareTile", _ => "Logo" });
             var grid = new CoverGrid { WidensWithScreen = true }; // a full-screen panel
             switch (kind)
             {
                 case ArtKind.Cover: grid.SetAspectColumns(6, ArtworkService.CoverAspect); break;
                 case ArtKind.Landscape: grid.SetAspectColumns(3, ArtworkService.LandscapeAspect); break;
                 case ArtKind.Hero: grid.SetColumns(2, 500, 180); break;
+                case ArtKind.Wide: grid.SetAspectColumns(3, ArtworkService.WideAspect); break;
                 case ArtKind.Square: grid.SetAspectColumns(4, ArtworkService.TileAspect(kind)); break;
                 default: grid.SetColumns(4, 240, 140); break;
             }
@@ -96,7 +98,7 @@ namespace Scarlett.Surfaces
                             Badge = choice.Label,
                             Artwork = () => ArtworkService.GetUrlAsync(choice.ThumbUrl, "thumb_" + choice.ThumbUrl.GetHashCode().ToString("X8")),
                             DecodeWidth = kind == ArtKind.Cover ? 300 : 600,
-                            ArtStretch = kind == ArtKind.Landscape || choice.CropToFill ? Stretch.UniformToFill : Stretch.Uniform,
+                            ArtStretch = kind is ArtKind.Landscape or ArtKind.Wide || choice.CropToFill ? Stretch.UniformToFill : Stretch.Uniform,
                         };
                         items.Add(item);
                     }

@@ -380,6 +380,8 @@ namespace Scarlett.Models
         /// <summary>The Home tile theme ID (see <see cref="HomeTheme"/>).</summary>
         public string HomeTileStyle { get; set; } = "square";
         public bool HideHomeGameLogos { get; set; }
+        /// <summary>Home's art is shown whole, fading into a blurred copy of itself, rather than cropped to fill the banner.</summary>
+        public bool HomeArtWhole { get; set; }
         /// <summary>Show emulated games as ordinary covers instead of their platform's cartridge or case.</summary>
         public bool HideEmulatedCartridges { get; set; }
         /// <summary>Emulators you added yourself (Add emulated games → Add another emulator).</summary>

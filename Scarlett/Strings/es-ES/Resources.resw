@@ -197,7 +197,13 @@
   <data name="Home" xml:space="preserve"><value>Inicio</value></data>
   <data name="HomeAndLibrary" xml:space="preserve"><value>Inicio y Biblioteca</value></data>
   <data name="HomeAndMenu" xml:space="preserve"><value>Inicio y menú</value></data>
+  <data name="HomeArtCrop" xml:space="preserve"><value>Recortar para llenar</value></data>
+  <data name="HomeArtFit" xml:space="preserve"><value>Imagen del juego</value></data>
+  <data name="HomeArtFitDescription" xml:space="preserve"><value>Recorta la imagen para llenar el fondo de Inicio, o muéstrala completa sobre una copia desenfocada</value></data>
+  <data name="HomeArtWhole" xml:space="preserve"><value>Mostrar completa</value></data>
   <data name="HomeBackground" xml:space="preserve"><value>Fondo de Inicio</value></data>
+  <data name="HomeBackground169" xml:space="preserve"><value>Fondo (16:9)</value></data>
+  <data name="HomeBackground169Description" xml:space="preserve"><value>El fondo de Inicio cuando 16:9 encaja mejor que el banner</value></data>
   <data name="HomeOnly" xml:space="preserve"><value>Solo Inicio</value></data>
   <data name="HomeRowInSquareAndFixedSquare" xml:space="preserve"><value>Fila de Inicio en Cuadrado y Cuadrado fijo</value></data>
   <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve"><value>Cuánto hay que pulsar el gatillo</value></data>
