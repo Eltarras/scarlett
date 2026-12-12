@@ -115,6 +115,21 @@ namespace Scarlett.Services
         /// <summary>Whether anything says the keyboard is up: the input pane (now, or by its Showing event since the request) or its window.</summary>
         private static bool Showing(InputPane? pane, int request, out string how)
         {
+            bool up = Up(pane, out how);
+            bool showed = _paneShowedFor == request;
+            how = $"showed {showed}, {how}";
+            return up || showed;
+        }
+
+        /// <summary>
+        /// Whether the touch keyboard is up now, by Scarlett's window's input pane, Windows' framework input pane (which
+        /// also sees a keyboard opened with the toggle, for no window in particular) or the keyboard's own window. If all
+        /// of them miss it, callers act as if it were closed. UI thread.
+        /// </summary>
+        public static bool Up(out string how) => Up(Pane(), out how);
+
+        private static bool Up(InputPane? pane, out string how)
+        {
             bool visible = false, covering = false;
             try
             {
@@ -122,10 +137,42 @@ namespace Scarlett.Services
                 covering = pane is { OccludedRect: { Width: > 0, Height: > 0 } };
             }
             catch { }
-            bool showed = _paneShowedFor == request;
+            string screen = ScreenCovered(out bool covered);
             bool window = WindowShowing(out how);
-            how = $"input pane visible {visible}, covering {covering}, showed {showed}, {how}";
-            return visible || covering || showed || window;
+            how = $"input pane visible {visible}, covering {covering}, {screen}, {how}";
+            return visible || covering || covered || window;
+        }
+
+        private static IFrameworkInputPane? _frameworkPane;
+        private static bool _frameworkPaneFailed;
+
+        /// <summary>
+        /// The part of the screen the touch keyboard covers, by Windows' framework input pane: empty while it is hidden.
+        /// In a Windows 11 VM (2026-12-11) this was right where the keyboard window look found nothing. UI thread.
+        /// </summary>
+        private static string ScreenCovered(out bool covered)
+        {
+            covered = false;
+            if (_frameworkPaneFailed) return "framework pane unavailable";
+            try
+            {
+                if (_frameworkPane == null)
+                {
+                    var type = Type.GetTypeFromCLSID(new Guid("D5120AA3-46BA-44C5-822D-CA8092C1FC72"));
+                    _frameworkPane = type == null ? null : Activator.CreateInstance(type) as IFrameworkInputPane;
+                    if (_frameworkPane == null) { _frameworkPaneFailed = true; return "framework pane unavailable"; }
+                }
+                int hr = _frameworkPane.Location(out var r);
+                if (hr != 0) return $"framework pane failed 0x{hr:X8}";
+                covered = r.Right > r.Left && r.Bottom > r.Top;
+                return covered ? $"framework pane {r.Left},{r.Top} to {r.Right},{r.Bottom}" : "framework pane empty";
+            }
+            catch (Exception ex)
+            {
+                _frameworkPaneFailed = true;
+                _frameworkPane = null;
+                return "framework pane unavailable: " + ex.Message;
+            }
         }
 
         /// <summary>Runs on the UI thread a moment from now; Show and Hide are called from it.</summary>
@@ -187,6 +234,16 @@ namespace Scarlett.Services
 
         [StructLayout(LayoutKind.Sequential)]
         private struct Rect { public int Left, Top, Right, Bottom; }
+
+        /// <summary>Windows' framework input pane (CLSID_FrameworkInputPane); only <see cref="Location"/> is used.</summary>
+        [ComImport, Guid("5752238B-24F0-495A-82F1-2FD593056796"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IFrameworkInputPane
+        {
+            [PreserveSig] int Advise(IntPtr window, IntPtr handler, out int cookie);
+            [PreserveSig] int AdviseWithHWND(IntPtr hwnd, IntPtr handler, out int cookie);
+            [PreserveSig] int Unadvise(int cookie);
+            [PreserveSig] int Location(out Rect rect);
+        }
 
         [DllImport("user32.dll")] private static extern IntPtr GetDesktopWindow();
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string? cls, string? title);

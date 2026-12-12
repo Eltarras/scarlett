@@ -31,7 +31,50 @@ namespace Scarlett.Pages
         {
             if (!SearchSelected) CursorTo(new FocusSpot(false, ScreenRegions.Search));
             (ShowingTab as ISearchable)?.BeginTyping();
+            StartTyping();
+            _searchKeyboardSeen = null;
             UpdateFooter();
+            FooterOnceKeyboardSettles();
+        }
+
+        // ── The touch keyboard has the controller ──────────────────────
+        // Windows' touch keyboard is typed on with the controller too (its Gamepad layout: the D-pad or left stick moves
+        // between keys, A presses one, X is backspace, Y space and Menu Enter), and it never takes the focus from
+        // Scarlett, so every press can also reach the search bar, where A (Done) and Up / Down leave the box and close
+        // the keyboard. While the keyboard is up the bar leaves the controller to it, except B, which is Done. The other
+        // ways the keyboard could go while typing are guarded in ShellPage.SearchTyping.cs.
+
+        /// <summary>What the last look said about the keyboard during this typing, so a change is logged once.</summary>
+        private bool? _searchKeyboardSeen;
+        private Microsoft.UI.Dispatching.DispatcherQueueTimer? _searchFooterTimer;
+
+        /// <summary>Whether the touch keyboard is up while the search box is typed in, logged when that changes.</summary>
+        private bool SearchKeyboardUp()
+        {
+            bool up = OnScreenKeyboard.Up(out string how);
+            if (_searchKeyboardSeen != up)
+            {
+                _searchKeyboardSeen = up;
+                DebugLogger.Log($"[Search] touch keyboard {(up ? "up: the controller is the keyboard's but for B" : "not up")} ({how})");
+            }
+            return up;
+        }
+
+        /// <summary>
+        /// The keyboard comes up a moment after Y (and docked, Scarlett looks again before opening it itself), so the
+        /// footer is brought up to date once that is settled.
+        /// </summary>
+        private void FooterOnceKeyboardSettles()
+        {
+            if (_searchFooterTimer == null)
+            {
+                _searchFooterTimer = DispatcherQueue.CreateTimer();
+                _searchFooterTimer.Interval = System.TimeSpan.FromMilliseconds(700);
+                _searchFooterTimer.IsRepeating = false;
+                _searchFooterTimer.Tick += (t, _) => { t.Stop(); if (SearchEditing) UpdateFooter(); };
+            }
+            _searchFooterTimer.Stop();
+            _searchFooterTimer.Start();
         }
 
         /// <summary>Off the search bar by its moves: Down (and B) back to the games, Up on to the header.</summary>
@@ -39,6 +82,7 @@ namespace Scarlett.Pages
         {
             if (SearchEditing)
             {
+                EndTyping(toHeader ? "left for the header" : "left for the games");
                 OnScreenKeyboard.Hide();
                 // The page itself takes focus back (Root is a plain Grid and can't, which left the box focused).
                 Focus(FocusState.Programmatic);
@@ -58,7 +102,7 @@ namespace Scarlett.Pages
         /// <summary>Lets go of the search box's typing when switching pages; showing the page puts the cursor where it starts.</summary>
         private void ResetSearchCursor()
         {
-            if (SearchEditing) { OnScreenKeyboard.Hide(); Focus(FocusState.Programmatic); }
+            if (SearchEditing) { EndTyping("page switched"); OnScreenKeyboard.Hide(); Focus(FocusState.Programmatic); }
         }
 
         private bool CatalogSearchInput(PadButton button)
@@ -66,6 +110,20 @@ namespace Scarlett.Pages
             if (!CursorOnSearch) return false;
             if (SearchEditing)
             {
+                if (SearchKeyboardUp())
+                {
+                    if (button == PadButton.B)
+                    {
+                        (ShowingTab as ISearchable)?.SubmitSearch();
+                        LeaveSearch(false);
+                    }
+                    else
+                    {
+                        TypingPress(button);
+                        UpdateFooter(); // the keyboard may have been closed with its own button meanwhile
+                    }
+                    return true;
+                }
                 if (button is PadButton.LB or PadButton.RB) return false;
                 if (button == PadButton.A && ShowingTab is ISearchable search) search.SubmitSearch();
                 if (button is PadButton.A or PadButton.B or PadButton.Down) LeaveSearch(false);
