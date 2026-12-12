@@ -192,6 +192,13 @@
     <Compile Include="../Scarlett/Plugins/PluginPackage.cs" Link="Plugins/PluginPackage.cs" />
     <Compile Include="../Scarlett/Plugins/PluginIndex.cs" Link="Plugins/PluginIndex.cs" />
     <Compile Include="../Scarlett/Plugins/PluginStore.cs" Link="Plugins/PluginStore.cs" />
+    <Compile Include="../Scarlett/Plugins/PluginStorage.cs" Link="Plugins/PluginStorage.cs" />
+    <Compile Include="../Scarlett/Plugins/PluginStrikes.cs" Link="Plugins/PluginStrikes.cs" />
+    <Compile Include="../Scarlett/Plugins/PluginRows.cs" Link="Plugins/PluginRows.cs" />
+    <Compile Include="../Scarlett/Plugins/PluginFetch.cs" Link="Plugins/PluginFetch.cs" />
+    <Compile Include="../Scarlett/Plugins/QuickAccessTabs.cs" Link="Plugins/QuickAccessTabs.cs" />
+    <Compile Include="../Scarlett/Plugins/PluginRuntime.cs" Link="Plugins/PluginRuntime.cs" />
+    <EmbeddedResource Include="../Scarlett/Plugins/PluginApi.js" LogicalName="Scarlett.PluginApi.js" Link="Plugins/PluginApi.js" />
     <Compile Include="../Scarlett/Surfaces/Recovery/RecoveryHold.cs" Link="Surfaces/RecoveryHold.cs" />
     <Compile Include="../Scarlett/Surfaces/ShellLifetime.cs" Link="Surfaces/ShellLifetime.cs" />
     <Compile Include="../Scarlett/Surfaces/ShellState.cs" Link="Surfaces/ShellState.cs" />
