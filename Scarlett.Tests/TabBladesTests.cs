@@ -1,3 +1,4 @@
+using Scarlett.Extensions;
 using Scarlett.Layout;
 using System;
 using System.Collections.Generic;
@@ -8,7 +9,7 @@ namespace Scarlett.Tests
 {
     /// <summary>
     /// A tab strip drawn as blades and the open tab's panel: the catalog's and the resolver's side, the shell's checks,
-    /// and where the blades and the panel go (TabBladeLayout).
+    /// Blades' own frame, and where the blades and the panel go (TabBladeLayout).
     /// </summary>
     public sealed class TabBladesTests
     {
@@ -107,6 +108,47 @@ namespace Scarlett.Tests
             Assert.Contains("tabPanel", warning.Message);
             // A tab panel beside icons is fine: it fills its place as a layer does.
             Assert.Empty(Frame("""{ "type": "tabStrip" }""", """{ "type": "tabPanel", "children": [ { "type": "part", "name": "shell.content" } ] }""").Problems);
+        }
+
+        // ── Blades' own frame ────────────────────────────────────────────────
+
+        private static IPackageFiles? Find(string id) => PackageArchiveTests.Official(id);
+
+        [Fact]
+        public void BladesFrameHasTheContentHeaderAndHintsInItsPanelAndTheBladesOverIt()
+        {
+            var result = ShellLayout.Build(Find(OfficialThemes.BladesId)!, Find);
+            Assert.Empty(result.Problems.Select(p => p.ToString()));
+            var root = result.Plan!.Root;
+            Assert.EndsWith("layouts/shell.json", result.Plan.File, StringComparison.Ordinal);
+            Assert.False(result.Plan.File.StartsWith(ThemeLoader.DefaultId + "/", StringComparison.Ordinal));
+            Assert.Equal(new[] { "part", "tabPanel", "tabStrip" }, root.Children.Select(c => c.Type));
+            Assert.Equal(ShellLayout.Backdrop, root.Children[0].Name);
+            var tabs = root.Children[2];
+            Assert.True(tabs.Blades);
+            Assert.False(tabs.DotAbove);
+            var panel = root.Children[1];
+            Assert.Equal(ShellLayout.Content, panel.Children[0].Name);
+            Assert.Equal("content", panel.Children[0].Id);
+            Assert.Equal("header", panel.Children[1].Id);
+            Assert.Equal("hints", panel.Children[2].Type);
+            // The header has no tab strip: the blades are the tabs.
+            Assert.DoesNotContain(panel.Children[1].DescendantsAndSelf(), n => n.Type == ShellLayout.Tabs);
+            Assert.False(ShellLayout.IsScarlettDefaults(ThemeLoader.LoadAndValidate(Find(OfficialThemes.BladesId)!, Find).Theme!));
+        }
+
+        [Fact]
+        public void BladesKeepsScarlettDefaultsOtherScreensAndAccent()
+        {
+            var loaded = ThemeLoader.LoadAndValidate(Find(OfficialThemes.BladesId)!, Find);
+            Assert.Empty(loaded.Problems.Select(p => p.ToString()));
+            var theme = loaded.Theme!;
+            Assert.Equal(("scarlett.blades", "Blades"), (theme.Id, theme.Packages[0].Manifest.Name));
+            Assert.Equal(ThemeLoader.DefaultId, theme.Packages[^1].Manifest.Id);
+            foreach (var (surface, layout) in theme.Layouts)
+                if (surface != ShellLayout.Surface)
+                    Assert.StartsWith(ThemeLoader.DefaultId + "/", layout.File, StringComparison.Ordinal);
+            Assert.False(theme.Tokens.TryGetValue("colors", out var colors) && colors.ContainsKey("accent"));
         }
 
         // ── Where the blades go ──────────────────────────────────────────────

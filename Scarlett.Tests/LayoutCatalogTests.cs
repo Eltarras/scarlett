@@ -1,4 +1,5 @@
 using Scarlett.HostApi;
+using Scarlett.Extensions;
 using Scarlett.Layout;
 using Scarlett.Models;
 using Scarlett.Services;
@@ -31,6 +32,8 @@ namespace Scarlett.Tests
         }
 
         internal static string DefaultPackageFolder() => Path.Combine(RepoRoot(), "Scarlett", "Themes", ThemeLoader.DefaultId);
+
+        internal static string BladesPackageFolder() => Path.Combine(RepoRoot(), "Scarlett", "Themes", OfficialThemes.BladesId);
 
         // ── Scarlett Default ─────────────────────────────────────────────────
 

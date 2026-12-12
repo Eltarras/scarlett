@@ -18,7 +18,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   - **Each theme keeps its own colours.** Accent colour, Highlight colour and a new **Background** choice in Settings →
     System are saved for the theme in use, and a theme shows its own colours until you pick others. Background offers
     Scarlett's own dark greys and five dark tints: Slate, Midnight, Plum, Forest and Cocoa.
-  - Themes can't be previewed yet, and there is no second official theme yet.
+  - **Blades, a second official theme.** Every tab but the open one folds into a tall blade at the edge of the
+    screen, those before it at the left and those after it at the right; LB and RB slide the next one open, and
+    tapping a blade opens its tab. It keeps your accent, highlight and Background choice. Like Scarlett Default, it
+    can't be removed and updates with Scarlett.
+  - Themes can't be previewed yet.
 - **Themes can move the tab bar.** Two new measures, `shell.contentTop` and `shell.contentBottom`, set the room the
   Library, Game Pass, Store and Friends leave for the shell's header and hints, so a theme with its tab bar at the bottom
   no longer has those tabs running under it. Nothing changes with Scarlett Default.
