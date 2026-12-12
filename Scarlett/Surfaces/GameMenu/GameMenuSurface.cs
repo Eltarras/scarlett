@@ -204,6 +204,7 @@ namespace Scarlett.Surfaces
         private static string MenuTabName(MenuTab tab) => tab switch
         {
             MenuTab.Game => L10n.Get("Game"),
+            MenuTab.Achievements => L10n.Get("Achievements"),
             MenuTab.Performance => L10n.Get("Performance"),
             MenuTab.System => L10n.Get("System"),
             _ => L10n.Get("Controller"),
@@ -2629,6 +2630,7 @@ namespace Scarlett.Surfaces
         private static string MenuTabGlyph(MenuTab tab) => tab switch
         {
             MenuTab.Game => "\uE768",          // Play
+            MenuTab.Achievements => "\uE734",  // FavoriteStar
             MenuTab.Performance => "\uEC4A",   // SpeedHigh
             MenuTab.System => "\uE7E8",        // PowerButton
             _ => "\uE7FC",                     // Game (a controller): the Controller tab
@@ -3029,6 +3031,8 @@ namespace Scarlett.Surfaces
             if (!_menuHome && !_menuInQuickWindow) OverlayService.HideForMenu(_menuOpen && _model.Tab != MenuTab.Performance);
             if (_model.Tab == MenuTab.Game && _menuCard) BuildQuickGameTab();
             else if (_model.Tab == MenuTab.Game) BuildMenuGameTab();
+            else if (_model.Tab == MenuTab.Achievements && _menuCard) BuildQuickAchievementsTab();
+            else if (_model.Tab == MenuTab.Achievements) BuildFullAchievementsTab();
             else if (CardTilesShown) BuildQuickPerformanceTab();
             else BuildMenuSettings(_model.Tab);
             if (_menuInQuickWindow) AddQuickFullMenuRow();
