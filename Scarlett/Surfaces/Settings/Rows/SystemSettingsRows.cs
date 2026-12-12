@@ -49,24 +49,31 @@ namespace Scarlett.Surfaces
             return !hadStartup && DeviceProfile.IsLivingRoom;
         }
 
-        /// <summary>The accent and highlight colours (system.colors).</summary>
-        private static PadRow[] ColorRows() =>
-        [
-            // Colors: applied at once everywhere (Appearance), so stepping through them with ←/→ shows each one.
-            PadRow.Section(L10n.Get("Colors")),
-            new() { Label = L10n.Get("AccentColor"), Glyph = "\uE790", Detail = L10n.Get("AccentColorDescription"),
-                Options = ColorChoices.Accents.Select(ColorChoices.Name).ToArray(),
-                Selected = () => ColorChoices.IndexOf(ColorChoices.Accents, Appearance.Accent),
-                Preview = () => ColorSample.Create(Appearance.Accent, Appearance.Highlight),
-                PreviewOption = i => ColorSample.Create(ColorChoices.Accents[i], Appearance.Highlight),
-                Choose = i => Appearance.Choose(accent: ColorChoices.Accents[i]) },
-            new() { Label = L10n.Get("HighlightColor"), Glyph = "\uE7E6", Detail = L10n.Get("HighlightColorDescription"),
-                Options = ColorChoices.Highlights.Select(ColorChoices.Name).ToArray(),
-                Selected = () => ColorChoices.IndexOf(ColorChoices.Highlights, Appearance.Highlight),
-                Preview = () => ColorSample.Create(Appearance.Accent, Appearance.Highlight),
-                PreviewOption = i => ColorSample.Create(Appearance.Accent, ColorChoices.Highlights[i]),
-                Choose = i => Appearance.Choose(highlight: ColorChoices.Highlights[i]) },
-        ];
+        /// <summary>
+        /// The accent and highlight colours (system.colors). While the theme in use sets an accent or a highlight, its row
+        /// offers a Theme entry first (decision 3, ThemeColorChoice).
+        /// </summary>
+        private static PadRow[] ColorRows()
+        {
+            string[] accents = ColorChoices.AccentOptions(), highlights = ColorChoices.HighlightOptions();
+            return
+            [
+                // Colors: applied at once everywhere (Appearance), so stepping through them with ←/→ shows each one.
+                PadRow.Section(L10n.Get("Colors")),
+                new() { Label = L10n.Get("AccentColor"), Glyph = "\uE790", Detail = L10n.Get("AccentColorDescription"),
+                    Options = accents.Select(ColorChoices.Name).ToArray(),
+                    Selected = () => ColorChoices.IndexOf(accents, Appearance.Accent, Palette.WindowsAccentChoice),
+                    Preview = () => ColorSample.Create(Appearance.Accent, Appearance.Highlight),
+                    PreviewOption = i => ColorSample.Create(accents[i], Appearance.Highlight),
+                    Choose = i => Appearance.Choose(accent: accents[i]) },
+                new() { Label = L10n.Get("HighlightColor"), Glyph = "\uE7E6", Detail = L10n.Get("HighlightColorDescription"),
+                    Options = highlights.Select(ColorChoices.Name).ToArray(),
+                    Selected = () => ColorChoices.IndexOf(highlights, Appearance.Highlight, Palette.WhiteHighlight),
+                    Preview = () => ColorSample.Create(Appearance.Accent, Appearance.Highlight),
+                    PreviewOption = i => ColorSample.Create(Appearance.Accent, highlights[i]),
+                    Choose = i => Appearance.Choose(highlight: highlights[i]) },
+            ];
+        }
 
         /// <summary>The device, the language, sizes and layouts, starting at sign-in, and leaving for the desktop (system.device).</summary>
         private PadRow[] DeviceRows()

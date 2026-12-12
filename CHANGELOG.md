@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Themes, first part: Settings → Extensions.** A Themes page lists Scarlett Default and any theme you import from a
+  `.scarlett-theme` file (through Scarlett's own file browser, so it works with a controller, or by opening the file).
+  Each theme shows its version, who made it and any problems it has, with **Apply** (Scarlett restarts to use it),
+  **Go back to version** and **Remove**. A theme that sets its own accent adds a **Theme** choice to Settings → System →
+  Accent colour; your own pick still wins.
+  - **Getting back from a broken theme.** If Scarlett fails to start properly twice in a row with a theme, it goes back
+    to Scarlett Default and says so. **Restart in safe mode** starts with Scarlett Default to reset or remove a theme,
+    and holding View and ≡ for three seconds anywhere in Scarlett opens a recovery panel with **Reset theme**.
+  - Themes can't be previewed or applied without a restart yet, and there is no second official theme yet.
 - **The installer calls the driver upscaler RSR too.** Its tip about pinning the Command Center still said "FSR" for
   Radeon Super Resolution, which the app has called RSR since 0.2.5.
 - **Xbox games start even when Xbox sends them to the Xbox app.** On some setups (seen on an Xbox Ally X with the newer

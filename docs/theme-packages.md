@@ -489,6 +489,27 @@ The design above follows the code where they differ.
   Nothing a player sees changed. Verified: the app, the tests and the tool build with no new warnings; in the VM both
   bundled themes check with no problems, a copy of Scarlett Default under another ID packs and the archive checks with
   no problems, and packing a bundled theme as itself is refused at its ID. Not verified: the unit tests were not run.
+- **Step 5, the Themes page, import and remove** (branch `themes-page`). Settings → Extensions (`extensions`, rail 1050,
+  hub 1150) has one group, `extensions.themes` (`Surfaces/Settings/Rows/ExtensionsSettingsRows.cs`): every theme, official
+  first and then imported by name, with "In use" or its version, "By <author>" and Official or Publisher not verified,
+  and "Needs a newer Scarlett" or "Can't be used: N problems" under it; Import a theme; Reset theme while another theme
+  is in use. A theme's page lists its version, maker, publisher and status, then Apply (asks, selects the theme with
+  `ThemeStore.Select` and restarts through `App.RestartApp`), Go back to version X (asks; the theme in use restarts),
+  Remove (imported only; asks and says it can't be undone; the theme in use gives way to Scarlett Default and Scarlett
+  restarts), and its problems, errors first, each as the checks' sentence with the file and field. Import opens the
+  add-game file browser (`AddGamePanels.BrowseForFile`, now able to start in a folder) in Downloads, filtered to
+  `.scarlett-theme`; the archive is checked off the UI thread and its page says whether it is new, already installed,
+  another or an older version (both versions named), or can't be imported (the first 20 problems and a count of the
+  rest), with what it changes and Install, then Apply or Later. The page's rules are `Extensions/ThemePage.cs`, free of
+  XAML. The manifest's `author` (60 characters) and `description` (300) are read, cleaned of control characters and
+  bidirectional overrides, and cut with a warning when longer; the schema lists them. Decision 3:
+  `Theming/ThemeColorChoice.cs` adds a Theme entry, saved as `theme`, first among Settings → System's accent choices
+  while the theme in use sets an accent (and among the highlight's while it sets `focusRing`); Apply selects it for a
+  theme with an accent; `Appearance` shows the theme's accent family and highlight only where the player picked Theme,
+  and the widget is sent only those. Left for later steps: the preview picture and schematic beside a theme's row,
+  Preview, the Keep theme prompt, Export a copy, Theme authoring, "Go back to Scarlett" over a game, the file type
+  association. Verified: the app and tests compile; tests written for the page's rules and the colour entry; not run
+  here.
 - **Step 6, start-up, safe mode and recovery** (branch `themes-startup`). `Extensions/ThemeStart.cs` (free of WinUI)
   decides a start's theme once: safe mode gives Scarlett Default and touches nothing; a Debug build's `dev-theme` wins
   over the store as before; a store with no index, or Scarlett Default selected with nothing pending, gives Scarlett

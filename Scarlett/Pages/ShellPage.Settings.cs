@@ -26,6 +26,7 @@ namespace Scarlett.Pages
         private PerformanceSettingsRows? _performanceSettings;
         /// <summary>The Storage rows, set to the games largest first by <see cref="OpenStorageToFreeSpace"/> (made by <see cref="RegisterSettingsCategories"/>).</summary>
         private StorageSettingsRows? _storageSettings;
+        private ExtensionsSettingsRows? _extensionsSettings;
         /// <summary>The System rows, asked to look up the startup task when Settings opens (made by <see cref="RegisterSettingsCategories"/>).</summary>
         private SystemSettingsRows? _systemSettings;
 
@@ -106,6 +107,12 @@ namespace Scarlett.Pages
             new StickLightingSettingsRows(context).Register();
             new ConnectionsSettingsRows(context, _livingRoom).Register();
             new UpdatesSettingsRows(context).Register();
+            // Themes are imported through the add-game file browser.
+            _extensionsSettings = new ExtensionsSettingsRows(context, _addGame);
+            _extensionsSettings.Register();
+            // A .scarlett-theme file opened from outside (step 6's file type association) opens its import page.
+            Extensions.ActiveTheme.ImportRequested -= OpenThemeFile;
+            Extensions.ActiveTheme.ImportRequested += OpenThemeFile;
 
             // The controller map editor's categories, whose pages share their rows. Controller has no rows: its page is
             // the picture of the controller.
@@ -209,6 +216,14 @@ namespace Scarlett.Pages
         }
 
         private void OpenSettings() => OpenSettingsAt(null);
+
+        /// <summary>A theme file opened from outside Scarlett: Settings → Extensions, then the file's import page.</summary>
+        private void OpenThemeFile(string path)
+        {
+            DebugLogger.Log($"[Themes] opened from outside: {System.IO.Path.GetFileName(path)}");
+            OpenSettingsAt(new SettingsView.Position(SettingsViewModel.ExtensionsId, null, InCategory: true, new Dictionary<string, string>()));
+            _extensionsSettings?.ImportFile(path);
+        }
 
         /// <summary>Settings → Free up space from Downloads: Storage, largest games first, on every drive.</summary>
         private void OpenStorageToFreeSpace()
