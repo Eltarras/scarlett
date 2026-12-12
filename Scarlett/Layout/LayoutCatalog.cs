@@ -152,6 +152,9 @@ namespace Scarlett.Layout
         /// <summary>How the cursor travels inside a <c>list</c>: one ring that slides between its items, or each item lighting up.</summary>
         public const string Glide = "glide", Snap = "snap";
 
+        /// <summary>Where a tabStrip's dot under the current tab sits: under the icons (the default) or over them.</summary>
+        public const string DotBelow = "below", DotAbove = "above";
+
         /// <summary>
         /// The tokens a <c>text</c> node (and a <c>button</c>'s own text) is drawn with when it gives no <c>size</c> or
         /// <c>color</c>: the theme's body size and primary text color, so a theme's text follows the theme.
@@ -531,8 +534,9 @@ namespace Scarlett.Layout
             // tab strip, the clock, the status area and the hints are only the shell's own elements (LB, the tabs' icons
             // with their dot and RB; the clock; the battery; the footer's hints), drawn by the shell's code and placed by
             // its layout like a part: binding them to a feed or styling them comes later. The hints take a padding, the
-            // room they keep inside their own edges.
-            Node("tabStrip", NodeKind.Smart, false, false, Props(P("items", PropertyKind.Feed))) with { Availability = ShellOnly() },
+            // room they keep inside their own edges; the tab strip's "dot" puts the current tab's dot under the icons
+            // (below, the default) or over them (above), for a tab bar at the bottom of the screen.
+            Node("tabStrip", NodeKind.Smart, false, false, Props(P("items", PropertyKind.Feed), W("dot", DotBelow, DotAbove))) with { Availability = ShellOnly("dot") },
             Node("clock", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color))) with { Availability = ShellOnly() },
             Node("statusArea", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color))) with { Availability = ShellOnly() },
             Node("hints", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color), Padding))
@@ -856,7 +860,7 @@ namespace Scarlett.Layout
 
         private static readonly string[] ColorTokens =
         {
-            "background", "backgroundPlain", "surfaceSunken", "surface", "surfaceRaised", "surfaceFocused", "artPlaceholder", "gameBarChrome",
+            "background", "backgroundPlain", "artWash", "surfaceSunken", "surface", "surfaceRaised", "surfaceFocused", "artPlaceholder", "gameBarChrome",
             "divider", "border", "text", "textStrong", "textBody", "textSecondary", "textTertiary", "textDim", "textOnLight", "textOnAccent",
             "overlayLight", "shade", "black", "focusRing", "focusFill", "accent", "accentMuted", "accentDim", "xboxGreen", "buttonPrimary",
             "selection", "danger", "dangerText", "warning", "callout",

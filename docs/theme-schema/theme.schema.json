@@ -211,6 +211,10 @@
           "type": "string",
           "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
         },
+        "artWash": {
+          "type": "string",
+          "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+        },
         "surfaceSunken": {
           "type": "string",
           "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"

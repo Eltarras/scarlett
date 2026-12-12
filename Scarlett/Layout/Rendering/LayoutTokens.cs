@@ -111,6 +111,7 @@ namespace Scarlett.Layout.Rendering
         {
             ["background"] = (() => Palette.Background, v => Palette.Background = v),
             ["backgroundPlain"] = (() => Palette.BackgroundPlain, v => Palette.BackgroundPlain = v),
+            ["artWash"] = (() => Palette.ArtWash, v => Palette.ArtWash = v),
             ["surfaceSunken"] = (() => Palette.SurfaceSunken, v => Palette.SurfaceSunken = v),
             ["surface"] = (() => Palette.Surface, v => Palette.Surface = v),
             ["surfaceRaised"] = (() => Palette.SurfaceRaised, v => Palette.SurfaceRaised = v),

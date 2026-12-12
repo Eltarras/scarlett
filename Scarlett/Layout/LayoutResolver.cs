@@ -116,6 +116,9 @@ namespace Scarlett.Layout
         /// </summary>
         public bool Glides { get; init; }
 
+        /// <summary>A tabStrip's dot sits over the tabs' icons (<c>dot: above</c>) rather than under them. False for every other node.</summary>
+        public bool DotAbove { get; init; }
+
         /// <summary>The node is a region the cursor can be on.</summary>
         public bool TakesCursor { get; init; }
 
@@ -355,6 +358,9 @@ namespace Scarlett.Layout
                     case "template":
                         if (node.Name != null) Template(node.Name, node.File, node.Path + ".name");
                         result = result with { Template = node.Name };
+                        break;
+                    case "tabStrip":
+                        result = result with { DotAbove = node.Text("dot") == LayoutCatalog.DotAbove };
                         break;
                     case "list":
                         string? itemTemplate = node.Text("itemTemplate");

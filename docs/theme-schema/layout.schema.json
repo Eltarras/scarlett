@@ -1275,6 +1275,14 @@
             ]
           },
           "then": {
+            "properties": {
+              "dot": {
+                "enum": [
+                  "below",
+                  "above"
+                ]
+              }
+            },
             "propertyNames": {
               "enum": [
                 "type",
@@ -1299,7 +1307,8 @@
                 "left",
                 "right",
                 "back",
-                "focus"
+                "focus",
+                "dot"
               ]
             }
           }
@@ -2279,6 +2288,7 @@
           "enum": [
             "background",
             "backgroundPlain",
+            "artWash",
             "surfaceSunken",
             "surface",
             "surfaceRaised",

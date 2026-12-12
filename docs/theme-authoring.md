@@ -121,7 +121,8 @@ sets something Scarlett Default doesn't.
 | Token | Default | What it colours |
 | --- | --- | --- |
 | `background` | `#0A0A0A` | the app background behind every screen, and the fades over hero art |
-| `backgroundPlain` | `#1C1C1C` | Home's backdrop when the game has no hero art |
+| `backgroundPlain` | `#1C1C1C` | Home's backdrop when the game has no hero art, and the Library's and Friends' background. Follows `background` when a theme sets that and not this |
+| `artWash` | `#16181A` | laid over the blurred game art behind Game Pass and the Store. Follows `background` when a theme sets that and not this |
 | `surfaceSunken` | `#131313` | Settings' preview pane, Quick Resume's panel |
 | `surface` | `#1C1C1C` | side panels, Settings, cards, notifications (see-through), the welcome tour's card |
 | `surfaceRaised` | `#282828` | dialogs and controls in the in-game menu, Friends' panel, the achievement pop-up's and a notification's well |
@@ -699,7 +700,8 @@ isn't available yet.
 ### `tabStrip`
 
 LB, the tabs' icons with their dot, and RB. No children; doesn't take the cursor (LB and RB switch tabs wherever it
-is). **Shell only**, only placed: `items` isn't available yet.
+is). **Shell only**, placed, with one property: `dot` puts the current tab's dot `below` the icons (the default) or
+`above` them, for a tab bar along the bottom of the screen. `items` isn't available yet.
 
 ### `clock`, `statusArea`
 

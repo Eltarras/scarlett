@@ -72,6 +72,17 @@ namespace Scarlett.Pages
             FriendsView.Margin = new Thickness(48, top + 4, 48, bottom);
         }
 
+        /// <summary>
+        /// Hangs the current tab's dot under the tabs' icons, or over them where the frame's tabStrip says <c>dot: above</c>
+        /// (a tab bar at the bottom of the screen). Either way it takes no room, so LB and RB stay level with the icons.
+        /// </summary>
+        private void PlaceTabDot(LayoutPlan? frame)
+        {
+            bool above = frame?.Root.DescendantsAndSelf().Any(n => n.Type == ShellLayout.Tabs && n.DotAbove) == true;
+            TabDotHost.VerticalAlignment = above ? VerticalAlignment.Top : VerticalAlignment.Bottom;
+            TabDotHost.Margin = above ? new Thickness(0, -TabDot.Size, 0, 0) : new Thickness(0, 0, 0, -TabDot.Size);
+        }
+
         public ShellPage()
         {
             InitializeComponent();
@@ -90,6 +101,7 @@ namespace Scarlett.Pages
             var shell = _shellArranged = ShellArrangement.Arrange(ShellFrame, _shellParts, _shellSmart,
                 DeviceProfile.IsLivingRoom ? LayoutDevice.LivingRoom : LayoutDevice.Handheld);
             MakeFocus(shell.Layout?.Plan);
+            PlaceTabDot(shell.Layout?.Plan);
             // Every other screen is arranged once, below, from the theme the frame and Home are drawn from at start (a
             // development theme in a Debug build) where it has a usable layout of its own, otherwise from Scarlett Default's.
             var layouts = _layouts = new LayoutSources(shell.ScarlettDefault, StartTheme(shell.ScarlettDefault));
