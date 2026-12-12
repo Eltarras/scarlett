@@ -49,7 +49,7 @@ namespace Scarlett.Surfaces
             p.Extra = box;
             p.List.SetRows(new[]
             {
-                new PadRow { Label = L10n.Get("TypeWithTheKeyboard"), Detail = L10n.Get("TapTheBoxToBringUpTheTouchKeyboard"), Glyph = "", Invoke = () => box.Focus(FocusState.Programmatic) },
+                new PadRow { Label = L10n.Get("TypeWithTheKeyboard"), Detail = L10n.Get("TapTheBoxToBringUpTheTouchKeyboard"), Glyph = "", Invoke = () => { box.Focus(FocusState.Programmatic); OnScreenKeyboard.Show(); } },
                 new PadRow { Label = L10n.Get("PasteFromClipboard"), Glyph = "", Invoke = async () =>
                     {
                         try
