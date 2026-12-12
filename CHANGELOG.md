@@ -5,6 +5,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The installer calls the driver upscaler RSR too.** Its tip about pinning the Command Center still said "FSR" for
+  Radeon Super Resolution, which the app has called RSR since 0.2.5.
+
 ## 0.2.5 (2026-12-11)
 
 - **Scarlett speaks Indonesian.** The rest of the interface is now translated into Indonesian. Contributed by
