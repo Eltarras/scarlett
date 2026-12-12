@@ -120,7 +120,7 @@
                     <Border Background="{StaticResource Card}" CornerRadius="14" Padding="20,16" Margin="0,28,0,0">
                         <StackPanel>
                             <TextBlock Text="Pin Scarlett Command Center in Game Bar" FontSize="15.5" FontWeight="Bold" />
-                            <TextBlock Text="Press the Xbox button, open the widget menu and pin Scarlett Command Center for power modes, resolution, overlay and FSR in any game."
+                            <TextBlock Text="Press the Xbox button, open the widget menu and pin Scarlett Command Center for power modes, resolution, overlay and RSR in any game."
                                        FontSize="13.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
                         </StackPanel>
                     </Border>
