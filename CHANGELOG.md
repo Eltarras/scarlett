@@ -19,6 +19,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
     System are saved for the theme in use, and a theme shows its own colours until you pick others. Background offers
     Scarlett's own dark greys and five dark tints: Slate, Midnight, Plum, Forest and Cocoa.
   - Themes can't be previewed yet, and there is no second official theme yet.
+- **Themes can move the tab bar.** Two new measures, `shell.contentTop` and `shell.contentBottom`, set the room the
+  Library, Game Pass, Store and Friends leave for the shell's header and hints, so a theme with its tab bar at the bottom
+  no longer has those tabs running under it. Nothing changes with Scarlett Default.
+- **A tab bar at the bottom can have its dot on top.** The `tabStrip` takes `dot: above` to put the current tab's dot
+  over its icons.
+- **A theme's background reaches every tab.** The wash over Game Pass and the Store's game art is a colour token,
+  `artWash`, and with `backgroundPlain` (the Library and Friends) it follows a theme's `background` when the theme
+  doesn't set it, so a theme that only gives its background no longer leaves those tabs grey.
 ## 0.2.5 (2026-12-11)
 
 - **Scarlett speaks Indonesian.** The rest of the interface is now translated into Indonesian. Contributed by

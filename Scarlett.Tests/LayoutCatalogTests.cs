@@ -212,14 +212,16 @@ namespace Scarlett.Tests
         public void TheTabStripStatusAreaClockAndHintsAreOnlyTheShellsOwnForNow()
         {
             // Each is the shell's own element, placed like a part: none of its properties is available, but for the
-            // hints' padding, which takes any value.
+            // tab strip's dot and the hints' padding, which take any of their values.
             foreach (var type in new[] { "tabStrip", "statusArea", "clock" })
             {
                 var availability = LayoutCatalog.NodeTypes[type].Availability!;
                 Assert.Equal(new[] { "shell" }, availability.Keys);
-                Assert.Empty(availability["shell"]);
+                if (type == "tabStrip") Assert.Equal(new[] { "dot" }, availability["shell"].Keys);
+                else Assert.Empty(availability["shell"]);
                 Assert.False(LayoutCatalog.NodeTypes[type].TakesCursor);
             }
+            Assert.Null(LayoutCatalog.NodeTypes["tabStrip"].Availability!["shell"]["dot"]);
             var hints = LayoutCatalog.NodeTypes["hints"].Availability!;
             Assert.Equal(new[] { "game-page", "media-viewer", "shell" }, Sorted(hints.Keys));
             Assert.Equal(new[] { "padding" }, hints["shell"].Keys);
