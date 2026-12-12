@@ -11,6 +11,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   controller now counts only when it is plugged in from outside, and if a "controller" ever disappears together with
   the built-in controls, Scarlett switches them back on at once and doesn't count it again. The "Built-in controls
   off" message now waits a few seconds, until the switch has held. Reported by King26 on Discord.
+- **Setup works with a controller.** Scarlett Setup took only touch, mouse and keyboard, so with the handheld docked
+  nothing could press **Open Scarlett** once an update had installed. The D-pad or left stick now moves between
+  setup's buttons, A presses the highlighted one and B goes back. This already works on the update that brings it,
+  since each update runs the new version's setup. Reported by JuJoAr on Discord.
 
 ## 0.2.5 (2026-12-11)
 
