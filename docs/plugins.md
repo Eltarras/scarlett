@@ -252,10 +252,14 @@ change here. A plugin turned off takes its tabs with it (`RemoveOwner`).
   thread, the API), `PluginLimits.cs`, `PluginStrikes.cs`, `PluginDomains.cs`, `PluginStorage.cs`, `PluginFetch.cs`,
   `PluginApi.js` (the `scarlett` object, built in the engine before `main` runs).
 - Quick access: `Scarlett/Plugins/PluginRows.cs` (the rows schema), `QuickAccessTabs.cs` (the point and a tab's
-  state), `GameMenuSurface.PluginTab.cs` (drawing), with the model's `PluginTabs` / `PluginTab`.
+  state), `GameMenuSurface.PluginTab.cs` (drawing), with the model's `PluginTabs` / `PluginTab`. LB / RB step through
+  the whole strip by place (`ScarlettMenu.Next(count, at, dir)`), and `MenuTab.Plugin` is 100, so a built-in tab added
+  to the enum goes before it with no other change.
 - Settings → Extensions → Plugins: `ExtensionsSettingsRows.Plugins.cs`. `ImportFile` routes `.scarlett-plugin` files
   to it, and Windows opens `.scarlett-plugin` files with Scarlett.
-- Sample: `samples/plugins/session-timer/`. Checker: `theme-check plugin <folder>`, `theme-check pack-plugin <folder>`.
+- Sample: `samples/plugins/session-timer/`. Checker: `theme-check plugin <folder|file>` and
+  `theme-check pack-plugin <folder> [--out <file>]` (`tools/theme-check/PluginTool.cs`), which pack the files a plugin
+  may hold, leave out the rest, and keep the archive only when an import's checks pass on it.
 
 Not yet checked on a device: drawing in both menu layouts and on the card, the timing of the first rows, and the cost
 on the Ally and the Go 2.
