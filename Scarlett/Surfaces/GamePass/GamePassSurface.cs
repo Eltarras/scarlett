@@ -74,7 +74,7 @@ namespace Scarlett.Surfaces
             var layout = drawn?.Plan ?? GamePassLayout.LastResort();
             _drawn = DrawnRegions.Of(drawn);
             Focus = _drawn != null ? DrawnRegions.Focus(layout, _model, () => _drawn) : GamePassLayout.Focus(layout);
-            feed.Changed += () =>
+            Action changed = () =>
             {
                 _model.CatalogChanged();
                 // Loading: the front and the count step aside and the spinner shows. Loaded: the shelves fill in.
@@ -88,12 +88,16 @@ namespace Scarlett.Surfaces
                 ShowGamePass();
                 UpdateLoading();
             };
-            feed.BadgesChanged += () =>
+            Action badges = () =>
             {
                 var installed = GamePassFeed.InstalledIds();
                 _shelves.UpdateBadges(item => Badge(item, installed));
                 RefreshFront(installed);
             };
+            // The feed outlives the page (ShellSession): the subscriptions go with the page's lifetime.
+            host.Lifetime.On(() => feed.Changed += changed, () => feed.Changed -= changed, "GamePassFeed.Changed");
+            host.Lifetime.On(() => feed.BadgesChanged += badges, () => feed.BadgesChanged -= badges, "GamePassFeed.BadgesChanged");
+            host.Lifetime.Defer(search.Release, "the search bar");
 
             shelves.SetHeader(_front);
             shelves.SelectedWithPointer += host.SelectContentWithPointer;

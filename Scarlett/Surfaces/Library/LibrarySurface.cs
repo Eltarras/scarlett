@@ -104,9 +104,11 @@ namespace Scarlett.Surfaces
             Focus = _drawn != null
                 ? DrawnRegions.Focus(layout, _model, () => _drawn, id => id != ScreenRegions.Search || _search.Visibility == Visibility.Visible)
                 : LibraryLayout.Focus(layout, () => _search.Visibility == Visibility.Visible);
-            feed.OwnedChanged += Build;
+            // The feed outlives the page (ShellSession): the subscription goes with the page's lifetime.
+            host.Lifetime.On(() => feed.OwnedChanged += Build, () => feed.OwnedChanged -= Build, "LibraryFeed.OwnedChanged");
             // Time played and achievements, turned on or off in Settings: the tiles and the Achievements section follow.
-            HostEvents.Bus.Subscribe<SettingChanged>(e => { if (e.Setting == nameof(ScarlettSettingsData.HidePlayStats)) Build(); });
+            host.Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e => { if (e.Setting == nameof(ScarlettSettingsData.HidePlayStats)) Build(); }), "setting.changed");
+            host.Lifetime.Defer(search.Release, "the search bar");
 
             railIndicator.TranslationTransition = new Vector3Transition { Duration = Motion.Normal };
             grid.Activated += item => _model.Run(LibraryViewModel.Open, item.Tag);
@@ -231,6 +233,23 @@ namespace Scarlett.Surfaces
         {
             _model.ShowNext(id);
             _dirty = true;
+        }
+
+        /// <summary>The Library's own pick, for a live rebuild to put back: its section, sort, store filter and search text.</summary>
+        internal LibraryState SavePick() => new(_model.Section, _model.Sort.ToString(), _model.StoreFilter?.ToString(), _model.Query);
+
+        /// <summary>
+        /// Puts back a pick saved by <see cref="SavePick"/> on a Library just built: the sort and filter by name, the
+        /// section by ID (or where the rail starts when this Library has no such section), then the search text.
+        /// </summary>
+        internal void RestorePick(LibraryState pick)
+        {
+            if (Enum.TryParse<LibrarySort>(pick.Sort, out var sort)) _model.Run(LibraryViewModel.SortBy, sort);
+            if (pick.StoreFilter != null && Enum.TryParse<GameSource>(pick.StoreFilter, out var store)) _model.Run(LibraryViewModel.FilterStore, store);
+            if (pick.Section != null) ShowNext(pick.Section);
+            // As if typed: the box's change runs the search and builds the page.
+            if (pick.Query.Length > 0) _search.SetQuery(pick.Query);
+            Build();
         }
 
         /// <summary>Back to the games when Downloads is in view (the Library button goes to the games).</summary>

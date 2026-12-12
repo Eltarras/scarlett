@@ -214,9 +214,11 @@ namespace Scarlett.Surfaces
             RowHost.ManipulationStarted += RowHost_ManipulationStarted;
             RowHost.ManipulationDelta += RowHost_ManipulationDelta;
             PlayButton.Tapped += (_, _) => HomeInput(PadButton.A);
-            Palette.Changed += OnColorsChanged;
-            HostEvents.Bus.Subscribe<SettingChanged>(e => OnSettingChanged(e.Setting));
-            HostEvents.Bus.Subscribe<ArtworkCleared>(_ => ForgetHeroArt());
+            host.Lifetime.On(() => Palette.Changed += OnColorsChanged, () => Palette.Changed -= OnColorsChanged, "Palette.Changed");
+            host.Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e => OnSettingChanged(e.Setting)), "setting.changed");
+            host.Lifetime.Add(HostEvents.Bus.Subscribe<ArtworkCleared>(_ => ForgetHeroArt()), "artwork.cleared");
+            // The row's per-frame sizing stops itself once Home isn't shown; a torn-down Home stops it at once.
+            host.Lifetime.Defer(StopHomeRowMotion, "CompositionTarget.Rendering (Home's row)");
         }
 
         /// <summary>

@@ -123,9 +123,12 @@ namespace Scarlett.Surfaces
             GameMenuOverlay.SizeChanged += (_, _) => FitMenuList();
             // The menu draws its own prompts: they follow the pad last touched like every other one
             // (Services\PadFace.cs), so it builds itself again when the faces flip while it is open.
-            PadFace.Changed += OnPadFaceChanged;
+            host.Lifetime.On(() => PadFace.Changed += OnPadFaceChanged, () => PadFace.Changed -= OnPadFaceChanged, "PadFace.Changed");
             // A game preset turned on or off, or put in force or back as the game in front changed: the menu shows what applies now.
-            GamePresets.Changed += () => { if (_menuOpen) RefreshMenuState(); };
+            Action presets = () => { if (_menuOpen) RefreshMenuState(); };
+            host.Lifetime.On(() => GamePresets.Changed += presets, () => GamePresets.Changed -= presets, "GamePresets.Changed");
+            // The menu's own windows (over a game, Quick access) go with the page.
+            host.Lifetime.Defer(CloseGameMenuWindow, "the game menu's windows");
         }
 
         // ShellPage.xaml's elements, by their names there.
@@ -963,6 +966,7 @@ namespace Scarlett.Surfaces
         private DispatcherQueueTimer CreateMenuTimer()
         {
             var t = DispatcherQueue.CreateTimer();
+            _host.Lifetime.Defer(t.Stop, "the menu's timer");
             t.Interval = TimeSpan.FromSeconds(1);
             t.Tick += (_, _) =>
             {
@@ -2133,7 +2137,11 @@ namespace Scarlett.Surfaces
             };
             if (!GameMenuOverlay.Children.Contains(_menuHud)) GameMenuOverlay.Children.Add(_menuHud);
             _menuHud.Opacity = 1;
-            _menuHudTimer ??= DispatcherQueue.CreateTimer();
+            if (_menuHudTimer == null)
+            {
+                var hudTimer = _menuHudTimer = DispatcherQueue.CreateTimer();
+                _host.Lifetime.Defer(hudTimer.Stop, "the menu HUD's timer");
+            }
             _menuHudTimer.Stop();
             _menuHudTimer.Interval = TimeSpan.FromMilliseconds(1600);
             _menuHudTimer.IsRepeating = false;

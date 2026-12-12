@@ -73,7 +73,7 @@ namespace Scarlett.Surfaces
             Focus = _drawn != null ? DrawnRegions.Focus(layout, _model, () => _drawn) : StoreLayout.Focus(layout);
             _model.ResultsChanged += ShowStore;
             _model.StatusChanged += UpdateInfo;
-            feed.Changed += () =>
+            Action changed = () =>
             {
                 _model.ShelvesChanged();
                 // Loading: the header steps aside and the shelves say so. Loaded: the front and shelves fill in, then their prices.
@@ -82,7 +82,9 @@ namespace Scarlett.Surfaces
                 UpdateInfo();
                 if (!_feed.Loading) _ = EnrichVisibleAsync();
             };
-            feed.PricesChanged += RefreshPrices;
+            // The feed outlives the page (ShellSession): the subscriptions go with the page's lifetime.
+            host.Lifetime.On(() => feed.Changed += changed, () => feed.Changed -= changed, "StoreFeed.Changed");
+            host.Lifetime.On(() => feed.PricesChanged += RefreshPrices, () => feed.PricesChanged -= RefreshPrices, "StoreFeed.PricesChanged");
 
             shelves.SetHeader(_front);
             shelves.SelectedWithPointer += host.SelectContentWithPointer;
