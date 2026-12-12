@@ -250,6 +250,29 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheSamplePluginCountsTheSessionAndSavesItsReminder()
+        {
+            string script = File.ReadAllText(Path.Combine(ThemeSchemaTests.RepoRoot(), "samples", "plugins", "session-timer", "main.js"));
+            Start(script);
+            Assert.True(TestSink.Wait(() => _sink.Tabs.Count == 1 && _bus.HasSubscribers<GameStarted>()));
+            var tab = new QuickAccessTab(_sink.Tabs.Single(), _started.Single());
+            _bus.Publish(new GameStarted(new GameInfo("g-0123456789abcdef", "Hades", "steam", true, null, null, GameArtwork.None)));
+            tab.Shown(true);
+            Assert.True(TestSink.Wait(() => _sink.RowSets.Any(rows => rows.Any(r => r.Text == "Hades"))));
+            var rows = _sink.RowSets.Last();
+            tab.SetRows(rows);
+            Assert.Equal(new[] { PluginRowType.Heading, PluginRowType.Value, PluginRowType.Value, PluginRowType.Button, PluginRowType.Heading,
+                PluginRowType.Toggle, PluginRowType.Slider }, rows.Select(r => r.Type));
+            Assert.Equal(60, rows.Single(r => r.Id == "minutes").Number);
+
+            int sets = _sink.RowSets.Count;
+            tab.Change("minutes", 90);
+            Assert.True(TestSink.Wait(() => _sink.RowSets.Count > sets && _sink.RowSets.Last().Single(r => r.Id == "minutes").Number == 90));
+            tab.Shown(false);
+            Assert.Equal("90", new PluginStorage(_data).Get("minutes"));
+        }
+
+        [Fact]
         public void ATabNeedsItsPermission()
         {
             Start("try { scarlett.quickAccess.addTab({ id: 'x', title: 'X', rows: [] }); } catch (e) { scarlett.log(e.message); }", permissions: "[]");
