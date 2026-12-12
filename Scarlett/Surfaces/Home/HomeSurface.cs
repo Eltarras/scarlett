@@ -198,7 +198,9 @@ namespace Scarlett.Surfaces
             HeroA.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
             HeroB.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
 
-            friends.Changed += () => { if (_host.IsShowing(this)) UpdateHeroMeta(); };
+            // The friends feed outlives the page (ShellSession): the subscription goes with the page's lifetime.
+            Action friendsChanged = () => { if (_host.IsShowing(this)) UpdateHeroMeta(); };
+            host.Lifetime.On(() => friends.Changed += friendsChanged, () => friends.Changed -= friendsChanged, "FriendsFeed.Changed");
             Root.SizeChanged += (_, _) =>
             {
                 FitHero();
