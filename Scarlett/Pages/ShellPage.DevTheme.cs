@@ -101,7 +101,7 @@ namespace Scarlett.Pages
             _shellArranged.Layout?.Dispose();
             _shellArranged = ShellArrangement.ArrangeTheme(loaded, scarlettDefault, ShellFrame, _shellParts, _shellSmart, problems, failedFrame);
             MakeFocus(_shellArranged.Layout?.Plan);
-            PlaceTabDot(_shellArranged.Layout?.Plan);
+            HangTabDot(_shellArranged.Layout?.Plan);
 
             _homeArranged.Layout?.Dispose();
             var homeProblems = new List<LayoutProblem>();

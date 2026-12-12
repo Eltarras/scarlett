@@ -301,7 +301,7 @@
             <StackPanel x:Name="HeaderTabs" Orientation="Horizontal" Spacing="22">
                 <Border Style="{StaticResource PillGlyph}" Tapped="PrevTab_Tapped"><TextBlock x:Name="TabLb" Text="LB" Style="{StaticResource GlyphText}"/></Border>
                 <!-- The tabs' icons (built in ShellPage.xaml.cs), with a dot under the current one (TabDot), or over it where
-                     the frame's tabStrip says so (PlaceTabDot). The dot hangs outside the icons without taking room, so LB and
+                     the frame's tabStrip says so (HangTabDot). The dot hangs outside the icons without taking room, so LB and
                      RB stay level with them. -->
                 <Grid x:Name="TabStripHost">
                     <StackPanel x:Name="TabStrip" Orientation="Horizontal" Spacing="18"/>
