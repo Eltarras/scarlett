@@ -97,6 +97,7 @@ namespace Scarlett
                 () => DispatcherQueue.TryEnqueue(() => HandleMenuRequest(quickMenuOutside: false, keyboard: true)),
                 () => DispatcherQueue.TryEnqueue(ReturnLivingRoomHome));
             App.MainHwnd = _hwnd;
+            if (Content is Controls.InterfaceScaleHost scaleHost) scaleHost.ScaleWindow = _hwnd; // fitted on an external display
             int square = DwmSquareCorners;
             DwmSetWindowAttribute(_hwnd, DwmCornerPreference, ref square, sizeof(int));
             // No open / restore animation: Scarlett appears in place (the in-game menu does its own fade).

@@ -176,6 +176,15 @@ namespace Scarlett.Controls
         private int _placeRetries;
 
         public int Columns { get; set; } = 6;
+
+        /// <summary>
+        /// For a grid that spans the screen (Library, Game Pass search, a full-screen panel): on a screen wider than the
+        /// design's 1280 (an ultrawide fitted to 1720 × 720), the extra width gains columns of the width they have on the
+        /// design, so the covers keep their shape instead of each growing wider and being cropped. A grid in a side panel
+        /// doesn't grow with the screen and keeps its columns.
+        /// </summary>
+        public bool WidensWithScreen { get; set; }
+        private int _designColumns = 6;
         public int Index { get; private set; }
         public IReadOnlyList<CoverItem> Items => _items;
         public CoverItem? Current => Index < _items.Count ? _items[Index] : null;
@@ -230,6 +239,7 @@ namespace Scarlett.Controls
             Overlay.Children.Add(_shapeRing.Element);
             SizeChanged += (_, e) =>
             {
+                ApplyColumns(e.NewSize.Width);
                 if (_artAspectRatio > 0) SizeAspectColumns(e.NewSize.Width);
                 _snap = true;
                 Kick();
@@ -330,9 +340,9 @@ namespace Scarlett.Controls
 
         public void SetColumns(int columns, double minWidth, double minHeight)
         {
-            Columns = columns;
+            _designColumns = columns;
+            ApplyColumns(ActualWidth);
             _artAspectRatio = 0;
-            Layout.MaximumRowsOrColumns = columns;
             Layout.ItemsStretch = UniformGridLayoutItemsStretch.Fill;
             Layout.MinItemWidth = minWidth;
             Layout.MinItemHeight = minHeight;
@@ -341,12 +351,27 @@ namespace Scarlett.Controls
 
         public void SetAspectColumns(int columns, double aspectRatio)
         {
-            Columns = columns;
+            _designColumns = columns;
+            ApplyColumns(ActualWidth);
             _artAspectRatio = aspectRatio;
-            Layout.MaximumRowsOrColumns = columns;
             Layout.ItemsStretch = UniformGridLayoutItemsStretch.None;
             SizeAspectColumns(ActualWidth);
             QueuePlaceGlows();
+        }
+
+        /// <summary>The columns for a grid <paramref name="width"/> wide: the design's, plus any <see cref="WidensWithScreen"/> adds.</summary>
+        private void ApplyColumns(double width)
+        {
+            int columns = _designColumns;
+            double screen = WidensWithScreen ? (XamlRoot?.Content as InterfaceScaleHost)?.LayoutSize.Width ?? 0 : 0;
+            double extra = screen - InterfaceScale.DesignWidth;
+            if (extra > 0 && width > extra)
+                columns += (int)Math.Round(extra / ((width - extra) / _designColumns)); // the extra width over a design column's width
+            if (columns == Columns && Layout.MaximumRowsOrColumns == columns) return;
+            Columns = columns;
+            Layout.MaximumRowsOrColumns = columns;
+            // The selected game moves to another row: keep it in view once the grid has laid out again.
+            if (_items.Count > 0) { _bringPending = true; QueueBringIntoView(); }
         }
 
         private void SizeAspectColumns(double width)

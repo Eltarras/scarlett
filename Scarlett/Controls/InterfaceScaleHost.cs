@@ -1,7 +1,7 @@
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Scarlett.Models;
 using Scarlett.Services;
 using System;
 using Windows.Foundation;
@@ -29,13 +29,33 @@ namespace Scarlett.Controls
         /// </summary>
         public Size? ScaleBasis { get; set; }
 
+        /// <summary>
+        /// The window whose display decides whether the content is fitted to it (see <see cref="InterfaceScale.Fits"/>):
+        /// Scarlett's own window, or the game's for a pop-up over it. When zero, the window this host is in.
+        /// </summary>
+        public IntPtr ScaleWindow { get; set; }
+
+        /// <summary>The space the content is laid out in, in Scarlett's design units (the window's size over the scale).</summary>
+        public Size LayoutSize { get; private set; }
+
         // The device profile or the Interface size may have changed.
         private void OnSettingsChanged() => DispatcherQueue.TryEnqueue(InvalidateMeasure);
 
         private double ScaleFor(Size window)
         {
             var basis = ScaleBasis ?? window;
-            return InterfaceScale.For(basis.Width, basis.Height, DeviceProfile.IsLivingRoom, SettingsStore.Data.InterfaceSize);
+            return InterfaceScale.For(basis.Width, basis.Height, InterfaceScale.Fits(FitWindow()), SettingsStore.Data.InterfaceSize);
+        }
+
+        private IntPtr FitWindow()
+        {
+            if (ScaleWindow != IntPtr.Zero) return ScaleWindow;
+            try
+            {
+                var id = XamlRoot?.ContentIslandEnvironment?.AppWindowId;
+                return id is { Value: not 0 } window ? Win32Interop.GetWindowFromWindowId(window) : IntPtr.Zero;
+            }
+            catch { return IntPtr.Zero; }
         }
 
         protected override Size MeasureOverride(Size availableSize)
@@ -51,6 +71,7 @@ namespace Scarlett.Controls
             double scale = ScaleFor(finalSize);
             _transform.ScaleX = _transform.ScaleY = scale;
             var inner = new Rect(0, 0, finalSize.Width / scale, finalSize.Height / scale);
+            LayoutSize = new Size(inner.Width, inner.Height);
             foreach (var child in Children)
             {
                 if (!ReferenceEquals(child.RenderTransform, _transform)) child.RenderTransform = _transform;
