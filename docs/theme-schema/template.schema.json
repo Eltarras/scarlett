@@ -1344,7 +1344,9 @@
             "keyPicker.keySize",
             "keyPicker.gap",
             "shell.contentTop",
-            "shell.contentBottom"
+            "shell.contentBottom",
+            "shell.bladeWidth",
+            "shell.bladeCurve"
           ]
         }
       ]

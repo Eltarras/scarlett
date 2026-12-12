@@ -770,6 +770,14 @@
         "shell.contentBottom": {
           "type": "number",
           "minimum": 0
+        },
+        "shell.bladeWidth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shell.bladeCurve": {
+          "type": "number",
+          "minimum": 0
         }
       },
       "additionalProperties": false

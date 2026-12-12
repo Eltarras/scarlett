@@ -75,6 +75,7 @@
             "rail",
             "searchBar",
             "tabStrip",
+            "tabPanel",
             "clock",
             "statusArea",
             "hints",
@@ -1281,6 +1282,12 @@
                   "below",
                   "above"
                 ]
+              },
+              "style": {
+                "enum": [
+                  "icons",
+                  "blades"
+                ]
               }
             },
             "propertyNames": {
@@ -1308,7 +1315,56 @@
                 "right",
                 "back",
                 "focus",
-                "dot"
+                "dot",
+                "style"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "tabPanel"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "padding": {
+                "$ref": "#/definitions/thickness"
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "id",
+                "row",
+                "column",
+                "rowSpan",
+                "columnSpan",
+                "align",
+                "alignX",
+                "alignY",
+                "margin",
+                "width",
+                "height",
+                "minWidth",
+                "maxWidth",
+                "minHeight",
+                "maxHeight",
+                "when",
+                "up",
+                "down",
+                "left",
+                "right",
+                "back",
+                "focus",
+                "children",
+                "padding"
               ]
             }
           }
@@ -2209,7 +2265,9 @@
             "keyPicker.keySize",
             "keyPicker.gap",
             "shell.contentTop",
-            "shell.contentBottom"
+            "shell.contentBottom",
+            "shell.bladeWidth",
+            "shell.bladeCurve"
           ]
         }
       ]

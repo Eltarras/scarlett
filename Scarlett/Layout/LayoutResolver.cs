@@ -119,6 +119,9 @@ namespace Scarlett.Layout
         /// <summary>A tabStrip's dot sits over the tabs' icons (<c>dot: above</c>) rather than under them. False for every other node.</summary>
         public bool DotAbove { get; init; }
 
+        /// <summary>A tabStrip draws the tabs as blades along the screen's edges (<c>style: blades</c>) rather than icons in a row. False for every other node.</summary>
+        public bool Blades { get; init; }
+
         /// <summary>The node is a region the cursor can be on.</summary>
         public bool TakesCursor { get; init; }
 
@@ -222,7 +225,7 @@ namespace Scarlett.Layout
         {
             "layer", "stack", "grid", "spacer", "part", "carousel", "tabStrip", "statusArea", "clock", "hints", "rail", "searchBar", "coverGrid",
             "shelves", "text", "image", "shape", "scroll", "button", "template", "list",
-            "padList",
+            "padList", "tabPanel",
         };
 
         /// <summary>
@@ -360,7 +363,11 @@ namespace Scarlett.Layout
                         result = result with { Template = node.Name };
                         break;
                     case "tabStrip":
-                        result = result with { DotAbove = node.Text("dot") == LayoutCatalog.DotAbove };
+                        result = result with
+                        {
+                            DotAbove = node.Text("dot") == LayoutCatalog.DotAbove,
+                            Blades = node.Text("style") == LayoutCatalog.TabBlades,
+                        };
                         break;
                     case "list":
                         string? itemTemplate = node.Text("itemTemplate");

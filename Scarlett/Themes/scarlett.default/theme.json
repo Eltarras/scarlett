@@ -138,7 +138,9 @@
     "keyPicker.keySize": 58,
     "keyPicker.gap": 6,
     "shell.contentTop": 76,
-    "shell.contentBottom": 52
+    "shell.contentBottom": 52,
+    "shell.bladeWidth": 64,
+    "shell.bladeCurve": 14
   },
   "templates": {
     "home-tile": "builtIn",

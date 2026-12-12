@@ -365,8 +365,8 @@ namespace Scarlett.Layout
 
         /// <summary>
         /// Checks what a generic node binds makes sense together: what a text shows, that an image shows art and never a
-        /// file, that a template node and a list have items to draw and a template drawn from JSON to draw them with, and
-        /// that a scroll holds one child.
+        /// file, that a template node and a list have items to draw and a template drawn from JSON to draw them with, that
+        /// a scroll holds one child, and that a tab strip drawn as blades isn't given a dot it wouldn't draw.
         /// </summary>
         private static void CheckGeneric(LayoutNode node, Context context)
         {
@@ -418,6 +418,10 @@ namespace Scarlett.Layout
                     break;
                 case "carousel" when IsDrawnCarousel(node, context):
                     CheckCarousel(node, context);
+                    break;
+                case "tabStrip":
+                    if (node.Text("style") == LayoutCatalog.TabBlades && node.Properties.ContainsKey("dot"))
+                        context.Warning(node.Path + ".dot", "A tab strip drawn as blades has no dot: the open tab's panel shows which tab is open. Leave \"dot\" out.");
                     break;
                 case "scroll":
                     if (node.Children.Count > 1)

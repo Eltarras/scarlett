@@ -249,6 +249,8 @@ namespace Scarlett.Layout.Rendering
             ["keyPicker.gap"] = (() => Metrics.KeyPicker.Gap, v => Metrics.KeyPicker.Gap = v),
             ["shell.contentTop"] = (() => Metrics.Shell.ContentTop, v => Metrics.Shell.ContentTop = v),
             ["shell.contentBottom"] = (() => Metrics.Shell.ContentBottom, v => Metrics.Shell.ContentBottom = v),
+            ["shell.bladeWidth"] = (() => Metrics.Shell.BladeWidth, v => Metrics.Shell.BladeWidth = v),
+            ["shell.bladeCurve"] = (() => Metrics.Shell.BladeCurve, v => Metrics.Shell.BladeCurve = v),
         };
 
         // The compiled values, taken as this class is first used: every write to a token goes through it, so they are

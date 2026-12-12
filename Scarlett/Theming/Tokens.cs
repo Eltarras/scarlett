@@ -194,6 +194,12 @@ namespace Scarlett.Theming
         {
             public static double ContentTop { get; internal set; } = 76;
             public static double ContentBottom { get; internal set; } = 52;
+
+            /// <summary>A blade's width, for a frame whose tab strip folds the tabs into blades (Controls/TabBlades.cs).</summary>
+            public static double BladeWidth { get; internal set; } = 64;
+
+            /// <summary>How far a blade's edge facing the open panel bows toward it at mid-height.</summary>
+            public static double BladeCurve { get; internal set; } = 14;
         }
 
         public static class KeyPicker

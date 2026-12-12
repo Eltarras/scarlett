@@ -24,6 +24,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   no longer has those tabs running under it. Nothing changes with Scarlett Default.
 - **A tab bar at the bottom can have its dot on top.** The `tabStrip` takes `dot: above` to put the current tab's dot
   over its icons.
+- **Themes can fold the tabs into blades.** The `tabStrip` takes `style: blades`, a new `tabPanel` holds the open tab
+  and moves beside the blades, and two new measures, `shell.bladeWidth` and `shell.bladeCurve`, set a blade's width and
+  how far its edge bows. Nothing changes with Scarlett Default.
 - **A theme's background reaches every tab.** The wash over Game Pass and the Store's game art is a colour token,
   `artWash`, and with `backgroundPlain` (the Library and Friends) it follows a theme's `background` when the theme
   doesn't set it, so a theme that only gives its background no longer leaves those tabs grey.
