@@ -5,6 +5,8 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
 using Scarlett.Controls;
+using Scarlett.Layout;
+using Scarlett.Layout.Rendering;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
@@ -19,20 +21,35 @@ namespace Scarlett.Surfaces
     /// <summary>
     /// The Friends tab: the list on the left (LT/RT filters by service), the selected friend's current or last game
     /// filling the right side. The view for <see cref="FriendsViewModel"/>; the friends come from <see cref="FriendsFeed"/>.
+    /// Its three parts (the chips, the list and the panel beside it) are arranged from Scarlett Default's
+    /// <c>friends.json</c> the first time the page is built, and filled again on every build after.
     /// </summary>
-    internal sealed class FriendsSurface : ISurface, IWarmSurface
+    internal sealed class FriendsSurface : ISurface, IWarmSurface, IFocusSurface, ILayoutSurface
     {
+        /// <summary>The list, as the tab's layout names it: the one region, where the cursor starts.</summary>
+        public FocusGraph Focus { get; }
+
+        /// <summary>The regions a theme's Friends layout draws itself (a list of friends, a button), once it is drawn; null under Scarlett Default.</summary>
+        private DrawnRegions? _drawn;
+
+        public RenderedLayout? Drawn => _drawn?.Layout;
+
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
 
         private readonly IShellHost _host;
         private readonly FriendsFeed _feed;
         private readonly Grid _view;
         private readonly FriendsViewModel _model;
+        private readonly SurfaceLayoutResult _layout;
 
         private readonly List<Border> _rows = new();
         /// <summary>Each row's status line ("Hades · 3 h ago") and the words it shows, so a time can change in place.</summary>
         private readonly List<(TextBlock View, string Text)> _statuses = new();
         private ScrollViewer? _scroll;
+        // The parts, made and arranged the first time the page is built: the chips, the list's place (it holds the list's
+        // scroll, which is made again on every build, as before) and the panel beside it.
+        private StackPanel? _filters;
+        private Grid? _list;
         private Grid? _spotlight;
         /// <summary>The spotlight's line under the friend's name, and the words it shows.</summary>
         private TextBlock? _spotlightStatus;
@@ -46,12 +63,18 @@ namespace Scarlett.Surfaces
         /// <summary>The list that already follows the selection once it has a size (one Loaded handler per list).</summary>
         private ScrollViewer? _followOnLoad;
 
-        public FriendsSurface(IShellHost host, FriendsFeed feed, Grid view)
+        /// <param name="view">The tab's page (ShellPage.xaml), arranged from its layout when the page is first built.</param>
+        /// <param name="layouts">Where the shell's screens take their layouts from at start-up (the start's theme and Scarlett Default), which the tab's layout is resolved from.</param>
+        public FriendsSurface(IShellHost host, FriendsFeed feed, Grid view, LayoutSources layouts)
         {
             _host = host;
             _feed = feed;
             _view = view;
             _model = new FriendsViewModel(() => feed.People, host.OpenTitle, host.OpenUri);
+            // Resolved now, as the cursor needs the regions before the tab is first shown; drawn when the page is first built.
+            _layout = layouts.Resolve(FriendsLayout.Surface, FriendsLayout.Resolve);
+            var plan = _layout.Plan ?? FriendsLayout.LastResort();
+            Focus = DrawnRegions.HasGeneric(plan) ? DrawnRegions.Focus(plan, _model, () => _drawn) : FriendsLayout.Focus(plan);
             feed.Changed += () =>
             {
                 if (_host.IsShowing(this)) Show();
@@ -145,17 +168,14 @@ namespace Scarlett.Surfaces
             {
                 case WarmPiece.Key:
                     _warmKey = BuiltKey();
-                    if (_warmKey == _builtKey && _view.Children.Count > 0) return false; // built from the friends as they are
+                    if (_warmKey == _builtKey && _spotlight != null) return false; // built from the friends as they are
                     _warmNext = WarmPiece.Frame;
                     return true;
                 case WarmPiece.Frame:
                 {
                     _model.Refresh();
                     _builtKey = null; // partway: showing the tab now builds it in one go
-                    var (root, list) = NewFrame();
-                    _view.Children.Clear();
-                    _view.Children.Add(root);
-                    _warmList = list;
+                    _warmList = NewFrame();
                     _warmLines = Lines();
                     _warmLine = 0;
                     _warmNext = WarmPiece.Rows;
@@ -196,7 +216,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>Built, and from the friends as they are now (all but their times).</summary>
-        private bool IsBuilt() => _builtKey == BuiltKey() && _view.Children.Count > 0;
+        private bool IsBuilt() => _builtKey == BuiltKey() && _spotlight != null;
 
         /// <summary>
         /// What the page is built from: the friends and their order (FriendsViewModel.ContentKey, without times), and
@@ -228,6 +248,7 @@ namespace Scarlett.Surfaces
 
         public bool HandleInput(PadButton button)
         {
+            if (_drawn != null && _drawn.Input(_host, this, button)) return true;
             switch (button)
             {
                 case PadButton.LT: if (_model.Run(FriendsViewModel.FilterPrevious)) Filtered(); return true;
@@ -298,6 +319,7 @@ namespace Scarlett.Surfaces
                     scroll.Loaded += (_, _) => Follow(scroll);
                 }
             }
+            _drawn?.ShowCursor(_host, this);
             if (showing) _host.UpdateFooter();
             FrameProbe.AddWorkSince("friends:focus", t);
         }
@@ -324,11 +346,8 @@ namespace Scarlett.Surfaces
         {
             _warmNext = WarmPiece.Start; // overtakes a build ahead under way
             _model.Refresh();
-            var (root, list) = NewFrame();
+            var list = NewFrame();
             foreach (var line in Lines()) list.Children.Add(Line(line));
-
-            _view.Children.Clear();
-            _view.Children.Add(root);
 
             ShowSpotlight();
             RefreshFocus();
@@ -336,33 +355,25 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The page's frame: the filter chips over the list (empty: the caller fills it, see <see cref="Lines"/>) on the left,
-        /// the spotlight on the right. The rows of the page before are let go.
+        /// The page's frame for a build: the parts arranged the first time (<see cref="Arrange"/>), the filter chips filled
+        /// again, and a new, empty list in the list's part (the caller fills it, see <see cref="Lines"/>). The rows of the
+        /// build before are let go.
         /// </summary>
-        private (Grid Root, StackPanel List) NewFrame()
+        private StackPanel NewFrame()
         {
-            var root = new Grid { ColumnSpacing = 28 };
-            root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(430) });
-            root.ColumnDefinitions.Add(new ColumnDefinition());
+            if (_spotlight == null) Arrange();
 
-            var left = new Grid { RowSpacing = 12 };
-            left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            left.RowDefinitions.Add(new RowDefinition());
-            if (_feed.People.Count > 0) left.Children.Add(FilterChips());
+            _filters!.Children.Clear();
+            if (_feed.People.Count > 0) FilterChips(_filters);
 
             _rows.Clear();
             _statuses.Clear();
             _ringRow = _fillRow = -1; // the new rows have neither
             var list = new StackPanel { Spacing = 2, Padding = new Thickness(0, 0, 8, 8) };
             _scroll = new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalScrollMode = ScrollMode.Enabled };
-            Grid.SetRow(_scroll, 1);
-            left.Children.Add(_scroll);
-            root.Children.Add(left);
-
-            _spotlight = new Grid { CornerRadius = Theming.Shape.CornerXXL, Background = new SolidColorBrush(Palette.Surface) };
-            Grid.SetColumn(_spotlight, 1);
-            root.Children.Add(_spotlight);
-            return (root, list);
+            _list!.Children.Clear();
+            _list.Children.Add(_scroll);
+            return list;
         }
 
         /// <summary>A line of the list: a group's header (its title, green for those playing) or a friend's row.</summary>
@@ -390,6 +401,30 @@ namespace Scarlett.Surfaces
             Text = line.Header, FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, Margin = new Thickness(12, 10, 0, 4),
             Foreground = line.Green ? Palette.AccentBrush : new SolidColorBrush(Palette.TextSecondary),
         };
+
+        /// <summary>
+        /// Makes the three parts and moves them where the tab's layout puts them in the view, once, the first time the page
+        /// is built (nothing is made before then, as before). Logged as "[Layout] friends: … ms"; the resolve was done
+        /// when the tab was made, so it shows as 0.
+        /// </summary>
+        private void Arrange()
+        {
+            _filters = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            _list = new Grid();
+            _spotlight = new Grid { CornerRadius = Theming.Shape.CornerXXL, Background = new SolidColorBrush(Palette.Surface) };
+            var drawn = SurfaceArrangement.Draw(FriendsLayout.Surface, _layout, FriendsLayout.LastResort, _view,
+                new SurfaceBinding
+                {
+                    Model = _model,
+                    Items = Items,
+                    Parts = new Dictionary<string, FrameworkElement>
+                    {
+                        [FriendsLayout.Filters] = _filters, [FriendsLayout.List] = _list, [FriendsLayout.Spotlight] = _spotlight,
+                    },
+                    Dispatcher = _view.DispatcherQueue,
+                });
+            _drawn = DrawnRegions.Of(drawn);
+        }
 
         private Border FriendRow(Person p)
         {
@@ -427,6 +462,9 @@ namespace Scarlett.Surfaces
             _rows.Add(view);
             return view;
         }
+
+        /// <summary>A friend's fields (<c>friends.people</c> and the groups, <c>friends.selected</c>) for a layout's templates, in the tab's own words.</summary>
+        public static readonly IItemProjection Items = new FriendProjection(StatusLine);
 
         private static string StatusLine(Person p)
         {
@@ -542,9 +580,9 @@ namespace Scarlett.Surfaces
             return when.Length > 0 ? L10n.Format("LastOnline0", when) : L10n.Get("Offline");
         }
 
-        private FrameworkElement FilterChips()
+        /// <summary>LT, a chip per filter with how many friends it shows, and RT, into the chips' part.</summary>
+        private void FilterChips(StackPanel chips)
         {
-            var chips = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
             chips.Children.Add(PadPanel.Glyph("LT"));
             foreach (var (filter, count) in _model.FilterOptions())
             {
@@ -564,7 +602,6 @@ namespace Scarlett.Surfaces
                 chips.Children.Add(chip);
             }
             chips.Children.Add(PadPanel.Glyph("RT"));
-            return chips;
         }
 
         /// <summary>The friend's picture over a coloured initial (shown while it loads, or when there's no picture).</summary>

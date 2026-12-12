@@ -206,9 +206,12 @@ namespace Scarlett.Surfaces
             _tabDotIndex = -1;
             _cardHintsNormal = card.CardHintsNormal;
             _cardHintsHost = card.CardHintsHost;
-            // The edit hints, once the board was edited (ShowCardHints puts them second); which of the two shows is set as
-            // the rows are (UpdateMenuFocus).
-            _cardHintsEdit = card.CardHintsHost.Children.Count > 1 ? card.CardHintsHost.Children[1] as FrameworkElement : null;
+            // Command Center's hints (second), and the edit hints, once the board was edited (ShowCardHints puts them third
+            // and fourth); which of them shows is set as the rows are (UpdateMenuFocus).
+            FrameworkElement? HintsLine(int index) => card.CardHintsHost.Children.Count > index ? card.CardHintsHost.Children[index] as FrameworkElement : null;
+            _cardHintsBoard = HintsLine(1);
+            _cardHintsEdit = HintsLine(2);
+            _cardHintsPanel = HintsLine(3);
 
             // As a new build starts. The clock and battery come with the menu's state (ApplyMenuState). The tabs' icons are
             // marked for the tab it opens on at once (FillMenuBody marks them again, then with nothing left to fade), as a
@@ -490,7 +493,7 @@ namespace Scarlett.Surfaces
             private bool _dotVertical;
             private float _dotLength, _dotCenter;
             private int _dotIndex;
-            private FrameworkElement? _hintsNormal, _hintsEdit;
+            private FrameworkElement? _hintsNormal, _hintsBoard, _hintsEdit, _hintsPanel;
             private Grid? _hintsHost;
             private StackPanel? _list;
             private FrameworkElement? _closeHint;
@@ -507,7 +510,8 @@ namespace Scarlett.Surfaces
                 _tabIcons = m._tabIcons.ToArray(), _tabMarks = m._menuTabMarks.ToArray(),
                 _dotCanvas = m._tabDotCanvas, _dotEdges = m._tabDotEdges, _dotVertical = m._tabDotVertical, _dotLength = m._tabDotLength,
                 _dotCenter = m._tabDotCenter, _dotIndex = m._tabDotIndex,
-                _hintsNormal = m._cardHintsNormal, _hintsEdit = m._cardHintsEdit, _hintsHost = m._cardHintsHost,
+                _hintsNormal = m._cardHintsNormal, _hintsBoard = m._cardHintsBoard, _hintsEdit = m._cardHintsEdit, _hintsPanel = m._cardHintsPanel,
+                _hintsHost = m._cardHintsHost,
                 _list = m._menuList, _closeHint = m._menuCloseHint, _closeHintLabel = m._menuCloseHintLabel,
                 _pending = m._quickPending, _lines = m._quickLines, _lineBlocks = m._quickLineBlocks,
                 _appsPart = m._quickAppsPart, _appsStrip = m._quickAppsStrip, _appsScroller = m._quickAppsScroller,
@@ -530,7 +534,9 @@ namespace Scarlett.Surfaces
                 m._tabDotCenter = _dotCenter;
                 m._tabDotIndex = _dotIndex;
                 m._cardHintsNormal = _hintsNormal;
+                m._cardHintsBoard = _hintsBoard;
                 m._cardHintsEdit = _hintsEdit;
+                m._cardHintsPanel = _hintsPanel;
                 m._cardHintsHost = _hintsHost;
                 m._menuList = _list;
                 m._menuCloseHint = _closeHint;

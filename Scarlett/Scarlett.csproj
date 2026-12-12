@@ -83,6 +83,12 @@
     <Content Include="Assets\Cartridges\*.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- The Virtual Display Driver 26.12.3 (MIT), which download mode's screen-off installs (Services\Sleep\PanelOffSetup.cs).
+       The set-up copies these into an admin-only folder and checks them against pinned hashes before using them. -->
+  <ItemGroup>
+    <Content Include="Assets\VirtualDisplay\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- The PlayStation button faces the prompts draw while a PlayStation pad is connected
        (Services\PadFace.cs): glyphs cropped out of "PS5 Button Icons and Controls" by Zacksly,
        CC BY 3.0 — see THIRD-PARTY-NOTICES.md. -->
