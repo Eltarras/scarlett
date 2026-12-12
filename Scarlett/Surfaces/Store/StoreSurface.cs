@@ -105,7 +105,15 @@ namespace Scarlett.Surfaces
         /// <summary>The cheapest copy of the game under the cursor, for ≡ Options.</summary>
         public object? OptionsItem => (_shelves.Current is StoreItem tile ? _model.GameFor(Cursor(tile)) : null)?.Cheapest?.Item;
 
-        public void Activate() => _feed.Load();
+        public void Activate()
+        {
+            // Revisiting keeps the laid-out shelves and only refreshes their prices and statuses (StoreFeed.Load), which
+            // is cheap: a title's library entry is looked up once per library (LibraryFeed.EntryForTitle), a badge is only
+            // written when its words change, and the featured block only rebinds the cards whose words changed.
+            long t = FrameProbe.Stamp();
+            _feed.Load();
+            FrameProbe.AddWorkSince("tab:activate:store:load", t);
+        }
 
         public void Deactivate() { }
 
@@ -163,8 +171,10 @@ namespace Scarlett.Surfaces
 
         private void PickFront()
         {
+            long t = FrameProbe.Stamp();
             _model.PickFront();
             UpdateFront();
+            FrameProbe.AddWorkSince("store:front", t);
         }
 
         private void UpdateFront()
@@ -241,14 +251,22 @@ namespace Scarlett.Surfaces
 
         private void ShowStore()
         {
+            long t = FrameProbe.Stamp(), lap = t;
             _shelves.ShowHeader(_model.ShowsFront);
+            FrameProbe.AddWorkSince("store:show:header", lap);
+            lap = FrameProbe.Stamp();
             var shelves = _model.Sections().Select(section =>
             {
                 var tiles = section.Shown.Select(Tile).ToList();
                 if (section.ViewAll) tiles.Add(ViewAllTile(section.Index, section.Games.Count));
                 return new Shelf(section.IsResults ? L10n.Format("ResultsFor0", section.Title) : UnifiedStore.ShelfLabel(section.Title), tiles);
             }).ToList();
+            FrameProbe.AddWorkSince("store:show:sections", lap);
+            lap = FrameProbe.Stamp();
+            // The rows in view are built at once and the rest over the next frames (ShelfView.SetShelves).
             _shelves.SetShelves(shelves, _feed.Loaded ? L10n.Get("CouldnTLoadTheStoreCheckConnection") : L10n.Get("Loading"), Badge);
+            FrameProbe.AddWorkSince("store:show:shelves", lap);
+            FrameProbe.AddWorkSince("store:show", t);
         }
 
         private static StoreItem ViewAllTile(int shelf, int count) => new() { Id = StoreViewModel.ViewAllId(shelf), Title = L10n.Format("ViewAll0", count), OpensList = true };
@@ -309,8 +327,13 @@ namespace Scarlett.Surfaces
 
         private void RefreshPrices()
         {
+            long t = FrameProbe.Stamp();
             UpdateFront();
+            long badges = FrameProbe.Stamp();
+            FrameProbe.AddWorkSince("store:prices:front", t);
             _shelves.UpdateBadges(Badge);
+            FrameProbe.AddWorkSince("store:prices:badges", badges);
+            FrameProbe.AddWorkSince("store:prices", t);
         }
 
         private void OpenViewAll(StoreSection section)
