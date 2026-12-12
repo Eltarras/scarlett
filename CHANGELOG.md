@@ -15,10 +15,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **The power line follows your language.** "on battery", "plugged in" and the Silent / Performance / Turbo
   names on Home and the game page were always English.
 
-- **Calmer launch of Steam games.** While Steam prepared a game, its windows and Scarlett's loading screen kept
-  taking the front from each other. Scarlett now answers Steam's windows at most every two seconds and gives up
-  its full recovery after three tries.
-
 ## 0.2.5 (2026-12-11)
 
 - **Scarlett speaks Indonesian.** The rest of the interface is now translated into Indonesian. Contributed by
