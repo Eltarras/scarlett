@@ -6946,4 +6946,12 @@
   <data name="LegionSleepPressNow" xml:space="preserve">
     <value>按下电源键并等待 10 秒。仅此一次，您的 Legion Go 会按 Windows 的常规方式进入睡眠。然后再按一次唤醒，Scarlett 会在这里完成设置。</value>
   </data>
+  <data name="XboxAppOpened0Page" xml:space="preserve">
+    <value>Xbox 应用打开了 {0} 的页面</value>
+    <comment>LaunchMonitor.cs — {0} is the game's name</comment>
+  </data>
+  <data name="XboxAppInsteadOfGame" xml:space="preserve">
+    <value>Xbox 没有直接启动游戏，而是在 Xbox 应用中打开了它的页面。显示它以从那里启动游戏。</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
 </root>

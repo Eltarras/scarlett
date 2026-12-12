@@ -8208,4 +8208,12 @@ Menu · M    Exibir · V</value>
   <data name="LegionSleepPressNow" xml:space="preserve">
     <value>Pressione o botão liga/desliga e espere 10 segundos. Só desta vez, seu Legion Go suspende como no Windows. Depois pressione de novo para despertá-lo, e o Scarlett conclui a configuração aqui.</value>
   </data>
+  <data name="XboxAppOpened0Page" xml:space="preserve">
+    <value>O app Xbox abriu a página de {0}</value>
+    <comment>LaunchMonitor.cs — {0} is the game's name</comment>
+  </data>
+  <data name="XboxAppInsteadOfGame" xml:space="preserve">
+    <value>O Xbox não iniciou o jogo sozinho e abriu a página dele no app Xbox. Mostre-a para iniciar o jogo por lá.</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
 </root>
