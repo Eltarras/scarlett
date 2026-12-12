@@ -58,7 +58,7 @@ namespace Scarlett.Tests
                     GameMenuViewModel.OverlayTile, GameMenuViewModel.RsrTile, GameMenuViewModel.Fsr4Tile, GameMenuViewModel.FrameGenTile,
                     GameMenuViewModel.FrameLimitTile, GameMenuViewModel.DesktopControlsTile,
                     GameMenuViewModel.RefreshRateTile });
-            Assert.Equal(new[] { "game", "performance", "controller", "system" }, GameMenuEntries.Tabs.Select(e => e.Id));
+            Assert.Equal(new[] { "game", "achievements", "performance", "controller", "system" }, GameMenuEntries.Tabs.Select(e => e.Id));
             Assert.Equal(new[] { "header", "actions", "open", "recent", "apps", "empty" }, GameMenuEntries.Sections.Select(e => e.Id));
             Assert.Equal(new[] { "game", "home", "quick" },
                 new[] { GameMenuViewModel.OverGameContext, GameMenuViewModel.OverHomeContext, GameMenuViewModel.QuickContext });
@@ -72,7 +72,7 @@ namespace Scarlett.Tests
             Assert.True(model.Quick);
             Assert.False(model.OverHome);
             Assert.Equal("quick", model.Read(GameMenuViewModel.ContextFeed));
-            Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
+            Assert.Equal(new[] { MenuTab.Game, MenuTab.Achievements, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
             Assert.Equal(QuickMenu.Opening, model.Tab);
             Assert.Equal(MenuTab.Game, model.Tab);
             Assert.Equal(0, model.TabIndex);
@@ -298,7 +298,7 @@ namespace Scarlett.Tests
             model.OpenOverGame("steam:a");
             Assert.False(model.OverHome);
             Assert.Equal("game", model.Read(GameMenuViewModel.ContextFeed));
-            Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
+            Assert.Equal(new[] { MenuTab.Game, MenuTab.Achievements, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
             Assert.Equal(MenuTab.Game, model.Read(GameMenuViewModel.TabFeed));
             Assert.Equal(0, model.TabIndex);
             Assert.Equal(new[] { "gamemenu.resume", "gamemenu.home", "gamemenu.suspend", "gamemenu.close-game" },
@@ -360,7 +360,7 @@ namespace Scarlett.Tests
             model.Preview("steam:a");
             Assert.False(model.OverHome);
             Assert.Equal(MenuTab.Game, model.Tab);
-            Assert.Equal(4, model.Tabs.Count);
+            Assert.Equal(5, model.Tabs.Count);
         }
 
         [Fact]
@@ -373,7 +373,7 @@ namespace Scarlett.Tests
             Assert.True(model.Run(GameMenuViewModel.NextTab));
             Assert.Equal(MenuTab.Game, model.Tab);
             Assert.True(model.Run(GameMenuViewModel.NextTab));
-            Assert.Equal(MenuTab.Performance, model.Tab);
+            Assert.Equal(MenuTab.Achievements, model.Tab);
 
             model.OpenOverHome(null);
             Assert.Equal(MenuTab.Game, model.Tab);

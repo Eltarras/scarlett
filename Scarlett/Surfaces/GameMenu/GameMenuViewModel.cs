@@ -632,16 +632,18 @@ namespace Scarlett.Surfaces
         private static bool NotOverHome(GameMenuWhere w) => w.Context != GameMenuViewModel.OverHomeContext;
 
         /// <summary>
-        /// The tabs, in every context: Game (over Home only the card's lists: no game is in front), Performance (named
+        /// The tabs, in every context: Game (over Home only the card's lists: no game is in front), Achievements (the card's,
+        /// beside a library game: where Scarlett isn't in front to pop one up), Performance (named
         /// Command Center on the card), Controller and System (power, sleep, Settings), last at the far end from the game.
         /// Their IDs are the focus ID's names.
         /// </summary>
         public static readonly IReadOnlyList<GameMenuEntry<MenuTab, GameMenuWhere>> Tabs = new GameMenuEntry<MenuTab, GameMenuWhere>[]
         {
             new("game", MenuTab.Game, 0),
-            new("performance", MenuTab.Performance, 100),
-            new("controller", MenuTab.Controller, 200),
-            new("system", MenuTab.System, 300),
+            new("achievements", MenuTab.Achievements, 100, w => w.Context != GameMenuViewModel.OverHomeContext && w.HasGame),
+            new("performance", MenuTab.Performance, 200),
+            new("controller", MenuTab.Controller, 300),
+            new("system", MenuTab.System, 400),
         };
 
         /// <summary>
