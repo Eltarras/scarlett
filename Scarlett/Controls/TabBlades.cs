@@ -238,6 +238,9 @@ namespace Scarlett.Controls
             private readonly Grid _iconBox = new();
             private readonly FrameworkElement _icon;
             private readonly TextBlock _label;
+            // The name fades in this box: WinUI refuses an OpacityTransition on an element with a RenderTransform, and
+            // the name has one to run up the blade.
+            private readonly Canvas _labelBox = new() { IsHitTestVisible = false };
             private (bool Left, bool Outermost, double Width, double Curve, double Height)? _shape;
             private (int Depth, bool Left)? _painted;
             private bool? _glyphLeft;
@@ -270,13 +273,14 @@ namespace Scarlett.Controls
                     IsTextScaleFactorEnabled = false,
                     // Turned to run up the blade, read from the bottom.
                     RenderTransform = new RotateTransform { Angle = -90 },
-                    OpacityTransition = new ScalarTransition { Duration = Motion.Normal },
                 };
+                _labelBox.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
+                _labelBox.Children.Add(_label);
                 Root.Children.Add(_fill);
                 Root.Children.Add(_edge);
                 Root.Children.Add(_glyph);
                 Root.Children.Add(_iconBox);
-                Root.Children.Add(_label);
+                Root.Children.Add(_labelBox);
                 ElementCompositionPreview.SetIsTranslationEnabled(Root, true);
                 Visual = ElementCompositionPreview.GetElementVisual(Root);
             }
@@ -372,7 +376,7 @@ namespace Scarlett.Controls
                     case TextBlock words: words.Foreground = ink; break;
                 }
                 double strength = place.Adjacent ? 1 : Dimmed;
-                _label.Opacity = strength;
+                _labelBox.Opacity = strength;
                 _icon.Opacity = strength;
                 _glyph.Opacity = place.Adjacent ? 1 : 0;
             }
