@@ -38,6 +38,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   has the game in it.
 - **The power line follows your language.** "on battery", "plugged in" and the Silent / Performance / Turbo
   names on Home and the game page were always English.
+- **GOG games can start through GOG Galaxy.** The GOG switch under **Settings → Library → Sources** has a new
+  **Launch via GOG** option: when it's on, GOG games start through GOG Galaxy, which syncs their cloud saves and
+  checks their updates first. Games start through their own program, as before, when GOG Galaxy isn't installed;
+  options set under **Game options** don't apply when a game starts through Galaxy.
+- **A game that minimizes itself while it starts comes back to the front.** Cyberpunk 2077 minimizes its own window
+  while it switches to full screen; the loading screen then waited for a window it could never see, and covering the
+  window it did restore sent the game back to the taskbar in a loop. Scarlett now restores the window and steps the
+  loading screen out from over the game, so the switch finishes and the hand-over comes as usual.
 
 ## 0.2.5 (2026-12-11)
 
