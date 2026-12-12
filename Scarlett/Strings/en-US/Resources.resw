@@ -3994,6 +3994,10 @@
     <value>Gamepad</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
+  <data name="InGamesDiffersSuffix" xml:space="preserve">
+    <value>  ·  In games: {0}</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel, Global map: after a device button slot's value when the In games map sets something else for it; {0} is that action (e.g. "Keyboard"). Changing the slot on the Global page clears it.</comment>
+  </data>
   <data name="DefaultSuffixMid" xml:space="preserve">
     <value>  ·  default</value>
     <comment>ShellPage.ControllerMaps.cs</comment>

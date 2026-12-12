@@ -11,6 +11,24 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   to the game when it comes up. If it can't, the loading screen says the Xbox app opened the game's page and offers to
   show it. Scarlett also recognises the newer Xbox app, which runs under a new program name. Reported by Justin on
   Discord.
+- **Device button changes made in Settings → Controller now reach games.** A Command Center or Library press or
+  hold set in the **In games** map before 0.2.5 (where the Controller page used to open) kept winning in games
+  over anything set later on the Global page, which is where the page opens now, so a new choice there seemed to be
+  ignored. A change on the Global page now applies in games too, and until then the Global page shows what In games
+  does differently. A game's own map still comes first. Reported by KingMonke90 on Discord.
+- **The ROG Xbox Ally X20's buttons, if laid out differently.** On an Ally whose controller doesn't list its
+  buttons where the Xbox Ally X does, Scarlett still listens for their presses and holds, and its log now shows what
+  each press and hold did and which map it followed.
+- **Built-in controls no longer keep switching off on their own.** On some Allys, Windows shows the built-in gamepad
+  as an Xbox 360 controller, and Scarlett took it for another controller: it switched the built-in controls off, they
+  came back, and went off again, and the **Built-in controls** tile vanished when pressed. A pad shown as an Xbox 360
+  controller now counts only when it is plugged in from outside, and if a "controller" ever disappears together with
+  the built-in controls, Scarlett switches them back on at once and doesn't count it again. The "Built-in controls
+  off" message now waits a few seconds, until the switch has held. Reported by King26 on Discord.
+- **Setup works with a controller.** Scarlett Setup took only touch, mouse and keyboard, so with the handheld docked
+  nothing could press **Open Scarlett** once an update had installed. The D-pad or left stick now moves between
+  setup's buttons, A presses the highlighted one and B goes back. This already works on the update that brings it,
+  since each update runs the new version's setup. Reported by JuJoAr on Discord.
 
 ## 0.2.5 (2026-12-11)
 
