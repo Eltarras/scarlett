@@ -29,6 +29,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   nothing could press **Open Scarlett** once an update had installed. The D-pad or left stick now moves between
   setup's buttons, A presses the highlighted one and B goes back. This already works on the update that brings it,
   since each update runs the new version's setup. Reported by JuJoAr on Discord.
+- **An Achievements tab in Quick access.** Beside a game, the card has a new tab after Game with the game's
+  achievements: how many are unlocked, then the unlocked ones (newest first) and the locked ones, with their
+  icons, dates and progress. In Xbox mode Scarlett isn't in front when one is unlocked, so there is no pop-up;
+  now you can look at the list from the card. The full-screen in-game menu (Menu no jogo) has the tab too, filling
+  the screen in as many columns as fit. Hidden achievements stay hidden until you unlock them.
+- **Epic achievements in your language.** Their names and descriptions follow Scarlett's language, where Epic
+  has the game in it.
+- **The power line follows your language.** "on battery", "plugged in" and the Silent / Performance / Turbo
+  names on Home and the game page were always English.
 
 ## 0.2.5 (2026-12-11)
 
