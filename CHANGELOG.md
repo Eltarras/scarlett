@@ -32,20 +32,32 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **An Achievements tab in Quick access.** Beside a game, the card has a new tab after Game with the game's
   achievements: how many are unlocked, then the unlocked ones (newest first) and the locked ones, with their
   icons, dates and progress. In Xbox mode Scarlett isn't in front when one is unlocked, so there is no pop-up;
-  now you can look at the list from the card. The full-screen in-game menu (Menu no jogo) has the tab too, filling
-  the screen in as many columns as fit. Hidden achievements stay hidden until you unlock them.
+  now you can look at the list from the card. The full-screen in-game menu has the tab too, filling the screen in
+  as many columns as fit. Hidden achievements stay hidden until you unlock them. Contributed by
+  [hayahsc3](https://github.com/hayahsc3).
 - **Epic achievements in your language.** Their names and descriptions follow Scarlett's language, where Epic
-  has the game in it.
+  has the game in it. Contributed by [hayahsc3](https://github.com/hayahsc3).
 - **The power line follows your language.** "on battery", "plugged in" and the Silent / Performance / Turbo
-  names on Home and the game page were always English.
+  names on Home and the game page were always English. Contributed by [hayahsc3](https://github.com/hayahsc3).
 - **GOG games can start through GOG Galaxy.** The GOG switch under **Settings → Library → Sources** has a new
   **Launch via GOG** option: when it's on, GOG games start through GOG Galaxy, which syncs their cloud saves and
   checks their updates first. Games start through their own program, as before, when GOG Galaxy isn't installed;
-  options set under **Game options** don't apply when a game starts through Galaxy.
+  options set under **Game options** don't apply when a game starts through Galaxy. Contributed by
+  [ibanezbass](https://github.com/ibanezbass).
 - **A game that minimizes itself while it starts comes back to the front.** Cyberpunk 2077 minimizes its own window
   while it switches to full screen; the loading screen then waited for a window it could never see, and covering the
   window it did restore sent the game back to the taskbar in a loop. Scarlett now restores the window and steps the
-  loading screen out from over the game, so the switch finishes and the hand-over comes as usual.
+  loading screen out from over the game, so the switch finishes and the hand-over comes as usual. Contributed by
+  [ibanezbass](https://github.com/ibanezbass).
+- **Games that hand over to their own launcher no longer sit at Starting.** When a game's launcher in its folder
+  (REDprelauncher) waits for Play, the loading screen brings it to the front, and a launcher it hands over to outside
+  the game's folder (REDlauncher, also when GOG Galaxy starts it) is followed and named on the loading screen until
+  the game itself starts. Contributed by [ibanezbass](https://github.com/ibanezbass).
+- **Scarlett is fully in Italian.** Every remaining string now has an Italian translation, and some earlier ones
+  read better. Contributed by [MontAle](https://github.com/MontAle).
+- **The touch keyboard opens from a controller wherever you type.** Choosing **Type a name** when renaming a game,
+  or **Type with the keyboard** in other text boxes (such as launch options), now brings up the touch keyboard, and
+  it goes away again on Save or Cancel. Contributed by [trubus155-bit](https://github.com/trubus155-bit).
 
 ## 0.2.5 (2026-12-11)
 
