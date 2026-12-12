@@ -13,6 +13,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **The ROG Xbox Ally X20's buttons, if laid out differently.** On an Ally whose controller doesn't list its
   buttons where the Xbox Ally X does, Scarlett still listens for their presses and holds, and its log now shows what
   each press and hold did and which map it followed.
+- **Built-in controls no longer keep switching off on their own.** On some Allys, Windows shows the built-in gamepad
+  as an Xbox 360 controller, and Scarlett took it for another controller: it switched the built-in controls off, they
+  came back, and went off again, and the **Built-in controls** tile vanished when pressed. A pad shown as an Xbox 360
+  controller now counts only when it is plugged in from outside, and if a "controller" ever disappears together with
+  the built-in controls, Scarlett switches them back on at once and doesn't count it again. The "Built-in controls
+  off" message now waits a few seconds, until the switch has held. Reported by King26 on Discord.
+- **Setup works with a controller.** Scarlett Setup took only touch, mouse and keyboard, so with the handheld docked
+  nothing could press **Open Scarlett** once an update had installed. The D-pad or left stick now moves between
+  setup's buttons, A presses the highlighted one and B goes back. This already works on the update that brings it,
+  since each update runs the new version's setup. Reported by JuJoAr on Discord.
 
 ## 0.2.5 (2026-12-11)
 
