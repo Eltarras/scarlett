@@ -67,6 +67,23 @@ namespace Scarlett.Layout
                 : value.IsNumber && value.Number >= 0 && double.IsFinite(value.Number);
         }
 
+        /// <summary>These values without the colours named (the widget isn't sent a theme colour the player's choice replaces).</summary>
+        public TokenValues Without(IReadOnlyCollection<string> colors)
+        {
+            if (colors.Count == 0) return this;
+            var kept = new Dictionary<string, uint>(StringComparer.Ordinal);
+            foreach (var (name, argb) in ColorValues)
+                if (!Contains(colors, name)) kept[name] = argb;
+            return kept.Count == 0 && Numbers.Count == 0 ? None : new TokenValues(kept, Numbers);
+        }
+
+        private static bool Contains(IReadOnlyCollection<string> names, string name)
+        {
+            foreach (var n in names)
+                if (n == name) return true;
+            return false;
+        }
+
         /// <summary>The color a token is given, when it is.</summary>
         public uint? Color(string name) => ColorValues.TryGetValue(name, out var argb) ? argb : null;
 

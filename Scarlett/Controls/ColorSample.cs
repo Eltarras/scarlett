@@ -20,7 +20,8 @@ namespace Scarlett.Controls
 
         internal static FrameworkElement Create(string accent, string highlight)
         {
-            Palette.Resolve(accent, highlight, out Color accentColor, out _, out _, out Color ring);
+            // The Theme entry gives the theme's colours (Appearance.Resolve).
+            Appearance.Resolve(accent, highlight, out Color accentColor, out _, out _, out Color ring);
 
             var stage = new Grid { Width = Width, Height = Height, Background = Palette.Paint(Palette.Surface),
                 CornerRadius = Shape.CornerMedium, Padding = new Thickness(18) };

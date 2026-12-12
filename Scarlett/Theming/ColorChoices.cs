@@ -14,9 +14,16 @@ namespace Scarlett.Theming
         internal static readonly string[] Highlights =
             new[] { Palette.WhiteHighlight, Palette.AccentHighlight }.Concat(Palette.AccentSwatches.Select(s => s.Id)).ToArray();
 
+        /// <summary>The accent choices Settings → System offers: with a Theme entry first while the theme in use sets an accent.</summary>
+        internal static string[] AccentOptions() => ThemeColorChoice.Offer(Accents, Appearance.ThemeGivesAccent);
+
+        /// <summary>The highlight choices Settings → System offers: with a Theme entry first while the theme in use sets the highlight.</summary>
+        internal static string[] HighlightOptions() => ThemeColorChoice.Offer(Highlights, Appearance.ThemeGivesHighlight);
+
         /// <summary>The name shown for a choice ("Windows accent", "Same as accent", "Teal").</summary>
         internal static string Name(string id) => id switch
         {
+            ThemeColorChoice.Id => L10n.Get("ThemeColorChoice"),
             Palette.WindowsAccentChoice => L10n.Get("WindowsAccent"),
             Palette.WhiteHighlight => L10n.Get("HighlightWhite"),
             Palette.AccentHighlight => L10n.Get("SameAsAccent"),
@@ -36,6 +43,16 @@ namespace Scarlett.Theming
         {
             int i = System.Array.IndexOf(choices, id);
             return i < 0 ? 0 : i;
+        }
+
+        /// <summary>
+        /// Where a saved choice sits in a list that may start with the Theme entry: an unknown one (Theme while the theme in
+        /// use doesn't give the colour) counts as <paramref name="fallback"/>, the default, as it shows.
+        /// </summary>
+        internal static int IndexOf(string[] choices, string? id, string fallback)
+        {
+            int i = System.Array.IndexOf(choices, id);
+            return i >= 0 ? i : System.Math.Max(0, System.Array.IndexOf(choices, fallback));
         }
     }
 }
