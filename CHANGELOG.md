@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Device button changes made in Settings → Controller now reach games.** A Command Center or Library press or
+  hold set in the **In games** map before 0.2.5 (where the Controller page used to open) kept winning in games
+  over anything set later on the Global page, which is where the page opens now, so a new choice there seemed to be
+  ignored. A change on the Global page now applies in games too, and until then the Global page shows what In games
+  does differently. A game's own map still comes first. Reported by KingMonke90 on Discord.
+- **The ROG Xbox Ally X20's buttons, if laid out differently.** On an Ally whose controller doesn't list its
+  buttons where the Xbox Ally X does, Scarlett still listens for their presses and holds, and its log now shows what
+  each press and hold did and which map it followed.
+
 ## 0.2.5 (2026-12-11)
 
 - **Scarlett speaks Indonesian.** The rest of the interface is now translated into Indonesian. Contributed by
