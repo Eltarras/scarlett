@@ -41,10 +41,25 @@ namespace Scarlett.Controls
         // The device profile or the Interface size may have changed.
         private void OnSettingsChanged() => DispatcherQueue.TryEnqueue(InvalidateMeasure);
 
+        private bool _fits;
+        private string? _logged;
+
         private double ScaleFor(Size window)
         {
             var basis = ScaleBasis ?? window;
-            return InterfaceScale.For(basis.Width, basis.Height, InterfaceScale.Fits(FitWindow()), SettingsStore.Data.InterfaceSize);
+            _fits = InterfaceScale.Fits(FitWindow());
+            return InterfaceScale.For(basis.Width, basis.Height, _fits, SettingsStore.Data.InterfaceSize);
+        }
+
+        /// <summary>Log the space the content is laid out in when it changes ("layout 1720x720 at 2x, fitted to the display").</summary>
+        private void LogLayout(Size window, double scale)
+        {
+            if (window.Width <= 0 || window.Height <= 0) return;
+            string line = $"{(ScaleBasis != null ? "pop-up" : "window")} {window.Width:0}x{window.Height:0}: layout {LayoutSize.Width:0}x{LayoutSize.Height:0}"
+                + $" at {scale:0.##}x, {(_fits ? "fitted to the display" : "following Windows' scaling")}, Interface size {SettingsStore.Data.InterfaceSize}%";
+            if (line == _logged) return;
+            _logged = line;
+            DebugLogger.Log("[Scale] " + line);
         }
 
         private IntPtr FitWindow()
@@ -72,6 +87,7 @@ namespace Scarlett.Controls
             _transform.ScaleX = _transform.ScaleY = scale;
             var inner = new Rect(0, 0, finalSize.Width / scale, finalSize.Height / scale);
             LayoutSize = new Size(inner.Width, inner.Height);
+            LogLayout(finalSize, scale);
             foreach (var child in Children)
             {
                 if (!ReferenceEquals(child.RenderTransform, _transform)) child.RenderTransform = _transform;
