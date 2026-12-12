@@ -758,6 +758,14 @@
         "keyPicker.gap": {
           "type": "number",
           "minimum": 0
+        },
+        "shell.contentTop": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shell.contentBottom": {
+          "type": "number",
+          "minimum": 0
         }
       },
       "additionalProperties": false

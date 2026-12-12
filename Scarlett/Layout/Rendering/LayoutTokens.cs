@@ -245,6 +245,8 @@ namespace Scarlett.Layout.Rendering
             ["achievementPopup.side"] = (() => Metrics.AchievementPopup.Side, v => Metrics.AchievementPopup.Side = v),
             ["keyPicker.keySize"] = (() => Metrics.KeyPicker.KeySize, v => Metrics.KeyPicker.KeySize = v),
             ["keyPicker.gap"] = (() => Metrics.KeyPicker.Gap, v => Metrics.KeyPicker.Gap = v),
+            ["shell.contentTop"] = (() => Metrics.Shell.ContentTop, v => Metrics.Shell.ContentTop = v),
+            ["shell.contentBottom"] = (() => Metrics.Shell.ContentBottom, v => Metrics.Shell.ContentBottom = v),
         };
 
     }

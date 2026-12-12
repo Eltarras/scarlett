@@ -58,9 +58,24 @@ namespace Scarlett.Pages
 
         public event EventHandler? ExitToDesktopRequested;
 
+        /// <summary>
+        /// The Library, Game Pass, Store and Friends clear the shell's header and hints by the theme's
+        /// <c>shell.contentTop</c> and <c>shell.contentBottom</c> (76 and 52 in Scarlett Default, as these margins were in
+        /// ShellPage.xaml), so a theme that moves the header still gets them out from under it. Read when the page is built.
+        /// </summary>
+        private void PlaceTabViews()
+        {
+            double top = Theming.Metrics.Shell.ContentTop, bottom = Theming.Metrics.Shell.ContentBottom;
+            LibraryView.Margin = new Thickness(48, top + 4, 48, bottom);
+            GamePassView.Margin = new Thickness(32, top, 32, bottom);
+            StoreView.Margin = new Thickness(32, top, 32, bottom);
+            FriendsView.Margin = new Thickness(48, top + 4, 48, bottom);
+        }
+
         public ShellPage()
         {
             InitializeComponent();
+            PlaceTabViews();
             // The frame goes where Scarlett Default's layout puts it, first, before anything reads where its pieces are.
             _shellParts = new Dictionary<string, FrameworkElement>
             {

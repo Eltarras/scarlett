@@ -895,6 +895,7 @@ namespace Scarlett.Layout
             "gameMenu.quickSliderKnobSize", "gameMenu.quickSliderBarHeight",
             "achievementPopup.edge", "achievementPopup.side",
             "keyPicker.keySize", "keyPicker.gap",
+            "shell.contentTop", "shell.contentBottom",
         };
 
         /// <summary>Every token name with its kind.</summary>

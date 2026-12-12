@@ -135,7 +135,9 @@
     "achievementPopup.edge": 28,
     "achievementPopup.side": 24,
     "keyPicker.keySize": 58,
-    "keyPicker.gap": 6
+    "keyPicker.gap": 6,
+    "shell.contentTop": 76,
+    "shell.contentBottom": 52
   },
   "templates": {
     "home-tile": "builtIn",

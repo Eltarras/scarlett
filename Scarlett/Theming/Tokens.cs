@@ -179,6 +179,17 @@ namespace Scarlett.Theming
             public static double Side { get; internal set; } = 24;
         }
 
+        /// <summary>
+        /// The room the shell's frame takes above and below the Library, Game Pass, Store and Friends: Scarlett Default's
+        /// header is at the top and its hints at the bottom. A theme that moves them sets these, so the tabs it doesn't lay
+        /// out itself still clear them.
+        /// </summary>
+        public static class Shell
+        {
+            public static double ContentTop { get; internal set; } = 76;
+            public static double ContentBottom { get; internal set; } = 52;
+        }
+
         public static class KeyPicker
         {
             public static double KeySize { get; internal set; } = 58;
