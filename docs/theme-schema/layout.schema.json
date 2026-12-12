@@ -1275,6 +1275,14 @@
             ]
           },
           "then": {
+            "properties": {
+              "dot": {
+                "enum": [
+                  "below",
+                  "above"
+                ]
+              }
+            },
             "propertyNames": {
               "enum": [
                 "type",
@@ -1299,7 +1307,8 @@
                 "left",
                 "right",
                 "back",
-                "focus"
+                "focus",
+                "dot"
               ]
             }
           }
@@ -2198,7 +2207,9 @@
             "achievementPopup.edge",
             "achievementPopup.side",
             "keyPicker.keySize",
-            "keyPicker.gap"
+            "keyPicker.gap",
+            "shell.contentTop",
+            "shell.contentBottom"
           ]
         }
       ]
@@ -2277,6 +2288,7 @@
           "enum": [
             "background",
             "backgroundPlain",
+            "artWash",
             "surfaceSunken",
             "surface",
             "surfaceRaised",
