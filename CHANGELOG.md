@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Setup works with a controller.** Scarlett Setup took only touch, mouse and keyboard, so with the handheld docked
+  nothing could press **Open Scarlett** once an update had installed. The D-pad or left stick now moves between
+  setup's buttons, A presses the highlighted one and B goes back. This already works on the update that brings it,
+  since each update runs the new version's setup. Reported by JuJoAr on Discord.
+
 ## 0.2.5 (2026-12-11)
 
 - **Scarlett speaks Indonesian.** The rest of the interface is now translated into Indonesian. Contributed by
