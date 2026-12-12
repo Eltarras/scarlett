@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 using Microsoft.UI.Dispatching;
 using Windows.UI.ViewManagement;
 
@@ -24,18 +27,18 @@ namespace Scarlett.Services
     /// Go 2's screen where the input pane and the keyboard window said it wasn't there, so it is made on every screen.
     /// Unverified on the Ally X: if the look still misses its keyboard there, the old "comes up and closes again" returns.
     ///
-    /// Windows can also be slow to show it: docked to a monitor (Legion Go 2, 2026-12-12) it came up after the look at
-    /// 400 ms about half the time, and the toggle then closed it again a moment later. So Show looks every 100 ms for up
-    /// to 1.5 s and uses the toggle only if nothing has come up by then. And a keyboard opened with the toggle there
-    /// floats and is seen by none of the looks, so until Scarlett hides it again it counts as up (Up): a keyboard closed
-    /// with its own close key in the meantime still counts as up, and B is the way out then.
+    /// Docked to a monitor (Legion Go 2, 2026-12-12) Windows showed the keyboard within 0.4–0.7 s or not at all: waiting
+    /// up to 1.5 s for it never once caught a late one and only made Y slow, so Show looks every 100 ms for 0.5 s. A
+    /// keyboard opened with the toggle there floats and is seen by none of the looks, so until Scarlett hides it again
+    /// it counts as up (Up, with Assumed set): a keyboard closed with its own close key in the meantime still counts as
+    /// up. The search bar lets B, LB and RB out of that, and logs the keyboard host's windows to find a look that works.
     /// </summary>
     internal static class OnScreenKeyboard
     {
         /// <summary>How long Windows gets to take the keyboard down before Scarlett looks.</summary>
         private const int CheckAfterMs = 400;
         /// <summary>How often Scarlett looks for a keyboard Windows agreed to show, and how long Windows gets to show it.</summary>
-        private const int WatchEveryMs = 100, ShowWithinMs = 1500;
+        private const int WatchEveryMs = 100, ShowWithinMs = 500;
 
         /// <summary>Bumped by every Show and Hide, so a late look acts only for the latest request.</summary>
         private static int _request;
@@ -183,8 +186,49 @@ namespace Scarlett.Services
             string screen = ScreenCovered(out bool covered);
             bool window = WindowShowing(out how);
             how = $"input pane visible {visible}, covering {covering}, {screen}, {how}, opened with the toggle {_toggledOpen}";
-            return visible || covering || covered || window || _toggledOpen;
+            bool seen = visible || covering || covered || window;
+            Assumed = !seen && _toggledOpen;
+            return seen || _toggledOpen;
         }
+
+        /// <summary>The last <see cref="Up"/> said yes only because Scarlett opened the keyboard with the toggle: nothing saw it.</summary>
+        public static bool Assumed { get; private set; }
+
+        /// <summary>
+        /// The keyboard host's (TextInputHost's) top-level windows, for the log: none of the looks sees a keyboard opened
+        /// with the toggle on an external display, and this is to find out whether its windows tell shown from hidden.
+        /// </summary>
+        public static string HostWindows()
+        {
+            try
+            {
+                var pids = new HashSet<uint>();
+                foreach (var p in Process.GetProcessesByName("TextInputHost")) using (p) pids.Add((uint)p.Id);
+                if (pids.Count == 0) return "no TextInputHost";
+                var parts = new List<string>();
+                EnumWindows((h, _) =>
+                {
+                    GetWindowThreadProcessId(h, out uint pid);
+                    if (!pids.Contains(pid)) return true;
+                    var cls = new StringBuilder(80);
+                    GetClassName(h, cls, cls.Capacity);
+                    var title = new StringBuilder(80);
+                    GetWindowText(h, title, title.Capacity);
+                    DwmGetWindowAttribute(h, 14 /*DWMWA_CLOAKED*/, out int cloaked, sizeof(int));
+                    GetWindowRect(h, out var r);
+                    parts.Add($"{cls}/'{title}': visible {IsWindowVisible(h)}, cloaked {cloaked}, {r.Right - r.Left}x{r.Bottom - r.Top} at {r.Left},{r.Top}");
+                    return parts.Count < 8;
+                }, IntPtr.Zero);
+                return "TextInputHost windows: " + (parts.Count == 0 ? "none" : string.Join("; ", parts));
+            }
+            catch (Exception ex) { return "TextInputHost windows unreadable: " + ex.Message; }
+        }
+
+        private delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr param);
+        [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc proc, IntPtr param);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int max);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int max);
 
         private static IFrameworkInputPane? _frameworkPane;
         private static bool _frameworkPaneFailed;

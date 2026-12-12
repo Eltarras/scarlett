@@ -112,6 +112,9 @@ namespace Scarlett.Pages
             {
                 if (SearchKeyboardUp())
                 {
+                    // The bumpers switch pages as ever (which ends the typing and closes the keyboard): with a keyboard
+                    // Scarlett only assumes is up, they and B are the way out.
+                    if (button is PadButton.LB or PadButton.RB) return false;
                     if (button == PadButton.B)
                     {
                         (ShowingTab as ISearchable)?.SubmitSearch();
