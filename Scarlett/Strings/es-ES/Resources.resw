@@ -2610,4 +2610,12 @@
   <data name="RecoveryBodyDefault" xml:space="preserve">
     <value>Se está usando Scarlett Default, así que no hay ningún tema que restablecer.</value>
   </data>
+  <data name="XboxAppOpened0Page" xml:space="preserve">
+    <value>La aplicación Xbox abrió la página de {0}</value>
+    <comment>LaunchMonitor.cs — {0} is the game's name</comment>
+  </data>
+  <data name="XboxAppInsteadOfGame" xml:space="preserve">
+    <value>Xbox no inició el juego por sí mismo y abrió su página en la aplicación Xbox. Muéstrala para iniciar el juego desde ahí.</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
 </root>
