@@ -1,6 +1,6 @@
 # Phase 5 design: theme packages
 
-Status: written 2026-12-11 as a plan for discussion; nothing is built. It fills in phase 5 of
+Status: written 2026-12-11 as a plan for discussion; the owner agreed with every recommendation on 2026-12-12. Steps 1 to 4 are built (see Progress). It fills in phase 5 of
 [modular-architecture.md](modular-architecture.md#phase-5-theme-packages) and follows what
 [extension-design.md](extension-design.md) and [layout-renderer.md](layout-renderer.md) already decided: themes are
 data only and run no code, the first theme release supports full layout reskins of every screen, extensions are
@@ -348,6 +348,11 @@ After phase 4: step 9 (format and renderer files) runs beside step 7 (shell, `Ma
 
 ## Decisions for the owner
 
+**Agreed 2026-12-12: all eight as recommended** ("Agree with all eight"). One detail for decision 5, my choice: on a
+living-room PC, pressing View and ≡ together already opens the menu. There the menu opens as before, and holding both
+for three seconds still opens the recovery panel, which closes the menu. Before the hold is built it is checked
+against the device buttons' holds, as the risks table says.
+
 | # | Choice | Recommended | The other way |
 | --- | --- | --- | --- |
 | 1 | How Apply takes effect | A new shell in the same window, feeds kept, everything else rebuilt and restored by ID (section 3), about as long as the shell takes to build at start-up, with a restart as the fallback. Preview and author reload need this. | Restart Scarlett, as the language change does: proven and simple, but a few seconds each time, the Store and Game Pass catalogues fetched again, and Preview and hot reload would each cost a restart. |
@@ -484,3 +489,23 @@ The design above follows the code where they differ.
   Nothing a player sees changed. Verified: the app, the tests and the tool build with no new warnings; in the VM both
   bundled themes check with no problems, a copy of Scarlett Default under another ID packs and the archive checks with
   no problems, and packing a bundled theme as itself is refused at its ID. Not verified: the unit tests were not run.
+- **Step 6, start-up, safe mode and recovery** (branch `themes-startup`). `Extensions/ThemeStart.cs` (free of WinUI)
+  decides a start's theme once: safe mode gives Scarlett Default and touches nothing; a Debug build's `dev-theme` wins
+  over the store as before; a store with no index, or Scarlett Default selected with nothing pending, gives Scarlett
+  Default with no file written (so a start with nothing imported does what it did); otherwise `BeginStart` picks the
+  theme and writes the marker, and `ThemeStore.Load` validates it again, a theme that can't be used giving Scarlett
+  Default for that start with the selection kept. `ActiveTheme` (`ActiveTheme.Start.cs`) runs it in `App.OnLaunched`
+  before the token values, keeps the load (`Loaded`, `Start`, `NotUsedAtStart` for the theme's row) and loads Scarlett
+  Default once for every arrangement (`ScarlettDefault(timings)`, which `ShellArrangement` and Home's fallback use in
+  place of their own loads); `PackageTokens.ApplyAtStart` takes the load. The shell draws the frame and Home from the
+  start's theme as the development switch did. The marker is cleared ten seconds after the shell first comes to the
+  front, with `CleanUp` off the UI thread; a theme not drawn is named in a toast. `--safe-mode` (`StartArguments`) is
+  read in `Program.Main`; a redirected launch carrying it restarts the running Scarlett in safe mode;
+  `App.RestartApp(arguments)` passes it; `ActiveTheme.RestartInSafeMode()` is for Settings. Safe mode's page and the
+  recovery panel are `Surfaces/Recovery/RecoveryCard.cs`, drawn in code from `RecoveryLook` (held to the compiled
+  tokens by a test). The hold (`RecoveryHold`) is counted in `ControllerInput`'s poll, only while the shell says the
+  launcher is in front and nothing is over a game, starting, switching or asleep; the presses keep their own actions
+  and the panel closes the menu and panels they opened. `.scarlett-theme` is associated with Scarlett; an opened file
+  goes to `ActiveTheme.ImportRequested`. Not done: an app execution alias for typing `scarlett --safe-mode` (the
+  manifest validator in the build tools crashes on one). Verified: the app and tests build; tests written; not run, and
+  nothing tried in the VM or on a device.

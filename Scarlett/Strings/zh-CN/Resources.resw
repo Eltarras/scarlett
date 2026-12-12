@@ -6946,6 +6946,75 @@
   <data name="LegionSleepPressNow" xml:space="preserve">
     <value>按下电源键并等待 10 秒。仅此一次，您的 Legion Go 会按 Windows 的常规方式进入睡眠。然后再按一次唤醒，Scarlett 会在这里完成设置。</value>
   </data>
+  <data name="ThemeFellBackToast" xml:space="preserve">
+    <value>{0} 连续两次未能正常启动，因此现在使用 {1}。</value>
+  </data>
+  <data name="ThemeCantBeUsedToast" xml:space="preserve">
+    <value>{0} 无法使用，因此暂时使用 Scarlett Default。</value>
+  </data>
+  <data name="ThemeNeedsNewerToast" xml:space="preserve">
+    <value>{0} 需要更新版本的 Scarlett，因此暂时使用 Scarlett Default。</value>
+  </data>
+  <data name="SafeModeTitle" xml:space="preserve">
+    <value>Scarlett 已在安全模式下启动</value>
+  </data>
+  <data name="SafeModeBodyTheme" xml:space="preserve">
+    <value>正在使用 Scarlett Default。{0} 仍已安装并被选中。</value>
+  </data>
+  <data name="SafeModeBodyNoTheme" xml:space="preserve">
+    <value>正在使用 Scarlett Default，未选择其他主题。</value>
+  </data>
+  <data name="RecoveryResetTheme" xml:space="preserve">
+    <value>重置主题</value>
+  </data>
+  <data name="SafeModeResetDetail" xml:space="preserve">
+    <value>从现在起使用 Scarlett Default。{0} 仍会保留安装。</value>
+  </data>
+  <data name="SafeModeRemoveTheme" xml:space="preserve">
+    <value>移除主题</value>
+  </data>
+  <data name="SafeModeRemoveDetail" xml:space="preserve">
+    <value>删除 {0} 并使用 Scarlett Default。</value>
+  </data>
+  <data name="SafeModeRemoveConfirmBody" xml:space="preserve">
+    <value>此操作无法撤销。之后将使用 Scarlett Default。</value>
+  </data>
+  <data name="SafeModeContinue" xml:space="preserve">
+    <value>继续使用安全模式</value>
+  </data>
+  <data name="SafeModeContinueDetail" xml:space="preserve">
+    <value>直到 Scarlett 关闭。不会更改任何设置。</value>
+  </data>
+  <data name="SafeModeRestart" xml:space="preserve">
+    <value>正常重启</value>
+  </data>
+  <data name="SafeModeRestartDetail" xml:space="preserve">
+    <value>使用所选主题重新启动 Scarlett。</value>
+  </data>
+  <data name="ThemeResetDone" xml:space="preserve">
+    <value>正在使用 Scarlett Default。</value>
+  </data>
+  <data name="ThemeResetFailed" xml:space="preserve">
+    <value>无法重置主题。请重试。</value>
+  </data>
+  <data name="ThemeRemovedToast" xml:space="preserve">
+    <value>已移除 {0}。正在使用 Scarlett Default。</value>
+  </data>
+  <data name="ThemeRemoveFailed" xml:space="preserve">
+    <value>无法移除主题。请重试。</value>
+  </data>
+  <data name="RecoveryTitle" xml:space="preserve">
+    <value>主题恢复</value>
+  </data>
+  <data name="RecoveryBody" xml:space="preserve">
+    <value>如果 {0} 显示或运行不正常，请改回 Scarlett Default。Scarlett 会重新启动，{0} 仍会保留安装。</value>
+  </data>
+  <data name="RecoveryBodyNotDrawn" xml:space="preserve">
+    <value>{0} 已被选中但无法使用，因此正在显示 Scarlett Default。“重置主题”会将 Scarlett Default 设为所选主题。</value>
+  </data>
+  <data name="RecoveryBodyDefault" xml:space="preserve">
+    <value>正在使用 Scarlett Default，没有需要重置的主题。</value>
+  </data>
   <data name="XboxAppOpened0Page" xml:space="preserve">
     <value>Xbox 应用打开了 {0} 的页面</value>
     <comment>LaunchMonitor.cs — {0} is the game's name</comment>

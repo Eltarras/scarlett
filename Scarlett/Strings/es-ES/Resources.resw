@@ -2541,6 +2541,75 @@
   <data name="LegionSleepPressNow" xml:space="preserve">
     <value>Pulsa el botón de encendido y espera 10 segundos. Solo esta vez, tu Legion Go entra en reposo como en Windows. Después vuelve a pulsarlo para despertarla y Scarlett terminará la configuración aquí.</value>
   </data>
+  <data name="ThemeFellBackToast" xml:space="preserve">
+    <value>{0} no se inició bien dos veces seguidas, así que ahora se usa {1}.</value>
+  </data>
+  <data name="ThemeCantBeUsedToast" xml:space="preserve">
+    <value>{0} no se puede usar, así que por ahora se usa Scarlett Default.</value>
+  </data>
+  <data name="ThemeNeedsNewerToast" xml:space="preserve">
+    <value>{0} necesita una versión más reciente de Scarlett, así que por ahora se usa Scarlett Default.</value>
+  </data>
+  <data name="SafeModeTitle" xml:space="preserve">
+    <value>Scarlett se inició en modo seguro</value>
+  </data>
+  <data name="SafeModeBodyTheme" xml:space="preserve">
+    <value>Se está usando Scarlett Default. {0} sigue instalado y seleccionado.</value>
+  </data>
+  <data name="SafeModeBodyNoTheme" xml:space="preserve">
+    <value>Se está usando Scarlett Default y no hay otro tema seleccionado.</value>
+  </data>
+  <data name="RecoveryResetTheme" xml:space="preserve">
+    <value>Restablecer tema</value>
+  </data>
+  <data name="SafeModeResetDetail" xml:space="preserve">
+    <value>Usar Scarlett Default a partir de ahora. {0} seguirá instalado.</value>
+  </data>
+  <data name="SafeModeRemoveTheme" xml:space="preserve">
+    <value>Quitar el tema</value>
+  </data>
+  <data name="SafeModeRemoveDetail" xml:space="preserve">
+    <value>Eliminar {0} y usar Scarlett Default.</value>
+  </data>
+  <data name="SafeModeRemoveConfirmBody" xml:space="preserve">
+    <value>No se puede deshacer. A partir de ahora se usará Scarlett Default.</value>
+  </data>
+  <data name="SafeModeContinue" xml:space="preserve">
+    <value>Continuar en modo seguro</value>
+  </data>
+  <data name="SafeModeContinueDetail" xml:space="preserve">
+    <value>Hasta que se cierre Scarlett. No se cambia nada.</value>
+  </data>
+  <data name="SafeModeRestart" xml:space="preserve">
+    <value>Reiniciar normalmente</value>
+  </data>
+  <data name="SafeModeRestartDetail" xml:space="preserve">
+    <value>Vuelve a iniciar Scarlett con el tema seleccionado.</value>
+  </data>
+  <data name="ThemeResetDone" xml:space="preserve">
+    <value>Se está usando Scarlett Default.</value>
+  </data>
+  <data name="ThemeResetFailed" xml:space="preserve">
+    <value>No se pudo restablecer el tema. Inténtalo de nuevo.</value>
+  </data>
+  <data name="ThemeRemovedToast" xml:space="preserve">
+    <value>Se quitó {0}. Se está usando Scarlett Default.</value>
+  </data>
+  <data name="ThemeRemoveFailed" xml:space="preserve">
+    <value>No se pudo quitar el tema. Inténtalo de nuevo.</value>
+  </data>
+  <data name="RecoveryTitle" xml:space="preserve">
+    <value>Recuperación del tema</value>
+  </data>
+  <data name="RecoveryBody" xml:space="preserve">
+    <value>Si {0} no se ve o no funciona bien, vuelve a Scarlett Default. Scarlett se reiniciará y {0} seguirá instalado.</value>
+  </data>
+  <data name="RecoveryBodyNotDrawn" xml:space="preserve">
+    <value>{0} está seleccionado pero no se pudo usar, así que se muestra Scarlett Default. Restablecer tema selecciona Scarlett Default de forma permanente.</value>
+  </data>
+  <data name="RecoveryBodyDefault" xml:space="preserve">
+    <value>Se está usando Scarlett Default, así que no hay ningún tema que restablecer.</value>
+  </data>
   <data name="XboxAppOpened0Page" xml:space="preserve">
     <value>La aplicación Xbox abrió la página de {0}</value>
     <comment>LaunchMonitor.cs — {0} is the game's name</comment>

@@ -8327,6 +8327,98 @@
     <value>Press the power button and wait 10 seconds. This once, your Legion Go sleeps the normal Windows way. Then press it again to wake it, and Scarlett finishes the set-up here.</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
+  <data name="ThemeFellBackToast" xml:space="preserve">
+    <value>{0} didn’t start properly twice in a row, so {1} is in use now.</value>
+    <comment>ShellPage.Recovery.cs — toast at start: {0} is the picked theme, {1} the one in use now</comment>
+  </data>
+  <data name="ThemeCantBeUsedToast" xml:space="preserve">
+    <value>{0} can’t be used, so Scarlett Default is in use for now.</value>
+    <comment>ShellPage.Recovery.cs — toast at start: {0} is the picked theme</comment>
+  </data>
+  <data name="ThemeNeedsNewerToast" xml:space="preserve">
+    <value>{0} needs a newer Scarlett, so Scarlett Default is in use for now.</value>
+    <comment>ShellPage.Recovery.cs — toast at start: {0} is the picked theme</comment>
+  </data>
+  <data name="SafeModeTitle" xml:space="preserve">
+    <value>Scarlett started in safe mode</value>
+    <comment>ShellPage.Recovery.cs — safe mode page title</comment>
+  </data>
+  <data name="SafeModeBodyTheme" xml:space="preserve">
+    <value>Scarlett Default is in use. {0} is still installed and selected.</value>
+    <comment>ShellPage.Recovery.cs — safe mode page: {0} is the selected theme</comment>
+  </data>
+  <data name="SafeModeBodyNoTheme" xml:space="preserve">
+    <value>Scarlett Default is in use, and no other theme is selected.</value>
+    <comment>ShellPage.Recovery.cs — safe mode page, when Scarlett Default is the selected theme</comment>
+  </data>
+  <data name="RecoveryResetTheme" xml:space="preserve">
+    <value>Reset theme</value>
+    <comment>ShellPage.Recovery.cs — button on the safe mode page and the recovery panel</comment>
+  </data>
+  <data name="SafeModeResetDetail" xml:space="preserve">
+    <value>Use Scarlett Default from now on. {0} stays installed.</value>
+    <comment>ShellPage.Recovery.cs — under Reset theme on the safe mode page: {0} is the selected theme</comment>
+  </data>
+  <data name="SafeModeRemoveTheme" xml:space="preserve">
+    <value>Remove the theme</value>
+    <comment>ShellPage.Recovery.cs — button on the safe mode page</comment>
+  </data>
+  <data name="SafeModeRemoveDetail" xml:space="preserve">
+    <value>Delete {0} and use Scarlett Default.</value>
+    <comment>ShellPage.Recovery.cs — under Remove the theme: {0} is the selected theme</comment>
+  </data>
+  <data name="SafeModeRemoveConfirmBody" xml:space="preserve">
+    <value>This can’t be undone. Scarlett Default is used from now on.</value>
+    <comment>ShellPage.Recovery.cs — asking before removing the theme from the safe mode page</comment>
+  </data>
+  <data name="SafeModeContinue" xml:space="preserve">
+    <value>Continue in safe mode</value>
+    <comment>ShellPage.Recovery.cs — button on the safe mode page</comment>
+  </data>
+  <data name="SafeModeContinueDetail" xml:space="preserve">
+    <value>Until Scarlett closes. Nothing is changed.</value>
+    <comment>ShellPage.Recovery.cs — under Continue in safe mode</comment>
+  </data>
+  <data name="SafeModeRestart" xml:space="preserve">
+    <value>Restart normally</value>
+    <comment>ShellPage.Recovery.cs — button on the safe mode page</comment>
+  </data>
+  <data name="SafeModeRestartDetail" xml:space="preserve">
+    <value>Start Scarlett again with the selected theme.</value>
+    <comment>ShellPage.Recovery.cs — under Restart normally</comment>
+  </data>
+  <data name="ThemeResetDone" xml:space="preserve">
+    <value>Scarlett Default is in use.</value>
+    <comment>ShellPage.Recovery.cs — toast after Reset theme</comment>
+  </data>
+  <data name="ThemeResetFailed" xml:space="preserve">
+    <value>Couldn’t reset the theme. Try again.</value>
+    <comment>ShellPage.Recovery.cs — error toast when the theme selection couldn’t be saved</comment>
+  </data>
+  <data name="ThemeRemovedToast" xml:space="preserve">
+    <value>{0} was removed. Scarlett Default is in use.</value>
+    <comment>ShellPage.Recovery.cs — toast after removing the theme: {0} is its name</comment>
+  </data>
+  <data name="ThemeRemoveFailed" xml:space="preserve">
+    <value>Couldn’t remove the theme. Try again.</value>
+    <comment>ShellPage.Recovery.cs — error toast when removing the theme failed</comment>
+  </data>
+  <data name="RecoveryTitle" xml:space="preserve">
+    <value>Theme recovery</value>
+    <comment>ShellPage.Recovery.cs — title of the recovery panel (View and Menu held for three seconds)</comment>
+  </data>
+  <data name="RecoveryBody" xml:space="preserve">
+    <value>If {0} doesn’t look or work right, go back to Scarlett Default. Scarlett restarts, and {0} stays installed.</value>
+    <comment>ShellPage.Recovery.cs — recovery panel: {0} is the theme in use</comment>
+  </data>
+  <data name="RecoveryBodyNotDrawn" xml:space="preserve">
+    <value>{0} is selected but couldn’t be used, so Scarlett Default is showing. Reset theme selects Scarlett Default for good.</value>
+    <comment>ShellPage.Recovery.cs — recovery panel: {0} is selected but couldn’t be used this start</comment>
+  </data>
+  <data name="RecoveryBodyDefault" xml:space="preserve">
+    <value>Scarlett Default is in use, so there’s no theme to reset.</value>
+    <comment>ShellPage.Recovery.cs — recovery panel, when Scarlett Default is in use and selected</comment>
+  </data>
   <data name="XboxAppOpened0Page" xml:space="preserve">
     <value>The Xbox app opened the page for {0}</value>
     <comment>LaunchMonitor.cs — {0} is the game's name</comment>
