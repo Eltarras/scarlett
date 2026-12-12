@@ -19,6 +19,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
     System are saved for the theme in use, and a theme shows its own colours until you pick others. Background offers
     Scarlett's own dark greys and five dark tints: Slate, Midnight, Plum, Forest and Cocoa.
   - Themes can't be previewed yet, and there is no second official theme yet.
+- **Plugins, first part: Settings → Extensions → Plugins.** Import a `.scarlett-plugin` the same way as a theme; a
+  plugin comes in off and runs only once you approve exactly what it asks for (its permissions and the sites it may
+  reach). Plugins run sandboxed, each on its own thread with time and memory limits, and are turned off after three
+  limit breaks. The first thing they can add is a tab in Quick access, drawn by Scarlett with its own rows; a sample
+  Session Timer plugin and `theme-check plugin` / `pack-plugin` for authors come with it.
 ## 0.2.5 (2026-12-11)
 
 - **Scarlett speaks Indonesian.** The rest of the interface is now translated into Indonesian. Contributed by
