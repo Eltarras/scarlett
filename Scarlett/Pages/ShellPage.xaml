@@ -309,6 +309,9 @@
                 </Grid>
                 <Border Style="{StaticResource PillGlyph}" Tapped="NextTab_Tapped"><TextBlock x:Name="TabRb" Text="RB" Style="{StaticResource GlyphText}"/></Border>
             </StackPanel>
+            <!-- tabStrip with style "blades": the tabs folded into blades along the screen's edges (Controls/TabBlades.cs),
+                 placed over the frame in the tab strip's place. With no background, only the blades take touches. -->
+            <Canvas x:Name="TabBladesHost"/>
             <!-- shell.downloads -->
             <Border x:Name="DownloadIndicator" Height="36" Padding="12,0" CornerRadius="{x:Bind t:Shape.PillCorner(36)}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 26)}" BorderThickness="{x:Bind t:Shape.FocusRingThickness}" BorderBrush="Transparent"
                     Visibility="Collapsed" Tapped="DownloadIndicator_Tapped">
