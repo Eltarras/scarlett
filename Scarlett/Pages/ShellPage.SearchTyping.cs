@@ -131,6 +131,9 @@ namespace Scarlett.Pages
                 return;
             }
             EndTyping($"the search box lost the focus to {to} ({press}; keyboard {(up ? "up" : "not up")}, docked {t.Docked}, in front {LauncherIsActive}, covered {_surfaces.Covered})");
+            // Nothing is typed into any more: a keyboard Scarlett opened with its toggle would otherwise stay up, and count
+            // as up for the next search.
+            if (up) OnScreenKeyboard.Hide();
             UpdateFooter();
         }
     }

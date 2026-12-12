@@ -23,11 +23,19 @@ namespace Scarlett.Services
     /// external pad just connected). The look now also asks Windows' framework input pane, which saw the keyboard on the
     /// Go 2's screen where the input pane and the keyboard window said it wasn't there, so it is made on every screen.
     /// Unverified on the Ally X: if the look still misses its keyboard there, the old "comes up and closes again" returns.
+    ///
+    /// Windows can also be slow to show it: docked to a monitor (Legion Go 2, 2026-12-12) it came up after the look at
+    /// 400 ms about half the time, and the toggle then closed it again a moment later. So Show looks every 100 ms for up
+    /// to 1.5 s and uses the toggle only if nothing has come up by then. And a keyboard opened with the toggle there
+    /// floats and is seen by none of the looks, so until Scarlett hides it again it counts as up (Up): a keyboard closed
+    /// with its own close key in the meantime still counts as up, and B is the way out then.
     /// </summary>
     internal static class OnScreenKeyboard
     {
-        /// <summary>How long Windows gets to bring the keyboard up (or take it down) before Scarlett looks.</summary>
+        /// <summary>How long Windows gets to take the keyboard down before Scarlett looks.</summary>
         private const int CheckAfterMs = 400;
+        /// <summary>How often Scarlett looks for a keyboard Windows agreed to show, and how long Windows gets to show it.</summary>
+        private const int WatchEveryMs = 100, ShowWithinMs = 1500;
 
         /// <summary>Bumped by every Show and Hide, so a late look acts only for the latest request.</summary>
         private static int _request;
@@ -66,12 +74,45 @@ namespace Scarlett.Services
                 OpenWithToggle(pane, request, "Windows refused to show it");
                 return;
             }
-            Later(() =>
+            WatchForShow(pane, request);
+        }
+
+        /// <summary>
+        /// Looks every <see cref="WatchEveryMs"/> for the keyboard Windows agreed to show, and opens it with the toggle if
+        /// nothing has come up within <see cref="ShowWithinMs"/>. A keyboard seen late is logged, to learn how late it gets.
+        /// </summary>
+        private static void WatchForShow(InputPane? pane, int request)
+        {
+            var queue = DispatcherQueue.GetForCurrentThread();
+            if (queue == null) return;
+            long started = Environment.TickCount64;
+            var timer = queue.CreateTimer();
+            timer.Interval = TimeSpan.FromMilliseconds(WatchEveryMs);
+            timer.IsRepeating = true;
+            timer.Tick += (t, _) =>
             {
-                if (request != _request || Showing(pane, request, out string how)) return;
-                string screen = BuiltInDisplay.Contains(App.MainHwnd) ? "device screen" : "external display";
-                OpenWithToggle(pane, request, $"Windows agreed to show it but it isn't there ({screen}; {how})");
-            });
+                try
+                {
+                    if (request != _request) { t.Stop(); return; }
+                    long waited = Environment.TickCount64 - started;
+                    if (Showing(pane, request, out string how))
+                    {
+                        t.Stop();
+                        if (waited > CheckAfterMs) DebugLogger.Log($"[Keyboard] Windows showed it after {waited} ms");
+                        return;
+                    }
+                    if (waited < ShowWithinMs) return;
+                    t.Stop();
+                    string screen = BuiltInDisplay.Contains(App.MainHwnd) ? "device screen" : "external display";
+                    OpenWithToggle(pane, request, $"Windows agreed to show it but it isn't there after {waited} ms ({screen}; {how})");
+                }
+                catch (Exception ex)
+                {
+                    t.Stop();
+                    DebugLogger.Log($"[Keyboard] check failed: {ex.Message}");
+                }
+            };
+            timer.Start();
         }
 
         public static void Hide()
@@ -124,9 +165,9 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Whether the touch keyboard is up now, by Scarlett's window's input pane, Windows' framework input pane (which
-        /// also sees a keyboard opened with the toggle, for no window in particular) or the keyboard's own window. If all
-        /// of them miss it, callers act as if it were closed. UI thread.
+        /// Whether the touch keyboard is up now, by Scarlett's window's input pane, Windows' framework input pane, the
+        /// keyboard's own window, or Scarlett having opened it with the toggle and not hidden it since (none of the others
+        /// saw such a keyboard docked). If all of them miss it, callers act as if it were closed. UI thread.
         /// </summary>
         public static bool Up(out string how) => Up(Pane(), out how);
 
@@ -141,8 +182,8 @@ namespace Scarlett.Services
             catch { }
             string screen = ScreenCovered(out bool covered);
             bool window = WindowShowing(out how);
-            how = $"input pane visible {visible}, covering {covering}, {screen}, {how}";
-            return visible || covering || covered || window;
+            how = $"input pane visible {visible}, covering {covering}, {screen}, {how}, opened with the toggle {_toggledOpen}";
+            return visible || covering || covered || window || _toggledOpen;
         }
 
         private static IFrameworkInputPane? _frameworkPane;
