@@ -5,6 +5,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The installer calls the driver upscaler RSR too.** Its tip about pinning the Command Center still said "FSR" for
+  Radeon Super Resolution, which the app has called RSR since 0.2.5.
 - **Xbox games start even when Xbox sends them to the Xbox app.** On some setups (seen on an Xbox Ally X with the newer
   Xbox app), starting an Xbox game opens its page in the Xbox app, behind Scarlett, instead of the game, and Scarlett
   waited on "Starting the game…" forever. Scarlett now notices, presses **Play** on that page for you, and hands over
