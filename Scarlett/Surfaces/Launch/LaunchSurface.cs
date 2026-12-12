@@ -502,8 +502,8 @@ namespace Scarlett.Surfaces
             _model.NewPrompt();
             GpPromptOwner.Text = p.Native ? L10n.Format("0RelayedByScarlett", p.Owner) : L10n.Format("0NeedsYou", p.Owner);
             GpPromptTitle.Text = p.Native ? (p.Title.Length > 0 ? p.Title : p.Owner)
-                : L10n.Format("0OpenedAWindow", p.Title.Length > 0 && p.Title != p.Owner ? p.Title : p.Owner);
-            GpPromptText.Text = p.Native ? p.Text
+                : p.Heading ?? L10n.Format("0OpenedAWindow", p.Title.Length > 0 && p.Title != p.Owner ? p.Title : p.Owner);
+            GpPromptText.Text = p.Native || p.Text.Length > 0 ? p.Text
                 : L10n.Get("ItMayBeAnErrorSignInOrAQuestion");
             GpPromptText.Visibility = p.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             GpPromptButtons.Children.Clear();

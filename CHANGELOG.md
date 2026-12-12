@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Xbox games start even when Xbox sends them to the Xbox app.** On some setups (seen on an Xbox Ally X with the newer
+  Xbox app), starting an Xbox game opens its page in the Xbox app, behind Scarlett, instead of the game, and Scarlett
+  waited on "Starting the game…" forever. Scarlett now notices, presses **Play** on that page for you, and hands over
+  to the game when it comes up. If it can't, the loading screen says the Xbox app opened the game's page and offers to
+  show it. Scarlett also recognises the newer Xbox app, which runs under a new program name. Reported by Justin on
+  Discord.
+
 ## 0.2.5 (2026-12-11)
 
 - **Scarlett speaks Indonesian.** The rest of the interface is now translated into Indonesian. Contributed by

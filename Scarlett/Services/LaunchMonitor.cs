@@ -22,7 +22,9 @@ namespace Scarlett.Services
     /// screen says so clearly. Otherwise it's a launcher window that has stayed up a while and may just be its normal UI.
     /// </param>
     /// <param name="Hint">For a window that's only offered (not an alert): the line shown on the loading screen.</param>
-    public sealed record LaunchPrompt(IntPtr Hwnd, string Owner, string Title, string Text, List<PromptButton> Buttons, bool Alert = false, string? Hint = null)
+    /// <param name="Heading">For an alert Scarlett can explain itself: the card's heading in place of "… opened a window".</param>
+    public sealed record LaunchPrompt(IntPtr Hwnd, string Owner, string Title, string Text, List<PromptButton> Buttons, bool Alert = false, string? Hint = null,
+        string? Heading = null)
     {
         public bool Native => Buttons.Count > 0;
     }
@@ -61,7 +63,7 @@ namespace Scarlett.Services
             ("EADesktop", null, "EA app"), ("EABackgroundService", null, "EA app"), ("Link2EA", null, "EA app"),
             ("upc", null, "Ubisoft Connect"), ("UbisoftConnect", null, "Ubisoft Connect"), ("UplayWebCore", null, "Ubisoft Connect"),
             ("Battle.net", null, "Battle.net"), ("GalaxyClient", null, "GOG Galaxy"),
-            ("XboxPcApp", null, "Xbox app"), ("GameLaunchHelper", null, "Xbox"),
+            ("XboxPcApp", null, "Xbox app"), ("XboxPcAppCE", null, "Xbox app"), ("GameLaunchHelper", null, "Xbox"),
             ("GamingServicesUI", null, "Xbox"),
         };
 
@@ -125,6 +127,23 @@ namespace Scarlett.Services
         private (string Owner, string Text, double? Fraction)? _progressDialog;
         /// <summary>Xbox's launch screen (Gaming Services) is up: it shows the game's splash and any update.</summary>
         private bool _xboxScreen;
+        /// <summary>
+        /// The Xbox app's main window, seen in the last poll while an Xbox game starts, minimised or not. Xbox sends a launch
+        /// to the game's page in the Xbox app when it won't start the game directly (an update it wants first, a sign-in, the
+        /// licence); the page opens behind the loading screen.
+        /// </summary>
+        private IntPtr _xboxApp;
+        /// <summary>How long an Xbox game may show no sign of starting, with the Xbox app open, before its page's Play is pressed.</summary>
+        private static readonly TimeSpan XboxAppAfter = TimeSpan.FromSeconds(4);
+        /// <summary>Tries at pressing Play on the game's page (it may still be loading), a little apart.</summary>
+        private const int XboxPlayTries = 4;
+        private static readonly TimeSpan XboxPlayRetry = TimeSpan.FromSeconds(2);
+        /// <summary>After Play was pressed: how long the game may take to show up before the player is pointed at the page.</summary>
+        private static readonly TimeSpan XboxPlayGrace = TimeSpan.FromSeconds(15);
+        private System.Threading.Tasks.Task<(XboxAppPlay.Result Result, string Detail)>? _xboxPlay;
+        private int _xboxPlayTries;
+        private DateTime _xboxPlayTriedAt;
+        private DateTime? _xboxPlayPressedAt;
         private DateTime? _gameGoneAt;
         /// <summary>How many <see cref="GameRunning"/> asks in a row found the game gone.</summary>
         private int _goneAsks;
@@ -198,6 +217,20 @@ namespace Scarlett.Services
                     Failure: L10n.Format("0CouldnTUpdate1", _game.Name, Scarlett.Services.Downloads.XboxInstaller.StoreError(error)));
             bool updating = update != null;
 
+            // Nothing of the game after a while, but the Xbox app is there: Xbox sent the launch to the game's page in the
+            // app instead of starting it (seen for every Xbox game on one Xbox Ally X with the new Xbox app), and the page
+            // waits there. Its Play button does start the game: press it, and point the player at the page only if that fails.
+            if (_xboxApp != IntPtr.Zero && gamePids.Count == 0 && !_xboxScreen && !updating && _progressDialog == null
+                && Elapsed > XboxAppAfter && prompt is not { Native: true } && prompt is not { Alert: true })
+            {
+                if (XboxPlayPending())
+                    return new LaunchStage(L10n.Format("XboxIsGetting0Ready", _game.Name), 0.4, IntPtr.Zero, null);
+                prompt = new LaunchPrompt(_xboxApp, "Xbox app", WindowText(_xboxApp), L10n.Get("XboxAppInsteadOfGame"), new List<PromptButton>(),
+                    Alert: true, Heading: L10n.Format("XboxAppOpened0Page", _game.Name));
+                if (_xboxAppNoted.Add(_xboxApp)) DebugLogger.Log($"[Launch] {_game.Name}: still no sign of the game, the Xbox app is open; pointing the player at it");
+                return new LaunchStage(L10n.Format("WaitingFor0", "Xbox app"), 0.35, IntPtr.Zero, prompt);
+            }
+
             // The game (or Xbox's launch screen) ran and closed without the game's window appearing: it crashed,
             // or showed an error and quit.
             // The game's own launcher counts too: closed without Play, the launch is over.
@@ -247,6 +280,38 @@ namespace Scarlett.Services
                 default:
                     return new LaunchStage(_lastLauncher.Length > 0 ? L10n.Format("WaitingFor0", _lastLauncher) : L10n.Get("Starting"), 0.3, IntPtr.Zero, prompt);
             }
+        }
+
+        /// <summary>
+        /// Press Play on the game's page in the Xbox app, off the poll (reading the page is a trip to another program), a few
+        /// times while the page may still be loading, and never again once pressed. True while that is still going: a try
+        /// running or due, or a press the game hasn't answered yet.
+        /// </summary>
+        private bool XboxPlayPending()
+        {
+            var now = DateTime.UtcNow;
+            if (_xboxPlayPressedAt is DateTime pressed) return now - pressed < XboxPlayGrace;
+            if (_xboxPlay is { } running)
+            {
+                if (!running.IsCompleted) return true;
+                var (result, detail) = running.Result;
+                _xboxPlay = null;
+                DebugLogger.Log($"[Launch] {_game.Name}: Xbox app page, try {_xboxPlayTries}: {result} {detail}");
+                if (result == XboxAppPlay.Result.Pressed) { _xboxPlayPressedAt = now; return true; }
+            }
+            if (_xboxPlayTries >= XboxPlayTries) return false;
+            if (_xboxPlayTries > 0 && now - _xboxPlayTriedAt < XboxPlayRetry) return true;
+            _xboxPlayTries++;
+            _xboxPlayTriedAt = now;
+            IntPtr window = _xboxApp;
+            var names = new List<string> { _game.Name };
+            if (!string.IsNullOrWhiteSpace(_game.StoreName)) names.Add(_game.StoreName);
+            _xboxPlay = System.Threading.Tasks.Task.Run(() =>
+            {
+                var result = XboxAppPlay.TryPress(window, names, out var detail);
+                return (result, detail);
+            });
+            return true;
         }
 
         /// <summary>
@@ -331,6 +396,7 @@ namespace Scarlett.Services
         }
 
         private readonly HashSet<uint> _loggedProcesses = new();
+        private readonly HashSet<IntPtr> _xboxAppNoted = new();
         /// <summary>The title's own processes in the last snapshot: not launchers, and not helpers in its folder.</summary>
         private HashSet<uint> _gamePids = new();
         /// <summary>
@@ -386,17 +452,25 @@ namespace Scarlett.Services
             DateTime launcherWindowSeen = default;
             _progressDialog = null;
             _xboxScreen = false;
+            _xboxApp = IntPtr.Zero;
+            bool watchXboxApp = _game.Source == GameSource.Xbox && !_game.IsApp;
             var now = DateTime.UtcNow;
             var visible = new HashSet<IntPtr>();
             var others = new List<IntPtr>();
 
             EnumWindows((hwnd, _) =>
             {
-                if (!IsWindowVisible(hwnd) || IsIconic(hwnd)) return true;
+                if (!IsWindowVisible(hwnd)) return true;
                 GetWindowThreadProcessId(hwnd, out uint pid);
                 if (!gamePids.Contains(pid) && HostedAppProcess(hwnd) is uint hosted) pid = hosted;
                 bool fromGame = gamePids.Contains(pid);
                 bool fromLauncher = launcherPids.TryGetValue(pid, out var launcherName);
+                // The Xbox app's main window counts minimised too: the game's page may have opened in it without restoring it.
+                if (watchXboxApp && _xboxApp == IntPtr.Zero && fromLauncher && launcherName == "Xbox app"
+                    && GetWindow(hwnd, 4 /* GW_OWNER */) == IntPtr.Zero && (GetWindowLong(hwnd, -20 /* GWL_EXSTYLE */) & 0x80 /* WS_EX_TOOLWINDOW */) == 0
+                    && GetWindowTextLength(hwnd) > 0 && !IsHidden(hwnd))
+                    _xboxApp = hwnd;
+                if (IsIconic(hwnd)) return true;
                 bool fromFolderLauncher = !fromGame && !fromLauncher && _folderLaunchers.Contains(pid);
                 if (fromFolderLauncher) { fromLauncher = true; launcherName = _game.Name; }
                 if (!fromGame && !fromLauncher && _game.Source != GameSource.Xbox) return true;

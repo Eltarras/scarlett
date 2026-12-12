@@ -8311,4 +8311,12 @@
     <value>Press the power button and wait 10 seconds. This once, your Legion Go sleeps the normal Windows way. Then press it again to wake it, and Scarlett finishes the set-up here.</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
+  <data name="XboxAppOpened0Page" xml:space="preserve">
+    <value>The Xbox app opened the page for {0}</value>
+    <comment>LaunchMonitor.cs — {0} is the game's name</comment>
+  </data>
+  <data name="XboxAppInsteadOfGame" xml:space="preserve">
+    <value>Xbox didn't start the game itself and opened its page in the Xbox app instead. Show it to start the game from there.</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
 </root>
