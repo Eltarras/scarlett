@@ -110,7 +110,26 @@ namespace Scarlett.Pages
             if (!CursorOnSearch) return false;
             if (SearchEditing)
             {
-                if (SearchKeyboardUp())
+                bool keyboardUp = SearchKeyboardUp();
+                if (keyboardUp && OnScreenKeyboard.Assumed)
+                {
+                    // A keyboard opened with the toggle is seen by nothing, but while it is up it has the controller:
+                    // Scarlett got no press at all while one was typed on (Go 2 docked, 2026-12-12). A press here means
+                    // it went, most often by its own B, unseen. A brings it back, as on a bar with no keyboard; anything
+                    // else does what it does with the keyboard closed.
+                    OnScreenKeyboard.Forget($"{button} reached Scarlett");
+                    keyboardUp = SearchKeyboardUp();
+                    if (!keyboardUp && button == PadButton.A)
+                    {
+                        OnScreenKeyboard.Show();
+                        _searchKeyboardSeen = null;
+                        FooterOnceKeyboardSettles();
+                        UpdateFooter();
+                        return true;
+                    }
+                    UpdateFooter();
+                }
+                if (keyboardUp)
                 {
                     // The bumpers switch pages as ever (which ends the typing and closes the keyboard): with a keyboard
                     // Scarlett only assumes is up, they and B are the way out.

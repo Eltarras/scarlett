@@ -34,7 +34,7 @@ namespace Scarlett.Pages
             public required ISurface Tab;
             /// <summary>On an external display (not the device's own screen), where there is no touch.</summary>
             public required bool Docked;
-            public int Reopens, Refocuses, KeysHeldBack, AssumedLogs;
+            public int Reopens, Refocuses, KeysHeldBack;
             public PadButton? LastPress;
             public long LastPressAt;
             public Microsoft.UI.Dispatching.DispatcherQueueTimer? Check;
@@ -79,10 +79,6 @@ namespace Scarlett.Pages
             if (_typing is not { } t) return;
             t.LastPress = button;
             t.LastPressAt = Environment.TickCount64;
-            // A on a keyboard nothing sees (opened with the toggle) is where "it never comes back" was reported: log what
-            // the keyboard host's windows look like then, a few times per typing.
-            if (button == PadButton.A && OnScreenKeyboard.Assumed && t.AssumedLogs++ < 3)
-                DebugLogger.Log($"[Search] A with the keyboard only assumed up; {OnScreenKeyboard.HostWindows()}");
             if (!t.Docked) return;
             if (t.Check == null)
             {
