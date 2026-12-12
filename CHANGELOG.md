@@ -8,7 +8,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Typing in search with the controller.** Docked with a controller, the touch keyboard came up on a search bar
   but went away as soon as you started typing. While the keyboard is up, Scarlett now leaves the controller to it
   (B finishes the search), keeps the search box from losing its place, and, docked, brings the keyboard back if
-  Windows closes it while you type. Reported by JuJoAr on Discord.
+  Windows closes it while you type. On the device's own screen, Scarlett now also opens the keyboard itself when
+  Windows says it will show it and then doesn't. Reported by JuJoAr on Discord.
 
 ## 0.2.5 (2026-12-11)
 

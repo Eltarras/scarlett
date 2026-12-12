@@ -12,14 +12,17 @@ namespace Scarlett.Services
     ///
     /// InputPane.TryShow follows Windows' own rule for when the touch keyboard may appear, and it can say yes without
     /// showing anything: docked to a TV with an external controller the keyboard stayed closed although TryShow
-    /// succeeded. So, docked, Show looks again a moment later and opens the keyboard with its toggle (as the taskbar's
-    /// keyboard button does, which ignores that rule) when it still isn't there. A keyboard Scarlett opened that way is
-    /// closed the same way if InputPane.TryHide leaves it up.
+    /// succeeded. So Show looks again a moment later and opens the keyboard with its toggle (as the taskbar's keyboard
+    /// button does, which ignores that rule) when it still isn't there. A keyboard Scarlett opened that way is closed the
+    /// same way if InputPane.TryHide leaves it up.
     ///
     /// The toggle closes a keyboard that is up, so that second look is risky wherever it can miss one. On the ROG Xbox
     /// Ally X's own screen the keyboard came up and closed again a moment later, which is what the toggle would do to a
-    /// keyboard the look missed. There TryShow's yes is trusted as it was before, and docked the look also counts the
-    /// input pane saying the keyboard showed or covers part of the window.
+    /// keyboard the look missed, so from 0.2.3 TryShow's yes was trusted on the device's own screen. That left nothing to
+    /// fall back on when Windows said yes and showed nothing there too (Legion Go 2, 2026-12-12, after a wake with an
+    /// external pad just connected). The look now also asks Windows' framework input pane, which saw the keyboard on the
+    /// Go 2's screen where the input pane and the keyboard window said it wasn't there, so it is made on every screen.
+    /// Unverified on the Ally X: if the look still misses its keyboard there, the old "comes up and closes again" returns.
     /// </summary>
     internal static class OnScreenKeyboard
     {
@@ -63,12 +66,11 @@ namespace Scarlett.Services
                 OpenWithToggle(pane, request, "Windows refused to show it");
                 return;
             }
-            // Windows agreeing and showing nothing was only seen docked; on the device's own screen it shows the keyboard.
-            if (BuiltInDisplay.Contains(App.MainHwnd)) return;
             Later(() =>
             {
                 if (request != _request || Showing(pane, request, out string how)) return;
-                OpenWithToggle(pane, request, $"Windows agreed to show it but it isn't there ({how})");
+                string screen = BuiltInDisplay.Contains(App.MainHwnd) ? "device screen" : "external display";
+                OpenWithToggle(pane, request, $"Windows agreed to show it but it isn't there ({screen}; {how})");
             });
         }
 
