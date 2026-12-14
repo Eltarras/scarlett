@@ -47,12 +47,39 @@ namespace Scarlett.Tests
             var grew = family.Grow(new[]
             {
                 P(100, 1, "thing", 0),
-                P(400, 50, "notepad", 5),      // started by something else
+                P(50, 1, "other", -60),          // something else, still running: not this launch's to take
+                P(400, 50, "notepad", 5),        // started by something else
                 P(500, 100, "old", -600),      // an id the game's process number once belonged to: older than the launch
             }, Launch, Any);
             Assert.False(grew);
             Assert.False(family.Contains(400));
             Assert.False(family.Contains(500));
+        }
+
+        [Fact]
+        public void AHandOverThatExitedBetweenTwoPollsIsTakenIn()
+        {
+            // The store client started a launcher which started the game's launcher and exited — but by the
+            // poll only the launcher is left, and nothing recorded who started it (the spawn record needs
+            // an elevation the app doesn't have). What it started is still the launch's: taken in, so the
+            // chain goes on below it.
+            var family = new ProcessFamily();
+            var processes = new[] { P(300, 200, "GameLauncher", 3), P(400, 300, "Game", 6) };
+
+            Assert.True(family.Grow(processes, Launch, Any));
+            Assert.True(family.Contains(300));
+            Assert.True(family.Contains(400));
+        }
+
+        [Fact]
+        public void WhatTheTakenInLauncherStartsLaterIsFollowed()
+        {
+            var family = new ProcessFamily();
+            family.Grow(new[] { P(300, 200, "GameLauncher", 3) }, Launch, Any);
+            Assert.True(family.Contains(300));
+            // The launcher starts the game a poll later: its parent is the taken-in launcher, a member now.
+            Assert.True(family.Grow(new[] { P(300, 200, "GameLauncher", 3), P(400, 300, "Game", 9) }, Launch, Any));
+            Assert.True(family.Contains(400));
         }
 
         [Fact]
