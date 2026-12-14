@@ -42,7 +42,7 @@ namespace Scarlett.Services
         /// <summary>The folder the title's processes run from, or null when it isn't known or is shared with other programs.</summary>
         public static string? Folder(Game game) => LaunchIdentity.InstallDir(game, ResolveShortcut, SteamFolder, IsShared);
 
-        /// <summary>The exact programs a title added by hand runs as.</summary>
+        /// <summary>The exact programs a title runs as (see <see cref="LaunchIdentity.Programs"/>).</summary>
         public static IReadOnlyList<string> Programs(Game game) => LaunchIdentity.Programs(game, ResolveShortcut);
 
         public static bool IsShared(string folder) => LaunchIdentity.IsSharedFolder(folder, SharedFolders, WindowsFolder);

@@ -118,13 +118,19 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void StoreGamesAreKnownByFolderAndNeverByProgram()
+        public void StoreGamesAreKnownByFolderAndByWhatTheyRunAs()
         {
             var game = new Game { Source = GameSource.Steam, SourceId = "10", LaunchKind = LaunchKind.Uri, LaunchTarget = "steam://rungameid/10",
-                InstallDir = @"D:\Steam\steamapps\common\Thing", RunsAs = @"X:\ignored.exe" };
+                InstallDir = @"D:\Steam\steamapps\common\Thing" };
+            // A store game's launch target is a link, not a program; nothing is known until it runs as something.
             Assert.Empty(LaunchIdentity.Programs(game));
             Assert.True(Matches(game, @"D:\Steam\steamapps\common\Thing\bin\thing.exe", exact: true));
             Assert.False(Matches(game, @"D:\Steam\steamapps\common\Thing Two\thing.exe", exact: true));
+
+            // A store game installed outside its store's folder is known by what it really runs as, once noted.
+            game.RunsAs = @"E:\Silver Palace\Binaries\Win64\SilverPalaceClient-Win64-Shipping.exe";
+            Assert.True(Matches(game, @"e:\silver palace\binaries\win64\silverpalaceclient-win64-shipping.exe", exact: true));
+            Assert.False(Matches(game, @"E:\Silver Palace\Other.exe", exact: true));
         }
 
         [Fact]

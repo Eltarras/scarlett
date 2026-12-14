@@ -63,12 +63,12 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// The exact programs a title added by hand runs as: the program it starts (a shortcut followed to its target) and
-        /// the one Scarlett saw it run as (<see cref="Game.RunsAs"/>). Empty for store games, which are known by folder.
+        /// The exact programs a title runs as: the program it starts (a shortcut followed to its target) and the one
+        /// Scarlett saw it run as (<see cref="Game.RunsAs"/>). A store game's launch target counts too, and a game a
+        /// launcher installed outside its store's folder is known by what it really runs as once Scarlett has seen it.
         /// </summary>
         public static IReadOnlyList<string> Programs(Game game, Func<string, string?>? resolveShortcut = null)
         {
-            if (game.Source != GameSource.Manual) return Array.Empty<string>();
             var programs = new List<string>(2);
             if (game.LaunchKind == LaunchKind.Exe)
             {

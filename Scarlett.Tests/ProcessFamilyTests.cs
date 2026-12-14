@@ -1,6 +1,7 @@
 using Scarlett.Services;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -110,6 +111,85 @@ namespace Scarlett.Tests
             Assert.True(family.Contains(700));
             Assert.False(family.Contains(710));  // already running before the launch
             Assert.True(family.Contains(800));
+        }
+
+        // ── Following the recorded spawn chain (ProcessLineage): a parent that exited between two polls ──
+
+        private static Func<uint, uint?> Recorded(params (uint Pid, uint Parent)[] edges)
+        {
+            var map = edges.ToDictionary(e => e.Pid, e => e.Parent);
+            return pid => map.TryGetValue(pid, out var parent) ? parent : null;
+        }
+
+        [Fact]
+        public void AParentThatExitedBetweenTwoPollsIsFollowedThroughTheRecord()
+        {
+            var family = new ProcessFamily();
+            family.Add(100, null); // what Scarlett started
+            // The launcher (100) started a helper (150) which started the game (200) — but by the poll only 200 is left.
+            var recorded = Recorded((150, 100), (200, 150));
+            var processes = new[] { P(100, 1, "Launcher", 0), P(200, 150, "thing", 3) };
+
+            Assert.True(family.Grow(processes, Launch, Any, null, recorded));
+            Assert.True(family.Contains(200));
+            Assert.False(family.Contains(150)); // the helper itself is only a link in the chain
+        }
+
+        [Fact]
+        public void ARecordedChainReachingAKnownStoreClientCounts()
+        {
+            var family = new ProcessFamily();
+            var steam = new Dictionary<uint, DateTime?> { [50] = Launch.AddHours(-2) };
+            // The game (700) was started by a helper (701) that exited; the helper was started by Steam (50).
+            var recorded = Recorded((700, 701), (701, 50));
+            var processes = new[] { P(700, 701, "thing", 6), P(800, 700, "thing-child", 8) };
+
+            Assert.True(family.Grow(processes, Launch, Any, steam, recorded));
+            Assert.True(family.Contains(700));
+            Assert.False(family.Contains(50));  // the client itself is not the game
+            Assert.True(family.Contains(800));
+        }
+
+        [Fact]
+        public void ARecordedChainThatReachesNothingIsNotFollowed()
+        {
+            var family = new ProcessFamily();
+            family.Add(100, null);
+            // 200's recorded parent (150) chains to a program nothing knows: not a launch member, not a store client.
+            var recorded = Recorded((200, 150), (150, 1));
+            var processes = new[] { P(100, 1, "Launcher", 0), P(200, 150, "thing", 3) };
+
+            Assert.False(family.Grow(processes, Launch, Any, null, recorded));
+            Assert.False(family.Contains(200));
+        }
+
+        [Fact]
+        public void ARecordedChainIsBounded()
+        {
+            var family = new ProcessFamily();
+            family.Add(100, null);
+            // A chain of twelve unknown parents: the walk is bounded (eight hops), so it reaches nothing.
+            var edges = new List<(uint, uint)>();
+            for (uint pid = 200; pid < 212; pid++) edges.Add((pid, pid + 1));
+            edges.Add((212, 100)); // the family member is eleven hops away
+            var recorded = Recorded(edges.ToArray());
+            var processes = new[] { P(100, 1, "Launcher", 0), P(200, 201, "thing", 3) };
+
+            Assert.False(family.Grow(processes, Launch, Any, null, recorded));
+            Assert.False(family.Contains(200));
+        }
+
+        [Fact]
+        public void ARecordedChainThroughTheFamilyIsFollowedWithoutTheSnapshot()
+        {
+            var family = new ProcessFamily();
+            family.Add(100, null);
+            // The launcher is in the family; 200's recorded parent (150) is its child. 150 itself is gone.
+            var recorded = Recorded((200, 150), (150, 100));
+            var processes = new[] { P(200, 150, "thing", 3) };
+
+            Assert.True(family.Grow(processes, Launch, Any, null, recorded));
+            Assert.True(family.Contains(200));
         }
     }
 }

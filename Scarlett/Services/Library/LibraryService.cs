@@ -83,6 +83,7 @@ namespace Scarlett.Services.Library
                 var scanned = _games;
                 var all = scanned.Concat(ManualLibrary.Entries).Concat(EmulatedLibrary.Entries).ToList();
                 GameNames.Apply(all);
+                ApplyLearnedPrograms(all);
                 var games = scanned.Where(g => !g.IsApp).Concat(ManualLibrary.Entries.Where(e => !e.IsApp)).Concat(EmulatedLibrary.Entries).ToList();
                 var apps = scanned.Where(g => g.IsApp).Concat(ManualLibrary.Entries.Where(e => e.IsApp)).ToList();
                 var hidden = all.Where(IsHidden).OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -180,6 +181,7 @@ namespace Scarlett.Services.Library
                 if (File.Exists(CachePath))
                     _games = JsonSerializer.Deserialize(File.ReadAllText(CachePath), ScarlettJsonContext.Default.ListGame) ?? new();
                 GameNames.Apply(_games);
+                ApplyLearnedPrograms(_games);
                 foreach (var m in ManualLibrary.Entries.Concat(EmulatedLibrary.Entries))
                     if (_played.TryGetValue(m.Key, out var t)) m.LastPlayed = t;
                 Interlocked.Increment(ref _generation);
@@ -201,6 +203,7 @@ namespace Scarlett.Services.Library
                 var scanned = await Task.Run(GameSources.ScanAll);
                 GameDisplayName.Recheck(); // name the scan from Steam's file as it is now
                 GameNames.Apply(scanned);
+                ApplyLearnedPrograms(scanned);
                 foreach (var g in scanned)
                     if (_played.TryGetValue(g.Key, out var ours) && ours > g.LastPlayed) g.LastPlayed = ours;
 
@@ -243,6 +246,9 @@ namespace Scarlett.Services.Library
             Save();
             DebugLogger.Log($"[Library] launch {game.Key} via {game.LaunchKind}: {game.LaunchTarget}");
             PlayStats.Started(game, viaLegendary: game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled);
+            // Record who started whom from the moment of the launch: a launcher that hands over and exits between two
+            // polls is otherwise gone before anything can follow it (ProcessLineage).
+            ProcessLineage.EnsureRecording();
 
             if (game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled)
             {
@@ -315,14 +321,32 @@ namespace Scarlett.Services.Library
         }
 
         /// <summary>
-        /// Note the program a game or app added by hand turned out to run as (see <see cref="Game.RunsAs"/>), so it's
-        /// recognised from now on: for the in-game menu, time played, and closing it.
+        /// The program a store game turned out to run as (see <see cref="Game.RunsAs"/>), applied to every scan, so a
+        /// library refresh doesn't undo it. Manual entries carry their own (ManualLibrary); this is for the rest.
+        /// </summary>
+        private static void ApplyLearnedPrograms(IEnumerable<Game> games)
+        {
+            foreach (var g in games)
+                if (g.Source != GameSource.Manual && g.RunsAs == null
+                    && SettingsStore.Data.GameRunsAs.TryGetValue(g.Key, out var program))
+                    g.RunsAs = program;
+        }
+
+        /// <summary>
+        /// Note the program a game turned out to run as (see <see cref="Game.RunsAs"/>), so it's recognised from now
+        /// on: for the in-game menu, time played, and closing it. A store game a launcher installed outside its
+        /// store's folder is known by this alone; it is kept in settings, applied to every scan.
         /// </summary>
         public static void RememberProgram(Game game, string program)
         {
-            if (game.Source != GameSource.Manual || string.Equals(game.RunsAs, program, StringComparison.OrdinalIgnoreCase)) return;
+            if (string.Equals(game.RunsAs, program, StringComparison.OrdinalIgnoreCase)) return;
             game.RunsAs = program;
-            ManualLibrary.SetRunsAs(game.Key, program);
+            if (game.Source == GameSource.Manual) ManualLibrary.SetRunsAs(game.Key, program);
+            else
+            {
+                SettingsStore.Data.GameRunsAs[game.Key] = program;
+                SettingsStore.Save();
+            }
             DebugLogger.Log($"[Library] {game.Key} runs as {program}");
             Notify();
         }

@@ -195,6 +195,12 @@ namespace Scarlett.Models
         public Dictionary<string, string> GameNames { get; set; } = new();
         /// <summary>Extra command-line arguments entered in Scarlett, keyed by game.</summary>
         public Dictionary<string, string> GameLaunchOptions { get; set; } = new();
+        /// <summary>
+        /// The program store games turned out to run as (by game key; see <see cref="Game.RunsAs"/>), kept across
+        /// library refreshes: a game a launcher installed outside its store's folder is recognised by what it really
+        /// runs as, once Scarlett has seen it.
+        /// </summary>
+        public Dictionary<string, string> GameRunsAs { get; set; } = new();
         /// <summary>Games and apps you hid (by game key): not on Home or in the Library, only under Library → Hidden.</summary>
         public List<string> HiddenGames { get; set; } = new();
         /// <summary>Show a message and a dot on Settings when a new version is out.</summary>
