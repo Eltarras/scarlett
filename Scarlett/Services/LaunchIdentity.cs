@@ -99,8 +99,12 @@ namespace Scarlett.Services
             if (exactManual && game.Source == GameSource.Manual) return false;
             // A title Scarlett has seen run is known by that program alone, like one added by hand: its folder can hold
             // a launcher that outlives the game — installed in the game's own folder, as Silver Palace's is — and the
-            // folder alone would keep the title running long after the game closed.
-            if (!string.IsNullOrEmpty(game.RunsAs)) return false;
+            // folder alone would keep the title running long after the game closed. The game's current RunsAs is
+            // compared, not just the caller's list: a launch freezes its programs before the game is seen and learns
+            // what it runs as while it watches — a game that restarts its own process (the Witcher 3's does) is
+            // then known by it, and a wrong program still gets no match.
+            if (!string.IsNullOrEmpty(game.RunsAs))
+                return path.Equals(game.RunsAs, StringComparison.OrdinalIgnoreCase);
             return directory != null && path.StartsWith(directory, StringComparison.OrdinalIgnoreCase);
         }
 

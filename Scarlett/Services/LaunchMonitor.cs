@@ -121,6 +121,8 @@ namespace Scarlett.Services
         private uint _pendingAdoption;
         /// <summary>The launch's sidekicks (tracked, not the title's by folder) and when they started, newest first for the adoption.</summary>
         private readonly Dictionary<uint, DateTime> _sidekickStarted = new();
+        /// <summary>When a sidekick's window may be taken for the game (see <see cref="SidekickAdoption"/>).</summary>
+        private readonly SidekickAdoption _adoption = new(AdoptionQuiet);
         private readonly DateTime _launchedAt;
         /// <summary>Program path of each process seen in the last snapshot.</summary>
         private Dictionary<uint, string?> _paths = new();
@@ -160,6 +162,11 @@ namespace Scarlett.Services
         private int _goneAsks;
         /// <summary>How long the game may be gone (with nothing else starting it) before the launch counts as failed.</summary>
         private static readonly TimeSpan GoneFor = TimeSpan.FromSeconds(30);
+        /// <summary>
+        /// How long a sidekick's game-like window must stay up, with nothing started from it, before it is taken for
+        /// the game: a launcher that is going to start the game will have started it by then.
+        /// </summary>
+        private static readonly TimeSpan AdoptionQuiet = TimeSpan.FromSeconds(20);
         /// <summary>
         /// When the launch last had news: a process of its own appeared, or a window from a program that wasn't
         /// already running when the launch began. A launch with no news for a while has gone nowhere.
@@ -398,9 +405,11 @@ namespace Scarlett.Services
                 _adopted.Add(adopted);
             }
             var launchers = new Dictionary<uint, DateTime?>();
+            var parents = new Dictionary<uint, uint>();
             foreach (var (pid, parent, name) in RunningProcesses())
             {
                 if (pid <= 4 || pid == Environment.ProcessId) continue;
+                parents[pid] = parent;
                 var (path, family, started) = Describe(pid);
                 bool isGame = LaunchIdentity.Matches(_game, _dir, _programs, path, family);
                 string? launcher = null;
@@ -481,6 +490,17 @@ namespace Scarlett.Services
                     }
                 }
                 if ((isGame && !sidekick) || p.Launcher != null) result.Add(p with { IsGame = isGame });
+            }
+            // A sidekick whose window is up and looks like the game's, that goes on to start something of its own,
+            // is a launcher, never the game: what it started is the next hop — the game, or another launcher — and
+            // the launch follows that instead of taking the sidekick's window.
+            if (_adoption.Watching.Any())
+            {
+                var started = all.Select(q => (q.Pid, parents.GetValueOrDefault(q.Pid), RecordedParent(q.Pid), q.Name, q.Started)).ToList();
+                foreach (var pid in _adoption.Watching.ToArray())
+                    if (_adoption.FirstUp(pid) is DateTime at && !SidekickAdoption.StartedSomething(started, pid, at,
+                            n => NeverTheGame.Contains(n) || BackgroundHelpers.Contains(n)))
+                        _adoption.Refuse(pid);
             }
             _paths = paths;
             _gamePids = gamePids;
@@ -651,13 +671,20 @@ namespace Scarlett.Services
                     return true;
                 }
 
-                // A sidekick's window that fills the screen, where the title's folder doesn't know the process:
-                // a candidate for taking as the game (the newest process wins), decided after the scan — a window the
-                // folder match knows wins over it. Full-screen size only: a launcher's own windowed UI (sign-in, Play
-                // screen) must not be taken for the game. It stays offered and pushed behind meanwhile, as any
-                // launcher's is.
-                if (fromFolderLauncher && _sidekickStarted.ContainsKey(pid) && !owned && large)
-                    adoptionCandidates.Add((hwnd, pid));
+                // A sidekick's window where the title's folder doesn't know the process: a candidate for taking as the
+                // game (the newest process wins), decided after the scan — a window the folder match knows wins over
+                // it. Only a window that looks like a game's own is ever a candidate, and only once it has been up a
+                // while with nothing started from it (see <see cref="SidekickAdoption"/>): a launcher's windowed UI —
+                // sign-in, Play screen — is desktop-app UI however large or maximised, and taking it hands over to
+                // the launcher, and the launch fails the moment the launcher goes on without starting the game
+                // (Cyberpunk 2077's REDlauncher). It stays offered and pushed behind meanwhile, as any launcher's is.
+                if (fromFolderLauncher && _sidekickStarted.ContainsKey(pid) && !owned
+                    && SidekickAdoption.LooksLikeTheGame(w, h, screenW, screenH, HasAppFrame(hwnd), IsMaximized(hwnd)))
+                {
+                    _adoption.WindowUp(pid, now);
+                    if (_adoption.QuietEnough(pid, now))
+                        adoptionCandidates.Add((hwnd, pid));
+                }
 
                 others.Add(hwnd); // kept behind the loading screen
 
@@ -748,6 +775,18 @@ namespace Scarlett.Services
         }
 
         private static bool HasTitleBar(IntPtr hwnd) => (GetWindowLong(hwnd, -16 /* GWL_STYLE */) & 0x00C00000 /* WS_CAPTION */) == 0x00C00000;
+
+        /// <summary>A window with an app's frame — a caption or a resize border: desktop-app UI, not a game's own
+        /// window (a game shows borderless or exclusive full screen).</summary>
+        private static bool HasAppFrame(IntPtr hwnd)
+        {
+            int style = GetWindowLong(hwnd, -16 /* GWL_STYLE */);
+            return (style & 0x00C00000 /* WS_CAPTION */) != 0 || (style & 0x00040000 /* WS_THICKFRAME */) != 0;
+        }
+
+        /// <summary>The window is maximised: a desktop app's doing, never a game's own full-screen window.</summary>
+        private static bool IsMaximized(IntPtr hwnd) =>
+            GetWindowPlacement(hwnd, out var p) && p.showState == 3 /* SW_MAXIMIZE */;
 
         /// <summary>
         /// Not meant to be seen: hidden by its own app, click-through or never activated. Xbox mode cloaks every app that
@@ -987,6 +1026,16 @@ namespace Scarlett.Services
         private delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);
         [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
         [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)]
+        private struct WINDOWPLACEMENT
+        {
+            public uint length;
+            public uint flags;
+            public uint showState;
+            public POINT minPosition;
+            public POINT maxPosition;
+            public RECT normalPosition;
+        }
         [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc cb, IntPtr lParam);
         [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, EnumWindowsProc cb, IntPtr lParam);
         [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
@@ -1009,6 +1058,7 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern bool ShowWindowAsync(IntPtr hwnd, int cmd);
         [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
         [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hwnd, int index);
+        [DllImport("user32.dll")] private static extern bool GetWindowPlacement(IntPtr hwnd, out WINDOWPLACEMENT placement);
         [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int max);

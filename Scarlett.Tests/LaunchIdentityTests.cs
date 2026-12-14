@@ -154,6 +154,26 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheProgramALaunchLearnedWhileItWatchesIsUsedRightAway()
+        {
+            // The Witcher 3: a launch freezes its programs (the launcher it was asked to start) before the game is
+            // seen, learns the game runs as another program, and hands over — then the game restarts its own process
+            // under that learned path. Matching must consult the game's current RunsAs, not only the frozen list.
+            var game = new Game
+            {
+                Source = GameSource.Gog, LaunchKind = LaunchKind.Exe,
+                LaunchTarget = @"C:\Games\Witcher 3\bin\x64\REDprelauncher.exe",
+            };
+            const string dir = @"C:\Games\Witcher 3\";
+            var frozen = LaunchIdentity.Programs(game);
+            const string learned = @"C:\Games\Witcher 3\bin\x64_dx12\witcher3.exe";
+            game.RunsAs = learned;
+            Assert.True(LaunchIdentity.Matches(game, dir, frozen, learned, null));
+            // Another program in the folder — a launcher outliving the game, as Silver Palace's — still gets none.
+            Assert.False(LaunchIdentity.Matches(game, dir, frozen, @"C:\Games\Witcher 3\bin\x64\REDlauncher.exe", null));
+        }
+
+        [Fact]
         public void StoreAppAddedAsAGameIsKnownByItsPackageFamily()
         {
             var game = Manual("Fam_abc!Game", LaunchKind.Aumid);
