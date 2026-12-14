@@ -449,7 +449,9 @@ namespace Scarlett
             if (!inGame)
             {
                 _psTap.Reset();
-                DualSenseInput.TakeGuidePress(); // a PS press over Home is nothing; don't fire it when a game comes up
+                // A PS press over Home is nothing; don't fire it when a game comes up — but say it was dropped, so a
+                // press that arrives late (a report decoded after the game closed) doesn't vanish without a trace.
+                if (DualSenseInput.TakeGuidePress()) DebugLogger.Log("[Shortcut] PS press dropped: not over a game");
                 if (_traceInGame) { _traceInGame = false; _traceXboxDown = false; DebugLogger.Log("[Shortcut] back over Home: a PS press does nothing here"); }
                 return;
             }
