@@ -159,7 +159,7 @@ namespace Scarlett.Services
         /// <summary>How many <see cref="GameRunning"/> asks in a row found the game gone.</summary>
         private int _goneAsks;
         /// <summary>How long the game may be gone (with nothing else starting it) before the launch counts as failed.</summary>
-        private static readonly TimeSpan GoneFor = TimeSpan.FromSeconds(12);
+        private static readonly TimeSpan GoneFor = TimeSpan.FromSeconds(30);
         /// <summary>
         /// When the launch last had news: a process of its own appeared, or a window from a program that wasn't
         /// already running when the launch began. A launch with no news for a while has gone nowhere.
