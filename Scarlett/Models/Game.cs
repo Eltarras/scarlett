@@ -40,8 +40,10 @@ namespace Scarlett.Models
         public string? LaunchArgs { get; set; }
         public string? WorkingDir { get; set; }
         /// <summary>
-        /// For a game or app added by hand: the program it turned out to run as, when that isn't what starts it (the
-        /// game behind a launcher or a shortcut). Scarlett notes it when it starts the title and sees its window.
+        /// The program the title turned out to run as, when that isn't what starts it (the game behind a launcher or a
+        /// shortcut). Scarlett notes it when it starts the title and sees its window — for any source, and kept for
+        /// store games too (Settings → GameRunsAs): a game a launcher installed in its own folder or outside its
+        /// store's is then known by this alone, so a launcher left running isn't taken for the game.
         /// </summary>
         public string? RunsAs { get; set; }
 

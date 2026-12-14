@@ -134,6 +134,26 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AStoreGamesLauncherInTheGamesFolderIsNotTheGameOnceWhatItRunsAsIsKnown()
+        {
+            // Silver Palace: its launcher is installed in the game's own folder and stays running after the game ends.
+            var game = new Game { Source = GameSource.Epic, SourceId = "x", LaunchKind = LaunchKind.Uri,
+                LaunchTarget = "com.epicgames.launcher://apps/x", InstallDir = @"C:\Games\SilverPalace" };
+            const string launcher = @"C:\Games\SilverPalace\epic\1.2.8\SilverPalaceLauncherGlobal.exe";
+            const string monitor = @"C:\Games\SilverPalace\epic\1.2.8\SilverPalaceMonitorGlobal.exe";
+            const string shipped = @"C:\Games\SilverPalace\epic\Game\Binaries\Win64\Game-Win64-Shipping.exe";
+            // Until something is noted, the folder is what the game is known by.
+            Assert.True(Matches(game, launcher, exact: false));
+            // Once the game's own program is noted, the folder alone no longer counts: the launcher outliving the
+            // game must not keep the title running.
+            game.RunsAs = shipped;
+            Assert.True(Matches(game, shipped, exact: false));
+            Assert.True(Matches(game, shipped, exact: true));
+            Assert.False(Matches(game, launcher, exact: false));
+            Assert.False(Matches(game, monitor, exact: true));
+        }
+
+        [Fact]
         public void StoreAppAddedAsAGameIsKnownByItsPackageFamily()
         {
             var game = Manual("Fam_abc!Game", LaunchKind.Aumid);

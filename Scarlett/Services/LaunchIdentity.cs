@@ -97,6 +97,10 @@ namespace Scarlett.Services
             for (int i = 0; i < programs.Count; i++)
                 if (path.Equals(programs[i], StringComparison.OrdinalIgnoreCase)) return true;
             if (exactManual && game.Source == GameSource.Manual) return false;
+            // A title Scarlett has seen run is known by that program alone, like one added by hand: its folder can hold
+            // a launcher that outlives the game — installed in the game's own folder, as Silver Palace's is — and the
+            // folder alone would keep the title running long after the game closed.
+            if (!string.IsNullOrEmpty(game.RunsAs)) return false;
             return directory != null && path.StartsWith(directory, StringComparison.OrdinalIgnoreCase);
         }
 
