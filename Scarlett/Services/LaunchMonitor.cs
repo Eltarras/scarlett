@@ -160,12 +160,20 @@ namespace Scarlett.Services
         private int _goneAsks;
         /// <summary>How long the game may be gone (with nothing else starting it) before the launch counts as failed.</summary>
         private static readonly TimeSpan GoneFor = TimeSpan.FromSeconds(12);
+        /// <summary>
+        /// When the launch last had news: a process of its own appeared, or a window from a program that wasn't
+        /// already running when the launch began. A launch with no news for a while has gone nowhere.
+        /// </summary>
+        private DateTime _lastNewsAt;
+        /// <summary>How long a launch may show no news at all before it counts as gone nowhere.</summary>
+        private static readonly TimeSpan NoNewsFor = TimeSpan.FromMinutes(3);
 
         /// <param name="rootProcess">The process Windows started for the launch, when there was one.</param>
         /// <param name="launchedAt">When the launch began (UTC); only processes started since can be its children.</param>
         public LaunchMonitor(Game game, int? rootProcess = null, DateTime? launchedAt = null)
         {
             _game = game;
+            _lastNewsAt = _started;
             _dir = GameIdentity.Folder(game);
             _programs = GameIdentity.Programs(game);
             var package = LaunchIdentity.PackageFamily(game);
@@ -226,6 +234,7 @@ namespace Scarlett.Services
                 return new LaunchStage(L10n.Get("UpdateFailed"), 0, IntPtr.Zero, null,
                     Failure: L10n.Format("0CouldnTUpdate1", _game.Name, Scarlett.Services.Downloads.XboxInstaller.StoreError(error)));
             bool updating = update != null;
+            if (updating) _lastNewsAt = DateTime.UtcNow;
 
             // Nothing of the game after a while, but the Xbox app is there: Xbox sent the launch to the game's page in the
             // app instead of starting it (seen for every Xbox game on one Xbox Ally X with the new Xbox app), and the page
@@ -253,6 +262,17 @@ namespace Scarlett.Services
                         Failure: L10n.Format("0ClosedBeforeItFinishedStarting", _game.Name));
             }
             else _gameGoneAt = null;
+
+            // A launch with no news at all — no process of the game's, nothing the launch started, no window
+            // from a program that wasn't already there, nothing asking the player — has gone nowhere: the
+            // store client may have swallowed the launch, or handed it to a launcher that died before
+            // starting anything. End it with that, instead of waiting out the limit on a screen that says
+            // the store client is working.
+            if (gamePids.Count == 0 && _folderLaunchers.Count == 0 && running.Count == 0 && !_xboxScreen && !updating
+                && _progressDialog == null && prompt is not { Alert: true } && prompt is not { Native: true }
+                && DateTime.UtcNow - _lastNewsAt > NoNewsFor)
+                return new LaunchStage(L10n.Get("StartingTheGame"), 0, IntPtr.Zero, null,
+                    Failure: L10n.Format("NothingStartedFor0", _game.Name));
 
             if (_progressDialog is { } pd)
                 return new LaunchStage($"{pd.Owner}: {pd.Text}" + (pd.Fraction is double f ? $" · {f:P0}" : ""),
@@ -423,7 +443,10 @@ namespace Scarlett.Services
             {
                 bool isGame = p.IsGame || _family.Contains(p.Pid) || _adopted.Contains(p.Pid);
                 if (isGame && !p.IsGame && _loggedProcesses.Add(p.Pid))
+                {
+                    _lastNewsAt = DateTime.UtcNow;
                     DebugLogger.Log($"[Launch] {_game.Name}: following {p.Name} ({p.Path ?? "path unknown"}), started by the launch");
+                }
                 // What the launch's program went on to start, where the folder match doesn't know it: an external
                 // launcher (REDlauncher) or an installer. The title's sidekick — kept like a folder launcher (its
                 // window may be shown, the launch is still going), but never taken for the game itself — unless the
@@ -452,7 +475,10 @@ namespace Scarlett.Services
                     folderLaunchers.Add(p.Pid);
                     launcherName ??= p.Name;
                     if (_loggedProcesses.Add(p.Pid))
+                    {
+                        _lastNewsAt = DateTime.UtcNow;
                         DebugLogger.Log($"[Launch] {_game.Name}: {p.Name} ({p.Path ?? "path unknown"}) started for this launch, taken for its launcher");
+                    }
                 }
                 if ((isGame && !sidekick) || p.Launcher != null) result.Add(p with { IsGame = isGame });
             }
@@ -575,18 +601,19 @@ namespace Scarlett.Services
                 {
                     // Xbox's launch screen: the game's splash, and progress while it updates (or an error it can't
                     // tell us about). It's a loading step; the player can still look at it (Y).
-                    Track(hwnd, "Xbox", className, w, h);
+                    Track(hwnd, pid, "Xbox", className, w, h);
                     visible.Add(hwnd);
                     others.Add(hwnd);
                     if (!IsHidden(hwnd))
                     {
                         _xboxScreen = true;
+                        _lastNewsAt = DateTime.UtcNow;
                         offer ??= new LaunchPrompt(hwnd, "Xbox", WindowText(hwnd), "", new List<PromptButton>(), Hint: L10n.Get("XboxIsGettingTheGameReadyPressYToSeeItsScreen"));
                     }
                     return true;
                 }
                 if (!fromGame && !fromLauncher) return true;
-                Track(hwnd, fromLauncher ? launcherName! : "game", className, w, h);
+                Track(hwnd, pid, fromLauncher ? launcherName! : "game", className, w, h);
                 visible.Add(hwnd);
 
                 // A standard Windows dialog (message box) from the game or a launcher: relay it.
@@ -597,6 +624,7 @@ namespace Scarlett.Services
                     if (hasProgress)
                     {
                         // A dialog with a progress bar (e.g. "Minecraft Updater"): a loading step, not a question.
+                        _lastNewsAt = DateTime.UtcNow;
                         _progressDialog ??= (owner, FirstLine(text) is { Length: > 0 } line ? line : WindowText(hwnd), fraction);
                         offer ??= new LaunchPrompt(hwnd, owner, WindowText(hwnd), "", new List<PromptButton>(), Hint: L10n.Format("0IsWorkingPressYToSeeIt", owner));
                         others.Add(hwnd);
@@ -706,9 +734,15 @@ namespace Scarlett.Services
         }
 
         /// <summary>Note a window seen during the launch (logged once, so a stuck launch can be understood from the log).</summary>
-        private void Track(IntPtr hwnd, string owner, string className, int w, int h)
+        private void Track(IntPtr hwnd, uint pid, string owner, string className, int w, int h)
         {
-            if (!_seenWindows.ContainsKey(hwnd)) _seenWindows[hwnd] = DateTime.UtcNow;
+            if (!_seenWindows.ContainsKey(hwnd))
+            {
+                _seenWindows[hwnd] = DateTime.UtcNow;
+                // A window from a program that wasn't already running when the launch began: the launch is
+                // doing something — the clock of its news starts over.
+                if (!_baseline.Contains(pid)) _lastNewsAt = DateTime.UtcNow;
+            }
             if (_loggedWindows.Add(hwnd))
                 DebugLogger.Log($"[Launch] window from {owner}: {className} {w}x{h} \"{WindowText(hwnd)}\"{(HasTitleBar(hwnd) ? " titled" : "")}{(GetWindow(hwnd, 4) != IntPtr.Zero ? " owned" : "")}");
         }
