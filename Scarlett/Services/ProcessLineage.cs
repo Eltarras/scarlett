@@ -20,6 +20,7 @@ namespace Scarlett.Services
         private static readonly ConcurrentDictionary<uint, (uint Parent, string Name, DateTime At)> Edges = new();
         private static ManagementEventWatcher? _watcher; // kept for the app's lifetime: a stopped watcher records nothing
         private static int _recording;
+        private static bool _refusalNoted;
 
         /// <summary>Record process starts from now on (once per app; the record runs for the app's lifetime).</summary>
         public static void EnsureRecording()
@@ -32,9 +33,16 @@ namespace Scarlett.Services
                 watcher.Start();
                 _watcher = watcher;
             }
-            catch
+            catch (Exception ex)
             {
                 Interlocked.Exchange(ref _recording, 0); // WMI unavailable now: the next launch tries again
+                // Said once in the log: without the record, a launcher that hands over and exits between
+                // two polls is only followed by what the snapshot caught of it.
+                if (!_refusalNoted)
+                {
+                    _refusalNoted = true;
+                    DebugLogger.Log($"[Launch] process starts aren't recorded here ({ex.Message}); following launches by the process list alone");
+                }
             }
         }
 
