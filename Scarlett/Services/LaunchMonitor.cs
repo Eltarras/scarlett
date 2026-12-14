@@ -173,7 +173,7 @@ namespace Scarlett.Services
         /// </summary>
         private DateTime _lastNewsAt;
         /// <summary>How long a launch may show no news at all before it counts as gone nowhere.</summary>
-        private static readonly TimeSpan NoNewsFor = TimeSpan.FromMinutes(3);
+        private static readonly TimeSpan NoNewsFor = TimeSpan.FromMinutes(1);
 
         /// <param name="rootProcess">The process Windows started for the launch, when there was one.</param>
         /// <param name="launchedAt">When the launch began (UTC); only processes started since can be its children.</param>
