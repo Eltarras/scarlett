@@ -160,6 +160,8 @@ namespace Scarlett.Services
         private int _goneAsks;
         /// <summary>How long the game may be gone (with nothing else starting it) before the launch counts as failed.</summary>
         private static readonly TimeSpan GoneFor = TimeSpan.FromSeconds(12);
+        /// <summary>The store client holding the gone-clock was noted in the log once, so a held launch can be read off it.</summary>
+        private bool _storeBusyLogged;
         /// <summary>
         /// When the launch last had news: a process of its own appeared, or a window from a program that wasn't
         /// already running when the launch began. A launch with no news for a while has gone nowhere.
@@ -256,10 +258,27 @@ namespace Scarlett.Services
             if (gamePids.Count > 0 || _folderLaunchers.Count > 0 || _xboxScreen || updating || _progressDialog != null) { _gameSeen = true; _gameGoneAt = null; }
             else if (_gameSeen && prompt == null && running.Count == 0)
             {
-                _gameGoneAt ??= DateTime.UtcNow;
-                if (DateTime.UtcNow - _gameGoneAt > GoneFor)
-                    return new LaunchStage(L10n.Format("0Closed", _game.Name), 0, IntPtr.Zero, null,
-                        Failure: L10n.Format("0ClosedBeforeItFinishedStarting", _game.Name));
+                // The store client may be getting the game ready through a process the monitor never tracked: it
+                // was already running when the launch began, and the game it starts may take its own time to
+                // appear (Epic's launcher did it over a minute out, after the launch's own processes had handed
+                // over and gone). The gone-clock holds while that stage is up; the no-news limit is the patience
+                // for a launch the client really did swallow.
+                if (StoreClientBusy())
+                {
+                    _gameGoneAt = null;
+                    if (!_storeBusyLogged)
+                    {
+                        _storeBusyLogged = true;
+                        DebugLogger.Log($"[Launch] {_game.Name}: nothing of the game is up but the store client is getting it ready; the gone-clock waits ({NoNewsFor.TotalMinutes:0} minutes with no news fails it)");
+                    }
+                }
+                else
+                {
+                    _gameGoneAt ??= DateTime.UtcNow;
+                    if (DateTime.UtcNow - _gameGoneAt > GoneFor)
+                        return new LaunchStage(L10n.Format("0Closed", _game.Name), 0, IntPtr.Zero, null,
+                            Failure: L10n.Format("0ClosedBeforeItFinishedStarting", _game.Name));
+                }
             }
             else _gameGoneAt = null;
 
@@ -315,6 +334,28 @@ namespace Scarlett.Services
                     return new LaunchStage(_xboxScreen ? L10n.Format("XboxIsGetting0Ready", _game.Name) : L10n.Get("StartingTheGame"), 0.35, IntPtr.Zero, prompt);
                 default:
                     return new LaunchStage(_lastLauncher.Length > 0 ? L10n.Format("WaitingFor0", _lastLauncher) : L10n.Get("Starting"), 0.3, IntPtr.Zero, prompt);
+            }
+        }
+
+        /// <summary>
+        /// The store client for this title is up and getting the game ready, the stage the loading screen names
+        /// ("Epic Games is getting the game ready", "Steam is getting the game ready"). It's often already running
+        /// when the launch began (a warm client), so the monitor doesn't track it, and the game it starts may take
+        /// its own time to appear: Epic's launcher started Silver Palace over a minute out, after the launch's own
+        /// processes had handed over and gone. A launch in that state isn't over: the gone-clock holds while it
+        /// works, and the no-news limit is the patience for a launch it really did swallow.
+        /// </summary>
+        private bool StoreClientBusy()
+        {
+            switch (_game.Source)
+            {
+                case GameSource.Epic:
+                    return Process.GetProcessesByName("legendary").Length > 0
+                        || Process.GetProcessesByName("EpicGamesLauncher").Length > 0;
+                case GameSource.Steam:
+                    return Process.GetProcessesByName("steam").Length > 0 && SteamRunningAppId() != _game.SourceId;
+                default:
+                    return false;
             }
         }
 
