@@ -193,7 +193,7 @@ namespace Scarlett.Services
                 }
                 bool reconnected = await ReconnectOnce(entry);
                 if (attempt == 1) await afterFirst();
-                if (!reconnected) { NudgeDevices(entry); return; }
+                if (!reconnected) { NudgeWhenControllerBack(entry); return; }
                 if (log == null) return;
 
                 var waited = Stopwatch.StartNew();
@@ -273,6 +273,50 @@ namespace Scarlett.Services
 
             void GamepadAdded(object? sender, Gamepad gamepad) { if (IsBuiltIn(gamepad)) added.TrySetResult(); }
             static async Task<bool> Within(Task task, int ms) => await Task.WhenAny(task, Task.Delay(ms)) == task;
+        }
+
+        /// <summary>
+        /// Tell a resumed game devices changed, once the built-in controller is back where the device's controller comes
+        /// back by itself after a wake, and again if it only came back after that (<see cref="DeviceNudgeRules"/>). Runs on
+        /// its own from the UI thread, so the resume doesn't wait for it.
+        /// </summary>
+        private static async void NudgeWhenControllerBack(SuspendedGame entry)
+        {
+            try
+            {
+                var power = Handheld.Current.ControllerPower;
+                bool expectsReturn = power?.ReportsReturnAfterWake == true && !ControllerPowerHold.Active && !power.IsOff;
+                TimeSpan? nudgedAt = null;
+                var held = Stopwatch.StartNew();
+                string lastWhy = "";
+                while (true)
+                {
+                    // Frozen again meanwhile: its next resume is told instead. Ended: nobody to tell.
+                    if (Snapshot().Any(s => s.Key == entry.Key)) { _missedDevices.TryAdd(entry.Key, false); return; }
+                    if (!AnyAlive(entry)) return;
+                    var step = DeviceNudgeRules.Decide(Time(Stopwatch.GetTimestamp()), expectsReturn,
+                        _wakeAt is long wake ? Time(wake) : null, _lastBuiltInReturn != 0 ? Time(_lastBuiltInReturn) : null, nudgedAt);
+                    if (step.Kind == DeviceNudgeRules.Kind.Wait)
+                    {
+                        if (step.Why.Length > 0 && step.Why != lastWhy) DebugLogger.Log($"[QuickResume] {entry.Name}: {step.Why} before telling it devices changed");
+                        lastWhy = step.Why;
+                        await Task.Delay(step.After);
+                        continue;
+                    }
+                    if (step.Kind == DeviceNudgeRules.Kind.Done)
+                    {
+                        if (step.Why.Length > 0) DebugLogger.Log($"[QuickResume] {entry.Name}: {step.Why}");
+                        return;
+                    }
+                    if (expectsReturn) DebugLogger.Log($"[QuickResume] {entry.Name}: {step.Why} ({held.ElapsedMilliseconds} ms after the resume)");
+                    NudgeDevices(entry);
+                    if (step.Kind == DeviceNudgeRules.Kind.NudgeAgain) return;
+                    nudgedAt = Time(Stopwatch.GetTimestamp());
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[QuickResume] telling {entry.Name} devices changed failed: {ex.Message}"); }
+
+            static TimeSpan Time(long timestamp) => Stopwatch.GetElapsedTime(0, timestamp);
         }
 
         /// <summary>Repeat "devices changed" to every window of the game (also its hidden message windows).</summary>
@@ -778,7 +822,7 @@ namespace Scarlett.Services
                             break;
                     }
                 }
-                else if (missedDevices) NudgeDevices(entry);
+                else if (missedDevices) NudgeWhenControllerBack(entry);
 
                 bool SawArrival() => hwnd != IntPtr.Zero && _lastBuiltInArrival.Window == hwnd && _lastBuiltInArrival.At >= focusAttempt;
                 await Release();

@@ -111,6 +111,7 @@
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionSwitchOnRetry.cs" Link="Devices/Legion/LegionSwitchOnRetry.cs" />
     <Compile Include="../Scarlett/Services/SteamInputLogLines.cs" Link="Services/SteamInputLogLines.cs" />
     <Compile Include="../Scarlett/Services/ControllerReturnRules.cs" Link="Services/ControllerReturnRules.cs" />
+    <Compile Include="../Scarlett/Services/DeviceNudgeRules.cs" Link="Services/DeviceNudgeRules.cs" />
     <Compile Include="../Scarlett/Services/ControllerReconnectSetupRules.cs" Link="Services/ControllerReconnectSetupRules.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionPowerButton.cs" Link="Devices/Legion/LegionPowerButton.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyPowerButton.cs" Link="Devices/Ally/AllyPowerButton.cs" />

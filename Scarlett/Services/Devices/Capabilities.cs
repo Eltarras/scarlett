@@ -170,6 +170,12 @@ namespace Scarlett.Services.Devices
         /// The device woke from sleep (any thread). Must return at once: a device with work to do then queues it.
         /// </summary>
         void Woke() { }
+        /// <summary>
+        /// The controller drops in standby and comes back by itself after the wake, and the device reports that return to
+        /// Quick Resume (QuickResume.OnBuiltInControllerBack, or Windows adding the built-in gamepad). A game unfrozen
+        /// after a wake is then told devices changed once the controller is back (<see cref="DeviceNudgeRules"/>).
+        /// </summary>
+        bool ReportsReturnAfterWake => false;
     }
 
     /// <summary>

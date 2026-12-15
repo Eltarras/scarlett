@@ -56,6 +56,7 @@ namespace Scarlett.Services.Devices
                         case AllyControllerReturnRules.Kind.LightsAgain:
                             // A moment for the chip to finish coming up; the light goes first, then any rings Scarlett set.
                             AllyLighting.Reapply("the controller came back", 500);
+                            QuickResume.OnBuiltInControllerBack();
                             break;
                         case AllyControllerReturnRules.Kind.SwitchOn:
                             DebugLogger.Log("[Ally] controller left off: switching it on");

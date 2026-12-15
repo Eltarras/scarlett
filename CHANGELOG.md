@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **A game resumed after sleep is told about the controller once the controller is back.** On handhelds whose
+  controller drops in sleep and comes back by itself a few seconds after the wake (Legion Go, ROG Ally), a frozen game
+  resumed right after the wake could be told "devices changed" before the controller had returned, look for it too
+  early and never look again: on a Legion Go 2, Schedule I (Game Pass, a Unity game) stayed on keyboard and mouse and
+  ignored the controller. Now that notice waits for the controller, for up to 6 seconds after the wake, and is sent
+  again if the controller only comes back after it went out. This may fix games that lose the controller after a
+  Quick Resume from sleep; it has not been tried on a device yet.
 - **Ally: the controller and the X20's Xbox button light are checked again once the controller is back after a
   wake.** The Xbox button light was only sent again 3 seconds after a wake, which a controller still coming back
   misses, and the button then stayed dark. Now it is sent (with any stick lights Scarlett set) once Windows has the

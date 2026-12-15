@@ -51,6 +51,12 @@ namespace Scarlett.Services.Devices
         /// <summary>The XInput gamepad is there (not in a DirectInput or FPS mode, which have none to switch).</summary>
         public bool Present => _gamepad.GamepadPresent();
 
+        /// <summary>
+        /// Left on, the controller drops in standby and comes back 1.6 to 4.4 s after the screen (Go 2); its first reports
+        /// are passed to Quick Resume by AllyButtons' Legion listener.
+        /// </summary>
+        public bool ReportsReturnAfterWake => true;
+
         public bool IsOff
         {
             get

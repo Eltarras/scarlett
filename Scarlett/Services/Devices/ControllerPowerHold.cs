@@ -140,6 +140,7 @@ namespace Scarlett.Services.Devices
 
         /// <summary>Passed on while held too: the device decides what a hold allows (an Ally's lights, never a switch-on).</summary>
         public void Woke() => Inner.Woke();
+        public bool ReportsReturnAfterWake => Inner.ReportsReturnAfterWake;
     }
 
     /// <summary>A handheld as it is, but for its controller switch, which goes through the hold (<see cref="HeldControllerPower"/>).</summary>

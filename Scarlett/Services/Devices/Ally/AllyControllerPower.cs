@@ -23,6 +23,8 @@ namespace Scarlett.Services.Devices
         /// <summary>The lights sent again once the gamepad is back, and a controller left off brought back (<see cref="AllyControllerReturn"/>).</summary>
         public void DevicesChanged() => AllyControllerReturn.Notice();
         public void Woke() => AllyControllerReturn.Woke();
+        /// <summary>The chip restarts in standby; <see cref="AllyControllerReturn"/> reports the gamepad back.</summary>
+        public bool ReportsReturnAfterWake => true;
     }
 
     /// <summary>The Ally's gamepad as GamepadRestart always found it: <see cref="AllyController"/>'s checks, unchanged.</summary>
