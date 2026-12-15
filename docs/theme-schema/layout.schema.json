@@ -845,8 +845,17 @@
               "tile": {
                 "$ref": "#/definitions/template"
               },
+              "tileScale": {
+                "$ref": "#/definitions/scale"
+              },
               "focusScale": {
-                "$ref": "#/definitions/number"
+                "$ref": "#/definitions/scale"
+              },
+              "tileAlign": {
+                "enum": [
+                  "bottom",
+                  "top"
+                ]
               },
               "spacing": {
                 "$ref": "#/definitions/number"
@@ -904,7 +913,9 @@
                 "items",
                 "selected",
                 "tile",
+                "tileScale",
                 "focusScale",
+                "tileAlign",
                 "spacing",
                 "tileAlign",
                 "previous",
@@ -2313,6 +2324,10 @@
           ]
         }
       ]
+    },
+    "scale": {
+      "description": "A scale multiplier; Home's row clamps it to 0.5–1.5.",
+      "type": "number"
     },
     "typeSize": {
       "description": "A font size in pixels, or a type token.",

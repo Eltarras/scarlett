@@ -136,9 +136,9 @@
       </table></div>
       <p>Every part is optional on Home: one you leave out isn't on the screen. The player picks where Quick Resume goes in Settings → Quick Resume → Position (Row, Strip or Panel).</p>
       <h4>Home's row</h4>
-      <p>A <code>carousel</code> on Home whose <code>items</code> is <code>home.games</code> (or left out) is Home's own row, drawn by Home's code with its motion and its growing tile. Each of its properties can only have this value:</p>
+      <p>A <code>carousel</code> on Home whose <code>items</code> is <code>home.games</code> (or left out) is Home's own row, drawn by Home's code with its motion and built-in tile. Alongside the bindings below, it accepts <code>tileScale</code> (default <code>1</code>, clamped to <code>0.5</code>–<code>1.5</code>) to scale resting and focused tiles, and <code>focusScale</code> (default <code>1</code>, same clamp) as an extra multiplier on focused tiles. Its <code>tileAlign</code> defaults to <code>bottom</code> (growth goes up) and may be <code>top</code> (growth goes down); a focus scale of <code>1</code> preserves Home's current focused size.</p>
       <div class="scroll"><table class="keys">
-        <thead><tr><th>Property</th><th>Only value</th></tr></thead>
+        <thead><tr><th>Property</th><th>Allowed value / default</th></tr></thead>
         <tbody>
           <tr><td><code>items</code></td><td><code>home.games</code></td></tr>
           <tr><td><code>selected</code></td><td><code>home.selected</code></td></tr>
@@ -147,9 +147,12 @@
           <tr><td><code>activate</code></td><td><code>home.open</code></td></tr>
           <tr><td><code>x</code></td><td><code>home.close</code></td></tr>
           <tr><td><code>y</code></td><td><code>home.suspend</code></td></tr>
+          <tr><td><code>tileScale</code></td><td><code>1</code>, clamped to <code>0.5</code>–<code>1.5</code></td></tr>
+          <tr><td><code>focusScale</code></td><td><code>1</code>, clamped to <code>0.5</code>–<code>1.5</code></td></tr>
+          <tr><td><code>tileAlign</code></td><td><code>bottom</code> or <code>top</code> (default <code>bottom</code>)</td></tr>
         </tbody>
       </table></div>
-      <p><code>focusScale</code>, <code>spacing</code> and <code>menu</code> aren't available on the row yet. In place of the row you can draw the games yourself with a <code>list</code> whose <code>items</code> is <code>home.games</code>; give it <code>"selected": "home.selected"</code> so the hero follows its pick.</p>
+      <p><code>spacing</code> and <code>menu</code> aren't available on the row. In place of the row you can draw the games yourself with a <code>list</code> whose <code>items</code> is <code>home.games</code>; give it <code>"selected": "home.selected"</code> so the hero follows its pick.</p>
       <h4>Feeds</h4>
       <div class="scroll"><table class="keys">
         <thead><tr><th>Feed</th><th>Shape</th><th>What it gives</th></tr></thead>
