@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Home's tiles no longer wait for their art in a way that could close Scarlett after a Quick Resume.** Since 0.2.5,
+  each tile on Home holds the game's name back for a moment while its art loads, and a tile showing a background with
+  a logo waits for both. Those waits ran on their own timers, some off Scarlett's main thread, and could still act on a
+  tile after Home had rebuilt its row (which it does around a resume). They now share one timer on the main thread, are
+  dropped when the row is rebuilt, and a fault in one is logged instead of ending Scarlett. Names still don't flash up
+  before the art. Not tried on a device yet. Traced to this change by MontAle, who tested commit by commit; also
+  reported by Andoo1564 on Discord.
 - **ROG Xbox Ally X20: the Xbox button light also sets the button's brightness.** The button has a brightness of its
   own, apart from the stick lights. Scarlett only switched the light on, so a button whose brightness was at its lowest
   (set that way in Armoury Crate, for example) stayed dark however often the switch was turned. Now Scarlett sends it at

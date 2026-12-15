@@ -140,6 +140,11 @@ namespace Scarlett.Surfaces
             public (double Width, double Height) Compact, Expanded;
         }
         private readonly List<HomeTile> _tiles = new();
+
+        // A tile's short waits for its art (TileNameWaitMs, the logo's): one UI-thread timer for all of them, emptied with
+        // the row. See AfterWait.
+        private readonly List<(long Due, HomeTile Tile, Action Then)> _tileWaits = new();
+        private DispatcherQueueTimer? _tileWaitTimer;
         private HomeTheme _homeTheme = HomeTheme.All[0];
         private double _scrollTarget, _rowMaxScroll;
         /// <summary>Where the row has scrolled to. The compositor eases it; this follows along.</summary>
@@ -566,6 +571,7 @@ namespace Scarlett.Surfaces
                 CloseTile(t);
             }
             _tiles.Clear();
+            _tileWaits.Clear();
             EmptyText.Visibility = _model.Games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             // A layout without the row: no tiles are built for it (RowHost isn't in the tree); the hero still follows.
             if (_rowAway)
@@ -609,7 +615,7 @@ namespace Scarlett.Surfaces
                 var root = new Canvas { Children = { plain, artHost } };
                 var tile = AddTile(root, game, Effects.HomeRowGlow > 0);
                 tile.Plain = plain;
-                _ = RevealTileNameAsync(tile, name);
+                AfterWait(tile, TileNameWaitMs, () => { if (tile.Plain != null) name.Opacity = 1; });
                 var picture = tile.Art = new HomeTileArt(artHost, Shape.RadiusMedium);
                 if (tile.Glow is CardGlow glow && tile.GlowHost is Canvas glowHost) RowMotion.DrawGlow(tile.Part, glow, glowHost);
                 bool restingCovers = _homeTheme.RestingArt != ArtKind.Landscape;
@@ -710,15 +716,52 @@ namespace Scarlett.Surfaces
         /// <summary>How long a tile waits for its art before the game's name shows on the placeholder.</summary>
         private const int TileNameWaitMs = 300;
 
+        /// <summary>How long a square tile's background waits for its logo before it shows without it.</summary>
+        private const int TileLogoWaitMs = 1500;
+
         /// <summary>
-        /// The game's name on a tile's placeholder, once the art has had time to come in. Art already on disk is drawn
-        /// well within that, so the name doesn't flash up before it each time Home is built (Discord report by Callum);
-        /// art still to be downloaded, or none, leaves the name showing.
+        /// Run <paramref name="then"/> on the UI thread after <paramref name="ms"/>, unless the tile was closed meanwhile
+        /// (the row was built again, or Home went away). The name on a tile's placeholder waits this way for the art (art
+        /// already on disk is drawn well within it, so the name doesn't flash up before it each time Home is built:
+        /// Discord report by Callum), and a square tile's background for its logo. One timer on the UI thread serves every
+        /// tile, and building the row again empties it: no wait runs on a pool thread or outlives its tile, and a fault
+        /// in one is logged rather than ending Scarlett, as an exception in a UI-thread callback would (Discord report by
+        /// MontAle, who traced a crash loop after a Quick Resume to these waits, and Andoo1564). UI thread.
         /// </summary>
-        private static async Task RevealTileNameAsync(HomeTile tile, TextBlock name)
+        private void AfterWait(HomeTile tile, int ms, Action then)
         {
-            await Task.Delay(TileNameWaitMs);
-            if (!tile.Closed && tile.Plain != null) name.Opacity = 1;
+            _tileWaits.Add((Stopwatch.GetTimestamp() + ms * Stopwatch.Frequency / 1000, tile, then));
+            ArmTileWaits();
+        }
+
+        private void ArmTileWaits()
+        {
+            if (_tileWaits.Count == 0) { _tileWaitTimer?.Stop(); return; }
+            if (_tileWaitTimer == null)
+            {
+                _tileWaitTimer = DispatcherQueue.CreateTimer();
+                _tileWaitTimer.IsRepeating = false;
+                _tileWaitTimer.Tick += (_, _) => RunTileWaits();
+            }
+            long next = _tileWaits.Min(w => w.Due);
+            long ms = Math.Max(1, (next - Stopwatch.GetTimestamp()) * 1000 / Stopwatch.Frequency);
+            _tileWaitTimer.Stop();
+            _tileWaitTimer.Interval = TimeSpan.FromMilliseconds(ms);
+            _tileWaitTimer.Start();
+        }
+
+        private void RunTileWaits()
+        {
+            long now = Stopwatch.GetTimestamp();
+            var due = _tileWaits.Where(w => w.Due <= now).ToList();
+            _tileWaits.RemoveAll(w => w.Due <= now);
+            foreach (var (_, tile, then) in due)
+            {
+                if (tile.Closed) continue;
+                try { then(); }
+                catch (Exception ex) { DebugLogger.Log($"[Shell] a tile's wait for its art failed: {ex.Message}"); }
+            }
+            ArmTileWaits();
         }
 
         /// <summary>The tile's art is in and hides the name on the placeholder: the placeholder's colour stays behind the art.</summary>
@@ -785,8 +828,10 @@ namespace Scarlett.Surfaces
                 // doesn't show without its logo first. A logo that can't be read doesn't hold the background back for long.
                 bool withLogo = square == null && logo != null, backgroundIn = false, shown = false;
                 int waiting = withLogo ? 2 : 1;
-                // Queued, as the layers are (AddLayer), so it's done on the UI thread before either is added.
-                if (withLogo) DispatcherQueue.TryEnqueue(() => group.Opacity = 0);
+                // Here, on the UI thread (this method's awaits come back to it), before either layer is queued (AddLayer):
+                // not queued itself, since a row built again in between closes the tile's art under a queued step.
+                if (tile.Closed) return;
+                if (withLogo) group.Opacity = 0;
                 void Show()
                 {
                     if (shown || tile.Closed) return;
@@ -805,10 +850,12 @@ namespace Scarlett.Surfaces
                 DispatcherQueue.TryEnqueue(() =>
                 {
                     // Darken the background a little so the logo reads on bright art.
-                    if (!tile.Closed) picture.AddShade(group, Palette.ShadeAt(0x30), Palette.ShadeAt(0x80));
+                    if (tile.Closed) return;
+                    try { picture.AddShade(group, Palette.ShadeAt(0x30), Palette.ShadeAt(0x80)); }
+                    catch (Exception ex) { DebugLogger.Log($"[Shell] shading the art failed for {g.Key}: {ex.Message}"); }
                 });
                 AddLayer(tile, g, logo!, 320, art => picture.AddArt(group, art, cover: false, centred: true, inset: 14), In);
-                _ = Task.Delay(1500).ContinueWith(_ => DispatcherQueue.TryEnqueue(() => { if (backgroundIn) Show(); }), TaskScheduler.Default);
+                AfterWait(tile, TileLogoWaitMs, () => { if (backgroundIn) Show(); });
             }
             catch (Exception ex) { DebugLogger.Log($"[Shell] square art failed for {g.Key}: {ex.Message}"); }
         }
@@ -2179,6 +2226,7 @@ namespace Scarlett.Surfaces
                 CloseTile(t);
             }
             _tiles.Clear();
+            _tileWaits.Clear();
             _labelsAt = default;
             foreach (var label in _rowLabels) label.Bound = default;
             _rowSnap = true;
