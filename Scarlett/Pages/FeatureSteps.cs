@@ -1249,10 +1249,19 @@ namespace Scarlett.Pages
             return OnboardingPage.Split(page, preview);
         }
 
-        /// <summary>As the switch in Settings → In game saves it: the buttons read it when one runs, nothing else to tell.</summary>
+        /// <summary>
+        /// As the switch in Settings → In game saves it: the buttons read it when one runs, nothing else to tell. Never
+        /// off once the system button's set-up was done on this screen: it turned the switch on, and the freed button
+        /// would otherwise open Game Bar (FeatureSteps.SystemButton.cs).
+        /// </summary>
         private void ApplyQuickAccess()
         {
             if (_quickAccess is not { } on || on == _quickAccessBefore) return;
+            if (!on && _systemButtonDone)
+            {
+                DebugLogger.Log($"{_log} Quick access in place of Game Bar stays on: the system button was set up on this screen");
+                return;
+            }
             SettingsStore.Data.QuickAccessReplacesGameBar = on;
             SettingsStore.Save();
         }

@@ -9056,7 +9056,7 @@ Menu · M    Exibir · V</value>
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — Settings → In game: the row under QuickAccessReplacesGameBar that sets up HidHide so Windows no longer takes the button, and the update screen page's title; {0} is the button's name (DeviceButtonXbox). Marked as experimental like HibernateExperimental</comment>
   </data>
   <data name="SystemButtonSetupRowDescription0" xml:space="preserve">
-    <value>Mantém o {0} longe do Windows, para que ele abra o Acesso rápido em vez da Game Bar. Instala o HidHide, um driver de controle gratuito da Nefarius, e esconde o controle deste dispositivo apenas da barra de tarefas e das Configurações rápidas do Windows. Jogos, Steam e Scarlett continuam vendo o controle. Requer um aviso de administrador e uma reinicialização.</value>
+    <value>Mantém o {0} longe do Windows, para que ele abra o Acesso rápido em vez da Game Bar. Funciona enquanto o Scarlett estiver em execução. Instala o HidHide, um driver de controle gratuito da Nefarius, e esconde o controle deste dispositivo apenas da barra de tarefas e das Configurações rápidas do Windows. Jogos, Steam e Scarlett continuam vendo o controle. Requer um aviso de administrador e uma reinicialização.</value>
     <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): its detail while it isn't set up (and while its state is being read); {0} is the button's name. HidHide is the driver's name and Nefarius its maker, not translated</comment>
   </data>
   <data name="SystemButtonSetupPendingDescription0" xml:space="preserve">
@@ -9147,9 +9147,17 @@ Menu · M    Exibir · V</value>
     <value>O HidHide está configurado. Reinicie para concluir: até lá, o {0} ainda abre a Game Bar.</value>
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — the set-up is done: the restart question (Restart now / Restart later) and the update screen page's hint; {0} is the button's name</comment>
   </data>
+  <data name="SystemButtonSetupQuickAccessOn" xml:space="preserve">
+    <value>A opção Abrir o Acesso rápido em vez da Game Bar foi ativada.</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — added after SystemButtonSetupDone0 when the set-up turned the setting QuickAccessReplacesGameBar (Open Quick access instead of Game Bar) on: the restart question and the update screen page's hint. Name the setting as QuickAccessReplacesGameBar does</comment>
+  </data>
   <data name="SystemButtonSetupRemoved0" xml:space="preserve">
     <value>A configuração do Scarlett foi removida. Reinicie para concluir: depois, o {0} volta a abrir a Game Bar.</value>
     <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): the removal is done: the restart question (Restart now / Restart later); {0} is the button's name</comment>
+  </data>
+  <data name="SystemButtonSetupRemovedNoRestart0" xml:space="preserve">
+    <value>A configuração do Scarlett foi removida. O {0} volta a abrir a Game Bar.</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): toast: the removal is done and no restart is needed (the set-up never took effect); {0} is the button's name</comment>
   </data>
   <data name="SystemButtonSetupDeclined" xml:space="preserve">
     <value>O aviso de administrador foi recusado. Nada foi alterado.</value>
@@ -9167,6 +9175,10 @@ Menu · M    Exibir · V</value>
     <value>O instalador do HidHide não passou na verificação de arquivos do Scarlett, então não foi executado. Nada foi alterado.</value>
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: the bundled installer failed its hash or signature check, so it wasn't run</comment>
   </data>
+  <data name="SystemButtonSetupInstalledNotReady" xml:space="preserve">
+    <value>O HidHide foi instalado, mas ainda não está pronto. Reinicie o dispositivo e tente novamente.</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint (error): HidHide's installer finished but its tool didn't answer in time, so the set-up couldn't go on (SystemButtonSetupResult.InstalledNotReady). HidHide is the driver's name, not translated</comment>
+  </data>
   <data name="SystemButtonSetupFailed" xml:space="preserve">
     <value>A configuração não terminou. Tente novamente.</value>
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: the set-up failed for another reason</comment>
@@ -9178,6 +9190,10 @@ Menu · M    Exibir · V</value>
   <data name="SystemButtonSetupRepaired" xml:space="preserve">
     <value>O Scarlett devolveu o controle aos seus jogos. Reinicie para concluir.</value>
     <comment>InGameSettingsRows.SystemButton.cs — toast, once: something switched HidHide's mode so the controller was hidden from games, and Scarlett gave it back by itself (ISystemButtonSetup.Repaired)</comment>
+  </data>
+  <data name="SystemButtonSetupRepairFailed0" xml:space="preserve">
+    <value>O Scarlett não conseguiu devolver o controle aos seus jogos: outro app alterou o HidHide. Remova a configuração do Scarlett em {0}.</value>
+    <comment>InGameSettingsRows.SystemButton.cs — toast (error), once per session: something switched HidHide's mode so the controller was hidden from games, and Scarlett's repair didn't take (ISystemButtonSetup.RepairFailed); {0} is the Settings place (Settings → In game). "Remove Scarlett's set-up" is the row SystemButtonSetupRemove: use its words</comment>
   </data>
   <data name="RestartLater" xml:space="preserve">
     <value>Reiniciar depois</value>
@@ -9192,7 +9208,7 @@ Menu · M    Exibir · V</value>
     <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): A on the row while the removal waits for the restart: the question before restarting; {0} is the button's name</comment>
   </data>
   <data name="SystemButtonPageBody01" xml:space="preserve">
-    <value>Agora o Windows recebe o {0} e abre a Game Bar. O Scarlett pode afastá-lo do Windows para que ele abra o Acesso rápido, ou o que você definir em {1}.</value>
+    <value>Agora o Windows recebe o {0} e abre a Game Bar. O Scarlett pode afastá-lo do Windows para que ele abra o Acesso rápido, ou o que você definir em {1}. Funciona enquanto o Scarlett estiver em execução.</value>
     <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: the text under the title; {0} is the button's name, {1} the Settings place (Settings → Controller)</comment>
   </data>
   <data name="SystemButtonPageWhat" xml:space="preserve">

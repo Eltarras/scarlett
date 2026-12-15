@@ -12,8 +12,10 @@ namespace Scarlett.Surfaces
     /// Settings → In game, under "Open Quick access instead of Game Bar", on a device whose system button Scarlett can set
     /// up (ISystemButton.Setup: today the Xbox Allys' Xbox button, through HidHide): "Use the Xbox button for Scarlett",
     /// experimental. Its value and A follow the set-up's state; Set up and Remove each ask first and take one admin
-    /// prompt, then offer Restart now or Restart later (never a restart without the press). The rows are built again
-    /// only when the state changes (<see cref="OnSystemButtonSetupChanged"/>), as the screen-off set-up's are.
+    /// prompt, then offer Restart now or Restart later (never a restart without the press; after a removal only when the
+    /// removed set-up was in effect). A set-up turns "Open Quick access instead of Game Bar" on. The rows are built again
+    /// only when the state, or whether the start-up repair failed, changes (<see cref="OnSystemButtonSetupChanged"/>), as
+    /// the screen-off set-up's are.
     /// </summary>
     internal sealed partial class InGameSettingsRows
     {
@@ -25,6 +27,9 @@ namespace Scarlett.Surfaces
 
         /// <summary>The state the rows were last built with, so only a change builds them again.</summary>
         private SystemButtonSetupState? _systemButtonShown;
+
+        /// <summary>Whether the start-up repair had failed when the rows were last built (the Remove row then shows).</summary>
+        private bool _systemButtonRepairFailedShown;
 
         /// <summary>When the state was last read again for the rows (Environment.TickCount64), so a rebuild doesn't read it every time.</summary>
         private long _systemButtonReadAt = long.MinValue;
@@ -41,25 +46,41 @@ namespace Scarlett.Surfaces
             Host.Lifetime.On(() => setup.Changed += OnSystemButtonSetupChanged, () => setup.Changed -= OnSystemButtonSetupChanged,
                 "ISystemButtonSetup.Changed");
             // A repair at start may have come before this subscription.
-            _dispatcher.TryEnqueue(SayRepairedOnce);
+            _dispatcher.TryEnqueue(SayRepairOnce);
         }
 
-        /// <summary>The repair's toast was shown this session (once, whichever shell page saw it first).</summary>
-        private static bool s_repairSaid;
+        /// <summary>The repair's toast, and the failed repair's, were shown this session (each once, whichever shell page saw it first).</summary>
+        private static bool s_repairSaid, s_repairFailedSaid;
 
         /// <summary>
         /// Scarlett found its set-up turned dangerous (something switched the driver's mode, hiding the controller from
-        /// games) and gave the controller back by itself (ISystemButtonSetup.Repaired): said once, in a toast.
+        /// games) and gave the controller back by itself (ISystemButtonSetup.Repaired), or couldn't (RepairFailed, said in
+        /// red with where to remove the set-up): each said once, in a toast.
         /// </summary>
-        private void SayRepairedOnce()
+        private void SayRepairOnce()
         {
-            if (s_repairSaid || _systemButtonSetup is not { } setup) return;
+            if (_systemButtonSetup is not { } setup) return;
+            if (!s_repairFailedSaid && RepairFailed(setup))
+            {
+                s_repairFailedSaid = true;
+                Host.ShowToast(L10n.Format("SystemButtonSetupRepairFailed0",
+                    SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("InGame"))), NoticeKind.Error);
+                return;
+            }
+            if (s_repairSaid) return;
             bool repaired;
             try { repaired = setup.Repaired; }
             catch { return; }
             if (!repaired) return;
             s_repairSaid = true;
             Host.ShowToast(L10n.Get("SystemButtonSetupRepaired"));
+        }
+
+        /// <summary>The start-up repair was needed and didn't take (ISystemButtonSetup.RepairFailed); false when it can't be read.</summary>
+        private static bool RepairFailed(ISystemButtonSetup setup)
+        {
+            try { return setup.RepairFailed; }
+            catch { return false; }
         }
 
         private static SystemButtonSetupState SetupState(ISystemButtonSetup setup)
@@ -74,13 +95,16 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The rows for the system button's set-up (none where it can't be set up from Scarlett). Built with the page:
-        /// the state is read again in the background when Settings opens, and the rows follow when it changes.
+        /// the state is read again in the background when Settings opens, and the rows follow when it changes. Remove
+        /// Scarlett's set-up also shows whenever the start-up repair failed, whatever the state.
         /// </summary>
         private IEnumerable<PadRow> SystemButtonRows(ISystemButton? button)
         {
             if (button?.Setup is not { } setup) yield break;
             var state = SetupState(setup);
+            bool repairFailed = RepairFailed(setup);
             _systemButtonShown = state;
+            _systemButtonRepairFailedShown = repairFailed;
             ReadSystemButtonAgain(setup);
 
             string name = L10n.Get(button.NameKey);
@@ -169,6 +193,9 @@ namespace Scarlett.Surfaces
                     };
                     break;
             }
+            // The repair failed: the controller may still be hidden from games, so the way out is always there.
+            if (repairFailed && state is not (SystemButtonSetupState.SetUpPendingRestart or SystemButtonSetupState.SetUp))
+                yield return SystemButtonRemoveRow(setup, name);
         }
 
         /// <summary>Remove Scarlett's set-up, indented under the row: asks first, then one admin prompt and the restart question.</summary>
@@ -195,15 +222,15 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The set-up's state changed (raised on any thread): Settings is built again when it shows something else now;
-        /// otherwise the rows read their values again, so the spinner follows a set-up starting or ending. Rows that
-        /// weren't built since the last change are left alone.
+        /// The set-up's state changed (raised on any thread): Settings is built again when it shows something else now
+        /// (another state, or the repair failed or no longer has); otherwise the rows read their values again, so the
+        /// spinner follows a set-up starting or ending. Rows that weren't built since the last change are left alone.
         /// </summary>
         private void OnSystemButtonSetupChanged() => _dispatcher.TryEnqueue(() =>
         {
-            SayRepairedOnce();
+            SayRepairOnce();
             if (_systemButtonShown is not { } shown || _systemButtonSetup is not { } setup) return;
-            if (shown == SetupState(setup)) Settings.Refresh();
+            if (shown == SetupState(setup) && _systemButtonRepairFailedShown == RepairFailed(setup)) Settings.Refresh();
             else Settings.Rebuild();
         });
 
@@ -237,7 +264,10 @@ namespace Scarlett.Surfaces
             catch { return false; }
         }
 
-        /// <summary>The set-up, once confirmed: one admin prompt; done asks Restart now or Restart later, anything else says why in a toast.</summary>
+        /// <summary>
+        /// The set-up, once confirmed: one admin prompt; done turns Quick access in place of Game Bar on and asks Restart
+        /// now or Restart later, anything else says why in a toast.
+        /// </summary>
         private async Task RunSystemButtonSetUpAsync(ISystemButtonSetup setup, string name)
         {
             if (setup.Running)
@@ -254,10 +284,13 @@ namespace Scarlett.Surfaces
                 result = SystemButtonSetupResult.Failed;
             }
             DebugLogger.Log($"[SystemButton] set-up from Settings: {result}");
-            ShowSystemButtonResult(result, name, removal: false);
+            ShowSystemButtonResult(setup, result, name, removal: false);
         }
 
-        /// <summary>The removal, once confirmed: one admin prompt; done asks Restart now or Restart later, anything else says why in a toast.</summary>
+        /// <summary>
+        /// The removal, once confirmed: one admin prompt; done asks Restart now or Restart later when the removed set-up
+        /// was in effect, or says it is removed; anything else says why in a toast.
+        /// </summary>
         private async Task RunSystemButtonRemovalAsync(ISystemButtonSetup setup, string name)
         {
             if (setup.Running)
@@ -274,16 +307,27 @@ namespace Scarlett.Surfaces
                 result = SystemButtonSetupResult.Failed;
             }
             DebugLogger.Log($"[SystemButton] removal from Settings: {result}");
-            ShowSystemButtonResult(result, name, removal: true);
+            ShowSystemButtonResult(setup, result, name, removal: true);
         }
 
-        /// <summary>Done: the working toast goes and the restart question comes. Anything else: why, in a toast (errors in red).</summary>
-        private void ShowSystemButtonResult(SystemButtonSetupResult result, string name, bool removal)
+        /// <summary>
+        /// Done: the working toast goes and the restart question comes; a set-up turns Quick access in place of Game Bar
+        /// on first. A removal asks only when a restart is needed (RemoveAsync reads the state again before it returns:
+        /// RemovedPendingRestart); a set-up removed before it ever took effect just says so. Anything else: why, in a
+        /// toast (errors in red).
+        /// </summary>
+        private void ShowSystemButtonResult(ISystemButtonSetup setup, SystemButtonSetupResult result, string name, bool removal)
         {
+            if (result == SystemButtonSetupResult.Done && removal && SetupState(setup) != SystemButtonSetupState.RemovedPendingRestart)
+            {
+                Host.ShowToast(L10n.Format("SystemButtonSetupRemovedNoRestart0", name));
+                return;
+            }
             if (result == SystemButtonSetupResult.Done)
             {
                 Host.HideToast();
-                AskSystemButtonRestart(SystemButtonSetUpMessage(result, name, removal));
+                AskSystemButtonRestart(removal ? SystemButtonSetUpMessage(result, name, removal)
+                    : SystemButtonDoneMessage(name, TurnOnQuickAccessForSystemButton()));
                 return;
             }
             Host.ShowToast(SystemButtonSetUpMessage(result, name, removal),
@@ -325,6 +369,34 @@ namespace Scarlett.Surfaces
             QuickResume.HasSuspendedGames ? question + "\n\n" + L10n.Get("SystemButtonSetupSuspendedGamesClose") : question;
 
         /// <summary>
+        /// After a set-up is done (here or on the update screen's page): "Open Quick access instead of Game Bar" is turned
+        /// on when it is off, saved as its switch saves it (so setting.changed is raised), because the freed button's
+        /// "Windows" action would otherwise still open Game Bar (DeviceButtons.EffectiveAction). True when it was turned
+        /// on now. A removal leaves the switch as it is.
+        /// </summary>
+        internal static bool TurnOnQuickAccessForSystemButton()
+        {
+            var d = SettingsStore.Data;
+            if (d.QuickAccessReplacesGameBar) return false;
+            d.QuickAccessReplacesGameBar = true;
+            Saved(nameof(d.QuickAccessReplacesGameBar));
+            DebugLogger.Log("[SystemButton] set-up done: Quick access in place of Game Bar turned on");
+            return true;
+        }
+
+        /// <summary>
+        /// A set-up is done: restart to finish, and "Quick access instead of Game Bar is turned on." when
+        /// <paramref name="quickAccessTurnedOn"/> (also the update screen's page hint).
+        /// </summary>
+        internal static string SystemButtonDoneMessage(string name, bool quickAccessTurnedOn)
+        {
+            string done = SystemButtonSetUpMessage(SystemButtonSetupResult.Done, name, removal: false);
+            if (!quickAccessTurnedOn) return done;
+            // No space after a full-width full stop (Chinese).
+            return done + (done.EndsWith('。') ? "" : " ") + L10n.Get("SystemButtonSetupQuickAccessOn");
+        }
+
+        /// <summary>
         /// What a set-up or removal came to, in words (also the update screen's page, FeatureSteps.SystemButton.cs).
         /// <paramref name="name"/> is the button's name.
         /// </summary>
@@ -336,6 +408,7 @@ namespace Scarlett.Surfaces
             SystemButtonSetupResult.InUseByAnotherApp => L10n.Format("SystemButtonSetupInUse0", name),
             SystemButtonSetupResult.InstallerFailed => L10n.Get("SystemButtonSetupInstallerFailed"),
             SystemButtonSetupResult.FileCheckFailed => L10n.Get("SystemButtonSetupFileCheckFailed"),
+            SystemButtonSetupResult.InstalledNotReady => L10n.Get("SystemButtonSetupInstalledNotReady"),
             _ => L10n.Get(removal ? "SystemButtonSetupRemoveFailed" : "SystemButtonSetupFailed"),
         };
     }

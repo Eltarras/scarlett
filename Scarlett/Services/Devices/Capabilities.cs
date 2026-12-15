@@ -413,13 +413,20 @@ namespace Scarlett.Services.Devices
         NotInstalled,
         /// <summary>The driver is there and nothing of anyone else's is in its settings: Set up configures it.</summary>
         NotSetUp,
-        /// <summary>Scarlett set it up after Windows last started: it takes effect at the next restart.</summary>
+        /// <summary>
+        /// Scarlett set it up, but Windows' shell hasn't opened the controller again since (or, when Scarlett installed
+        /// the driver, the driver isn't in the controller's stack yet): it takes effect at the next restart.
+        /// </summary>
         SetUpPendingRestart,
         /// <summary>Scarlett's set-up, in effect: Remove takes it out.</summary>
         SetUp,
         /// <summary>The settings already keep the button from the shell, without a record of Scarlett's: nothing to do or undo.</summary>
         SetUpElsewhere,
-        /// <summary>Scarlett removed its set-up after Windows last started: the removal takes effect at the next restart.</summary>
+        /// <summary>
+        /// Scarlett removed a set-up that was in effect, and Windows' shell hasn't opened the controller again since: the
+        /// removal takes effect at the next restart. A set-up removed before it ever took effect needs no restart, so it
+        /// never shows this state.
+        /// </summary>
         RemovedPendingRestart,
         /// <summary>Refused: another app's settings are in the driver, in a way Scarlett's would change the meaning of.</summary>
         InUseByAnotherApp,
@@ -439,6 +446,11 @@ namespace Scarlett.Services.Devices
         InUseByAnotherApp,
         /// <summary>The driver's installer (or, for a removal, its uninstaller) didn't finish.</summary>
         InstallerFailed,
+        /// <summary>
+        /// The driver's installer finished, but its tool didn't answer in time, so nothing was configured. Scarlett has
+        /// recorded that it installed the driver; a restart usually lets it start.
+        /// </summary>
+        InstalledNotReady,
         /// <summary>The bundled installer isn't the pinned file or isn't signed by the pinned signer: nothing was run.</summary>
         FileCheckFailed,
         Failed,
@@ -465,16 +477,29 @@ namespace Scarlett.Services.Devices
         /// <summary>
         /// Scarlett found its own set-up turned dangerous this session (the controller hidden from every program but the
         /// shell, because something switched the driver's mode) and gave the controller back to games at once, without
-        /// a prompt. Set once; <see cref="Changed"/> follows.
+        /// a prompt; true only when a reading afterwards showed Scarlett's controller paths no longer hidden. Set once;
+        /// <see cref="Changed"/> follows.
         /// </summary>
         bool Repaired { get; }
-        /// <summary>Raised on any thread when the state, <see cref="Running"/> or <see cref="Repaired"/> may have changed.</summary>
+        /// <summary>
+        /// The same danger was found, but the repair didn't take: a reading afterwards still showed Scarlett's controller
+        /// paths hidden, so games may not see the controller. <see cref="RemoveAsync"/> works then, whatever
+        /// <see cref="State"/> says. Cleared by a later reading that no longer finds the danger; <see cref="Changed"/> follows.
+        /// </summary>
+        bool RepairFailed { get; }
+        /// <summary>Raised on any thread when the state, <see cref="Running"/>, <see cref="Repaired"/> or <see cref="RepairFailed"/> may have changed.</summary>
         event Action? Changed;
         /// <summary>Read the state again in the background.</summary>
         void Refresh();
         /// <summary>One administrator prompt: install if needed and configure. Never throws; never restarts anything.</summary>
         Task<SystemButtonSetupResult> SetUpAsync();
-        /// <summary>One administrator prompt: take Scarlett's set-up out again. Never throws; never restarts anything.</summary>
+        /// <summary>
+        /// One administrator prompt: take Scarlett's set-up out again. Works for a set-up in effect or pending, and also
+        /// whenever Scarlett's recorded entries are still in the driver's settings (<see cref="RepairFailed"/>, or a state
+        /// of <see cref="SystemButtonSetupState.NotSetUp"/> after something changed the driver's mode). After Done,
+        /// <see cref="State"/> is <see cref="SystemButtonSetupState.RemovedPendingRestart"/> only when a restart is needed.
+        /// Never throws; never restarts anything.
+        /// </summary>
         Task<SystemButtonSetupResult> RemoveAsync();
     }
 }

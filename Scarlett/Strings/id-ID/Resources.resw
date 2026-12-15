@@ -9449,7 +9449,7 @@
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — Settings → In game: the row under QuickAccessReplacesGameBar that sets up HidHide so Windows no longer takes the button, and the update screen page's title; {0} is the button's name (DeviceButtonXbox). Marked as experimental like HibernateExperimental</comment>
   </data>
   <data name="SystemButtonSetupRowDescription0" xml:space="preserve">
-    <value>Menjauhkan {0} dari Windows agar membuka Quick access, bukan Game Bar. Memasang HidHide, driver kontroler gratis dari Nefarius, dan menyembunyikan kontroler perangkat ini hanya dari bilah tugas dan Pengaturan Cepat Windows. Game, Steam, dan Scarlett tetap melihatnya. Memerlukan permintaan administrator dan mulai ulang.</value>
+    <value>Menjauhkan {0} dari Windows agar membuka Quick access, bukan Game Bar. Ini berfungsi selama Scarlett berjalan. Memasang HidHide, driver kontroler gratis dari Nefarius, dan menyembunyikan kontroler perangkat ini hanya dari bilah tugas dan Pengaturan Cepat Windows. Game, Steam, dan Scarlett tetap melihatnya. Memerlukan permintaan administrator dan mulai ulang.</value>
     <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): its detail while it isn't set up (and while its state is being read); {0} is the button's name. HidHide is the driver's name and Nefarius its maker, not translated</comment>
   </data>
   <data name="SystemButtonSetupPendingDescription0" xml:space="preserve">
@@ -9540,9 +9540,17 @@
     <value>HidHide sudah disiapkan. Mulai ulang untuk menyelesaikan: sampai saat itu, {0} masih membuka Game Bar.</value>
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — the set-up is done: the restart question (Restart now / Restart later) and the update screen page's hint; {0} is the button's name</comment>
   </data>
+  <data name="SystemButtonSetupQuickAccessOn" xml:space="preserve">
+    <value>Opsi Buka Quick access sebagai ganti Game Bar sudah diaktifkan.</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — added after SystemButtonSetupDone0 when the set-up turned the setting QuickAccessReplacesGameBar (Open Quick access instead of Game Bar) on: the restart question and the update screen page's hint. Name the setting as QuickAccessReplacesGameBar does</comment>
+  </data>
   <data name="SystemButtonSetupRemoved0" xml:space="preserve">
     <value>Penyiapan Scarlett sudah dihapus. Mulai ulang untuk menyelesaikan: setelah itu {0} kembali membuka Game Bar.</value>
     <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): the removal is done: the restart question (Restart now / Restart later); {0} is the button's name</comment>
+  </data>
+  <data name="SystemButtonSetupRemovedNoRestart0" xml:space="preserve">
+    <value>Penyiapan Scarlett sudah dihapus. {0} kembali membuka Game Bar.</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): toast: the removal is done and no restart is needed (the set-up never took effect); {0} is the button's name</comment>
   </data>
   <data name="SystemButtonSetupDeclined" xml:space="preserve">
     <value>Permintaan admin ditolak. Tidak ada yang diubah.</value>
@@ -9560,6 +9568,10 @@
     <value>Penginstal HidHide tidak lolos pemeriksaan file Scarlett, jadi tidak dijalankan. Tidak ada yang diubah.</value>
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: the bundled installer failed its hash or signature check, so it wasn't run</comment>
   </data>
+  <data name="SystemButtonSetupInstalledNotReady" xml:space="preserve">
+    <value>HidHide sudah terpasang, tetapi belum siap. Mulai ulang perangkat Anda dan coba lagi.</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint (error): HidHide's installer finished but its tool didn't answer in time, so the set-up couldn't go on (SystemButtonSetupResult.InstalledNotReady). HidHide is the driver's name, not translated</comment>
+  </data>
   <data name="SystemButtonSetupFailed" xml:space="preserve">
     <value>Penyiapan tidak selesai. Coba lagi.</value>
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: the set-up failed for another reason</comment>
@@ -9571,6 +9583,10 @@
   <data name="SystemButtonSetupRepaired" xml:space="preserve">
     <value>Scarlett mengembalikan kontroler ke game Anda. Mulai ulang untuk menyelesaikan.</value>
     <comment>InGameSettingsRows.SystemButton.cs — toast, once: something switched HidHide's mode so the controller was hidden from games, and Scarlett gave it back by itself (ISystemButtonSetup.Repaired)</comment>
+  </data>
+  <data name="SystemButtonSetupRepairFailed0" xml:space="preserve">
+    <value>Scarlett tidak dapat mengembalikan kontroler ke game Anda: HidHide diubah oleh aplikasi lain. Hapus penyiapan Scarlett di {0}.</value>
+    <comment>InGameSettingsRows.SystemButton.cs — toast (error), once per session: something switched HidHide's mode so the controller was hidden from games, and Scarlett's repair didn't take (ISystemButtonSetup.RepairFailed); {0} is the Settings place (Settings → In game). "Remove Scarlett's set-up" is the row SystemButtonSetupRemove: use its words</comment>
   </data>
   <data name="RestartLater" xml:space="preserve">
     <value>Mulai Ulang Nanti</value>
@@ -9585,7 +9601,7 @@
     <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): A on the row while the removal waits for the restart: the question before restarting; {0} is the button's name</comment>
   </data>
   <data name="SystemButtonPageBody01" xml:space="preserve">
-    <value>Saat ini Windows menangani {0} dan membuka Game Bar. Scarlett dapat menjauhkannya dari Windows agar membuka Quick access, atau apa pun yang Anda atur di {1}.</value>
+    <value>Saat ini Windows menangani {0} dan membuka Game Bar. Scarlett dapat menjauhkannya dari Windows agar membuka Quick access, atau apa pun yang Anda atur di {1}. Ini berfungsi selama Scarlett berjalan.</value>
     <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: the text under the title; {0} is the button's name, {1} the Settings place (Settings → Controller)</comment>
   </data>
   <data name="SystemButtonPageWhat" xml:space="preserve">

@@ -77,7 +77,7 @@ namespace Scarlett.Tests
             int read = script.LastIndexOf("$state = ReadState $cli", StringComparison.Ordinal);
             int check = script.IndexOf("CheckShared $state", StringComparison.Ordinal);
             int configure = script.IndexOf("$current = 'configure'", StringComparison.Ordinal);
-            int firstCall = script.IndexOf("Cli $cli $arguments", StringComparison.Ordinal);
+            int firstCall = script.IndexOf("Apply $cli $option $value", StringComparison.Ordinal);
             Assert.True(read > 0 && read < check && check < configure && configure < firstCall);
             Assert.Contains("throw \"another app's entries are in HidHide's settings", script.Replace("''", "'"));
         }
@@ -112,6 +112,7 @@ namespace Scarlett.Tests
             string script = SetUp();
             Assert.Contains("Register-ScheduledTask -TaskName 'ScarlettHidHideCleanup'", script);
             Assert.Contains("New-ScheduledTaskTrigger -AtStartup", script);
+            Assert.Contains("$trigger.Delay = 'PT3M'", script);
             Assert.Contains("New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest", script);
             Assert.Contains("Join-Path $folder 'cleanup.ps1'", script);
             Assert.Contains("Register-ScheduledTask -TaskName 'ScarlettHidHideCleanup'", Remove());
@@ -123,19 +124,31 @@ namespace Scarlett.Tests
         public void TheCleanUpTakesOutOnlyScarlettsEntriesAndNeverUninstalls()
         {
             string cleanup = S.CleanupScript;
-            Assert.Contains("Get-AppxPackage -AllUsers -Name $packageName -ErrorAction Stop", cleanup);
+            Assert.Contains("Get-AppxPackage -AllUsers -ErrorAction Stop", cleanup);
             Assert.Contains("if ($change -eq 'Removed')", cleanup);
             Assert.Contains("Unregister-ScheduledTask -TaskName 'ScarlettHidHideCleanup'", cleanup);
             Assert.DoesNotContain("msiexec", cleanup, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("UninstallHidHide", cleanup);
             // It only ever takes out: never hides, lists or turns anything on.
             foreach (var option in new[] { HidHideCall.Hide, HidHideCall.Register, HidHideCall.InverseOn, HidHideCall.CloakOn })
+            {
                 Assert.DoesNotContain($"@('{option}'", cleanup);
-            // Package listing that fails changes nothing.
+                Assert.DoesNotContain($"Apply $cli '{option}'", cleanup);
+            }
+            // Package listing that fails, or comes back empty, changes nothing; and the package must be missing twice.
             int list = cleanup.IndexOf("Get-AppxPackage", StringComparison.Ordinal);
             int bail = cleanup.IndexOf("could not be listed", StringComparison.Ordinal);
-            int unhide = cleanup.IndexOf("--dev-unhide", StringComparison.Ordinal);
-            Assert.True(list > 0 && list < bail && bail < unhide);
+            int empty = cleanup.IndexOf("if ($all.Count -eq 0)", StringComparison.Ordinal);
+            int first = cleanup.IndexOf("if (-not (PackageMissing)) { exit 0 }", StringComparison.Ordinal);
+            int wait = cleanup.IndexOf("Start-Sleep -Seconds 60", StringComparison.Ordinal);
+            int second = cleanup.IndexOf("if (-not (PackageMissing)) { Log", StringComparison.Ordinal);
+            int unhide = cleanup.IndexOf("Apply $cli '--dev-unhide'", StringComparison.Ordinal);
+            Assert.True(list > 0 && list < bail && bail < empty && empty < first && first < wait && wait < second && second < unhide);
+            // Hiding off only with no device left, inverse mode off only with both lists empty, both after the unhiding.
+            int cloakOff = cleanup.IndexOf("Apply $cli '--cloak-off'", StringComparison.Ordinal);
+            int inverseOff = cleanup.IndexOf("Apply $cli '--inv-off'", StringComparison.Ordinal);
+            Assert.True(unhide < cloakOff && cloakOff < inverseOff);
+            Assert.Contains("$turnedOnInverse -and $now.Inverse -eq $true -and @($now.Devices).Count -eq 0 -and @($now.Apps).Count -eq 0", cleanup);
         }
 
         [Fact]
@@ -144,7 +157,7 @@ namespace Scarlett.Tests
             string script = SetUp();
             foreach (var name in new[] { HidHideRecord.AddedDevicesValue, HidHideRecord.AddedAppsValue, HidHideRecord.InstalledVersionValue,
                 HidHideRecord.TurnedOnInverseValue, HidHideRecord.TurnedOnCloakValue, HidHideRecord.ChangedAtValue, HidHideRecord.ChangeValue,
-                HidHideRecord.PackageNameValue })
+                HidHideRecord.PackageNameValue, HidHideRecord.InstalledAtValue })
                 Assert.Contains($"$key.SetValue('{name}'", script);
             Assert.Contains("CreateSubKey('SOFTWARE\\Scarlett\\HidHide')", script);
             Assert.Contains("[DateTime]::UtcNow.ToString('o')", script);
@@ -167,9 +180,110 @@ namespace Scarlett.Tests
             Assert.Contains("$needed = $now.Inverse -eq $true -and @($now.Devices).Count -eq 0 -and @($now.Apps).Count -eq 0", removal);
             Assert.Contains("$uninstall = $true", removal);
             Assert.Contains("$uninstall = $false", S.RemoveScript(RunId, R.RemovePlan(Ours, Record(installed: null)), true));
-            Assert.Contains("'/x', $entry.Key, '/qn', '/norestart'", removal);
+            Assert.Contains("'/x', $msi.Key, '/qn', '/norestart'", removal);
             // The removal is recorded before HidHide's uninstaller runs.
             Assert.True(removal.IndexOf("$current = 'record'", StringComparison.Ordinal) < removal.IndexOf("$current = 'uninstall'", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void NothingIsEverHiddenInNormalMode()
+        {
+            foreach (var script in All)
+            {
+                // Every change goes through Apply, the one place the tool is run with a change (the set-up and the removal
+                // also hold cleanup.ps1, quoted, with its own Apply).
+                Assert.Equal(Regex.Matches(script, @"function Apply\(").Count, Regex.Matches(script, @"Cli \$cli \$arguments").Count);
+                Assert.DoesNotContain("Cli $cli @('--dev-hide'", script);
+                // Apply reads again right before hiding a device and refuses with inverse mode off.
+                string apply = script[script.IndexOf("function Apply(", StringComparison.Ordinal)..];
+                int read = apply.IndexOf("$before = ReadState $cli", StringComparison.Ordinal);
+                int refuse = apply.IndexOf("if ($before.Inverse -ne $true) { throw", StringComparison.Ordinal);
+                int run = apply.IndexOf("Cli $cli $arguments", StringComparison.Ordinal);
+                Assert.True(read > 0 && read < refuse && refuse < run);
+                // Its exit code and a reading afterwards decide whether it took.
+                Assert.Contains("if ($result.Code -ne 0) { throw", apply);
+                Assert.Contains("elseif ($option -eq '--dev-hide') { $took = @($after.Devices) -contains $value }", apply);
+                Assert.Contains("elseif ($option -eq '--dev-unhide') { $took = @($after.Devices) -notcontains $value }", apply);
+                Assert.Contains("if (-not $took) { throw", apply);
+            }
+        }
+
+        [Fact]
+        public void TheInstallIsRecordedAtOnceAndNotReadyIsItsOwnStep()
+        {
+            string script = SetUp();
+            int exit = script.IndexOf("$exit -ne 0 -and $exit -ne 3010", StringComparison.Ordinal);
+            int recorded = script.IndexOf("$key.SetValue('InstalledAt', $installedAt", StringComparison.Ordinal);
+            int notReady = script.IndexOf("$current = 'notready'", StringComparison.Ordinal);
+            int rolledBack = script.IndexOf("$current = 'tool'", StringComparison.Ordinal);
+            Assert.True(exit > 0 && exit < recorded && recorded < notReady && notReady < rolledBack);
+            // Only HidHide that wasn't there at all becomes Scarlett's own.
+            Assert.Contains("if (-not $wasInstalled) { $key.SetValue('InstalledVersion'", script);
+            Assert.Contains("if ($installedNow -and -not $wasInstalled) { $installedVersion = '1.5.230' }", script);
+            // A roll-back is only one when neither the tool nor HidHide's uninstall entry is there.
+            Assert.Contains("if (-not (FindCli) -and @(HidHideEntries).Count -eq 0) {", script);
+            Assert.Equal("notready", S.StepName((int)HidHideSetupStep.NotReady));
+        }
+
+        [Fact]
+        public void InstallersAreWaitedOnForTenMinutesAndNeverStopped()
+        {
+            Assert.Contains("if (-not $process.WaitForExit(600000)) { throw 'the installer did not finish", SetUp());
+            Assert.Contains("if (-not $process.WaitForExit(600000)) { throw \"HidHide's uninstaller did not finish", Remove());
+            foreach (var script in All)
+            {
+                Assert.DoesNotContain("-Wait -PassThru", script);
+                Assert.DoesNotContain(".Kill(", script);
+                Assert.DoesNotContain("Stop-Process", script);
+            }
+        }
+
+        [Fact]
+        public void TheCopyGoesWhetherTheInstallWorkedOrNot()
+        {
+            string script = SetUp();
+            int fail = script.IndexOf("FAILED at the step", StringComparison.Ordinal);
+            int cleanUp = script.IndexOf("# The copy is only needed while the installer runs", StringComparison.Ordinal);
+            int remove = script.IndexOf("if ($copy) { Remove-Item -LiteralPath $copy -Force", StringComparison.Ordinal);
+            Assert.True(fail > 0 && fail < cleanUp && cleanUp < remove);
+            // Not removed on the way any more: only in the finally block.
+            Assert.Single(Regex.Matches(script, @"Remove-Item -LiteralPath \$copy"));
+        }
+
+        [Fact]
+        public void TheUninstallNeverRestartsAndChecksHidHideIsGone()
+        {
+            string removal = Remove();
+            // The Windows Installer entry first; otherwise the entry's own command, always with /norestart.
+            Assert.Contains("$_.WindowsInstaller -eq 1 -and $_.Key -match", removal);
+            Assert.Contains("if (-not $command) { $command = $entry.UninstallString }", removal);
+            Assert.Contains("if ($rest -notmatch '(^|\\s)[/-]norestart(\\s|$)') { $rest = ($rest + ' /norestart').Trim() }", removal);
+            // 0 and 3010 only: 1605 (product unknown) is a failure.
+            Assert.Contains("if ($code -ne 0 -and $code -ne 3010) { throw", removal);
+            Assert.DoesNotContain("1605, 3010", removal);
+            // Afterwards neither the tool nor an uninstall entry may be left.
+            Assert.Contains("if (-not $tool -and $left -eq 0) { Log 'HidHide is uninstalled'; return }", removal);
+            Assert.Contains("throw \"HidHide is still there after its uninstaller", removal);
+            foreach (var script in All)
+                Assert.DoesNotMatch(@"(?i)Restart-Computer|shutdown(\.exe)?\s+/r|/forcerestart", script);
+        }
+
+        [Fact]
+        public void ASetUpAgainUnhidesOldPadPathsOnlyAfterTheNewOnesAreHidden()
+        {
+            const string OldPad = @"HID\VID_0B05&PID_1B4C&MI_05&IG_00\8&11111111&0&0000";
+            var record = new HidHideRecord(new[] { OldPad }, Shell, null, true, true, new DateTime(2026, 12, 14, 0, 0, 0, DateTimeKind.Utc), HidHideChange.SetUp, "Scarlett", false);
+            var plan = R.SetUpPlan(new HidHideState(true, true, new[] { OldPad }, Shell), PadPaths, Shell, record);
+            string script = SetUp(plan);
+            Assert.Contains($"$staleDevices = @('{OldPad}')", script);
+            Assert.Contains("-or ($staleDevices -contains $device)", script);
+            Assert.Contains("if ($padPaths -contains $value) { throw", script);
+            Assert.Contains("old controller paths are still hidden", script);
+            // An unhide before a hide, or of one of the controller's own paths, isn't run.
+            var calls = plan.Calls.ToList();
+            var early = calls.Where(c => c.Option == HidHideCall.Unhide).Concat(calls.Where(c => c.Option != HidHideCall.Unhide)).ToArray();
+            Assert.Null(S.SetUpScript(RunId, Source, "Scarlett", plan with { Calls = early }, PadPaths, Shell));
+            Assert.Null(S.SetUpScript(RunId, Source, "Scarlett", plan with { Calls = calls.Append(new HidHideCall(HidHideCall.Unhide, Pad)).ToArray() }, PadPaths, Shell));
         }
 
         [Fact]

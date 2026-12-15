@@ -3,6 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
 
 namespace Scarlett.Services.Devices
 {
@@ -94,8 +96,14 @@ namespace Scarlett.Services.Devices
                     DebugLogger.Log($"[SystemButton] HidHideCLI {string.Join(' ', arguments)} took too long");
                     return null;
                 }
-                // The output decides, not the exit code: the lines it prints are what the parser looks for.
-                return read.Wait(Limit) ? read.Result : null;
+                if (!read.Wait(Limit)) return null;
+                // A failed listing would read as an empty list (another app's entries unseen), a failed change as done.
+                if (process.ExitCode != 0)
+                {
+                    DebugLogger.Log($"[SystemButton] HidHideCLI {string.Join(' ', arguments)} gave code {process.ExitCode}: {read.Result.Trim().ReplaceLineEndings(" ")}");
+                    return null;
+                }
+                return read.Result;
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
             {
@@ -103,6 +111,56 @@ namespace Scarlett.Services.Devices
                 return null;
             }
         }
+
+        /// <summary>
+        /// Whether HidHide's filter is in the device stack of the controller's HID nodes: DEVPKEY_Device_Stack, read with
+        /// CM_Get_DevNode_PropertyW, lists the stack's driver objects ("\Driver\HidHide", …). HidHide filters every HID
+        /// device, but only from when Windows builds the device's stack again, so after HidHide's install it says whether
+        /// the restart happened. False when a node's stack is read and HidHide isn't in it; null when no node's stack can
+        /// be read. Needs no admin rights; blocks briefly.
+        /// </summary>
+        internal static bool? FilterAttached(IReadOnlyCollection<string> hidPaths)
+        {
+            bool read = false;
+            try
+            {
+                foreach (var id in hidPaths)
+                {
+                    if (CM_Locate_DevNodeW(out uint node, id, 0) != 0) continue;
+                    var key = DeviceStack;
+                    uint size = 0;
+                    if (CM_Get_DevNode_PropertyW(node, ref key, out _, null, ref size, 0) != CrBufferSmall || size == 0) continue;
+                    var buffer = new byte[size];
+                    if (CM_Get_DevNode_PropertyW(node, ref key, out uint type, buffer, ref size, 0) != 0 || type != DevPropTypeStringList) continue;
+                    var stack = Encoding.Unicode.GetString(buffer, 0, (int)Math.Min(size, (uint)buffer.Length)).Split('\0', StringSplitOptions.RemoveEmptyEntries);
+                    if (!HidHideSetupRules.StackHasFilter(stack))
+                    {
+                        DebugLogger.Log($"[SystemButton] HidHide's filter isn't in the controller's stack yet ({id}: {string.Join(", ", stack)})");
+                        return false;
+                    }
+                    read = true;
+                }
+            }
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+            {
+                DebugLogger.Log($"[SystemButton] the controller's device stack can't be read: {ex.Message}");
+            }
+            return read ? true : null;
+        }
+
+        /// <summary>DEVPKEY_Device_Stack (devpkey.h): {540b947e-8b40-45bc-a8a2-6a0b894cbda2}, 14, a string list.</summary>
+        private static readonly DEVPROPKEY DeviceStack = new() { fmtid = new Guid("540b947e-8b40-45bc-a8a2-6a0b894cbda2"), pid = 14 };
+        private const uint CrBufferSmall = 0x1A;          // CR_BUFFER_SMALL
+        private const uint DevPropTypeStringList = 0x2012; // DEVPROP_TYPE_STRING | DEVPROP_TYPEMOD_LIST
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct DEVPROPKEY { public Guid fmtid; public uint pid; }
+
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+        private static extern uint CM_Locate_DevNodeW(out uint node, string id, uint flags);
+
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+        private static extern uint CM_Get_DevNode_PropertyW(uint node, ref DEVPROPKEY key, out uint type, byte[]? buffer, ref uint size, uint flags);
 
         /// <summary>The tool's runs of <paramref name="calls"/>, one per call, logged; false when one didn't run.</summary>
         internal static bool RunAll(string tool, IEnumerable<HidHideCall> calls)

@@ -22,16 +22,24 @@ namespace Scarlett.Services.Devices
     /// </summary>
     /// <param name="AddedDevices">Instance paths Scarlett hid that weren't hidden before.</param>
     /// <param name="AddedApps">Programs Scarlett listed that weren't listed before.</param>
-    /// <param name="InstalledVersion">HidHide's version when Scarlett ran its installer; null when HidHide was there already.</param>
+    /// <param name="InstalledVersion">
+    /// HidHide's version when Scarlett installed it; null when HidHide was there already, even when Scarlett's installer
+    /// ran over an older one (that one was someone else's, so a removal never uninstalls it).
+    /// </param>
     /// <param name="TurnedOnInverse">Scarlett turned inverse mode on (it was off).</param>
     /// <param name="TurnedOnCloak">Scarlett turned hiding on (it was off).</param>
-    /// <param name="ChangedAtUtc">When the set-up or removal ran, compared with the last boot to tell whether it is in effect yet.</param>
+    /// <param name="ChangedAtUtc">When the set-up or removal ran, compared with when Windows' shell started to tell whether it is in effect yet.</param>
     /// <param name="Change">What ran last.</param>
     /// <param name="PackageName">Scarlett's package name at set-up time, which the clean-up task looks for.</param>
     /// <param name="WasInEffect">
     /// For a removal: the set-up it took out was in effect (Windows had restarted since it was made), so Windows' shell
     /// can't hear the button until the next restart. A set-up removed before it ever took effect leaves the shell
     /// holding the controller, so the button isn't free then.
+    /// </param>
+    /// <param name="InstalledAtUtc">
+    /// When Scarlett last ran HidHide's installer (also over an older HidHide). Written the moment the installer finishes:
+    /// HidHide's filter only joins the controller's device stack when Windows builds that stack again, which signing out
+    /// doesn't do, so a set-up that installed HidHide isn't in effect until the filter is seen there.
     /// </param>
     internal sealed record HidHideRecord(
         IReadOnlyList<string> AddedDevices,
@@ -42,11 +50,13 @@ namespace Scarlett.Services.Devices
         DateTime? ChangedAtUtc,
         HidHideChange Change,
         string? PackageName,
-        bool WasInEffect)
+        bool WasInEffect,
+        DateTime? InstalledAtUtc = null)
     {
         public const string AddedDevicesValue = "AddedDevices", AddedAppsValue = "AddedApps", InstalledVersionValue = "InstalledVersion";
         public const string TurnedOnInverseValue = "TurnedOnInverse", TurnedOnCloakValue = "TurnedOnCloak";
         public const string ChangedAtValue = "ChangedAt", ChangeValue = "Change", PackageNameValue = "PackageName", WasInEffectValue = "WasInEffect";
+        public const string InstalledAtValue = "InstalledAt";
         public const string SetUpWord = "SetUp", RemovedWord = "Removed";
 
         /// <summary>
@@ -61,7 +71,7 @@ namespace Scarlett.Services.Devices
             static bool Flag(object? v) => v is int i && i != 0;
             static string? Text(object? v) => v is string s && s.Trim().Length > 0 ? s.Trim() : null;
 
-            DateTime? changedAt = Text(value(ChangedAtValue)) is { } at
+            static DateTime? Time(object? v) => Text(v) is { } at
                 && DateTime.TryParse(at, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var parsed)
                 ? parsed : null;
             var change = Text(value(ChangeValue)) switch
@@ -71,8 +81,8 @@ namespace Scarlett.Services.Devices
                 _ => HidHideChange.None,
             };
             return new HidHideRecord(List(value(AddedDevicesValue)), List(value(AddedAppsValue)), Text(value(InstalledVersionValue)),
-                Flag(value(TurnedOnInverseValue)), Flag(value(TurnedOnCloakValue)), changedAt, change, Text(value(PackageNameValue)),
-                Flag(value(WasInEffectValue)));
+                Flag(value(TurnedOnInverseValue)), Flag(value(TurnedOnCloakValue)), Time(value(ChangedAtValue)), change, Text(value(PackageNameValue)),
+                Flag(value(WasInEffectValue)), Time(value(InstalledAtValue)));
         }
     }
 
@@ -87,7 +97,9 @@ namespace Scarlett.Services.Devices
 
     /// <summary>
     /// What a set-up runs (<see cref="Calls"/>, in order) and what it records: the entries it adds, together with what an
-    /// earlier set-up of Scarlett's recorded and is still there (a set-up run again keeps its earlier record).
+    /// earlier set-up of Scarlett's recorded and is still there (a set-up run again keeps its earlier record). Pad paths
+    /// an earlier set-up hid that are no longer the controller's (<see cref="StaleDevices"/>) are unhidden and dropped
+    /// from the record.
     /// </summary>
     internal sealed record HidHideSetUpPlan(
         IReadOnlyList<HidHideCall> Calls,
@@ -96,9 +108,11 @@ namespace Scarlett.Services.Devices
         bool KeptInverse,
         bool KeptCloak,
         string? KeptInstalledVersion,
-        bool HadSetUp)
+        bool HadSetUp,
+        DateTime? KeptInstalledAt = null)
     {
         public IEnumerable<string> AddedDevices => Calls.Where(c => c.Option == HidHideCall.Hide).Select(c => c.Value!);
+        public IEnumerable<string> StaleDevices => Calls.Where(c => c.Option == HidHideCall.Unhide).Select(c => c.Value!);
         public IEnumerable<string> AddedApps => Calls.Where(c => c.Option == HidHideCall.Register).Select(c => c.Value!);
         public bool TurnedOnInverse => Calls.Any(c => c.Option == HidHideCall.InverseOn);
         public bool TurnedOnCloak => Calls.Any(c => c.Option == HidHideCall.CloakOn);
@@ -106,6 +120,21 @@ namespace Scarlett.Services.Devices
 
     /// <summary>What a removal runs (<see cref="Calls"/>, in order), and whether HidHide itself goes afterwards.</summary>
     internal sealed record HidHideRemovePlan(IReadOnlyList<HidHideCall> Calls, bool Uninstall);
+
+    /// <summary>
+    /// What tells whether a change of HidHide's lists has reached Windows' shell, read by <see cref="HidHideSetup"/>: a
+    /// program only takes in HidHide's lists when it opens the controller, which explorer.exe and ShellHost.exe do as they
+    /// start. The boot time alone can't say: with fast startup a shutdown doesn't restart Windows' clock, and signing out
+    /// restarts the shell without a boot.
+    /// </summary>
+    /// <param name="LastBootUtc">When Windows last started (from its tick count); the fallback when nothing else can be read.</param>
+    /// <param name="ExplorerStartedUtc">When the oldest explorer.exe of this session started; null when none runs or it can't be read.</param>
+    /// <param name="ShellHostStartedUtc">When the oldest ShellHost.exe of this session started; null when none runs or it can't be read.</param>
+    /// <param name="FilterAttached">
+    /// HidHide's filter is in the controller's device stack (DEVPKEY_Device_Stack names \Driver\HidHide); null when it
+    /// can't be read. Only asked when Scarlett installed HidHide.
+    /// </param>
+    internal sealed record HidHideShellSigns(DateTime LastBootUtc, DateTime? ExplorerStartedUtc = null, DateTime? ShellHostStartedUtc = null, bool? FilterAttached = null);
 
     /// <summary>
     /// The decisions of setting up HidHide for the system button, free of Windows calls so they can be tested: where the
@@ -145,9 +174,53 @@ namespace Scarlett.Services.Devices
             return new[] { root + @"\explorer.exe", root + @"\System32\ShellHost.exe" };
         }
 
-        /// <summary>The record's change was made after the last boot (with <see cref="BootSlack"/>), so it takes effect at the next restart.</summary>
-        public static bool Pending(HidHideRecord? record, DateTime lastBootUtc) =>
-            record?.ChangedAtUtc is { } at && at.ToUniversalTime() > lastBootUtc.ToUniversalTime() + BootSlack;
+        /// <summary>
+        /// The record's change hasn't reached Windows' shell yet, so it takes effect at the next restart:
+        /// <list type="bullet">
+        /// <item>A set-up: until explorer.exe and ShellHost.exe of this session both started after it (one alone decides
+        /// when the other isn't running; the boot time when neither can be read). When Scarlett installed HidHide
+        /// (<see cref="HidHideRecord.InstalledAtUtc"/>), also until HidHide's filter is in the controller's stack, or,
+        /// when that can't be read, until Windows started after the install.</item>
+        /// <item>A removal: only when the set-up it removed was in effect, by the same shell rule. A set-up removed before
+        /// it took effect leaves the shell as it was, so nothing waits.</item>
+        /// </list>
+        /// </summary>
+        public static bool Pending(HidHideRecord? record, HidHideShellSigns signs)
+        {
+            if (record?.ChangedAtUtc is not { } changed) return false;
+            DateTime at = changed.ToUniversalTime();
+            switch (record.Change)
+            {
+                case HidHideChange.SetUp:
+                    if (ShellPending(at, signs)) return true;
+                    if (record.InstalledAtUtc is not { } installed) return false;
+                    return signs.FilterAttached switch
+                    {
+                        true => false,
+                        false => true,
+                        null => BootPending(installed.ToUniversalTime(), signs.LastBootUtc),
+                    };
+                case HidHideChange.Removed:
+                    return record.WasInEffect && ShellPending(at, signs);
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// Windows' shell hasn't started since <paramref name="atUtc"/>: some shell program started at or before it. The
+        /// clock and the processes' start times are the same clock, so no slack is needed there.
+        /// </summary>
+        private static bool ShellPending(DateTime atUtc, HidHideShellSigns signs)
+        {
+            var starts = new[] { signs.ExplorerStartedUtc, signs.ShellHostStartedUtc }
+                .Where(t => t != null).Select(t => t!.Value.ToUniversalTime()).ToArray();
+            if (starts.Length == 0) return BootPending(atUtc, signs.LastBootUtc);
+            return starts.Any(start => start <= atUtc);
+        }
+
+        /// <summary><paramref name="atUtc"/> was after the last boot (with <see cref="BootSlack"/>).</summary>
+        private static bool BootPending(DateTime atUtc, DateTime lastBootUtc) => atUtc > lastBootUtc.ToUniversalTime() + BootSlack;
 
         /// <summary>
         /// Where the set-up stands.
@@ -157,12 +230,12 @@ namespace Scarlett.Services.Devices
         /// <param name="version">HidHide's installed version, when known.</param>
         /// <param name="padPaths">The device's own controller: its HID instance paths and their USB parents. Empty when it wasn't found.</param>
         /// <param name="record">Scarlett's record, or null.</param>
-        /// <param name="lastBootUtc">When Windows last started.</param>
+        /// <param name="signs">Whether a change has reached Windows' shell (<see cref="Pending"/>).</param>
         /// <param name="windowsFolder">Windows' folder, for the two programs (<see cref="Programs"/>).</param>
         public static SystemButtonSetupState Assess(HidHideState? state, bool installed, Version? version, IReadOnlyCollection<string> padPaths,
-            HidHideRecord? record, DateTime lastBootUtc, string windowsFolder)
+            HidHideRecord? record, HidHideShellSigns signs, string windowsFolder)
         {
-            if (Pending(record, lastBootUtc))
+            if (Pending(record, signs))
             {
                 if (record!.Change == HidHideChange.SetUp) return SystemButtonSetupState.SetUpPendingRestart;
                 if (record.Change == HidHideChange.Removed) return SystemButtonSetupState.RemovedPendingRestart;
@@ -192,16 +265,17 @@ namespace Scarlett.Services.Devices
 
         /// <summary>
         /// Whether the button is free for Scarlett at this start (<see cref="HidHideState.HidesFrom"/>), with the restart
-        /// in mind: a set-up made after the last boot isn't in effect yet (the shell still holds the controller), and after
-        /// a removal of a set-up that was in effect the shell still can't hear the button until the restart.
+        /// in mind (<see cref="Pending"/>): a set-up the shell hasn't taken in yet isn't in effect (the shell still holds
+        /// the controller), and after a removal of a set-up that was in effect the shell still can't hear the button until
+        /// it starts again.
         /// </summary>
         /// <param name="controllerPaths">The controller's HID instance paths only (a hidden USB parent alone doesn't keep it from the shell).</param>
         public static SystemButtonBlock Block(HidHideState? state, bool installed, IReadOnlyCollection<string> controllerPaths,
-            IEnumerable<string> programs, HidHideRecord? record, DateTime lastBootUtc)
+            IEnumerable<string> programs, HidHideRecord? record, HidHideShellSigns signs)
         {
             if (controllerPaths.Count == 0) return SystemButtonBlock.NoController;
-            bool pending = Pending(record, lastBootUtc);
-            if (pending && record!.Change == HidHideChange.Removed && record.WasInEffect) return SystemButtonBlock.None;
+            bool pending = Pending(record, signs);
+            if (pending && record!.Change == HidHideChange.Removed) return SystemButtonBlock.None;
             if (!installed || state == null) return SystemButtonBlock.NoDriver;
             var block = state.HidesFrom(controllerPaths, programs);
             if (block == SystemButtonBlock.None && pending && record!.Change == HidHideChange.SetUp) return SystemButtonBlock.RestartNeeded;
@@ -211,9 +285,11 @@ namespace Scarlett.Services.Devices
         /// <summary>
         /// The tool runs of a set-up, in order: inverse mode on first (only ever with nothing of anyone else's in the
         /// lists, so it changes nobody's meaning, and nothing Scarlett adds is ever hidden in normal mode, even for a
-        /// moment), then each pad path and each program not there yet, then hiding on last. Nothing already there is
-        /// added again, and only what is added counts as Scarlett's. <paramref name="state"/> is null when HidHide isn't
-        /// installed yet (then everything is added).
+        /// moment), then each pad path and each program not there yet, then the unhiding of pad paths an earlier set-up of
+        /// Scarlett's hid that are no longer the controller's (after the new ones are hidden, so the controller is never
+        /// visible to the shell in between), then hiding on last. Nothing already there is added again, and only what is
+        /// added counts as Scarlett's. <paramref name="state"/> is null when HidHide isn't installed yet (then everything
+        /// is added).
         /// </summary>
         public static HidHideSetUpPlan SetUpPlan(HidHideState? state, IReadOnlyCollection<string> padPaths, IReadOnlyCollection<string> programs,
             HidHideRecord? record = null)
@@ -226,24 +302,29 @@ namespace Scarlett.Services.Devices
                 if (!devices.Contains(pad, Paths)) calls.Add(new(HidHideCall.Hide, pad));
             foreach (var program in programs.Distinct(Paths))
                 if (!IsDwm(program) && !apps.Contains(program, Paths)) calls.Add(new(HidHideCall.Register, program));
+            bool earlier = record?.Change == HidHideChange.SetUp && state != null;
+            var stale = earlier
+                ? record!.AddedDevices.Distinct(Paths).Where(d => devices.Contains(d, Paths) && !padPaths.Contains(d, Paths)).ToArray()
+                : Array.Empty<string>();
+            foreach (var device in stale) calls.Add(new(HidHideCall.Unhide, device));
             if (state?.Cloak != true) calls.Add(new(HidHideCall.CloakOn, null));
 
-            bool earlier = record?.Change == HidHideChange.SetUp && state != null;
             return new HidHideSetUpPlan(
                 calls,
-                earlier ? record!.AddedDevices.Where(d => devices.Contains(d, Paths)).Distinct(Paths).ToArray() : Array.Empty<string>(),
+                earlier ? record!.AddedDevices.Where(d => devices.Contains(d, Paths) && !stale.Contains(d, Paths)).Distinct(Paths).ToArray() : Array.Empty<string>(),
                 earlier ? record!.AddedApps.Where(a => apps.Contains(a, Paths)).Distinct(Paths).ToArray() : Array.Empty<string>(),
                 earlier && record!.TurnedOnInverse && state!.Inverse == true,
                 earlier && record!.TurnedOnCloak && state!.Cloak == true,
                 state != null ? record?.InstalledVersion : null,
-                record?.Change == HidHideChange.SetUp);
+                record?.Change == HidHideChange.SetUp,
+                state != null ? record?.InstalledAtUtc : null);
         }
 
         /// <summary>
-        /// The tool runs of a removal: only the recorded entries still there come out; inverse mode goes off only if
-        /// Scarlett turned it on and both lists end empty, and hiding only if Scarlett turned it on and the device list
-        /// ends empty (hiding off first, so nothing is ever hidden in normal mode). HidHide itself goes only if Scarlett
-        /// installed it and both lists end empty: another app's entries mean it is that app's too.
+        /// The tool runs of a removal: only the recorded entries still there come out, the unhiding first; inverse mode
+        /// goes off only if Scarlett turned it on and both lists end empty, and hiding only if Scarlett turned it on and
+        /// the device list ends empty (hiding off before inverse mode, so nothing is ever hidden in normal mode). HidHide
+        /// itself goes only if Scarlett installed it and both lists end empty: another app's entries mean it is that app's too.
         /// </summary>
         public static HidHideRemovePlan RemovePlan(HidHideState? state, HidHideRecord? record)
         {
@@ -277,6 +358,22 @@ namespace Scarlett.Services.Devices
                 .ToArray();
         }
 
+        /// <summary>
+        /// Whether a repair took, from a reading after it: every pad path it unhid is gone from the device list. False when
+        /// the reading failed; true for an empty plan (there was nothing to take out).
+        /// </summary>
+        public static bool RepairTook(HidHideState? after, IReadOnlyList<HidHideCall> repair) =>
+            after != null && repair.All(call => !after.Devices.Contains(call.Value ?? "", Paths));
+
+        /// <summary>
+        /// Whether a removal has anything of Scarlett's to take out: its set-up is in effect or pending, or its record is
+        /// a set-up whose entries (or modes it turned on) are still in HidHide's settings, whatever the state says (after
+        /// a failed repair, or something switching inverse mode off).
+        /// </summary>
+        public static bool Removable(SystemButtonSetupState state, HidHideState? hidHide, HidHideRecord? record) =>
+            state is SystemButtonSetupState.SetUp or SystemButtonSetupState.SetUpPendingRestart
+            || (record?.Change == HidHideChange.SetUp && RemovePlan(hidHide, record).Calls.Count > 0);
+
         /// <summary>What a set-up's run says: the Win32 error of a start that failed (null when it started), and the script's exit code.</summary>
         public static SystemButtonSetupResult SetUpResult(int? startError, int? exitCode)
         {
@@ -288,6 +385,7 @@ namespace Scarlett.Services.Devices
                 (int)HidHideSetupStep.InUse => SystemButtonSetupResult.InUseByAnotherApp,
                 (int)HidHideSetupStep.Verify => SystemButtonSetupResult.FileCheckFailed,
                 (int)HidHideSetupStep.Install or (int)HidHideSetupStep.Tool => SystemButtonSetupResult.InstallerFailed,
+                (int)HidHideSetupStep.NotReady => SystemButtonSetupResult.InstalledNotReady,
                 _ => SystemButtonSetupResult.Failed,
             };
         }
@@ -308,16 +406,23 @@ namespace Scarlett.Services.Devices
             };
         }
 
+        /// <summary>
+        /// A device stack (DEVPKEY_Device_Stack: its driver objects, such as "\Driver\HidHide") with HidHide's filter in it.
+        /// </summary>
+        public static bool StackHasFilter(IEnumerable<string> stack) =>
+            stack.Any(name => name.Trim().Equals("HidHide", StringComparison.OrdinalIgnoreCase)
+                || name.Trim().EndsWith(@"\HidHide", StringComparison.OrdinalIgnoreCase));
+
         /// <summary>A device name that is Windows' "XBOX Synthetic Gamepad Bus" (which HidHide is reported to stop from starting).</summary>
         public static bool IsSyntheticBus(string? name) =>
             name != null && name.Contains("Synthetic Gamepad Bus", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// The dev preview's file (dev-hidhide): one state word (notinstalled, notsetup, pending, setup, elsewhere,
-        /// removed, inuse, nocontroller), then optionally "bus" (the Synthetic Gamepad Bus is present) and "repaired" (the
-        /// repair ran this session). Null when the state word isn't one of those.
+        /// removed, inuse, nocontroller), then optionally "bus" (the Synthetic Gamepad Bus is present), "repaired" (the
+        /// repair ran this session) and "repairfailed" (it ran and didn't take). Null when the state word isn't one of those.
         /// </summary>
-        public static (SystemButtonSetupState State, bool Bus, bool Repaired)? ParsePreview(string? text)
+        public static (SystemButtonSetupState State, bool Bus, bool Repaired, bool RepairFailed)? ParsePreview(string? text)
         {
             var words = (text ?? "").Trim().ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             if (words.Length == 0) return null;
@@ -333,8 +438,15 @@ namespace Scarlett.Services.Devices
                 "nocontroller" => SystemButtonSetupState.NoController,
                 _ => null,
             };
-            return state is { } s ? (s, words.Contains("bus"), words.Contains("repaired")) : null;
+            return state is { } s ? (s, words.Contains("bus"), words.Contains("repaired"), words.Contains("repairfailed")) : null;
         }
+
+        /// <summary>
+        /// Where the dev preview moves on to after a removal: a set-up in effect waits for the restart, one still pending
+        /// (never in effect) is simply gone.
+        /// </summary>
+        public static SystemButtonSetupState PreviewAfterRemoval(SystemButtonSetupState state) =>
+            state == SystemButtonSetupState.SetUp ? SystemButtonSetupState.RemovedPendingRestart : SystemButtonSetupState.NotSetUp;
 
         /// <summary>The button's block that goes with a previewed state (the dev preview reads no driver).</summary>
         public static SystemButtonBlock PreviewBlock(SystemButtonSetupState state) => state switch

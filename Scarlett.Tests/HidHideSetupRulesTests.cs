@@ -21,6 +21,8 @@ namespace Scarlett.Tests
         private static readonly string[] Shell = { Explorer, ShellHost };
         private static readonly DateTime Boot = new(2026, 12, 15, 8, 0, 0, DateTimeKind.Utc);
         private static readonly Version Current = new(1, 5, 230, 0);
+        /// <summary>Only the boot time known (no shell process read, no filter read).</summary>
+        private static readonly HidHideShellSigns AtBoot = new(Boot);
 
         private static HidHideState State(bool? cloak, bool? inverse, string[]? devices = null, string[]? apps = null) =>
             new(cloak, inverse, devices ?? Array.Empty<string>(), apps ?? Array.Empty<string>());
@@ -28,11 +30,12 @@ namespace Scarlett.Tests
         private static HidHideState Ours => State(true, true, PadPaths, Shell);
 
         private static HidHideRecord Record(HidHideChange change = HidHideChange.SetUp, DateTime? at = null, string[]? devices = null, string[]? apps = null,
-            string? installed = null, bool inverse = true, bool cloak = true, bool inEffect = false) =>
-            new(devices ?? PadPaths, apps ?? Shell, installed, inverse, cloak, at ?? Boot.AddDays(-1), change, "Scarlett", inEffect);
+            string? installed = null, bool inverse = true, bool cloak = true, bool inEffect = false, DateTime? installedAt = null) =>
+            new(devices ?? PadPaths, apps ?? Shell, installed, inverse, cloak, at ?? Boot.AddDays(-1), change, "Scarlett", inEffect, installedAt);
 
-        private static S Assess(HidHideState? state, HidHideRecord? record = null, bool installed = true, Version? version = null, IReadOnlyCollection<string>? pad = null) =>
-            R.Assess(state, installed, version ?? Current, pad ?? PadPaths, record, Boot, Windows);
+        private static S Assess(HidHideState? state, HidHideRecord? record = null, bool installed = true, Version? version = null, IReadOnlyCollection<string>? pad = null,
+            HidHideShellSigns? signs = null) =>
+            R.Assess(state, installed, version ?? Current, pad ?? PadPaths, record, signs ?? AtBoot, Windows);
 
         // ── Assess ────────────────────────────────────────────────────────
 
@@ -97,7 +100,7 @@ namespace Scarlett.Tests
         [Fact]
         public void ARemovalAfterTheBootWaitsForARestart()
         {
-            var removed = Record(HidHideChange.Removed, Boot.AddHours(2), Array.Empty<string>(), Array.Empty<string>());
+            var removed = Record(HidHideChange.Removed, Boot.AddHours(2), Array.Empty<string>(), Array.Empty<string>(), inEffect: true);
             Assert.Equal(S.RemovedPendingRestart, Assess(State(false, false), removed));
             // Even with HidHide already uninstalled.
             Assert.Equal(S.RemovedPendingRestart, Assess(null, removed, installed: false));
@@ -106,13 +109,84 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ARemovalOfASetUpNeverInEffectNeedsNoRestart()
+        {
+            // Removed before it took effect: the shell never lost the controller, so nothing waits.
+            var removed = Record(HidHideChange.Removed, Boot.AddHours(2), Array.Empty<string>(), Array.Empty<string>(), inEffect: false);
+            Assert.False(R.Pending(removed, AtBoot));
+            Assert.Equal(S.NotSetUp, Assess(State(false, false), removed));
+            Assert.Equal(S.NotInstalled, Assess(null, removed, installed: false));
+        }
+
+        [Fact]
+        public void TheShellsStartTimesDecideBeforeTheBootTime()
+        {
+            var at = Boot.AddHours(2);
+            var setUp = Record(at: at);
+            // Fast startup or a sign-out: the boot time is old, but both shell programs started after the set-up.
+            Assert.Equal(S.SetUp, Assess(Ours, setUp, signs: new(Boot, at.AddMinutes(5), at.AddMinutes(5))));
+            // One of them still from before: the shell may still hold the controller.
+            Assert.Equal(S.SetUpPendingRestart, Assess(Ours, setUp, signs: new(Boot, at.AddMinutes(5), at.AddMinutes(-5))));
+            Assert.Equal(S.SetUpPendingRestart, Assess(Ours, setUp, signs: new(Boot, at.AddMinutes(-5), at.AddMinutes(5))));
+            // ShellHost not running: explorer alone decides.
+            Assert.Equal(S.SetUp, Assess(Ours, setUp, signs: new(Boot, at.AddMinutes(5), null)));
+            Assert.Equal(S.SetUpPendingRestart, Assess(Ours, setUp, signs: new(Boot, at.AddMinutes(-5), null)));
+            // Neither read: the boot time.
+            Assert.Equal(S.SetUpPendingRestart, Assess(Ours, setUp, signs: new(Boot)));
+            Assert.Equal(S.SetUp, Assess(Ours, setUp, signs: new(at.AddMinutes(5))));
+            // The shell's own times win over the boot time.
+            Assert.Equal(S.SetUpPendingRestart, Assess(Ours, setUp, signs: new(at.AddMinutes(5), at.AddMinutes(-5), at.AddMinutes(-5))));
+        }
+
+        [Fact]
+        public void ARemovalInEffectWaitsForTheShellToo()
+        {
+            var at = Boot.AddHours(2);
+            var removed = Record(HidHideChange.Removed, at, Array.Empty<string>(), Array.Empty<string>(), inEffect: true);
+            Assert.Equal(S.RemovedPendingRestart, Assess(State(false, false), removed, signs: new(Boot, at.AddMinutes(-5), at.AddMinutes(-5))));
+            Assert.Equal(S.NotSetUp, Assess(State(false, false), removed, signs: new(Boot, at.AddMinutes(5), at.AddMinutes(5))));
+            Assert.Equal(SystemButtonBlock.None, R.Block(State(false, false), true, new[] { Pad }, Shell, removed, new(Boot, at.AddMinutes(-5), null)));
+            Assert.Equal(SystemButtonBlock.NotSetUp, R.Block(State(false, false), true, new[] { Pad }, Shell, removed, new(Boot, at.AddMinutes(5), null)));
+        }
+
+        [Fact]
+        public void ASetUpThatInstalledHidHideWaitsForItsFilter()
+        {
+            var at = Boot.AddHours(2);
+            var installedHere = Record(at: at, installed: "1.5.230", installedAt: at.AddMinutes(-1));
+            var shellRestarted = new HidHideShellSigns(Boot, at.AddMinutes(5), at.AddMinutes(5));
+            // A sign-out restarts the shell, but HidHide's filter only joins the controller's stack at a restart.
+            Assert.Equal(S.SetUpPendingRestart, Assess(Ours, installedHere, signs: shellRestarted with { FilterAttached = false }));
+            Assert.Equal(S.SetUp, Assess(Ours, installedHere, signs: shellRestarted with { FilterAttached = true }));
+            // The stack can't be read: the boot time decides.
+            Assert.Equal(S.SetUpPendingRestart, Assess(Ours, installedHere, signs: shellRestarted));
+            Assert.Equal(S.SetUp, Assess(Ours, installedHere, signs: shellRestarted with { LastBootUtc = at.AddMinutes(3) }));
+            // The filter alone isn't enough: the shell must have started again too.
+            Assert.Equal(S.SetUpPendingRestart, Assess(Ours, installedHere, signs: new(Boot, at.AddMinutes(-5), at.AddMinutes(-5), true)));
+            // Without an install the filter isn't asked.
+            Assert.Equal(S.SetUp, Assess(Ours, Record(at: at), signs: shellRestarted with { FilterAttached = false }));
+            Assert.Equal(SystemButtonBlock.RestartNeeded, R.Block(Ours, true, new[] { Pad }, Shell, installedHere, shellRestarted with { FilterAttached = false }));
+            Assert.Equal(SystemButtonBlock.None, R.Block(Ours, true, new[] { Pad }, Shell, installedHere, shellRestarted with { FilterAttached = true }));
+        }
+
+        [Fact]
+        public void TheFilterIsFoundInADeviceStack()
+        {
+            Assert.True(R.StackHasFilter(new[] { @"\Driver\xinputhid", @"\Driver\HidHide", @"\Driver\HidUsb" }));
+            Assert.True(R.StackHasFilter(new[] { @"\Driver\hidhide " }));
+            Assert.False(R.StackHasFilter(new[] { @"\Driver\xinputhid", @"\Driver\HidUsb" }));
+            Assert.False(R.StackHasFilter(new[] { @"\Driver\NotHidHide2" }));
+            Assert.False(R.StackHasFilter(Array.Empty<string>()));
+        }
+
+        [Fact]
         public void TheBootTimeHasSlack()
         {
             // Set up just before a restart, with the clock and the tick count a little apart: in effect.
             Assert.Equal(S.SetUp, Assess(Ours, Record(at: Boot + TimeSpan.FromSeconds(20))));
             Assert.Equal(S.SetUpPendingRestart, Assess(Ours, Record(at: Boot + TimeSpan.FromMinutes(1))));
-            Assert.False(R.Pending(null, Boot));
-            Assert.False(R.Pending(Record() with { ChangedAtUtc = null }, Boot));
+            Assert.False(R.Pending(null, AtBoot));
+            Assert.False(R.Pending(Record() with { ChangedAtUtc = null }, AtBoot));
         }
 
         [Fact]
@@ -157,9 +231,9 @@ namespace Scarlett.Tests
         public void TheButtonWaitsForTheRestartAfterASetUp()
         {
             var controller = new[] { Pad };
-            Assert.Equal(SystemButtonBlock.None, R.Block(Ours, true, controller, Shell, Record(at: Boot.AddHours(-1)), Boot));
-            Assert.Equal(SystemButtonBlock.RestartNeeded, R.Block(Ours, true, controller, Shell, Record(at: Boot.AddHours(1)), Boot));
-            Assert.Equal(SystemButtonBlock.None, R.Block(Ours, true, controller, Shell, null, Boot));
+            Assert.Equal(SystemButtonBlock.None, R.Block(Ours, true, controller, Shell, Record(at: Boot.AddHours(-1)), AtBoot));
+            Assert.Equal(SystemButtonBlock.RestartNeeded, R.Block(Ours, true, controller, Shell, Record(at: Boot.AddHours(1)), AtBoot));
+            Assert.Equal(SystemButtonBlock.None, R.Block(Ours, true, controller, Shell, null, AtBoot));
         }
 
         [Fact]
@@ -167,21 +241,21 @@ namespace Scarlett.Tests
         {
             var controller = new[] { Pad };
             var removed = Record(HidHideChange.Removed, Boot.AddHours(1), Array.Empty<string>(), Array.Empty<string>(), inEffect: true);
-            Assert.Equal(SystemButtonBlock.None, R.Block(State(false, false), true, controller, Shell, removed, Boot));
-            Assert.Equal(SystemButtonBlock.None, R.Block(null, false, controller, Shell, removed, Boot));
+            Assert.Equal(SystemButtonBlock.None, R.Block(State(false, false), true, controller, Shell, removed, AtBoot));
+            Assert.Equal(SystemButtonBlock.None, R.Block(null, false, controller, Shell, removed, AtBoot));
             // A set-up removed before it ever took effect: the shell still holds the controller.
-            Assert.Equal(SystemButtonBlock.NotSetUp, R.Block(State(false, false), true, controller, Shell, removed with { WasInEffect = false }, Boot));
+            Assert.Equal(SystemButtonBlock.NotSetUp, R.Block(State(false, false), true, controller, Shell, removed with { WasInEffect = false }, AtBoot));
             // After the restart the removal is in effect.
-            Assert.Equal(SystemButtonBlock.NotSetUp, R.Block(State(false, false), true, controller, Shell, removed with { ChangedAtUtc = Boot.AddHours(-1) }, Boot));
+            Assert.Equal(SystemButtonBlock.NotSetUp, R.Block(State(false, false), true, controller, Shell, removed with { ChangedAtUtc = Boot.AddHours(-1) }, AtBoot));
         }
 
         [Fact]
         public void TheButtonsOtherBlocks()
         {
-            Assert.Equal(SystemButtonBlock.NoController, R.Block(Ours, true, Array.Empty<string>(), Shell, null, Boot));
-            Assert.Equal(SystemButtonBlock.NoDriver, R.Block(null, false, new[] { Pad }, Shell, null, Boot));
-            Assert.Equal(SystemButtonBlock.NoDriver, R.Block(null, true, new[] { Pad }, Shell, null, Boot));
-            Assert.Equal(SystemButtonBlock.NotSetUp, R.Block(State(true, true), true, new[] { Pad }, Shell, null, Boot));
+            Assert.Equal(SystemButtonBlock.NoController, R.Block(Ours, true, Array.Empty<string>(), Shell, null, AtBoot));
+            Assert.Equal(SystemButtonBlock.NoDriver, R.Block(null, false, new[] { Pad }, Shell, null, AtBoot));
+            Assert.Equal(SystemButtonBlock.NoDriver, R.Block(null, true, new[] { Pad }, Shell, null, AtBoot));
+            Assert.Equal(SystemButtonBlock.NotSetUp, R.Block(State(true, true), true, new[] { Pad }, Shell, null, AtBoot));
         }
 
         // ── Set-up plan ───────────────────────────────────────────────────
@@ -244,6 +318,38 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { HidHideCall.InverseOn, HidHideCall.Hide }, plan.Calls.Select(c => c.Option));
             // HidHide gone since: the earlier install isn't Scarlett's to claim any more.
             Assert.Null(R.SetUpPlan(null, PadPaths, Shell, record).KeptInstalledVersion);
+        }
+
+        [Fact]
+        public void ASetUpAgainUnhidesThePadsOldPathsAfterHidingTheNewOnes()
+        {
+            const string OldPad = @"HID\VID_0B05&PID_1B4C&MI_05&IG_00\8&11111111&0&0000";
+            var record = Record(devices: new[] { OldPad, PadParent });
+            // The pad came back under a new path; the old one Scarlett hid is still listed.
+            var plan = R.SetUpPlan(State(true, true, new[] { OldPad, PadParent }, Shell), PadPaths, Shell, record);
+            Assert.Equal(new[] { new HidHideCall(HidHideCall.Hide, Pad), new HidHideCall(HidHideCall.Unhide, OldPad) }, plan.Calls);
+            Assert.Equal(new[] { OldPad }, plan.StaleDevices);
+            // Dropped from the record; the parent, still the pad's, is kept.
+            Assert.Equal(new[] { PadParent }, plan.KeptDevices);
+
+            // With hiding to turn on, hiding still comes last and the unhiding after every hide.
+            var calls = R.SetUpPlan(State(false, true, new[] { OldPad }, Shell), PadPaths, Shell, record).Calls.Select(c => c.Option).ToList();
+            Assert.Equal(new[] { HidHideCall.Hide, HidHideCall.Hide, HidHideCall.Unhide, HidHideCall.CloakOn }, calls);
+
+            // An old path no longer listed is only dropped; nothing without Scarlett's set-up record is ever unhidden.
+            Assert.DoesNotContain(R.SetUpPlan(State(true, true, new[] { PadParent }, Shell), PadPaths, Shell, record).Calls, c => c.Option == HidHideCall.Unhide);
+            Assert.DoesNotContain(R.SetUpPlan(State(true, true, new[] { OldPad }, Shell), PadPaths, Shell).Calls, c => c.Option == HidHideCall.Unhide);
+            Assert.DoesNotContain(R.SetUpPlan(State(true, true, new[] { OldPad }, Shell), PadPaths, Shell, Record(HidHideChange.Removed, devices: new[] { OldPad })).Calls,
+                c => c.Option == HidHideCall.Unhide);
+        }
+
+        [Fact]
+        public void ASetUpRunAgainKeepsWhenScarlettInstalledHidHide()
+        {
+            var installedAt = Boot.AddDays(-2);
+            var record = Record(installed: "1.5.230", installedAt: installedAt);
+            Assert.Equal(installedAt, R.SetUpPlan(Ours, PadPaths, Shell, record).KeptInstalledAt);
+            Assert.Null(R.SetUpPlan(null, PadPaths, Shell, record).KeptInstalledAt);
         }
 
         [Fact]
@@ -325,6 +431,35 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ARepairCountsOnlyWhenTheReadingShowsThePathsGone()
+        {
+            var danger = State(true, false, new[] { Pad, PadParent, OtherPad }, Shell);
+            var repair = R.RepairPlan(danger, Record());
+            Assert.True(R.RepairTook(State(true, false, new[] { OtherPad }, Shell), repair));
+            Assert.False(R.RepairTook(State(true, false, new[] { PadParent.ToLowerInvariant(), OtherPad }, Shell), repair));
+            Assert.False(R.RepairTook(danger, repair));
+            Assert.False(R.RepairTook(null, repair));
+        }
+
+        [Fact]
+        public void ScarlettsEntriesCanBeRemovedWhateverTheState()
+        {
+            Assert.True(R.Removable(S.SetUp, Ours, Record()));
+            Assert.True(R.Removable(S.SetUpPendingRestart, Ours, Record()));
+            // A repair that didn't take: inverse mode off, the pad still hidden; the state reads NotSetUp.
+            var stuck = State(true, false, PadPaths, Shell);
+            Assert.Equal(S.NotSetUp, Assess(stuck, Record()));
+            Assert.True(R.Removable(S.NotSetUp, stuck, Record()));
+            // Only the programs left: still Scarlett's to take out.
+            Assert.True(R.Removable(S.NotSetUp, State(true, false, apps: Shell), Record()));
+            // Nothing of Scarlett's there, or no record of its set-up: nothing to remove.
+            Assert.False(R.Removable(S.NotSetUp, State(false, false), Record(inverse: false, cloak: false)));
+            Assert.False(R.Removable(S.SetUpElsewhere, Ours, null));
+            Assert.False(R.Removable(S.NotSetUp, stuck, Record(HidHideChange.Removed)));
+            Assert.False(R.Removable(S.Unknown, null, Record()));
+        }
+
+        [Fact]
         public void NoPlanEverCleansTheProgramList()
         {
             var states = new HidHideState?[] { null, Ours, State(true, false, PadPaths, Shell), State(false, false), State(true, true, new[] { OtherPad }, new[] { OtherApp }) };
@@ -351,6 +486,10 @@ namespace Scarlett.Tests
             Assert.Equal(SystemButtonSetupResult.FileCheckFailed, R.SetUpResult(null, (int)HidHideSetupStep.Verify));
             Assert.Equal(SystemButtonSetupResult.InstallerFailed, R.SetUpResult(null, (int)HidHideSetupStep.Install));
             Assert.Equal(SystemButtonSetupResult.InstallerFailed, R.SetUpResult(null, (int)HidHideSetupStep.Tool));
+            // Installed, but its tool didn't answer in time: recorded as Scarlett's, not a failed install.
+            Assert.Equal(SystemButtonSetupResult.InstalledNotReady, R.SetUpResult(null, (int)HidHideSetupStep.NotReady));
+            Assert.Equal(SystemButtonSetupResult.Failed, R.SetUpResult(null, 1605));
+            Assert.Equal(SystemButtonSetupResult.Failed, R.RemoveResult(null, 1605));
             Assert.Equal(SystemButtonSetupResult.Failed, R.SetUpResult(null, (int)HidHideSetupStep.Configure));
             Assert.Equal(SystemButtonSetupResult.Done, R.RemoveResult(null, 0));
             Assert.Equal(SystemButtonSetupResult.Declined, R.RemoveResult(R.PromptDeclined, null));
@@ -371,6 +510,7 @@ namespace Scarlett.Tests
                 [HidHideRecord.ChangedAtValue] = "2026-12-15T09:30:00.0000000Z",
                 [HidHideRecord.ChangeValue] = "SetUp",
                 [HidHideRecord.PackageNameValue] = "Scarlett",
+                [HidHideRecord.InstalledAtValue] = "2026-12-15T09:28:00.0000000Z",
             };
             var record = HidHideRecord.FromValues(name => values.GetValueOrDefault(name));
             Assert.Equal(PadPaths, record.AddedDevices);
@@ -382,6 +522,7 @@ namespace Scarlett.Tests
             Assert.Equal(DateTimeKind.Utc, record.ChangedAtUtc!.Value.Kind);
             Assert.Equal(HidHideChange.SetUp, record.Change);
             Assert.False(record.WasInEffect);
+            Assert.Equal(new DateTime(2026, 12, 15, 9, 28, 0, DateTimeKind.Utc), record.InstalledAtUtc);
 
             var removed = HidHideRecord.FromValues(name => name switch
             {
@@ -395,14 +536,19 @@ namespace Scarlett.Tests
             Assert.False(removed.TurnedOnInverse);
             Assert.Empty(removed.AddedDevices);
             Assert.Null(removed.ChangedAtUtc);
+            Assert.Null(removed.InstalledAtUtc);
         }
 
         [Fact]
         public void ThePreviewFileNamesAState()
         {
-            Assert.Equal((S.NotInstalled, true, false), R.ParsePreview("notinstalled bus")!.Value);
-            Assert.Equal((S.SetUpPendingRestart, false, false), R.ParsePreview(" Pending\n")!.Value);
-            Assert.Equal((S.RemovedPendingRestart, false, true), R.ParsePreview("removed repaired")!.Value);
+            Assert.Equal((S.NotInstalled, true, false, false), R.ParsePreview("notinstalled bus")!.Value);
+            Assert.Equal((S.SetUpPendingRestart, false, false, false), R.ParsePreview(" Pending\n")!.Value);
+            Assert.Equal((S.RemovedPendingRestart, false, true, false), R.ParsePreview("removed repaired")!.Value);
+            Assert.Equal((S.NotSetUp, false, false, true), R.ParsePreview("notsetup repairfailed")!.Value);
+            // A removal from a set-up in effect waits for the restart; from one still pending it needs none.
+            Assert.Equal(S.RemovedPendingRestart, R.PreviewAfterRemoval(S.SetUp));
+            Assert.Equal(S.NotSetUp, R.PreviewAfterRemoval(S.SetUpPendingRestart));
             Assert.Null(R.ParsePreview("bus"));
             Assert.Null(R.ParsePreview(""));
             Assert.Null(R.ParsePreview(null));

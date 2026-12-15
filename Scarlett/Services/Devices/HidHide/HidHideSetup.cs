@@ -37,7 +37,8 @@ namespace Scarlett.Services.Devices
     /// stack is vetoed by Scarlett itself and upset Steam on the Ally, so the change waits for a restart.
     /// <para>
     /// Every reading also repairs the one dangerous case at once (<see cref="HidHideSetupRules.RepairPlan"/>), without a
-    /// prompt: HidHide's tool needs no admin rights for that.
+    /// prompt: HidHide's tool needs no admin rights for that. Whether it took is read back (<see cref="Repaired"/>,
+    /// <see cref="RepairFailed"/>).
     /// </para>
     /// </summary>
     internal sealed class HidHideSetup : ISystemButtonSetup
@@ -46,7 +47,7 @@ namespace Scarlett.Services.Devices
         private readonly Func<IReadOnlyCollection<string>, IReadOnlyCollection<string>> _parentPaths;
         private readonly SemaphoreSlim _reading = new(1, 1);
         private int _state = (int)SystemButtonSetupState.Unknown;
-        private int _known, _running, _bus, _repaired;
+        private int _known, _running, _bus, _repaired, _repairFailed;
         private string? _lastLogged;
 
         /// <summary>The dev preview's state (dev-hidhide, Debug builds), or -1 when there is none.</summary>
@@ -64,7 +65,9 @@ namespace Scarlett.Services.Devices
                 _previewState = (int)preview.State;
                 _previewBus = preview.Bus;
                 if (preview.Repaired) _repaired = 1;
-                DebugLogger.Log($"[SystemButton] dev preview: HidHide set-up shown as {preview.State}{(preview.Bus ? ", Synthetic Gamepad Bus present" : "")}{(preview.Repaired ? ", repaired" : "")}; no prompt, tool or registry is used");
+                if (preview.RepairFailed) _repairFailed = 1;
+                DebugLogger.Log($"[SystemButton] dev preview: HidHide set-up shown as {preview.State}{(preview.Bus ? ", Synthetic Gamepad Bus present" : "")}"
+                    + $"{(preview.Repaired ? ", repaired" : "")}{(preview.RepairFailed ? ", repair failed" : "")}; no prompt, tool or registry is used");
             }
             else if (DevPreview.HidHide != null)
                 DebugLogger.Log($"[SystemButton] dev preview: dev-hidhide '{DevPreview.HidHide}' isn't a known state; ignored");
@@ -75,6 +78,7 @@ namespace Scarlett.Services.Devices
         public bool Running => Volatile.Read(ref _running) != 0;
         public bool SyntheticBusPresent => Volatile.Read(ref _bus) != 0;
         public bool Repaired => Volatile.Read(ref _repaired) != 0;
+        public bool RepairFailed => Volatile.Read(ref _repairFailed) != 0;
         public event Action? Changed;
 
         private bool Previewing => Volatile.Read(ref _previewState) >= 0;
@@ -84,6 +88,12 @@ namespace Scarlett.Services.Devices
         public Task<SystemButtonSetupResult> SetUpAsync() => RunAsync(setUp: true);
 
         public Task<SystemButtonSetupResult> RemoveAsync() => RunAsync(setUp: false);
+
+        /// <summary>
+        /// How long the app waits on the elevated set-up or removal. Its installer and uninstaller waits are 10 minutes each;
+        /// past this the run is reported as failed, but nothing is stopped (an installer must never be cut off half-way).
+        /// </summary>
+        private static readonly TimeSpan ElevatedLimit = TimeSpan.FromMinutes(15);
 
         /// <summary>The bundled installer, in the app's package (copied there as content, like Assets\VirtualDisplay).</summary>
         private static string BundledInstaller => Path.Combine(AppContext.BaseDirectory, "Assets", "HidHide", HidHideSetupScript.InstallerName);
@@ -126,7 +136,6 @@ namespace Scarlett.Services.Devices
             string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
             var programs = HidHideSetupRules.Programs(windows);
             var record = ReadRecord();
-            var boot = LastBootUtc();
             var (tool, version) = HidHideTool.Find();
             HidHideState? hidHide = null;
             if (tool != null)
@@ -142,22 +151,78 @@ namespace Scarlett.Services.Devices
                 {
                     DebugLogger.Log("[SystemButton] HidHide's inverse mode is off while Scarlett's controller paths are hidden: the controller is hidden from games. Unhiding Scarlett's paths now");
                     HidHideTool.RunAll(tool, repair);
-                    Interlocked.Exchange(ref _repaired, 1);
-                    hidHide = HidHideTool.Read(tool);
+                    var after = HidHideTool.Read(tool);
+                    // Only a reading that shows the paths gone counts: the tool can fail, or another app can hide them again.
+                    if (HidHideSetupRules.RepairTook(after, repair))
+                    {
+                        Interlocked.Exchange(ref _repaired, 1);
+                        Interlocked.Exchange(ref _repairFailed, 0);
+                        DebugLogger.Log("[SystemButton] the repair took: Scarlett's controller paths are no longer hidden");
+                    }
+                    else
+                    {
+                        Interlocked.Exchange(ref _repairFailed, 1);
+                        DebugLogger.Log(after == null
+                            ? "[SystemButton] the repair may not have taken: HidHide's settings can't be read back. Remove Scarlett's set-up to take its entries out"
+                            : $"[SystemButton] the repair didn't take: still hidden in normal mode [{string.Join(", ", after.Devices)}]. Remove Scarlett's set-up to take its entries out");
+                    }
+                    hidHide = after ?? hidHide;
                 }
+                else if (hidHide != null && Interlocked.Exchange(ref _repairFailed, 0) != 0)
+                    DebugLogger.Log("[SystemButton] the danger a repair couldn't fix is gone");
             }
+            else if (Interlocked.Exchange(ref _repairFailed, 0) != 0)
+                DebugLogger.Log("[SystemButton] HidHide is gone, and with it the danger a repair couldn't fix");
             Volatile.Write(ref _bus, SyntheticBus() ? 1 : 0);
-            var setupState = HidHideSetupRules.Assess(hidHide, tool != null, version, pad, record, boot, windows);
-            var block = HidHideSetupRules.Block(hidHide, tool != null, hid, programs, record, boot);
+            // HidHide's filter only matters when Scarlett installed HidHide, and reading it costs a little: only then.
+            var signs = new HidHideShellSigns(LastBootUtc(), OldestStartUtc("explorer"), OldestStartUtc("ShellHost"),
+                record?.InstalledAtUtc != null && hid.Count > 0 ? HidHideTool.FilterAttached(hid) : null);
+            var setupState = HidHideSetupRules.Assess(hidHide, tool != null, version, pad, record, signs, windows);
+            var block = HidHideSetupRules.Block(hidHide, tool != null, hid, programs, record, signs);
             LogOnce($"[SystemButton] HidHide set-up: {setupState}, button {block} (tool {(tool == null ? "none" : version?.ToString() ?? "version unknown")}, "
                 + (hidHide == null ? "settings unread" : $"hiding {hidHide.Cloak}, inverse {hidHide.Inverse}, devices [{string.Join(", ", hidHide.Devices)}], programs [{string.Join(", ", hidHide.Apps)}]")
-                + $", controller [{string.Join(", ", pad)}], record {(record == null ? "none" : $"{record.Change} at {record.ChangedAtUtc:o}")}, boot {boot:yyyy-MM-dd HH:mm}Z"
+                + $", controller [{string.Join(", ", pad)}], record {(record == null ? "none" : $"{record.Change} at {record.ChangedAtUtc:o}{(record.InstalledAtUtc is { } installed ? $", installed at {installed:o}" : "")}")}"
+                + $", boot {signs.LastBootUtc:yyyy-MM-dd HH:mm}Z, explorer {Started(signs.ExplorerStartedUtc)}, ShellHost {Started(signs.ShellHostStartedUtc)}"
+                + $"{(signs.FilterAttached is { } attached ? $", filter {(attached ? "in the stack" : "not in the stack")}" : "")}"
                 + $"{(SyntheticBusPresent ? ", Synthetic Gamepad Bus present" : "")})");
             return new HidHideReading(setupState, block, hidHide, pad, programs, record);
         }
 
-        /// <summary>When Windows last started: now less the time since (which counts sleep and hibernation too).</summary>
+        private static string Started(DateTime? utc) => utc is { } at ? $"{at:yyyy-MM-dd HH:mm:ss}Z" : "unknown";
+
+        /// <summary>
+        /// When Windows last started: now less the time since (which counts sleep and hibernation too). With fast startup a
+        /// shutdown doesn't reset it, which is why the shell's start times come first (<see cref="HidHideSetupRules.Pending"/>).
+        /// </summary>
         private static DateTime LastBootUtc() => DateTime.UtcNow - TimeSpan.FromMilliseconds(Environment.TickCount64);
+
+        /// <summary>
+        /// When the oldest process of that name in Scarlett's own session started (the shell's, not a later folder window's),
+        /// or null when none runs or none can be read.
+        /// </summary>
+        private static DateTime? OldestStartUtc(string processName)
+        {
+            DateTime? oldest = null;
+            int session;
+            using (var self = Process.GetCurrentProcess()) session = self.SessionId;
+            Process[] found;
+            try { found = Process.GetProcessesByName(processName); }
+            catch (InvalidOperationException) { return null; }
+            foreach (var process in found)
+            {
+                using (process)
+                {
+                    try
+                    {
+                        if (process.SessionId != session) continue;
+                        var start = process.StartTime.ToUniversalTime();
+                        if (oldest == null || start < oldest) oldest = start;
+                    }
+                    catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException) { }
+                }
+            }
+            return oldest;
+        }
 
         /// <summary>Scarlett's record in the 64-bit view of HKLM (the scripts write it from 64-bit PowerShell), or null.</summary>
         private static HidHideRecord? ReadRecord()
@@ -241,18 +306,24 @@ namespace Scarlett.Services.Devices
             CopyLog(runId);
             var result = HidHideSetupRules.SetUpResult(startError, exitCode);
             DebugLogger.Log($"[SystemButton] HidHide set-up ended: {result} ({DescribeExit(startError, exitCode)})");
+            if (result == SystemButtonSetupResult.InstalledNotReady)
+                DebugLogger.Log("[SystemButton] HidHide was installed but isn't ready yet: its tool didn't answer, so nothing was configured. Recorded as installed by Scarlett");
             return result;
         }
 
         private async Task<SystemButtonSetupResult> RemoveLockedAsync()
         {
             var reading = await ReadAsync().ConfigureAwait(false);
-            if (reading.State is not (SystemButtonSetupState.SetUp or SystemButtonSetupState.SetUpPendingRestart))
+            // Also after a repair that didn't take, or whenever Scarlett's recorded entries are still there: taking out
+            // only Scarlett's own entries is what Remove is for, whatever the state says.
+            if (!HidHideSetupRules.Removable(reading.State, reading.HidHide, reading.Record))
             {
                 DebugLogger.Log($"[SystemButton] HidHide removal: nothing of Scarlett's to remove ({reading.State})");
                 return reading.State == SystemButtonSetupState.InUseByAnotherApp ? SystemButtonSetupResult.InUseByAnotherApp : SystemButtonSetupResult.Failed;
             }
             var plan = HidHideSetupRules.RemovePlan(reading.HidHide, reading.Record);
+            // Only a set-up in effect leaves the shell needing a restart; one never in effect (pending, or with inverse
+            // mode switched off) is gone at once.
             bool inEffect = reading.State == SystemButtonSetupState.SetUp;
             string runId = Guid.NewGuid().ToString("N");
             string? script = HidHideSetupScript.RemoveScript(runId, plan, inEffect);
@@ -286,7 +357,7 @@ namespace Scarlett.Services.Devices
                 return state is SystemButtonSetupState.SetUp or SystemButtonSetupState.SetUpElsewhere or SystemButtonSetupState.SetUpPendingRestart
                     ? SystemButtonSetupResult.Done : SystemButtonSetupResult.Failed;
             }
-            if (!setUp && state is not (SystemButtonSetupState.SetUp or SystemButtonSetupState.SetUpPendingRestart))
+            if (!setUp && !RepairFailed && state is not (SystemButtonSetupState.SetUp or SystemButtonSetupState.SetUpPendingRestart))
             {
                 DebugLogger.Log($"[SystemButton] dev preview: nothing of Scarlett's to remove from {state}");
                 return SystemButtonSetupResult.Failed;
@@ -295,7 +366,8 @@ namespace Scarlett.Services.Devices
                 ? $"[SystemButton] dev preview: would {(state == SystemButtonSetupState.NotInstalled ? "check and run the bundled installer, then " : "")}turn inverse mode on, hide the controller, list explorer.exe and ShellHost.exe, turn hiding on, record it and register {HidHideSetupScript.CleanupTask}"
                 : "[SystemButton] dev preview: would take Scarlett's recorded entries out of HidHide's settings and record the removal");
             await Task.Delay(1000).ConfigureAwait(false);
-            Volatile.Write(ref _previewState, (int)(setUp ? SystemButtonSetupState.SetUpPendingRestart : SystemButtonSetupState.RemovedPendingRestart));
+            Volatile.Write(ref _previewState, (int)(setUp ? SystemButtonSetupState.SetUpPendingRestart : HidHideSetupRules.PreviewAfterRemoval(state)));
+            if (!setUp) Volatile.Write(ref _repairFailed, 0);
             return SystemButtonSetupResult.Done;
         }
 
@@ -337,7 +409,10 @@ namespace Scarlett.Services.Devices
             }
         }
 
-        /// <summary>As PanelOffSetup runs its script: powershell.exe as administrator, hidden; a declined prompt is error 1223.</summary>
+        /// <summary>
+        /// As PanelOffSetup runs its script: powershell.exe as administrator, hidden; a declined prompt is error 1223. Stops
+        /// waiting after <see cref="ElevatedLimit"/> (then neither a start error nor an exit code: Failed), without stopping it.
+        /// </summary>
         private static async Task<(int? StartError, int? ExitCode)> RunElevatedAsync(string arguments, string what)
         {
             try
@@ -348,7 +423,13 @@ namespace Scarlett.Services.Devices
                     UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
                 })).ConfigureAwait(false);
                 if (p == null) return (-1, null);
-                await p.WaitForExitAsync().ConfigureAwait(false);
+                using var limit = new CancellationTokenSource(ElevatedLimit);
+                try { await p.WaitForExitAsync(limit.Token).ConfigureAwait(false); }
+                catch (OperationCanceledException)
+                {
+                    DebugLogger.Log($"[SystemButton] the HidHide {what} didn't finish in {ElevatedLimit.TotalMinutes:0} minutes; no longer waiting (it may still be running)");
+                    return (null, null);
+                }
                 return (null, p.ExitCode);
             }
             catch (System.ComponentModel.Win32Exception ex)
@@ -367,7 +448,7 @@ namespace Scarlett.Services.Devices
 
         private static string DescribeExit(int? startError, int? exitCode) =>
             exitCode is { } code ? $"exit {code}, step '{HidHideSetupScript.StepName(code)}'"
-            : startError is { } error ? $"start error {error}" : "didn't start";
+            : startError is { } error ? $"start error {error}" : "no exit code";
 
         /// <summary>
         /// The script's own lines for this run, from setup.log in Program Files\Scarlett\HidHide (readable by users), into

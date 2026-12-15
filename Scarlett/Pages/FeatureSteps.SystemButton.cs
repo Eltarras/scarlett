@@ -15,8 +15,9 @@ namespace Scarlett.Pages
     // Windows' shell takes (the Xbox Allys' Xbox button, ISystemButton.Setup), keep it from Windows so it opens Quick
     // access, or what Settings → Controller sets, instead of Game Bar. Update screen only, never first-run setup, and only
     // once the set-up's state is known and it can run (not installed, or installed with nothing of anyone's in it). Set up
-    // now runs the set-up on A (one admin prompt); once done, the page offers Restart now or Restart later. Restart now
-    // finishes the screen (the Discord invitation waits for the next update) and Apply restarts the device.
+    // now runs the set-up on A (one admin prompt); once done, "Open Quick access instead of Game Bar" is on (the Quick
+    // access page's answer can't turn it off again: ApplyQuickAccess) and the page offers Restart now or Restart later.
+    // Restart now finishes the screen (the Discord invitation waits for the next update) and Apply restarts the device.
 
     internal sealed partial class FeatureSteps
     {
@@ -29,6 +30,8 @@ namespace Scarlett.Pages
         private bool _systemButtonShown;
         /// <summary>Why the last set-up didn't finish (shown as the hint until the next try); null for the usual hint.</summary>
         private string? _systemButtonHint;
+        /// <summary>The set-up done here turned Quick access in place of Game Bar on (the done hint says so).</summary>
+        private bool _systemButtonQuickAccessOn;
         private Button? _systemButtonPrimary, _systemButtonSecondary;
         /// <summary>The set-up being watched while the screen is up, and the handler on its Changed.</summary>
         private ISystemButtonSetup? _systemButtonWatched;
@@ -37,7 +40,7 @@ namespace Scarlett.Pages
         /// <summary>Back to the start, as the screen opens (Load).</summary>
         private void LoadSystemButton()
         {
-            _systemButtonRunning = _systemButtonDone = _systemButtonRestart = _systemButtonShown = false;
+            _systemButtonRunning = _systemButtonDone = _systemButtonRestart = _systemButtonShown = _systemButtonQuickAccessOn = false;
             _systemButtonHint = null;
         }
 
@@ -174,7 +177,7 @@ namespace Scarlett.Pages
             if (_systemButtonSecondary != null) _systemButtonSecondary.Content = L10n.Get(_systemButtonDone ? "RestartLater" : "NotNow");
             string name = SystemButtonName();
             _host.SetHint(_systemButtonRunning ? L10n.Get("SystemButtonSetupApprovePrompt")
-                : _systemButtonDone ? InGameSettingsRows.WithSuspendedGames(InGameSettingsRows.SystemButtonSetUpMessage(SystemButtonSetupResult.Done, name, removal: false))
+                : _systemButtonDone ? InGameSettingsRows.WithSuspendedGames(InGameSettingsRows.SystemButtonDoneMessage(name, _systemButtonQuickAccessOn))
                 : _systemButtonHint ?? L10n.Format("SystemButtonPageLater0", InGameSettingsPlace()));
         }
 
@@ -203,7 +206,9 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// The set-up, not while a game is frozen in Quick Resume (the restart that finishes it would close it): one admin
-        /// prompt; done offers the restart, anything else stays and says why. Never a prompt from the dev preview.
+        /// prompt; done turns Quick access in place of Game Bar on and offers the restart, anything else stays and says
+        /// why. Either way the page's first button has the focus again (the admin prompt took it). Never a prompt, or a
+        /// setting changed, from the dev preview.
         /// </summary>
         private async Task SetUpSystemButtonAsync()
         {
@@ -223,6 +228,7 @@ namespace Scarlett.Pages
                     // Only ever seen by a developer: never an admin prompt or a driver install from a preview.
                     DebugLogger.Log($"{_log} dev preview: would ask for admin to set up the system button");
                     _systemButtonDone = true;
+                    _systemButtonQuickAccessOn = !SettingsStore.Data.QuickAccessReplacesGameBar;
                     return;
                 }
                 if (SystemButtonSetupHere() is not { } setup)
@@ -234,7 +240,13 @@ namespace Scarlett.Pages
                 DebugLogger.Log($"{_log} system button set-up: asking for admin");
                 var result = await setup.SetUpAsync();
                 DebugLogger.Log($"{_log} system button set-up: {result}");
-                if (result == SystemButtonSetupResult.Done) _systemButtonDone = true;
+                if (result == SystemButtonSetupResult.Done)
+                {
+                    _systemButtonDone = true;
+                    _systemButtonQuickAccessOn = InGameSettingsRows.TurnOnQuickAccessForSystemButton();
+                    // The Quick access page, before or after this one, shows the answer the set-up gave.
+                    _quickAccess = true;
+                }
                 else _systemButtonHint = InGameSettingsRows.SystemButtonSetUpMessage(result, SystemButtonName(), removal: false);
             }
             catch (Exception ex)
@@ -247,7 +259,21 @@ namespace Scarlett.Pages
                 _systemButtonRunning = false;
                 _host.PagesChanged();
                 DrawSystemButton();
+                FocusSystemButtonPrimary();
             }
+        }
+
+        /// <summary>
+        /// The page's first button (Restart now once the set-up is done) takes the focus again once the set-up has
+        /// finished: the admin prompt took it, and the page isn't drawn again. After the page's own layout pass.
+        /// </summary>
+        private void FocusSystemButtonPrimary()
+        {
+            if (_systemButtonPrimary is not { } primary || !_host.IsOnScreen(SystemButtonId)) return;
+            primary.DispatcherQueue?.TryEnqueue(DispatcherQueuePriority.Low, () =>
+            {
+                if (_host.IsOnScreen(SystemButtonId) && ReferenceEquals(primary, _systemButtonPrimary)) primary.Focus(FocusState.Keyboard);
+            });
         }
 
         /// <summary>

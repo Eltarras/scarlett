@@ -58,9 +58,10 @@ namespace Scarlett.Services
         /// record (HidHideSetup), to look at the Xbox button's set-up screens on a PC without it, with dev-device naming an
         /// Xbox Ally (RC73X). It holds one word for the set-up's state, "notinstalled", "notsetup", "pending", "setup",
         /// "elsewhere", "removed", "inuse" or "nocontroller", then optionally "bus" (Windows' XBOX Synthetic Gamepad Bus is
-        /// present) and "repaired" (the start-up repair ran). Set up and Remove then say what they would do and move the
-        /// state on, without a prompt, HidHide's tool or the registry. Read at start. Null when the file isn't there or
-        /// this isn't a Debug build.
+        /// present), "repaired" (the start-up repair ran) and "repairfailed" (it ran and didn't take). Set up and Remove
+        /// then say what they would do and move the state on (a removal from "setup" to "removed", from "pending" to
+        /// "notsetup", as no restart is needed then), without a prompt, HidHide's tool or the registry. Read at start.
+        /// Null when the file isn't there or this isn't a Debug build.
         /// </summary>
         internal static string? HidHide { get; private set; }
 

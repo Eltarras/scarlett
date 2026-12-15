@@ -10,8 +10,9 @@ namespace Scarlett.Services.Devices
     /// What it reads comes from HidHide's command line tool (<see cref="HidHideTool"/>), which answers without elevation
     /// (its registry settings don't), and is parsed by <see cref="HidHideState"/>. Read once as Scarlett starts, off the UI
     /// thread: a change to HidHide's lists only reaches a program when it next opens the controller, in practice after a
-    /// restart. So a set-up Scarlett made after the last boot isn't free yet (<see cref="SystemButtonBlock.RestartNeeded"/>),
-    /// and after a removal of one that was in effect the button stays free until the restart. Which controller is the
+    /// restart. So a set-up Windows' shell hasn't taken in yet isn't free yet (<see cref="SystemButtonBlock.RestartNeeded"/>,
+    /// see <see cref="HidHideSetupRules.Pending"/>), and after a removal of one that was in effect the button stays free
+    /// until the shell starts again. Which controller is the
     /// device's is the device's to say (<c>controllerPaths</c>). The set-up from Scarlett is <see cref="Setup"/>.
     /// </summary>
     internal sealed class HidHideSystemButton : ISystemButton
