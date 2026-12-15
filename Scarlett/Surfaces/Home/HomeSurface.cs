@@ -2202,7 +2202,8 @@ namespace Scarlett.Surfaces
             _tileAlignTop = HomeRow(arranged.Layout?.Plan)?.TileAlignTop == true;
             UseRegions(arranged.Layout);
             _main = other && _regions.Main != null ? _layout!.Region(_regions.Main) : null;
-            _rowAway = other && RowHost.Parent == null;
+            // Parent can stay null until Home is attached to the visual tree; the resolved plan says whether the row exists.
+            _rowAway = other && !HomeLayout.HasNativeRow(_layout!.Plan);
             _ui.HeroPanel = arranged.Hero;
             if (_rowAway && !_dockSizeHooked)
             {
