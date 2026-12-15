@@ -9171,6 +9171,9 @@ Menu · M    Exibir · V</value>
     <value>O instalador do HidHide não terminou nesta versão do Windows. Nada foi alterado.</value>
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: HidHide's installer rolled back (known on some Windows builds)</comment>
   </data>
+  <data name="SystemButtonSetupUninstallFailed" xml:space="preserve">
+    <value>A configuração do Scarlett foi removida, mas não foi possível desinstalar o HidHide. Desinstale-o em Configurações do Windows → Aplicativos.</value>
+  </data>
   <data name="SystemButtonSetupFileCheckFailed" xml:space="preserve">
     <value>O instalador do HidHide não passou na verificação de arquivos do Scarlett, então não foi executado. Nada foi alterado.</value>
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: the bundled installer failed its hash or signature check, so it wasn't run</comment>
@@ -9192,7 +9195,7 @@ Menu · M    Exibir · V</value>
     <comment>InGameSettingsRows.SystemButton.cs — toast, once: something switched HidHide's mode so the controller was hidden from games, and Scarlett gave it back by itself (ISystemButtonSetup.Repaired)</comment>
   </data>
   <data name="SystemButtonSetupRepairFailed0" xml:space="preserve">
-    <value>O Scarlett não conseguiu devolver o controle aos seus jogos: outro app alterou o HidHide. Remova a configuração do Scarlett em {0}.</value>
+    <value>O controle pode continuar oculto para os seus jogos: a correção do Scarlett não funcionou. Remova a configuração do Scarlett em {0}; isso pede aprovação de administrador.</value>
     <comment>InGameSettingsRows.SystemButton.cs — toast (error), once per session: something switched HidHide's mode so the controller was hidden from games, and Scarlett's repair didn't take (ISystemButtonSetup.RepairFailed); {0} is the Settings place (Settings → In game). "Remove Scarlett's set-up" is the row SystemButtonSetupRemove: use its words</comment>
   </data>
   <data name="RestartLater" xml:space="preserve">

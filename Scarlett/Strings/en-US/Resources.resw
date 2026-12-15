@@ -9862,6 +9862,10 @@
     <value>HidHide’s installer didn’t finish on this version of Windows. Nothing was changed.</value>
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: HidHide's installer rolled back (known on some Windows builds)</comment>
   </data>
+  <data name="SystemButtonSetupUninstallFailed" xml:space="preserve">
+    <value>Scarlett’s set-up is removed, but HidHide couldn’t be uninstalled. Uninstall it from Windows’ Settings → Apps.</value>
+    <comment>InGameSettingsRows.SystemButton.cs — toast (error) after Remove Scarlett's set-up (SystemButtonSetupRemove): Scarlett's entries are out and recorded as removed, but HidHide's uninstaller didn't finish or has no quiet form, so the user uninstalls it from Windows' Settings → Apps (use Windows' own names). HidHide is the driver's name, not translated</comment>
+  </data>
   <data name="SystemButtonSetupFileCheckFailed" xml:space="preserve">
     <value>HidHide’s installer didn’t pass Scarlett’s file check, so it wasn’t run. Nothing was changed.</value>
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: the bundled installer failed its hash or signature check, so it wasn't run</comment>
@@ -9883,7 +9887,7 @@
     <comment>InGameSettingsRows.SystemButton.cs — toast, once: something switched HidHide's mode so the controller was hidden from games, and Scarlett gave it back by itself (ISystemButtonSetup.Repaired)</comment>
   </data>
   <data name="SystemButtonSetupRepairFailed0" xml:space="preserve">
-    <value>Scarlett couldn’t give the controller back to your games: HidHide was changed by another app. Remove Scarlett’s set-up in {0}.</value>
+    <value>Your controller may still be hidden from your games: Scarlett’s fix didn’t take. Remove Scarlett’s set-up in {0}; it asks for administrator approval.</value>
     <comment>InGameSettingsRows.SystemButton.cs — toast (error), once per session: something switched HidHide's mode so the controller was hidden from games, and Scarlett's repair didn't take (ISystemButtonSetup.RepairFailed); {0} is the Settings place (Settings → In game). "Remove Scarlett's set-up" is the row SystemButtonSetupRemove: use its words</comment>
   </data>
   <data name="RestartLater" xml:space="preserve">

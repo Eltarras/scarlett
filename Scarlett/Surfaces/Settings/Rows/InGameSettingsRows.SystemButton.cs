@@ -2,6 +2,7 @@ using Microsoft.UI.Dispatching;
 using Scarlett.Controls;
 using Scarlett.Services;
 using Scarlett.Services.Devices;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -357,7 +358,8 @@ namespace Scarlett.Surfaces
                     } },
                 new PadRow { Label = L10n.Get("RestartLater"), Glyph = "\uE711", Invoke = () => page.Back?.Invoke() },
             }, 1);
-            Host.OpenSettingsPage(page, L10n.Get("Restart"));
+            // The question beside the rows, as a confirmation shows it.
+            Host.OpenSettingsPage(page, L10n.Get("Restart"), question);
         }
 
         /// <summary>A on the row while a change waits for the restart: asks, then restarts.</summary>
@@ -372,12 +374,19 @@ namespace Scarlett.Surfaces
         /// After a set-up is done (here or on the update screen's page): "Open Quick access instead of Game Bar" is turned
         /// on when it is off, saved as its switch saves it (so setting.changed is raised), because the freed button's
         /// "Windows" action would otherwise still open Game Bar (DeviceButtons.EffectiveAction). True when it was turned
-        /// on now. A removal leaves the switch as it is.
+        /// on now; never during a theme preview, which holds saves back. A removal leaves the switch as it is.
         /// </summary>
         internal static bool TurnOnQuickAccessForSystemButton()
         {
             var d = SettingsStore.Data;
             if (d.QuickAccessReplacesGameBar) return false;
+            // A theme preview holds every save back (Saved), so the switch would only look on until the preview ends:
+            // left as it is, and not claimed.
+            if (ThemePreview.Holds(PreviewGate.SaveSetting))
+            {
+                DebugLogger.Log("[SystemButton] set-up done during a theme preview: Quick access in place of Game Bar left off (saves are held back)");
+                return false;
+            }
             d.QuickAccessReplacesGameBar = true;
             Saved(nameof(d.QuickAccessReplacesGameBar));
             DebugLogger.Log("[SystemButton] set-up done: Quick access in place of Game Bar turned on");
@@ -406,7 +415,7 @@ namespace Scarlett.Surfaces
             SystemButtonSetupResult.Declined => L10n.Get("SystemButtonSetupDeclined"),
             SystemButtonSetupResult.AlreadyRunning => L10n.Get("SystemButtonSetupAlreadyRunning"),
             SystemButtonSetupResult.InUseByAnotherApp => L10n.Format("SystemButtonSetupInUse0", name),
-            SystemButtonSetupResult.InstallerFailed => L10n.Get("SystemButtonSetupInstallerFailed"),
+            SystemButtonSetupResult.InstallerFailed => L10n.Get(removal ? "SystemButtonSetupUninstallFailed" : "SystemButtonSetupInstallerFailed"),
             SystemButtonSetupResult.FileCheckFailed => L10n.Get("SystemButtonSetupFileCheckFailed"),
             SystemButtonSetupResult.InstalledNotReady => L10n.Get("SystemButtonSetupInstalledNotReady"),
             _ => L10n.Get(removal ? "SystemButtonSetupRemoveFailed" : "SystemButtonSetupFailed"),

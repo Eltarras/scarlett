@@ -95,6 +95,23 @@ namespace Scarlett.Services.Devices
         /// </summary>
         private static readonly TimeSpan ElevatedLimit = TimeSpan.FromMinutes(15);
 
+        /// <summary>
+        /// The elevated run the app stopped waiting for (<see cref="ElevatedLimit"/>), kept so no new run starts while it is
+        /// still going; the scripts' own lock (<see cref="HidHideSetupScript.RunLock"/>) refuses one too.
+        /// </summary>
+        private static Process? s_unfinished;
+
+        /// <summary>A run the app stopped waiting for is still going (then it is let go once it has ended).</summary>
+        private static bool UnfinishedRunGoing()
+        {
+            var p = Interlocked.CompareExchange(ref s_unfinished, null, null);
+            if (p == null) return false;
+            try { if (!p.HasExited) return true; }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            if (Interlocked.CompareExchange(ref s_unfinished, null, p) == p) p.Dispose();
+            return false;
+        }
+
         /// <summary>The bundled installer, in the app's package (copied there as content, like Assets\VirtualDisplay).</summary>
         private static string BundledInstaller => Path.Combine(AppContext.BaseDirectory, "Assets", "HidHide", HidHideSetupScript.InstallerName);
 
@@ -246,6 +263,12 @@ namespace Scarlett.Services.Devices
         {
             string what = setUp ? "set-up" : "removal";
             if (Interlocked.Exchange(ref _running, 1) != 0) return SystemButtonSetupResult.AlreadyRunning;
+            if (!Previewing && UnfinishedRunGoing())
+            {
+                Volatile.Write(ref _running, 0);
+                DebugLogger.Log($"[SystemButton] HidHide {what} refused: the last run, which the app stopped waiting for, is still going");
+                return SystemButtonSetupResult.AlreadyRunning;
+            }
             SystemButtonSetupResult result;
             try
             {
@@ -418,7 +441,7 @@ namespace Scarlett.Services.Devices
             try
             {
                 // Off the UI thread: Process.Start waits for the admin prompt.
-                using var p = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", arguments)
+                var p = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", arguments)
                 {
                     UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
                 })).ConfigureAwait(false);
@@ -427,10 +450,12 @@ namespace Scarlett.Services.Devices
                 try { await p.WaitForExitAsync(limit.Token).ConfigureAwait(false); }
                 catch (OperationCanceledException)
                 {
-                    DebugLogger.Log($"[SystemButton] the HidHide {what} didn't finish in {ElevatedLimit.TotalMinutes:0} minutes; no longer waiting (it may still be running)");
+                    DebugLogger.Log($"[SystemButton] the HidHide {what} didn't finish in {ElevatedLimit.TotalMinutes:0} minutes; no longer waiting (it may still be running, and no new run starts until it ends)");
+                    // Kept, not disposed: the next run checks it has ended.
+                    Interlocked.Exchange(ref s_unfinished, p)?.Dispose();
                     return (null, null);
                 }
-                return (null, p.ExitCode);
+                using (p) return (null, p.ExitCode);
             }
             catch (System.ComponentModel.Win32Exception ex)
             {

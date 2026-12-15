@@ -9590,6 +9590,9 @@ X / Y · X / Y
     <value>HidHide 的安装程序未能在此版本的 Windows 上完成。未做任何更改。</value>
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: HidHide's installer rolled back (known on some Windows builds)</comment>
   </data>
+  <data name="SystemButtonSetupUninstallFailed" xml:space="preserve">
+    <value>Scarlett 的设置已移除，但无法卸载 HidHide。请在 Windows 设置 → 应用中卸载它。</value>
+  </data>
   <data name="SystemButtonSetupFileCheckFailed" xml:space="preserve">
     <value>HidHide 的安装程序未通过 Scarlett 的文件检查，因此没有运行。未做任何更改。</value>
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: the bundled installer failed its hash or signature check, so it wasn't run</comment>
@@ -9611,7 +9614,7 @@ X / Y · X / Y
     <comment>InGameSettingsRows.SystemButton.cs — toast, once: something switched HidHide's mode so the controller was hidden from games, and Scarlett gave it back by itself (ISystemButtonSetup.Repaired)</comment>
   </data>
   <data name="SystemButtonSetupRepairFailed0" xml:space="preserve">
-    <value>Scarlett 无法将控制器交还给您的游戏：HidHide 已被其他应用更改。请在 {0} 中移除 Scarlett 的设置。</value>
+    <value>控制器可能仍对您的游戏隐藏：Scarlett 的修复未能生效。请在 {0} 中移除 Scarlett 的设置；这需要管理员批准。</value>
     <comment>InGameSettingsRows.SystemButton.cs — toast (error), once per session: something switched HidHide's mode so the controller was hidden from games, and Scarlett's repair didn't take (ISystemButtonSetup.RepairFailed); {0} is the Settings place (Settings → In game). "Remove Scarlett's set-up" is the row SystemButtonSetupRemove: use its words</comment>
   </data>
   <data name="RestartLater" xml:space="preserve">

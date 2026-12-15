@@ -3373,6 +3373,9 @@
     <value>El instalador de HidHide no terminó en esta versión de Windows. No se cambió nada.</value>
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: HidHide's installer rolled back (known on some Windows builds)</comment>
   </data>
+  <data name="SystemButtonSetupUninstallFailed" xml:space="preserve">
+    <value>Se quitó la configuración de Scarlett, pero no se pudo desinstalar HidHide. Desinstálalo desde Configuración de Windows → Aplicaciones.</value>
+  </data>
   <data name="SystemButtonSetupFileCheckFailed" xml:space="preserve">
     <value>El instalador de HidHide no pasó la comprobación de archivos de Scarlett, así que no se ejecutó. No se cambió nada.</value>
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: the bundled installer failed its hash or signature check, so it wasn't run</comment>
@@ -3394,7 +3397,7 @@
     <comment>InGameSettingsRows.SystemButton.cs — toast, once: something switched HidHide's mode so the controller was hidden from games, and Scarlett gave it back by itself (ISystemButtonSetup.Repaired)</comment>
   </data>
   <data name="SystemButtonSetupRepairFailed0" xml:space="preserve">
-    <value>Scarlett no pudo devolver el mando a tus juegos: otra app cambió HidHide. Quita la configuración de Scarlett en {0}.</value>
+    <value>Puede que el mando siga oculto para tus juegos: el arreglo de Scarlett no funcionó. Quita la configuración de Scarlett en {0}; pide aprobación de administrador.</value>
     <comment>InGameSettingsRows.SystemButton.cs — toast (error), once per session: something switched HidHide's mode so the controller was hidden from games, and Scarlett's repair didn't take (ISystemButtonSetup.RepairFailed); {0} is the Settings place (Settings → In game). "Remove Scarlett's set-up" is the row SystemButtonSetupRemove: use its words</comment>
   </data>
   <data name="RestartLater" xml:space="preserve">

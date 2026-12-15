@@ -250,9 +250,10 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// A page over the screen: inside Settings when Settings is open (B goes back to the page before), otherwise a panel
-        /// of its own (B closes it).
+        /// of its own (B closes it). <paramref name="detail"/>: inside Settings, the text beside the page's rows (a question
+        /// it asks, as a confirmation's), shown while a row has none of its own.
         /// </summary>
-        void OpenSettingsPage(PadPanel page, string name);
+        void OpenSettingsPage(PadPanel page, string name, string? detail = null);
 
         /// <summary>Closes every panel, Settings included.</summary>
         void CloseAllPanels();

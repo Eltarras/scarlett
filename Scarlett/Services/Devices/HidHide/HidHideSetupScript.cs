@@ -40,6 +40,8 @@ namespace Scarlett.Services.Devices
         /// record already says it installed HidHide; nothing was configured.
         /// </summary>
         NotReady = 21,
+        /// <summary>Another set-up or removal of Scarlett's still runs (one that timed out in the app): nothing changed.</summary>
+        Busy = 22,
         Unexpected = 29,
     }
 
@@ -57,6 +59,8 @@ namespace Scarlett.Services.Devices
         /// than 0 or 3010, 10 minutes passed, or HidHide's tool or uninstall entry is still there afterwards).
         /// </summary>
         Uninstall = 45,
+        /// <summary>Another set-up or removal of Scarlett's still runs (one that timed out in the app): nothing changed.</summary>
+        Busy = 46,
         Unexpected = 49,
     }
 
@@ -400,7 +404,7 @@ namespace Scarlett.Services.Devices
                     }
                 }
                 $scarlettHidHideRun = @{ Code = {{(int)HidHideSetupStep.Unexpected}} }
-                try { Invoke-ScarlettHidHideSetup $scarlettHidHideRun | Out-Null } catch { }
+                {{RunLocked("Invoke-ScarlettHidHideSetup $scarlettHidHideRun | Out-Null", "$scarlettHidHideRun.Code = " + (int)HidHideSetupStep.Busy)}}
                 exit $scarlettHidHideRun.Code
                 """;
         }
@@ -497,7 +501,7 @@ namespace Scarlett.Services.Devices
                     }
                 }
                 $scarlettHidHideRun = @{ Code = {{(int)HidHideRemoveStep.Unexpected}} }
-                try { Invoke-ScarlettHidHideRemove $scarlettHidHideRun | Out-Null } catch { }
+                {{RunLocked("Invoke-ScarlettHidHideRemove $scarlettHidHideRun | Out-Null", "$scarlettHidHideRun.Code = " + (int)HidHideRemoveStep.Busy)}}
                 exit $scarlettHidHideRun.Code
                 """;
         }
@@ -537,6 +541,12 @@ namespace Scarlett.Services.Devices
                 $parent = Split-Path $folder
                 if ((Test-Path -LiteralPath $parent) -and @(Get-ChildItem -LiteralPath $parent -Force).Count -eq 0) { Remove-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue }
             }
+            # Never alongside a set-up or removal of Scarlett's: the next start tries again.
+            $lock = New-Object System.Threading.Mutex($false, '{{RunLock}}')
+            $held = $false
+            try { $held = $lock.WaitOne(0) }
+            catch { $held = ($_.Exception -is [System.Threading.AbandonedMutexException]) -or ($_.Exception.InnerException -is [System.Threading.AbandonedMutexException]) }
+            if (-not $held) { Log 'a set-up or removal of Scarlett is running; trying again at the next start'; exit 0 }
             try {
                 $key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('{{RecordKey}}')
                 if (-not $key) { Log 'no record; removing the task'; Finish; exit 0 }
@@ -583,6 +593,25 @@ namespace Scarlett.Services.Devices
 
         // ── Pieces ────────────────────────────────────────────────────────
 
+        /// <summary>The machine-wide lock every set-up, removal and clean-up run holds, so two never overlap.</summary>
+        public const string RunLock = @"Global\ScarlettHidHideRun";
+
+        /// <summary>
+        /// <paramref name="body"/> while holding <see cref="RunLock"/>; <paramref name="busy"/> instead when another run holds
+        /// it (a run the app stopped waiting for may still be going). A lock left by a run that ended without letting go
+        /// counts as free.
+        /// </summary>
+        private static string RunLocked(string body, string busy) => $$"""
+            $scarlettHidHideLock = New-Object System.Threading.Mutex($false, '{{RunLock}}')
+            $scarlettHidHideHeld = $false
+            try { $scarlettHidHideHeld = $scarlettHidHideLock.WaitOne(0) }
+            catch { $scarlettHidHideHeld = ($_.Exception -is [System.Threading.AbandonedMutexException]) -or ($_.Exception.InnerException -is [System.Threading.AbandonedMutexException]) }
+            if (-not $scarlettHidHideHeld) { {{busy}} }
+            else {
+                try { {{body}} } catch { } finally { $scarlettHidHideLock.ReleaseMutex() }
+            }
+            """;
+
         /// <summary>
         /// What the set-up and the removal share, inside their function: the folder, the log (kept in memory until the
         /// folder is there), the helpers, the clean-up task and the uninstall.
@@ -627,8 +656,9 @@ namespace Scarlett.Services.Devices
                     Log 'the start-up task {{CleanupTask}} runs {{CleanupName}}'
                 }
                 # HidHide 1.5.230 is an Advanced Installer EXE around an MSI: its Windows Installer entry (product code key,
-                # WindowsInstaller = 1) is used first, else its quiet uninstall command, else its uninstall command, always with
-                # /norestart. Only 0 and 3010 count (1605, product unknown, does not), and afterwards HidHide must be gone:
+                # WindowsInstaller = 1) is used first, else its quiet uninstall command, else its uninstall command only when
+                # that is msiexec's (made quiet with /qn; any other is left to the user, never run with a hidden window),
+                # always with /norestart. Only 0 and 3010 count (1605, product unknown, does not), and afterwards HidHide must be gone:
                 # neither its tool nor an uninstall entry left. Waits 10 minutes at most and never stops an uninstaller.
                 function UninstallHidHide {
                     $entries = @(HidHideEntries)
@@ -645,9 +675,17 @@ namespace Scarlett.Services.Devices
                         $entry = @($entries | Where-Object { $_.QuietUninstallString -or $_.UninstallString }) | Select-Object -First 1
                         if (-not $entry) { throw 'HidHide has no uninstall command' }
                         $command = $entry.QuietUninstallString
+                        $quiet = [bool]$command
                         if (-not $command) { $command = $entry.UninstallString }
                         if ($command -match '^\s*"([^"]+)"\s*(.*)$' -or $command -match '^\s*(\S+)\s*(.*)$') { $program = $Matches[1]; $rest = [string]$Matches[2] }
                         else { throw "the uninstall command '$command' could not be read" }
+                        if (-not $quiet) {
+                            # Only Windows Installer's own command is known to go quiet (/qn). Any other uninstaller would
+                            # wait on a window nobody sees: the user uninstalls HidHide from Windows' Settings instead.
+                            if ((Split-Path $program -Leaf) -ine 'msiexec.exe' -and (Split-Path $program -Leaf) -ine 'msiexec') { throw "HidHide's uninstall command has no quiet form ($command); uninstall it from Windows' Settings" }
+                            $rest = ($rest -replace '(^|\s)[/-][Ii](\s|$)', '$1/x$2')
+                            if ($rest -notmatch '(^|\s)[/-]q[nb]?(\s|$)') { $rest = ($rest + ' /qn').Trim() }
+                        }
                         # Never anything that may restart the device.
                         if ($rest -notmatch '(^|\s)[/-]norestart(\s|$)') { $rest = ($rest + ' /norestart').Trim() }
                         $arguments = @($rest)

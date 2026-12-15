@@ -115,9 +115,10 @@ namespace Scarlett.Services.Devices
         /// <summary>
         /// Whether HidHide's filter is in the device stack of the controller's HID nodes: DEVPKEY_Device_Stack, read with
         /// CM_Get_DevNode_PropertyW, lists the stack's driver objects ("\Driver\HidHide", …). HidHide filters every HID
-        /// device, but only from when Windows builds the device's stack again, so after HidHide's install it says whether
-        /// the restart happened. False when a node's stack is read and HidHide isn't in it; null when no node's stack can
-        /// be read. Needs no admin rights; blocks briefly.
+        /// device, but only from when Windows builds the device's stack again, so after HidHide's install it can show the
+        /// restart happened. False when a node's stack is read and HidHide isn't in it (which the pending rule doesn't
+        /// trust alone); null when no node's stack can be read. Each stack read is logged. Needs no admin rights; blocks
+        /// briefly.
         /// </summary>
         internal static bool? FilterAttached(IReadOnlyCollection<string> hidPaths)
         {
@@ -133,11 +134,10 @@ namespace Scarlett.Services.Devices
                     var buffer = new byte[size];
                     if (CM_Get_DevNode_PropertyW(node, ref key, out uint type, buffer, ref size, 0) != 0 || type != DevPropTypeStringList) continue;
                     var stack = Encoding.Unicode.GetString(buffer, 0, (int)Math.Min(size, (uint)buffer.Length)).Split('\0', StringSplitOptions.RemoveEmptyEntries);
-                    if (!HidHideSetupRules.StackHasFilter(stack))
-                    {
-                        DebugLogger.Log($"[SystemButton] HidHide's filter isn't in the controller's stack yet ({id}: {string.Join(", ", stack)})");
-                        return false;
-                    }
+                    // Logged either way: the trial shows what the stack holds on a real device.
+                    bool has = HidHideSetupRules.StackHasFilter(stack);
+                    DebugLogger.Log($"[SystemButton] controller stack {id}: [{string.Join(", ", stack)}], HidHide's filter {(has ? "found" : "not found")}");
+                    if (!has) return false;
                     read = true;
                 }
             }

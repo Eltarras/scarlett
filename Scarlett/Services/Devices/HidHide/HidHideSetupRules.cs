@@ -179,8 +179,8 @@ namespace Scarlett.Services.Devices
         /// <list type="bullet">
         /// <item>A set-up: until explorer.exe and ShellHost.exe of this session both started after it (one alone decides
         /// when the other isn't running; the boot time when neither can be read). When Scarlett installed HidHide
-        /// (<see cref="HidHideRecord.InstalledAtUtc"/>), also until HidHide's filter is in the controller's stack, or,
-        /// when that can't be read, until Windows started after the install.</item>
+        /// (<see cref="HidHideRecord.InstalledAtUtc"/>), also until Windows started after the install, unless HidHide's
+        /// filter is already in the controller's stack (found there ends it early; not found or unread never holds it).</item>
         /// <item>A removal: only when the set-up it removed was in effect, by the same shell rule. A set-up removed before
         /// it took effect leaves the shell as it was, so nothing waits.</item>
         /// </list>
@@ -194,12 +194,10 @@ namespace Scarlett.Services.Devices
                 case HidHideChange.SetUp:
                     if (ShellPending(at, signs)) return true;
                     if (record.InstalledAtUtc is not { } installed) return false;
-                    return signs.FilterAttached switch
-                    {
-                        true => false,
-                        false => true,
-                        null => BootPending(installed.ToUniversalTime(), signs.LastBootUtc),
-                    };
+                    // Only a stack that shows HidHide's filter ends it early. One that doesn't (its names may differ from
+                    // what is looked for) or can't be read falls back to the boot time, so it never stays pending past a
+                    // restart.
+                    return signs.FilterAttached != true && BootPending(installed.ToUniversalTime(), signs.LastBootUtc);
                 case HidHideChange.Removed:
                     return record.WasInEffect && ShellPending(at, signs);
                 default:
@@ -386,6 +384,7 @@ namespace Scarlett.Services.Devices
                 (int)HidHideSetupStep.Verify => SystemButtonSetupResult.FileCheckFailed,
                 (int)HidHideSetupStep.Install or (int)HidHideSetupStep.Tool => SystemButtonSetupResult.InstallerFailed,
                 (int)HidHideSetupStep.NotReady => SystemButtonSetupResult.InstalledNotReady,
+                (int)HidHideSetupStep.Busy => SystemButtonSetupResult.AlreadyRunning,
                 _ => SystemButtonSetupResult.Failed,
             };
         }
@@ -402,6 +401,7 @@ namespace Scarlett.Services.Devices
             {
                 0 => SystemButtonSetupResult.Done,
                 (int)HidHideRemoveStep.Uninstall => SystemButtonSetupResult.InstallerFailed,
+                (int)HidHideRemoveStep.Busy => SystemButtonSetupResult.AlreadyRunning,
                 _ => SystemButtonSetupResult.Failed,
             };
         }

@@ -251,6 +251,14 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void EveryRunHoldsTheSameLock()
+        {
+            foreach (string script in new[] { Remove(), S.CleanupScript })
+                Assert.Contains("New-Object System.Threading.Mutex($false, 'Global\\ScarlettHidHideRun')", script);
+            Assert.Contains("$scarlettHidHideRun.Code = " + (int)HidHideRemoveStep.Busy, Remove());
+        }
+
+        [Fact]
         public void TheUninstallNeverRestartsAndChecksHidHideIsGone()
         {
             string removal = Remove();
@@ -258,6 +266,9 @@ namespace Scarlett.Tests
             Assert.Contains("$_.WindowsInstaller -eq 1 -and $_.Key -match", removal);
             Assert.Contains("if (-not $command) { $command = $entry.UninstallString }", removal);
             Assert.Contains("if ($rest -notmatch '(^|\\s)[/-]norestart(\\s|$)') { $rest = ($rest + ' /norestart').Trim() }", removal);
+            // A plain uninstall command runs only when it is msiexec's, made quiet; any other is left to the user.
+            Assert.Contains("throw \"HidHide's uninstall command has no quiet form ($command); uninstall it from Windows' Settings\"", removal);
+            Assert.Contains("if ($rest -notmatch '(^|\\s)[/-]q[nb]?(\\s|$)') { $rest = ($rest + ' /qn').Trim() }", removal);
             // 0 and 3010 only: 1605 (product unknown) is a failure.
             Assert.Contains("if ($code -ne 0 -and $code -ne 3010) { throw", removal);
             Assert.DoesNotContain("1605, 3010", removal);

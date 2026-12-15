@@ -244,8 +244,8 @@ namespace Scarlett.Pages
                 {
                     _systemButtonDone = true;
                     _systemButtonQuickAccessOn = InGameSettingsRows.TurnOnQuickAccessForSystemButton();
-                    // The Quick access page, before or after this one, shows the answer the set-up gave.
-                    _quickAccess = true;
+                    // The Quick access page, before or after this one, shows the answer the set-up gave (only when it is on).
+                    if (SettingsStore.Data.QuickAccessReplacesGameBar) _quickAccess = true;
                 }
                 else _systemButtonHint = InGameSettingsRows.SystemButtonSetUpMessage(result, SystemButtonName(), removal: false);
             }

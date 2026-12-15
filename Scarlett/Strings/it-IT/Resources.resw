@@ -7489,6 +7489,9 @@ Menu · M    View · V</value>
     <value>Il programma di installazione di HidHide non è stato completato su questa versione di Windows. Non è stato cambiato nulla.</value>
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: HidHide's installer rolled back (known on some Windows builds)</comment>
   </data>
+  <data name="SystemButtonSetupUninstallFailed" xml:space="preserve">
+    <value>La configurazione di Scarlett è stata rimossa, ma non è stato possibile disinstallare HidHide. Disinstallalo da Impostazioni di Windows → App.</value>
+  </data>
   <data name="SystemButtonSetupFileCheckFailed" xml:space="preserve">
     <value>Il programma di installazione di HidHide non ha superato il controllo dei file di Scarlett, quindi non è stato eseguito. Non è stato cambiato nulla.</value>
     <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: the bundled installer failed its hash or signature check, so it wasn't run</comment>
@@ -7510,7 +7513,7 @@ Menu · M    View · V</value>
     <comment>InGameSettingsRows.SystemButton.cs — toast, once: something switched HidHide's mode so the controller was hidden from games, and Scarlett gave it back by itself (ISystemButtonSetup.Repaired)</comment>
   </data>
   <data name="SystemButtonSetupRepairFailed0" xml:space="preserve">
-    <value>Scarlett non è riuscita a restituire il controller ai tuoi giochi: un’altra app ha modificato HidHide. Rimuovi la configurazione di Scarlett in {0}.</value>
+    <value>Il controller potrebbe essere ancora nascosto ai tuoi giochi: la correzione di Scarlett non ha funzionato. Rimuovi la configurazione di Scarlett in {0}; chiede l’approvazione dell’amministratore.</value>
     <comment>InGameSettingsRows.SystemButton.cs — toast (error), once per session: something switched HidHide's mode so the controller was hidden from games, and Scarlett's repair didn't take (ISystemButtonSetup.RepairFailed); {0} is the Settings place (Settings → In game). "Remove Scarlett's set-up" is the row SystemButtonSetupRemove: use its words</comment>
   </data>
   <data name="RestartLater" xml:space="preserve">

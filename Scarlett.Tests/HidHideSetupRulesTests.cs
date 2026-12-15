@@ -158,6 +158,8 @@ namespace Scarlett.Tests
             // A sign-out restarts the shell, but HidHide's filter only joins the controller's stack at a restart.
             Assert.Equal(S.SetUpPendingRestart, Assess(Ours, installedHere, signs: shellRestarted with { FilterAttached = false }));
             Assert.Equal(S.SetUp, Assess(Ours, installedHere, signs: shellRestarted with { FilterAttached = true }));
+            // The filter not found never holds it past a restart: its names may differ from what is looked for.
+            Assert.Equal(S.SetUp, Assess(Ours, installedHere, signs: shellRestarted with { FilterAttached = false, LastBootUtc = at.AddMinutes(3) }));
             // The stack can't be read: the boot time decides.
             Assert.Equal(S.SetUpPendingRestart, Assess(Ours, installedHere, signs: shellRestarted));
             Assert.Equal(S.SetUp, Assess(Ours, installedHere, signs: shellRestarted with { LastBootUtc = at.AddMinutes(3) }));
@@ -495,6 +497,9 @@ namespace Scarlett.Tests
             Assert.Equal(SystemButtonSetupResult.Declined, R.RemoveResult(R.PromptDeclined, null));
             Assert.Equal(SystemButtonSetupResult.InstallerFailed, R.RemoveResult(null, (int)HidHideRemoveStep.Uninstall));
             Assert.Equal(SystemButtonSetupResult.Failed, R.RemoveResult(null, (int)HidHideRemoveStep.Configure));
+            // Another run of Scarlett's still holds the lock: nothing changed.
+            Assert.Equal(SystemButtonSetupResult.AlreadyRunning, R.SetUpResult(null, (int)HidHideSetupStep.Busy));
+            Assert.Equal(SystemButtonSetupResult.AlreadyRunning, R.RemoveResult(null, (int)HidHideRemoveStep.Busy));
         }
 
         [Fact]
