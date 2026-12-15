@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental: the Xbox button can open Quick access instead of Game Bar.** On the ROG Xbox Ally, Xbox Ally X and
+  X20, Windows takes the Xbox button before any app and opens Game Bar. **Settings → In game → Use the Xbox button for
+  Scarlett** can now keep it from Windows, so it opens Quick access, or whatever Settings → Controller sets for it. It
+  installs HidHide, Nefarius' free controller driver (bundled with Scarlett), and hides the device's own controller
+  from Windows' taskbar and Quick settings only: games, Steam and Scarlett keep it. It takes one administrator prompt,
+  then a restart, which you can do later; until then the button still opens Game Bar. If another app (Handheld
+  Companion, DS4Windows…) already uses HidHide, Scarlett says so and changes nothing. **Remove Scarlett's set-up**
+  takes it out again, and uninstalls HidHide too when Scarlett installed it and nothing else uses it. Offered once on
+  the update screen. Not yet tried on an X20. Suggested by Face on Discord.
 - **Ally: the controller and the X20's Xbox button light are checked again once the controller is back after a
   wake.** The Xbox button light was only sent again 3 seconds after a wake, which a controller still coming back
   misses, and the button then stayed dark. Now it is sent (with any stick lights Scarlett set) once Windows has the

@@ -2,6 +2,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Plugins;
 using Scarlett.Services;
+using Scarlett.Services.Devices;
 using System.Collections.Generic;
 
 namespace Scarlett.Surfaces
@@ -25,6 +26,8 @@ namespace Scarlett.Surfaces
             AddCategory(SettingsViewModel.InGameId, rail: 200, hub: 300, () => new(L10n.Get("InGame"), "\uE7FC", InGameSummary));
             AddRows("inGame", SettingsViewModel.InGameId, 0, InGameRows);
             AddRows("inGame.quickAccess", SettingsViewModel.InGameId, 100, QuickAccessRows);
+            // The system button's set-up (InGameSettingsRows.SystemButton.cs) follows its state.
+            RegisterSystemButtonSetup();
         }
 
         private PadRow[] InGameRows()
@@ -58,27 +61,40 @@ namespace Scarlett.Surfaces
         /// "Open Quick access instead of Game Bar": what opens Game Bar on a button opens Quick access. The
         /// buttons follow by themselves, reading the setting when one runs; the Controller panel names the choices by it
         /// as it is built. On a device whose system button isn't free (an Xbox Ally without the driver that keeps its Xbox
-        /// button from Windows), one line says that button stays Windows'.
+        /// button from Windows), one line says that button stays Windows' until it is set up on the row below (or, once
+        /// set up, until the restart that finishes it); that row follows (<see cref="SystemButtonRows"/>).
         /// </summary>
         private PadRow[] QuickAccessRows()
         {
             var d = SettingsStore.Data;
             var systemButton = ControllerMap.SystemButton;
-            return new PadRow[]
-            {
+            return
+            [
                 new() { Label = L10n.Get("QuickAccessReplacesGameBar"), Glyph = "\uE700",
                     Detail = L10n.Get("QuickAccessReplacesGameBarDescription"),
-                    Note = () => systemButton is { Free: false } ? L10n.Format("QuickAccessSystemButtonStaysWithWindows0", L10n.Get(systemButton.NameKey)) : null,
+                    Note = () => systemButton is { Free: false } ? SystemButtonNote(systemButton) : null,
                     IsOn = () => d.QuickAccessReplacesGameBar,
                     Adjust = _ =>
                     {
                         d.QuickAccessReplacesGameBar = !d.QuickAccessReplacesGameBar;
                         Saved(nameof(d.QuickAccessReplacesGameBar));
                     } },
+                .. SystemButtonRows(systemButton),
                 new() { Label = L10n.Get("ArrangeTabs"), Glyph = GameMenuSurface.QuickTabsGlyph, OpensPage = true,
                     Detail = L10n.Get("ArrangeTabsDescription"),
                     Invoke = OpenTabsPage },
-            };
+            ];
+        }
+
+        /// <summary>
+        /// The line under the Quick access switch while the system button isn't free: it stays with Windows until it is
+        /// set up below, or, once set up, until the restart that finishes the set-up.
+        /// </summary>
+        private static string SystemButtonNote(ISystemButton systemButton)
+        {
+            bool restart = systemButton.Block == SystemButtonBlock.RestartNeeded
+                || (systemButton.Setup is { } setup && SetupState(setup) == SystemButtonSetupState.SetUpPendingRestart);
+            return L10n.Format(restart ? "QuickAccessSystemButtonUntilRestart0" : "QuickAccessSystemButtonStaysWithWindows0", L10n.Get(systemButton.NameKey));
         }
 
         private static string[] MenuButtonOptions() => new[] { L10n.Get("MenuButtonViewAndMenu"), L10n.Get("MenuButtonXbox") };

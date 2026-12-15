@@ -14,7 +14,7 @@ namespace Scarlett.Services.Devices
         internal AllyDeviceButtons(AllyModel model)
         {
             _model = model;
-            if (model.HasXboxButton) SystemButton = new HidHideSystemButton("DeviceButtonXbox", AllyGamepad.InstancePaths);
+            if (model.HasXboxButton) SystemButton = new HidHideSystemButton("DeviceButtonXbox", AllyGamepad.InstancePaths, AllyGamepad.ParentPaths);
         }
 
         public DeviceButtonFamily? Family =>

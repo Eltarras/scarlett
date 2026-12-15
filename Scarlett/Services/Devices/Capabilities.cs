@@ -397,5 +397,84 @@ namespace Scarlett.Services.Devices
         void Start();
         /// <summary>Raised (on a pool thread) when <see cref="Block"/> has changed.</summary>
         event Action? Changed;
+        /// <summary>
+        /// Setting up from Scarlett what keeps the button from Windows' shell (and taking it out again), or null when
+        /// this button can't be set up from Scarlett.
+        /// </summary>
+        ISystemButtonSetup? Setup { get; }
+    }
+
+    /// <summary>Where the set-up of a system button (<see cref="ISystemButtonSetup"/>) stands.</summary>
+    internal enum SystemButtonSetupState
+    {
+        /// <summary>Not read yet, or the driver's settings couldn't be read.</summary>
+        Unknown,
+        /// <summary>No driver: Set up installs it (also a driver too old to use, with nothing of anyone's in its settings).</summary>
+        NotInstalled,
+        /// <summary>The driver is there and nothing of anyone else's is in its settings: Set up configures it.</summary>
+        NotSetUp,
+        /// <summary>Scarlett set it up after Windows last started: it takes effect at the next restart.</summary>
+        SetUpPendingRestart,
+        /// <summary>Scarlett's set-up, in effect: Remove takes it out.</summary>
+        SetUp,
+        /// <summary>The settings already keep the button from the shell, without a record of Scarlett's: nothing to do or undo.</summary>
+        SetUpElsewhere,
+        /// <summary>Scarlett removed its set-up after Windows last started: the removal takes effect at the next restart.</summary>
+        RemovedPendingRestart,
+        /// <summary>Refused: another app's settings are in the driver, in a way Scarlett's would change the meaning of.</summary>
+        InUseByAnotherApp,
+        /// <summary>The device's own controller wasn't found.</summary>
+        NoController,
+    }
+
+    /// <summary>How a set-up or removal (<see cref="ISystemButtonSetup"/>) ended.</summary>
+    internal enum SystemButtonSetupResult
+    {
+        Done,
+        /// <summary>The administrator prompt was declined.</summary>
+        Declined,
+        /// <summary>Another set-up or removal is waiting on its prompt or still working.</summary>
+        AlreadyRunning,
+        /// <summary>Another app uses the driver in a way that can't be shared: nothing was changed.</summary>
+        InUseByAnotherApp,
+        /// <summary>The driver's installer (or, for a removal, its uninstaller) didn't finish.</summary>
+        InstallerFailed,
+        /// <summary>The bundled installer isn't the pinned file or isn't signed by the pinned signer: nothing was run.</summary>
+        FileCheckFailed,
+        Failed,
+    }
+
+    /// <summary>
+    /// Setting up a system button from Scarlett: installing and configuring what keeps it from Windows' shell behind one
+    /// administrator prompt, and taking Scarlett's part out again. Neither ever restarts the device or the controller:
+    /// the change takes effect at the next restart, which is the player's to start.
+    /// </summary>
+    internal interface ISystemButtonSetup
+    {
+        /// <summary>Where it stands, as last read (<see cref="Refresh"/>): cheap, for a screen being drawn.</summary>
+        SystemButtonSetupState State { get; }
+        /// <summary>The state has been read at least once (until then <see cref="State"/> is <see cref="SystemButtonSetupState.Unknown"/>).</summary>
+        bool Known { get; }
+        /// <summary>A set-up or a removal is waiting on its administrator prompt or working.</summary>
+        bool Running { get; }
+        /// <summary>
+        /// Windows' "XBOX Synthetic Gamepad Bus" device is present, which the driver is reported to stop from starting
+        /// (read with the state; only meaningful while <see cref="SystemButtonSetupState.NotInstalled"/>).
+        /// </summary>
+        bool SyntheticBusPresent { get; }
+        /// <summary>
+        /// Scarlett found its own set-up turned dangerous this session (the controller hidden from every program but the
+        /// shell, because something switched the driver's mode) and gave the controller back to games at once, without
+        /// a prompt. Set once; <see cref="Changed"/> follows.
+        /// </summary>
+        bool Repaired { get; }
+        /// <summary>Raised on any thread when the state, <see cref="Running"/> or <see cref="Repaired"/> may have changed.</summary>
+        event Action? Changed;
+        /// <summary>Read the state again in the background.</summary>
+        void Refresh();
+        /// <summary>One administrator prompt: install if needed and configure. Never throws; never restarts anything.</summary>
+        Task<SystemButtonSetupResult> SetUpAsync();
+        /// <summary>One administrator prompt: take Scarlett's set-up out again. Never throws; never restarts anything.</summary>
+        Task<SystemButtonSetupResult> RemoveAsync();
     }
 }

@@ -91,7 +91,8 @@ namespace Scarlett.Pages
             EnhancedSleepCompatId = FeatureStepIds.EnhancedSleepCompat, AchievementPopupsId = FeatureStepIds.AchievementPopups,
             ColorsId = FeatureStepIds.Colors, QuickAccessId = FeatureStepIds.QuickAccess, PanelOffId = FeatureStepIds.PanelOff,
             LegionControlId = FeatureStepIds.LegionControl, LegionPowerLevelsId = FeatureStepIds.LegionPowerLevels,
-            LegionSleepId = FeatureStepIds.LegionEnhancedSleep, LegionControllerReconnectId = FeatureStepIds.LegionControllerReconnect;
+            LegionSleepId = FeatureStepIds.LegionEnhancedSleep, LegionControllerReconnectId = FeatureStepIds.LegionControllerReconnect,
+            SystemButtonId = FeatureStepIds.SystemButton;
 
         internal static readonly Step[] Catalogue =
         {
@@ -160,9 +161,17 @@ namespace Scarlett.Pages
             // switch changes nothing anywhere else).
             new(QuickAccessId, steps => steps.QuickAccessCanRun(steps._host.LivingRoom), _ => true,
                 steps => steps.RenderQuickAccess(), steps => steps.ApplyQuickAccess()),
+            // 0.2.8, experimental: keep the device's system button (the Xbox Allys' Xbox button) from Windows, so it opens
+            // Quick access or what Settings → Controller sets instead of Game Bar (FeatureSteps.SystemButton.cs). Update
+            // screen only, where the set-up can run and isn't done; its state is read in the background, so the page
+            // comes once it is known (WatchSystemButton). The set-up runs on A, not in Apply; Restart now after it
+            // finishes the screen at once (Discord left out, see WantsDiscord) and Apply restarts.
+            new(SystemButtonId, steps => steps.SystemButtonCanRun(steps._host.LivingRoom), steps => steps.WantsSystemButton,
+                steps => steps.RenderSystemButton(), steps => steps.ApplySystemButton()),
             // Not a setting, and not a once-per-install step: the invitation to the Discord server ends every update
             // screen until "Don't ask again" (StepScreen.EveryUpdate, ScarlettSettingsData.DiscordInviteOff), and setup.
-            new(DiscordId, _ => true, _ => true, steps => steps.RenderDiscord(), steps => steps.ApplyDiscord()),
+            // Left out when Restart now on the system button's page ends the screen (it comes again after the next update).
+            new(DiscordId, _ => true, steps => steps.WantsDiscord, steps => steps.RenderDiscord(), steps => steps.ApplyDiscord()),
         };
 
         internal static Step Get(string id) => Catalogue.First(step => step.Id == id);
@@ -224,6 +233,7 @@ namespace Scarlett.Pages
         {
             PutBackColors();
             LoadLegion(settings, preview, asksLegionSleep);
+            LoadSystemButton();
             _enhancedSleep = settings.EnhancedSleep;
             _sleepAnswer = null;
             _asksEnhancedSleep = asksEnhancedSleep;
@@ -511,13 +521,15 @@ namespace Scarlett.Pages
             try { PanelOffSetup.Refresh(); }
             catch (Exception ex) { DebugLogger.Log($"{_log} couldn't read the screen-off set-up again: {ex.Message}"); }
             // The Legion Go's gamepad set-up is also known only a moment after start; started and stopped with this
-            // watch, as the update screen opens and goes.
+            // watch, as the update screen opens and goes. So is the system button's set-up.
             WatchControllerReconnect();
+            WatchSystemButton();
         }
 
         internal void StopWatchingPanelOff()
         {
             StopWatchingControllerReconnect();
+            StopWatchingSystemButton();
             if (_panelOffChanged == null) return;
             PanelOffSetup.Changed -= _panelOffChanged;
             _panelOffChanged = null;
@@ -1207,12 +1219,20 @@ namespace Scarlett.Pages
             page.Children.Add(list);
 
             // The system button Windows still takes (an Xbox Ally without the driver that keeps its Xbox button from
-            // Windows): read as Scarlett starts, so the line follows it if this page is up before the answer.
+            // Windows): read as Scarlett starts, so the line follows it if this page is up before the answer. It says
+            // where the button is set up (Settings → In game), or that a set-up waits for the restart.
             if (Handheld.Current.DeviceButtons?.SystemButton is { } systemButton)
             {
-                var note = OnboardingPage.Text(L10n.Format("QuickAccessSystemButtonStaysWithWindows0", L10n.Get(systemButton.NameKey)), TypeRamp.Body, OnboardingPage.Muted);
+                string buttonName = L10n.Get(systemButton.NameKey);
+                var note = OnboardingPage.Text("", TypeRamp.Body, OnboardingPage.Muted);
                 note.Margin = new Thickness(0, 6, 0, 0);
-                void Show() => note.Visibility = systemButton.Block is SystemButtonBlock.None or SystemButtonBlock.Checking ? Visibility.Collapsed : Visibility.Visible;
+                void Show()
+                {
+                    bool restart = systemButton.Block == SystemButtonBlock.RestartNeeded;
+                    note.Text = restart ? L10n.Format("QuickAccessSystemButtonUntilRestart0", buttonName)
+                        : L10n.Format("QuickAccessSystemButtonStaysWithWindowsIn01", buttonName, SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("InGame")));
+                    note.Visibility = systemButton.Block is SystemButtonBlock.None or SystemButtonBlock.Checking ? Visibility.Collapsed : Visibility.Visible;
+                }
                 void Changed() => note.DispatcherQueue.TryEnqueue(Show);
                 note.Loaded += (_, _) => { systemButton.Changed -= Changed; systemButton.Changed += Changed; Show(); };
                 note.Unloaded += (_, _) => systemButton.Changed -= Changed;

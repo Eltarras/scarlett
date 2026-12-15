@@ -17,6 +17,12 @@ namespace Scarlett.Services
         NotSetUp,
         /// <summary>The device's own controller wasn't found.</summary>
         NoController,
+        /// <summary>
+        /// The driver's settings say free, but Scarlett set them up after Windows last started: Windows' shell opened the
+        /// controller before that and keeps it until the next restart, so it still hears the button (and would open Game
+        /// Bar alongside whatever Scarlett runs). Free after the restart.
+        /// </summary>
+        RestartNeeded,
     }
 
     /// <summary>
