@@ -295,7 +295,7 @@ On origin/main (472ea0b4):
 | 3 | RPC voice card: channel, who's talking, mute/deafen state, leave, call alerts | M | What users asked for, live | Needs Discord's approval; may be refused; one app controls voice at a time | Clean once approved |
 | 4 | Discord friends (and later DMs) in Friends through the Social SDK | L | Discord friends beside Steam/Epic/Xbox; DM a friend | Launcher eligibility unknown; native wrapper; DMs limited and reviewed | Clean if Discord accepts |
 | 5 | Discord web app in a WebView2 tab | M | Full chat and voice without the desktop app | Memory and power; mouse-style use; captcha; second session | Grey but defensible if shown unmodified |
-| 6 | Bring-your-own Discord application for RPC voice | S on top of 3 | Option 3 without approval, for players who set it up | Hard set-up (client ID and secret per player) | Within the docs |
+| 6 | Bring-your-own Discord application for RPC voice (**ruled out**) | S on top of 3 | Option 3 without approval, for players who set it up | Hard set-up (client ID and secret per player) | Within the docs |
 | ✗ | User token / self-bot, client mods, script injection | — | — | Player accounts can be closed | **Against the terms** |
 
 ## Phases
