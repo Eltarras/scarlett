@@ -1,6 +1,6 @@
 # Discord integration: research and design
 
-Status: proposal; the owner ruled on three questions on 2026-12-16 (see [Rulings](#rulings)). Phase 1 tiles are on
+Status: proposal; the owner ruled on five questions on 2026-12-16 (see [Rulings](#rulings)). Phase 1 tiles are on
 PR #300; no Discord application has been registered yet and nothing has been sent to Discord. Plans carry no version or
 date targets.
 
@@ -15,8 +15,12 @@ Made by the owner on 2026-12-16:
 - **Tiles first.** Phase 1 is tiles on the Command Center board; a Quick access tab comes later, once live voice exists
   (open question 5).
 - **Rich Presence waits** for the application ID the owner will create.
+- **Built in** (open question 7). Discord is part of Scarlett, not a plugin.
+- **No bring-your-own-application set-up, ever** (open question 4). Voice must work for everyone through Scarlett's own
+  application. The owner applies for the voice scopes. Until Discord approves them, the unapproved app's tester list
+  (at most 50 named people) is for development only. If Discord refuses, Scarlett keeps the keybind tiles only.
 
-Open questions 3, 4, 6 and 7 are not ruled yet.
+Open questions 3 (Rich Presence) and 6 (Social SDK) are not ruled yet.
 
 Users asked for Discord in Scarlett (JuJoAr and riiivvaaas on the Scarlett Discord, 8–14 December: #suggestions
 "Discord Integration", #general, #get-help): a Discord tab, or Discord in Quick access, with voice and calls. This page
@@ -89,6 +93,24 @@ be overridden per activity, so it could read "Playing Super Metroid" with Scarle
 What Scarlett would add: Discord already detects most PC games by their process and shows "Playing <game>" on its own.
 It cannot name emulated games (it shows the emulator) or many manually added ones. Scarlett knows those names. Sending
 presence for a game Discord already detects risks showing it twice; see [Open questions](#open-questions).
+
+**Skipping games Discord detects itself.** Discord doesn't document its list of detected games. arRPC downloads it
+without signing in from `https://discord.com/api/v9/applications/detectable`, an undocumented endpoint of over 10 MB
+(each entry has an application ID, a name and executable names). Discord's docs say detection and Rich Presence are
+"independent systems", and that Discord detects games once they have enough players and play time, so the list
+changes. Scarlett could read it, but it is undocumented, so it may change or go away without notice. The safer rule
+is the one proposed: send presence only for games Discord can't detect (emulated and manual ones).
+[arRPC update_db.js](https://github.com/OpenAsar/arrpc/blob/main/update_db.js),
+[Claim your game](https://docs.discord.com/developers/platform/claim-your-game)
+
+**When both report the same game.** A user's presence is an array of activities, so nothing breaks. Discord doesn't
+document which one the member list shows. Users report that the member list's "Playing" line shows one activity,
+chosen among them, and that the profile's Activity tab shows the others, with only one plain detected game among
+several Rich Presence ones. So the likely result is that the profile shows the game twice (detected, and "Scarlett"
+with the game's name) while the member list shows one. Unverified; a test with the owner's account would settle it.
+Using the game's own application ID to make the two merge would be posing as another developer's application; not
+an option. [Gateway presence](https://docs.discord.com/developers/events/gateway-events#update-presence),
+[Multiple Rich Presences (community)](https://support.discord.com/hc/en-us/community/posts/360052165293)
 
 It needs a Discord application for Scarlett, registered by the owner in the Developer Portal (a client ID, no secret
 in the app). Like the Xbox client ID, a Discord client ID isn't secret.
@@ -266,12 +288,12 @@ owner accepts the cost.
    the RPC voice scopes? Everything past keybinds depends on it.
 2. *(Ruled: yes, blind toggles.)* Are blind mute/deafen toggles acceptable for phase 1, or should voice wait for real state?
 3. Rich Presence: emulated and manual games only (proposed), every game, or off by default?
-4. If Discord refuses the voice scopes: offer the bring-your-own-application set-up as an advanced option, fall back to
+4. *(Ruled: no own-application set-up; keybind tiles only if refused.)* If Discord refuses the voice scopes: offer the bring-your-own-application set-up as an advanced option, fall back to
    keybinds only, or try the web tab?
 5. *(Ruled: tiles first, a tab once live voice exists.)* A Discord tab in Quick access, or tiles on the Command Center board only?
 6. Is the Social SDK worth applying for (Discord friends in Friends), given its terms are unread here and its voice
    can't reach normal calls?
-7. Discord built in, with a narrow plugin API later; or wait and do it as a first-party plugin once plugins can get
+7. *(Ruled: built in.)* Discord built in, with a narrow plugin API later; or wait and do it as a first-party plugin once plugins can get
    host-held capabilities?
 
 ## Unverified (device or account checks, none done)
