@@ -1,6 +1,6 @@
 # Discord integration: research and design
 
-Status: proposal; the owner ruled on five questions on 2026-12-16 (see [Rulings](#rulings)). Phase 1 tiles are on
+Status: design agreed; the owner ruled on all seven questions on 2026-12-16 (see [Rulings](#rulings)). Phase 1 tiles are on
 PR #300; no Discord application has been registered yet and nothing has been sent to Discord. Plans carry no version or
 date targets.
 
@@ -20,7 +20,11 @@ Made by the owner on 2026-12-16:
   application. The owner applies for the voice scopes. Until Discord approves them, the unapproved app's tester list
   (at most 50 named people) is for development only. If Discord refuses, Scarlett keeps the keybind tiles only.
 
-Open questions 3 (Rich Presence) and 6 (Social SDK) are not ruled yet.
+- **Rich Presence for every game Scarlett launches** (open question 3), skipping games Discord detects itself, using
+  Discord's list of detectable games where it can be read without an account (it can: see
+  [Rich Presence design](#rich-presence-design)); without the list, every game is reported. Not built until the
+  application ID exists.
+- **Social SDK later** (open question 6): looked at again once Discord has answered the voice-scope request.
 
 Users asked for Discord in Scarlett (JuJoAr and riiivvaaas on the Scarlett Discord, 8–14 December: #suggestions
 "Discord Integration", #general, #get-help): a Discord tab, or Discord in Quick access, with voice and calls. This page
@@ -92,14 +96,18 @@ be overridden per activity, so it could read "Playing Super Metroid" with Scarle
 
 What Scarlett would add: Discord already detects most PC games by their process and shows "Playing <game>" on its own.
 It cannot name emulated games (it shows the emulator) or many manually added ones. Scarlett knows those names. Sending
-presence for a game Discord already detects risks showing it twice; see [Open questions](#open-questions).
+presence for a game Discord already detects risks showing it twice; the owner's ruling skips those (below).
 
-**Skipping games Discord detects itself.** Discord doesn't document its list of detected games. arRPC downloads it
-without signing in from `https://discord.com/api/v9/applications/detectable`, an undocumented endpoint of over 10 MB
-(each entry has an application ID, a name and executable names). Discord's docs say detection and Rich Presence are
-"independent systems", and that Discord detects games once they have enough players and play time, so the list
-changes. Scarlett could read it, but it is undocumented, so it may change or go away without notice. The safer rule
-is the one proposed: send presence only for games Discord can't detect (emulated and manual ones).
+**Discord's list of detectable games.** Discord doesn't document it, but it can be read without an account: arRPC
+downloads it from `https://discord.com/api/v9/applications/detectable`. Checked 2026-12-16 with one plain request
+(no account, nothing of the player sent): HTTP 200, `cache-control: public, max-age=3600`, an `ETag` and
+`Last-Modified`, 13.5 MB of JSON (about 1.7 MB as Discord stores it compressed). It held 25,764 entries, each with
+`id`, `name`, `aliases` and `executables`, but only 10,471 entries had executables: 11,188 Windows executable names
+(`os: win32`), written as a file name (`hollow_knight.exe`) or a path ending (`x64/cyberpunk2077.exe`). Emulators are
+in it as themselves (`retroarch.exe` is RetroArch), so an emulated game shows as its emulator, not as the game.
+Discord's docs say detection and Rich Presence are "independent systems", and that Discord detects a game once it has
+enough players and play time, so the list grows. Because it is undocumented it may change shape or go away without
+notice; the design below then reports every game, as ruled.
 [arRPC update_db.js](https://github.com/OpenAsar/arrpc/blob/main/update_db.js),
 [Claim your game](https://docs.discord.com/developers/platform/claim-your-game)
 
@@ -114,6 +122,39 @@ an option. [Gateway presence](https://docs.discord.com/developers/events/gateway
 
 It needs a Discord application for Scarlett, registered by the owner in the Developer Portal (a client ID, no secret
 in the app). Like the Xbox client ID, a Discord client ID isn't secret.
+
+### Rich Presence design
+
+As ruled; not built until the application ID exists. Everything runs on the player's device; Scarlett never signs in
+to Discord for it.
+
+1. **The list.** While Discord is installed and the setting is on, Scarlett fetches the detectable list at most once
+   a week, with `If-None-Match` (the `ETag`), off the UI thread, and keeps only what it needs: each Windows executable
+   name with its entry's ID and name (about 11,000 rows, a few hundred KB) in its local state. A fetch that fails, or
+   a list whose shape it doesn't recognise, leaves the last good copy; with none, no game is skipped.
+2. **The match**, when a game Scarlett launched is running: its program's path (lower case, `/` separators; Scarlett
+   knows it from `PowerService.GameProcessIds` and `Game.RunsAs`) is detected when it ends with `/` + an executable
+   name, or equals a name written `>name` (exact first part), as arRPC matches. Entries marked `is_launcher` don't
+   count. Emulated games are never skipped: what Discord would detect there is the emulator, not the game.
+3. **Detected:** Scarlett sends nothing; Discord shows the game itself.
+4. **Not detected:** Scarlett connects to the pipe with its application ID (handshake only, no `AUTHORIZE`) and sends
+   `SET_ACTIVITY` with the game's process ID (Discord drops an activity when that process ends) and:
+   - `type` 0 (Playing), `details` the game's name, `state` where it comes from ("Steam", "Epic", "SNES · RetroArch",
+     "Added by you"), `timestamps.start` when it started;
+   - `status_display_type` 2, so the member list reads "Playing <game>" rather than "Playing Scarlett" (unverified
+     over the pipe);
+   - `assets.large_image` `scarlett` (the art asset uploaded with the application), `large_text` "Scarlett".
+5. **Cleared** (`SET_ACTIVITY` with no activity) when the game is suspended by Quick Resume or closes, and sent again
+   when it is resumed. Nothing is sent while Discord isn't running; when Discord starts during a game, Scarlett
+   connects then.
+6. **Setting:** Settings → In game → "Show what you play on Discord", on by default where Discord is installed (my
+   pick; the ruling says every game, not the default). Discord's own "Share your activity" privacy setting still
+   decides whether anyone sees it.
+7. **Code shape:** pure rules (matching, the compact list, what to send for a game) linked into the tests, as
+   `DiscordRules` is; the pipe and the fetch in a service beside `DiscordClient`. No new ShellPage code.
+
+Unverified until built: `status_display_type` and the name over the pipe, Discord dropping the activity when the
+game's process ends, and what a profile shows for an emulated game (RetroArch detected, plus Scarlett's activity).
 
 ### Discord Social SDK
 
@@ -261,23 +302,26 @@ On origin/main (472ea0b4):
 
 **Phase 1: no approval needed.**
 
-- A "Discord" group in the Command Center board's Add list:
-  - **Discord**: starts Discord or switches to it (as Open now does); hold toggles Discord's overlay keybind.
-  - **Discord mute** and **Discord deafen**: press the player's Discord keybinds. The first press with no keybind set
-    opens a short set-up page: the keys to enter in Discord → Settings → Keybinds (Scarlett suggests combos no game
-    uses, e.g. Ctrl+Shift+F9 / F10). Labelled as toggles, since Scarlett can't see Discord's state.
-- **Rich Presence** (needs the owner to register a "Scarlett" Discord application): for emulated and manual games
-  only, sent over the pipe without sign-in, cleared when the game closes. Off when Discord isn't running.
-- The owner writes to Discord asking for `rpc`, `rpc.voice.read`, `rpc.voice.write` and `rpc.notifications.read` for
-  Scarlett, describing the handheld overlay use.
+- Discord tiles under their own heading on the Command Center board (PR #300): **Discord** (brings Discord up,
+  starting it if needed), **Discord mute**, **Discord deafen** and **Discord overlay** (press F18, F19 and F20, which
+  the player binds once to Discord's Toggle Mute, Toggle Deafen and Toggle Overlay; Settings → In game → Discord keys
+  says how). Scarlett doesn't read Discord's own keybinds: they are kept next to the account token. The key tiles say
+  the state isn't shown.
+- **Rich Presence** for every game Scarlett launches that Discord doesn't detect itself
+  ([design](#rich-presence-design)), once the owner has registered the application.
+- The owner registers the application and asks Discord for `rpc.voice.read` and `rpc.voice.write`, with `rpc` (to
+  leave a call) and `rpc.notifications.read` as optional. Until approval, the tester list is for development only.
 
 **Phase 2: voice card, if Discord approves.** A Discord tab in Quick access (or a Wide tile): channel or call name,
 members with a speaking ring, mute/deafen showing their real state, per-person volume, Leave; an incoming-call toast
 over the game with "Open Discord". One sign-in through Discord's own prompt, token in Scarlett's secret store. The
 phase-1 keybind tiles then read and show state.
 
-**Phase 3: social.** If Discord confirms a launcher may use the Social SDK: Discord friends in Friends with what they
-play, invites, and later DMs to friends (communication scope, after Comms Access).
+If Discord refuses, nothing more is built: the keybind tiles stay.
+
+**Later: social.** The Social SDK is looked at again once Discord has answered the voice-scope request: Discord
+friends in Friends with what they play, invites, and later DMs to friends (communication scope, after Comms
+Access), if Discord confirms a launcher may use it.
 
 **Optional, experimental: Discord web tab** (option 5), only if players want chat without the desktop app and the
 owner accepts the cost.
@@ -287,11 +331,11 @@ owner accepts the cost.
 1. *(Ruled: yes.)* Should Scarlett have a Discord application (owner's Developer Portal account), and should the owner ask Discord for
    the RPC voice scopes? Everything past keybinds depends on it.
 2. *(Ruled: yes, blind toggles.)* Are blind mute/deafen toggles acceptable for phase 1, or should voice wait for real state?
-3. Rich Presence: emulated and manual games only (proposed), every game, or off by default?
+3. *(Ruled: every game Scarlett launches, skipping those Discord detects, by Discord's list where readable.)* Rich Presence: emulated and manual games only (proposed), every game, or off by default?
 4. *(Ruled: no own-application set-up; keybind tiles only if refused.)* If Discord refuses the voice scopes: offer the bring-your-own-application set-up as an advanced option, fall back to
    keybinds only, or try the web tab?
 5. *(Ruled: tiles first, a tab once live voice exists.)* A Discord tab in Quick access, or tiles on the Command Center board only?
-6. Is the Social SDK worth applying for (Discord friends in Friends), given its terms are unread here and its voice
+6. *(Ruled: later, after the voice-scope answer.)* Is the Social SDK worth applying for (Discord friends in Friends), given its terms are unread here and its voice
    can't reach normal calls?
 7. *(Ruled: built in.)* Discord built in, with a narrow plugin API later; or wait and do it as a first-party plugin once plugins can get
    host-held capabilities?
