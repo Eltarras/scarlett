@@ -9609,4 +9609,16 @@ Menu · M    Exibir · V</value>
     <value>Predefinição ativa</value>
     <comment>Home: under the power on the hero's Game preset button (short)</comment>
   </data>
+  <data name="ViewOn0" xml:space="preserve">
+    <value>Ver em {0}</value>
+  </data>
+  <data name="ViewOnStoreDetail" xml:space="preserve">
+    <value>A página do jogo: avaliações, complementos, novidades</value>
+  </data>
+  <data name="Opening0On1" xml:space="preserve">
+    <value>Abrindo {0} em {1}…</value>
+  </data>
+  <data name="CouldnTOpen0" xml:space="preserve">
+    <value>Não foi possível abrir {0}</value>
+  </data>
 </root>
