@@ -136,7 +136,7 @@
       </table></div>
       <p>Every part is optional on Home: one you leave out isn't on the screen. The player picks where Quick Resume goes in Settings → Quick Resume → Position (Row, Strip or Panel).</p>
       <h4>Home's row</h4>
-      <p>A <code>carousel</code> on Home whose <code>items</code> is <code>home.games</code> (or left out) is Home's own row, drawn by Home's code with its motion and built-in tile. Alongside the bindings below, it accepts <code>tileScale</code> (default <code>1</code>, clamped to <code>0.5</code>–<code>1.5</code>) to scale resting and focused tiles, and <code>focusScale</code> (default <code>1</code>, same clamp) as an extra multiplier on focused tiles. Its <code>tileAlign</code> defaults to <code>bottom</code> (growth goes up) and may be <code>top</code> (growth goes down); a focus scale of <code>1</code> preserves Home's current focused size.</p>
+      <p>A <code>carousel</code> on Home whose <code>items</code> is <code>home.games</code> (or left out) is Home's own row, drawn by Home's code with its motion and built-in tile. Alongside the bindings below, it accepts <code>tileScale</code> (default <code>1</code>, clamped to <code>0.5</code>–<code>1.5</code>) to scale resting and focused tiles, and <code>focusScale</code> (default <code>1</code>, same clamp) as an extra multiplier on focused tiles. Values outside that range produce a validator and theme-check warning. Its <code>tileAlign</code> defaults to <code>bottom</code> (growth goes up) and may be <code>top</code> (growth goes down); a focus scale of <code>1</code> preserves Home's current focused size.</p>
       <div class="scroll"><table class="keys">
         <thead><tr><th>Property</th><th>Allowed value / default</th></tr></thead>
         <tbody>

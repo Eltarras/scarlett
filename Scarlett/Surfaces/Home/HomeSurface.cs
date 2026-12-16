@@ -150,8 +150,7 @@ namespace Scarlett.Surfaces
         private HomeRowGlide _scroll;
         private readonly RectangleGeometry _rowLabelsClip = new();
         private (double Width, double Height) _compactTile, _expandedTile;
-        private double _tileScale = 1, _focusScale = 1, _rowBaseHeight = 232;
-        private bool _tileAlignTop;
+        private double _tileScale = 1, _focusScale = 1, _rowBaseHeight = RowBaseHeight;
         private Rect _ringTo, _ringRest;
         private double _ringScroll;
         private bool _rowSnap = true, _sizingTiles, _rowWarmed;
@@ -1562,13 +1561,13 @@ namespace Scarlett.Surfaces
             bool running = HomeFeed.RunState(g) == GameRunState.Running;
             var icon = new FontIcon
             {
-                Glyph = running ? "\uE768" : "\uE769", FontSize = TypeRamp.Caption,
+                Glyph = running ? "\uE768" : "\uE769", FontSize = TypeRamp.Caption * tileScale,
                 Foreground = running ? Green : new SolidColorBrush(Palette.Text),
                 VerticalAlignment = VerticalAlignment.Center,
             };
             var label = new TextBlock
             {
-                Text = running ? L10n.Get("Running") : L10n.Get("Suspended"), FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold,
+                Text = running ? L10n.Get("Running") : L10n.Get("Suspended"), FontSize = TypeRamp.Caption * tileScale, FontWeight = TypeRamp.SemiBold,
                 Foreground = new SolidColorBrush(Palette.Text), TextTrimming = TextTrimming.CharacterEllipsis,
             };
             Grid.SetColumn(label, 1);

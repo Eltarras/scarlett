@@ -48,7 +48,7 @@ namespace Scarlett.Tests
         [Fact]
         public void HomeRowAcceptsScaleOptionsAndTileAlignment()
         {
-            string scaled = Row.Replace("\"tile\": \"home-tile\"", "\"tileScale\": 1.25, \"focusScale\": 1.1, \"tileAlign\": \"top\", \"tile\": \"home-tile\"");
+            string scaled = Row.Replace("\"tile\": \"home-tile\"", "\"tileScale\": 0.5, \"focusScale\": 1.5, \"tileAlign\": \"top\", \"tile\": \"home-tile\"");
             Assert.Empty(Home(Grid(Hero, scaled)));
 
             var invalid = Home(Grid(Hero, Row.Replace("\"tile\": \"home-tile\"", "\"tileScale\": \"large\", \"tile\": \"home-tile\"")));

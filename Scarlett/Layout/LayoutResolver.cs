@@ -85,8 +85,6 @@ namespace Scarlett.Layout
         public double? TileScale { get; init; }
         /// <summary>Home's extra focused-tile multiplier, clamped to its supported range.</summary>
         public double? FocusScale { get; init; }
-        /// <summary>Home's row tile growth anchor: <c>bottom</c> or <c>top</c>.</summary>
-        public string? TileAlign { get; init; }
         public IReadOnlyList<PlanLength>? Rows { get; init; }
         public IReadOnlyList<PlanLength>? Columns { get; init; }
         public double? RowSpacing { get; init; }
@@ -425,7 +423,6 @@ namespace Scarlett.Layout
                             NativeTemplate = nativeTile != null && _builtInTemplates?.Contains(nativeTile) == true ? nativeTile : null,
                             TileScale = Scale(node, "tileScale"),
                             FocusScale = Scale(node, "focusScale"),
-                            TileAlign = node.Text("tileAlign"),
                         };
                         break;
                 }
