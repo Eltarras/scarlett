@@ -1,7 +1,22 @@
 # Discord integration: research and design
 
-Status: proposal for the owner. Nothing is built, no Discord application has been registered and nothing has been sent
-to Discord. Plans carry no version or date targets.
+Status: proposal; the owner ruled on three questions on 2026-12-16 (see [Rulings](#rulings)). Phase 1 tiles are being
+built; no Discord application has been registered yet and nothing has been sent to Discord. Plans carry no version or
+date targets.
+
+## Rulings
+
+Made by the owner on 2026-12-16:
+
+- **Discord application and voice scopes: yes.** The owner registers a Discord application for Scarlett on their own
+  Developer Portal account and asks Discord for the RPC voice scopes (open question 1).
+- **Blind toggles are fine for phase 1.** Mute and deafen send Discord's keybinds; the tiles say the state isn't known
+  (open question 2).
+- **Tiles first.** Phase 1 is tiles on the Command Center board; a Quick access tab comes later, once live voice exists
+  (open question 5).
+- **Rich Presence waits** for the application ID the owner will create.
+
+Open questions 3, 4, 6 and 7 are not ruled yet.
 
 Users asked for Discord in Scarlett (JuJoAr and riiivvaaas on the Scarlett Discord, 8–14 December: #suggestions
 "Discord Integration", #general, #get-help): a Discord tab, or Discord in Quick access, with voice and calls. This page
@@ -247,13 +262,13 @@ owner accepts the cost.
 
 ## Open questions
 
-1. Should Scarlett have a Discord application (owner's Developer Portal account), and should the owner ask Discord for
+1. *(Ruled: yes.)* Should Scarlett have a Discord application (owner's Developer Portal account), and should the owner ask Discord for
    the RPC voice scopes? Everything past keybinds depends on it.
-2. Are blind mute/deafen toggles acceptable for phase 1, or should voice wait for real state?
+2. *(Ruled: yes, blind toggles.)* Are blind mute/deafen toggles acceptable for phase 1, or should voice wait for real state?
 3. Rich Presence: emulated and manual games only (proposed), every game, or off by default?
 4. If Discord refuses the voice scopes: offer the bring-your-own-application set-up as an advanced option, fall back to
    keybinds only, or try the web tab?
-5. A Discord tab in Quick access, or tiles on the Command Center board only?
+5. *(Ruled: tiles first, a tab once live voice exists.)* A Discord tab in Quick access, or tiles on the Command Center board only?
 6. Is the Social SDK worth applying for (Discord friends in Friends), given its terms are unread here and its voice
    can't reach normal calls?
 7. Discord built in, with a narrow plugin API later; or wait and do it as a first-party plugin once plugins can get
