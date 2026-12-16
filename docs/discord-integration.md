@@ -1,7 +1,7 @@
 # Discord integration: research and design
 
-Status: proposal; the owner ruled on three questions on 2026-12-16 (see [Rulings](#rulings)). Phase 1 tiles are being
-built; no Discord application has been registered yet and nothing has been sent to Discord. Plans carry no version or
+Status: proposal; the owner ruled on three questions on 2026-12-16 (see [Rulings](#rulings)). Phase 1 tiles are on
+PR #300; no Discord application has been registered yet and nothing has been sent to Discord. Plans carry no version or
 date targets.
 
 ## Rulings
