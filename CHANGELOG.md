@@ -13,6 +13,19 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   and any store whose app isn't there, opens in the browser. Scarlett stays open behind it. Not tried on a handheld
   yet. Suggested by King26 on Discord.
 
+- **Scarlett speaks Arabic (text only, for now).** Every launcher string has a Modern Standard Arabic translation;
+  pick العربية in Settings → System → Language. The layout still runs left to right, and the Command Center widget
+  and the installer stay in English. The translation was made with AI and is being reviewed by a native speaker
+  ([docs/translation-review/ar.md](docs/translation-review/ar.md)). Suggested by King26 on Discord, who offered to
+  review it.
+
+- **Fan presets are Silent, Balanced and Turbo on every device.** The ROG Ally's middle fan profile is now called
+  Balanced (it was Performance), and the Legion Go S's fan curves are Silent, Balanced and Turbo (they were Quiet,
+  Balanced and Performance). Only the names changed: what each one does, and a choice already saved in Settings or a
+  game's preset, stay the same. The Legion helper also learned to send a fan table the way the Legion Go 2's
+  firmware takes it (padded to 64 bytes); the Go 2 still offers Automatic and Full speed until its fan curves are
+  worked out.
+
 - **ROG Ally back buttons set to a controller button.** Scarlett now puts the Ally's controller in its gamepad
   mode before it writes the button mapping, and writes every button again after that, the way G-Helper, Handheld
   Daemon and the Linux driver do. Before, a controller left in another mode could take Scarlett's mapping into that
@@ -96,13 +109,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   power source changes. Before, it came and went with each of Dynamic's retries and each swing of the scene: 43
   times in an hour in Schedule I on a Legion Go 2, where the game gives about 30 fps at any limit from 10 to 31 W.
 
-- **Scarlett's own frame limiter (experimental, off until you turn it on).** The Frame rate limit setting only set
-  AMD's driver limit, which acts in exclusive full screen and nowhere else, so most games ran past it ("Not limiting
-  this game"). With **Settings → Performance → Scarlett's frame limiter** on, Scarlett limits the game itself: a small
-  library of Scarlett's own is loaded into the game in front and holds each frame until its time, in any window mode,
-  for 64-bit games that draw with DirectX 10, 11 or 12. Nothing to install. The limit is the one you already choose
-  (Command Center tile, in-game menu, per game); AMD's limit is switched off while Scarlett's is at work in a game and
-  comes back when it isn't. Dynamic power never sets it.
+- **Scarlett's own frame limiter, on by default.** The Frame rate limit setting only set AMD's driver limit, which
+  acts in exclusive full screen and nowhere else, so most games ran past it ("Not limiting this game"). Now Scarlett
+  limits the game itself: a small library of Scarlett's own is loaded into the game in front and holds each frame
+  until its time, in any window mode, for 64-bit games that draw with DirectX 10, 11 or 12. Nothing to install. It is
+  on unless you turn off **Settings → Performance → Scarlett's frame limiter**, and does nothing until a frame rate
+  limit is on. The limit is the one you already choose (Command Center tile, in-game menu, per game); AMD's limit is
+  switched off while Scarlett's is at work in a game and comes back when it isn't. Dynamic power never sets it.
   **Games with anti-cheat are left alone:** Scarlett looks for EasyAntiCheat, BattlEye, Vanguard, Ricochet, EA
   anticheat, nProtect GameGuard, XIGNCODE3, Anti-Cheat Expert, HoYoverse's protection, PunkBuster and a list of
   protected online games before it touches anything, and when in doubt it doesn't. Those games say **"Can't limit this
@@ -112,7 +125,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Not in this version: 32-bit games, DirectX 9, Vulkan and OpenGL (they keep the driver's limit and say "Can't limit
   this game", as do games that run as administrator, games whose folder Scarlett can't read to check it, and games
   that already have RivaTuner's or Special K's limiter in them), and PCs with Windows' Smart App Control on, where
-  the library can't be loaded ("Can't limit games: Smart App Control is on"). Not tried on a device by us.
+  the library can't be loaded ("Can't limit games: Smart App Control is on"). Tried on a Legion Go 2.
   Quick Resume now goes by the same list of anti-cheat files, so it also leaves alone games with EA anticheat,
   GameGuard, XIGNCODE3, Anti-Cheat Expert, HoYoverse's protection or PunkBuster in their folder, where it only
   looked for EasyAntiCheat and BattlEye folders before.
