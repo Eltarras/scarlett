@@ -3245,4 +3245,24 @@
     <value>El catálogo de Scarlett ha bloqueado {0}. Restablece el tema en Ajustes → Apariencia.</value>
     <comment>CatalogueAnnouncer.cs — notification; {0} is the name of the theme in use</comment>
   </data>
+  <data name="GamepadOnlySwitchBack" xml:space="preserve">
+    <value>Volver a Mando completo</value>
+    <comment>SleepSettingsRows.cs — row label on a Legion Go that has Gamepad only set up, which is no longer offered there</comment>
+  </data>
+  <data name="GamepadOnlySwitchBackDescription" xml:space="preserve">
+    <value>Solo gamepad está configurado, pero en un Legion Go puede dejar el mando apagado tras la suspensión: Windows se niega a apagar el gamepad mientras un juego u otro programa lo tiene abierto y lo apaga más tarde. Esto quita la configuración (una aprobación de administrador). Hasta entonces, Scarlett vuelve a encender el gamepad si Windows lo deja apagado.</value>
+    <comment>SleepSettingsRows.cs — under that row</comment>
+  </data>
+  <data name="ControllerModeSwitch" xml:space="preserve">
+    <value>Cambiar el modo del mando (experimental)</value>
+    <comment>SleepSettingsRows.cs — Settings → Sleep row (Legion Go 2): the controller's own mode switched around sleep</comment>
+  </data>
+  <data name="ControllerModeSwitchDescription" xml:space="preserve">
+    <value>Antes de congelar un juego para la suspensión, el mando cambia a DirectInput, así el juego ve cómo se va su mando de Xbox mientras aún funciona, y vuelve al modo Xbox cuando el juego está otra vez en marcha. Para juegos que pierden el mando tras la suspensión. Para despertar, pulsa Legion L o R, toca la pantalla o usa el teclado. Cada vez cambia un ajuste del mando.</value>
+    <comment>SleepSettingsRows.cs — under that row</comment>
+  </data>
+  <data name="BackToWholeController" xml:space="preserve">
+    <value>De vuelta a Mando completo</value>
+    <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
+  </data>
 </root>

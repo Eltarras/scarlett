@@ -424,6 +424,8 @@ namespace Scarlett.Layout
                             TileScale = Scale(node, "tileScale"),
                             FocusScale = Scale(node, "focusScale"),
                         };
+                        if (nativeTile != null && _builtInTemplates?.Contains(nativeTile) == true)
+                            result = result with { NativeTemplate = nativeTile };
                         break;
                 }
 

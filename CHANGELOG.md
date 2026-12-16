@@ -5,6 +5,44 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.2.8 (2026-12-15)
+
+- **Legion Go 2: Switch controller mode, for games that lose the controller after sleep (experimental, off by
+  default).** Settings → Sleep; it needs Enhanced sleep and Quick Resume's "Suspend when switching games". Some games,
+  Schedule I for one, never get the controller back if it disappears while they are frozen, and the Legion's
+  controller leaves at every standby. With this on, just before Scarlett freezes the game in front for sleep, it
+  switches the controller to DirectInput mode, once, and waits at most 8 seconds. The game then sees its Xbox gamepad
+  leave while it still runs, and Windows can't refuse that, unlike Gamepad only. Once the game is running again, the
+  controller switches back to Xbox mode. Wake with Legion L or R, the screen or the keyboard. Download mode doesn't
+  switch it: there the game is frozen first, so the controller drops at standby as before. If the controller isn't
+  back in Xbox mode, Scarlett keeps trying when devices change and at its next start, and stops counting it as off as
+  soon as it is back, including after the controller's own mode switch. It writes a setting in the controller each
+  way, only for sleeps with a frozen game. Not on the original Legion Go or the Go S yet. Tried by hand on a Go 2 (the
+  gamepad left in 0.2 s and came back by command), not yet with a game; waking with Legion L or R in DirectInput mode
+  is untried.
+- **ROG Xbox Ally X20: the Xbox button light also sets the button's brightness.** The button has a brightness of its
+  own, apart from the stick lights. Scarlett only switched the light on, so a button whose brightness was at its lowest
+  (set that way in Armoury Crate, for example) stayed dark however often the switch was turned. Now Scarlett sends it at
+  full brightness each time it turns the light on, as Armoury Crate does. Not tried on an X20. Reported by Syphex on
+  Discord.
+
+- **Legion Go: Gamepad only is no longer offered, as it could leave the controller switched off after sleep.** To
+  switch the gamepad off for sleep, Scarlett asks Windows to turn it off. On a Legion Go, Windows refuses while a
+  program has the gamepad open (Scarlett itself, File Explorer, a game), but keeps the request and turns the gamepad
+  off later, when the controller next comes back after standby. By then Scarlett had already switched it on again, so
+  the controller stayed dead, even at Home, until the next sign-in. The update screen no longer offers the set-up, and
+  Settings → Sleep no longer offers Gamepad only on a Legion Go. If you set it up in 0.2.7, Settings → Sleep shows
+  "Switch back to Whole controller": press it and approve the admin prompt once. Until you do, Scarlett checks the
+  gamepad when devices change, after every wake and after a switch-off. If Windows has left it off with nothing of
+  Scarlett's holding it off, Scarlett switches it on again (three tries at most until it is seen on). The same check
+  covers Gamepad only on an Ally, which is still offered there. The Gamepad only switch in Settings also now moves as
+  soon as its setup is done; before, it went on working but still showed Whole controller. Seen on the Legion Go 2.
+  Not tried on a device yet.
+- **A theme's own Home layout shows the game row again.** A theme with its own `layouts/home.json` that kept Home's
+  row (`"items": "home.games"`, built-in `home-tile`) showed empty slots, with nothing in the log: Home decided the
+  row wasn't there before it was on screen, so it never made the tiles. Home now asks the layout, so such themes get
+  the built-in tiles with Tile Style, the focus ring, the glow and Quick Resume badges. Fix by iqzir.adhi (Discord),
+  contributed on GitHub.
 - **Ally: the controller and the X20's Xbox button light are checked again once the controller is back after a
   wake.** The Xbox button light was only sent again 3 seconds after a wake, which a controller still coming back
   misses, and the button then stayed dark. Now it is sent (with any stick lights Scarlett set) once Windows has the

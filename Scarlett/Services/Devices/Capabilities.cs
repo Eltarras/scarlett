@@ -153,6 +153,32 @@ namespace Scarlett.Services.Devices
         /// </summary>
         string? RestartNoteKey => null;
         /// <summary>
+        /// Gamepad only (the gamepad tasks) is offered here: in Settings and on the update screen. False on the Legion Go
+        /// line-up, where Windows refuses the switch-off while a program has the gamepad open and applies it after the
+        /// next standby, which left the controller off (Go 2, 2026-12-15). A Legion that already has the tasks keeps
+        /// them, and GamepadRestart's check, until it is switched back in Settings.
+        /// </summary>
+        bool OffersGamepadOnly => true;
+        /// <summary>
+        /// The controller's own mode can be switched for sleep (Switch controller mode, experimental): its gamepad leaves
+        /// Windows before a game is frozen in a way no program can refuse, and comes back once the game runs. A Legion Go 2.
+        /// </summary>
+        bool OffersModeSwitch => false;
+        /// <summary>Switch controller mode is chosen (and offered here).</summary>
+        bool ModeSwitchChosen => false;
+        /// <summary>Choose Switch controller mode, or not (saved). Does nothing where it isn't offered.</summary>
+        void ChooseModeSwitch(bool on) { }
+        /// <summary>
+        /// Switch the controller off before a game is frozen for sleep. The same as <see cref="TurnOff"/>, but where
+        /// Switch controller mode is chosen: only this switches the mode, so nothing else writes it.
+        /// </summary>
+        bool TurnOffForFreeze() => TurnOff();
+        /// <summary>
+        /// <see cref="TurnOn"/> as Scarlett closes, which waits only a few seconds: a device whose switch-on takes longer
+        /// starts it and leaves the rest to its next start.
+        /// </summary>
+        void TurnOnBeforeExit(Action<Action>? post) => TurnOn(post);
+        /// <summary>
         /// The device can disconnect and reconnect its whole controller without the gamepad tasks (the Ally's chip
         /// switch). Quick Resume falls back on it when the tasks aren't set up or the gamepad didn't come back.
         /// </summary>

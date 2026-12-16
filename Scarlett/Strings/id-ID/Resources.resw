@@ -9436,4 +9436,24 @@
     <value>{0} diblokir oleh katalog Scarlett. Atur ulang tema di Pengaturan → Tampilan.</value>
     <comment>CatalogueAnnouncer.cs — notification; {0} is the name of the theme in use</comment>
   </data>
+  <data name="GamepadOnlySwitchBack" xml:space="preserve">
+    <value>Kembali ke Seluruh kontroler</value>
+    <comment>SleepSettingsRows.cs — row label on a Legion Go that has Gamepad only set up, which is no longer offered there</comment>
+  </data>
+  <data name="GamepadOnlySwitchBackDescription" xml:space="preserve">
+    <value>Hanya gamepad sudah disiapkan, tetapi di Legion Go ini bisa membuat kontroler tetap mati setelah tidur: Windows menolak mematikan gamepad selama game atau program lain membukanya, lalu mematikannya nanti. Ini menghapus penyiapan (satu persetujuan admin). Sampai saat itu, Scarlett menyalakan gamepad lagi jika Windows membiarkannya mati.</value>
+    <comment>SleepSettingsRows.cs — under that row</comment>
+  </data>
+  <data name="ControllerModeSwitch" xml:space="preserve">
+    <value>Ganti mode controller (eksperimental)</value>
+    <comment>SleepSettingsRows.cs — Settings → Sleep row (Legion Go 2): the controller's own mode switched around sleep</comment>
+  </data>
+  <data name="ControllerModeSwitchDescription" xml:space="preserve">
+    <value>Sebelum game dibekukan untuk tidur, controller beralih ke DirectInput, sehingga game melihat gamepad Xbox-nya pergi selagi masih berjalan, lalu kembali ke mode Xbox setelah game berjalan lagi. Untuk game yang kehilangan controller setelah tidur. Untuk membangunkan, tekan Legion L atau R, sentuh layar, atau gunakan keyboard. Ini mengubah pengaturan di controller setiap kali.</value>
+    <comment>SleepSettingsRows.cs — under that row</comment>
+  </data>
+  <data name="BackToWholeController" xml:space="preserve">
+    <value>Kembali ke Seluruh kontroler</value>
+    <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
+  </data>
 </root>
