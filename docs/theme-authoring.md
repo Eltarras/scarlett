@@ -609,19 +609,21 @@ A row of tiles that scrolls across, with the ring sliding to the pick. No childr
 of two things, told apart by where it is and what it draws.
 
 **Home's own row**: a carousel on Home whose `items` is `home.games` or left out. It is drawn by Home's own code, with
-its motion, its growing tile and its Quick Resume group. The properties below take only their listed values; the others
-(`focusScale`, `spacing`, `menu`) aren't available on it yet.
+its motion, its built-in tile and its Quick Resume group. In addition to the bindings below, it accepts `tileScale`,
+`focusScale` and `tileAlign`. Scale values are clamped to `0.5`–`1.5`; values outside that range produce a warning.
 
-| Property | Kind | Values |
+| Property | Kind | Value / default |
 | --- | --- | --- |
 | `items` | feed | `home.games` |
 | `selected` | feed | `home.selected` |
 | `tile` | template | `home-tile` |
-| `tileAlign` | word | `bottom` (default), `top` |
 | `previous`, `next` | action | `home.previous`, `home.next` |
 | `activate` | action | `home.open` |
 | `x` | action | `home.close` |
 | `y` | action | `home.suspend` |
+| `tileScale` | number | `1`, clamped to `0.5`–`1.5`; scales resting and focused tile dimensions |
+| `focusScale` | number | `1`, clamped to `0.5`–`1.5`; an extra multiplier on the focused dimensions after `tileScale` |
+| `tileAlign` | `bottom`, `top` | `bottom`; `bottom` anchors the lower edge so growth goes up, `top` anchors the upper edge so growth goes down |
 
 Each property may be left out and the row is drawn the same, but the reachability check (section 7) counts only the
 actions a region names: leave out `previous`, `next`, `activate` or `x` and Home's Required actions must be carried by
@@ -632,6 +634,14 @@ tile grows downward. Both modes keep the common vertical carousel anchor unchang
 badges appear or disappear. The Quick Resume badge has inset clearance, stays within the compact tile's width and
 truncates an overlong localized status label; the focus ring and glow track the resting or expanded outline on the
 selected side of the tile.
+
+`focusScale` does not replace Home's existing focused-tile size: its default of `1` preserves that behavior, and other
+values scale that focused size on top of `tileScale`. For example:
+
+```json
+{ "type": "carousel", "id": "row", "items": "home.games", "tile": "home-tile",
+  "tileScale": 1.2, "focusScale": 1.1, "tileAlign": "top" }
+```
 
 **A drawn carousel**: any other carousel, on any surface. Scarlett draws it from your template on a feed of items.
 
@@ -1456,7 +1466,7 @@ The sentences below are the messages as Scarlett writes them, with the names it 
 | error | "selected" is the place picked in the carousel, and "…" gives …. |
 | error | A carousel draws each game with a template. Name it with "tile". |
 | error | "…" is drawn by Scarlett's own control, so a carousel can't draw its tiles with it. Define a template of your own in theme.json's "templates". |
-| error | Only Home's own row grows its picked tile for now. Leave "focusScale" out, or show the pick with the template's "focused" state. |
+| error | Only Home's own row supports "tileScale", "focusScale" and "tileAlign". |
 | error (when drawn) | The template "…" gives its root no "width". A carousel's tiles are all as wide as their template's root says, so it can tell which are in view without building the rest. |
 | error | "…" takes …, and a list (a carousel) steps with an action that takes nothing. Bind one that moves the pick itself, or leave "…" out. |
 | error | "…" takes …, and a list (a carousel) runs its buttons with nothing (the action acts on what the screen has picked) or with its picked item, one of the … of "…". Bind an action that takes one of those. |

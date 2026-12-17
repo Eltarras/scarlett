@@ -307,9 +307,9 @@
       <h3 id="carousel">carousel</h3>
       <p>A row of tiles that scrolls across, with the ring sliding to the pick. No children; takes the cursor. A carousel is one of two things, told apart by where it is and what it shows.</p>
       <h4>Home's own row</h4>
-      <p>A carousel on Home whose <code>items</code> is <code>home.games</code> or left out. Home's own code draws it, with its motion, its growing tile and its Quick Resume group. Each property can only have the value below; any other property (<code>spacing</code>, <code>focusScale</code>, <code>menu</code>) isn't available on it.</p>
+      <p>A carousel on Home whose <code>items</code> is <code>home.games</code> or left out. Home's own code draws it, with its motion, built-in tile and Quick Resume group. Alongside the bindings below, it accepts <code>tileScale</code> (default <code>1</code>, clamped to <code>0.5</code>–<code>1.5</code>) to scale resting and focused tiles, and <code>focusScale</code> (default <code>1</code>, same clamp) as an extra multiplier on focused tiles. Values outside that range produce a validator and theme-check warning. Its <code>tileAlign</code> is <code>bottom</code> by default, so growth goes up from the bottom edge; <code>top</code> anchors the top edge so growth goes down. The default focus multiplier preserves Home's existing focused size.</p>
       <div class="scroll"><table class="keys">
-        <thead><tr><th>Property</th><th>Kind</th><th>Only value</th></tr></thead>
+        <thead><tr><th>Property</th><th>Kind</th><th>Value / default</th></tr></thead>
         <tbody>
           <tr><td><code>items</code></td><td>feed</td><td><code>home.games</code></td></tr>
           <tr><td><code>selected</code></td><td>feed</td><td><code>home.selected</code></td></tr>
@@ -318,12 +318,16 @@
           <tr><td><code>activate</code></td><td>action</td><td><code>home.open</code></td></tr>
           <tr><td><code>x</code></td><td>action</td><td><code>home.close</code></td></tr>
           <tr><td><code>y</code></td><td>action</td><td><code>home.suspend</code></td></tr>
+          <tr><td><code>tileScale</code></td><td>number</td><td><code>1</code>, clamped to <code>0.5</code>–<code>1.5</code></td></tr>
+          <tr><td><code>focusScale</code></td><td>number</td><td><code>1</code>, clamped to <code>0.5</code>–<code>1.5</code></td></tr>
+          <tr><td><code>tileAlign</code></td><td><code>bottom</code> or <code>top</code></td><td><code>bottom</code></td></tr>
         </tbody>
       </table></div>
       <p>Each may be left out and the row is drawn the same, but the reachability check counts only the actions a region names: leave out <code>activate</code>, say, and Home's Required <code>home.open</code> must be carried by another region the cursor reaches. The same holds for every screen's own control below.</p>
       <pre><code class="lang-json">{ "type": "carousel", "id": "row", "height": 232, "items": "home.games", "selected": "home.selected",
-  "previous": "home.previous", "next": "home.next", "activate": "home.open", "x": "home.close", "y": "home.suspend", "tile": "home-tile" }</code></pre>
-      <p>That is the row in Scarlett Default's <code>home.json</code>, without its moves.</p>
+  "previous": "home.previous", "next": "home.next", "activate": "home.open", "x": "home.close", "y": "home.suspend", "tile": "home-tile",
+  "tileScale": 1.2, "focusScale": 1.1, "tileAlign": "top" }</code></pre>
+      <p>That is the row in Scarlett Default's <code>home.json</code>, without its moves; the scale and alignment values are optional.</p>
       <h4>A drawn carousel</h4>
       <p>Any other carousel, on any screen that hands its layout its values: Scarlett draws it from your template on a feed of items (games, store games or friends).</p>
       <div class="scroll"><table class="keys">
@@ -334,7 +338,7 @@
           <tr><td><code>selected</code></td><td>feed (a place in a list)</td><td>The carousel keeps its own pick, as a list does</td></tr>
           <tr><td><code>spacing</code></td><td>number</td><td>0</td></tr>
           <tr><td><code>previous</code>, <code>next</code>, <code>activate</code>, <code>x</code>, <code>y</code>, <code>menu</code></td><td>action</td><td>None</td></tr>
-          <tr><td><code>focusScale</code></td><td>number</td><td>Always an error in 0.2.6: only Home's row grows its pick. Show the pick with the template's <code>focused</code> state.</td></tr>
+          <tr><td><code>focusScale</code></td><td>number</td><td>Only available on Home's own row; a drawn carousel uses its template's <code>focused</code> state.</td></tr>
         </tbody>
       </table></div>
       <ul>
