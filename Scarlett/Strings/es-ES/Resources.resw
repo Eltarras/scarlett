@@ -2510,9 +2510,6 @@
   <data name="SetupXboxAccountDetail" xml:space="preserve">
     <value>Ve a tus amigos y tus logros de Xbox. Microsoft no ha aprobado este inicio de sesión, así que podría dejar de funcionar.</value>
   </data>
-  <data name="ExperimentalLegionGo2Description" xml:space="preserve">
-    <value>El control de Scarlett está listo en la Legion Go 2: gestiona la energía y usa los botones Legion L, Legion R y los traseros. Sigue marcado como experimental mientras más gente lo prueba, así que Legion Space sigue al mando salvo que elijas el control de Scarlett.</value>
-  </data>
   <data name="SetupLaunchBoxTitle" xml:space="preserve">
     <value>Detalles de LaunchBox</value>
   </data>
@@ -3427,10 +3424,6 @@
     <value>{0} no está guardada con Recordarme. Inicia sesión con ella una vez en Steam marcando Recordarme.</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
-  <data name="SteamDidntSignInAs0" xml:space="preserve">
-    <value>Steam no inició sesión como {0}. Puede que su inicio de sesión guardado haya caducado: abre Steam e inicia sesión marcando Recordarme.</value>
-    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
-  </data>
   <data name="SteamDidntClose" xml:space="preserve">
     <value>Steam no se cerró, así que no se cambió la cuenta</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
@@ -3488,8 +3481,14 @@
   <data name="DiscordShowOrHide" xml:space="preserve">
     <value>Mostrar u ocultar</value>
   </data>
-  <data name="DiscordStateNotShown" xml:space="preserve">
-    <value>No se ve si está activo</value>
+  <data name="DiscordKeyNote" xml:space="preserve">
+    <value>Usa {0} en Discord</value>
+  </data>
+  <data name="DiscordKeyFirstPress" xml:space="preserve">
+    <value>{0} pulsa {1}. Discord solo reacciona cuando {1} está asignada a ese atajo en Discord: Ajustes → En juego → Teclas de Discord explica cómo. Vuelve a pulsar el mosaico para usarlo.</value>
+  </data>
+  <data name="DiscordKeysRefused" xml:space="preserve">
+    <value>Este juego se ejecuta como administrador, así que Windows no deja que Scarlett pulse las teclas de Discord sobre él.</value>
   </data>
   <data name="DiscordOpening" xml:space="preserve">
     <value>Abriendo Discord…</value>
@@ -3516,6 +3515,26 @@
   </data>
   <data name="FrameTimeGraph" xml:space="preserve"><value>Tiempo de fotograma</value></data>
   <data name="FrameTimeGraphDescription" xml:space="preserve"><value>Los tiempos de fotograma del juego en los últimos dos segundos, como una línea: un pico es un tirón. Solo en Compacto y Completo.</value></data>
+  <data name="SteamNeedsSignIn0" xml:space="preserve">
+    <value>Steam necesita que vuelvas a iniciar sesión con {0}, así que no se ha iniciado nada. El inicio de sesión de Steam está abierto: inicia sesión marcando Recordarme y vuelve a intentarlo.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamSignedInAsOther01" xml:space="preserve">
+    <value>Steam inició sesión con {0} en lugar de {1}, así que no se ha iniciado nada. Inicia sesión con {1} en Steam marcando Recordarme y vuelve a intentarlo.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamDidntStart" xml:space="preserve">
+    <value>Steam no volvió a abrirse tras cerrarse, así que no se ha iniciado nada. Abre Steam y vuelve a intentarlo.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamStartedDuringSwitch" xml:space="preserve">
+    <value>Algo volvió a abrir Steam mientras se cambiaba la cuenta. Vuelve a intentarlo.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="AnotherAccount" xml:space="preserve">
+    <value>otra cuenta</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
   <data name="OverlayPowerLimit" xml:space="preserve">
     <value>Límite de potencia</value>
     <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>

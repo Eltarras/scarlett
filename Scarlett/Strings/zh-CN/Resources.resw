@@ -8272,10 +8272,6 @@ X / Y · X / Y
     <value>查看您的 Xbox 好友和成就。此登录方式未经 Microsoft 批准，因此可能会失效。</value>
     <comment>OnboardingPage.Accounts.cs — detail beside XboxFriends on setup's account list</comment>
   </data>
-  <data name="ExperimentalLegionGo2Description" xml:space="preserve">
-    <value>Scarlett 控制已可在 Legion Go 2 上使用：它会管理功耗，并使用 Legion L、Legion R 和背面按键。在更多人试用期间，它仍标记为实验性，因此除非您选择 Scarlett 控制，Legion Space 仍会接管。</value>
-    <comment>OnboardingPage.xaml.cs — setup's Device page on a Legion Go 2</comment>
-  </data>
   <data name="SetupLaunchBoxTitle" xml:space="preserve">
     <value>来自 LaunchBox 的详细信息</value>
     <comment>FeatureSteps.cs — switch on setup's emulated games page</comment>
@@ -9641,10 +9637,6 @@ X / Y · X / Y
     <value>{0} 未以“记住我”保存。请在 Steam 中勾选“记住我”登录一次。</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
-  <data name="SteamDidntSignInAs0" xml:space="preserve">
-    <value>Steam 未能以 {0} 登录。保存的登录可能已过期：请打开 Steam 并勾选“记住我”登录。</value>
-    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
-  </data>
   <data name="SteamDidntClose" xml:space="preserve">
     <value>Steam 未关闭，因此未切换账户</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
@@ -9702,8 +9694,14 @@ X / Y · X / Y
   <data name="DiscordShowOrHide" xml:space="preserve">
     <value>显示或隐藏</value>
   </data>
-  <data name="DiscordStateNotShown" xml:space="preserve">
-    <value>无法查看当前状态</value>
+  <data name="DiscordKeyNote" xml:space="preserve">
+    <value>在 Discord 中使用 {0}</value>
+  </data>
+  <data name="DiscordKeyFirstPress" xml:space="preserve">
+    <value>{0}会按下 {1}。只有在 Discord 中将 {1} 设为该快捷键后，Discord 才会响应：设置 → 游戏内 → Discord 按键 中有说明。再按一次磁贴即可使用。</value>
+  </data>
+  <data name="DiscordKeysRefused" xml:space="preserve">
+    <value>此游戏以管理员身份运行，因此 Windows 不允许 Scarlett 在其上按下 Discord 的按键。</value>
   </data>
   <data name="DiscordOpening" xml:space="preserve">
     <value>正在打开 Discord…</value>
@@ -9735,6 +9733,26 @@ X / Y · X / Y
   <data name="FrameTimeGraphDescription" xml:space="preserve">
     <value>以折线显示游戏最近两秒的帧时间：尖峰即卡顿。仅限紧凑和完整样式。</value>
     <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="SteamNeedsSignIn0" xml:space="preserve">
+    <value>Steam 需要你重新登录 {0}，因此未启动任何内容。Steam 的登录窗口已打开：请勾选“记住我”登录，然后重试。</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamSignedInAsOther01" xml:space="preserve">
+    <value>Steam 登录的是 {0} 而不是 {1}，因此未启动任何内容。请在 Steam 中勾选“记住我”登录 {1}，然后重试。</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamDidntStart" xml:space="preserve">
+    <value>Steam 关闭后未能重新启动，因此未启动任何内容。请打开 Steam，然后重试。</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamStartedDuringSwitch" xml:space="preserve">
+    <value>切换账户期间有程序重新启动了 Steam。请重试。</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="AnotherAccount" xml:space="preserve">
+    <value>另一个账户</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
   </data>
   <data name="OverlayPowerLimit" xml:space="preserve">
     <value>功耗上限</value>
