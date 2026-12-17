@@ -41,6 +41,22 @@ namespace Scarlett.Services
             lock (Gate) return File.Exists(LogFile) ? File.ReadLines(LogFile).TakeLast(100).ToArray() : Array.Empty<string>();
         }
 
+        /// <summary>
+        /// The log's last <paramref name="count"/> lines, oldest first, reaching back into LaunchTrace.old.log when the log
+        /// started over not long ago (Report a problem).
+        /// </summary>
+        internal static string[] TailLines(int count)
+        {
+            Flush();
+            lock (Gate)
+            {
+                var lines = File.Exists(LogFile) ? File.ReadLines(LogFile).TakeLast(count).ToList() : new List<string>();
+                if (lines.Count < count && File.Exists(OldFile))
+                    lines.InsertRange(0, File.ReadLines(OldFile).TakeLast(count - lines.Count));
+                return lines.ToArray();
+            }
+        }
+
         public static void Log(string message)
         {
             string line = $"[{DateTime.Now:HH:mm:ss.fff}] {message}\n";

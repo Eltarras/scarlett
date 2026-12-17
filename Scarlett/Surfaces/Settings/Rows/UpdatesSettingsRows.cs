@@ -17,11 +17,14 @@ namespace Scarlett.Surfaces
     /// <summary>
     /// Settings → Updates and about: the version, updates and the handheld's drivers, then troubleshooting, then about
     /// Scarlett, a group of rows each. The update check, repair and the tour are the shell's; the recent log is a page of
-    /// its own here.
+    /// its own here, and Report a problem its own pages (UpdatesSettingsRows.Report.cs).
     /// </summary>
     internal sealed partial class UpdatesSettingsRows : SettingsRowsBase
     {
-        public UpdatesSettingsRows(SettingsRowsContext context) : base(context) { }
+        /// <summary>The page Report a problem's line is typed on.</summary>
+        private readonly TextEntry _textEntry;
+
+        public UpdatesSettingsRows(SettingsRowsContext context, TextEntry textEntry) : base(context) => _textEntry = textEntry;
 
         public override void Register()
         {
@@ -95,12 +98,13 @@ namespace Scarlett.Surfaces
             };
         }
 
-        /// <summary>The recent log and repairing Scarlett, for when something goes wrong (updates.troubleshooting).</summary>
+        /// <summary>The recent log, reporting a problem and repairing Scarlett, for when something goes wrong (updates.troubleshooting).</summary>
         private PadRow[] TroubleshootingRows() =>
         [
             PadRow.Section(L10n.Get("Troubleshooting")),
             new() { Label = L10n.Get("RecentLog"), Glyph = "", OpensPage = true, Detail = L10n.Get("RecentLogDescription"),
                 Invoke = OpenDiagnosticLog },
+            ReportRow(),
             new() { Label = L10n.Get("RepairScarlett"), Glyph = "", Detail = L10n.Get("RepairScarlettDescription"),
                 Invoke = Shell.RepairScarlett },
         ];

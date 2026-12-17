@@ -215,6 +215,13 @@ namespace Scarlett.Models
         /// features in ExperimentalFeatures. Their own settings are kept either way.
         /// </summary>
         public string? UpdateChannel { get; set; }
+        /// <summary>
+        /// Report a problem (Settings → Updates and about): a random key made on the first send, the only thing the upload
+        /// service counts this install's reports by. Nothing else of the install is in it.
+        /// </summary>
+        public string? ProblemReportKey { get; set; }
+        /// <summary>When today's problem reports were sent (UTC), for the limit of one a minute and ten a day (ReportLimit).</summary>
+        public List<System.DateTime> ProblemReportsSent { get; set; } = new();
         /// <summary>When Settings → Updates and about → Drivers last checked the maker's catalog and Windows Update (UTC); once a day.</summary>
         public System.DateTime? DriversCheckedAt { get; set; }
         /// <summary>Drivers already announced with a toast (DriverPackage.Key), so each is mentioned once.</summary>

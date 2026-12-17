@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Report a problem from Settings.** Settings → Updates and about → Troubleshooting → Report a problem sends a report
+  to Scarlett's team, all with the controller: pick what went wrong (Crash, Controls, Power and battery, Library and
+  store, Display or Other), add a line with the touch keyboard if you like, and check the whole report before Send.
+  It holds the recent log (the last 2000 lines, at most 512 KB) and the version, update channel, device, Windows
+  build, who's in control and the power way. Your Windows user name, profile paths, email addresses and anything that
+  looks like a token or key are taken out first; no account names or tokens are sent. After sending you get an ID
+  such as SR-4F2KX to quote on Discord; if it can't be sent, Scarlett says why and offers to copy the report instead.
+  One report a minute and ten a day per install.
+
 - **View a game's page in its store.** On a game's page in the Store, Game Pass or the Library, X opens the game's own
   page in the store picked next to the main button (View on Steam, View on Xbox, View on Epic Games, View on GOG), to
   read reviews, see add-ons or buy. The same is a row in ≡ Options, also from a tile on Home or in the Library, and X in
