@@ -10058,4 +10058,198 @@ X / Y · X / Y
   <data name="CouldnTOpen0" xml:space="preserve">
     <value>无法打开 {0}</value>
   </data>
+  <data name="QuickAccessSystemButtonStaysWithWindowsIn01" xml:space="preserve">
+    <value>{0}：在 {1} 中完成设置之前，仍由 Windows 处理并打开 Game Bar。</value>
+    <comment>FeatureSteps.cs — the Quick access page of setup and the update screen: a line on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox), {1} the Settings place (Settings → In game) where it is set up</comment>
+  </data>
+  <data name="QuickAccessSystemButtonUntilRestart0" xml:space="preserve">
+    <value>{0}：在重启设备之前，仍由 Windows 处理并打开 Game Bar。</value>
+    <comment>InGameSettingsRows.cs, FeatureSteps.cs — in place of QuickAccessSystemButtonStaysWithWindows0 once the set-up is done but waits for the restart; {0} is the button's name (DeviceButtonXbox)</comment>
+  </data>
+  <data name="SystemButtonSetupRow0" xml:space="preserve">
+    <value>将 {0} 用于 Scarlett（实验性）</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — Settings → In game: the row under QuickAccessReplacesGameBar that sets up HidHide so Windows no longer takes the button, and the update screen page's title; {0} is the button's name (DeviceButtonXbox). Marked as experimental like HibernateExperimental</comment>
+  </data>
+  <data name="SystemButtonSetupRowDescription0" xml:space="preserve">
+    <value>让 Windows 不再接收 {0}，使其打开 Quick access 而不是 Game Bar。仅在 Scarlett 运行时有效。将安装 Nefarius 的免费控制器驱动 HidHide，并且只对 Windows 的任务栏和快速设置隐藏本设备的控制器。游戏、Steam 和 Scarlett 仍能识别它。需要一次管理员提示和一次重启。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): its detail while it isn't set up (and while its state is being read); {0} is the button's name. HidHide is the driver's name and Nefarius its maker, not translated</comment>
+  </data>
+  <data name="SystemButtonSetupPendingDescription0" xml:space="preserve">
+    <value>重启设备后完成。在此之前，{0} 仍由 Windows 处理并打开 Game Bar。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): its detail once set up, until the restart that finishes it; {0} is the button's name</comment>
+  </data>
+  <data name="SystemButtonSetupOnDescription01" xml:space="preserve">
+    <value>Windows 不再接收 {0}：它会执行您在 {1} 中为其设置的操作。游戏、Steam 和 Scarlett 仍能识别控制器。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): its detail once Scarlett's set-up is in effect; {0} is the button's name, {1} the Settings place (Settings → Controller)</comment>
+  </data>
+  <data name="SystemButtonSetupRemovedDescription0" xml:space="preserve">
+    <value>Scarlett 的设置已移除。重启设备即可完成，之后 {0} 将重新打开 Game Bar。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): its detail after Scarlett's set-up was removed, until the restart that finishes it; {0} is the button's name</comment>
+  </data>
+  <data name="SystemButtonSetupElsewhereDescription" xml:space="preserve">
+    <value>请在 HidHide 自己的应用中更改。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): its detail when HidHide already keeps the button from Windows without Scarlett having set it up (SystemButtonSetupStateElsewhere)</comment>
+  </data>
+  <data name="SystemButtonSetupInUse0" xml:space="preserve">
+    <value>另一个应用（例如 Handheld Companion 或 DS4Windows）已在使用 HidHide，且使用方式无法共享。Scarlett 没有做任何更改。要在 Scarlett 中使用 {0}，请先停止在该应用中使用 HidHide。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0) (its detail) and a toast after Set up: another app's settings are in HidHide, so Scarlett refuses and changes nothing; {0} is the button's name. Handheld Companion and DS4Windows are app names, not translated</comment>
+  </data>
+  <data name="SystemButtonSetupNoController" xml:space="preserve">
+    <value>未找到本设备的控制器。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): its detail when the device's own controller wasn't found</comment>
+  </data>
+  <data name="SystemButtonSetupStatePending" xml:space="preserve">
+    <value>下次重启后完成</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): its value once set up, until the restart</comment>
+  </data>
+  <data name="SystemButtonSetupStateRemoved" xml:space="preserve">
+    <value>下次重启后移除</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): its value after Scarlett's set-up was removed, until the restart</comment>
+  </data>
+  <data name="SystemButtonSetupStateElsewhere" xml:space="preserve">
+    <value>已在 Scarlett 之外设置</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): its value when HidHide was set up by hand or by another app in the same way, without Scarlett</comment>
+  </data>
+  <data name="SystemButtonSetupStateUnavailable" xml:space="preserve">
+    <value>不可用</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): its value when another app uses HidHide or the controller wasn't found</comment>
+  </data>
+  <data name="SystemButtonSetUp" xml:space="preserve">
+    <value>设置</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): the action (A, Y) that runs the set-up, and the confirmation's button</comment>
+  </data>
+  <data name="SystemButtonSetupRemove" xml:space="preserve">
+    <value>移除 Scarlett 的设置</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): the indented row under it that takes Scarlett's set-up out again</comment>
+  </data>
+  <data name="SystemButtonSetupRemoveDescription0" xml:space="preserve">
+    <value>将 {0} 交还给 Windows。从 HidHide 中移除 Scarlett 添加的条目；如果 HidHide 是 Scarlett 安装的且没有其他应用在使用，还会将其卸载。需要一次管理员提示和一次重启。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): the Remove row's detail; {0} is the button's name</comment>
+  </data>
+  <data name="SystemButtonSetupRemoveQuestion0" xml:space="preserve">
+    <value>要移除 Scarlett 的 HidHide 设置吗？重启后，{0} 将重新打开 Game Bar。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): the confirmation before the removal; {0} is the button's name</comment>
+  </data>
+  <data name="SystemButtonSetupQuestionInstall0" xml:space="preserve">
+    <value>Scarlett 将安装 Nefarius 的免费驱动 HidHide 并完成设置，让 Windows 不再接收 {0}。Windows 会请求一次管理员批准。重启后完成，可以现在或稍后重启。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): the confirmation before the set-up when HidHide isn't installed yet; {0} is the button's name</comment>
+  </data>
+  <data name="SystemButtonSetupQuestion0" xml:space="preserve">
+    <value>Scarlett 将设置 HidHide，让 Windows 不再接收 {0}。Windows 会请求一次管理员批准。重启后完成，可以现在或稍后重启。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): the confirmation before the set-up when HidHide is installed already; {0} is the button's name</comment>
+  </data>
+  <data name="SystemButtonSetupSyntheticBus" xml:space="preserve">
+    <value>在此版本的 Windows 上，HidHide 会导致 Windows 的“XBOX Synthetic Gamepad Bus”无法启动，而部分 Xbox 掌机功能会用到它。</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — added to the set-up's confirmation and shown on the update screen page when Windows has this device; “XBOX Synthetic Gamepad Bus” is the device's name in Windows, not translated</comment>
+  </data>
+  <data name="SystemButtonSetupApprovePrompt" xml:space="preserve">
+    <value>在管理员提示中批准，以设置 HidHide…</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — shown while the set-up's admin prompt is up</comment>
+  </data>
+  <data name="SystemButtonSetupRemoveApprovePrompt" xml:space="preserve">
+    <value>在管理员提示中批准，以移除 Scarlett 的 HidHide 设置…</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): shown while the removal's admin prompt is up</comment>
+  </data>
+  <data name="SystemButtonSetupCloseSuspendedGames" xml:space="preserve">
+    <value>请先关闭已挂起的游戏。</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — Set up refused while a game is frozen in Quick Resume (the restart would close it)</comment>
+  </data>
+  <data name="SystemButtonSetupSuspendedGamesClose" xml:space="preserve">
+    <value>已挂起的游戏将被关闭。</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — added to the restart question while a game is frozen in Quick Resume</comment>
+  </data>
+  <data name="SystemButtonSetupDone0" xml:space="preserve">
+    <value>HidHide 已设置。重启即可完成，在此之前 {0} 仍会打开 Game Bar。</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — the set-up is done: the restart question (Restart now / Restart later) and the update screen page's hint; {0} is the button's name</comment>
+  </data>
+  <data name="SystemButtonSetupQuickAccessOn" xml:space="preserve">
+    <value>已开启「用 Quick access 代替 Game Bar」。</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — added after SystemButtonSetupDone0 when the set-up turned the setting QuickAccessReplacesGameBar (Open Quick access instead of Game Bar) on: the restart question and the update screen page's hint. Name the setting as QuickAccessReplacesGameBar does</comment>
+  </data>
+  <data name="SystemButtonSetupRemoved0" xml:space="preserve">
+    <value>Scarlett 的设置已移除。重启即可完成，之后 {0} 将重新打开 Game Bar。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): the removal is done: the restart question (Restart now / Restart later); {0} is the button's name</comment>
+  </data>
+  <data name="SystemButtonSetupRemovedNoRestart0" xml:space="preserve">
+    <value>Scarlett 的设置已移除。{0} 将重新打开 Game Bar。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): toast: the removal is done and no restart is needed (the set-up never took effect); {0} is the button's name</comment>
+  </data>
+  <data name="SystemButtonSetupDeclined" xml:space="preserve">
+    <value>管理员提示已被拒绝。未做任何更改。</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: the admin prompt was declined</comment>
+  </data>
+  <data name="SystemButtonSetupAlreadyRunning" xml:space="preserve">
+    <value>HidHide 设置已在进行中。</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: a set-up or removal is already waiting on its prompt or working</comment>
+  </data>
+  <data name="SystemButtonSetupInstallerFailed" xml:space="preserve">
+    <value>HidHide 的安装程序未能在此版本的 Windows 上完成。未做任何更改。</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: HidHide's installer rolled back (known on some Windows builds)</comment>
+  </data>
+  <data name="SystemButtonSetupUninstallFailed" xml:space="preserve">
+    <value>Scarlett 的设置已移除，但无法卸载 HidHide。请在 Windows 设置 → 应用中卸载它。</value>
+  </data>
+  <data name="SystemButtonSetupFileCheckFailed" xml:space="preserve">
+    <value>HidHide 的安装程序未通过 Scarlett 的文件检查，因此没有运行。未做任何更改。</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: the bundled installer failed its hash or signature check, so it wasn't run</comment>
+  </data>
+  <data name="SystemButtonSetupInstalledNotReady" xml:space="preserve">
+    <value>HidHide 已安装，但尚未就绪。请重启设备后重试。</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint (error): HidHide's installer finished but its tool didn't answer in time, so the set-up couldn't go on (SystemButtonSetupResult.InstalledNotReady). HidHide is the driver's name, not translated</comment>
+  </data>
+  <data name="SystemButtonSetupFailed" xml:space="preserve">
+    <value>设置未完成。请重试。</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — toast or hint: the set-up failed for another reason</comment>
+  </data>
+  <data name="SystemButtonSetupRemoveFailed" xml:space="preserve">
+    <value>移除未完成。请重试。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): toast: the removal failed</comment>
+  </data>
+  <data name="SystemButtonSetupRepaired" xml:space="preserve">
+    <value>Scarlett 已将控制器交还给您的游戏。重启即可完成。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — toast, once: something switched HidHide's mode so the controller was hidden from games, and Scarlett gave it back by itself (ISystemButtonSetup.Repaired)</comment>
+  </data>
+  <data name="SystemButtonSetupRepairFailed0" xml:space="preserve">
+    <value>控制器可能仍对您的游戏隐藏：Scarlett 的修复未能生效。请在 {0} 中移除 Scarlett 的设置；这需要管理员批准。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — toast (error), once per session: something switched HidHide's mode so the controller was hidden from games, and Scarlett's repair didn't take (ISystemButtonSetup.RepairFailed); {0} is the Settings place (Settings → In game). "Remove Scarlett's set-up" is the row SystemButtonSetupRemove: use its words</comment>
+  </data>
+  <data name="RestartLater" xml:space="preserve">
+    <value>稍后重启</value>
+    <comment>InGameSettingsRows.SystemButton.cs, FeatureSteps.SystemButton.cs — the choice beside RestartNow after the system button's set-up or removal: nothing restarts</comment>
+  </data>
+  <data name="SystemButtonSetupRestartQuestion0" xml:space="preserve">
+    <value>现在重启以完成设置吗？在此之前，{0} 仍由 Windows 处理。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): A on the row while the set-up waits for the restart: the question before restarting; {0} is the button's name</comment>
+  </data>
+  <data name="SystemButtonSetupRestartRemovedQuestion0" xml:space="preserve">
+    <value>现在重启以完成移除吗？之后 {0} 将重新打开 Game Bar。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): A on the row while the removal waits for the restart: the question before restarting; {0} is the button's name</comment>
+  </data>
+  <data name="SystemButtonPageBody01" xml:space="preserve">
+    <value>目前 Windows 会接收 {0} 并打开 Game Bar。Scarlett 可以让 Windows 不再接收它，使其打开 Quick access，或您在 {1} 中设置的任何操作。仅在 Scarlett 运行时有效。</value>
+    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: the text under the title; {0} is the button's name, {1} the Settings place (Settings → Controller)</comment>
+  </data>
+  <data name="SystemButtonPageWhat" xml:space="preserve">
+    <value>会有哪些变化</value>
+    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit heading</comment>
+  </data>
+  <data name="SystemButtonPageWhatDescription0" xml:space="preserve">
+    <value>这将安装 Nefarius 的免费驱动 HidHide，并且只对 Windows 的任务栏和快速设置隐藏本设备的控制器。游戏、Steam 和 Scarlett 仍可使用它。您可以随时在 {0} 中移除。</value>
+    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit text when HidHide isn't installed yet; {0} is the Settings place (Settings → In game)</comment>
+  </data>
+  <data name="SystemButtonPageWhatInstalledDescription0" xml:space="preserve">
+    <value>这将设置本设备上已有的 HidHide，只对 Windows 的任务栏和快速设置隐藏本设备的控制器。游戏、Steam 和 Scarlett 仍可使用它。您可以随时在 {0} 中移除。</value>
+    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit text when HidHide is installed already; {0} is the Settings place (Settings → In game)</comment>
+  </data>
+  <data name="SystemButtonPageApprovalDescription" xml:space="preserve">
+    <value>Windows 会请求一次管理员批准，之后重启即可完成。您可以稍后再重启。</value>
+    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit text under PanelOffApproval (One approval)</comment>
+  </data>
+  <data name="SystemButtonPageLater0" xml:space="preserve">
+    <value>您可以稍后在 {0} 中设置。</value>
+    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: hint; {0} is the Settings place (Settings → In game)</comment>
+  </data>
+  <data name="QuickAccessSystemButtonSetUpBelow0" xml:space="preserve">
+    <value>{0}：在下方完成设置之前，仍由 Windows 处理并打开 Game Bar。</value>
+  </data>
 </root>

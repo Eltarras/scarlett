@@ -295,6 +295,17 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   that comes first: the button keeps opening the in-game menu, and a line under the switch says so. Not tried on a
   PC, and not in Windows' Xbox mode, where Windows was seen opening its overlay on an Xbox Ally's button with that
   shortcut off. Reported by Muted-Green-2880 (Reddit) with an 8BitDo Ultimate 2.
+- **Xbox Allys: the Xbox button can open Quick access instead of Game Bar.** On the ROG Xbox Ally, Xbox Ally X and
+  X20, Windows takes the Xbox button before any app and opens Game Bar. **Settings → In game → Use the Xbox button for
+  Scarlett** can now keep it from Windows, so it opens Quick access, or whatever Settings → Controller sets for it. It
+  works while Scarlett is running. It installs HidHide, Nefarius' free controller driver (bundled with Scarlett), and
+  hides the device's own controller from Windows' taskbar and Quick settings only: games, Steam and Scarlett keep it.
+  It takes one administrator prompt, then a restart, which you can do later; until then the button still opens Game
+  Bar. The set-up also turns **Open Quick access instead of Game Bar** on. If another app (Handheld Companion,
+  DS4Windows…) already uses HidHide, Scarlett says so and changes nothing. **Remove Scarlett's set-up** takes it out
+  again, and uninstalls HidHide too when Scarlett installed it and nothing else uses it. Offered once on the update
+  screen. On Stable none of this is offered, and a set-up already made stays as it is. Not tried on a device yet.
+  Suggested by Face on Discord.
 
 ## 0.2.8 (2026-12-15)
 

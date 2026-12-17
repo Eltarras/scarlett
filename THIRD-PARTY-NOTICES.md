@@ -27,6 +27,33 @@ its screen-off set-up (one administrator prompt, from the update screen or **Set
 virtual display switched off except while download mode has the screen dark, and removes it again with
 **Remove the screen-off set-up** in Settings.
 
+On the ROG Xbox Ally, Xbox Ally X and X20, **Use the Xbox button for Scarlett** keeps the Xbox button from Windows
+with **HidHide** by Nefarius (<https://github.com/nefarius/HidHide>), licensed **MIT**. The installer
+(`Assets/HidHide/HidHide_1.5.230_x64.exe`) is the project's signed release 1.5.230, signed by Nefarius Software
+Solutions e.U., unmodified. Scarlett installs it only when you approve its set-up (one administrator prompt, from the
+update screen or **Settings → In game**), and then hides the device's own controller from `explorer.exe` and
+`ShellHost.exe` only. **Remove Scarlett's set-up** in Settings takes Scarlett's entries out of HidHide again, and
+uninstalls HidHide when Scarlett installed it and nothing else uses it. HidHide's license:
+
+> MIT License
+>
+> Copyright (c) 2020 Eric Korff de Gidts  
+> Copyright (c) 2021-2024 Benjamin Höglinger-Stelzer
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+> documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+> the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and
+> to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+> the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+> THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+> CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+> IN THE SOFTWARE.
+
 Scarlett's frame limiter (experimental, off until you turn it on) is a small library of Scarlett's own,
 `ScarlettLimiter64.dll`, that Scarlett loads into the game in front. Inside it is **MinHook**
 (<https://github.com/TsudaKageyu/minhook>) 1.3.4 by Tsuda Kageyu, licensed **BSD 2-Clause**, which

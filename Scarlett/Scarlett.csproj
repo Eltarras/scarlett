@@ -85,6 +85,13 @@
     <Content Include="Assets\VirtualDisplay\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- HidHide 1.5.230 (MIT, Nefarius Software Solutions), which the Xbox button's set-up installs, only on the user's
+       approval (Services\Devices\HidHide\HidHideSetup.cs). The app checks the installer's pinned SHA-256 and signer before
+       the admin prompt, and the set-up checks both again on its admin-only copy before running it. -->
+  <ItemGroup>
+    <Content Include="Assets\HidHide\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- Scarlett's frame limiter library (native, MIT like the rest; MinHook inside it is BSD 2-Clause, see
        THIRD-PARTY-NOTICES.md). Built from ..\ScarlettLimiter before the app (build.yml and scripts\package.ps1 do);
        always its Release build. A build made without it has no limiter and says so (Services\FrameLimiter\LimiterFiles.cs). -->

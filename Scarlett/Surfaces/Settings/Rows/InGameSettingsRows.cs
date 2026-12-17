@@ -2,6 +2,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Plugins;
 using Scarlett.Services;
+using Scarlett.Services.Devices;
 using System.Collections.Generic;
 
 namespace Scarlett.Surfaces
@@ -26,6 +27,8 @@ namespace Scarlett.Surfaces
             AddCategory(SettingsViewModel.InGameId, rail: 200, hub: 300, () => new(L10n.Get("InGame"), "\uE7FC", InGameSummary));
             AddRows("inGame", SettingsViewModel.InGameId, 0, InGameRows);
             AddRows("inGame.quickAccess", SettingsViewModel.InGameId, 100, QuickAccessRows);
+            // The system button's set-up (InGameSettingsRows.SystemButton.cs) follows its state.
+            RegisterSystemButtonSetup();
         }
 
         private PadRow[] InGameRows()
@@ -59,9 +62,10 @@ namespace Scarlett.Surfaces
         /// "Open Quick access instead of Game Bar": what opens Game Bar on a button opens Quick access. The
         /// buttons follow by themselves, reading the setting when one runs; the Controller panel names the choices by it
         /// as it is built. On a device whose system button isn't free (an Xbox Ally without the driver that keeps its Xbox
-        /// button from Windows), one line says that button stays Windows'. On a living-room PC the button is the
-        /// controller's Xbox button (LivingRoomXboxButton), so the description says so, and one line says when the menu
-        /// button has it instead.
+        /// button from Windows), one line says that button stays Windows' until it is set up on the row below (or, once
+        /// set up, until the restart that finishes it); that row follows (<see cref="SystemButtonRows"/>, Experimental
+        /// channel only). On a living-room PC the button is the controller's Xbox button (LivingRoomXboxButton), so the
+        /// description says so, and one line says when the menu button has it instead.
         /// </summary>
         private PadRow[] QuickAccessRows()
         {
@@ -69,11 +73,11 @@ namespace Scarlett.Surfaces
             var systemButton = ControllerMap.SystemButton;
             // A living-room PC's Xbox button only opens Quick access on the Experimental channel (MainWindow).
             bool pcXboxButton = DeviceProfile.IsLivingRoom && ExperimentalFeatures.IsOn(ExperimentalFeature.PcXboxButtonQuickAccess);
-            var rows = new List<PadRow>
-            {
+            List<PadRow> rows =
+            [
                 new() { Label = L10n.Get("QuickAccessReplacesGameBar"), Glyph = "\uE700",
                     Detail = L10n.Get(pcXboxButton ? "QuickAccessReplacesGameBarLivingRoomDescription" : "QuickAccessReplacesGameBarDescription"),
-                    Note = () => systemButton is { Free: false } ? L10n.Format("QuickAccessSystemButtonStaysWithWindows0", L10n.Get(systemButton.NameKey))
+                    Note = () => systemButton is { Free: false } ? SystemButtonNote(systemButton)
                         : pcXboxButton && d.XboxButtonMenu ? L10n.Get("QuickAccessXboxButtonIsMenuButton")
                         : null,
                     IsOn = () => d.QuickAccessReplacesGameBar,
@@ -82,10 +86,11 @@ namespace Scarlett.Surfaces
                         d.QuickAccessReplacesGameBar = !d.QuickAccessReplacesGameBar;
                         Saved(nameof(d.QuickAccessReplacesGameBar));
                     } },
+                .. SystemButtonRows(systemButton),
                 new() { Label = L10n.Get("ArrangeTabs"), Glyph = GameMenuSurface.QuickTabsGlyph, OpensPage = true,
                     Detail = L10n.Get("ArrangeTabsDescription"),
                     Invoke = OpenTabsPage },
-            };
+            ];
             // While Discord is installed: the keys its tiles press, to set in Discord once; A brings Discord up for it.
             // Like the tiles, Experimental channel only (ExperimentalFeature.DiscordTiles).
             if (ExperimentalFeatures.IsOn(ExperimentalFeature.DiscordTiles) && DiscordClient.Installed)
@@ -94,6 +99,20 @@ namespace Scarlett.Surfaces
                         DiscordRules.KeyName(DiscordRules.DeafenKey), DiscordRules.KeyName(DiscordRules.OverlayKey)),
                     Invoke = DiscordClient.Show });
             return rows.ToArray();
+        }
+
+        /// <summary>
+        /// The line under the Quick access switch while the system button isn't free: it stays with Windows until it is
+        /// set up below, or, once set up, until the restart that finishes the set-up.
+        /// </summary>
+        private static string SystemButtonNote(ISystemButton systemButton)
+        {
+            bool restart = systemButton.Block == SystemButtonBlock.RestartNeeded
+                || (systemButton.Setup is { } setup && SetupState(setup) == SystemButtonSetupState.SetUpPendingRestart);
+            // "Set up below" only where the row below offers it (Experimental channel); otherwise as before.
+            string key = restart ? "QuickAccessSystemButtonUntilRestart0"
+                : systemButton.Setup != null ? "QuickAccessSystemButtonSetUpBelow0" : "QuickAccessSystemButtonStaysWithWindows0";
+            return L10n.Format(key, L10n.Get(systemButton.NameKey));
         }
 
         private static string[] MenuButtonOptions() => new[] { L10n.Get("MenuButtonViewAndMenu"), L10n.Get("MenuButtonXbox") };

@@ -65,7 +65,9 @@
     <Compile Include="../Scarlett/Services/DeviceKeyHolds.cs" Link="Services/DeviceKeyHolds.cs" />
     <Compile Include="../Scarlett/Services/DevicePressOrHold.cs" Link="Services/DevicePressOrHold.cs" />
     <Compile Include="../Scarlett/Services/BackButtonRemap.cs" Link="Services/BackButtonRemap.cs" />
-    <Compile Include="../Scarlett/Services/HidHideState.cs" Link="Services/HidHideState.cs" />
+    <Compile Include="../Scarlett/Services/Devices/HidHide/HidHideState.cs" Link="Devices/HidHide/HidHideState.cs" />
+    <Compile Include="../Scarlett/Services/Devices/HidHide/HidHideSetupRules.cs" Link="Devices/HidHide/HidHideSetupRules.cs" />
+    <Compile Include="../Scarlett/Services/Devices/HidHide/HidHideSetupScript.cs" Link="Devices/HidHide/HidHideSetupScript.cs" />
     <Compile Include="../Scarlett/Models/DeviceButtonSettings.cs" Link="Models/DeviceButtonSettings.cs" />
     <Compile Include="../Scarlett/Services/WidgetPress.cs" Link="Services/WidgetPress.cs" />
     <Compile Include="../Scarlett/Services/ScarlettMenu.cs" Link="Services/ScarlettMenu.cs" />
