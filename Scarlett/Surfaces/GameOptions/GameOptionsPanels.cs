@@ -175,6 +175,8 @@ namespace Scarlett.Surfaces
             AddGameAction("desktopControls", 200, g => !g.IsApp, ControllerPages.DesktopInGameRow);
             // Apps get no game art.
             AddGameAction("artwork", 300, null, g => new PadRow { Label = L10n.Get("ChangeArtwork"), Detail = L10n.Get("PickCoverTileBannerOrLogo"), Glyph = "", Invoke = () => OpenArtMenu(g) });
+            // The game's own page in its store (reviews, add-ons, news): "View on Steam". Also X on the game page.
+            AddGameAction("storePage", 320, g => StorePageFor(new(g, null, null, null)) != null, g => StorePageRow(new(g, null, null, null)));
             AddGameAction("details", 350, g => !g.IsApp, g => new PadRow { Label = L10n.Get("GameDetails"), Detail = L10n.Get("GameDetailsDescription"), Glyph = "\uE946", Invoke = () => OpenDetailsMenu(g) });
             AddGameAction("launchOptions", 400, g => GameLaunchOptions.Supports(g) || GameLaunchOptions.Get(g) != null, g => new PadRow
             {
@@ -236,6 +238,7 @@ namespace Scarlett.Surfaces
 
             // A game of a store: play the copy installed, follow its download, or get it.
             AddStoreAction("playInstalled", 0, t => t.Installed != null, t => new PadRow { Label = L10n.Get("Play"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _gamePage.OpenGame(t.Installed!); } });
+            AddStoreAction("storePageStore", 50, t => StorePageFor(t) != null, StorePageRow);
             AddStoreAction("downloadStatus", 100, t => t.Installed == null && t.Job is { Active: true }, t => new PadRow { Label = L10n.Get("Status"), Value = () => t.Job!.Status });
             AddStoreAction("pauseDownload", 200, t => t.Installed == null && t.Job is { Active: true, CanPause: true }, t =>
             {
@@ -254,6 +257,27 @@ namespace Scarlett.Surfaces
             });
             AddStoreAction("cancelDownload", 300, t => t.Installed == null && t.Job is { Active: true }, t => new PadRow { Label = L10n.Get("CancelDownload"), Glyph = "", Invoke = () => _host.Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", t.Item!.Title), L10n.Get("CancelDownload"), () => DownloadManager.Cancel(t.Job!)) });
             AddStoreAction("install", 400, t => t.Installed == null && t.Job is not { Active: true }, t => new PadRow { Label = L10n.Get("DownloadAndInstall"), Detail = L10n.Get("InstallsHereInScarlett"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _ = _host.GetStoreItemAsync(t.Item!); } });
+        }
+
+        /// <summary>
+        /// The store page ≡ Options offers: on the game page, the page of the store picked there (so it follows the store
+        /// picker); elsewhere, the page of the game or store item the options are for. Null when there is none.
+        /// </summary>
+        private StorePageInfo? StorePageFor(GameActionTarget t) => _gamePage.CurrentStorePage
+            ?? (t.Game is { } g ? StorePage.Of(g.Source, g.MatchName, game: g)
+                : t.Item is { } i ? StorePage.Of(i.Source, i.Title, item: i) : null);
+
+        /// <summary>≡ Options' "View on {store}" row: opens the game's page in that store.</summary>
+        private PadRow StorePageRow(GameActionTarget t)
+        {
+            var page = StorePageFor(t)!;
+            return new PadRow
+            {
+                Label = StorePageOpener.Label(page),
+                Detail = L10n.Get("ViewOnStoreDetail"),
+                Glyph = "\uE8A7",
+                Invoke = () => { _host.CloseAllPanels(); StorePageOpener.Open(_host, page); },
+            };
         }
 
         /// <summary>A row of ≡ Options for a game of the library, where <paramref name="applies"/> (always, when null).</summary>

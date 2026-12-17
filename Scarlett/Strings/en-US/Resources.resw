@@ -10390,4 +10390,20 @@
     <value>Game preset on</value>
     <comment>Home: under the power on the hero's Game preset button (short)</comment>
   </data>
+  <data name="ViewOn0" xml:space="preserve">
+    <value>View on {0}</value>
+    <comment>game page: X hint, ≡ Options row and store picker X hint; {0} is a store name (Steam, Xbox, Epic Games, GOG)</comment>
+  </data>
+  <data name="ViewOnStoreDetail" xml:space="preserve">
+    <value>The game's page: reviews, add-ons, news</value>
+    <comment>game page: ≡ Options, under the View on {store} row</comment>
+  </data>
+  <data name="Opening0On1" xml:space="preserve">
+    <value>Opening {0} on {1}…</value>
+    <comment>notice when a game's store page opens; {0} is the game, {1} the store</comment>
+  </data>
+  <data name="CouldnTOpen0" xml:space="preserve">
+    <value>Couldn't open {0}</value>
+    <comment>error notice when no app or browser opened the store page; {0} is the store</comment>
+  </data>
 </root>

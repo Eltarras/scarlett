@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **View a game's page in its store.** On a game's page in the Store, Game Pass or the Library, X opens the game's own
+  page in the store picked next to the main button (View on Steam, View on Xbox, View on Epic Games, View on GOG), to
+  read reviews, see add-ons or buy. The same is a row in ≡ Options, also from a tile on Home or in the Library, and X in
+  the store picker opens the page of the store under the cursor, to compare before picking. Steam opens in the Steam
+  app, Xbox in the Xbox app (or the Microsoft Store) and Epic in the Epic Games launcher when they're installed; GOG,
+  and any store whose app isn't there, opens in the browser. Scarlett stays open behind it. Not tried on a handheld
+  yet. Suggested by King26 on Discord.
+
 - **Themes: Home's carousel tiles can be made larger or smaller.** A layout can set `"tileScale"` on the Home
   carousel to scale every tile, and `"focusScale"` to scale the focused tile on top of that (each from 0.5 to 1.5),
   alongside `"tileAlign"`. The row grows to fit larger tiles. Without them Home looks as before. The theme checker

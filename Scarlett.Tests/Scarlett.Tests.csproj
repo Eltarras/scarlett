@@ -194,6 +194,7 @@
     <Compile Include="../Scarlett/Surfaces/SurfaceModel.cs" Link="Surfaces/SurfaceModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Friends/FriendsViewModel.cs" Link="Surfaces/FriendsViewModel.cs" />
     <Compile Include="../Scarlett/Services/Library/StoreGame.cs" Link="Library/StoreGame.cs" />
+    <Compile Include="../Scarlett/Services/Library/StorePage.cs" Link="Library/StorePage.cs" />
     <Compile Include="../Scarlett/Services/Library/StoreProductKind.cs" Link="Library/StoreProductKind.cs" />
     <Compile Include="../Scarlett/Services/Library/StoreDeals.cs" Link="Library/StoreDeals.cs" />
     <Compile Include="../Scarlett/Services/Library/EpicNewLauncher.cs" Link="Library/EpicNewLauncher.cs" />

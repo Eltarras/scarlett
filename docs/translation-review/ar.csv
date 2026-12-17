@@ -2507,3 +2507,7 @@ FrameLimitNeedsAmdDriver,"Not available: Scarlett’s frame rate limit is the on
 FrameLimitNeedsPerformanceControl,"Not available: Scarlett keeps the frame rate limit with its performance controls, which it has on ROG Ally and Legion Go models. A game’s own frame rate setting still works.",غير متاح: يدير Scarlett حد معدل الإطارات ضمن عناصر التحكم في الأداء، المتوفرة على طرازات ROG Ally و Legion Go. لا يزال إعداد معدل الإطارات في اللعبة نفسها يعمل.,"GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available where Scarlett has no power control (living-room PC, unknown handheld)",
 FrameTimeGraph,Frame time,زمن الإطار,OverlaySettingsRows.cs,
 FrameTimeGraphDescription,"The game's frame times over the last two seconds, as a line: a spike is a stutter. Compact and Full only.",أزمنة إطارات اللعبة خلال آخر ثانيتين على شكل خط: القفزة تعني تقطّعًا. في النمطين المضغوط والكامل فقط.,OverlaySettingsRows.cs,
+ViewOn0,View on {0},عرض على {0},"GamePageSurface.cs, GameOptionsPanels.cs",
+ViewOnStoreDetail,"The game's page: reviews, add-ons, news",صفحة اللعبة: المراجعات والإضافات والأخبار,"GamePageSurface.cs, GameOptionsPanels.cs",
+Opening0On1,Opening {0} on {1}…,جارٍ فتح {0} على {1}…,"GamePageSurface.cs, GameOptionsPanels.cs",
+CouldnTOpen0,Couldn't open {0},تعذّر فتح {0},"GamePageSurface.cs, GameOptionsPanels.cs",
