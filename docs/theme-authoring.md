@@ -329,6 +329,11 @@ A layout file lays out one surface. Its shape:
   (the device profile for a TV with a controller) the `tv` variant is drawn when the layout has one, and
   `default` when it hasn't; on a handheld `default` is always drawn. The device is read once, at start-up, for every
   screen. Both variants are checked wherever Scarlett runs. Any other name is a warning and never used.
+- `homeOptions`: optional Home-specific behavior on a `surface: "home"` layout, ignored when omitted.
+  `quickResumeLabels` is `top` (the existing
+  position), `bottom`, or `hidden`; `quickResumeSlot` is `inline` (the existing row group) or `outside` (a dedicated
+  strip outside the game row). Outside mode keeps recent-game items in their original row positions while Quick Resume
+  membership changes.
 
 Any other top-level key is a warning and ignored.
 

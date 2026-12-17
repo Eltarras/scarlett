@@ -1,4 +1,5 @@
 using Scarlett.HostApi;
+using Scarlett.Layout;
 using Scarlett.Models;
 using Scarlett.Surfaces;
 using System;
@@ -18,6 +19,7 @@ namespace Scarlett.Tests
             public readonly List<Game> Recent = new();
             public int RecentCount = 10;
             public QuickResumePlacement Placement = QuickResumePlacement.Row;
+            public bool KeepRecentGamesInRow;
             public readonly List<string> Done = new();
             public readonly HomeViewModel Model;
 
@@ -26,7 +28,8 @@ namespace Scarlett.Tests
                 var shelves = new ContributionRegistry();
                 HomeShelves.Register(shelves);
                 Model = new HomeViewModel(() => QuickResume, () => Recent, () => RecentCount, () => Placement, shelves,
-                    game => Done.Add("play:" + game.Name), game => Done.Add("close:" + game.Name), game => Done.Add("suspend:" + game.Name), () => Done.Add("library"));
+                    game => Done.Add("play:" + game.Name), game => Done.Add("close:" + game.Name), game => Done.Add("suspend:" + game.Name),
+                    () => Done.Add("library"), () => KeepRecentGamesInRow);
             }
 
             public string[] Row() => Model.Games.Select(g => g.Name).ToArray();
@@ -68,6 +71,36 @@ namespace Scarlett.Tests
             Assert.Equal(2, h.Model.QuickResumeInRow);
             Assert.Equal(2, h.Model.Read(HomeViewModel.InRowFeed));
             Assert.Equal(QuickResumePlacement.Row, h.Model.Read(HomeViewModel.PlacementFeed));
+        }
+
+        [Fact]
+        public void DetachedQuickResumeKeepsRecentGameIndicesStableAsItsMembershipChanges()
+        {
+            var options = HomeLayoutOptions.Default with { QuickResumeSlot = HomeQuickResumeSlot.Outside };
+            Assert.Equal(QuickResumePlacement.Strip, HomeViewModel.PlacementFor(QuickResumePlacement.Row, options));
+
+            var h = new Harness
+            {
+                Placement = HomeViewModel.PlacementFor(QuickResumePlacement.Row, options),
+                KeepRecentGamesInRow = options.KeepsRecentGamesInRow,
+            };
+            foreach (var name in new[] { "Alpha", "Bravo", "Charlie" }) h.Recent.Add(Game(name));
+            h.QuickResume.Add(h.Recent[2]);
+            h.Model.Refresh();
+            Assert.Equal(new[] { "Alpha", "Bravo", "Charlie" }, h.Row());
+            Assert.Equal(0, h.Model.QuickResumeInRow);
+            Assert.Equal(QuickResumePlacement.Strip, h.Model.Read(HomeViewModel.PlacementFeed));
+
+            Assert.True(h.Model.Run(HomeViewModel.Select, 1));
+            h.QuickResume.Add(h.Recent[0]);
+            h.Model.Refresh();
+            Assert.Equal(new[] { "Alpha", "Bravo", "Charlie" }, h.Row());
+            Assert.Equal(1, h.Model.Index);
+
+            h.QuickResume.Remove(h.Recent[2]);
+            h.Model.Refresh();
+            Assert.Equal(new[] { "Alpha", "Bravo", "Charlie" }, h.Row());
+            Assert.Equal(1, h.Model.Index);
         }
 
         [Theory]

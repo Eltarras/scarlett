@@ -13,6 +13,7 @@
   <ItemGroup>
     <Compile Include="../../Scarlett/Layout/LayoutLimits.cs" Link="Layout/LayoutLimits.cs" />
     <Compile Include="../../Scarlett/Layout/LayoutModel.cs" Link="Layout/LayoutModel.cs" />
+    <Compile Include="../../Scarlett/Layout/HomeLayoutOptions.cs" Link="Layout/HomeLayoutOptions.cs" />
     <Compile Include="../../Scarlett/Layout/LayoutParser.cs" Link="Layout/LayoutParser.cs" />
     <Compile Include="../../Scarlett/Layout/LayoutCatalog.cs" Link="Layout/LayoutCatalog.cs" />
     <Compile Include="../../Scarlett/Layout/LayoutValidator.cs" Link="Layout/LayoutValidator.cs" />

@@ -233,6 +233,8 @@ namespace Scarlett.Layout
     internal sealed record LayoutFile(string File, string Surface, IReadOnlyDictionary<string, LayoutNode> Variants)
     {
         public const string DefaultVariant = "default", TvVariant = "tv";
+
+        public HomeLayoutOptions HomeOptions { get; init; } = HomeLayoutOptions.Default;
     }
 
     /// <summary>A property change a template's visual state makes on one of its nodes.</summary>

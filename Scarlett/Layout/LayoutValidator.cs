@@ -189,6 +189,9 @@ namespace Scarlett.Layout
                     $"\"{layout.Surface}\" isn't a surface a theme can lay out. The surfaces are {List(LayoutCatalog.Surfaces.Keys)}."));
                 return problems;
             }
+            if (layout.Surface != "home" && layout.HomeOptions.IsSpecified)
+                problems.Add(LayoutProblem.Error(layout.File, "$.homeOptions",
+                    "\"homeOptions\" is only used by a Home layout."));
             if (!layout.Variants.ContainsKey(LayoutFile.DefaultVariant))
                 problems.Add(LayoutProblem.Error(layout.File, "$.variants",
                     "The layout has no \"default\" variant. Every layout needs one; \"tv\" is optional and used on a living-room PC."));

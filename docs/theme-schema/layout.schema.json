@@ -43,6 +43,28 @@
         "default"
       ],
       "additionalProperties": false
+    },
+    "homeOptions": {
+      "description": "Optional Home-specific behavior. Missing options keep Scarlett's existing behavior.",
+      "type": "object",
+      "properties": {
+        "quickResumeLabels": {
+          "description": "Where the Quick Resume and Jump Back In row labels sit.",
+          "enum": [
+            "top",
+            "bottom",
+            "hidden"
+          ]
+        },
+        "quickResumeSlot": {
+          "description": "Whether Quick Resume joins the game row or uses its own place outside it.",
+          "enum": [
+            "inline",
+            "outside"
+          ]
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [

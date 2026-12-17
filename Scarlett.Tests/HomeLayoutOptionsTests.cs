@@ -1,0 +1,30 @@
+using Scarlett.Layout;
+using Xunit;
+
+namespace Scarlett.Tests
+{
+    public sealed class HomeLayoutOptionsTests
+    {
+        [Theory]
+        [InlineData("Top", true, 0)]
+        [InlineData("Bottom", true, 232)]
+        [InlineData("Hidden", false, 0)]
+        public void QuickResumeRowLabelsUseTheirConfiguredVisibilityAndPosition(string placement, bool visible, double top)
+        {
+            var options = HomeLayoutOptions.Default with { QuickResumeLabels = System.Enum.Parse<HomeQuickResumeLabels>(placement) };
+
+            Assert.Equal(visible, options.ShowsRowLabels(2));
+            Assert.Equal(top, options.RowLabelsTop(258, 26));
+            Assert.Equal(visible, options.ReservesRowLabelSpace(options.ShowsRowLabels(2), hasOtherGroupLabels: false));
+        }
+
+        [Fact]
+        public void HiddenQuickResumeLabelsOnlyReserveSpaceForOtherVisibleGroupLabels()
+        {
+            var options = HomeLayoutOptions.Default with { QuickResumeLabels = HomeQuickResumeLabels.Hidden };
+
+            Assert.False(options.ReservesRowLabelSpace(options.ShowsRowLabels(2), hasOtherGroupLabels: false));
+            Assert.True(options.ReservesRowLabelSpace(options.ShowsRowLabels(2), hasOtherGroupLabels: true));
+        }
+    }
+}

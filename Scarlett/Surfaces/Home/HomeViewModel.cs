@@ -1,4 +1,5 @@
 using Scarlett.HostApi;
+using Scarlett.Layout;
 using Scarlett.Models;
 using System;
 using System.Collections.Generic;
@@ -50,6 +51,7 @@ namespace Scarlett.Surfaces
         private readonly Func<IEnumerable<Game>> _recent;
         private readonly Func<int> _recentCount;
         private readonly Func<QuickResumePlacement> _placement;
+        private readonly Func<bool> _keepsRecentGamesInRow;
         private readonly ContributionRegistry _shelves;
         private readonly Action<Game> _play, _close, _suspend;
         private readonly Action _openLibrary;
@@ -71,12 +73,14 @@ namespace Scarlett.Surfaces
         /// <param name="suspend">Suspends a running game into Quick Resume; does nothing for a game that isn't running or is already suspended.</param>
         /// <param name="openLibrary">Shows the Library.</param>
         public HomeViewModel(Func<IReadOnlyList<Game>> quickResume, Func<IEnumerable<Game>> recent, Func<int> recentCount,
-            Func<QuickResumePlacement> placement, ContributionRegistry shelves, Action<Game> play, Action<Game> close, Action<Game> suspend, Action openLibrary)
+            Func<QuickResumePlacement> placement, ContributionRegistry shelves, Action<Game> play, Action<Game> close, Action<Game> suspend, Action openLibrary,
+            Func<bool>? keepsRecentGamesInRow = null)
         {
             _quickResume = quickResume;
             _recent = recent;
             _recentCount = recentCount;
             _placement = placement;
+            _keepsRecentGamesInRow = keepsRecentGamesInRow ?? (() => false);
             _shelves = shelves;
             _play = play;
             _close = close;
@@ -198,6 +202,14 @@ namespace Scarlett.Surfaces
         /// <summary>The card picked in the strip or the panel.</summary>
         public int QuickResumeIndex { get; private set; }
 
+        /// <summary>The effective place of Quick Resume for this layout.</summary>
+        public QuickResumePlacement Placement => _shownPlacement;
+
+        public static QuickResumePlacement PlacementFor(QuickResumePlacement configured, HomeLayoutOptions options) =>
+            options.QuickResumeSlot == HomeQuickResumeSlot.Outside && configured == QuickResumePlacement.Row
+                ? QuickResumePlacement.Strip
+                : configured;
+
         /// <summary>The hero shows the strip or panel card the cursor came from, rather than the row's tile.</summary>
         public bool HeroFromQuickResume
         {
@@ -238,8 +250,10 @@ namespace Scarlett.Surfaces
             // The shelves that show (home.shelf): Quick Resume's games lead the row as their own group with the row
             // placement (with the strip or the panel they're there instead), then the games played last.
             var shelf = new HomeShelfContext(_shownPlacement, quick.Count);
+            IEnumerable<Game> recent = _recent();
+            if (!_keepsRecentGamesInRow()) recent = recent.Where(x => !inQuickResume.Contains(x.Key));
             var rest = HomeShelves.Shows(_shelves, HomeShelves.Recent, shelf)
-                ? _recent().Where(x => !inQuickResume.Contains(x.Key)).Take(Math.Clamp(_recentCount(), 3, 30))
+                ? recent.Take(Math.Clamp(_recentCount(), 3, 30))
                 : Enumerable.Empty<Game>();
             bool row = HomeShelves.Shows(_shelves, HomeShelves.QuickResumeRow, shelf);
             QuickResumeInRow = row ? quick.Count : 0;

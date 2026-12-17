@@ -89,6 +89,8 @@ namespace Scarlett.Tests
         [InlineData(ThemeSchemas.LayoutSchema, """{ "surface": "home", "variants": { "default": { "type": "carousel", "tileScale": "large" } } }""")]
         // A carousel on any feed takes a carousel's properties only (whether it is Home's own row is the validator's).
         [InlineData(ThemeSchemas.LayoutSchema, """{ "surface": "home", "variants": { "default": { "type": "carousel", "items": "home.quick-resume", "tiles": "card" } } }""")]
+        [InlineData(ThemeSchemas.LayoutSchema, """{ "surface": "home", "homeOptions": { "quickResumeLabels": "sideways" }, "variants": { "default": { "type": "layer" } } }""")]
+        [InlineData(ThemeSchemas.LayoutSchema, """{ "surface": "home", "homeOptions": { "quickResumeSlot": "inline-ish" }, "variants": { "default": { "type": "layer" } } }""")]
         // A smart primitive in a template, and a state Scarlett doesn't know.
         [InlineData(ThemeSchemas.TemplateSchema, """{ "name": "card", "root": { "type": "carousel" } }""")]
         [InlineData(ThemeSchemas.TemplateSchema, """{ "name": "card", "root": { "type": "text", "field": "title" }, "states": { "hovered": {} } }""")]
@@ -107,6 +109,23 @@ namespace Scarlett.Tests
         public void TheLayoutSchemaAcceptsHomeRowTileAlignment(string tileAlign) =>
             AssertValid(ThemeSchemas.LayoutSchema,
                 "{\"surface\":\"home\",\"variants\":{\"default\":{\"type\":\"carousel\",\"items\":\"home.games\",\"tileAlign\":\"" + tileAlign + "\"}}}",
+                "layouts/home.json");
+
+        [Theory]
+        [InlineData("top")]
+        [InlineData("bottom")]
+        [InlineData("hidden")]
+        public void TheLayoutSchemaAcceptsEveryQuickResumeLabelPlacement(string placement) =>
+            AssertValid(ThemeSchemas.LayoutSchema,
+                "{\"surface\":\"home\",\"homeOptions\":{\"quickResumeLabels\":\"" + placement + "\"},\"variants\":{\"default\":{\"type\":\"layer\"}}}",
+                "layouts/home.json");
+
+        [Theory]
+        [InlineData("inline")]
+        [InlineData("outside")]
+        public void TheLayoutSchemaAcceptsEveryQuickResumeSlotMode(string mode) =>
+            AssertValid(ThemeSchemas.LayoutSchema,
+                "{\"surface\":\"home\",\"homeOptions\":{\"quickResumeSlot\":\"" + mode + "\"},\"variants\":{\"default\":{\"type\":\"layer\"}}}",
                 "layouts/home.json");
 
         // ── The fields against the parser ────────────────────────────────────
