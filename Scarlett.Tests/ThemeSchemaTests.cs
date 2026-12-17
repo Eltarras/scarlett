@@ -121,6 +121,17 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheLayoutSchemaAcceptsHomeRowFocusOptions()
+        {
+            AssertValid(ThemeSchemas.LayoutSchema, """
+                { "surface": "home", "variants": { "default": { "type": "carousel", "focusAnchor": 2, "showFocusTitle": true } } }
+                """, "layout.json");
+            Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, """
+                { "surface": "home", "variants": { "default": { "type": "carousel", "focusAnchor": 2.5, "showFocusTitle": "true" } } }
+                """));
+        }
+
+        [Fact]
         public void EveryFileFieldTheSchemasGiveIsOneTheParserReads()
         {
             var problems = new List<LayoutProblem>();
