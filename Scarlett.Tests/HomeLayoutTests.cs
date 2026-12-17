@@ -240,23 +240,28 @@ namespace Scarlett.Tests
         }
 
         [Theory]
-        [InlineData(108, 100)]
-        [InlineData(208, 200)]
-        public void HomeMediaSlotUsesViewportHeightForConsistentSixteenByNineSize(double viewportHeight, double expectedHeight)
+        [InlineData(true, 162)]
+        [InlineData(false, 178)]
+        public void HomeMediaSlotUsesFixedPartHeightAndSixteenByNineSize(bool showLabel, double expectedHeight)
         {
-            var (width, height) = HomeMediaSlot.ForViewportHeight(viewportHeight)!.Value;
+            var (width, height) = HomeMediaSlot.ForPartHeight(200, showLabel, 16);
 
             Assert.Equal(expectedHeight, height);
-            Assert.Equal(expectedHeight * 16 / 9, width);
+            Assert.Equal(expectedHeight * (16.0 / 9), width, 10);
         }
 
         [Theory]
-        [InlineData(0)]
-        [InlineData(8)]
+        [InlineData(null)]
+        [InlineData(0.0)]
         [InlineData(double.NaN)]
         [InlineData(double.PositiveInfinity)]
-        public void HomeMediaSlotHasNoSizeWithoutUsableViewportHeight(double viewportHeight) =>
-            Assert.Null(HomeMediaSlot.ForViewportHeight(viewportHeight));
+        public void HomeMediaSlotUsesSafeFixedHeightWhenPartHeightIsUnavailableOrTooSmall(double? partHeight)
+        {
+            var (width, height) = HomeMediaSlot.ForPartHeight(partHeight, showLabel: true, labelHeight: 16);
+
+            Assert.Equal(99, height);
+            Assert.Equal(99 * (16.0 / 9), width, 10);
+        }
 
         [Fact]
         public void TheLastResortHasTheLayoutsRegionsMovesStartAndEntries()

@@ -145,12 +145,18 @@ namespace Scarlett.Layout
     internal static class HomeMediaSlot
     {
         private const double AspectRatio = 16.0 / 9.0;
-        private const double VerticalPadding = 8;
+        private const double DefaultHeight = 99;
+        private const double StackSpacing = 8;
+        private const double ScrollVerticalPadding = 8;
+        private const double FocusStrokeAllowance = 6;
 
-        public static (double Width, double Height)? ForViewportHeight(double viewportHeight)
+        public static (double Width, double Height) ForPartHeight(double? partHeight, bool showLabel, double labelHeight)
         {
-            double height = viewportHeight - VerticalPadding;
-            return double.IsFinite(height) && height > 0 ? (height * AspectRatio, height) : null;
+            double height = partHeight is double configured && double.IsFinite(configured)
+                ? configured - StackSpacing - ScrollVerticalPadding - FocusStrokeAllowance - (showLabel ? labelHeight : 0)
+                : DefaultHeight;
+            if (!double.IsFinite(height) || height <= 0) height = DefaultHeight;
+            return (height * AspectRatio, height);
         }
     }
 }

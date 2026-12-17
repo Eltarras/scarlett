@@ -27,7 +27,6 @@ namespace Scarlett.Surfaces
         private void InitializeHomeMedia()
         {
             HomeMediaPart.Visibility = Visibility.Collapsed;
-            HomeMediaScroll.SizeChanged += (_, _) => ResizeHomeMediaFrames();
         }
 
         private void UpdateHomeMedia(bool force = false)
@@ -83,10 +82,11 @@ namespace Scarlett.Surfaces
                 _homeMedia.SetItems(media, limit);
                 if (!_homeMedia.IsVisible) return;
 
+                var part = _drawn?.Plan.Root.DescendantsAndSelf().FirstOrDefault(node => node.Type == "part" && node.Name == HomeLayout.Media);
+                var slot = HomeMediaSlot.ForPartHeight(part?.Placement.Height, HomeLayout.MediaShowLabel(_drawn?.Plan), TypeRamp.Label);
                 foreach (var item in _homeMedia.Items)
-                    AddHomeMediaThumbnail(item, gameKey, request);
+                    AddHomeMediaThumbnail(item, gameKey, request, slot);
                 HomeMediaPart.Visibility = Visibility.Visible;
-                ResizeHomeMediaFrames();
                 RefreshHomeMediaFocus();
             }
             catch (Exception ex)
@@ -120,11 +120,13 @@ namespace Scarlett.Surfaces
             return (int)value.Number;
         }
 
-        private void AddHomeMediaThumbnail(GamePageMedia media, string gameKey, int request)
+        private void AddHomeMediaThumbnail(GamePageMedia media, string gameKey, int request, (double Width, double Height) slot)
         {
             var picture = new Image { Stretch = Stretch.UniformToFill };
             var area = new Grid
             {
+                Width = slot.Width,
+                Height = slot.Height,
                 CornerRadius = Shape.CornerLarge,
                 Background = new SolidColorBrush(Palette.ArtPlaceholder),
                 Children = { picture },
@@ -148,16 +150,6 @@ namespace Scarlett.Surfaces
             HomeMediaItems.Children.Add(frame);
             if (media.Thumb.Length > 0)
                 _ = _gamePage.LoadMediaThumbnailAsync(picture, media.Thumb, () => IsCurrentHomeMediaRequest(gameKey, request));
-        }
-
-        private void ResizeHomeMediaFrames()
-        {
-            if (HomeMediaSlot.ForViewportHeight(HomeMediaScroll.ActualHeight) is not (double width, double height)) return;
-            foreach (var (_, area, _) in _homeMediaFrames)
-            {
-                area.Width = width;
-                area.Height = height;
-            }
         }
 
         private void RefreshHomeMediaFocus()
