@@ -38,12 +38,23 @@ namespace Scarlett.Surfaces
         /// <summary>The state is read again when the rows are built at least this long after the last read (Settings opening).</summary>
         private const long SystemButtonReadAgainMs = 10_000;
 
-        /// <summary>Subscribes to the device's set-up, if it has one; the rows live as long as the shell page.</summary>
+        /// <summary>
+        /// Subscribes to the device's set-up, if it offers one now (Experimental channel); otherwise the rows subscribe
+        /// when they first show it (<see cref="WatchSystemButtonSetup"/>). The rows live as long as the shell page.
+        /// </summary>
         private void RegisterSystemButtonSetup()
         {
-            try { _systemButtonSetup = ControllerMap.SystemButton?.Setup; }
+            ISystemButtonSetup? setup = null;
+            try { setup = ControllerMap.SystemButton?.Setup; }
             catch (Exception ex) { DebugLogger.Log("[SystemButton] couldn't find the system button's set-up: " + ex.Message); }
-            if (_systemButtonSetup is not { } setup) return;
+            if (setup != null) WatchSystemButtonSetup(setup);
+        }
+
+        /// <summary>Once per shell page: follows the set-up's state, and says a repair made at start.</summary>
+        private void WatchSystemButtonSetup(ISystemButtonSetup setup)
+        {
+            if (_systemButtonSetup != null) return;
+            _systemButtonSetup = setup;
             Host.Lifetime.On(() => setup.Changed += OnSystemButtonSetupChanged, () => setup.Changed -= OnSystemButtonSetupChanged,
                 "ISystemButtonSetup.Changed");
             // A repair at start may have come before this subscription.
@@ -101,7 +112,9 @@ namespace Scarlett.Surfaces
         /// </summary>
         private IEnumerable<PadRow> SystemButtonRows(ISystemButton? button)
         {
+            // Null on the Stable channel (ExperimentalFeature.XboxButtonSetup): no row, and nothing to set up.
             if (button?.Setup is not { } setup) yield break;
+            WatchSystemButtonSetup(setup);
             var state = SetupState(setup);
             bool repairFailed = RepairFailed(setup);
             _systemButtonShown = state;

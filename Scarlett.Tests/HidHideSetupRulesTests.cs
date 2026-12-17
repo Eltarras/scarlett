@@ -172,6 +172,19 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheSetUpIsOfferedOnTheExperimentalChannelOnly()
+        {
+            // On Stable nothing of it is offered (row, update page, prompts, installer); a set-up already made stays.
+            Assert.False(R.SetupOffered(UpdateChannel.Stable));
+            Assert.True(R.SetupOffered(UpdateChannel.Experimental));
+            Assert.Contains(ExperimentalFeature.XboxButtonSetup, ExperimentalFeatures.All);
+            // A saved channel that isn't "experimental" (or none) is Stable: not offered.
+            Assert.False(R.SetupOffered(ExperimentalFeatures.ChannelFrom(null)));
+            Assert.False(R.SetupOffered(ExperimentalFeatures.ChannelFrom("stable")));
+            Assert.True(R.SetupOffered(ExperimentalFeatures.ChannelFrom("experimental")));
+        }
+
+        [Fact]
         public void TheFilterIsFoundInADeviceStack()
         {
             Assert.True(R.StackHasFilter(new[] { @"\Driver\xinputhid", @"\Driver\HidHide", @"\Driver\HidUsb" }));

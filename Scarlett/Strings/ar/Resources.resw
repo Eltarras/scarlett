@@ -9963,4 +9963,151 @@ X / Y · X / Y
     <value>أزمنة إطارات اللعبة خلال آخر ثانيتين على شكل خط: القفزة تعني تقطّعًا. في النمطين المضغوط والكامل فقط.</value>
     <comment>OverlaySettingsRows.cs</comment>
   </data>
+  <data name="QuickAccessSystemButtonStaysWithWindowsIn01" xml:space="preserve">
+    <value>{0}: يبقى مع Windows ويفتح Game Bar حتى يتم إعداده في {1}.</value>
+  </data>
+  <data name="QuickAccessSystemButtonUntilRestart0" xml:space="preserve">
+    <value>{0}: يبقى مع Windows ويفتح Game Bar حتى تعيد تشغيل جهازك.</value>
+  </data>
+  <data name="SystemButtonSetupRow0" xml:space="preserve">
+    <value>استخدام {0} لـ Scarlett (تجريبي)</value>
+  </data>
+  <data name="SystemButtonSetupRowDescription0" xml:space="preserve">
+    <value>يمنع Windows من أخذ {0} ليفتح الوصول السريع بدلًا من Game Bar. يعمل أثناء تشغيل Scarlett. يثبّت HidHide، وهو برنامج تشغيل مجاني لوحدات التحكم من Nefarius، ويخفي وحدة تحكم هذا الجهاز عن شريط مهام Windows والإعدادات السريعة فقط. تظل الألعاب وSteam وScarlett تراها. يتطلب موافقة المسؤول وإعادة التشغيل.</value>
+  </data>
+  <data name="SystemButtonSetupPendingDescription0" xml:space="preserve">
+    <value>يكتمل عند إعادة تشغيل جهازك. حتى ذلك الحين يبقى {0} مع Windows ويفتح Game Bar.</value>
+  </data>
+  <data name="SystemButtonSetupOnDescription01" xml:space="preserve">
+    <value>لم يعد Windows يأخذ {0}: إنه يفعل ما عيّنته له في {1}. تظل الألعاب وSteam وScarlett ترى وحدة التحكم.</value>
+  </data>
+  <data name="SystemButtonSetupRemovedDescription0" xml:space="preserve">
+    <value>تمت إزالة إعداد Scarlett. أعد تشغيل جهازك لإكمال ذلك: بعدها يفتح {0} Game Bar من جديد.</value>
+  </data>
+  <data name="SystemButtonSetupElsewhereDescription" xml:space="preserve">
+    <value>غيّره من تطبيق HidHide نفسه.</value>
+  </data>
+  <data name="SystemButtonSetupInUse0" xml:space="preserve">
+    <value>يستخدم تطبيق آخر HidHide بالفعل (مثل Handheld Companion أو DS4Windows) بطريقة لا يمكن مشاركتها. لم يغيّر Scarlett أي شيء. لاستخدام {0} مع Scarlett، أوقف استخدام HidHide في ذلك التطبيق أولًا.</value>
+  </data>
+  <data name="SystemButtonSetupNoController" xml:space="preserve">
+    <value>لم يتم العثور على وحدة تحكم هذا الجهاز.</value>
+  </data>
+  <data name="SystemButtonSetupStatePending" xml:space="preserve">
+    <value>يكتمل عند إعادة التشغيل التالية</value>
+  </data>
+  <data name="SystemButtonSetupStateRemoved" xml:space="preserve">
+    <value>تتم الإزالة عند إعادة التشغيل التالية</value>
+  </data>
+  <data name="SystemButtonSetupStateElsewhere" xml:space="preserve">
+    <value>تم إعداده خارج Scarlett</value>
+  </data>
+  <data name="SystemButtonSetupStateUnavailable" xml:space="preserve">
+    <value>غير متاح</value>
+  </data>
+  <data name="SystemButtonSetUp" xml:space="preserve">
+    <value>إعداد</value>
+  </data>
+  <data name="SystemButtonSetupRemove" xml:space="preserve">
+    <value>إزالة إعداد Scarlett</value>
+  </data>
+  <data name="SystemButtonSetupRemoveDescription0" xml:space="preserve">
+    <value>يعيد {0} إلى Windows. يزيل إدخالات Scarlett من HidHide، ويلغي تثبيت HidHide إذا كان Scarlett قد ثبّته ولا يستخدمه تطبيق آخر. يتطلب موافقة المسؤول وإعادة التشغيل.</value>
+  </data>
+  <data name="SystemButtonSetupRemoveQuestion0" xml:space="preserve">
+    <value>إزالة إعداد HidHide الخاص بـ Scarlett؟ بعد إعادة التشغيل، يفتح {0} Game Bar من جديد.</value>
+  </data>
+  <data name="SystemButtonSetupQuestionInstall0" xml:space="preserve">
+    <value>يثبّت Scarlett برنامج HidHide، وهو برنامج تشغيل مجاني من Nefarius، ويعدّه بحيث لا يأخذ Windows {0} بعد الآن. يطلب Windows موافقة المسؤول مرة واحدة. تكمل إعادة التشغيل ذلك، الآن أو لاحقًا.</value>
+  </data>
+  <data name="SystemButtonSetupQuestion0" xml:space="preserve">
+    <value>يعدّ Scarlett برنامج HidHide بحيث لا يأخذ Windows {0} بعد الآن. يطلب Windows موافقة المسؤول مرة واحدة. تكمل إعادة التشغيل ذلك، الآن أو لاحقًا.</value>
+  </data>
+  <data name="SystemButtonSetupSyntheticBus" xml:space="preserve">
+    <value>في هذا الإصدار من Windows، يمنع HidHide بدء تشغيل «XBOX Synthetic Gamepad Bus» في Windows، الذي تستخدمه بعض ميزات أجهزة Xbox المحمولة.</value>
+  </data>
+  <data name="SystemButtonSetupApprovePrompt" xml:space="preserve">
+    <value>وافق على طلب المسؤول لإعداد HidHide…</value>
+  </data>
+  <data name="SystemButtonSetupRemoveApprovePrompt" xml:space="preserve">
+    <value>وافق على طلب المسؤول لإزالة إعداد HidHide الخاص بـ Scarlett…</value>
+  </data>
+  <data name="SystemButtonSetupCloseSuspendedGames" xml:space="preserve">
+    <value>أغلق ألعابك المعلّقة أولًا.</value>
+  </data>
+  <data name="SystemButtonSetupSuspendedGamesClose" xml:space="preserve">
+    <value>ستُغلق ألعابك المعلّقة.</value>
+  </data>
+  <data name="SystemButtonSetupDone0" xml:space="preserve">
+    <value>تم إعداد HidHide. أعد التشغيل لإكمال ذلك: حتى ذلك الحين لا يزال {0} يفتح Game Bar.</value>
+  </data>
+  <data name="SystemButtonSetupQuickAccessOn" xml:space="preserve">
+    <value>تم تشغيل الوصول السريع بدلًا من Game Bar.</value>
+  </data>
+  <data name="SystemButtonSetupRemoved0" xml:space="preserve">
+    <value>تمت إزالة إعداد Scarlett. أعد التشغيل لإكمال ذلك: بعدها يفتح {0} Game Bar من جديد.</value>
+  </data>
+  <data name="SystemButtonSetupRemovedNoRestart0" xml:space="preserve">
+    <value>تمت إزالة إعداد Scarlett. يفتح {0} Game Bar من جديد.</value>
+  </data>
+  <data name="SystemButtonSetupDeclined" xml:space="preserve">
+    <value>تم رفض طلب المسؤول. لم يتغيّر أي شيء.</value>
+  </data>
+  <data name="SystemButtonSetupAlreadyRunning" xml:space="preserve">
+    <value>إعداد HidHide قيد التشغيل بالفعل.</value>
+  </data>
+  <data name="SystemButtonSetupInstallerFailed" xml:space="preserve">
+    <value>لم يكتمل مثبّت HidHide على هذا الإصدار من Windows. لم يتغيّر أي شيء.</value>
+  </data>
+  <data name="SystemButtonSetupUninstallFailed" xml:space="preserve">
+    <value>تمت إزالة إعداد Scarlett، لكن تعذّر إلغاء تثبيت HidHide. ألغِ تثبيته من إعدادات Windows ← التطبيقات.</value>
+  </data>
+  <data name="SystemButtonSetupFileCheckFailed" xml:space="preserve">
+    <value>لم يجتز مثبّت HidHide فحص الملفات في Scarlett، لذلك لم يتم تشغيله. لم يتغيّر أي شيء.</value>
+  </data>
+  <data name="SystemButtonSetupInstalledNotReady" xml:space="preserve">
+    <value>تم تثبيت HidHide لكنه ليس جاهزًا بعد. أعد تشغيل جهازك وحاول مرة أخرى.</value>
+  </data>
+  <data name="SystemButtonSetupFailed" xml:space="preserve">
+    <value>لم يكتمل الإعداد. حاول مرة أخرى.</value>
+  </data>
+  <data name="SystemButtonSetupRemoveFailed" xml:space="preserve">
+    <value>لم تكتمل الإزالة. حاول مرة أخرى.</value>
+  </data>
+  <data name="SystemButtonSetupRepaired" xml:space="preserve">
+    <value>أعاد Scarlett وحدة التحكم إلى ألعابك. أعد التشغيل لإكمال ذلك.</value>
+  </data>
+  <data name="SystemButtonSetupRepairFailed0" xml:space="preserve">
+    <value>قد تظل وحدة التحكم مخفية عن ألعابك: لم ينجح إصلاح Scarlett. أزل إعداد Scarlett في {0}؛ يتطلب ذلك موافقة المسؤول.</value>
+  </data>
+  <data name="RestartLater" xml:space="preserve">
+    <value>إعادة التشغيل لاحقًا</value>
+  </data>
+  <data name="SystemButtonSetupRestartQuestion0" xml:space="preserve">
+    <value>إعادة التشغيل الآن لإكمال الإعداد؟ حتى ذلك الحين يبقى {0} مع Windows.</value>
+  </data>
+  <data name="SystemButtonSetupRestartRemovedQuestion0" xml:space="preserve">
+    <value>إعادة التشغيل الآن لإكمال الإزالة؟ بعدها يفتح {0} Game Bar من جديد.</value>
+  </data>
+  <data name="SystemButtonPageBody01" xml:space="preserve">
+    <value>حاليًا يأخذ Windows {0} ويفتح Game Bar. يمكن لـ Scarlett منع Windows من أخذه ليفتح الوصول السريع، أو ما تعيّنه في {1}. يعمل أثناء تشغيل Scarlett.</value>
+  </data>
+  <data name="SystemButtonPageWhat" xml:space="preserve">
+    <value>ما الذي يتغيّر</value>
+  </data>
+  <data name="SystemButtonPageWhatDescription0" xml:space="preserve">
+    <value>يثبّت هذا HidHide، وهو برنامج تشغيل مجاني من Nefarius، ويخفي وحدة تحكم هذا الجهاز عن شريط مهام Windows والإعدادات السريعة فقط. تحتفظ بها الألعاب وSteam وScarlett. يمكنك إزالته في أي وقت من {0}.</value>
+  </data>
+  <data name="SystemButtonPageWhatInstalledDescription0" xml:space="preserve">
+    <value>يعدّ هذا HidHide، الموجود بالفعل على هذا الجهاز، لإخفاء وحدة التحكم عن شريط مهام Windows والإعدادات السريعة فقط. تحتفظ بها الألعاب وSteam وScarlett. يمكنك إزالته في أي وقت من {0}.</value>
+  </data>
+  <data name="SystemButtonPageApprovalDescription" xml:space="preserve">
+    <value>يطلب Windows موافقة المسؤول مرة واحدة، ثم تكمل إعادة التشغيل ذلك. يمكنك إعادة التشغيل لاحقًا.</value>
+  </data>
+  <data name="SystemButtonPageLater0" xml:space="preserve">
+    <value>يمكنك إعداده لاحقًا في {0}.</value>
+  </data>
+  <data name="QuickAccessSystemButtonSetUpBelow0" xml:space="preserve">
+    <value>{0}: يبقى مع Windows ويفتح Game Bar حتى يتم إعداده أدناه.</value>
+  </data>
 </root>

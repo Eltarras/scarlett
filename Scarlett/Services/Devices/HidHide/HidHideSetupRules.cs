@@ -407,6 +407,12 @@ namespace Scarlett.Services.Devices
         }
 
         /// <summary>
+        /// Scarlett offers the set-up (its row, update screen page, prompts and installer) on this channel: Experimental
+        /// only (<see cref="ExperimentalFeature.XboxButtonSetup"/>). Off, a set-up already made is left as it is.
+        /// </summary>
+        public static bool SetupOffered(UpdateChannel channel) => ExperimentalFeatures.IsOn(ExperimentalFeature.XboxButtonSetup, channel);
+
+        /// <summary>
         /// A device stack (DEVPKEY_Device_Stack: its driver objects, such as "\Driver\HidHide") with HidHide's filter in it.
         /// </summary>
         public static bool StackHasFilter(IEnumerable<string> stack) =>

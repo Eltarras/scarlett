@@ -1220,7 +1220,7 @@ namespace Scarlett.Pages
 
             // The system button Windows still takes (an Xbox Ally without the driver that keeps its Xbox button from
             // Windows): read as Scarlett starts, so the line follows it if this page is up before the answer. It says
-            // where the button is set up (Settings → In game), or that a set-up waits for the restart.
+            // where the button is set up (Settings → In game, Experimental channel), or that a set-up waits for the restart.
             if (Handheld.Current.DeviceButtons?.SystemButton is { } systemButton)
             {
                 string buttonName = L10n.Get(systemButton.NameKey);
@@ -1229,8 +1229,10 @@ namespace Scarlett.Pages
                 void Show()
                 {
                     bool restart = systemButton.Block == SystemButtonBlock.RestartNeeded;
+                    // Where it is set up only where Scarlett offers the set-up (Experimental channel); otherwise as before.
                     note.Text = restart ? L10n.Format("QuickAccessSystemButtonUntilRestart0", buttonName)
-                        : L10n.Format("QuickAccessSystemButtonStaysWithWindowsIn01", buttonName, SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("InGame")));
+                        : systemButton.Setup != null ? L10n.Format("QuickAccessSystemButtonStaysWithWindowsIn01", buttonName, SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("InGame")))
+                        : L10n.Format("QuickAccessSystemButtonStaysWithWindows0", buttonName);
                     note.Visibility = systemButton.Block is SystemButtonBlock.None or SystemButtonBlock.Checking ? Visibility.Collapsed : Visibility.Visible;
                 }
                 void Changed() => note.DispatcherQueue.TryEnqueue(Show);

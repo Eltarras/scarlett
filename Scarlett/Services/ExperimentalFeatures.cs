@@ -30,6 +30,12 @@ namespace Scarlett.Services
         X20ActionButton,
         /// <summary>Living-room PC: the controller's Xbox button opens Quick access when it replaces Game Bar.</summary>
         PcXboxButtonQuickAccess,
+        /// <summary>
+        /// Xbox Allys: setting up HidHide from Scarlett to keep the Xbox button from Windows (Settings → In game → Use the
+        /// Xbox button for Scarlett, its update screen page, the prompts and the installer). Off, a set-up already made
+        /// stays as it is: nothing is offered, removed or uninstalled.
+        /// </summary>
+        XboxButtonSetup,
     }
 
     internal static partial class ExperimentalFeatures

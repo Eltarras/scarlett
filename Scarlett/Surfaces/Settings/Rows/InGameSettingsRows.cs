@@ -109,7 +109,10 @@ namespace Scarlett.Surfaces
         {
             bool restart = systemButton.Block == SystemButtonBlock.RestartNeeded
                 || (systemButton.Setup is { } setup && SetupState(setup) == SystemButtonSetupState.SetUpPendingRestart);
-            return L10n.Format(restart ? "QuickAccessSystemButtonUntilRestart0" : "QuickAccessSystemButtonStaysWithWindows0", L10n.Get(systemButton.NameKey));
+            // "Set up below" only where the row below offers it (Experimental channel); otherwise as before.
+            string key = restart ? "QuickAccessSystemButtonUntilRestart0"
+                : systemButton.Setup != null ? "QuickAccessSystemButtonSetUpBelow0" : "QuickAccessSystemButtonStaysWithWindows0";
+            return L10n.Format(key, L10n.Get(systemButton.NameKey));
         }
 
         private static string[] MenuButtonOptions() => new[] { L10n.Get("MenuButtonViewAndMenu"), L10n.Get("MenuButtonXbox") };
