@@ -58,6 +58,11 @@ namespace Scarlett.Services.Devices
         void Reset();
         /// <summary>The resource key of a quiet line under a level's row: what it runs as on this device now, or null.</summary>
         string? LevelNoteKey(string level);
+        /// <summary>
+        /// The level chosen stays in force over Home while games are frozen, in place of the idle limit (a Legion Go's power
+        /// button takes its colour from it). False: Home with frozen games runs at the idle limit, as on a device without levels.
+        /// </summary>
+        bool HoldsOverHome => false;
     }
 
     /// <summary>A limit the battery stops charging at, kinder to it on a device that is mostly plugged in.</summary>
@@ -152,6 +157,32 @@ namespace Scarlett.Services.Devices
         /// differently on this device; null for none.
         /// </summary>
         string? RestartNoteKey => null;
+        /// <summary>
+        /// Gamepad only (the gamepad tasks) is offered here: in Settings and on the update screen. False on the Legion Go
+        /// line-up, where Windows refuses the switch-off while a program has the gamepad open and applies it after the
+        /// next standby, which left the controller off (Go 2, 2026-12-15). A Legion that already has the tasks keeps
+        /// them, and GamepadRestart's check, until it is switched back in Settings.
+        /// </summary>
+        bool OffersGamepadOnly => true;
+        /// <summary>
+        /// The controller's own mode can be switched for sleep (Switch controller mode, experimental): its gamepad leaves
+        /// Windows before a game is frozen in a way no program can refuse, and comes back once the game runs. A Legion Go 2.
+        /// </summary>
+        bool OffersModeSwitch => false;
+        /// <summary>Switch controller mode is chosen (and offered here).</summary>
+        bool ModeSwitchChosen => false;
+        /// <summary>Choose Switch controller mode, or not (saved). Does nothing where it isn't offered.</summary>
+        void ChooseModeSwitch(bool on) { }
+        /// <summary>
+        /// Switch the controller off before a game is frozen for sleep. The same as <see cref="TurnOff"/>, but where
+        /// Switch controller mode is chosen: only this switches the mode, so nothing else writes it.
+        /// </summary>
+        bool TurnOffForFreeze() => TurnOff();
+        /// <summary>
+        /// <see cref="TurnOn"/> as Scarlett closes, which waits only a few seconds: a device whose switch-on takes longer
+        /// starts it and leaves the rest to its next start.
+        /// </summary>
+        void TurnOnBeforeExit(Action<Action>? post) => TurnOn(post);
         /// <summary>
         /// The device can disconnect and reconnect its whole controller without the gamepad tasks (the Ally's chip
         /// switch). Quick Resume falls back on it when the tasks aren't set up or the gamepad didn't come back.
@@ -358,7 +389,31 @@ namespace Scarlett.Services.Devices
         ITouchpadSwitch? Touchpad { get; }
         /// <summary>Back buttons sent as controller buttons by the controller itself, where Scarlett knows its command; null otherwise.</summary>
         IBackButtonRemap? BackButtons { get; }
+        /// <summary>Gyro moved onto the right stick by the controller itself, where Scarlett knows its command; null otherwise.</summary>
+        IGyroStick? GyroStick => null;
     }
+
+    /// <summary>
+    /// The controller's own gyro to right stick: the controller adds its motion to the right stick, so a game sees one
+    /// controller whose stick also follows the gyro, with nothing for Windows or the game to tell apart (gyro aiming's
+    /// "Use gyro as right stick"). Scarlett asks for it while a game with that choice is in front and turns it off
+    /// everywhere else; it only ever turns off what it turned on itself.
+    /// </summary>
+    internal interface IGyroStick
+    {
+        /// <summary>Once, at start: turn off what an earlier run left on, and send the wish again when the controller comes back.</summary>
+        void Start();
+        /// <summary>What the controller should do now: <paramref name="wanted"/>, or off (null). Sent only on change, off the calling thread.</summary>
+        void Want(GyroStickWanted? wanted, string why);
+        /// <summary>Off now, waiting for the controller (Scarlett is closing).</summary>
+        void OffNow(string why);
+    }
+
+    /// <summary>
+    /// Gyro on the right stick as gyro aiming's settings ask for it: while <paramref name="Hold"/> is held
+    /// (<see cref="GamepadInputId.Nothing"/>: always), at a sensitivity in gyro aiming's percent, mirrored left to right or not.
+    /// </summary>
+    internal sealed record GyroStickWanted(GamepadInputId Hold, int Sensitivity, bool InvertHorizontal);
 
     /// <summary>The device's extra front buttons, as far as Scarlett handles them.</summary>
     internal interface IDeviceButtons
