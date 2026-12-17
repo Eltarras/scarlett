@@ -5,6 +5,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.2.8 (2026-12-17)
+
 - **Report a problem from Settings.** Settings → Updates and about → Troubleshooting → Report a problem sends a report
   to Scarlett's team, all with the controller: pick what went wrong (Crash, Controls, Power and battery, Library and
   store, Display or Other), add a line with the touch keyboard if you like, and check the whole report before Send.
@@ -58,9 +60,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 - **Scarlett speaks Arabic (text only, for now).** Every launcher string has a Modern Standard Arabic translation;
   pick العربية in Settings → System → Language. The layout still runs left to right, and the Command Center widget
-  and the installer stay in English. The translation was made with AI and is being reviewed by a native speaker
-  ([docs/translation-review/ar.md](docs/translation-review/ar.md)). Suggested by King26 on Discord, who offered to
-  review it.
+  and the installer stay in English. The translation was made with AI and reviewed by King26, a native speaker
+  ([docs/translation-review/ar.md](docs/translation-review/ar.md)). Suggested by King26 on Discord.
 
 - **Fan presets are Silent, Balanced and Turbo on every device.** The ROG Ally's middle fan profile is now called
   Balanced (it was Performance), and the Legion Go S's fan curves are Silent, Balanced and Turbo (they were Quiet,
@@ -79,8 +80,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   screen at a lower refresh rate (30 Hz, say) and the game was then frozen or closed, Scarlett's own screens could stay
   at that frame rate with the normal refresh rate back, and choppy until Scarlett restarted. Now, after a preset has
   changed the refresh rate under a game, Scarlett minimises and restores its own window once when you're back, which
-  you may see as one blink. Games whose preset doesn't change the refresh rate are not affected. Found on the Legion
-  Go 2; the fix is not yet tried on a device.
+  you may see as one blink. Games whose preset doesn't change the refresh rate are not affected. Found and tried on
+  the Legion Go 2.
 
 - **Gyro aiming on the Legion Go 2 can move the right stick.** Gyro aiming has a new Gyro output choice on the Go 2:
   Use gyro as right stick (the default) or Use gyro as mouse. With the right stick, the right controller itself adds
@@ -88,7 +89,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   and stick add up instead of taking turns. Scarlett turns it on only while the game is in front and off on Home, in
   the menu, for sleep and when it closes, and puts back what the controller had before. The stick moves only while the
   device turns and is back at the centre when it is held still. When, Sensitivity and Invert left and right apply.
-  Other devices keep the mouse. Not tried in a game yet.
+  Other devices keep the mouse. Tried on a Legion Go 2.
 
 - **Game presets from Home.** A game's preset can now be seen and changed without starting the game. The game page
   has a Performance strip under its buttons: the preset's power on battery and plugged in, frame rate limit, display,
@@ -98,8 +99,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   preset can hold Battery life with a play time: the end time is set when the game starts. Settings → Performance
   now shows the normal settings (each power source's way: Manual, Dynamic or Battery life, the Dynamic target, and the
   frame rate limit) and lists every game's preset, with edit, on/off (off keeps it) and copy to another game. Each
-  preset row can follow the normal setting (Y, Use normal). The controller map stays out of presets. Not tried on a
-  device.
+  preset row can follow the normal setting (Y, Use normal). The controller map stays out of presets. Tried on a
+  Legion Go 2.
 
 - **Battery life holds its limit on a Legion Go 2, and the total draw follows the game.** Windows reads the whole
   device's draw from the battery, and a Go 2's battery updates that reading only every 30 to 60 seconds, while the
@@ -123,7 +124,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   many games Quick Resume holds frozen. Rows that don't apply are left out (the power rows show only while Scarlett
   controls performance). Each is its own item under Settings → Overlay → What each style shows, so Row and Compact
   can show them too (as CAP, PRESET, TDP, VRAM and FROZEN); an existing Full list gets them once. The GPU's clock
-  speed, Scarlett's own frame limiter and fan curves come later. Not tried on a device.
+  speed, Scarlett's own frame limiter and fan curves come later. Tried on a Legion Go 2.
 
 - **Dynamic stops climbing when watts don't buy frames (experimental, like Dynamic).** In a game held back by the
   CPU or the game itself, not the GPU, Dynamic kept raising the limit on the frame rate's swings: on a Legion Go 2 in
@@ -134,6 +135,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the knee raises still go through: from 6 W the limit still climbs to where the frames stop coming. Tried in replays
   of the Go 2's log (median limit 20 → 12 W, time at 20 W or more 49 % → 1.5 %, about 1–2 fps given up); not tried on
   a device.
+
 - **Dynamic holds the frame rate closer to its target (experimental, like Dynamic).** On a Legion Go 2 the frame rate
   strayed about 10 fps from the target: Dynamic judged each limit before the device's frame rate had moved (a write is
   in force about a second after it is asked for, and the frame rate follows over about two more), and sized its steps
@@ -151,14 +153,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   seconds, as before, and now stays until a ten-second average reaches the target, or the target, the game or the
   power source changes. Before, it came and went with each of Dynamic's retries and each swing of the scene: 43
   times in an hour in Schedule I on a Legion Go 2, where the game gives about 30 fps at any limit from 10 to 31 W.
-- **Scarlett's own frame limiter (experimental, off until you turn it on).** The Frame rate limit setting only set
-  AMD's driver limit, which acts in exclusive full screen and nowhere else, so most games ran past it ("Not limiting
-  this game"). With **Settings → Performance → Scarlett's frame limiter** on, Scarlett limits the game itself: a small
-  library of Scarlett's own is loaded into the game in front and holds each frame until its time, in any window mode,
-  for 64-bit games that draw with DirectX 10, 11 or 12. Nothing to install. The limit is the one you already choose
-  (Command Center tile, in-game menu, per game); AMD's limit is switched off while Scarlett's is at work in a game and
-  comes back when it isn't. Dynamic power never sets it.
-
 
 - **Scarlett's own frame limiter, on by default.** The Frame rate limit setting only set AMD's driver limit, which
   acts in exclusive full screen and nowhere else, so most games ran past it ("Not limiting this game"). Now Scarlett
@@ -180,18 +174,19 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Quick Resume now goes by the same list of anti-cheat files, so it also leaves alone games with EA anticheat,
   GameGuard, XIGNCODE3, Anti-Cheat Expert, HoYoverse's protection or PunkBuster in their folder, where it only
   looked for EasyAntiCheat and BattlEye folders before.
+
 - **The controller works in Task View in Xbox mode.** Task View opened in Xbox mode is a full-screen Windows window
   that the controller can't move around, and desktop controls took it for a game and stayed off, so only touch worked
   there. When Scarlett opens Task View (with a hold shortcut, or the View button with desktop controls on), desktop
   controls now stay on over it: the right stick moves the pointer, A clicks and B (Escape) closes it. Quick settings
   and Windows' other Xbox mode screens come up in the same window and keep Windows' own controller navigation, as does
-  Task View opened some other way. Task View on the desktop keeps Windows' own controller navigation as before. Read
-  from a Legion Go 2; not tried on a device yet.
+  Task View opened some other way. Task View on the desktop keeps Windows' own controller navigation as before. Tried
+  on a Legion Go 2.
+
 - **Themes: Home's carousel can line its tiles up at the top.** A layout can set `"tileAlign": "top"` on the Home
   carousel so tiles hang from the top edge and the focused tile grows downward; `"bottom"` (the default) keeps
   today's look. The theme checker knows the option. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
   in [#283](https://github.com/Eltarras/scarlett/pull/283).
-
 
 - **Game preset on PCs: a game keeps its own resolution, refresh rate and frame rate limit.** Game preset was only
   offered where Scarlett controls performance (ROG Ally and Legion Go models). Now it is offered on a living-room PC
@@ -203,38 +198,19 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   rate limit tile is now offered wherever the driver has a limit. Not tried on a PC. Suggested by Muted-Green-2880
   (Reddit).
 
-- **Steam games can start with an account of their own.** With two or more Steam accounts saved on the PC, a Steam
-  game's Options has a Steam account row: Any account (as before), or one of the accounts Steam remembers. Pressing
-  Play then closes Steam, sets it to sign in to that account the way account switchers do (Steam's AutoLoginUser and
-  the account's entry in loginusers.vdf), starts Steam quietly and starts the game once Steam is signed in. If
-  another Steam game is running or in Quick Resume, Scarlett asks before closing it. Settings → Library → Steam has a
-  Steam signs in as row to switch by hand. No password is asked for or kept: only accounts saved in Steam with
-  Remember me can be used, and the others say so. A game is only started once Steam is confirmed signed in to its
-  account: when Steam waits at its sign-in (the account's saved sign-in has expired) or signs in to another account,
-  nothing starts, a message says what to do, and Steam's sign-in window is brought up over Scarlett instead of staying
-  hidden behind the loading screen. Not tried with two real accounts yet. Requested by Danndares on Discord; the
-  stalled switch and the game opening on the wrong account were reported by King26 on Discord.
-- **Quick access: Discord tiles.** While Discord is installed, four tiles can be added to the Command Center board,
-  under their own Discord heading. Discord brings Discord's window up beside the game (starting it, or bringing it
-  out of the tray). Discord mute, Discord deafen and Discord overlay close Quick access and press the keys you set
-  once for Discord's Toggle Mute, Toggle Deafen and Toggle Overlay keybinds: F18, F19 and F20 (Settings → In game →
-  Discord keys says how, including how to set them without a keyboard). Scarlett can't see whether Discord has you
-  muted or deafened, or whether the keys are set, so each tile names the key it presses, and the first press of one
-  says which key to set in Discord instead of pressing it. Over a game running as administrator, which Windows doesn't
-  let Scarlett press keys into, the tile says so instead of doing nothing. Scarlett doesn't sign in to Discord or read
-  anything of it. Suggested by JuJoAr and riiivvaaas on Discord; the tiles doing nothing until their keys are set was
-  reported by King26 on Discord.
 - **The in-game menu says why there is no frame rate limit, instead of leaving it out.** Scarlett's frame rate limit
   is AMD Software's own, kept with Scarlett's performance controls. On a PC without AMD graphics, or where Scarlett
   doesn't control performance (a living-room PC, a handheld it doesn't know yet), the row was simply missing. Now the
   Performance tab shows it dimmed as Not available, with the reason (in the sidebar, under it). A game's own frame
   rate setting still works there. Not tried on a PC. Suggested by Muted-Green-2880 (Reddit).
+
 - **Change artwork says when SteamGridDB isn't part of the results.** SteamGridDB's covers, banners, logos and icons
   are in the artwork picker and its search only with your own SteamGridDB API key (Settings → Accounts → API keys);
   Scarlett doesn't ship one. Without a key, the picker only said so when it found nothing at all, so with LaunchBox
   turned on the results looked like everything there is. Now a line under "Search by game name" says when SteamGridDB
   wasn't searched for want of a key, when it turned your key down, or when it couldn't be reached. Not tried on a
   device. Reported by ofirlik (Discord).
+
 - **Original ROG Ally: Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W, not the Ally X's.** Every Ally
   took Scarlett's one set of levels, 13 / 17 / 25 W, which are the Ally X's, so on an original Ally (Z1 or Z1
   Extreme) Silent ran at 13 W and Performance at 17 W, above what Armoury Crate gives them. Now the original Ally has
@@ -243,6 +219,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   set to other watts there. Defaults and games that were on Silent, Performance or Turbo move to the new values on the
   first start; limits set in Manual, and any other watts, stay as they were. The other Allys keep 13 / 17 / 25 W. Not
   tried on an original Ally. Reported by Naoya (Discord).
+
 - **Quick Resume: "Suspend when switching games" also suspends when you resume a game from its page or Library, and
   says so when it can't.** Resuming a suspended game from Home suspended the game running behind Scarlett first, but
   resuming it from the game's page (Library, search, Play on the page) didn't, so the other game kept running. Now
@@ -250,73 +227,32 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   anti-cheat, or Windows refused), the switch still goes on but a notification says why; before, that was only
   written in the log. Not tried on a device. Reported by Muted-Green-2880 (Reddit).
 
-- **Game preset on PCs: a game keeps its own resolution, refresh rate and frame rate limit.** Game preset was only
-  offered where Scarlett controls performance (ROG Ally and Legion Go models). Now it is offered on a living-room PC
-  or a handheld Scarlett doesn't know too, holding only what that PC has: the display mode and, with an AMD
-  graphics driver that has one, the frame rate limit. There are no power rows there. Turn it on from Quick access
-  (above the tiles) or the in-game menu's Performance tab (in the Screen card), and the game gets its settings each
-  time it runs, with your normal ones back when it closes. On a living-room PC, a display mode you keep after the
-  menu's confirm prompt is saved into the preset, and the preset writes it to the display Scarlett is on. The frame
-  rate limit tile is now offered wherever the driver has a limit. Not tried on a PC. Suggested by Muted-Green-2880
-  (Reddit).
 - **Every ROG Ally: Silent, Performance and Turbo can be set in Settings.** Settings → Performance → Power levels,
   which the original Ally got for ASUS's 10 / 15 / 25 W, is now on the Ally X, the Xbox Ally X, the X20 and the Xbox
   Ally too. Each starts from its model's watts as before: 13 / 17 / 25 W, Turbo 20 W on the Xbox Ally (its maximum).
   Change a level there and the in-game menu, Command Center and its widget, and every default or game set to that
   level follow it; limits set in Manual stay as they are. Nothing changes on the first start: the levels keep the
   watts they had. Not tried on a device.
+
 - **ROG Xbox Ally X20: the Action button works.** Armoury Crate's Action button (the right-hand button, Scarlett's
   Library button) sends codes of its own on the X20, which Scarlett didn't know, so pressing or holding it did nothing.
   Now its press does what the Library button's press is set to (opening the Library until changed), and its hold what
   the Library hold is set to. With Armoury Crate in control, the button stays Armoury Crate's. The codes come from
   the Linux projects that support the X20; not tried on an X20 by us. Reported by KingMonke90 on Discord.
 
-### Experimental channel
+- **Gyro aiming keeps aiming while both triggers are held, and Pause gyro works on the Ally and the Legion Go 2.** With
+  a game in front Scarlett reads the triggers from the controller's own reports, which put LT and RT on one axis, so
+  pulling RT while holding LT to aim (a bow in Horizon) read as neither trigger and gyro stopped. Scarlett now reads
+  each trigger on its own where the controller reports them apart, so a hold on LT keeps aiming with RT pulled.
+  Tried on a Legion Go 2.
 
-Only on with Settings → Updates and about → Update channel set to Experimental.
-
-- **Steam games can start with an account of their own.** With two or more Steam accounts saved on the PC, a Steam
-  game's Options has a Steam account row: Any account (as before), or one of the accounts Steam remembers. Pressing
-  Play then closes Steam, sets it to sign in to that account the way account switchers do (Steam's AutoLoginUser and
-  the account's entry in loginusers.vdf), starts Steam quietly and starts the game once Steam is signed in. If
-  another Steam game is running or in Quick Resume, Scarlett asks before closing it. Settings → Library → Steam has a
-  Steam signs in as row to switch by hand. No password is asked for or kept: only accounts saved in Steam with
-  Remember me can be used, and the others say so. Not tried with two real accounts yet. Requested by Danndares on
-  Discord.
-- **Quick access: Discord tiles.** While Discord is installed, four tiles can be added to the Command Center board,
-  under their own Discord heading. Discord brings Discord's window up beside the game (starting it, or bringing it
-  out of the tray). Discord mute, Discord deafen and Discord overlay close Quick access and press the keys you set
-  once for Discord's Toggle Mute, Toggle Deafen and Toggle Overlay keybinds: F18, F19 and F20 (Settings → In game →
-  Discord keys says how, including how to set them without a keyboard). Scarlett can't see whether Discord has you
-  muted or deafened, so these tiles say what they do rather than show a state. Scarlett doesn't sign in to Discord or
-  read anything of it. Suggested by JuJoAr and riiivvaaas on Discord.
-- **Overlay: a frame time graph.** A new overlay item, Frame time, draws the game's frame times of the last two
-  seconds as a small line under the Compact style's values and under the Full style's frame rate, with the graph's top
-  ("17 ms") at its corner, so a stutter shows as a spike that an average frame rate hides. Choose it like the other
-  items in Settings → Overlay (Compact and Full only; it's off until chosen). It is drawn at the overlay's own four
-  updates a second, from the frames the frame counter already reads. Not tried on a device. Requested by
-  Muted-Green-2880 (Reddit).
-- **Living-room PC: "Open Quick access instead of Game Bar" now takes the controller's Xbox button.** On a PC, the
-  Xbox button is what opens Game Bar, but the switch only acted on a handheld's own buttons, so the Xbox button kept
-  opening Game Bar with the switch on. Now, with the switch on, a tap of the Xbox button opens Quick access (Home's
-  menu over Home, as on a handheld), and Windows' "open Game Bar with the controller" shortcut is off while Scarlett
-  runs, and comes back when the switch is turned off. If Settings → In game → Menu button is set to the Xbox button,
-  that comes first: the button keeps opening the in-game menu, and a line under the switch says so. Not tried on a
-  PC, and not in Windows' Xbox mode, where Windows was seen opening its overlay on an Xbox Ally's button with that
-  shortcut off. Reported by Muted-Green-2880 (Reddit) with an 8BitDo Ultimate 2.
-- **Xbox Allys: the Xbox button can open Quick access instead of Game Bar.** On the ROG Xbox Ally, Xbox Ally X and
-  X20, Windows takes the Xbox button before any app and opens Game Bar. **Settings → In game → Use the Xbox button for
-  Scarlett** can now keep it from Windows, so it opens Quick access, or whatever Settings → Controller sets for it. It
-  works while Scarlett is running. It installs HidHide, Nefarius' free controller driver (bundled with Scarlett), and
-  hides the device's own controller from Windows' taskbar and Quick settings only: games, Steam and Scarlett keep it.
-  It takes one administrator prompt, then a restart, which you can do later; until then the button still opens Game
-  Bar. The set-up also turns **Open Quick access instead of Game Bar** on. If another app (Handheld Companion,
-  DS4Windows…) already uses HidHide, Scarlett says so and changes nothing. **Remove Scarlett's set-up** takes it out
-  again, and uninstalls HidHide too when Scarlett installed it and nothing else uses it. Offered once on the update
-  screen. On Stable none of this is offered, and a set-up already made stays as it is. Not tried on a device yet.
-  Suggested by Face on Discord.
-
-## 0.2.8 (2026-12-15)
+- **Faster at low wattage: the Store, game presets and the Command Center.** The Store and Game Pass now read
+  Microsoft's and Steam's answers as they arrive instead of as one big piece, so a catalogue refresh no longer
+  allocates about 60 MB at once and stalls the screen (the Store opens in about 50 ms where it took 450 ms on a
+  Legion Go 2). The game page's Performance strip, the Game preset editor and Settings no longer ask the graphics
+  driver and Windows' display settings for values on every press, and redraw once per step. The Command Center's
+  power rows use the battery reading Scarlett already has instead of asking the battery again every second. Tried on
+  a Legion Go 2.
 
 - **Legion Go 2: a limit the firmware's own range doesn't reach is held at the nearest it allows, and Lenovo's mode no
   longer follows the limit while it isn't applied.** On a Go 2 at about 20 % battery, the firmware was seen to read
@@ -343,11 +279,13 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   way, only for sleeps with a frozen game. Not on the original Legion Go or the Go S yet. Tried by hand on a Go 2 (the
   gamepad left in 0.2 s and came back by command), not yet with a game; waking with Legion L or R in DirectInput mode
   is untried.
+
 - **ROG Xbox Ally X20: the Xbox button light also sets the button's brightness.** The button has a brightness of its
   own, apart from the stick lights. Scarlett only switched the light on, so a button whose brightness was at its lowest
   (set that way in Armoury Crate, for example) stayed dark however often the switch was turned. Now Scarlett sends it at
   full brightness each time it turns the light on, as Armoury Crate does. Not tried on an X20. Reported by Syphex on
   Discord.
+
 - **Xbox sign-in says why it didn't finish, and offers Retry, instead of leaving the code on screen.** A sign-in check
   that timed out (the handheld asleep or offline while you approve on your phone) was taken as the page being closed:
   the sign-in stopped without a word, with the QR code and the code still showing. Checks that don't reach Microsoft
@@ -371,11 +309,13 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   covers Gamepad only on an Ally, which is still offered there. The Gamepad only switch in Settings also now moves as
   soon as its setup is done; before, it went on working but still showed Whole controller. Seen on the Legion Go 2.
   Not tried on a device yet.
+
 - **A theme's own Home layout shows the game row again.** A theme with its own `layouts/home.json` that kept Home's
   row (`"items": "home.games"`, built-in `home-tile`) showed empty slots, with nothing in the log: Home decided the
   row wasn't there before it was on screen, so it never made the tiles. Home now asks the layout, so such themes get
   the built-in tiles with Tile Style, the focus ring, the glow and Quick Resume badges. Fix by iqzir.adhi (Discord),
   contributed on GitHub.
+
 - **Ally: the controller and the X20's Xbox button light are checked again once the controller is back after a
   wake.** The Xbox button light was only sent again 3 seconds after a wake, which a controller still coming back
   misses, and the button then stayed dark. Now it is sent (with any stick lights Scarlett set) once Windows has the
@@ -385,6 +325,7 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   waits for a press after the wake, with the controller held off for it, comes back with a device button (Command
   Center, Library or Action, a Legion's L or R) as it does with touch or the keyboard; that press only brings the game
   back and doesn't also open its menu. Not tried on an X20. Reported by Callum on Discord.
+
 - **The desktop controls pointer no longer vanishes around file pickers and windowed games in Xbox mode.** In Xbox
   full-screen mode Scarlett's own screen stays behind every app, and Scarlett hides the mouse pointer over its own
   screen while you use the controller. So when desktop controls moved the pointer off a window that doesn't fill the
@@ -395,19 +336,23 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   before, it counted as Scarlett's own screen, so desktop controls stayed off, the pointer was hidden and moved to a
   corner over it, and presses went to the screen behind it. A message box Scarlett shows is treated the same way.
   Reported on Discord by xyn. Not yet tried on a device.
+
 - **Settings and other panels can be closed with the mouse.** On a PC with a mouse and keyboard, Settings had nothing
   to click to leave it: it covers the screen, so there is no shade around it to click as there is around a side
   panel, and its "Back" and "Close settings" hints were only pictures of the B button. The hint for B at the bottom of
   a panel, Settings and its pages included ("B", "← / B", "A / B"), can now be clicked or touched, and does what B
   does there. Esc already closed Settings and still does. Reported on Discord by Sean. Not yet tried on a device.
+
 - **Search boxes no longer show a box inside the box under the mouse.** Hovering over the Library's, Game Pass's or
   the Store's search bar with a mouse drew a grey rectangle inside it, and clicking into it a dark one with a coloured
   line underneath: Windows' own text box frame, drawn inside Scarlett's rounded bar. The bar is now the only frame.
   This is likely the search bar glitch reported, which came without details. Library and Game Pass search no longer
   underline game names as misspelt either. Reported on Discord by Sean. Not yet tried on a device.
+
 - **A game's page shows artwork you picked at once.** After **Change artwork** (or Reset to default, or Refresh
   artwork) from a game's page, Home and the Library showed the new art but the page itself kept its old banner and
   logo until it was opened again. Reported on Discord by Sean. Not yet tried on a device.
+
 - **Ally stick lights set to off stay dark while asleep.** The Ally's controller has its own setting for when the stick
   lights are lit (at boot, awake, asleep, shut down), apart from what they show. Scarlett didn't change it for the
   rings (on the ROG Xbox Ally X20 it sent it with the Xbox button's light, rings lit in every state), so with the
@@ -416,11 +361,13 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   down. Turned back on, they are lit in every state again, as ASUS has them by default; while they stay on, the
   setting is left as you or Armoury Crate set it, except on the X20, where the Xbox button's light is sent with the
   rings lit in every state, as before. Reported on Discord by huuuman. Not yet tried on a device.
+
 - **Sleep puts desktop PCs to sleep.** Scarlett's Sleep turned the screen off, which is how a handheld sleeps
   (Modern Standby). Many desktop PCs sleep the older way (S3) instead, and there turning the screen off is all it did:
   the PC stayed awake and came back to Home at the first touch of the mouse or controller. Scarlett now asks Windows
   which sleep it has and, on an S3 PC, asks Windows to sleep the way the Start menu's Sleep does. Handhelds and other
   Modern Standby PCs sleep as before. Reported by RΛHUL on Discord. Not tried on a device.
+
 - **A game running with more rights than Scarlett shows as running.** Some games start with administrator rights:
   through an anti-cheat, a launcher run that way, or "Run as administrator" set on the game. Scarlett could see such a
   game's program but couldn't keep a watch on it, so it never listed the game as running. Home said "Last played"
@@ -429,6 +376,7 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   game for Quick Resume still isn't possible: Windows doesn't let Scarlett pause it. Reported by Oye.5ive (Avatar:
   Frontiers of Pandora through Ubisoft Connect) and C (Silver Palace) on Discord; fix by Y2KSurvivor. Not yet tried
   on a device.
+
 - **Menu rows show their whole title and description when they have the cursor.** Side panels (a game's Options,
   Change artwork, Game details, the living room panels, the Armoury Crate and G-Helper hand-over, confirmations) cut
   every title and description to one line ending in "…", also in English, and longer translations lost more. Rows
@@ -444,11 +392,13 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   effects), Scarlett now turns its own motion off too, and scrolling words wrap instead. Themes can set the scroll's
   wait, speed and hold (`marqueeDelay`, `marqueeSpeed`, `marqueeHold`), and a theme's text can scroll or wrap on focus
   the same way (`overflow`, `focusOnly`). Reported by Cryptosporidium96 on Discord.
+
 - **The list of programs to add shows each program's icon, and Windows' own apps are in it.** Add a game, Add an app
   and Change program listed every program with one of two symbols, so a long list was hard to read. Each row now has
   the program's own icon, and so do the files when you browse for one. Settings was missing from the list, with
   Windows' other built-in apps such as Windows Backup: Scarlett left out everything that is part of Windows. They are
   listed now. Reported by Oye.5ive on Discord. Not yet tried on a device.
+
 - **The Store's Deals shelf has more deals, from every store.** Deals were one list of 30 from CheapShark with Steam,
   GOG and Epic ranked together, and GOG's bundles and Epic's deals could take every place: on 2026-12-15 it held 19
   from GOG, 11 from Epic and none from Steam. Now each store's best deals are asked for apart, 20 from each, and the
@@ -459,11 +409,13 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   only if the new ones differ, games keep their prices until they are read again, and the featured games stay where
   they are while they are still on their shelves. Reported on Discord, relayed by King26. Not yet tried
   on a device.
+
 - **The Store tries again when part of it didn't load.** When one of the Store's sources failed on the first visit
   (no connection yet after waking, or a deals service limiting requests), its shelf stayed missing, Deals included,
   until Settings' store refresh or a restart. If Game Pass's catalog failed, the whole Store said it couldn't load.
   Now a source that fails only leaves out its own shelf, and the Store loads again, behind what it shows, when you come
   back to it a minute or more later, keeping what it already shows unless the new load has more. Not yet tried on a device.
+
 - **More GOG games show in the Library.** Scarlett lists a GOG game from the record GOG Galaxy or GOG's installer
   writes for it. A game was left out when that record named its program only in a launch command with quotes, or
   named a program that wasn't there any more (after an update renamed it, say); Scarlett now also takes the program
@@ -474,6 +426,7 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   games installed on the PC are listed, as before, and Store setup now says so: its GOG Galaxy row shows whether
   Galaxy is installed and opens it when it is (the download page when it isn't). Reported by mmmmSteamedHam on
   Discord. Not tried on a device.
+
 - **Dynamic no longer stays low after deciding the game "can't reach" a target it can.** Dynamic (experimental) holds
   the limit where more watts stopped raising the frame rate. That decision could be wrong, or could come back after
   the game had just shown it reaches the target, and the limit then stayed low until the scene or the target changed.
@@ -481,11 +434,63 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   minute, then every two minutes; a try that reaches the target ends the hold, and one that doesn't goes back down.
   Where a target really is out of reach this costs about half a watt on average. Tried in replays only, not on a
   device.
+
 - **Spanish: Quick Resume keeps its name, and the in-game menu's labels fit.** The Spanish translation now says
   "Quick Resume" everywhere instead of "Reanudación rápida", and shortens the longer labels in the in-game menu
   (refresh rate, frame rate limit, performance overlay and its position, manual power limit, trigger actuation,
   overlay corners and "Close suspended game") so they fit. Contributed by
   [Cryptosporid96](https://github.com/Cryptosporid96) in [#267](https://github.com/Eltarras/scarlett/pull/267).
+
+### Experimental channel
+
+Only on with Settings → Updates and about → Update channel set to Experimental.
+
+- **Steam games can start with an account of their own.** With two or more Steam accounts saved on the PC, a Steam
+  game's Options has a Steam account row: Any account (as before), or one of the accounts Steam remembers. Pressing
+  Play then closes Steam, sets it to sign in to that account the way account switchers do (Steam's AutoLoginUser and
+  the account's entry in loginusers.vdf), starts Steam quietly and starts the game once Steam is signed in. If
+  another Steam game is running or in Quick Resume, Scarlett asks before closing it. Settings → Library → Steam has a
+  Steam signs in as row to switch by hand. No password is asked for or kept: only accounts saved in Steam with
+  Remember me can be used, and the others say so. A game is only started once Steam is confirmed signed in to its
+  account: when Steam waits at its sign-in (the account's saved sign-in has expired) or signs in to another account,
+  nothing starts, a message says what to do, and Steam's sign-in window is brought up over Scarlett instead of staying
+  hidden behind the loading screen. Not tried with two real accounts yet. Requested by Danndares on Discord; the
+  stalled switch and the game opening on the wrong account were reported by King26 on Discord.
+- **Quick access: Discord tiles.** While Discord is installed, four tiles can be added to the Command Center board,
+  under their own Discord heading. Discord brings Discord's window up beside the game (starting it, or bringing it
+  out of the tray). Discord mute, Discord deafen and Discord overlay close Quick access and press the keys you set
+  once for Discord's Toggle Mute, Toggle Deafen and Toggle Overlay keybinds: F18, F19 and F20 (Settings → In game →
+  Discord keys says how, including how to set them without a keyboard). Scarlett can't see whether Discord has you
+  muted or deafened, or whether the keys are set, so each tile names the key it presses, and the first press of one
+  says which key to set in Discord instead of pressing it. Over a game running as administrator, which Windows doesn't
+  let Scarlett press keys into, the tile says so instead of doing nothing. Scarlett doesn't sign in to Discord or read
+  anything of it. Suggested by JuJoAr and riiivvaaas on Discord; the tiles doing nothing until their keys are set was
+  reported by King26 on Discord.
+- **Overlay: a frame time graph.** A new overlay item, Frame time, draws the game's frame times of the last two
+  seconds as a small line under the Compact style's values and under the Full style's frame rate, with the graph's top
+  ("17 ms") at its corner, so a stutter shows as a spike that an average frame rate hides. Choose it like the other
+  items in Settings → Overlay (Compact and Full only; it's off until chosen). It is drawn at the overlay's own four
+  updates a second, from the frames the frame counter already reads. Not tried on a device. Requested by
+  Muted-Green-2880 (Reddit).
+- **Living-room PC: "Open Quick access instead of Game Bar" now takes the controller's Xbox button.** On a PC, the
+  Xbox button is what opens Game Bar, but the switch only acted on a handheld's own buttons, so the Xbox button kept
+  opening Game Bar with the switch on. Now, with the switch on, a tap of the Xbox button opens Quick access (Home's
+  menu over Home, as on a handheld), and Windows' "open Game Bar with the controller" shortcut is off while Scarlett
+  runs, and comes back when the switch is turned off. If Settings → In game → Menu button is set to the Xbox button,
+  that comes first: the button keeps opening the in-game menu, and a line under the switch says so. Not tried on a
+  PC, and not in Windows' Xbox mode, where Windows was seen opening its overlay on an Xbox Ally's button with that
+  shortcut off. Reported by Muted-Green-2880 (Reddit) with an 8BitDo Ultimate 2.
+- **Xbox Allys: the Xbox button can open Quick access instead of Game Bar.** On the ROG Xbox Ally, Xbox Ally X and
+  X20, Windows takes the Xbox button before any app and opens Game Bar. **Settings → In game → Use the Xbox button for
+  Scarlett** can now keep it from Windows, so it opens Quick access, or whatever Settings → Controller sets for it. It
+  works while Scarlett is running. It installs HidHide, Nefarius' free controller driver (bundled with Scarlett), and
+  hides the device's own controller from Windows' taskbar and Quick settings only: games, Steam and Scarlett keep it.
+  It takes one administrator prompt, then a restart, which you can do later; until then the button still opens Game
+  Bar. The set-up also turns **Open Quick access instead of Game Bar** on. If another app (Handheld Companion,
+  DS4Windows…) already uses HidHide, Scarlett says so and changes nothing. **Remove Scarlett's set-up** takes it out
+  again, and uninstalls HidHide too when Scarlett installed it and nothing else uses it. Offered once on the update
+  screen. On Stable none of this is offered, and a set-up already made stays as it is. Not tried on a device yet.
+  Suggested by Face on Discord.
 
 ## 0.2.7 (2026-12-14)
 
