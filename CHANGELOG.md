@@ -13,6 +13,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   and any store whose app isn't there, opens in the browser. Scarlett stays open behind it. Not tried on a handheld
   yet. Suggested by King26 on Discord.
 
+- **Themes: Home's carousel tiles can be made larger or smaller.** A layout can set `"tileScale"` on the Home
+  carousel to scale every tile, and `"focusScale"` to scale the focused tile on top of that (each from 0.5 to 1.5),
+  alongside `"tileAlign"`. The row grows to fit larger tiles. Without them Home looks as before. The theme checker
+  knows both options. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
+  ([#286](https://github.com/Eltarras/scarlett/pull/286)).
+
+- **The Game Bar widget in Spanish.** Scarlett's Game Bar widget shows its text in Spanish when Spanish is Windows'
+  first language. Contributed by [Cryptosporid96](https://github.com/Cryptosporid96)
+  ([#291](https://github.com/Eltarras/scarlett/pull/291)).
+
 - **Quick Resume no longer sends Scarlett into a crash loop on resume.** Coming back to Scarlett rebuilds Home, and
   each tile's art fades in a moment after it is made. That reveal could still be pending from the Home before and
   changed the art's visibility away from Scarlett's own window thread, which crashed the compositor: Scarlett closed,

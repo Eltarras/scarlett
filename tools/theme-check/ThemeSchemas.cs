@@ -316,6 +316,12 @@ namespace Scarlett.Authoring
             };
             definitions["field"] = Words("A field of the item a template is drawn for.", LayoutCatalog.ItemFieldKinds.Keys);
             definitions["number"] = NumberOrToken(TokenKind.Measure, "A number of pixels, or a measure token.");
+            if (!template)
+                definitions["scale"] = new JsonObject
+                {
+                    ["description"] = "A scale multiplier; Home's row clamps it to 0.5–1.5.",
+                    ["type"] = "number",
+                };
             definitions["typeSize"] = NumberOrToken(TokenKind.TypeSize, "A font size in pixels, or a type token.");
             definitions["radius"] = NumberOrToken(TokenKind.Radius, "A corner radius in pixels, or a radius token.");
             definitions["duration"] = NumberOrToken(TokenKind.Duration, "A duration in milliseconds, or a duration token.");
@@ -436,6 +442,7 @@ namespace Scarlett.Authoring
             PropertyKind.Action => Ref("action"),
             PropertyKind.Template => Ref("template"),
             PropertyKind.Number => Ref("number"),
+            PropertyKind.Scale => Ref("scale"),
             PropertyKind.Length => Ref("length"),
             PropertyKind.Lengths => Ref("lengths"),
             PropertyKind.Thickness => Ref("thickness"),
