@@ -10046,6 +10046,18 @@ X / Y · X / Y
     <value>游戏预设已开</value>
     <comment>Home: under the power on the hero's Game preset button (short)</comment>
   </data>
+  <data name="ViewOn0" xml:space="preserve">
+    <value>在 {0} 中查看</value>
+  </data>
+  <data name="ViewOnStoreDetail" xml:space="preserve">
+    <value>游戏页面：评测、附加内容、新闻</value>
+  </data>
+  <data name="Opening0On1" xml:space="preserve">
+    <value>正在 {1} 中打开 {0}…</value>
+  </data>
+  <data name="CouldnTOpen0" xml:space="preserve">
+    <value>无法打开 {0}</value>
+  </data>
   <data name="QuickAccessSystemButtonStaysWithWindowsIn01" xml:space="preserve">
     <value>{0}：在 {1} 中完成设置之前，仍由 Windows 处理并打开 Game Bar。</value>
     <comment>FeatureSteps.cs — the Quick access page of setup and the update screen: a line on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox), {1} the Settings place (Settings → In game) where it is set up</comment>

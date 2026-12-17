@@ -3827,6 +3827,18 @@
     <value>Preajuste activado</value>
     <comment>Home: under the power on the hero's Game preset button (short)</comment>
   </data>
+  <data name="ViewOn0" xml:space="preserve">
+    <value>Ver en {0}</value>
+  </data>
+  <data name="ViewOnStoreDetail" xml:space="preserve">
+    <value>La página del juego: reseñas, complementos, noticias</value>
+  </data>
+  <data name="Opening0On1" xml:space="preserve">
+    <value>Abriendo {0} en {1}…</value>
+  </data>
+  <data name="CouldnTOpen0" xml:space="preserve">
+    <value>No se pudo abrir {0}</value>
+  </data>
   <data name="QuickAccessSystemButtonStaysWithWindowsIn01" xml:space="preserve">
     <value>{0}: sigue con Windows y abre Game Bar hasta que lo configures en {1}.</value>
     <comment>FeatureSteps.cs — the Quick access page of setup and the update screen: a line on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox), {1} the Settings place (Settings → In game) where it is set up</comment>

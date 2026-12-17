@@ -7946,6 +7946,18 @@ Menu · M    View · V</value>
     <value>Preset attivo</value>
     <comment>Home: under the power on the hero's Game preset button (short)</comment>
   </data>
+  <data name="ViewOn0" xml:space="preserve">
+    <value>Vedi su {0}</value>
+  </data>
+  <data name="ViewOnStoreDetail" xml:space="preserve">
+    <value>La pagina del gioco: recensioni, contenuti aggiuntivi, novità</value>
+  </data>
+  <data name="Opening0On1" xml:space="preserve">
+    <value>Apertura di {0} su {1}…</value>
+  </data>
+  <data name="CouldnTOpen0" xml:space="preserve">
+    <value>Impossibile aprire {0}</value>
+  </data>
   <data name="QuickAccessSystemButtonStaysWithWindowsIn01" xml:space="preserve">
     <value>{0}: resta a Windows e apre la Game Bar finché non lo configuri in {1}.</value>
     <comment>FeatureSteps.cs — the Quick access page of setup and the update screen: a line on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox), {1} the Settings place (Settings → In game) where it is set up</comment>

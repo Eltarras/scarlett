@@ -219,6 +219,13 @@ namespace Scarlett.Surfaces
         private GameCopy? CurrentCopy => _model.Current;
         private DownloadJob? CurrentJob => CurrentCopy?.Item is StoreItem i && DownloadManager.Find(i) is { Active: true } j ? j : null;
 
+        /// <summary>The game's own page in the store of the copy picked, for "View on {store}" (X, ≡ Options); null when the page is closed or that store has none.</summary>
+        internal StorePageInfo? CurrentStorePage => _model.IsOpen ? StorePageOf(CurrentCopy) : null;
+
+        /// <summary>A copy's page in its store: from the installed game, the store's item and the offer; null when there is none.</summary>
+        private StorePageInfo? StorePageOf(GameCopy? c) => c == null ? null
+            : StorePage.Of(c.Source, c.Game?.MatchName ?? _model.Product?.Title ?? _model.Title, c.Game, c.Item, c.Offer, _model.Product?.SteamAppId);
+
         public void Activate() { }
 
         public void Deactivate() { }
@@ -244,6 +251,7 @@ namespace Scarlett.Surfaces
             else
             {
                 hints.Add(("A", GpPrimaryText.Text.Split(" ·")[0]));
+                if (StorePageOf(CurrentCopy) is { } page) hints.Add(("X", StorePageOpener.Label(page)));
                 if (_model.Copies.Count > 1) hints.Add(("Y", L10n.Get("ChooseStore")));
                 hints.Add(("≡", L10n.Get("Options")));
                 hints.Add(("B", L10n.Get("Back")));
@@ -880,6 +888,8 @@ namespace Scarlett.Surfaces
                 case (_, PadButton.Menu): _host.OpenOptions(); return;
                 case (_, PadButton.Y) when _model.Copies.Count > 1: OpenCopyPicker(); return;
                 case (_, PadButton.X) when CurrentJob is DownloadJob xj: CancelPageDownload(xj); return;
+                // X on the strip switches a power tile's way; elsewhere it opens the store page of the copy picked.
+                case (not GamePageZone.Performance, PadButton.X) when StorePageOf(CurrentCopy) is { } page: StorePageOpener.Open(_host, page); return;
                 case (GamePageZone.Actions, PadButton.A): _model.Run(GamePageViewModel.Activate); return;
                 case (GamePageZone.Performance, PadButton.A): _model.Run(GamePageViewModel.Activate); return;
                 case (GamePageZone.Performance, PadButton.X): PerformanceWay(); return;
@@ -973,7 +983,27 @@ namespace Scarlett.Surfaces
                 Invoke = () => { _model.Run(GamePageViewModel.SelectCopy, i); _host.ClosePanel(); Refresh(); },
             }).ToList();
             var p = new PadPanel(PanelSide.Right, L10n.Get(buying ? "BuyFrom" : "PlayOrInstallFrom"), GpTitle.Text, 440);
+            // X: the page of the store under the cursor, to compare before picking (the panel stays open).
+            StorePageInfo? Focused() => p.List.Index >= 0 && p.List.Index < copies.Count ? StorePageOf(copies[p.List.Index]) : null;
+            string? shownX = "";
+            void CopyHints()
+            {
+                var page = Focused();
+                var x = page == null ? null : StorePageOpener.Label(page);
+                if (x == shownX) return;
+                shownX = x;
+                if (x == null) p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
+                else p.SetHints(("A", L10n.Get("Select")), ("X", x), ("B", L10n.Get("Back")));
+            }
+            p.ExtraInput = b =>
+            {
+                if (b != PadButton.X || Focused() is not { } page) return false;
+                StorePageOpener.Open(_host, page);
+                return true;
+            };
+            p.List.Updated += CopyHints;
             p.List.SetRows(rows, _model.CopyIndex);
+            CopyHints();
             _host.OpenPanel(p);
         }
 

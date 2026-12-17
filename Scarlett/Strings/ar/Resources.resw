@@ -9963,6 +9963,22 @@ X / Y · X / Y
     <value>أزمنة إطارات اللعبة خلال آخر ثانيتين على شكل خط: القفزة تعني تقطّعًا. في النمطين المضغوط والكامل فقط.</value>
     <comment>OverlaySettingsRows.cs</comment>
   </data>
+  <data name="ViewOn0" xml:space="preserve">
+    <value>عرض على {0}</value>
+    <comment>Keep the numbered placeholders when translating.  game page: X hint, ≡ Options row and store picker X hint; {0} is a store name</comment>
+  </data>
+  <data name="ViewOnStoreDetail" xml:space="preserve">
+    <value>صفحة اللعبة: المراجعات والإضافات والأخبار</value>
+    <comment>Keep the numbered placeholders when translating.  game page: ≡ Options, under the View on {store} row</comment>
+  </data>
+  <data name="Opening0On1" xml:space="preserve">
+    <value>جارٍ فتح {0} على {1}…</value>
+    <comment>Keep the numbered placeholders when translating.  notice when a store page opens; {0} is the game, {1} the store</comment>
+  </data>
+  <data name="CouldnTOpen0" xml:space="preserve">
+    <value>تعذّر فتح {0}</value>
+    <comment>Keep the numbered placeholders when translating.  error notice when nothing opened the store page; {0} is the store</comment>
+  </data>
   <data name="QuickAccessSystemButtonStaysWithWindowsIn01" xml:space="preserve">
     <value>{0}: يبقى مع Windows ويفتح Game Bar حتى يتم إعداده في {1}.</value>
   </data>
