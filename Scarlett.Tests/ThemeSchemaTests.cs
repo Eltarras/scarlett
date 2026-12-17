@@ -134,7 +134,7 @@ namespace Scarlett.Tests
         [InlineData("false")]
         public void HomeMediaShowLabelSchemaAcceptsBooleans(string showLabel)
         {
-            string json = $$"""{"surface":"home","variants":{"default":{"type":"part","name":"home.hero.media","showLabel":{{showLabel}}}}}""";
+            string json = "{\"surface\":\"home\",\"variants\":{\"default\":{\"type\":\"part\",\"name\":\"home.hero.media\",\"showLabel\":" + showLabel + "}}}";
             AssertValid(ThemeSchemas.LayoutSchema, json, "layout.json");
         }
 
@@ -144,7 +144,7 @@ namespace Scarlett.Tests
         [InlineData("null")]
         public void HomeMediaShowLabelSchemaRejectsNonBooleans(string showLabel)
         {
-            string json = $$"""{"surface":"home","variants":{"default":{"type":"part","name":"home.hero.media","showLabel":{{showLabel}}}}}""";
+            string json = "{\"surface\":\"home\",\"variants\":{\"default\":{\"type\":\"part\",\"name\":\"home.hero.media\",\"showLabel\":" + showLabel + "}}}";
             Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, json));
         }
 

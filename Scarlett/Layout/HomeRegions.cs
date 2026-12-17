@@ -141,4 +141,16 @@ namespace Scarlett.Layout
             return true;
         }
     }
+
+    internal static class HomeMediaSlot
+    {
+        private const double AspectRatio = 16.0 / 9.0;
+        private const double VerticalPadding = 8;
+
+        public static (double Width, double Height)? ForViewportHeight(double viewportHeight)
+        {
+            double height = viewportHeight - VerticalPadding;
+            return double.IsFinite(height) && height > 0 ? (height * AspectRatio, height) : null;
+        }
+    }
 }

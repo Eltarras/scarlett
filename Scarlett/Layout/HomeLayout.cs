@@ -97,6 +97,13 @@ namespace Scarlett.Layout
 
         public const string GamesFeed = "home.games";
 
+        /// <summary>Whether the optional Home media part shows its heading; omitted means true.</summary>
+        public static bool MediaShowLabel(LayoutPlan? plan)
+        {
+            var part = plan?.Root.DescendantsAndSelf().FirstOrDefault(node => node.Type == "part" && node.Name == Media);
+            return part == null || !part.Style.TryGetValue("showLabel", out var value) || value.Kind != PlanValueKind.Bool || value.Boolean;
+        }
+
         /// <summary>
         /// Adds the standard routes for an opt-in media strip to the focus graph. Existing routes stay first after the
         /// media region, so themes retain their destinations when the part is absent.

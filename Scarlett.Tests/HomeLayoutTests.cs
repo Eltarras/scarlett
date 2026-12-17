@@ -40,7 +40,7 @@ namespace Scarlett.Tests
         {
             var absent = new LayoutPlan("layout.json", "home", "default",
                 new PlanNode("layer", "$.variants.default"));
-            Assert.True(HomeSurface.MediaShowLabel(absent));
+            Assert.True(HomeLayout.MediaShowLabel(absent));
 
             var mediaDefault = new PlanNode("part", "$.variants.default.children[0]")
             {
@@ -48,7 +48,7 @@ namespace Scarlett.Tests
             };
             var defaultPlan = new LayoutPlan("layout.json", "home", "default",
                 new PlanNode("layer", "$.variants.default") { Children = new[] { mediaDefault } });
-            Assert.True(HomeSurface.MediaShowLabel(defaultPlan));
+            Assert.True(HomeLayout.MediaShowLabel(defaultPlan));
 
             var mediaHidden = new PlanNode("part", "$.variants.default.children[0]")
             {
@@ -60,7 +60,7 @@ namespace Scarlett.Tests
             };
             var hiddenPlan = new LayoutPlan("layout.json", "home", "default",
                 new PlanNode("layer", "$.variants.default") { Children = new[] { mediaHidden } });
-            Assert.False(HomeSurface.MediaShowLabel(hiddenPlan));
+            Assert.False(HomeLayout.MediaShowLabel(hiddenPlan));
         }
 
         [Fact]
@@ -238,6 +238,25 @@ namespace Scarlett.Tests
             Assert.Empty(strip.Items);
             Assert.False(strip.Step(1));
         }
+
+        [Theory]
+        [InlineData(108, 100)]
+        [InlineData(208, 200)]
+        public void HomeMediaSlotUsesViewportHeightForConsistentSixteenByNineSize(double viewportHeight, double expectedHeight)
+        {
+            var (width, height) = HomeMediaSlot.ForViewportHeight(viewportHeight)!.Value;
+
+            Assert.Equal(expectedHeight, height);
+            Assert.Equal(expectedHeight * 16 / 9, width);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(8)]
+        [InlineData(double.NaN)]
+        [InlineData(double.PositiveInfinity)]
+        public void HomeMediaSlotHasNoSizeWithoutUsableViewportHeight(double viewportHeight) =>
+            Assert.Null(HomeMediaSlot.ForViewportHeight(viewportHeight));
 
         [Fact]
         public void TheLastResortHasTheLayoutsRegionsMovesStartAndEntries()

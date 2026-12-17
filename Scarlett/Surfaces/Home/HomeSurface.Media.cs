@@ -35,7 +35,7 @@ namespace Scarlett.Surfaces
             bool present = _regions.Media != null;
             Game? game = _model.Selected;
             int? limit = MediaLimit(_drawn?.Plan);
-            bool showLabel = MediaShowLabel(_drawn?.Plan);
+            bool showLabel = HomeLayout.MediaShowLabel(_drawn?.Plan);
             string? key = game?.Key;
             HomeMediaLabel.Visibility = showLabel ? Visibility.Visible : Visibility.Collapsed;
             if (!_homePresenting)
@@ -120,13 +120,6 @@ namespace Scarlett.Surfaces
             return (int)value.Number;
         }
 
-        internal static bool MediaShowLabel(LayoutPlan? plan)
-        {
-            var part = plan?.Root.DescendantsAndSelf().FirstOrDefault(node => node.Type == "part" && node.Name == HomeLayout.Media);
-            if (part == null || !part.Style.TryGetValue("showLabel", out var value) || value.Kind != PlanValueKind.Bool) return true;
-            return value.Boolean;
-        }
-
         private void AddHomeMediaThumbnail(GamePageMedia media, string gameKey, int request)
         {
             var picture = new Image { Stretch = Stretch.UniformToFill };
@@ -159,13 +152,11 @@ namespace Scarlett.Surfaces
 
         private void ResizeHomeMediaFrames()
         {
-            double viewport = HomeMediaScroll.ActualWidth;
-            if (!(viewport > 0)) return;
-            double width = Math.Clamp((viewport - 38) / 4, 120, 220);
+            if (HomeMediaSlot.ForViewportHeight(HomeMediaScroll.ActualHeight) is not (double width, double height)) return;
             foreach (var (_, area, _) in _homeMediaFrames)
             {
                 area.Width = width;
-                area.Height = width * 9 / 16;
+                area.Height = height;
             }
         }
 
