@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: Home's row jumped instead of gliding with Windows' Animation effects off.** Since 0.2.8 Scarlett turns its
+  motion off when Windows' Animation effects is off (Settings → Accessibility → Visual effects), and that took the
+  cursor's glide with it: Home's row snapped to each tile, and the Library's focus ring to each cover, so moving
+  felt like a low frame rate. Many handhelds have the setting off without the player knowing (a performance preset or a
+  tuning tool turns it off). The cursor's moves follow the player's own presses, so they glide again whatever Windows
+  says; fades, page transitions, pop-ups and scrolling words still follow it. A theme's `motionScale` 0 still turns
+  the glide off. Reported through Report a problem (SR-JUUL7).
+
 ## 0.2.8 (2026-12-17)
 
 - **Report a problem from Settings.** Settings → Updates and about → Troubleshooting → Report a problem sends a report

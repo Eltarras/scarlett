@@ -118,8 +118,9 @@ When they apply:
   the package builds on, in the end Scarlett Default's; the package's other values still apply.
 
 Durations and speeds are scaled by `motionScale` when they play. While Windows' Animation effects is off (Settings →
-Accessibility → Visual effects) there is no motion at all, whatever `motionScale` says: every animation is instant,
-and words that would scroll on a focused row wrap instead.
+Accessibility → Visual effects) every duration is instant, whatever `motionScale` says, and words that would scroll on
+a focused row wrap instead. The speeds the cursor moves at (`tileSpeed`, `ringSpeed`, `scrollSpeed`) keep following
+`motionScale` alone: Home's row and the focus ring still glide to the tile picked.
 
 Defaults below are Scarlett Default's `theme.json`. Scarlett Default leaves out the accent family and the highlight
 (the player's choice) and `focusRingRadius` (worked out from other tokens), so a theme that sets any of those five
@@ -226,7 +227,7 @@ are factors, and `overlineSpacing`, `menuBlur` and `menuBlurRecorded` are rounde
 | `ringSpeed` | 18 | how fast the ring glides on Home and in grids |
 | `scrollSpeed` | 11 | how fast Home's row scrolls |
 | `marqueeSpeed` | 40 | how fast words that don't fit on a focused row or tile scroll, in pixels per second |
-| `motionScale` | 1 | multiplies every duration and divides every speed; 0 is no motion (Windows' Animation effects off is no motion too) |
+| `motionScale` | 1 | multiplies every duration and divides every speed; 0 is no motion (Windows' Animation effects off makes every duration instant, but leaves the speeds) |
 | `menuBlur` | 3 | the blur behind the in-game menu |
 | `menuBlurRecorded` | 1 | the same blur on a recorded frame |
 | `heroFrost` | 0.5 | the frost on Home's hero art |

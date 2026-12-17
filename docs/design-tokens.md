@@ -274,9 +274,12 @@ focused list row).
 | `marqueeSpeed` | 40 px/s | The same words: how fast they scroll |
 | `motionScale` | 1.0 | The theme's factor: multiplies every duration and divides every speed; 0 is no motion. |
 
-`Motion.Scale` is what motion plays with: the theme's `motionScale`, or 0 while Windows' Settings → Accessibility →
+`Motion.Scale` is what durations play with: the theme's `motionScale`, or 0 while Windows' Settings → Accessibility →
 Visual effects → Animation effects is off, whatever the theme sets. Scarlett reads that setting at start and follows
-it while it runs. At 0 every animation is instant, and words that would scroll on a focused row wrap instead.
+it while it runs. At 0 every duration is instant, and words that would scroll on a focused row wrap instead. The
+cursor's speeds (`tileSpeed`, `ringSpeed`, `scrollSpeed`) are divided by `Motion.CursorScale`, the theme's
+`motionScale` alone: they follow the player's own presses, so Home's row and the focus ring keep gliding with Windows'
+Animation effects off (snapping made every move read as a low frame rate). `motionScale` 0 still makes them jump.
 `marqueeDelay` and `marqueeHold` are durations (theme.json's `durations`), scaled like the others; `marqueeSpeed` is
 in pixels per second (`measures`), divided like the other speeds.
 

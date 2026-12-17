@@ -38,14 +38,14 @@ namespace Scarlett.Theming
             {
                 DebugLogger.Log($"[Appearance] can't follow Windows' accent: {ex.Message}");
             }
-            // Windows' Animation effects: off turns Scarlett's motion off too (Motion.Scale 0).
+            // Windows' Animation effects: off turns Scarlett's transitions off too (Motion.Scale 0); the cursor still glides (Motion.CursorScale).
             try
             {
                 if (_windows != null)
                 {
                     Motion.WindowsAnimations = _windows.AnimationsEnabled;
                     _windows.AnimationsEnabledChanged += (settings, _) => _ui?.TryEnqueue(() => Motion.WindowsAnimations = settings.AnimationsEnabled);
-                    if (!Motion.WindowsAnimations) DebugLogger.Log("[Appearance] Windows' animation effects are off: no motion");
+                    if (!Motion.WindowsAnimations) DebugLogger.Log("[Appearance] Windows' animation effects are off: no transitions (the cursor still glides)");
                 }
             }
             catch (Exception ex)

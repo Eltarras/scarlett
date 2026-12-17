@@ -77,18 +77,27 @@ namespace Scarlett.Theming
     public static class Motion
     {
         /// <summary>
-        /// Multiplies every duration (and divides speeds). 0 = no motion: the theme's <see cref="ThemeScale"/>, or 0 while
-        /// Windows' "Animation effects" is off (<see cref="WindowsAnimations"/>).
+        /// Multiplies every duration. 0 = no motion: the theme's <see cref="ThemeScale"/>, or 0 while Windows' "Animation
+        /// effects" is off (<see cref="WindowsAnimations"/>). The speeds the cursor moves at follow <see cref="CursorScale"/>.
         /// </summary>
         public static double Scale => WindowsAnimations ? ThemeScale : 0;
+
+        /// <summary>
+        /// Divides the speeds the cursor moves at (<see cref="TileSpeed"/>, <see cref="RingSpeed"/>, <see cref="ScrollSpeed"/>):
+        /// the theme's <see cref="ThemeScale"/> alone. Windows' "Animation effects" doesn't stop them: they follow the
+        /// player's own presses (Home's row growing and scrolling to the tile picked, the ring going to it), so with them
+        /// off every move was a jump that read as a low frame rate. A theme's <c>motionScale</c> 0 still makes them jump.
+        /// </summary>
+        public static double CursorScale => ThemeScale;
 
         /// <summary>The theme's <c>motionScale</c> token.</summary>
         public static double ThemeScale { get; internal set; } = 1.0;
 
         /// <summary>
         /// Windows' Settings → Accessibility → Visual effects → Animation effects (Appearance follows it). Off makes
-        /// <see cref="Scale"/> 0. Motion set up before a change keeps its timing until it is set up again; what reads
-        /// <see cref="Scale"/> as it plays (a <see cref="Controls.FitText"/>) follows <see cref="Changed"/>.
+        /// <see cref="Scale"/> 0; the cursor's speeds (<see cref="CursorScale"/>) stay. Motion set up before a change keeps
+        /// its timing until it is set up again; what reads <see cref="Scale"/> as it plays (a <see cref="Controls.FitText"/>)
+        /// follows <see cref="Changed"/>.
         /// </summary>
         public static bool WindowsAnimations
         {
@@ -141,7 +150,7 @@ namespace Scarlett.Theming
         /// <summary>A choreographed step that keeps its own timing (tab indicator, sleep screen, resume transition).</summary>
         // Never zero: composition animations refuse a zero duration, so reduced motion becomes 1 ms.
         public static TimeSpan Scaled(double milliseconds) => TimeSpan.FromMilliseconds(Math.Max(1, milliseconds * Scale));
-        private static double Speed(double perSecond) => Scale <= 0 ? 1000 : perSecond / Scale;
+        private static double Speed(double perSecond) => CursorScale <= 0 ? 1000 : perSecond / CursorScale;
     }
 
     public static partial class Metrics
