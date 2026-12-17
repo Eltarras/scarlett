@@ -256,6 +256,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Change a level there and the in-game menu, Command Center and its widget, and every default or game set to that
   level follow it; limits set in Manual stay as they are. Nothing changes on the first start: the levels keep the
   watts they had. Not tried on a device.
+- **ROG Xbox Ally X20: the Action button works.** Armoury Crate's Action button (the right-hand button, Scarlett's
+  Library button) sends codes of its own on the X20, which Scarlett didn't know, so pressing or holding it did nothing.
+  Now its press does what the Library button's press is set to (opening the Library until changed), and its hold what
+  the Library hold is set to. With Armoury Crate in control, the button stays Armoury Crate's. The codes come from
+  the Linux projects that support the X20; not tried on an X20 by us. Reported by KingMonke90 on Discord.
 
 ### Experimental channel
 
@@ -282,11 +287,6 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   items in Settings → Overlay (Compact and Full only; it's off until chosen). It is drawn at the overlay's own four
   updates a second, from the frames the frame counter already reads. Not tried on a device. Requested by
   Muted-Green-2880 (Reddit).
-- **ROG Xbox Ally X20: the Action button works.** Armoury Crate's Action button (the right-hand button, Scarlett's
-  Library button) sends codes of its own on the X20, which Scarlett didn't know, so pressing or holding it did nothing.
-  Now its press does what the Library button's press is set to (opening the Library until changed), and its hold what
-  the Library hold is set to. With Armoury Crate in control, the button stays Armoury Crate's. The codes come from
-  the Linux projects that support the X20; not tried on an X20 by us. Reported by KingMonke90 on Discord.
 - **Living-room PC: "Open Quick access instead of Game Bar" now takes the controller's Xbox button.** On a PC, the
   Xbox button is what opens Game Bar, but the switch only acted on a handheld's own buttons, so the Xbox button kept
   opening Game Bar with the switch on. Now, with the switch on, a tap of the Xbox button opens Quick access (Home's

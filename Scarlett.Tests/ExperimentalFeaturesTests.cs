@@ -27,7 +27,7 @@ namespace Scarlett.Tests
             Assert.Equal(new[]
             {
                 ExperimentalFeature.SteamAccountPerGame, ExperimentalFeature.DiscordTiles, ExperimentalFeature.FrameTimeOverlay,
-                ExperimentalFeature.X20ActionButton, ExperimentalFeature.PcXboxButtonQuickAccess, ExperimentalFeature.XboxButtonSetup,
+                ExperimentalFeature.PcXboxButtonQuickAccess, ExperimentalFeature.XboxButtonSetup,
             }, ExperimentalFeatures.All);
         }
 

@@ -26,8 +26,6 @@ namespace Scarlett.Services
         DiscordTiles,
         /// <summary>The overlay's Frame time graph item.</summary>
         FrameTimeOverlay,
-        /// <summary>The ROG Xbox Ally X20's Action button acting as the Library button.</summary>
-        X20ActionButton,
         /// <summary>Living-room PC: the controller's Xbox button opens Quick access when it replaces Game Bar.</summary>
         PcXboxButtonQuickAccess,
         /// <summary>
