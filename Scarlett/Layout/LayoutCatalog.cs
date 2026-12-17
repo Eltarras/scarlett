@@ -18,6 +18,8 @@ namespace Scarlett.Layout
         Template,
         /// <summary>A number, or a measure token.</summary>
         Number,
+        /// <summary>A positive whole number.</summary>
+        Integer,
         /// <summary>A scale multiplier; the Home row clamps it to its safe range.</summary>
         Scale,
         /// <summary>A grid length: <c>auto</c>, <c>*</c>, <c>2*</c>, a number, or a measure token.</summary>
@@ -611,6 +613,9 @@ namespace Scarlett.Layout
         /// <summary>Quick Resume's two parts: the strip above the row and the panel beside the hero. Each shows itself only when the player's setting picks it.</summary>
         public const string QuickResumeStrip = "home.quickResume.strip", QuickResumeDock = "home.quickResume.dock";
 
+        /// <summary>The optional Home strip of screenshots and trailers for the selected game.</summary>
+        public const string HomeMedia = "home.hero.media";
+
         private static readonly string[] QuickResumeParts = { QuickResumeStrip, QuickResumeDock };
 
         private static readonly string[] QuickResumeActions =
@@ -680,6 +685,9 @@ namespace Scarlett.Layout
                     new ActionSpec("home.quick-resume.open", true, QuickResumeParts),
                     new ActionSpec("home.quick-resume.close", true, QuickResumeParts),
                     Optional("home.quick-resume.suspend"),
+                    new ActionSpec("home.media.previous", true, new[] { HomeMedia }),
+                    new ActionSpec("home.media.next", true, new[] { HomeMedia }),
+                    new ActionSpec("home.media.open", true, new[] { HomeMedia }),
                 },
                 Part(QuickResumeDock, true, QuickResumeActions),
                 Part("home.hero.source"), Part("home.hero.title"), Part("home.hero.meta"), Part("home.hero.friends"),
@@ -687,6 +695,13 @@ namespace Scarlett.Layout
                 // Y suspends it while it runs.
                 Part("home.hero.buttons", true, "home.open", "home.close", "home.suspend", "home.library"),
                 Part("home.hero.stats"),
+                Part(HomeMedia, true, "home.media.previous", "home.media.next", "home.media.open") with
+                {
+                    Parameters = new Dictionary<string, PropertySpec>(StringComparer.Ordinal)
+                    {
+                        ["limit"] = P("limit", PropertyKind.Integer),
+                    },
+                },
                 Part(QuickResumeStrip, true, QuickResumeActions),
                 Part("home.jumpLabel"), Part("home.empty")),
 

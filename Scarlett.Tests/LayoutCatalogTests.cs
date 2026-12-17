@@ -166,7 +166,12 @@ namespace Scarlett.Tests
                     .Where(a => a.RequiredWith != null && Sorted(a.RequiredWith).SequenceEqual(new[] { "home.quickResume.dock", "home.quickResume.strip" }))
                     .Select(a => a.Id)));
             Assert.All(LayoutCatalog.Surfaces.Values.SelectMany(s => s.Actions).Where(a => a.RequiredWith != null),
-                a => Assert.Equal(2, a.RequiredWith!.Count));
+                a => Assert.InRange(a.RequiredWith!.Count, 1, 2));
+            Assert.Equal(
+                new[] { "home.media.next", "home.media.open", "home.media.previous" },
+                Sorted(LayoutCatalog.Surfaces["home"].Actions
+                    .Where(a => a.RequiredWith != null && a.RequiredWith!.SequenceEqual(new[] { HomeLayout.Media }))
+                    .Select(a => a.Id)));
             Assert.Equal(new[] { "gamepage.media.next", "gamepage.media.previous" },
                 Sorted(LayoutCatalog.Surfaces["media-viewer"].Actions.Where(a => a.Required).Select(a => a.Id)));
         }
@@ -189,18 +194,20 @@ namespace Scarlett.Tests
             Assert.Equal(
                 new[]
                 {
-                    "home.empty", "home.hero.buttons", "home.hero.friends", "home.hero.meta", "home.hero.source", "home.hero.stats", "home.hero.title",
+                    "home.empty", "home.hero.buttons", "home.hero.friends", "home.hero.media", "home.hero.meta", "home.hero.source", "home.hero.stats", "home.hero.title",
                     "home.jumpLabel", "home.quickResume.dock", "home.quickResume.strip",
                 },
                 Sorted(home.Parts.Keys));
             Assert.Equal(Sorted(HomeLayout.Parts), Sorted(home.Parts.Keys));
-            // The hero's buttons and both Quick Resume parts take the cursor; the rest are only shown.
-            Assert.Equal(new[] { "home.hero.buttons", "home.quickResume.dock", "home.quickResume.strip" },
+            // The hero's buttons, Quick Resume parts and optional media strip take the cursor.
+            Assert.Equal(new[] { "home.hero.buttons", "home.hero.media", "home.quickResume.dock", "home.quickResume.strip" },
                 Sorted(home.Parts.Values.Where(p => p.TakesCursor).Select(p => p.Name)));
+            Assert.Equal(new[] { "limit" }, home.Parts[HomeLayout.Media].Parameters.Keys);
             var quickResume = new[] { "home.quick-resume.close", "home.quick-resume.next", "home.quick-resume.open", "home.quick-resume.previous", "home.quick-resume.select", "home.quick-resume.suspend" };
             Assert.Equal(quickResume, Sorted(home.Parts["home.quickResume.strip"].Carries));
             Assert.Equal(quickResume, Sorted(home.Parts["home.quickResume.dock"].Carries));
             Assert.Equal(new[] { "home.close", "home.library", "home.open", "home.suspend" }, Sorted(home.Parts["home.hero.buttons"].Carries));
+            Assert.Equal(new[] { "home.media.next", "home.media.open", "home.media.previous" }, Sorted(home.Parts[HomeLayout.Media].Carries));
         }
 
         [Fact]

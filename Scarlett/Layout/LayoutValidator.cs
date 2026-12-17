@@ -754,6 +754,10 @@ namespace Scarlett.Layout
                 case PropertyKind.Number:
                     NumberOrToken(value, TokenKind.Measure, path, context);
                     return;
+                case PropertyKind.Integer:
+                    if (!value.IsNumber || value.Number < 1 || value.Number != Math.Truncate(value.Number))
+                        context.Error(path, "This must be a positive whole number.");
+                    return;
                 case PropertyKind.Scale:
                     if (!value.IsNumber) context.Error(path, "This scale must be a number.");
                     return;
@@ -911,6 +915,33 @@ namespace Scarlett.Layout
             foreach (var action in surface.Actions)
                 if (action.Required && (action.RequiredWith == null || action.RequiredWith.Any(parts.Contains))) required.Add(action);
 
+            // Home supplies the media part's standard focus routes at runtime, so layouts needn't repeat them.
+            var automaticRoutes = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+            if (surface.Id == "home" && parts.Contains(LayoutCatalog.HomeMedia))
+            {
+                LayoutNode? media = nodes.FirstOrDefault(node => node.Type == "part" && node.Name == LayoutCatalog.HomeMedia);
+                LayoutNode? buttons = nodes.FirstOrDefault(node => node.Type == "part" && node.Name == "home.hero.buttons");
+                string? Items(LayoutNode node) => node.Properties.TryGetValue("items", out var value) && value.IsString ? value.Text : null;
+                bool IsMain(LayoutNode node) => node.Type == "list" && Items(node) == LayoutCatalog.HomeRowFeed
+                    || node.Type == "carousel" && Items(node) is null or LayoutCatalog.HomeRowFeed;
+                bool IsQuickResumeStrip(LayoutNode node) => node.Type == "part" && node.Name == LayoutCatalog.QuickResumeStrip
+                    || node.Type is "list" or "carousel" && Items(node) == "home.quick-resume";
+                LayoutNode? main = nodes.FirstOrDefault(IsMain);
+                void Link(LayoutNode? from, LayoutNode? to)
+                {
+                    if (from?.Id is not string source || to?.Id is not string target) return;
+                    if (!automaticRoutes.TryGetValue(source, out var targets))
+                        automaticRoutes[source] = targets = new HashSet<string>(StringComparer.Ordinal);
+                    targets.Add(target);
+                }
+
+                Link(media, buttons);
+                Link(media, main);
+                Link(buttons, media);
+                Link(main, media);
+                foreach (var strip in nodes.Where(IsQuickResumeStrip)) Link(strip, media);
+            }
+
             // A Required action no region carries at all can't be used however the cursor moves. The walk below reports
             // it; where the walk is left to the on-screen check (no start, no moves, or spatial moves), say it here, as
             // the on-screen check only looks at the regions that carry one.
@@ -950,6 +981,9 @@ namespace Scarlett.Layout
                 foreach (var targets in node.Moves.Values)
                     foreach (var target in targets)
                         if (byId.TryGetValue(target.Id, out var next) && TakesCursor(next, surface) && reached.Add(next)) queue.Enqueue(next);
+                if (node.Id != null && automaticRoutes.TryGetValue(node.Id, out var automatic))
+                    foreach (var target in automatic)
+                        if (byId.TryGetValue(target, out var next) && TakesCursor(next, surface) && reached.Add(next)) queue.Enqueue(next);
             }
 
             var carried = new HashSet<string>(StringComparer.Ordinal);

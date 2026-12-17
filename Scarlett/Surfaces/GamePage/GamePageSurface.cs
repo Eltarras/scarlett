@@ -353,6 +353,29 @@ namespace Scarlett.Surfaces
             return (fresh, false);
         }
 
+        /// <summary>
+        /// Loads Home's selected game's media through the same product cache and details resolver as the game page.
+        /// The returned list is a snapshot, so later metadata refreshes cannot alter the strip underneath it.
+        /// </summary>
+        internal async Task<IReadOnlyList<GamePageMedia>> MediaForHomeAsync(Game game)
+        {
+            var entry = _library.EntryFor(game);
+            if (entry == null) return Array.Empty<GamePageMedia>();
+            string title = entry.MatchName is { Length: > 0 } match ? match : entry.Name;
+            string pageKey = UnifiedStore.Key(title);
+            StoreGame? product;
+            bool kept = false;
+            if (_store.Games.TryGetValue(pageKey, out var known)) product = known;
+            else (product, kept) = LibraryProduct(entry, pageKey);
+            if (product == null) return Array.Empty<GamePageMedia>();
+            if (!kept) GameMetadataService.ApplyCached(product, pageKey);
+            if (!product.Enriched) await LoadPageDetailsAsync(product, entry, pageKey);
+            return GamePageViewModel.MediaFor(product);
+        }
+
+        internal void OpenHomeMedia(IReadOnlyList<GamePageMedia> media, int index, Action<int> changed, Action<int> closed) =>
+            Viewer.OpenHome(media, index, changed, closed);
+
         /// <summary>The About text: the player's own description always wins over the store's.</summary>
         private string PageDescription(string fallbackKey) =>
             GameMetadataService.Choices.Description(_model.Entry?.Games.Select(g => g.Key) ?? Enumerable.Empty<string>())
@@ -806,7 +829,11 @@ namespace Scarlett.Surfaces
         /// size it is drawn at (it fills its slot, so <see cref="ArtDecode.Fill"/>; at twice the slot's width, as before,
         /// when the size can't be read) or taken from the pictures the page kept.
         /// </summary>
-        private async Task LoadThumbAsync(Image img, string thumb)
+        private Task LoadThumbAsync(Image img, string thumb) =>
+            LoadMediaThumbnailAsync(img, thumb, () => true);
+
+        /// <summary>Loads a cached media thumbnail for another surface, dropping a completion after its view has changed.</summary>
+        internal async Task LoadMediaThumbnailAsync(Image img, string thumb, Func<bool> isCurrent)
         {
             try
             {
@@ -815,6 +842,7 @@ namespace Scarlett.Surfaces
                 if (!ArtPixelSizes.TryGet(path, out _)) await ArtPixelSizes.LoadAsync(path).ConfigureAwait(false);
                 DispatcherQueue.TryEnqueue(() =>
                 {
+                    if (!isCurrent()) return;
                     long t = FrameProbe.Stamp();
                     // The slot is the frame's picture area, as drawn; before it is laid out, twice its width as before.
                     var slot = img.Parent is FrameworkElement area ? CardArtwork.Slot(area) : null;

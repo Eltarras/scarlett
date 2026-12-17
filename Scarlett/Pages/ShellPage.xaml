@@ -187,6 +187,13 @@
                             <StackPanel x:Name="QrStrip" Orientation="Horizontal" Spacing="12" Visibility="Collapsed"/>
                         </ScrollViewer>
                     </Grid>
+                    <!-- home.hero.media: optional theme part; hidden unless the focused game has media -->
+                    <StackPanel x:Name="HomeMediaPart" Spacing="8" Visibility="Collapsed">
+                        <TextBlock x:Uid="ShellPageGpMediaLabel" FontSize="{x:Bind t:TypeRamp.Label}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" CharacterSpacing="{x:Bind t:TypeRamp.OverlineSpacing}" Foreground="{StaticResource Muted}"/>
+                        <ScrollViewer x:Name="HomeMediaScroll" HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" Padding="4,4,36,4">
+                            <StackPanel x:Name="HomeMediaItems" Orientation="Horizontal" Spacing="10"/>
+                        </ScrollViewer>
+                    </StackPanel>
                     <!-- home.jumpLabel -->
                     <TextBlock x:Name="JumpLabel" x:Uid="ShellPageJumpLabel" FontSize="{x:Bind t:TypeRamp.Body}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" Foreground="{StaticResource Muted}"/>
                     <!-- The row: the layout's "carousel", drawn by Home's own code (HomeRowMotion) -->

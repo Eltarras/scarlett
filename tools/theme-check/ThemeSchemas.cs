@@ -442,6 +442,7 @@ namespace Scarlett.Authoring
             PropertyKind.Action => Ref("action"),
             PropertyKind.Template => Ref("template"),
             PropertyKind.Number => Ref("number"),
+            PropertyKind.Integer => new JsonObject { ["type"] = "integer", ["minimum"] = 1 },
             PropertyKind.Scale => Ref("scale"),
             PropertyKind.Length => Ref("length"),
             PropertyKind.Lengths => Ref("lengths"),

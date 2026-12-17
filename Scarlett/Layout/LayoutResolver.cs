@@ -344,14 +344,18 @@ namespace Scarlett.Layout
                 {
                     Dictionary<string, string>? binds = null;
                     Dictionary<string, PlanValue>? style = null;
+                    IReadOnlyDictionary<string, PropertySpec> properties = spec.Properties;
+                    if (spec.Kind == NodeKind.Part && node.Name != null && _surface != null
+                        && _surface.Parts.TryGetValue(node.Name, out var part))
+                        properties = part.Parameters;
                     foreach (var (name, value) in node.Properties)
                     {
-                        if (!spec.Properties.TryGetValue(name, out var property)) continue;
+                        if (!properties.TryGetValue(name, out var property)) continue;
                         if (property.Kind is PropertyKind.Feed or PropertyKind.Action)
                         {
                             if (value.IsString) (binds ??= new Dictionary<string, string>(StringComparer.Ordinal))[name] = value.Text!;
                         }
-                        else if (Styled.Contains(node.Type) && StyleValue(value, property.Kind) is PlanValue planValue)
+                        else if ((Styled.Contains(node.Type) || spec.Kind == NodeKind.Part) && StyleValue(value, property.Kind) is PlanValue planValue)
                         {
                             (style ??= new Dictionary<string, PlanValue>(StringComparer.Ordinal))[name] = planValue;
                         }
@@ -499,7 +503,7 @@ namespace Scarlett.Layout
                 case PropertyKind.Color:
                     if (!value.IsString) return null;
                     return LayoutValues.TryParseColor(value.Text, out uint argb) ? PlanValue.Color(argb) : PlanValue.Token(value.Text!);
-                case PropertyKind.Number or PropertyKind.TypeSize or PropertyKind.Radius or PropertyKind.Duration:
+                case PropertyKind.Number or PropertyKind.Integer or PropertyKind.TypeSize or PropertyKind.Radius or PropertyKind.Duration:
                     if (value.IsNumber) return PlanValue.Of(value.Number);
                     return value.IsString ? PlanValue.Token(value.Text!) : null;
                 case PropertyKind.Word:

@@ -1,4 +1,5 @@
 using Scarlett.Layout;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
@@ -29,6 +30,7 @@ namespace Scarlett.Tests
             """;
 
         private const string Hero = """{ "type": "part", "name": "home.hero.buttons", "id": "hero", "down": "row" }""";
+        private const string Media = """{ "type": "part", "name": "home.hero.media", "id": "media", "limit": 6 }""";
 
         private static string Grid(params string[] children) =>
             $$"""{ "type": "grid", "rows": ["*", "auto"], "focus": { "start": "row" }, "children": [ {{string.Join(", ", children)}} ] }""";
@@ -43,6 +45,24 @@ namespace Scarlett.Tests
         public void AGoodLayoutHasNoProblems()
         {
             Assert.Empty(Home(Grid(Hero, Row)));
+        }
+
+        [Fact]
+        public void HomeMediaPartIsOptionalAndAcceptsAPositiveIntegerLimit()
+        {
+            Assert.Empty(Home(Grid(Hero, Media, Row)));
+            Assert.Empty(Home(Grid(Hero, Row)));
+        }
+
+        [Theory]
+        [InlineData("0")]
+        [InlineData("2.5")]
+        [InlineData("\"all\"")]
+        public void HomeMediaLimitMustBeAPositiveWholeNumber(string limit)
+        {
+            string media = Media.Replace("\"limit\": 6", "\"limit\": " + limit, StringComparison.Ordinal);
+            var problems = Home(Grid(Hero, media, Row));
+            Assert.Contains(problems, p => p.IsError && p.Path == "$.variants.default.children[1].limit");
         }
 
         [Fact]

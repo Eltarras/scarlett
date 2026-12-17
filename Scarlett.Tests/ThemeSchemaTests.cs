@@ -121,6 +121,15 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void HomeMediaPartSchemaAcceptsOnlyPositiveIntegerLimits()
+        {
+            const string prefix = """{"surface":"home","variants":{"default":{"type":"part","name":"home.hero.media","limit":""";
+            AssertValid(ThemeSchemas.LayoutSchema, prefix + "4}}}", "layout.json");
+            Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, prefix + "0}}}"));
+            Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, prefix + "2.5}}}"));
+        }
+
+        [Fact]
         public void EveryFileFieldTheSchemasGiveIsOneTheParserReads()
         {
             var problems = new List<LayoutProblem>();

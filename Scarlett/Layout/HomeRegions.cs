@@ -2,6 +2,7 @@ using Scarlett.Services;
 using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Scarlett.Layout
 {
@@ -36,6 +37,10 @@ namespace Scarlett.Layout
                         Strip ??= id;
                         _axes[id] = PlanOrientation.Horizontal;
                         break;
+                    case "part" when region.Name == HomeLayout.Media:
+                        Media ??= id;
+                        _axes[id] = PlanOrientation.Horizontal;
+                        break;
                     // Quick Resume's games drawn by the layout itself, in a carousel across or a list: Home drives it as
                     // the strip, with its own Quick Resume actions.
                     case "carousel" or "list" when Strip == null && node != null && node.Binds.GetValueOrDefault("items") == HomeViewModel.QuickResumeFeed:
@@ -64,10 +69,14 @@ namespace Scarlett.Layout
         /// panel at the right; Home's setting picks which shows.
         /// </summary>
         public string? Strip { get; }
+        public string? Media { get; }
         public string? Dock { get; }
 
         /// <summary>The region is Quick Resume's strip or its panel.</summary>
         public bool IsQuickResume(string? region) => region != null && (region == Strip || region == Dock);
+
+        /// <summary>The region is the optional Home media strip.</summary>
+        public bool IsMedia(string? region) => region != null && region == Media;
 
         /// <summary>
         /// The step a region runs itself for a direction along its axis: <c>previous</c> or <c>next</c> (Up / Down on a
@@ -99,5 +108,37 @@ namespace Scarlett.Layout
             (PlanOrientation.Vertical, PadButton.Down) or (PlanOrientation.Horizontal, PadButton.Right) => Next,
             _ => null,
         };
+    }
+
+    /// <summary>The Home media strip's visible items and non-wrapping selection.</summary>
+    internal sealed class HomeMediaStripState<T>
+    {
+        private IReadOnlyList<T> _items = Array.Empty<T>();
+
+        public IReadOnlyList<T> Items => _items;
+        public int SelectedIndex { get; private set; }
+        public bool IsVisible => _items.Count > 0;
+
+        public void SetItems(IEnumerable<T> items, int? limit = null)
+        {
+            var all = items.ToArray();
+            _items = limit is > 0 ? all.Take(limit.Value).ToArray() : all;
+            SelectedIndex = Math.Min(SelectedIndex, Math.Max(0, _items.Count - 1));
+        }
+
+        public bool Select(int index)
+        {
+            if (index < 0 || index >= _items.Count) return false;
+            SelectedIndex = index;
+            return true;
+        }
+
+        public bool Step(int delta)
+        {
+            int next = SelectedIndex + delta;
+            if (delta is not (-1 or 1) || next < 0 || next >= _items.Count) return false;
+            SelectedIndex = next;
+            return true;
+        }
     }
 }
