@@ -9834,4 +9834,180 @@ Menu · M    Exibir · V</value>
   <data name="QuickAccessSystemButtonSetUpBelow0" xml:space="preserve">
     <value>{0}: continua com o Windows e abre a Game Bar até ser configurado abaixo.</value>
   </data>
+  <data name="ReportAProblem" xml:space="preserve">
+    <value>Relatar um problema</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row under Troubleshooting, and the pages' eyebrow</comment>
+  </data>
+  <data name="ReportAProblemDescription" xml:space="preserve">
+    <value>Envie o registro recente e alguns detalhes deste dispositivo para a equipe do Scarlett. Você vê o relatório inteiro antes do envio.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under the row</comment>
+  </data>
+  <data name="ReportWhatWentWrong" xml:space="preserve">
+    <value>O que deu errado?</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the first page's title, over the kinds of problem</comment>
+  </data>
+  <data name="ReportCategoryCrash" xml:space="preserve">
+    <value>Travamento</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: a kind of problem</comment>
+  </data>
+  <data name="ReportCategoryCrashDescription" xml:space="preserve">
+    <value>O Scarlett ou um jogo fechou, congelou ou não abriu.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Crash</comment>
+  </data>
+  <data name="ReportCategoryControls" xml:space="preserve">
+    <value>Controles</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: a kind of problem</comment>
+  </data>
+  <data name="ReportCategoryControlsDescription" xml:space="preserve">
+    <value>Botões, analógicos, giroscópio ou o controle não fizeram o que deviam.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Controls</comment>
+  </data>
+  <data name="ReportCategoryPower" xml:space="preserve">
+    <value>Energia e bateria</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: a kind of problem</comment>
+  </data>
+  <data name="ReportCategoryPowerDescription" xml:space="preserve">
+    <value>Limites de energia, suspensão, duração da bateria, ventoinhas ou calor.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Power and battery</comment>
+  </data>
+  <data name="ReportCategoryLibrary" xml:space="preserve">
+    <value>Biblioteca e loja</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: a kind of problem</comment>
+  </data>
+  <data name="ReportCategoryLibraryDescription" xml:space="preserve">
+    <value>Jogos faltando ou errados, imagens, lojas ou contas.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Library and store</comment>
+  </data>
+  <data name="ReportCategoryDisplay" xml:space="preserve">
+    <value>Tela</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: a kind of problem</comment>
+  </data>
+  <data name="ReportCategoryDisplayDescription" xml:space="preserve">
+    <value>A tela, o brilho, a taxa de atualização, a escala ou uma tela externa.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Display</comment>
+  </data>
+  <data name="ReportCategoryOther" xml:space="preserve">
+    <value>Outro</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: a kind of problem</comment>
+  </data>
+  <data name="ReportCategoryOtherDescription" xml:space="preserve">
+    <value>Qualquer outra coisa.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Other</comment>
+  </data>
+  <data name="ReportCouldNotBeMade" xml:space="preserve">
+    <value>Não foi possível montar o relatório.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: error toast when the report can't be put together</comment>
+  </data>
+  <data name="ReportCheckTitle" xml:space="preserve">
+    <value>Confira o relatório</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the second page's title, where the report is shown before Send</comment>
+  </data>
+  <data name="ReportSend" xml:space="preserve">
+    <value>Enviar relatório</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row that sends the report</comment>
+  </data>
+  <data name="ReportSendDescription" xml:space="preserve">
+    <value>Envia o relatório à direita para a equipe do Scarlett, em um canal privado do Discord do Scarlett.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Send report; the report is shown in the pane on the right</comment>
+  </data>
+  <data name="ReportSending" xml:space="preserve">
+    <value>Enviando…</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the Send report row's value while it sends</comment>
+  </data>
+  <data name="ReportAddLine" xml:space="preserve">
+    <value>Adicionar uma frase</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row (and the typing page's title) for the player's own line</comment>
+  </data>
+  <data name="ReportAddLineDescription" xml:space="preserve">
+    <value>Diga em poucas palavras o que aconteceu. É opcional, mas ajuda.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Add a line</comment>
+  </data>
+  <data name="ReportOptional" xml:space="preserve">
+    <value>Opcional</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the Add a line row's value while nothing was added</comment>
+  </data>
+  <data name="ReportLineHint" xml:space="preserve">
+    <value>O que aconteceu, em poucas palavras</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: placeholder in the box the line is typed in</comment>
+  </data>
+  <data name="ReportCopy" xml:space="preserve">
+    <value>Copiar o relatório</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row that copies the whole report to the clipboard</comment>
+  </data>
+  <data name="ReportCopyDescription" xml:space="preserve">
+    <value>Copia o relatório como está, para você colar em uma mensagem.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Copy the report</comment>
+  </data>
+  <data name="ReportProblemKind" xml:space="preserve">
+    <value>Problema</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row showing the kind of problem picked on the first page</comment>
+  </data>
+  <data name="ReportProblemKindDescription" xml:space="preserve">
+    <value>Sobre o que é o relatório. Escolha outro tipo de problema.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Problem; A goes back to the first page</comment>
+  </data>
+  <data name="ReportScroll" xml:space="preserve">
+    <value>Rolar o relatório</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: button hint for LT / RT on the report's page</comment>
+  </data>
+  <data name="ReportWhatIsSent" xml:space="preserve">
+    <value>Isto é tudo o que é enviado: o problema, sua frase, os detalhes deste dispositivo e as últimas {0} linhas do registro. Seu nome de usuário do Windows, endereços de e-mail e qualquer coisa que pareça uma chave ou token são removidos. Um número aleatório criado para esta instalação vai junto, só para contar os relatórios dentro dos limites.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: above the report in the preview pane; {0} is the number of log lines</comment>
+  </data>
+  <data name="ReportCopied" xml:space="preserve">
+    <value>Relatório copiado</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: toast after Copy the report</comment>
+  </data>
+  <data name="ReportSentTitle" xml:space="preserve">
+    <value>Relatório enviado</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the last page's title after the report was sent</comment>
+  </data>
+  <data name="ReportSentBody" xml:space="preserve">
+    <value>Obrigado. Para falar sobre isso no Discord do Scarlett, cite este ID:</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: above the report's ID (SR-4F2KX) on the last page</comment>
+  </data>
+  <data name="ReportDone" xml:space="preserve">
+    <value>Concluído</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row that leaves the report after it was sent</comment>
+  </data>
+  <data name="ReportCopyId" xml:space="preserve">
+    <value>Copiar o ID</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row that copies the report's ID</comment>
+  </data>
+  <data name="ReportIdCopied" xml:space="preserve">
+    <value>ID copiado</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: toast after Copy the ID</comment>
+  </data>
+  <data name="ReportNotSentTitle" xml:space="preserve">
+    <value>O relatório não foi enviado</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the page's title when the report didn't go</comment>
+  </data>
+  <data name="ReportNotSentUnreachable" xml:space="preserve">
+    <value>O Scarlett não conseguiu acessar o serviço de relatórios. Verifique a conexão com a internet ou tente mais tarde.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: why it wasn't sent: no answer from the service</comment>
+  </data>
+  <data name="ReportNotSentMinute" xml:space="preserve">
+    <value>Um relatório foi enviado há menos de um minuto. Espere um minuto e envie este.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: why it wasn't sent: one report a minute</comment>
+  </data>
+  <data name="ReportNotSentDay" xml:space="preserve">
+    <value>Este dispositivo já enviou dez relatórios hoje, o máximo por dia. Você poderá enviar mais amanhã.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: why it wasn't sent: ten reports a day</comment>
+  </data>
+  <data name="ReportNotSentFull" xml:space="preserve">
+    <value>O serviço de relatórios já recebeu o máximo que pode hoje. Tente amanhã.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: why it wasn't sent: the service's daily total for everyone</comment>
+  </data>
+  <data name="ReportNotSentRefused" xml:space="preserve">
+    <value>O serviço de relatórios não aceitou este relatório.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: why it wasn't sent: the service refused it as it is</comment>
+  </data>
+  <data name="ReportNotSentCopyOffer" xml:space="preserve">
+    <value>Você pode copiar o relatório e colá-lo no Discord do Scarlett.</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: after the reason on the not-sent page, and under its Copy the report row</comment>
+  </data>
+  <data name="ReportTryAgain" xml:space="preserve">
+    <value>Tentar de novo</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row that sends again after no answer</comment>
+  </data>
 </root>

@@ -74,6 +74,14 @@ namespace Scarlett.Services
         /// </summary>
         internal static (NetworkLink Link, int? Bars, bool Vpn)? Network { get; private set; }
 
+        /// <summary>
+        /// Development only, Debug builds: a file named dev-report in LocalState stands in for the upload service's answer
+        /// to Report a problem's Send, to look at its last pages without sending anything: a report ID ("SR-4F2KX") reads
+        /// as sent with that ID, and "unreachable", "minute", "day", "full" or "refused" as that refusal. Nothing goes out
+        /// and the send limit isn't counted. Read at start. Null when the file isn't there.
+        /// </summary>
+        internal static string? ReportAnswer { get; private set; }
+
         private static FileSystemWatcher? _themeWatcher;
 #endif
 
@@ -109,6 +117,16 @@ namespace Scarlett.Services
                 }
             }
             catch (Exception ex) { DebugLogger.Log($"[Dev] HidHide preview not loaded: {ex.Message}"); }
+            try
+            {
+                string report = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-report");
+                if (File.Exists(report))
+                {
+                    ReportAnswer = File.ReadAllText(report).Trim();
+                    DebugLogger.Log($"[Dev] Report a problem answers '{ReportAnswer}' without sending anything");
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Dev] report preview not loaded: {ex.Message}"); }
 #endif
             try
             {

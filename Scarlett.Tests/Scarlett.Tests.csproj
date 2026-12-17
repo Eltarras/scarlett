@@ -327,6 +327,13 @@
     <Compile Include="../Scarlett/Surfaces/Themes/PreviewLanding.cs" Link="Surfaces/Themes/PreviewLanding.cs" />
     <Compile Include="../Scarlett/Surfaces/Themes/ThemeTrialFlow.cs" Link="Surfaces/Themes/ThemeTrialFlow.cs" />
   </ItemGroup>
+  <!-- Report a problem: the report, its scrubber, the send limit and the service's answers (ProblemReportTests). -->
+  <ItemGroup>
+    <Compile Include="../Scarlett/Services/Reports/ProblemReport.cs" Link="Services/Reports/ProblemReport.cs" />
+    <Compile Include="../Scarlett/Services/Reports/ReportScrubber.cs" Link="Services/Reports/ReportScrubber.cs" />
+    <Compile Include="../Scarlett/Services/Reports/ReportLimit.cs" Link="Services/Reports/ReportLimit.cs" />
+    <Compile Include="../Scarlett/Services/Reports/ReportSender.cs" Link="Services/Reports/ReportSender.cs" />
+  </ItemGroup>
   <!-- The theme preview's gate (docs/theme-packages.md, section 4): PluginRuntime asks it before a plugin's handlers run. -->
   <ItemGroup>
     <Compile Include="../Scarlett/Surfaces/Themes/ThemePreview.cs" Link="Surfaces/ThemePreview.cs" />

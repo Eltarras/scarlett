@@ -10252,4 +10252,180 @@ X / Y · X / Y
   <data name="QuickAccessSystemButtonSetUpBelow0" xml:space="preserve">
     <value>{0}：在下方完成设置之前，仍由 Windows 处理并打开 Game Bar。</value>
   </data>
+  <data name="ReportAProblem" xml:space="preserve">
+    <value>报告问题</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row under Troubleshooting, and the pages' eyebrow</comment>
+  </data>
+  <data name="ReportAProblemDescription" xml:space="preserve">
+    <value>将最近的日志和此设备的一些信息发送给 Scarlett 团队。发送前你会看到完整的报告。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under the row</comment>
+  </data>
+  <data name="ReportWhatWentWrong" xml:space="preserve">
+    <value>出了什么问题？</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the first page's title, over the kinds of problem</comment>
+  </data>
+  <data name="ReportCategoryCrash" xml:space="preserve">
+    <value>崩溃</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: a kind of problem</comment>
+  </data>
+  <data name="ReportCategoryCrashDescription" xml:space="preserve">
+    <value>Scarlett 或游戏关闭、卡死或无法启动。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Crash</comment>
+  </data>
+  <data name="ReportCategoryControls" xml:space="preserve">
+    <value>操控</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: a kind of problem</comment>
+  </data>
+  <data name="ReportCategoryControlsDescription" xml:space="preserve">
+    <value>按键、摇杆、陀螺仪或手柄没有正常工作。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Controls</comment>
+  </data>
+  <data name="ReportCategoryPower" xml:space="preserve">
+    <value>电源和电池</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: a kind of problem</comment>
+  </data>
+  <data name="ReportCategoryPowerDescription" xml:space="preserve">
+    <value>功耗限制、睡眠、续航、风扇或发热。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Power and battery</comment>
+  </data>
+  <data name="ReportCategoryLibrary" xml:space="preserve">
+    <value>游戏库和商店</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: a kind of problem</comment>
+  </data>
+  <data name="ReportCategoryLibraryDescription" xml:space="preserve">
+    <value>游戏缺失或有误、封面图、商店或账户。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Library and store</comment>
+  </data>
+  <data name="ReportCategoryDisplay" xml:space="preserve">
+    <value>显示</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: a kind of problem</comment>
+  </data>
+  <data name="ReportCategoryDisplayDescription" xml:space="preserve">
+    <value>屏幕、亮度、刷新率、缩放或外接显示器。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Display</comment>
+  </data>
+  <data name="ReportCategoryOther" xml:space="preserve">
+    <value>其他</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: a kind of problem</comment>
+  </data>
+  <data name="ReportCategoryOtherDescription" xml:space="preserve">
+    <value>其他任何问题。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Other</comment>
+  </data>
+  <data name="ReportCouldNotBeMade" xml:space="preserve">
+    <value>无法生成报告。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: error toast when the report can't be put together</comment>
+  </data>
+  <data name="ReportCheckTitle" xml:space="preserve">
+    <value>检查报告</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the second page's title, where the report is shown before Send</comment>
+  </data>
+  <data name="ReportSend" xml:space="preserve">
+    <value>发送报告</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row that sends the report</comment>
+  </data>
+  <data name="ReportSendDescription" xml:space="preserve">
+    <value>将右侧的报告发送给 Scarlett 团队，发到 Scarlett Discord 上的私密频道。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Send report; the report is shown in the pane on the right</comment>
+  </data>
+  <data name="ReportSending" xml:space="preserve">
+    <value>正在发送…</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the Send report row's value while it sends</comment>
+  </data>
+  <data name="ReportAddLine" xml:space="preserve">
+    <value>补充一句话</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row (and the typing page's title) for the player's own line</comment>
+  </data>
+  <data name="ReportAddLineDescription" xml:space="preserve">
+    <value>用几句话说明发生了什么。可不填，但会很有帮助。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Add a line</comment>
+  </data>
+  <data name="ReportOptional" xml:space="preserve">
+    <value>可选</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the Add a line row's value while nothing was added</comment>
+  </data>
+  <data name="ReportLineHint" xml:space="preserve">
+    <value>简单说说发生了什么</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: placeholder in the box the line is typed in</comment>
+  </data>
+  <data name="ReportCopy" xml:space="preserve">
+    <value>复制报告</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row that copies the whole report to the clipboard</comment>
+  </data>
+  <data name="ReportCopyDescription" xml:space="preserve">
+    <value>按原样复制报告，以便你自己粘贴到消息中。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Copy the report</comment>
+  </data>
+  <data name="ReportProblemKind" xml:space="preserve">
+    <value>问题类型</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row showing the kind of problem picked on the first page</comment>
+  </data>
+  <data name="ReportProblemKindDescription" xml:space="preserve">
+    <value>报告涉及的问题。可选择其他问题类型。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: under Problem; A goes back to the first page</comment>
+  </data>
+  <data name="ReportScroll" xml:space="preserve">
+    <value>滚动报告</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: button hint for LT / RT on the report's page</comment>
+  </data>
+  <data name="ReportWhatIsSent" xml:space="preserve">
+    <value>以下就是发送的全部内容：问题类型、你写的话、此设备的信息，以及日志的最后 {0} 行。你的 Windows 用户名、电子邮件地址以及任何看起来像密钥或令牌的内容都会被移除。另附一个为此安装生成的随机编号，仅用于计算发送次数限制。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: above the report in the preview pane; {0} is the number of log lines</comment>
+  </data>
+  <data name="ReportCopied" xml:space="preserve">
+    <value>报告已复制</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: toast after Copy the report</comment>
+  </data>
+  <data name="ReportSentTitle" xml:space="preserve">
+    <value>报告已发送</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the last page's title after the report was sent</comment>
+  </data>
+  <data name="ReportSentBody" xml:space="preserve">
+    <value>谢谢。在 Scarlett 的 Discord 上讨论时，请附上此编号：</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: above the report's ID (SR-4F2KX) on the last page</comment>
+  </data>
+  <data name="ReportDone" xml:space="preserve">
+    <value>完成</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row that leaves the report after it was sent</comment>
+  </data>
+  <data name="ReportCopyId" xml:space="preserve">
+    <value>复制编号</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row that copies the report's ID</comment>
+  </data>
+  <data name="ReportIdCopied" xml:space="preserve">
+    <value>编号已复制</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: toast after Copy the ID</comment>
+  </data>
+  <data name="ReportNotSentTitle" xml:space="preserve">
+    <value>报告未发送</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the page's title when the report didn't go</comment>
+  </data>
+  <data name="ReportNotSentUnreachable" xml:space="preserve">
+    <value>Scarlett 无法连接到报告服务。请检查网络连接，或稍后再试。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: why it wasn't sent: no answer from the service</comment>
+  </data>
+  <data name="ReportNotSentMinute" xml:space="preserve">
+    <value>不到一分钟前刚发送过一份报告。请等一分钟再发送这份。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: why it wasn't sent: one report a minute</comment>
+  </data>
+  <data name="ReportNotSentDay" xml:space="preserve">
+    <value>此设备今天已发送十份报告，已达每日上限。明天可以继续发送。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: why it wasn't sent: ten reports a day</comment>
+  </data>
+  <data name="ReportNotSentFull" xml:space="preserve">
+    <value>报告服务今天收到的报告已达上限。请明天再试。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: why it wasn't sent: the service's daily total for everyone</comment>
+  </data>
+  <data name="ReportNotSentRefused" xml:space="preserve">
+    <value>报告服务未接受此报告。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: why it wasn't sent: the service refused it as it is</comment>
+  </data>
+  <data name="ReportNotSentCopyOffer" xml:space="preserve">
+    <value>你可以复制报告，然后粘贴到 Scarlett 的 Discord 上。</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: after the reason on the not-sent page, and under its Copy the report row</comment>
+  </data>
+  <data name="ReportTryAgain" xml:space="preserve">
+    <value>重试</value>
+    <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row that sends again after no answer</comment>
+  </data>
 </root>

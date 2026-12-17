@@ -114,7 +114,7 @@ namespace Scarlett.Pages
             _systemSettings.Register();
             new StickLightingSettingsRows(context).Register();
             new ConnectionsSettingsRows(context, _livingRoom).Register();
-            new UpdatesSettingsRows(context).Register();
+            new UpdatesSettingsRows(context, _textEntry).Register();
             // The themes (Appearance's first group) and Plugins, both imported through the add-game file browser.
             _extensionsSettings = new ExtensionsSettingsRows(context, _addGame, _session.Plugins);
             _extensionsSettings.Register();
