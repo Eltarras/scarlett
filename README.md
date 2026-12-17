@@ -31,6 +31,7 @@ handheld to sleep with almost no battery drain, and change how it all looks with
 
 > Scarlett is in early preview, developed and tested on a ROG Xbox Ally X and a Legion Go 2. The Legion Go 2 is fully
 > supported; the original Legion Go and the Legion Go S are still experimental, not yet confirmed on a device.
+> The Stable [update channel](#update) gets features once they've been tried, which is not the same as finished.
 > See the [changelog](CHANGELOG.md) for released and upcoming changes.
 
 ## Features
@@ -55,8 +56,8 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   You can also suspend games automatically when switching and show short gameplay clips on their Home cards.
   Home offers a choice of background, clock format and where suspended games appear. **Minimal UI** hides the
   source pill and shows the **Jump back in** heading only when it separates games in the same row as Quick Resume.
-- **Enhanced sleep and hibernate (ROG Ally; experimental on the Legion Go).** Windows standby keeps draining the
-  battery while the device sleeps. Turn on **Settings → Sleep → Enhanced sleep** and the power button
+- **Enhanced sleep and hibernate (ROG Ally and Legion Go 2; experimental on the original Legion Go and the Legion
+  Go S).** Windows standby keeps draining the battery while the device sleeps. Turn on **Settings → Sleep → Enhanced sleep** and the power button
   suspends your games before the device sleeps, or keeps running downloads going with the screen dark and sleeps
   when they finish. After a one-time set-up (**Turn the screen off** under **Download mode**, one administrator
   approval), download mode switches the screen off completely; without it, it shows a black screen at the lowest
@@ -74,7 +75,8 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   **Achievements** tab of the in-game menu and Quick access, with optional pop-ups over the game. Xbox achievements
   use the same Xbox sign-in as Xbox friends.
 - **Store and Game Pass.** Browse the Game Pass catalog and compare PC game deals across stores. An optional
-  [IsThereAnyDeal](https://isthereanydeal.com) API key enables local-currency prices for more offers.
+  [IsThereAnyDeal](https://isthereanydeal.com) API key enables local-currency prices for more offers. X on a game's
+  page opens the game in its own store (Steam, Xbox, Epic Games or GOG), to read reviews, see add-ons or buy.
 - **In-game menu.** Use the Ally's Command Center button to open Scarlett's full-screen menu to resume,
   suspend or close a game and adjust performance, display and controller settings. The menu can pause the
   current game while it is open. Over other apps, and over games with the in-game menu off, Command Center opens
@@ -86,11 +88,20 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   Bluetooth, Airplane mode, Microphone, Keyboard and Record. Quick access takes Game Bar's place only if you say so:
   Scarlett asks once, and the switch is **Settings → In game → Open Quick access instead of Game Bar**. The
   performance overlay offers four layouts and an FPS counter.
+- **Game presets and frame rate limit.** On a ROG Ally or Legion Go, a game's preset holds its own power on battery
+  and plugged in, frame rate limit, display, graphics and fan settings. The game's page shows them, so you can change
+  them before the game starts. On a living-room PC, or a handheld Scarlett doesn't know, a preset holds the display mode and, with AMD
+  graphics, the frame rate limit. With AMD graphics, Scarlett's own frame limiter (on by default, **Settings →
+  Performance → Scarlett's frame limiter**) holds the limit in any window mode for 64-bit DirectX 10, 11 and 12 games.
+  It leaves games with anti-cheat it recognises alone; one it doesn't recognise could refuse to start, kick you or ban
+  your account, so turn the switch off if a game misbehaves.
 - **Ally controls.** Use Armoury Crate's performance modes or let Scarlett set separate per-game power limits
-  for battery and plugged-in play. Under Scarlett's control, X on the Power tile switches to Dynamic (holds a frame
+  for battery and plugged-in play. Silent, Performance and Turbo can be set to your own watts on every ROG Ally
+  (**Settings → Performance → Power levels**). Under Scarlett's control, X on the Power tile switches to Dynamic (holds a frame
   rate target with the fewest watts) or Battery life (makes the battery last for a time you set); both are
   experimental and stay off until you choose one. Remap controller inputs, including the back buttons, in a Global
-  map with In games and each game's own over it. **Settings → Performance → Video memory** changes the memory set
+  map with In games and each game's own over it. **Gyro aiming** (experimental) aims by moving the device, and keeps
+  aiming while both triggers are held. **Settings → Performance → Video memory** changes the memory set
   aside for graphics without opening Armoury Crate, and **Settings → Updates and about → Drivers** lists newer
   drivers from ASUS and Windows Update, installing only the ones you choose. The **Scarlett Command Center** Game Bar widget offers power modes and quick
   controls for display resolution, refresh rate, the performance overlay, AMD Radeon Super Resolution and AMD Fluid
@@ -98,7 +109,8 @@ handheld to sleep with almost no battery drain, and change how it all looks with
 - **Themes.** A theme gives Scarlett new colours and can move what is on every screen. Scarlett comes with two,
   Scarlett Default and Blades. **Settings → Appearance → Themes → Browse themes** lists the themes in
   [Scarlett's gallery](https://eltarras.github.io/scarlett/themes/); Preview shows one with your own games before
-  you apply it, and a theme you can't use undoes itself. A theme is a few JSON files and runs no code:
+  you apply it, and a theme you can't use undoes itself. A theme is a few JSON files and runs no code, and can line
+  up, enlarge or shrink Home's carousel tiles:
   [make your own](https://eltarras.github.io/scarlett/make/themes/) and
   [upload it to the gallery](https://eltarras.github.io/scarlett/themes/upload.html).
 - **Plugins.** A plugin is a small sandboxed JavaScript program that can add a tab to Quick access, a page to
@@ -111,8 +123,10 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   or Bluetooth with their own button prompts (button remapping and desktop controls still read Xbox-compatible
   controllers only). With another controller connected, Scarlett can switch the built-in controls off so the other
   one is player 1.
-- **Languages.** English, Spanish, Italian, Brazilian Portuguese, Indonesian and Simplified Chinese; the newest
-  text can be in English first.
+- **Languages.** English, Spanish, Italian, Brazilian Portuguese, Indonesian, Simplified Chinese and Arabic; the
+  newest text can be in English first. Arabic is text only for now: the layout still runs left to right, and the
+  Command Center widget and the installer stay in English. The widget shows Spanish when that is Windows' first
+  language.
 
 ## Scarlett on the ROG Xbox Ally
 
@@ -146,12 +160,14 @@ the model.
 **ROG Ally**, **ROG Ally X**, **ROG Xbox Ally** and **ROG Xbox Ally X**: power modes and per-game power limits
 (from 5 W on the ROG Xbox Ally X and X20, from 7 W on the others), the Command Center and Library buttons,
 controller remapping, video memory, driver updates, Enhanced sleep with download mode and hibernate, and the
-device's own picture in setup and Controller settings. Scarlett is developed and tested on a ROG Xbox Ally X; the
-ROG Xbox Ally X20's buttons follow owners' reports, not a device.
+device's own picture in setup and Controller settings. Silent, Performance and Turbo can be set to your own watts on
+every model. Scarlett is developed and tested on a ROG Xbox Ally X; the ROG Xbox Ally X20's buttons, its Action
+button included, follow owners' reports and the Linux projects that support it, not a device.
 
 **Lenovo Legion Go 2** (83N0, 83N1): Scarlett control, power levels and per-game limits, the fan's Automatic and
 Full speed, the charge limit, Legion L, Legion R and the back buttons, Enhanced sleep and the controller settings,
-all used on a Legion Go 2. The Legion Go line-up's features are listed below.
+all used on a Legion Go 2, and gyro aiming through the right stick. It is no longer marked experimental. The Legion
+Go line-up's features are listed below.
 
 ### Experimental support
 
@@ -165,8 +181,7 @@ all used on a Legion Go 2. The Legion Go line-up's features are listed below.
 > [your test results are wanted](CONTRIBUTING.md#lenovo-legion-go-owners-what-we-need): reply on the
 > [call for Legion Go testers](https://github.com/Eltarras/scarlett/issues/11).
 
-What is there (each item says what has been tried):
-What is there, untested:
+What is there on the Legion Go line-up (each item says what has been tried):
 
 - **Recognition.** Setup names the model, and marks the original Legion Go and the Legion Go S experimental. All three models are also in setup's
   device list and under **Settings → System → Device profile**, so you can pick yours if it isn't recognized. Picking a model
@@ -202,8 +217,8 @@ What is there, untested:
   reaches the game. Experimental; not tried on a device yet.
 - **A drawing of the device**, front and top, in setup and Controller settings.
 - **Fan mode**, while Scarlett is in control: Automatic (the firmware decides) or Full speed on every model, and
-  on the Legion Go S also Quiet, Balanced and Performance fan curves. Curves aren't offered on the Legion Go and
-  Legion Go 2 yet: how their firmware reads a fan table is unknown.
+  on the Legion Go S also Silent, Balanced and Turbo fan curves. Curves aren't offered on the Legion Go and
+  Legion Go 2 yet: the Go 2's fan table is still being worked out.
 - **Charge limit**, 80% or 100% (Lenovo's battery care), while Scarlett is in control.
 - **Power button light** on or off, while Scarlett is in control; its colour still shows Lenovo's power mode.
   Tried on a Legion Go 2 only.
@@ -218,13 +233,14 @@ What is there, untested:
 - **Enhanced sleep**, with download mode, Sleep when idle and Hibernate. The power button is a plain ACPI button,
   as on the ROG Ally and Ally X, so Scarlett follows it through Windows' power events after one administrator
   approval (none if Scarlett control already gave it), and only takes it after it has heard one press that Windows
-  still handled. On the Legion Go 2 the sleep screen's hint points at the power button on the left. Before a game
-  is frozen for sleep, the controller's gamepad is switched off in Windows and back on once the game has resumed,
-  which needs **Settings → Sleep → Controller reconnect after sleep → Gamepad only** (one more approval);
-  without it the controller stays on, and a Steam game frozen through a sleep may not respond to it afterwards. Only the gamepad's own USB interface is switched: Legion L and R, the back
-  buttons and the touchpad keep working. Known risks: the original Legion Go's BIOS N3CN42WW, since pulled, fixed a
-  power button and Modern Standby problem, so units on N3CN40WW or older may still have it; and some Legion Go 2
-  reviews report it not staying asleep. Not tried on a device yet.
+  still handled. On the Legion Go 2 the sleep screen's hint points at the power button on the left. **Gamepad only**
+  isn't offered on a Legion Go, as Windows could leave the controller switched off after sleep. For games that
+  never get the controller back after sleep, such as Schedule I, the Legion Go 2 has **Settings → Sleep → Switch
+  controller mode** (experimental, off by default): just before Scarlett freezes the game for sleep, it switches the
+  controller to DirectInput mode, and back to Xbox mode once the game runs again. Known risks: the original Legion
+  Go's BIOS N3CN42WW, since pulled, fixed a power button and Modern Standby problem, so units on N3CN40WW or older
+  may still have it; and some Legion Go 2 reviews report it not staying asleep. Used on a Legion Go 2; Switch
+  controller mode was tried by hand there, not yet with a game. Not tried on the original Legion Go or the Go S.
 
 Scarlett control installs a small helper in `C:\Program Files\Scarlett` that Windows starts elevated when
 Scarlett needs it, because Lenovo's firmware only answers administrators. It answers only your account, takes a
@@ -238,8 +254,10 @@ What is missing:
   Settings → Controller only offers a keyboard key per gamepad button, and a secondary function once a back button
   has that role. The Legion Go S's back buttons aren't read.
 - **Controller features**: FPS mode, stick dead zones and trigger ranges, and the Legion Go S's vibration and
-  touchpad. Gyro aiming uses the tablet's own gyroscope where Windows lists one (it does on the Legion Go 2),
-  not the controllers' own, so it follows the tablet even with a controller detached.
+  touchpad. On the Legion Go 2, gyro aiming moves the right stick by default, from the right controller's own
+  motion, so the game sees one controller; **Use gyro as mouse** is the other choice. Elsewhere, and as a mouse,
+  gyro aiming uses the tablet's own gyroscope where Windows lists one, so it follows the tablet even with a
+  controller detached.
 - **Detached controllers** on the Legion Go and Legion Go 2. Nothing is known yet about how Legion L and
   Legion R behave when the controllers are off the tablet.
 - **Lenovo's thermal modes.** Scarlett's power levels are watt limits in Lenovo's Custom mode, not Lenovo's own
@@ -277,6 +295,7 @@ device's own software. Their own setups are planned for a future update.
 - Scarlett sizes its screens to fit your display, including ultrawide monitors, whatever the resolution or Windows scaling. **Settings → Appearance → Interface size** makes everything larger or smaller.
 - Press **View** in Scarlett to open its menu, then **System → Quick Settings** to choose audio output and the launcher display, connect to Wi-Fi, or pair a Bluetooth device. Windows may ask for location permission or pairing confirmation.
 - The in-game **Performance** tab changes the resolution or refresh rate on the display where the game is running. Unconfirmed changes revert after 15 seconds.
+- Turn on a game's **Game preset** from Quick access or the in-game **Performance** tab, and the game keeps its own resolution, refresh rate and, with AMD graphics, frame rate limit each time it runs. Your normal settings come back when it closes.
 - Windows manages the PC’s power settings. The in-game **Performance** tab provides the performance overlay controls.
 - **System → Running games** lets you return to a game, ask it to close, or confirm a force close. **Settings → Accounts → Store setup** links to store sign-in and missing Xbox components. Supported checkout links can be scanned with a phone.
 
@@ -301,11 +320,18 @@ and choose **Check for updates** to download and install it. To have Scarlett in
 Scarlett verifies the installer from GitHub and opens setup to update the app and widget in place.
 You can also run the installer from a newer release directly.
 
+From 0.2.8, releases are signed with a new certificate. The first time you update to one, Windows may ask once for
+administrator approval to trust it. Your settings and library stay.
+
 **Update channel** (Settings → Updates and about): **Stable**, the default, gets new features once they've been
-tried. **Experimental** gets new features early, which may break: it also installs experimental builds (GitHub
-pre-releases, versions like 0.2.8.1) and turns on the features the [changelog](CHANGELOG.md) lists under
-"Experimental channel". On Stable those features are hidden, with their settings kept. Windows can't install an
-older version, so going back to Stable keeps your experimental build until a newer stable release is out.
+tried. Scarlett as a whole is still a preview, so tried doesn't mean finished. **Experimental** gets new features
+early, which may break: it also installs experimental builds (GitHub pre-releases, versions like 0.2.8.1) and turns
+on the features the [changelog](CHANGELOG.md) lists under "Experimental channel". Both channels run the same app: on
+Stable those features are hidden and do nothing, with their settings kept, and switching to Experimental shows them
+at once. Nothing that shipped in 0.2.7 or earlier is moved to Experimental. In 0.2.8 the Experimental channel adds a
+Steam account per game, Discord tiles in Quick access, the overlay's frame time graph, the Xbox button opening Quick
+access on a living-room PC, and the set-up that lets Scarlett use the Xbox button on the Xbox Allys. Windows can't
+install an older version, so going back to Stable keeps your experimental build until a newer stable release is out.
 
 ### Uninstall
 
@@ -348,8 +374,8 @@ For remote development, configure an SSH host named `ally` or set `ALLY_HOST`. R
    `ScarlettSetup-<version>-x64.exe` on GitHub, then publishes the release as the latest, with that changelog
    section as its notes; without them it skips, and the release is published with `scripts\package.ps1` (below). Scarlett uses the tag,
    installer filename and SHA-256 digest reported by GitHub to deliver updates.
-3. Every release must be signed with the same `CN=ScarlettDev` certificate so Windows can upgrade existing
-   installations in place. The workflow reads it from the `SIGNING_PFX_BASE64` and `SIGNING_PFX_PASSWORD`
+3. Every release must be signed with a `CN=ScarlettDev` certificate so Windows can upgrade existing installations in
+   place. Releases from 0.2.8 use a new one with that subject. The workflow reads it from the `SIGNING_PFX_BASE64` and `SIGNING_PFX_PASSWORD`
    repository secrets. Never commit the `.pfx`.
 
 **Experimental builds** go to the Experimental update channel only. They are numbered under the next stable release:
@@ -373,6 +399,10 @@ import the release certificate first if you have it).
 - If an installer **older than 0.1.3** fails at the **Scarlett** step with "invalid catalog" or `0x80073CF6`,
   download the [latest release](https://github.com/Eltarras/scarlett/releases/latest). If you need the older
   installer, turn on Developer Mode (Settings → System → For developers) and run setup again.
+- **Settings → Updates and about → Troubleshooting → Report a problem** sends a report to Scarlett's team, all with
+  the controller: pick what went wrong, add a line if you like, and check the whole report before you send it. You
+  get an ID such as SR-4F2KX to quote on the [Scarlett Discord](https://discord.gg/aXgXAAMtWu). The
+  [privacy page](https://eltarras.github.io/scarlett/privacy/#reports) says what a report holds.
 - Use **Settings → Updates and about → Recent log** to read or copy the latest log entries. **Settings → Updates and about → Repair Scarlett** downloads the latest verified installer when a compatible release is available.
 - To switch back to the Xbox home screen, go to **Gaming → Xbox mode → Choose home app** in Windows Settings
   and select **Xbox**.
@@ -381,7 +411,7 @@ import the release certificate first if you have it).
   on the desktop; Quick access then offers **Back to Scarlett** (back to Xbox mode) and **Close Scarlett** (closes it
   completely; the buttons do nothing until it is opened again). On a living-room PC the row is **Close Scarlett**.
 
-Found a bug? Please open an issue with the steps to reproduce it and your log.
+Found a bug? Send it with **Report a problem**, or open an issue with the steps to reproduce it and your log.
 For questions and help with setup, ask on the [Scarlett Discord](https://discord.gg/aXgXAAMtWu).
 
 ## Support Scarlett
@@ -409,10 +439,12 @@ since been rewritten. Thanks to 8bit2qubit for OmniConsole and the Xbox Full Scr
 Legion Go device control is based on [GoPilot](https://github.com/dlavia/GoPilot) by dlavia. Thanks to the
 contributors whose work is in Scarlett: [ibanezbass](https://github.com/ibanezbass) (PlayStation controllers and
 game launch fixes), [hayahsc3](https://github.com/hayahsc3) (the Achievements tab, Epic achievements in your
-language), [trubus155-bit](https://github.com/trubus155-bit) (Indonesian, LaunchBox details, Home's tile glow),
-[TigerBeanst](https://github.com/TigerBeanst) (Simplified Chinese), [MontAle](https://github.com/MontAle) (Italian,
-custom stick light colours) and [f3zz3h](https://github.com/f3zz3h) (launcher prompts during a launch), and to
-everyone on the Scarlett Discord whose reports and ideas the [changelog](CHANGELOG.md) credits by name.
+language), [trubus155-bit](https://github.com/trubus155-bit) (Indonesian, LaunchBox details, Home's tile glow and
+carousel options), [TigerBeanst](https://github.com/TigerBeanst) (Simplified Chinese), [MontAle](https://github.com/MontAle) (Italian,
+custom stick light colours, the Quick Resume crash loop fix), [f3zz3h](https://github.com/f3zz3h) (launcher prompts
+during a launch) and [Cryptosporid96](https://github.com/Cryptosporid96) (Spanish fixes, the Game Bar widget in
+Spanish), to King26 for reviewing the Arabic translation, and to everyone on the Scarlett Discord whose reports and
+ideas the [changelog](CHANGELOG.md) credits by name.
 
 Scarlett is an independent project. Xbox, Windows and Game Bar are trademarks of Microsoft. ROG and
 Armoury Crate are trademarks of ASUSTeK. Legion and Legion Space are trademarks of Lenovo.
