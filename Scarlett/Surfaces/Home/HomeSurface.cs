@@ -1341,7 +1341,14 @@ namespace Scarlett.Surfaces
             }
             if (_qrLabel != null && _jumpLabel != null)
             {
-                double top = _homeLayoutOptions.RowLabelsTop(RowHost.Height, GroupedRowExtraHeight);
+                double tileHeight = _tiles.Count == 0
+                    ? Math.Max(_compactTile.Height, _expandedTile.Height)
+                    : _tiles.Max(tile =>
+                    {
+                        double height = Math.Max(TileSize(tile, focused: false).Height, TileSize(tile, focused: true).Height);
+                        return height + (tile.Cartridge == null ? 0 : CartridgeLift);
+                    });
+                double top = _homeLayoutOptions.RowLabelsTop(RowTopAnchor, tileHeight, RingPad);
                 Canvas.SetTop(_qrLabel, top);
                 Canvas.SetTop(_jumpLabel, top);
             }

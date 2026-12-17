@@ -7,14 +7,14 @@ namespace Scarlett.Tests
     {
         [Theory]
         [InlineData("Top", true, 0)]
-        [InlineData("Bottom", true, 232)]
+        [InlineData("Bottom", true, 151)]
         [InlineData("Hidden", false, 0)]
         public void QuickResumeRowLabelsUseTheirConfiguredVisibilityAndPosition(string placement, bool visible, double top)
         {
             var options = HomeLayoutOptions.Default with { QuickResumeLabels = System.Enum.Parse<HomeQuickResumeLabels>(placement) };
 
             Assert.Equal(visible, options.ShowsRowLabels(2));
-            Assert.Equal(top, options.RowLabelsTop(258, 26));
+            Assert.Equal(top, options.RowLabelsTop(tileTop: 8, tileHeight: 135, gap: 8));
             Assert.Equal(visible, options.ReservesRowLabelSpace(options.ShowsRowLabels(2), hasOtherGroupLabels: false));
         }
 

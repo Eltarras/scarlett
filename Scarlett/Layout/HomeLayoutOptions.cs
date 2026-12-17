@@ -23,7 +23,7 @@ namespace Scarlett.Layout
         public bool ReservesRowLabelSpace(bool showsQuickResumeLabels, bool hasOtherGroupLabels) =>
             showsQuickResumeLabels || hasOtherGroupLabels;
 
-        public double RowLabelsTop(double rowHeight, double labelSpace) =>
-            QuickResumeLabels == HomeQuickResumeLabels.Bottom ? Math.Max(0, rowHeight - labelSpace) : 0;
+        public double RowLabelsTop(double tileTop, double tileHeight, double gap) =>
+            QuickResumeLabels == HomeQuickResumeLabels.Bottom ? tileTop + tileHeight + gap : 0;
     }
 }
