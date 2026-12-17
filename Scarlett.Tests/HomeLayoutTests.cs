@@ -36,6 +36,34 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void HomeMediaShowLabelDefaultsTrueAndAcceptsFalse()
+        {
+            var absent = new LayoutPlan("layout.json", "home", "default",
+                new PlanNode("layer", "$.variants.default"));
+            Assert.True(HomeSurface.MediaShowLabel(absent));
+
+            var mediaDefault = new PlanNode("part", "$.variants.default.children[0]")
+            {
+                Name = "home.hero.media",
+            };
+            var defaultPlan = new LayoutPlan("layout.json", "home", "default",
+                new PlanNode("layer", "$.variants.default") { Children = new[] { mediaDefault } });
+            Assert.True(HomeSurface.MediaShowLabel(defaultPlan));
+
+            var mediaHidden = new PlanNode("part", "$.variants.default.children[0]")
+            {
+                Name = "home.hero.media",
+                Style = new Dictionary<string, PlanValue>(System.StringComparer.Ordinal)
+                {
+                    ["showLabel"] = PlanValue.Of(false),
+                },
+            };
+            var hiddenPlan = new LayoutPlan("layout.json", "home", "default",
+                new PlanNode("layer", "$.variants.default") { Children = new[] { mediaHidden } });
+            Assert.False(HomeSurface.MediaShowLabel(hiddenPlan));
+        }
+
+        [Fact]
         public void EveryHomePartAndTheRowArePlacedExactlyOnce()
         {
             var placed = HomeLayout.Placed(DefaultHome());

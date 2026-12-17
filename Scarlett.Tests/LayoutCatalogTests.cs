@@ -202,7 +202,7 @@ namespace Scarlett.Tests
             // The hero's buttons, Quick Resume parts and optional media strip take the cursor.
             Assert.Equal(new[] { "home.hero.buttons", "home.hero.media", "home.quickResume.dock", "home.quickResume.strip" },
                 Sorted(home.Parts.Values.Where(p => p.TakesCursor).Select(p => p.Name)));
-            Assert.Equal(new[] { "limit" }, home.Parts[HomeLayout.Media].Parameters.Keys);
+            Assert.Equal(new[] { "limit", "showLabel" }, home.Parts[HomeLayout.Media].Parameters.Keys);
             var quickResume = new[] { "home.quick-resume.close", "home.quick-resume.next", "home.quick-resume.open", "home.quick-resume.previous", "home.quick-resume.select", "home.quick-resume.suspend" };
             Assert.Equal(quickResume, Sorted(home.Parts["home.quickResume.strip"].Carries));
             Assert.Equal(quickResume, Sorted(home.Parts["home.quickResume.dock"].Carries));

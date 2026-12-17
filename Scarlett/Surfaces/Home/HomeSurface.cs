@@ -57,6 +57,7 @@ namespace Scarlett.Surfaces
         public required TextBlock PresetButtonText;
         public required StackPanel HeroStats;
         public required StackPanel HomeMediaPart;
+        public required TextBlock HomeMediaLabel;
         public required ScrollViewer HomeMediaScroll;
         public required StackPanel HomeMediaItems;
         public required StackPanel QrDock;
@@ -345,6 +346,7 @@ namespace Scarlett.Surfaces
         private TextBlock PlayLabel => _ui.PlayLabel;
         private Border OptionsButton => _ui.OptionsButton;
         private StackPanel HomeMediaPart => _ui.HomeMediaPart;
+        private TextBlock HomeMediaLabel => _ui.HomeMediaLabel;
         private ScrollViewer HomeMediaScroll => _ui.HomeMediaScroll;
         private StackPanel HomeMediaItems => _ui.HomeMediaItems;
         private StackPanel HeroStats => _ui.HeroStats;

@@ -1557,6 +1557,9 @@
               "limit": {
                 "type": "integer",
                 "minimum": 1
+              },
+              "showLabel": {
+                "type": "boolean"
               }
             },
             "propertyNames": {
@@ -1585,7 +1588,8 @@
                 "back",
                 "focus",
                 "name",
-                "limit"
+                "limit",
+                "showLabel"
               ]
             }
           }

@@ -20,6 +20,8 @@ namespace Scarlett.Layout
         Number,
         /// <summary>A positive whole number.</summary>
         Integer,
+        /// <summary>A true or false value.</summary>
+        Bool,
         /// <summary>A scale multiplier; the Home row clamps it to its safe range.</summary>
         Scale,
         /// <summary>A grid length: <c>auto</c>, <c>*</c>, <c>2*</c>, a number, or a measure token.</summary>
@@ -700,6 +702,7 @@ namespace Scarlett.Layout
                     Parameters = new Dictionary<string, PropertySpec>(StringComparer.Ordinal)
                     {
                         ["limit"] = P("limit", PropertyKind.Integer),
+                        ["showLabel"] = P("showLabel", PropertyKind.Bool),
                     },
                 },
                 Part(QuickResumeStrip, true, QuickResumeActions),

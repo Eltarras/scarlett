@@ -915,13 +915,15 @@ What Home's code needs:
   `x`, `y` and `menu` on A, X, Y and ≡ (section 4, "Buttons a region binds").
 - Home's parts that a layout leaves out simply aren't on screen.
 - `home.hero.media` is optional and is never added to Scarlett Default's `layouts/home.json`. It has no item cap by
-  default; themes may set a positive whole-number `limit` on the part to show only the first items. When present, its
+  default; themes may set a positive whole-number `limit` on the part to show only the first items. Its `showLabel`
+  parameter is a boolean that defaults to `true`; set it to `false` to hide the `"Media"` heading and give the
+  thumbnails the full part height. When present, its
   directional routes connect it with the Home row and, when included, the hero buttons. Left at the first item and Up
   go to the buttons; Right at the last item, Down and B go to the row. Left and Right never wrap. A opens the selected
   screenshot or trailer in the media viewer, and B returns to that thumbnail.
 
   ```json
-  { "type": "part", "name": "home.hero.media", "limit": 6 }
+  { "type": "part", "name": "home.hero.media", "limit": 6, "showLabel": false }
   ```
 
 **Home's shelves** (`home.shelf`). Which of Home's rows of games show is asked of Home's shelves, each of which names

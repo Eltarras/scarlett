@@ -758,6 +758,9 @@ namespace Scarlett.Layout
                     if (!value.IsNumber || value.Number < 1 || value.Number != Math.Truncate(value.Number))
                         context.Error(path, "This must be a positive whole number.");
                     return;
+                case PropertyKind.Bool:
+                    if (value.Kind != ValueKind.Bool) context.Error(path, "This must be true or false.");
+                    return;
                 case PropertyKind.Scale:
                     if (!value.IsNumber) context.Error(path, "This scale must be a number.");
                     return;

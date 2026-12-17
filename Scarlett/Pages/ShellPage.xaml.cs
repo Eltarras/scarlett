@@ -274,7 +274,7 @@ namespace Scarlett.Pages
                 HeroLogo = HeroLogo, HeroTitle = HeroTitle, HeroMeta = HeroMeta, HeroFriendActivity = HeroFriendActivity,
                 PlayButton = PlayButton, PlayLabel = PlayLabel, OptionsButton = OptionsButton,
                 PresetButton = PresetButton, PresetButtonText = PresetButtonText, HeroStats = HeroStats, QrDock = QrDock,
-                HomeMediaPart = HomeMediaPart, HomeMediaScroll = HomeMediaScroll, HomeMediaItems = HomeMediaItems,
+                HomeMediaPart = HomeMediaPart, HomeMediaLabel = HomeMediaLabel, HomeMediaScroll = HomeMediaScroll, HomeMediaItems = HomeMediaItems,
                 QrDockInfo = QrDockInfo, QrDockScroll = QrDockScroll, QrDockList = QrDockList, QrDockFade = QrDockFade,
                 QrStripRow = QrStripRow, QrStrip = QrStrip, JumpLabel = JumpLabel, RowHost = RowHost, RowClip = RowClip,
                 RowCanvas = RowCanvas, RowLabels = RowLabels, RowRing = RowRing, EmptyText = EmptyText,

@@ -20,15 +20,17 @@ namespace Scarlett.Layout
     /// <summary>A grid row's or column's length: <c>auto</c>, a share of what is left (<c>*</c>, <c>2*</c>) or pixels.</summary>
     internal readonly record struct PlanLength(PlanLengthKind Kind, double Value);
 
-    internal enum PlanValueKind { Number, Color, Token, Word, Text }
+    internal enum PlanValueKind { Number, Bool, Color, Token, Word, Text }
 
     /// <summary>
     /// One of a generic node's own values as the plan keeps it: a number, a color literal (ARGB), a token's name (looked
     /// up in the current tokens when the node is built), one of a property's words, or literal text.
     /// </summary>
-    internal readonly record struct PlanValue(PlanValueKind Kind, double Number = 0, string? Text = null, uint Argb = 0)
+    internal readonly record struct PlanValue(PlanValueKind Kind, double Number = 0, bool Boolean = false, string? Text = null, uint Argb = 0)
     {
         public static PlanValue Of(double number) => new(PlanValueKind.Number, number);
+
+        public static PlanValue Of(bool value) => new(PlanValueKind.Bool, Boolean: value);
 
         public static PlanValue Color(uint argb) => new(PlanValueKind.Color, Argb: argb);
 
@@ -506,6 +508,8 @@ namespace Scarlett.Layout
                 case PropertyKind.Number or PropertyKind.Integer or PropertyKind.TypeSize or PropertyKind.Radius or PropertyKind.Duration:
                     if (value.IsNumber) return PlanValue.Of(value.Number);
                     return value.IsString ? PlanValue.Token(value.Text!) : null;
+                case PropertyKind.Bool:
+                    return value.Kind == ValueKind.Bool ? PlanValue.Of(value.Bool) : null;
                 case PropertyKind.Word:
                     return value.IsString ? PlanValue.Word(value.Text!) : null;
                 case PropertyKind.Text:

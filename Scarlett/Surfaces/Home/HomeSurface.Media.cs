@@ -21,6 +21,7 @@ namespace Scarlett.Surfaces
         private int _homeMediaRequest;
         private string? _homeMediaGameKey;
         private int? _homeMediaLimit;
+        private bool _homeMediaShowLabel = true;
         private bool _homeMediaPartInLayout;
 
         private void InitializeHomeMedia()
@@ -34,11 +35,14 @@ namespace Scarlett.Surfaces
             bool present = _regions.Media != null;
             Game? game = _model.Selected;
             int? limit = MediaLimit(_drawn?.Plan);
+            bool showLabel = MediaShowLabel(_drawn?.Plan);
             string? key = game?.Key;
+            HomeMediaLabel.Visibility = showLabel ? Visibility.Visible : Visibility.Collapsed;
             if (!_homePresenting)
             {
                 ClearHomeMedia();
                 _homeMediaGameKey = null;
+                _homeMediaShowLabel = showLabel;
                 _homeMediaPartInLayout = present;
                 return;
             }
@@ -51,13 +55,15 @@ namespace Scarlett.Surfaces
                 }
                 _homeMediaGameKey = key;
                 _homeMediaLimit = limit;
+                _homeMediaShowLabel = showLabel;
                 _homeMediaPartInLayout = false;
                 return;
             }
-            if (!force && key == _homeMediaGameKey && limit == _homeMediaLimit && present == _homeMediaPartInLayout) return;
+            if (!force && key == _homeMediaGameKey && limit == _homeMediaLimit && showLabel == _homeMediaShowLabel && present == _homeMediaPartInLayout) return;
 
             _homeMediaGameKey = key;
             _homeMediaLimit = limit;
+            _homeMediaShowLabel = showLabel;
             _homeMediaPartInLayout = present;
             int request = ++_homeMediaRequest;
             ClearHomeMedia();
@@ -112,6 +118,13 @@ namespace Scarlett.Surfaces
             var part = plan?.Root.DescendantsAndSelf().FirstOrDefault(node => node.Type == "part" && node.Name == HomeLayout.Media);
             if (part == null || !part.Style.TryGetValue("limit", out var value) || value.Kind != PlanValueKind.Number) return null;
             return (int)value.Number;
+        }
+
+        internal static bool MediaShowLabel(LayoutPlan? plan)
+        {
+            var part = plan?.Root.DescendantsAndSelf().FirstOrDefault(node => node.Type == "part" && node.Name == HomeLayout.Media);
+            if (part == null || !part.Style.TryGetValue("showLabel", out var value) || value.Kind != PlanValueKind.Bool) return true;
+            return value.Boolean;
         }
 
         private void AddHomeMediaThumbnail(GamePageMedia media, string gameKey, int request)

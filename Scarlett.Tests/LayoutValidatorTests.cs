@@ -55,6 +55,26 @@ namespace Scarlett.Tests
         }
 
         [Theory]
+        [InlineData("true")]
+        [InlineData("false")]
+        public void HomeMediaPartAcceptsShowLabelBoolean(string showLabel)
+        {
+            string media = Media.Replace("\"limit\": 6", "\"limit\": 6, \"showLabel\": " + showLabel, StringComparison.Ordinal);
+            Assert.Empty(Home(Grid(Hero, media, Row)));
+        }
+
+        [Theory]
+        [InlineData("\"true\"")]
+        [InlineData("1")]
+        [InlineData("null")]
+        public void HomeMediaShowLabelMustBeBoolean(string showLabel)
+        {
+            string media = Media.Replace("\"limit\": 6", "\"limit\": 6, \"showLabel\": " + showLabel, StringComparison.Ordinal);
+            var problems = Home(Grid(Hero, media, Row));
+            Assert.Contains(problems, p => p.IsError && p.Path == "$.variants.default.children[1].showLabel");
+        }
+
+        [Theory]
         [InlineData("0")]
         [InlineData("2.5")]
         [InlineData("\"all\"")]

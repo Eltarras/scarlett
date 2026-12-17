@@ -129,6 +129,25 @@ namespace Scarlett.Tests
             Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, prefix + "2.5}}}"));
         }
 
+        [Theory]
+        [InlineData("true")]
+        [InlineData("false")]
+        public void HomeMediaShowLabelSchemaAcceptsBooleans(string showLabel)
+        {
+            string json = $$"""{"surface":"home","variants":{"default":{"type":"part","name":"home.hero.media","showLabel":{{showLabel}}}}}""";
+            AssertValid(ThemeSchemas.LayoutSchema, json, "layout.json");
+        }
+
+        [Theory]
+        [InlineData("\"true\"")]
+        [InlineData("1")]
+        [InlineData("null")]
+        public void HomeMediaShowLabelSchemaRejectsNonBooleans(string showLabel)
+        {
+            string json = $$"""{"surface":"home","variants":{"default":{"type":"part","name":"home.hero.media","showLabel":{{showLabel}}}}}""";
+            Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, json));
+        }
+
         [Fact]
         public void EveryFileFieldTheSchemasGiveIsOneTheParserReads()
         {
