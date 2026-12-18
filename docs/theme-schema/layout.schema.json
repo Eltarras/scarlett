@@ -857,6 +857,14 @@
                   "top"
                 ]
               },
+              "focusAnchor": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "showFocusTitle": {
+                "type": "boolean"
+              },
               "spacing": {
                 "$ref": "#/definitions/number"
               },
@@ -910,6 +918,8 @@
                 "tileScale",
                 "focusScale",
                 "tileAlign",
+                "focusAnchor",
+                "showFocusTitle",
                 "spacing",
                 "previous",
                 "next",
