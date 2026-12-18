@@ -1,6 +1,7 @@
 using Scarlett.Models;
 using Scarlett.Services;
 using System;
+using System.Collections.Generic;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -274,6 +275,31 @@ namespace Scarlett.Tests
             // A program on a folder many share, or none known: no tree of its own to tell.
             Assert.Null(LaunchIdentity.ClientInstallFolder(@"C:\Windows\System32", Shared));
             Assert.Null(LaunchIdentity.ClientInstallFolder(null, Shared));
+        }
+
+        [Fact]
+        public void AStoreClientsOwnHelperIsToldFromTheGameOrLauncherItStarts()
+        {
+            var clientPids = new HashSet<uint> { 100 };
+            var steamTree = new List<string> { @"C:\Program Files (x86)\Steam\" };
+            // Epic's CEF subprocess: a direct child of the client, running from the client's own tree, and belonging to
+            // no title — the client's own plumbing, left out of the family.
+            Assert.True(LaunchIdentity.IsClientHelper(
+                @"C:\Program Files (x86)\Epic Games\Launcher\Engine\Binaries\Win64\UnrealCEFSubProcess.exe",
+                100, clientPids, new List<string> { @"C:\Program Files (x86)\Epic Games\" }, belongsToTitle: false));
+            // A Steam game in the client's tree (steamapps\common) belongs by folder: followed wherever it runs.
+            Assert.False(LaunchIdentity.IsClientHelper(
+                @"C:\Program Files (x86)\Steam\steamapps\common\Thing\thing.exe",
+                100, clientPids, steamTree, belongsToTitle: true));
+            // An external launcher the client started, outside the client's tree: followed, whatever it belongs to.
+            Assert.False(LaunchIdentity.IsClientHelper(
+                @"D:\Games\Witcher 3\bin\x64\REDlauncher.exe", 100, clientPids, steamTree, belongsToTitle: false));
+            // A process the client didn't start: not the client's helper, whatever it runs from.
+            Assert.False(LaunchIdentity.IsClientHelper(
+                @"C:\Program Files (x86)\Steam\steam.exe", 999, clientPids, steamTree, belongsToTitle: false));
+            // No tree to tell (the client's own folder is one many programs share): nothing is excluded.
+            Assert.False(LaunchIdentity.IsClientHelper(
+                @"C:\Program Files (x86)\Steam\steam.exe", 100, clientPids, null, belongsToTitle: false));
         }
 
         [Fact]

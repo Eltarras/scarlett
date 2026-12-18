@@ -182,8 +182,25 @@ namespace Scarlett.Services
                 parent = parent.TrimEnd('\\');
                 if (parent.Length <= 2 /* a drive root */ || shared(parent)) break;
                 root = parent;
+                if (root.Length <= 2) break;
             }
             return root.EndsWith("\\", StringComparison.Ordinal) ? root : root + "\\";
+        }
+
+        /// <summary>
+        /// Whether a process is one of a store client's own helpers — a CEF subprocess deep in the client's binaries, a
+        /// shader-cache replay in its root — to be left out of the launch's family: it must be a direct child of a
+        /// client, run from the client's own install tree (<see cref="ClientInstallFolder"/>), and not belong to the
+        /// title. A game — a Steam title in steamapps\common, one under a publisher's client folder — or an external
+        /// launcher the client started, belongs by folder or by what it runs as, and is followed wherever it runs.
+        /// </summary>
+        public static bool IsClientHelper(string? path, uint parentPid, ISet<uint> clientPids, List<string>? clientFolders, bool belongsToTitle)
+        {
+            if (belongsToTitle || clientFolders == null || parentPid == 0 || !clientPids.Contains(parentPid)) return false;
+            if (string.IsNullOrEmpty(path)) return false;
+            foreach (var folder in clientFolders)
+                if (path.StartsWith(folder, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
         }
     }
 }

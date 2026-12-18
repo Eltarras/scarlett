@@ -1,5 +1,6 @@
 using Microsoft.Win32;
 using Scarlett.Models;
+using Scarlett.Services.Library;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -288,9 +289,11 @@ namespace Scarlett.Services
             // from a program that wasn't already there, nothing asking the player — has gone nowhere: the
             // store client may have swallowed the launch, or handed it to a launcher that died before
             // starting anything. End it with that, instead of waiting out the limit on a screen that says
-            // the store client is working.
+            // the store client is working. Any window offered to the player holds the rule, offered or not:
+            // a launcher's window sits behind the loading screen during a launch, and a client's launch-option
+            // chooser waits there for an answer that is still coming.
             if (gamePids.Count == 0 && _folderLaunchers.Count == 0 && running.Count == 0 && !_xboxScreen && !updating
-                && _progressDialog == null && prompt is not { Alert: true } && prompt is not { Native: true }
+                && _progressDialog == null && prompt == null
                 && DateTime.UtcNow - _lastNewsAt > NoNewsFor)
                 return new LaunchStage(L10n.Get("StartingTheGame"), 0, IntPtr.Zero, null,
                     Failure: L10n.Format("NothingStartedFor0", _game.Name));
@@ -379,7 +382,28 @@ namespace Scarlett.Services
         {
             // The title running as itself (see LaunchIdentity.IsRunning), not a launcher of its that belongs to the
             // title: a client's launcher left in the game's folder must not hold the hand-over open after the game closed.
-            bool running = Snapshot().Any(p => p.Running && p.Launcher == null);
+            var all = Snapshot();
+            bool running = all.Any(p => p.Running && p.Launcher == null);
+            if (!running)
+            {
+                // A game that restarted into another program after the hand-over — a DX11/DX12 switch in the game's own
+                // settings — doesn't match the stored RunsAs, but the program owning the window in front, when it
+                // belongs to the title and isn't a launcher, is the game: counted as running, and relearned as what the
+                // title runs as, so the next asks — and Home's running list and play time — know it.
+                var front = GetForegroundWindow();
+                if (front != IntPtr.Zero && IsWindowVisible(front) && !IsIconic(front))
+                {
+                    GetWindowThreadProcessId(front, out uint pid);
+                    if (pid != Environment.ProcessId
+                        && all.FirstOrDefault(p => p.Pid == pid && p.IsGame && p.Launcher == null) is { Path: string program }
+                        && GameIdentity.CanRunAs(program))
+                    {
+                        DebugLogger.Log($"[Launch] {_game.Name}: running as {program} — restarted into another program; relearning what it runs as");
+                        LibraryService.RememberProgram(_game, program);
+                        running = true;
+                    }
+                }
+            }
             _goneAsks = running ? 0 : _goneAsks + 1;
             if (_goneAsks == 1) DebugLogger.Log($"[Launch] {_game.Name}: no game process seen");
             if (_goneAsks == 2) HostApi.HostEvents.GameExited(_game);
@@ -458,19 +482,23 @@ namespace Scarlett.Services
             // over and exits between two polls is gone from the snapshot, but what it started still names it.
             var alsoParents = _storeSeen.ToDictionary(kv => kv.Key, kv => (DateTime?)kv.Value);
             foreach (var (pid, started) in launchers) alsoParents[pid] = started;
-            // The store clients' own helpers — a CEF subprocess, a shader-cache replay — run from the client's install
-            // folder: left out of the family, so they don't become sidekicks whose windows are pushed behind the loading
-            // screen and whose mere being up holds the gone and no-news clocks (see LaunchIdentity.ClientInstallFolder).
+            // The store clients' own helpers — a CEF subprocess deep in the client's binaries, a shader-cache replay
+            // in its root — are left out of the family, so they don't become sidekicks whose windows are pushed behind
+            // the loading screen and whose mere being up holds the gone and no-news clocks. Only the client's direct
+            // children running from the client's own install tree, and that don't belong to the title: a game (a
+            // Steam title in steamapps\common, one under a publisher's client folder), or an external launcher the
+            // client started, is followed wherever it runs (see LaunchIdentity.IsClientHelper).
+            var clientPids = new HashSet<uint>(launchers.Keys);
             List<string>? clientFolders = null;
-            foreach (var pid in launchers.Keys)
+            foreach (var pid in clientPids)
                 if (LaunchIdentity.ClientInstallFolder(Path.GetDirectoryName(paths.GetValueOrDefault(pid)), GameIdentity.IsShared) is string folder)
                     (clientFolders ??= new List<string>()).Add(folder);
             if (_family.Count > 0 || alsoParents.Count > 0)
             {
                 if (_family.Grow(running, _launchedAt,
                         process => !NeverTheGame.Contains(process.Name) && !BackgroundHelpers.Contains(process.Name)
-                            && !(clientFolders != null && paths.GetValueOrDefault(process.Pid) is string childPath
-                                && clientFolders.Any(f => childPath.StartsWith(f, StringComparison.OrdinalIgnoreCase))),
+                            && !LaunchIdentity.IsClientHelper(paths.GetValueOrDefault(process.Pid), process.ParentPid, clientPids, clientFolders,
+                                LaunchIdentity.Matches(_game, _dir, _programs, paths.GetValueOrDefault(process.Pid), null)),
                         alsoParents, RecordedParent, _everSeen, _familyGrewAt + OrphanWindow))
                     _familyGrewAt = DateTime.UtcNow;
             }
