@@ -23,6 +23,7 @@ namespace Scarlett.Tests
             var layout = LayoutParser.ParseLayout(File, """
                 {
                   "surface": "home",
+                  "homeOptions": { "quickResumeLabels": "bottom" },
                   "variants": {
                     "default": {
                       "type": "grid", "rows": ["*", "auto"], "margin": [24, 12],
@@ -41,6 +42,7 @@ namespace Scarlett.Tests
             Assert.Empty(problems);
             Assert.NotNull(layout);
             Assert.Equal("home", layout!.Surface);
+            Assert.Equal(HomeQuickResumeLabels.Bottom, layout.HomeOptions.QuickResumeLabels);
             Assert.Equal(new[] { "default", "tv" }, layout.Variants.Keys.OrderBy(k => k));
 
             var root = layout.Variants["default"];
@@ -70,6 +72,23 @@ namespace Scarlett.Tests
             Assert.Equal("Strip", row.When.Is!.Text);
             Assert.Equal("$.variants.default.children[1].when", row.When.Path);
             Assert.False(row.Properties.ContainsKey("up"));
+        }
+
+        [Fact]
+        public void HomeOptionsDefaultWhenOmittedAndRejectUnknownValues()
+        {
+            var problems = new List<LayoutProblem>();
+            var omitted = LayoutParser.ParseLayout(File,
+                """{ "surface": "home", "variants": { "default": { "type": "layer" } } }""", problems);
+            Assert.Empty(problems);
+            Assert.Equal(HomeLayoutOptions.Default, omitted!.HomeOptions);
+
+            var invalid = LayoutParser.ParseLayout(File, """
+                { "surface": "home", "homeOptions": { "quickResumeLabels": "sideways" },
+                  "variants": { "default": { "type": "layer" } } }
+                """, problems = new List<LayoutProblem>());
+            Assert.NotNull(invalid);
+            Assert.Contains(problems, p => p.IsError && p.Path == "$.homeOptions.quickResumeLabels");
         }
 
         [Fact]

@@ -329,6 +329,10 @@ A layout file lays out one surface. Its shape:
   (the device profile for a TV with a controller) the `tv` variant is drawn when the layout has one, and
   `default` when it hasn't; on a handheld `default` is always drawn. The device is read once, at start-up, for every
   screen. Both variants are checked wherever Scarlett runs. Any other name is a warning and never used.
+- `homeOptions`: optional Home-specific behavior on a `surface: "home"` layout, ignored when omitted.
+  `quickResumeLabels` is `top` (the existing position), `bottom`, or `hidden`. The Quick Resume position is controlled by
+  Settings → Quick Resume → Position. When its panel is below the carousel, it moves clear of the row and its list scrolls
+  within the space above the footer.
 
 Any other top-level key is a warning and ignored.
 
@@ -866,7 +870,7 @@ cover the open tab's edges. Parts and smart primitives may be inside the `tabPan
 
 | Part | What it is | Takes the cursor | Its own buttons run |
 | --- | --- | --- | --- |
-| `home.quickResume.dock` | Quick Resume's panel beside the hero (shows only when the player's setting puts it there) | yes | `home.quick-resume.previous`, `.next`, `.select`, `.open`, `.close` |
+| `home.quickResume.dock` | Quick Resume's panel beside the hero (shows when Settings → Quick Resume → Position is Panel) | yes | `home.quick-resume.previous`, `.next`, `.select`, `.open`, `.close` |
 | `home.hero.source` | the store pill | no | |
 | `home.hero.title` | the logo, or the name | no | |
 | `home.hero.meta` | the state line | no | |
@@ -920,7 +924,7 @@ that piece has something to show.
 
 | Shelf | Order | Drawn by | Shows |
 | --- | --- | --- | --- |
-| `quickResumeDock` | 0 | `home.quickResume.dock` | Quick Resume in the panel, while the player's setting puts it there and it has games |
+| `quickResumeDock` | 0 | `home.quickResume.dock` | Quick Resume in the panel, while the selected position is Panel and it has games |
 | `quickResumeStrip` | 100 | `home.quickResume.strip` | Quick Resume above the row, while the setting puts it there and it has games |
 | `quickResumeRow` | 200 | `carousel` (Home's row) | Quick Resume's group at the start of the row, while the setting puts it there and it has games |
 | `recent` | 300 | `carousel` (Home's row) | the games played last, always (the row shows its Full library tile even when empty) |

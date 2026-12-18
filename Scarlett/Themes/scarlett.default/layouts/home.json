@@ -1,5 +1,6 @@
 {
   "surface": "home",
+  "homeOptions": { "quickResumeLabels": "top" },
   "variants": {
     "default": {
       "type": "layer",
