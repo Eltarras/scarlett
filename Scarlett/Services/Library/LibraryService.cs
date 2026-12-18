@@ -333,14 +333,48 @@ namespace Scarlett.Services.Library
 
         /// <summary>
         /// The program a store game turned out to run as (see <see cref="Game.RunsAs"/>), applied to every scan, so a
-        /// library refresh doesn't undo it. Manual entries carry their own (ManualLibrary); this is for the rest.
+        /// library refresh doesn't undo it. Manual entries carry their own (ManualLibrary); this is for the rest. A
+        /// stored program whose file is gone, or learned under a folder the game has since moved from, is dropped and
+        /// the entry with it: the game is recognised by its folder again, wherever it is installed now.
         /// </summary>
         private static void ApplyLearnedPrograms(IEnumerable<Game> games)
         {
             foreach (var g in games)
-                if (g.Source != GameSource.Manual && g.RunsAs == null
-                    && SettingsStore.Data.GameRunsAs.TryGetValue(g.Key, out var program))
-                    g.RunsAs = program;
+            {
+                if (g.Source == GameSource.Manual) continue;
+                if (g.RunsAs is string learned && !RunsAsStillHolds(g, learned))
+                {
+                    g.RunsAs = null; // moved or reinstalled: the old program says nothing about the game now
+                    DebugLogger.Log($"[Library] {g.Key}: {learned} is gone or from another install; forgetting what it ran as");
+                }
+                if (g.RunsAs != null || !SettingsStore.Data.GameRunsAs.TryGetValue(g.Key, out var saved)) continue;
+                bool holds = SplitRunsAs(saved, out var folder, out var program) && RunsAsStillHolds(g, program, folder);
+                if (holds) g.RunsAs = program;
+                else { SettingsStore.Data.GameRunsAs.Remove(g.Key); SettingsStore.Save(); }
+            }
+        }
+
+        /// <summary>
+        /// Whether a stored RunsAs still says something about the game: the file it names is there, and it was learned
+        /// under the folder the game is installed in now (an entry from before folders were kept has none to compare).
+        /// </summary>
+        private static bool RunsAsStillHolds(Game g, string program, string? learnedFolder = null)
+        {
+            if (!File.Exists(program)) return false;
+            if (string.IsNullOrEmpty(learnedFolder)) return true;
+            return string.Equals(learnedFolder, GameIdentity.Folder(g) ?? "", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Splits a stored RunsAs — the folder it was learned under and the program, "|" apart ("|" cannot appear in a
+        /// Windows path) — or a bare program from before folders were kept. False when nothing is left of the program.
+        /// </summary>
+        private static bool SplitRunsAs(string saved, out string? folder, out string program)
+        {
+            int bar = saved.IndexOf('|');
+            if (bar < 0) { folder = null; program = saved; }
+            else { folder = saved[..bar]; program = saved[(bar + 1)..]; }
+            return program.Length > 0;
         }
 
         /// <summary>
@@ -355,7 +389,9 @@ namespace Scarlett.Services.Library
             if (game.Source == GameSource.Manual) ManualLibrary.SetRunsAs(game.Key, program);
             else
             {
-                SettingsStore.Data.GameRunsAs[game.Key] = program;
+                // Kept with the game's folder when it was learned: a game moved or reinstalled elsewhere isn't
+                // recognised by the old copy's program any more (see ApplyLearnedPrograms).
+                SettingsStore.Data.GameRunsAs[game.Key] = (GameIdentity.Folder(game) ?? "") + "|" + program;
                 SettingsStore.Save();
             }
             DebugLogger.Log($"[Library] {game.Key} runs as {program}");

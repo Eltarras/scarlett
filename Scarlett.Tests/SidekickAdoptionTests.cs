@@ -49,6 +49,38 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void APollsUpdateRefusesASidekickThatGoesOnToStartSomething()
+        {
+            // The wiring the monitor runs each poll: REDlauncher's window comes up, then it starts the game —
+            // the update refuses it for good, and the launch follows what it started instead.
+            var adoption = new SidekickAdoption(TimeSpan.FromSeconds(20));
+            var t = new DateTime(2026, 12, 14, 12, 0, 0);
+            adoption.WindowUp(7, t);
+            var procs = new[] { (Pid: 9u, Parent: 7u, Recorded: (uint?)null, Name: "Cyberpunk2077", Started: (DateTime?)t.AddSeconds(8)) };
+            adoption.Update(procs, _ => false);
+            Assert.True(adoption.Refused(7));
+            Assert.False(adoption.QuietEnough(7, t.AddMinutes(1)));
+        }
+
+        [Fact]
+        public void TheGamesOwnWindowSurvivesThePollsUpdates()
+        {
+            // A window that is the game starts nothing of its own after it comes up — not its workers started
+            // before, not a crash reporter after — so the update leaves it eligible, and quiet takes it.
+            var adoption = new SidekickAdoption(TimeSpan.FromSeconds(20));
+            var t = new DateTime(2026, 12, 14, 12, 0, 0);
+            adoption.WindowUp(7, t);
+            var procs = new[]
+            {
+                (Pid: 5u, Parent: 7u, Recorded: (uint?)null, Name: "ClientWorker", Started: (DateTime?)t.AddSeconds(-30)),
+                (Pid: 6u, Parent: 7u, Recorded: (uint?)null, Name: "crashpad_handler", Started: (DateTime?)t.AddSeconds(2)),
+            };
+            adoption.Update(procs, n => n.Contains("crashpad", StringComparison.OrdinalIgnoreCase));
+            Assert.False(adoption.Refused(7));
+            Assert.True(adoption.QuietEnough(7, t.AddSeconds(20)));
+        }
+
+        [Fact]
         public void AWindowThatIsTheGameIsTakenWhenNothingComesFromIt()
         {
             // The publisher's client whose window is the game starts nothing of its own after the window: taken

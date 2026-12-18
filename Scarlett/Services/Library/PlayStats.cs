@@ -168,7 +168,7 @@ namespace Scarlett.Services.Library
             bool ended = false, added = false;
             foreach (var s in _sessions.Values.ToList())
             {
-                bool running = PowerService.GameProcessIds(s.Game).Count > 0;
+                bool running = PowerService.IsGameRunning(s.Game);
                 // Sleep or a long stall: count at most one tick and a half, so a night asleep isn't playtime.
                 var elapsed = TimeSpan.FromTicks(Math.Min((now - s.LastTick).Ticks, Tick.Ticks * 3 / 2));
                 s.LastTick = now;

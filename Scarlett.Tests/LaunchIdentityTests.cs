@@ -66,6 +66,9 @@ namespace Scarlett.Tests
         private static bool Matches(Game game, string path, bool exact, Func<string, string?>? shortcut = null) =>
             LaunchIdentity.Matches(game, LaunchIdentity.InstallDir(game, shortcut), LaunchIdentity.Programs(game, shortcut), path, null, exact);
 
+        private static bool Runs(Game game, string path, bool exact = false) =>
+            LaunchIdentity.IsRunning(game, LaunchIdentity.InstallDir(game), LaunchIdentity.Programs(game), path, null, exact);
+
         [Fact]
         public void GameBehindALauncherIsKnownOnceItsProgramIsNoted()
         {
@@ -134,7 +137,7 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void AStoreGamesLauncherInTheGamesFolderIsNotTheGameOnceWhatItRunsAsIsKnown()
+        public void AStoreGamesLauncherInTheGamesFolderBelongsToTheTitleButIsNotTheGameRunning()
         {
             // Silver Palace: its launcher is installed in the game's own folder and stays running after the game ends.
             var game = new Game { Source = GameSource.Epic, SourceId = "x", LaunchKind = LaunchKind.Uri,
@@ -142,15 +145,17 @@ namespace Scarlett.Tests
             const string launcher = @"C:\Games\SilverPalace\epic\1.2.8\SilverPalaceLauncherGlobal.exe";
             const string monitor = @"C:\Games\SilverPalace\epic\1.2.8\SilverPalaceMonitorGlobal.exe";
             const string shipped = @"C:\Games\SilverPalace\epic\Game\Binaries\Win64\Game-Win64-Shipping.exe";
-            // Until something is noted, the folder is what the game is known by.
+            // Until something is noted, the folder is what the game is known by — the launcher and the monitor included.
             Assert.True(Matches(game, launcher, exact: false));
-            // Once the game's own program is noted, the folder alone no longer counts: the launcher outliving the
-            // game must not keep the title running.
+            // The game's own program belongs to the title wherever it runs, and so does the folder's launcher: a
+            // launch follows everything the folder knows.
             game.RunsAs = shipped;
             Assert.True(Matches(game, shipped, exact: false));
-            Assert.True(Matches(game, shipped, exact: true));
-            Assert.False(Matches(game, launcher, exact: false));
-            Assert.False(Matches(game, monitor, exact: true));
+            Assert.True(Matches(game, launcher, exact: false));
+            // But the launcher left in the folder is not the game running: it must not keep the title running.
+            Assert.True(Runs(game, shipped));
+            Assert.False(Runs(game, launcher));
+            Assert.False(Runs(game, monitor));
         }
 
         [Fact]
@@ -169,8 +174,43 @@ namespace Scarlett.Tests
             const string learned = @"C:\Games\Witcher 3\bin\x64_dx12\witcher3.exe";
             game.RunsAs = learned;
             Assert.True(LaunchIdentity.Matches(game, dir, frozen, learned, null));
-            // Another program in the folder — a launcher outliving the game, as Silver Palace's — still gets none.
-            Assert.False(LaunchIdentity.Matches(game, dir, frozen, @"C:\Games\Witcher 3\bin\x64\REDlauncher.exe", null));
+            // Another program in the folder — a launcher outliving the game, as Silver Palace's — belongs to the
+            // title (a launch follows it), but it is not the game running.
+            const string redlauncher = @"C:\Games\Witcher 3\bin\x64\REDlauncher.exe";
+            Assert.True(LaunchIdentity.Matches(game, dir, frozen, redlauncher, null));
+            Assert.False(LaunchIdentity.IsRunning(game, dir, frozen, redlauncher, null));
+        }
+
+        [Fact]
+        public void AGamesOtherExeIsFollowedWhileWhatItRunsAsIsKnown()
+        {
+            // A game switching exe (DX11 to DX12): the new exe is in the folder, so it belongs to the title and a
+            // launch follows it, though the noted program is the old one — and once the launch has seen the new exe
+            // run, that's what the title runs as.
+            var game = new Game { Source = GameSource.Steam, SourceId = "10", LaunchKind = LaunchKind.Uri,
+                LaunchTarget = "steam://rungameid/10", InstallDir = @"D:\Games\Thing", RunsAs = @"D:\Games\Thing\thing_dx11.exe" };
+            var dir = LaunchIdentity.InstallDir(game);
+            var programs = LaunchIdentity.Programs(game);
+            const string dx12 = @"D:\Games\Thing\thing_dx12.exe";
+            Assert.True(LaunchIdentity.Matches(game, dir, programs, dx12, null));      // belongs: a launch follows it
+            Assert.False(LaunchIdentity.IsRunning(game, dir, programs, dx12, null));   // not the noted program...
+            game.RunsAs = dx12;                                                         // ...until the launch notes it
+            Assert.True(LaunchIdentity.IsRunning(game, dir, programs, dx12, null));
+        }
+
+        [Fact]
+        public void WithoutANotedProgramTheFolderAndProgramsAreWhatRuns()
+        {
+            var game = new Game { Source = GameSource.Gog, LaunchKind = LaunchKind.Exe, LaunchTarget = @"D:\Games\Thing\start.bat" };
+            var dir = LaunchIdentity.InstallDir(game);
+            var programs = LaunchIdentity.Programs(game);
+            Assert.True(LaunchIdentity.IsRunning(game, dir, programs, @"D:\Games\Thing\thing.exe", null));
+            // A title added by hand, where a wrong match does harm: only its exact programs, not the folder.
+            var manual = Manual(@"D:\Games\Thing\Launcher.exe");
+            var mdir = LaunchIdentity.InstallDir(manual);
+            var mprograms = LaunchIdentity.Programs(manual);
+            Assert.True(LaunchIdentity.IsRunning(manual, mdir, mprograms, @"D:\Games\Thing\Launcher.exe", null, exactManual: true));
+            Assert.False(LaunchIdentity.IsRunning(manual, mdir, mprograms, @"D:\Games\Thing\other.exe", null, exactManual: true));
         }
 
         [Fact]
@@ -217,6 +257,23 @@ namespace Scarlett.Tests
             Assert.Null(LaunchIdentity.InstallDir(onDesktop, shared: Shared));
             Assert.Equal(@"C:\Users\me\Desktop\", LaunchIdentity.InstallDir(onDesktop));
             Assert.Equal(@"C:\Program Files\Thing\", LaunchIdentity.InstallDir(Manual(@"C:\Program Files\Thing\thing.exe"), shared: Shared));
+        }
+
+        [Fact]
+        public void AStoreClientsInstallFolderIsTheTreeItsHelpersRunFrom()
+        {
+            var shared = new[] { @"C:\Program Files", @"C:\Program Files (x86)" };
+            bool Shared(string dir) => LaunchIdentity.IsSharedFolder(dir, shared, @"C:\Windows");
+            // Epic's web helper runs deep in the client's binaries and its CEF subprocess in a sibling tree: the
+            // client's folder is the Epic Games one, not the whole of Program Files (x86).
+            Assert.Equal(@"C:\Program Files (x86)\Epic Games\",
+                LaunchIdentity.ClientInstallFolder(@"C:\Program Files (x86)\Epic Games\Launcher\Portal\Binaries\Win64", Shared));
+            // Steam's helper in its root: the Steam folder itself.
+            Assert.Equal(@"C:\Program Files (x86)\Steam\",
+                LaunchIdentity.ClientInstallFolder(@"C:\Program Files (x86)\Steam", Shared));
+            // A program on a folder many share, or none known: no tree of its own to tell.
+            Assert.Null(LaunchIdentity.ClientInstallFolder(@"C:\Windows\System32", Shared));
+            Assert.Null(LaunchIdentity.ClientInstallFolder(null, Shared));
         }
 
         [Fact]

@@ -82,8 +82,10 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Whether a process (its program path and package family) belongs to the title. <paramref name="directory"/> and
-        /// <paramref name="programs"/> come from <see cref="InstallDir"/> and <see cref="Programs"/>.
+        /// Whether a process (its program path and package family) belongs to the title: its package family, its
+        /// exact programs, the program it was seen to run as (<see cref="Game.RunsAs"/>), or anything in its install
+        /// folder. Belonging is what a launch follows, what Quick Resume freezes and what closing takes; whether the
+        /// title is <em>still running</em> is the narrower question <see cref="IsRunning"/> answers.
         /// </summary>
         /// <param name="exactManual">
         /// For a title added by hand, count only its exact programs, not everything in its folder: the folder is wherever
@@ -94,18 +96,40 @@ namespace Scarlett.Services
         {
             if (family != null && PackageFamily(game) is string own && own.Equals(family, StringComparison.OrdinalIgnoreCase)) return true;
             if (path == null) return false;
-            for (int i = 0; i < programs.Count; i++)
-                if (path.Equals(programs[i], StringComparison.OrdinalIgnoreCase)) return true;
+            if (Contains(programs, path)) return true;
             if (exactManual && game.Source == GameSource.Manual) return false;
-            // A title Scarlett has seen run is known by that program alone, like one added by hand: its folder can hold
-            // a launcher that outlives the game — installed in the game's own folder, as Silver Palace's is — and the
-            // folder alone would keep the title running long after the game closed. The game's current RunsAs is
-            // compared, not just the caller's list: a launch freezes its programs before the game is seen and learns
-            // what it runs as while it watches — a game that restarts its own process (the Witcher 3's does) is
-            // then known by it, and a wrong program still gets no match.
+            // A title Scarlett has seen run is known by that program too, wherever it runs from: a game a launcher
+            // installed outside its store's folder. The game's current RunsAs is compared, not just the caller's list:
+            // a launch freezes its programs before the game is seen and learns what it runs as while it watches — a
+            // game that restarts its own process (the Witcher 3's does) is then known by it.
+            if (!string.IsNullOrEmpty(game.RunsAs) && path.Equals(game.RunsAs, StringComparison.OrdinalIgnoreCase)) return true;
+            return directory != null && path.StartsWith(directory, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Whether a process is the title itself running — the narrower question <see cref="Matches"/> is not, since it
+        /// also takes in the launchers and helpers that belong to the title. Once Scarlett has seen the title run as a
+        /// program (<see cref="Game.RunsAs"/>), that program is the title running and folder-mates are not: a launcher
+        /// the client left in the folder (Silver Palace's is installed there) must not keep the title running after the
+        /// game closed. Otherwise the title is known by its programs and folder, as ever. Asked for Home's running list,
+        /// the hand-over's return to Home, and play time.
+        /// </summary>
+        public static bool IsRunning(Game game, string? directory, IReadOnlyList<string> programs, string? path, string? family, bool exactManual = false)
+        {
+            if (family != null && PackageFamily(game) is string own && own.Equals(family, StringComparison.OrdinalIgnoreCase)) return true;
+            if (path == null) return false;
             if (!string.IsNullOrEmpty(game.RunsAs))
                 return path.Equals(game.RunsAs, StringComparison.OrdinalIgnoreCase);
-            return directory != null && path.StartsWith(directory, StringComparison.OrdinalIgnoreCase);
+            if (exactManual && game.Source == GameSource.Manual)
+                return Contains(programs, path);
+            return Contains(programs, path) || (directory != null && path.StartsWith(directory, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static bool Contains(IReadOnlyList<string> programs, string path)
+        {
+            for (int i = 0; i < programs.Count; i++)
+                if (path.Equals(programs[i], StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
         }
 
         /// <summary>
@@ -136,6 +160,30 @@ namespace Scarlett.Services
             foreach (var shared in sharedFolders)
                 if (shared.Length > 0 && folder.Equals(shared.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return true;
             return false;
+        }
+
+        /// <summary>
+        /// The install folder of a store client, from the folder one of its programs runs from: the client's own helpers
+        /// run from there or below — a CEF subprocess deep in its binaries, a shader-cache replay in its root. The walk
+        /// up stops below a folder many programs share (Program Files, the user's profile), so the folder is the client's
+        /// own tree and not the whole of Program Files. Null when the program's folder is unknown or is itself one many
+        /// programs share: there is no tree of its own to tell.
+        /// </summary>
+        public static string? ClientInstallFolder(string? programDir, Func<string, bool> shared)
+        {
+            if (string.IsNullOrEmpty(programDir)) return null;
+            var dir = programDir.TrimEnd('\\');
+            if (dir.Length == 0 || shared(dir)) return null;
+            string root = dir;
+            while (true)
+            {
+                var parent = Path.GetDirectoryName(root);
+                if (string.IsNullOrEmpty(parent)) break;
+                parent = parent.TrimEnd('\\');
+                if (parent.Length <= 2 /* a drive root */ || shared(parent)) break;
+                root = parent;
+            }
+            return root.EndsWith("\\", StringComparison.Ordinal) ? root : root + "\\";
         }
     }
 }

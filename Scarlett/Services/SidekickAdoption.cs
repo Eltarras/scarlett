@@ -56,6 +56,20 @@ namespace Scarlett.Services
 
         public bool Refused(uint pid) => _refused.Contains(pid);
 
+        /// <summary>
+        /// One poll's worth of processes, as the monitor checks it each poll: a sidekick whose window is up that goes on
+        /// to start something of its own is a launcher, never the game — refused for good, and the launch follows what it
+        /// started instead. <paramref name="isHelper"/> rules out programs that are never part of a game (a crash
+        /// reporter); what the sidekick started before its window came up doesn't count either — a window that is the
+        /// game can start things too.
+        /// </summary>
+        public void Update(IEnumerable<(uint Pid, uint Parent, uint? Recorded, string Name, DateTime? Started)> procs, Func<string, bool> isHelper)
+        {
+            foreach (var pid in _windowUp.Keys.ToArray())
+                if (_windowUp.TryGetValue(pid, out var at) && StartedSomething(procs, pid, at, isHelper))
+                    _refused.Add(pid);
+        }
+
         /// <summary>May the window be taken for the game now: up and game-like since long enough, and nothing refused.</summary>
         public bool QuietEnough(uint pid, DateTime now) =>
             !_refused.Contains(pid) && _windowUp.TryGetValue(pid, out var at) && now - at >= _quiet;

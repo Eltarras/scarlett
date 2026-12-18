@@ -94,7 +94,7 @@ namespace Scarlett.Services
             return null;
         }
 
-        public static bool IsRunning(Game g) => PowerService.GameProcessIds(g).Count > 0;
+        public static bool IsRunning(Game g) => PowerService.IsGameRunning(g);
 
         /// <summary>When the game's oldest process started (for "playing for 1 h 12 min").</summary>
         public static DateTime? StartedAt(Game g)

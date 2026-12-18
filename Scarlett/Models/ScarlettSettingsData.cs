@@ -205,7 +205,8 @@ namespace Scarlett.Models
         /// <summary>
         /// The program store games turned out to run as (by game key; see <see cref="Game.RunsAs"/>), kept across
         /// library refreshes: a game a launcher installed outside its store's folder is recognised by what it really
-        /// runs as, once Scarlett has seen it.
+        /// runs as, once Scarlett has seen it. Kept as the folder the game was installed in when it was learned, "|"
+        /// apart from the program, so a game moved or reinstalled elsewhere isn't recognised by the old copy's.
         /// </summary>
         public Dictionary<string, string> GameRunsAs { get; set; } = new();
         /// <summary>The Steam account (64-bit Steam ID) a Steam game starts with, keyed by game; none: whichever is signed in.</summary>

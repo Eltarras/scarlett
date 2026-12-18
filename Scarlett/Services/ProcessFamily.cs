@@ -37,11 +37,15 @@ namespace Scarlett.Services
         /// <paramref name="recordedParent"/> gives the parent a process was created with, as Windows reported it at
         /// the time, for parents that have since exited: a launcher that hands over and quits between two polls is
         /// gone from the snapshot, but what it started still names it. A process whose parent has exited and whose
-        /// parent was never recorded is taken in anyway — the hand-over can't be named any more, but within a
-        /// launch's own window it is the launch's. Returns true when the family grew.
+        /// parent was never recorded is taken in only while it could still be that hand-over: the parent was in no
+        /// snapshot at all (<paramref name="everSeen"/>, the polls' and the constructor's — a parent a poll caught was
+        /// up long enough to be known, not gone between two polls), and not long after the launch or the family's last
+        /// growth (<paramref name="orphanUntil"/>): minutes in, a program exiting is just a program exiting. Returns
+        /// true when the family grew.
         /// </summary>
         public bool Grow(IReadOnlyList<ProcessEntry> processes, DateTime since, Func<ProcessEntry, bool> follow,
-            IReadOnlyDictionary<uint, DateTime?>? alsoParents = null, Func<uint, uint?>? recordedParent = null)
+            IReadOnlyDictionary<uint, DateTime?>? alsoParents = null, Func<uint, uint?>? recordedParent = null,
+            IReadOnlySet<uint>? everSeen = null, DateTime? orphanUntil = null)
         {
             // A member's id now belongs to a process that started at another time: the member exited and Windows reused its
             // id. Forget it, so what the newcomer starts isn't taken for the title's.
@@ -75,13 +79,17 @@ namespace Scarlett.Services
                             && (alsoParents == null || !alsoParents.TryGetValue(reached, out parentStarted))) continue;
                     }
                     else if (process.ParentPid > 4 && !alive.Contains(process.ParentPid)
-                        && (recordedParent == null || recordedParent(process.ParentPid) is null))
+                        && (recordedParent == null || recordedParent(process.ParentPid) is null)
+                        && (everSeen == null || !everSeen.Contains(process.ParentPid))
+                        && (orphanUntil is not DateTime until || started <= until))
                     {
                         // The process that started this exited before any poll saw it, and nothing recorded who it
                         // was: a hand-over between two polls where no spawn record reaches (the record needs an
-                        // elevation this app doesn't have). It can't be named any more, but a process started for
-                        // this launch by a parent that's gone and unrecorded is the launch's: taken in, so the
-                        // chain goes on below it. A parent the record does know is left to the record's judgement.
+                        // elevation this app doesn't have). Only a parent no poll ever caught counts — one a poll
+                        // caught was up long enough to be known, not gone between two polls — and only not long
+                        // after the launch or the family's last growth. It can't be named any more, but a process
+                        // started for this launch by a parent that's gone and unrecorded is the launch's: taken in,
+                        // so the chain goes on below it. A parent the record does know is left to the record's judgement.
                     }
                     else continue;
                     if (parentStarted is DateTime parent && started < parent) continue;

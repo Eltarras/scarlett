@@ -35,9 +35,9 @@ namespace Scarlett.Services
             }
             catch (Exception ex)
             {
-                Interlocked.Exchange(ref _recording, 0); // WMI unavailable now: the next launch tries again
-                // Said once in the log: without the record, a launcher that hands over and exits between
-                // two polls is only followed by what the snapshot caught of it.
+                // The subscription needs an elevation this app doesn't have, and Windows won't hand it over later in
+                // the app's lifetime: not tried again on every launch. The record stays empty; the family is followed
+                // by the snapshot alone, as it always was.
                 if (!_refusalNoted)
                 {
                     _refusalNoted = true;

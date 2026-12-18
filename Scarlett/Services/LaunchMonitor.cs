@@ -3,6 +3,7 @@ using Scarlett.Models;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -123,6 +124,18 @@ namespace Scarlett.Services
         private readonly Dictionary<uint, DateTime> _sidekickStarted = new();
         /// <summary>When a sidekick's window may be taken for the game (see <see cref="SidekickAdoption"/>).</summary>
         private readonly SidekickAdoption _adoption = new(AdoptionQuiet);
+        /// <summary>
+        /// Every process id any snapshot has seen, the constructor's included: the family's dead-parent rule takes in
+        /// only a parent none of them caught (a hand-over between two polls), never one that was up at a poll.
+        /// </summary>
+        private readonly HashSet<uint> _everSeen = new();
+        /// <summary>When the family last grew: the dead-parent rule only looks a short way past this.</summary>
+        private DateTime _familyGrewAt;
+        /// <summary>
+        /// How far past the launch, or the family's last growth, the dead-parent rule looks for a hand-over: a
+        /// hand-over happens at the start of a chain, not minutes into it.
+        /// </summary>
+        private static readonly TimeSpan OrphanWindow = TimeSpan.FromSeconds(45);
         private readonly DateTime _launchedAt;
         /// <summary>Program path of each process seen in the last snapshot.</summary>
         private Dictionary<uint, string?> _paths = new();
@@ -181,6 +194,7 @@ namespace Scarlett.Services
         {
             _game = game;
             _lastNewsAt = _started;
+            _familyGrewAt = _started;
             _dir = GameIdentity.Folder(game);
             _programs = GameIdentity.Programs(game);
             var package = LaunchIdentity.PackageFamily(game);
@@ -363,7 +377,9 @@ namespace Scarlett.Services
         /// </summary>
         public bool GameRunning()
         {
-            bool running = Snapshot().Any(p => p.IsGame && p.Launcher == null);
+            // The title running as itself (see LaunchIdentity.IsRunning), not a launcher of its that belongs to the
+            // title: a client's launcher left in the game's folder must not hold the hand-over open after the game closed.
+            bool running = Snapshot().Any(p => p.Running && p.Launcher == null);
             _goneAsks = running ? 0 : _goneAsks + 1;
             if (_goneAsks == 1) DebugLogger.Log($"[Launch] {_game.Name}: no game process seen");
             if (_goneAsks == 2) HostApi.HostEvents.GameExited(_game);
@@ -389,7 +405,7 @@ namespace Scarlett.Services
 
         // ── Processes ───────────────────────────────────────────────────
 
-        private sealed record Proc(uint Pid, string Name, string? Path, bool IsGame, string? Launcher, DateTime? Started);
+        private sealed record Proc(uint Pid, string Name, string? Path, bool IsGame, bool Running, string? Launcher, DateTime? Started);
 
         private List<Proc> Snapshot()
         {
@@ -403,6 +419,7 @@ namespace Scarlett.Services
                 _pendingAdoption = 0;
                 _family.Add(adopted, _sidekickStarted.GetValueOrDefault(adopted));
                 _adopted.Add(adopted);
+                _familyGrewAt = DateTime.UtcNow;
             }
             var launchers = new Dictionary<uint, DateTime?>();
             var parents = new Dictionary<uint, uint>();
@@ -410,8 +427,10 @@ namespace Scarlett.Services
             {
                 if (pid <= 4 || pid == Environment.ProcessId) continue;
                 parents[pid] = parent;
+                _everSeen.Add(pid);
                 var (path, family, started) = Describe(pid);
                 bool isGame = LaunchIdentity.Matches(_game, _dir, _programs, path, family);
+                bool isRunning = LaunchIdentity.IsRunning(_game, _dir, _programs, path, family);
                 string? launcher = null;
                 // An app that is itself a launcher (the Xbox app, Steam, the EA app...) is what was asked for, not a hop on the way.
                 if (!(isGame && _game.IsApp))
@@ -429,7 +448,7 @@ namespace Scarlett.Services
                     launchers.TryAdd(pid, started);
                     if (started is DateTime seen) _storeSeen.TryAdd(pid, seen);
                 }
-                all.Add(new Proc(pid, name, path, isGame, launcher, started));
+                all.Add(new Proc(pid, name, path, isGame, isRunning, launcher, started));
             }
             // A store client's id handed to another program: drop it, so what the newcomer starts isn't taken for the launch's.
             foreach (var (seen, was) in _storeSeen.ToArray())
@@ -439,10 +458,22 @@ namespace Scarlett.Services
             // over and exits between two polls is gone from the snapshot, but what it started still names it.
             var alsoParents = _storeSeen.ToDictionary(kv => kv.Key, kv => (DateTime?)kv.Value);
             foreach (var (pid, started) in launchers) alsoParents[pid] = started;
+            // The store clients' own helpers — a CEF subprocess, a shader-cache replay — run from the client's install
+            // folder: left out of the family, so they don't become sidekicks whose windows are pushed behind the loading
+            // screen and whose mere being up holds the gone and no-news clocks (see LaunchIdentity.ClientInstallFolder).
+            List<string>? clientFolders = null;
+            foreach (var pid in launchers.Keys)
+                if (LaunchIdentity.ClientInstallFolder(Path.GetDirectoryName(paths.GetValueOrDefault(pid)), GameIdentity.IsShared) is string folder)
+                    (clientFolders ??= new List<string>()).Add(folder);
             if (_family.Count > 0 || alsoParents.Count > 0)
-                _family.Grow(running, _launchedAt,
-                    process => !NeverTheGame.Contains(process.Name) && !BackgroundHelpers.Contains(process.Name),
-                    alsoParents, RecordedParent);
+            {
+                if (_family.Grow(running, _launchedAt,
+                        process => !NeverTheGame.Contains(process.Name) && !BackgroundHelpers.Contains(process.Name)
+                            && !(clientFolders != null && paths.GetValueOrDefault(process.Pid) is string childPath
+                                && clientFolders.Any(f => childPath.StartsWith(f, StringComparison.OrdinalIgnoreCase))),
+                        alsoParents, RecordedParent, _everSeen, _familyGrewAt + OrphanWindow))
+                    _familyGrewAt = DateTime.UtcNow;
+            }
 
             var result = new List<Proc>();
             var gamePids = new HashSet<uint>();
@@ -497,10 +528,7 @@ namespace Scarlett.Services
             if (_adoption.Watching.Any())
             {
                 var started = all.Select(q => (q.Pid, parents.GetValueOrDefault(q.Pid), RecordedParent(q.Pid), q.Name, q.Started)).ToList();
-                foreach (var pid in _adoption.Watching.ToArray())
-                    if (_adoption.FirstUp(pid) is DateTime at && !SidekickAdoption.StartedSomething(started, pid, at,
-                            n => NeverTheGame.Contains(n) || BackgroundHelpers.Contains(n)))
-                        _adoption.Refuse(pid);
+                _adoption.Update(started, n => NeverTheGame.Contains(n) || BackgroundHelpers.Contains(n));
             }
             _paths = paths;
             _gamePids = gamePids;
@@ -588,6 +616,20 @@ namespace Scarlett.Services
             var now = DateTime.UtcNow;
             var visible = new HashSet<IntPtr>();
             var others = new List<IntPtr>();
+
+            // The player is in the store client's own window — a launch-option chooser, a sign-in, a cloud-save
+            // conflict, an update it wants first — in a client that was already running, so nothing new started and
+            // no window is new either: the client in front is the news, and the no-news clock waits while they're
+            // answering it.
+            if (launcherPids.Count > 0)
+            {
+                IntPtr front = GetForegroundWindow();
+                if (front != IntPtr.Zero && IsWindowVisible(front) && !IsIconic(front))
+                {
+                    GetWindowThreadProcessId(front, out uint frontPid);
+                    if (launcherPids.ContainsKey(frontPid)) _lastNewsAt = DateTime.UtcNow;
+                }
+            }
 
             EnumWindows((hwnd, _) =>
             {

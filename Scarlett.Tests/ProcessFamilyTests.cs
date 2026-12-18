@@ -72,6 +72,42 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheHandOverIsOnlyTakenInWhileNoPollEverSawItsParent()
+        {
+            // The parent was in no snapshot at all: it started and exited between two polls — the hand-over.
+            var family = new ProcessFamily();
+            var everSeen = new HashSet<uint>();
+            var processes = new[] { P(300, 200, "GameLauncher", 3), P(400, 300, "Game", 6) };
+
+            Assert.True(family.Grow(processes, Launch, Any, null, null, everSeen, Launch.AddSeconds(30)));
+            Assert.True(family.Contains(300));
+            Assert.True(family.Contains(400));
+        }
+
+        [Fact]
+        public void AParentAPollCaughtIsNotAGoneHandOver()
+        {
+            // The helper was up at a poll — its id is among what the polls saw — and exited after one: not a
+            // hand-over between two polls, so the dead-parent rule leaves what it started out.
+            var family = new ProcessFamily();
+            var everSeen = new HashSet<uint> { 200 };
+
+            Assert.False(family.Grow(new[] { P(300, 200, "thing", 3) }, Launch, Any, null, null, everSeen, Launch.AddMinutes(5)));
+            Assert.False(family.Contains(300));
+        }
+
+        [Fact]
+        public void AHandOverLongAfterTheLaunchIsNotTakenIn()
+        {
+            // Minutes in, a program exiting is just a program exiting: the dead-parent rule only looks a short
+            // way past the launch, or the family's last growth.
+            var family = new ProcessFamily();
+
+            Assert.False(family.Grow(new[] { P(300, 200, "thing", 300) }, Launch, Any, null, null, new HashSet<uint>(), Launch.AddSeconds(30)));
+            Assert.False(family.Contains(300));
+        }
+
+        [Fact]
         public void WhatTheTakenInLauncherStartsLaterIsFollowed()
         {
             var family = new ProcessFamily();

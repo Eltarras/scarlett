@@ -1538,8 +1538,10 @@ namespace Scarlett.Services.Power
         private static Game[] MatchGames(string? path, string? family, (Game Game, string? Directory, IReadOnlyList<string> Programs)[] catalog)
         {
             if (path == null && family == null) return Array.Empty<Game>();
+            // The game running as itself (see LaunchIdentity.IsRunning), not a launcher of its that belongs to the
+            // title: a client's launcher left in the game's folder must not keep the title on Home's running list.
             // Emulated games share their emulator: of those, only the one started last is the one running.
-            return Emulators.RunningOnly(catalog.Where(entry => LaunchIdentity.Matches(entry.Game, entry.Directory, entry.Programs, path, family, exactManual: true))
+            return Emulators.RunningOnly(catalog.Where(entry => LaunchIdentity.IsRunning(entry.Game, entry.Directory, entry.Programs, path, family, exactManual: true))
                 .Select(entry => entry.Game)).ToArray();
         }
 
@@ -1633,6 +1635,29 @@ namespace Scarlett.Services.Power
                 }
             }
             return ids;
+        }
+
+        /// <summary>
+        /// Whether the game is running as the game itself — not merely by a launcher or helper that belongs to it (a
+        /// client's launcher left in its folder): play time and "has the player finished?" ask this (see
+        /// <see cref="LaunchIdentity.IsRunning"/>). What closing, freezing and the clip recorder take is
+        /// <see cref="GameProcessIds"/>, the wider set.
+        /// </summary>
+        public static bool IsGameRunning(Game g)
+        {
+            var dir = GameIdentity.Folder(g);
+            var programs = GameIdentity.Programs(g);
+            foreach (var proc in Process.GetProcesses())
+            {
+                using (proc)
+                {
+                    int pid = proc.Id;
+                    if (pid <= 4 || pid == Environment.ProcessId) continue;
+                    var (path, family) = DescribeCached(proc);
+                    if (LaunchIdentity.IsRunning(g, dir, programs, path, family)) return true;
+                }
+            }
+            return false;
         }
 
         internal static Game? GameForForegroundProcess(int pid) => LibraryEntryForProcess(pid, LibraryService.Games);
