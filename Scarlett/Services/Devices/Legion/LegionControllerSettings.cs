@@ -34,5 +34,17 @@ namespace Scarlett.Services.Devices
         /// handing the device back disables them all. Null: none.
         /// </summary>
         public System.Collections.Generic.List<string>? BackButtonsMapped { get; set; }
+        /// <summary>
+        /// Switch controller mode (experimental, off by default): before a game is frozen for sleep the controller goes to
+        /// DirectInput, and back to XInput once the game runs (LegionControllerPower). Only used on models that have it.
+        /// </summary>
+        public bool ModeSwitchForSleep { get; set; }
+        /// <summary>
+        /// The right controller's gyro as it was before Scarlett set it to move the right stick (LegionGyroStick): its
+        /// output, activation buttons and settings in hex, read before the first write. Put back, then cleared, when
+        /// Scarlett turns it off (also at the next start after a run that ended with it on). Null: Scarlett hasn't
+        /// changed the gyro, so it is left alone (Legion Space may have set it).
+        /// </summary>
+        public string? GyroStickOriginal { get; set; }
     }
 }

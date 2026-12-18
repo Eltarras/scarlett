@@ -418,20 +418,23 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// This version's screen is done, and every step in the catalogue counts as offered, including the ones that
-        /// don't apply to this device, so none comes up after a later update. Two exceptions, each for a page whose
+        /// don't apply to this device, so none comes up after a later update. Three exceptions, each for a page whose
         /// state is read in the background, so this screen can be done before the answer is there: the screen-off page
-        /// while nothing is known yet of where its set-up stands, and the Legion Go's Gamepad only page while its tasks
-        /// haven't been looked for yet (or the device is docked as a console, where the page never shows). Such a page
+        /// while nothing is known yet of where its set-up stands, the Legion Go's Gamepad only page while its tasks
+        /// haven't been looked for yet (or the device is docked as a console, where the page never shows), and the
+        /// system button's page while its set-up's state isn't known (FeatureSteps.SystemButtonSettled). Such a page
         /// stays unseen, and is offered after the next update.
         /// </summary>
         private void RecordSeen(ScarlettSettingsData settings)
         {
             settings.LastSeenVersion = UpdateFlow.Format(UpdateCheck.Installed);
-            bool panelOffKnown = true, reconnectSettled = true;
+            bool panelOffKnown = true, reconnectSettled = true, systemButtonSettled = true;
             try { panelOffKnown = Services.Sleep.PanelOffSetup.Known; } catch { }
             try { reconnectSettled = _features.LegionControllerReconnectSettled; } catch { }
+            try { systemButtonSettled = _features.SystemButtonSettled; } catch { }
             var seen = StepIds.Where(id => (panelOffKnown || id != FeatureSteps.PanelOffId)
-                                        && (reconnectSettled || id != FeatureSteps.LegionControllerReconnectId));
+                                        && (reconnectSettled || id != FeatureSteps.LegionControllerReconnectId)
+                                        && (systemButtonSettled || id != FeatureSteps.SystemButtonId));
             settings.SeenUpdateSteps = (settings.SeenUpdateSteps ?? new List<string>()).Union(seen).ToList();
         }
 

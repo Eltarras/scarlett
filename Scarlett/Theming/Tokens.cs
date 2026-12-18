@@ -178,11 +178,25 @@ namespace Scarlett.Theming
             public static double CaptionHeight { get; internal set; } = 52;
         }
 
+        /// <summary>A button hint that can be clicked (a panel's B hint, Controls/PadPanel.cs): the room around its glyph and
+        /// label that takes the click and shows the hover, drawn out into the hint row's spacing so nothing moves.</summary>
+        public static class Hint
+        {
+            public static double ChipPadding { get; internal set; } = 8;
+            public static Thickness ChipInset => new(ChipPadding, ChipPadding / 2, ChipPadding, ChipPadding / 2);
+            public static Thickness ChipOutset => new(-ChipPadding, -ChipPadding / 2, -ChipPadding, -ChipPadding / 2);
+        }
+
         public static class List
         {
             public static double RowHeight { get; internal set; } = 52;
             public static double HeaderHeight { get; internal set; } = 44;
             public static double IndentWidth { get; internal set; } = 30;
+            /// <summary>
+            /// A row's program icon (a file's or app's own icon, as the add picker shows them), square. Not open to themes
+            /// (no list.* token for it in the catalog).
+            /// </summary>
+            public static double IconSize { get; internal set; } = 32;
         }
 
         public static class Settings
@@ -222,6 +236,26 @@ namespace Scarlett.Theming
 
             /// <summary>How far a blade's edge facing the open panel bows toward it at mid-height.</summary>
             public static double BladeCurve { get; internal set; } = 14;
+        }
+
+        /// <summary>
+        /// The game page's Performance strip (Surfaces/GamePage/GamePageSurface.Performance.cs): its tiles' height, the
+        /// widest a tile gets, the gap between tiles, and how much wider than the others the "Make one" tile is. Not open
+        /// to themes (no gamepage.* tokens in the catalog).
+        /// </summary>
+        public static class GamePage
+        {
+            public static double StripTileHeight { get; internal set; } = 74;
+            public static double StripTileMaxWidth { get; internal set; } = 156;
+            public static double StripTileGap { get; internal set; } = 10;
+            public static double StripWideShare { get; internal set; } = 0.8;
+            /// <summary>
+            /// A page shorter than this (the Ally's 720) gives the strip room from the description and the media while it
+            /// shows: the description this tall, the media thumbnails at this share of their size.
+            /// </summary>
+            public static double ShortPageHeight { get; internal set; } = 780;
+            public static double ShortDescriptionHeight { get; internal set; } = 86;
+            public static double ShortMediaScale { get; internal set; } = 0.78;
         }
 
         public static class KeyPicker

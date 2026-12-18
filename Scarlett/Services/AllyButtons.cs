@@ -76,9 +76,11 @@ namespace Scarlett.Services
 
         private static Thread? _thread;
         private static WndProc? _proc; // keep the delegate alive
-        // Which model this is decides what the Armoury Crate button's codes mean (the Xbox Ally X20: a held Command Center).
+        // Which model this is decides what the Armoury Crate button's codes mean (the Xbox Ally X20: a held Command Center), and
+        // whether the Library button has codes of its own (the X20's 160 and 164).
         private static readonly AllyButtonGestures _gestures =
-            new(AllyButtonGestures.CommandCenterHoldsByArmouryCrateCode(Power.AllyModel.Current?.BoardPrefix));
+            new(AllyButtonGestures.CommandCenterHoldsByArmouryCrateCode(Power.AllyModel.Current?.BoardPrefix),
+                AllyButtonGestures.ActionButtonByOwnCodes(Power.AllyModel.Current?.BoardPrefix));
 
         /// <summary>
         /// Whether a back paddle's stand-in key (by virtual-key code) came up within the last <paramref name="withinMs"/>,
@@ -137,6 +139,8 @@ namespace Scarlett.Services
                 DebugLogger.Log($"[AllyButtons] listening (usage page 0x{usagePage:X4}, usage 0x{usage:X4})");
                 if (_gestures.IsCommandCenterHoldCode(LegacyAcPress))
                     DebugLogger.Log($"[AllyButtons] {Power.AllyModel.Current?.Name}: codes 56 and 167 count as a hold of Command Center (button {CommandCenterPress}), not as the Library button");
+                if (AllyButtonGestures.ActionButtonByOwnCodes(Power.AllyModel.Current?.BoardPrefix))
+                    DebugLogger.Log($"[AllyButtons] {Power.AllyModel.Current?.Name}: codes {AllyButtonGestures.X20ActionPress} and {AllyButtonGestures.X20ActionHold} count as a press and a hold of the Library button ({LibraryPress})");
                 // The chip's keyboard types the holds. Registered even if it isn't listed yet (it may come and go with
                 // the controller's mode). Input sink only, never RIDEV_NOLEGACY: typing everywhere stays exactly as it was.
                 if (Power.AllyModel.Current != null || _rawLog)
@@ -271,6 +275,9 @@ namespace Scarlett.Services
                                 if (logged) LogLegionRaw(device, report);
                                 if (kind is { } controller && LegionButtons.Decode(controller, report) is { } held)
                                 {
+                                    // Each trigger on its own, for gyro aiming (the gamepad's shared axis can't tell both from neither).
+                                    if (LegionButtons.DecodeTriggers(controller, report) is var (lt, rt))
+                                        SeparateTriggers.Current.Report(lt, rt, Environment.TickCount64);
                                     LegionReported(device, controller, newDevice);
                                     newDevice = false;
                                     LegionChanged(held);
@@ -341,6 +348,7 @@ namespace Scarlett.Services
         /// </summary>
         private static void LegionLetGo()
         {
+            SeparateTriggers.Current.Forget();
             _legionGestures.Cancel();
             LegionChanged(LegionButtons.Buttons.None);
         }
@@ -367,7 +375,7 @@ namespace Scarlett.Services
             var before = _legionHeld;
             var pressed = held & ~before;
             _legionHeld = held;
-            if (held != 0) UserActivity.Note(); // Sleep when idle: a device button is input
+            if (held != 0) NoteInput(); // Sleep when idle: a device button is input
             long now = Environment.TickCount64;
             if (held != before)
             {
@@ -400,6 +408,7 @@ namespace Scarlett.Services
         private static void RaiseLegion(DevicePressOrHold.Gesture? gesture)
         {
             if (gesture is not { } g) return;
+            if (g.Kind != DevicePressOrHold.Kind.Up && BringsBackFrozenGame($"Legion: {g.Button}")) return;
             if (HoldShortcuts.PressCodeFor(g.Button) is { } code)
             {
                 if (g.Kind is DevicePressOrHold.Kind.Down or DevicePressOrHold.Kind.Tap) LegionPressed?.Invoke(code, g.Layer);
@@ -492,7 +501,7 @@ namespace Scarlett.Services
                                     {
                                         byte code = Marshal.ReadByte(buf, dataOffset + i * reportSize + 1);
                                         if (code == 0) continue;
-                                        UserActivity.Note(); // Sleep when idle: a device button is input
+                                        NoteInput(); // Sleep when idle: a device button is input
                                         DebugLogger.Log($"[AllyButtons] button {code}");
                                         if (!AllyButtonGestures.IsKnownCode(code) && _loggedUnknownCodes.Add(code))
                                             DebugLogger.Log($"[AllyButtons] unknown button code {code} (0x{code:X2}) first seen: report {ReportBytes(buf, dataOffset + i * reportSize, reportSize)}");
@@ -584,7 +593,7 @@ namespace Scarlett.Services
             if (size < header + 16) return;
             ushort flags = (ushort)Marshal.ReadInt16(buf, header + 2), vk = (ushort)Marshal.ReadInt16(buf, header + 6);
             bool up = (flags & 1) != 0; // RI_KEY_BREAK
-            if (!up) UserActivity.Note(); // Sleep when idle: a held device button is input
+            if (!up) NoteInput(); // Sleep when idle: a held device button is input
             if (!up && _loggedControllerKeys.Add(vk))
                 DebugLogger.Log($"[AllyButtons] controller key 0x{vk:X2} (make 0x{(ushort)Marshal.ReadInt16(buf, header):X2}) first seen"
                     + (AllyButtonGestures.HoldButtonForKey(vk) is { } held ? $": hold of button {held}" : ""));
@@ -600,12 +609,39 @@ namespace Scarlett.Services
         private static void Raise(AllyButtonGestures.Gesture? gesture)
         {
             if (gesture is not { } g) return;
+            if (BringsBackFrozenGame($"button {g.Button}")) return;
             if (g.Kind == AllyButtonGestures.Kind.Hold)
             {
                 DebugLogger.Log($"[AllyButtons] button {g.Button} held");
                 Held?.Invoke(g.Button);
             }
             else Pressed?.Invoke(g.Button);
+        }
+
+        /// <summary>
+        /// A device button pressed while a game frozen for a sleep waited for input (Sleep.SleepCoordinator.NextInputResumes,
+        /// marked in <see cref="NoteInput"/>): the press was noted as input, which brings the game back (and the controller
+        /// with it, once the game runs); its own action is not passed on, as it would open over the game coming back. True
+        /// when it was held back.
+        /// </summary>
+        private static bool BringsBackFrozenGame(string what)
+        {
+            long at = Interlocked.Read(ref _resumedByPressAt);
+            if (at == 0 || Environment.TickCount64 - at > ResumePressMs) return false;
+            DebugLogger.Log($"[AllyButtons] {what}: brought back the game frozen for sleep, not passed on");
+            return true;
+        }
+
+        // When a device button went down while a game frozen for sleep waited for input (TickCount64; 0: never). What that
+        // press raises within ResumePressMs is held back: a timed button raises its tap only when let go, after the resume.
+        private static long _resumedByPressAt;
+        private const long ResumePressMs = 2000;
+
+        /// <summary>A device button is input (Sleep when idle, a frozen game waiting for input); noted first if it brings that game back.</summary>
+        private static void NoteInput()
+        {
+            if (Sleep.SleepCoordinator.NextInputResumes) Interlocked.Exchange(ref _resumedByPressAt, Environment.TickCount64);
+            UserActivity.Note();
         }
 
         /// <summary>The ASUS HID collection that carries the extra buttons (VID 0B05, interface 2, collection 1).</summary>

@@ -18,6 +18,8 @@ namespace Scarlett.Layout
         Template,
         /// <summary>A number, or a measure token.</summary>
         Number,
+        /// <summary>A scale multiplier; the Home row clamps it to its safe range.</summary>
+        Scale,
         /// <summary>A grid length: <c>auto</c>, <c>*</c>, <c>2*</c>, a number, or a measure token.</summary>
         Length,
         /// <summary>A list of grid lengths.</summary>
@@ -168,6 +170,12 @@ namespace Scarlett.Layout
         /// <c>color</c>: the theme's body size and primary text color, so a theme's text follows the theme.
         /// </summary>
         public const string TextSize = "body", TextColor = "text";
+
+        /// <summary>
+        /// A <c>text</c> node's <c>overflow</c>: what it does with words that don't fit while its row has the cursor (one
+        /// line with "…", wrapped, or scrolled sideways), as Controls/FitText.cs's TextOverflow.
+        /// </summary>
+        public const string TextTrim = "trim", TextWrap = "wrap", TextScroll = "scroll";
 
         /// <summary>
         /// The words a list's <c>cursor</c> and theme.json's <c>listCursor</c> take. <see cref="Glide"/> is the default: a
@@ -349,6 +357,9 @@ namespace Scarlett.Layout
         /// </summary>
         public static bool IsHomeRow(string surface, string? items) => surface == "home" && (items == null || items == HomeRowFeed);
 
+        /// <summary>The Home row's tile alignment; bottom keeps the row's existing baseline.</summary>
+        public const string TileAlignBottom = "bottom", TileAlignTop = "top";
+
         /// <summary>
         /// Whether a node is a region the renderer draws itself and whose bound actions only run when something presses
         /// them through the layout: a <c>button</c>, a <c>list</c>, or a <c>carousel</c> drawn from its tile (not Home's
@@ -455,11 +466,14 @@ namespace Scarlett.Layout
             // Scrolls its one child in one direction.
             Node("scroll", NodeKind.Basic, true, false, Props(W("orientation", Orientations))),
             // Shows a literal ("text"), a feed's value ("feed"), or a text field of an item ("field": the template's item,
-            // or the one a "feed" of one item gives).
+            // or the one a "feed" of one item gives). "overflow" makes it the rows' own words part (Controls/FitText.cs): one
+            // line with "…" until its button or item has the cursor, then wrapped or scrolled whole; "focusOnly" "false"
+            // keeps the overflow on all the time. A theme has no true or false value yet, so it is written as a word.
             Node("text", NodeKind.Basic, false, false,
                 Props(P("text", PropertyKind.Text), P("feed", PropertyKind.Feed), P("field", PropertyKind.Field), P("size", PropertyKind.TypeSize),
                     W("weight", "regular", "medium", "semiBold", "bold", "display"), P("color", PropertyKind.Color), P("opacity", PropertyKind.Number),
-                    W("textAlign", "left", "center", "right"), W("wrap", "none", "wrap"), P("maxLines", PropertyKind.Number))),
+                    W("textAlign", "left", "center", "right"), W("wrap", "none", "wrap"), P("maxLines", PropertyKind.Number),
+                    W("overflow", TextTrim, TextWrap, TextScroll), W("focusOnly", "true", "false"))),
             // Shows an art field of an item, on "placeholder" until it is in. "source" is listed only so a layout that
             // names a file is told it can't: a layout never gives a path.
             Node("image", NodeKind.Basic, false, false,
@@ -481,9 +495,11 @@ namespace Scarlett.Layout
             // A row of tiles that scrolls across. On Home, on "home.games", it is Home's own row (IsHomeRow), drawn by Home's
             // own code with Home's own actions and the built-in tile: the values in Availability. Anywhere else it is drawn
             // by the renderer on any feed of items (FeedItems), a "tile" from JSON each (its root gives its "width"),
-            // "spacing" apart, with only the tiles in view built and the Home row's scrolling ease. "focusScale" is the row's.
+            // "spacing" apart, with only the tiles in view built and the Home row's scrolling ease. Scale and alignment
+            // options are used only by Home's own row.
             Node("carousel", NodeKind.Smart, false, true,
-                Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template), P("focusScale", PropertyKind.Number),
+                Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template),
+                    P("tileScale", PropertyKind.Scale), P("focusScale", PropertyKind.Scale), W("tileAlign", TileAlignBottom, TileAlignTop),
                     P("spacing", PropertyKind.Number)),
                 Steps, Buttons) with
             {
@@ -493,6 +509,7 @@ namespace Scarlett.Layout
                     {
                         ["items"] = "home.games", ["selected"] = "home.selected", ["previous"] = "home.previous", ["next"] = "home.next",
                         ["activate"] = "home.open", ["x"] = "home.close", ["y"] = "home.suspend", ["tile"] = "home-tile",
+                        ["tileScale"] = null, ["focusScale"] = null, ["tileAlign"] = null,
                     },
                 },
             },
@@ -605,7 +622,7 @@ namespace Scarlett.Layout
         private static readonly string[] GamePageFeeds =
         {
             "gamepage.title", "gamepage.copies", "gamepage.copy", "gamepage.main-button", "gamepage.actions", "gamepage.zone",
-            "gamepage.action", "gamepage.media", "gamepage.media.selected",
+            "gamepage.action", "gamepage.performance", "gamepage.performance.selected", "gamepage.media", "gamepage.media.selected",
         };
 
         // The game page's actions and, in the media viewer, which of them are Required there.
@@ -723,13 +740,15 @@ namespace Scarlett.Layout
                 Part("friends.spotlight")),
 
             // The game page. Its rows take the cursor: the buttons (Play and the gamepage.action buttons, or Pause and
-            // Cancel while the download shows in their place), the screenshots and trailers, and the description. The
+            // Cancel while the download shows in their place), the Performance strip (the game's preset as tiles, on
+            // gamepage.performance.tile; a layout may leave it out), the screenshots and trailers, and the description. The
             // loading screen is a surface of its own ("launch"), drawn inside the page's gamepage.launch.
             Surface("game-page", GamePageFeeds, GamePageActions(viewer: false),
                 Part("gamepage.art"), Part("gamepage.back"), Part("gamepage.title"),
                 Part("gamepage.buttons", true, "gamepage.primary", "gamepage.store", "gamepage.options", "gamepage.download.pause",
                     "gamepage.download.cancel", "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
                 Part("gamepage.download"), Part("gamepage.launch"),
+                Part("gamepage.performance", true, "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
                 Part("gamepage.media", true, "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down", "gamepage.media.select",
                     "gamepage.media.previous", "gamepage.media.next"),
                 Part("gamepage.description", true, "gamepage.up", "gamepage.down")),
@@ -899,13 +918,17 @@ namespace Scarlett.Layout
 
         private static readonly string[] RadiusTokens = { "radiusSmall", "radiusMedium", "radiusLarge", "radiusXL", "radiusXXL", "focusRingRadius" };
 
-        private static readonly string[] DurationTokens = { "durationQuick", "durationFast", "durationNormal", "durationSlow" };
+        // Milliseconds, scaled like every other motion: the four steps, and how long a row's words that don't fit wait before
+        // they scroll and hold at their end (Controls/FitText.cs).
+        private static readonly string[] DurationTokens =
+            { "durationQuick", "durationFast", "durationNormal", "durationSlow", "marqueeDelay", "marqueeHold" };
 
-        // Plain numbers: ring widths, letter spacing, the Home row's speeds, effects and the shared components' measurements
-        // (Theming/SharedTokens.cs and Tokens.cs), the components' named by their Metrics class.
+        // Plain numbers: ring widths, letter spacing, the Home row's speeds and the scrolling words' (pixels per second),
+        // effects and the shared components' measurements (Theming/SharedTokens.cs and Tokens.cs), the components' named by
+        // their Metrics class.
         private static readonly string[] MeasureTokens =
         {
-            "focusRingWidth", "focusRingWidthLarge", "ringGap", "overlineSpacing", "tileSpeed", "ringSpeed", "scrollSpeed", "motionScale",
+            "focusRingWidth", "focusRingWidthLarge", "ringGap", "overlineSpacing", "tileSpeed", "ringSpeed", "scrollSpeed", "marqueeSpeed", "motionScale",
             "menuBlur", "menuBlurRecorded", "heroFrost", "cardGlowResting", "cardGlowFocused", "homeRow.glow",
             "homeRow.focusHeight", "homeRow.wideTileHeight", "homeRow.tileSquare", "homeRow.portraitTileHeight", "homeRow.tileGap",
             "homeRow.rowLeft", "homeRow.ringPad", "homeRow.cartridgeLift", "homeRow.groupGap",

@@ -71,6 +71,42 @@ namespace Scarlett.Tests
             Assert.Null(root.Children[1].Orientation);
         }
 
+        [Theory]
+        [InlineData("bottom", false)]
+        [InlineData("top", true)]
+        public void HomeRowResolvesItsTileAlignment(string alignment, bool top)
+        {
+            var (plan, problems) = Resolve($$"""
+                { "type": "carousel", "items": "home.games", "tileAlign": "{{alignment}}" }
+                """);
+
+            Assert.Empty(problems);
+            Assert.Equal(top, plan!.Root.TileAlignTop);
+        }
+
+        [Fact]
+        public void HomeRowDefaultsToBottomTileAlignment()
+        {
+            var (plan, problems) = Resolve("""{ "type": "carousel", "items": "home.games" }""");
+
+            Assert.Empty(problems);
+            Assert.False(plan!.Root.TileAlignTop);
+        }
+
+        [Fact]
+        public void HomeRowScalingIsResolvedAndClamped()
+        {
+            var (plan, problems) = Resolve("""
+                { "type": "carousel", "id": "row", "items": "home.games", "tile": "home-tile",
+                  "tileScale": 0.1, "focusScale": 2 }
+                """);
+
+            Assert.Empty(problems);
+            var row = plan!.Find("row")!;
+            Assert.Equal(0.5, row.TileScale);
+            Assert.Equal(1.5, row.FocusScale);
+        }
+
         // Every node type the catalog knows is drawn now that each screen has its layout, so no layout is refused for
         // using one that isn't.
         [Fact]

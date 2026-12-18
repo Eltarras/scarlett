@@ -58,6 +58,11 @@ namespace Scarlett.Services.Devices
         void Reset();
         /// <summary>The resource key of a quiet line under a level's row: what it runs as on this device now, or null.</summary>
         string? LevelNoteKey(string level);
+        /// <summary>
+        /// The level chosen stays in force over Home while games are frozen, in place of the idle limit (a Legion Go's power
+        /// button takes its colour from it). False: Home with frozen games runs at the idle limit, as on a device without levels.
+        /// </summary>
+        bool HoldsOverHome => false;
     }
 
     /// <summary>A limit the battery stops charging at, kinder to it on a device that is mostly plugged in.</summary>
@@ -153,6 +158,32 @@ namespace Scarlett.Services.Devices
         /// </summary>
         string? RestartNoteKey => null;
         /// <summary>
+        /// Gamepad only (the gamepad tasks) is offered here: in Settings and on the update screen. False on the Legion Go
+        /// line-up, where Windows refuses the switch-off while a program has the gamepad open and applies it after the
+        /// next standby, which left the controller off (Go 2, 2026-12-15). A Legion that already has the tasks keeps
+        /// them, and GamepadRestart's check, until it is switched back in Settings.
+        /// </summary>
+        bool OffersGamepadOnly => true;
+        /// <summary>
+        /// The controller's own mode can be switched for sleep (Switch controller mode, experimental): its gamepad leaves
+        /// Windows before a game is frozen in a way no program can refuse, and comes back once the game runs. A Legion Go 2.
+        /// </summary>
+        bool OffersModeSwitch => false;
+        /// <summary>Switch controller mode is chosen (and offered here).</summary>
+        bool ModeSwitchChosen => false;
+        /// <summary>Choose Switch controller mode, or not (saved). Does nothing where it isn't offered.</summary>
+        void ChooseModeSwitch(bool on) { }
+        /// <summary>
+        /// Switch the controller off before a game is frozen for sleep. The same as <see cref="TurnOff"/>, but where
+        /// Switch controller mode is chosen: only this switches the mode, so nothing else writes it.
+        /// </summary>
+        bool TurnOffForFreeze() => TurnOff();
+        /// <summary>
+        /// <see cref="TurnOn"/> as Scarlett closes, which waits only a few seconds: a device whose switch-on takes longer
+        /// starts it and leaves the rest to its next start.
+        /// </summary>
+        void TurnOnBeforeExit(Action<Action>? post) => TurnOn(post);
+        /// <summary>
         /// The device can disconnect and reconnect its whole controller without the gamepad tasks (the Ally's chip
         /// switch). Quick Resume falls back on it when the tasks aren't set up or the gamepad didn't come back.
         /// </summary>
@@ -166,6 +197,10 @@ namespace Scarlett.Services.Devices
         /// Windows said devices changed (any thread). Must return at once: a device with work to do then queues it.
         /// </summary>
         void DevicesChanged() { }
+        /// <summary>
+        /// The device woke from sleep (any thread). Must return at once: a device with work to do then queues it.
+        /// </summary>
+        void Woke() { }
     }
 
     /// <summary>
@@ -354,7 +389,31 @@ namespace Scarlett.Services.Devices
         ITouchpadSwitch? Touchpad { get; }
         /// <summary>Back buttons sent as controller buttons by the controller itself, where Scarlett knows its command; null otherwise.</summary>
         IBackButtonRemap? BackButtons { get; }
+        /// <summary>Gyro moved onto the right stick by the controller itself, where Scarlett knows its command; null otherwise.</summary>
+        IGyroStick? GyroStick => null;
     }
+
+    /// <summary>
+    /// The controller's own gyro to right stick: the controller adds its motion to the right stick, so a game sees one
+    /// controller whose stick also follows the gyro, with nothing for Windows or the game to tell apart (gyro aiming's
+    /// "Use gyro as right stick"). Scarlett asks for it while a game with that choice is in front and turns it off
+    /// everywhere else; it only ever turns off what it turned on itself.
+    /// </summary>
+    internal interface IGyroStick
+    {
+        /// <summary>Once, at start: turn off what an earlier run left on, and send the wish again when the controller comes back.</summary>
+        void Start();
+        /// <summary>What the controller should do now: <paramref name="wanted"/>, or off (null). Sent only on change, off the calling thread.</summary>
+        void Want(GyroStickWanted? wanted, string why);
+        /// <summary>Off now, waiting for the controller (Scarlett is closing).</summary>
+        void OffNow(string why);
+    }
+
+    /// <summary>
+    /// Gyro on the right stick as gyro aiming's settings ask for it: while <paramref name="Hold"/> is held
+    /// (<see cref="GamepadInputId.Nothing"/>: always), at a sensitivity in gyro aiming's percent, mirrored left to right or not.
+    /// </summary>
+    internal sealed record GyroStickWanted(GamepadInputId Hold, int Sensitivity, bool InvertHorizontal);
 
     /// <summary>The device's extra front buttons, as far as Scarlett handles them.</summary>
     internal interface IDeviceButtons
@@ -393,5 +452,109 @@ namespace Scarlett.Services.Devices
         void Start();
         /// <summary>Raised (on a pool thread) when <see cref="Block"/> has changed.</summary>
         event Action? Changed;
+        /// <summary>
+        /// Setting up from Scarlett what keeps the button from Windows' shell (and taking it out again), or null when
+        /// this button can't be set up from Scarlett.
+        /// </summary>
+        ISystemButtonSetup? Setup { get; }
+    }
+
+    /// <summary>Where the set-up of a system button (<see cref="ISystemButtonSetup"/>) stands.</summary>
+    internal enum SystemButtonSetupState
+    {
+        /// <summary>Not read yet, or the driver's settings couldn't be read.</summary>
+        Unknown,
+        /// <summary>No driver: Set up installs it (also a driver too old to use, with nothing of anyone's in its settings).</summary>
+        NotInstalled,
+        /// <summary>The driver is there and nothing of anyone else's is in its settings: Set up configures it.</summary>
+        NotSetUp,
+        /// <summary>
+        /// Scarlett set it up, but Windows' shell hasn't opened the controller again since (or, when Scarlett installed
+        /// the driver, the driver isn't in the controller's stack yet): it takes effect at the next restart.
+        /// </summary>
+        SetUpPendingRestart,
+        /// <summary>Scarlett's set-up, in effect: Remove takes it out.</summary>
+        SetUp,
+        /// <summary>The settings already keep the button from the shell, without a record of Scarlett's: nothing to do or undo.</summary>
+        SetUpElsewhere,
+        /// <summary>
+        /// Scarlett removed a set-up that was in effect, and Windows' shell hasn't opened the controller again since: the
+        /// removal takes effect at the next restart. A set-up removed before it ever took effect needs no restart, so it
+        /// never shows this state.
+        /// </summary>
+        RemovedPendingRestart,
+        /// <summary>Refused: another app's settings are in the driver, in a way Scarlett's would change the meaning of.</summary>
+        InUseByAnotherApp,
+        /// <summary>The device's own controller wasn't found.</summary>
+        NoController,
+    }
+
+    /// <summary>How a set-up or removal (<see cref="ISystemButtonSetup"/>) ended.</summary>
+    internal enum SystemButtonSetupResult
+    {
+        Done,
+        /// <summary>The administrator prompt was declined.</summary>
+        Declined,
+        /// <summary>Another set-up or removal is waiting on its prompt or still working.</summary>
+        AlreadyRunning,
+        /// <summary>Another app uses the driver in a way that can't be shared: nothing was changed.</summary>
+        InUseByAnotherApp,
+        /// <summary>The driver's installer (or, for a removal, its uninstaller) didn't finish.</summary>
+        InstallerFailed,
+        /// <summary>
+        /// The driver's installer finished, but its tool didn't answer in time, so nothing was configured. Scarlett has
+        /// recorded that it installed the driver; a restart usually lets it start.
+        /// </summary>
+        InstalledNotReady,
+        /// <summary>The bundled installer isn't the pinned file or isn't signed by the pinned signer: nothing was run.</summary>
+        FileCheckFailed,
+        Failed,
+    }
+
+    /// <summary>
+    /// Setting up a system button from Scarlett: installing and configuring what keeps it from Windows' shell behind one
+    /// administrator prompt, and taking Scarlett's part out again. Neither ever restarts the device or the controller:
+    /// the change takes effect at the next restart, which is the player's to start.
+    /// </summary>
+    internal interface ISystemButtonSetup
+    {
+        /// <summary>Where it stands, as last read (<see cref="Refresh"/>): cheap, for a screen being drawn.</summary>
+        SystemButtonSetupState State { get; }
+        /// <summary>The state has been read at least once (until then <see cref="State"/> is <see cref="SystemButtonSetupState.Unknown"/>).</summary>
+        bool Known { get; }
+        /// <summary>A set-up or a removal is waiting on its administrator prompt or working.</summary>
+        bool Running { get; }
+        /// <summary>
+        /// Windows' "XBOX Synthetic Gamepad Bus" device is present, which the driver is reported to stop from starting
+        /// (read with the state; only meaningful while <see cref="SystemButtonSetupState.NotInstalled"/>).
+        /// </summary>
+        bool SyntheticBusPresent { get; }
+        /// <summary>
+        /// Scarlett found its own set-up turned dangerous this session (the controller hidden from every program but the
+        /// shell, because something switched the driver's mode) and gave the controller back to games at once, without
+        /// a prompt; true only when a reading afterwards showed Scarlett's controller paths no longer hidden. Set once;
+        /// <see cref="Changed"/> follows.
+        /// </summary>
+        bool Repaired { get; }
+        /// <summary>
+        /// The same danger was found, but the repair didn't take: a reading afterwards still showed Scarlett's controller
+        /// paths hidden, so games may not see the controller. <see cref="RemoveAsync"/> works then, whatever
+        /// <see cref="State"/> says. Cleared by a later reading that no longer finds the danger; <see cref="Changed"/> follows.
+        /// </summary>
+        bool RepairFailed { get; }
+        /// <summary>Raised on any thread when the state, <see cref="Running"/>, <see cref="Repaired"/> or <see cref="RepairFailed"/> may have changed.</summary>
+        event Action? Changed;
+        /// <summary>Read the state again in the background.</summary>
+        void Refresh();
+        /// <summary>One administrator prompt: install if needed and configure. Never throws; never restarts anything.</summary>
+        Task<SystemButtonSetupResult> SetUpAsync();
+        /// <summary>
+        /// One administrator prompt: take Scarlett's set-up out again. Works for a set-up in effect or pending, and also
+        /// whenever Scarlett's recorded entries are still in the driver's settings (<see cref="RepairFailed"/>, or a state
+        /// of <see cref="SystemButtonSetupState.NotSetUp"/> after something changed the driver's mode). After Done,
+        /// <see cref="State"/> is <see cref="SystemButtonSetupState.RemovedPendingRestart"/> only when a restart is needed.
+        /// Never throws; never restarts anything.
+        /// </summary>
+        Task<SystemButtonSetupResult> RemoveAsync();
     }
 }

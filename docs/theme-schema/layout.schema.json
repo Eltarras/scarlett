@@ -468,6 +468,19 @@
               },
               "maxLines": {
                 "$ref": "#/definitions/number"
+              },
+              "overflow": {
+                "enum": [
+                  "trim",
+                  "wrap",
+                  "scroll"
+                ]
+              },
+              "focusOnly": {
+                "enum": [
+                  "true",
+                  "false"
+                ]
               }
             },
             "propertyNames": {
@@ -504,7 +517,9 @@
                 "opacity",
                 "textAlign",
                 "wrap",
-                "maxLines"
+                "maxLines",
+                "overflow",
+                "focusOnly"
               ]
             }
           }
@@ -830,8 +845,17 @@
               "tile": {
                 "$ref": "#/definitions/template"
               },
+              "tileScale": {
+                "$ref": "#/definitions/scale"
+              },
               "focusScale": {
-                "$ref": "#/definitions/number"
+                "$ref": "#/definitions/scale"
+              },
+              "tileAlign": {
+                "enum": [
+                  "bottom",
+                  "top"
+                ]
               },
               "spacing": {
                 "$ref": "#/definitions/number"
@@ -883,7 +907,9 @@
                 "items",
                 "selected",
                 "tile",
+                "tileScale",
                 "focusScale",
+                "tileAlign",
                 "spacing",
                 "previous",
                 "next",
@@ -1750,6 +1776,8 @@
         "gamepage.actions",
         "gamepage.zone",
         "gamepage.action",
+        "gamepage.performance",
+        "gamepage.performance.selected",
         "gamepage.media",
         "gamepage.media.selected",
         "launch.stage",
@@ -1816,6 +1844,8 @@
         "On friends.",
         "On friends.",
         "On friends.",
+        "On game-page, media-viewer.",
+        "On game-page, media-viewer.",
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
@@ -2079,6 +2109,7 @@
         "gamepage.buttons",
         "gamepage.download",
         "gamepage.launch",
+        "gamepage.performance",
         "gamepage.media",
         "gamepage.description",
         "mediaviewer.stage",
@@ -2129,6 +2160,7 @@
         "On friends.",
         "On friends.",
         "On friends.",
+        "On game-page.",
         "On game-page.",
         "On game-page.",
         "On game-page.",
@@ -2214,6 +2246,7 @@
             "tileSpeed",
             "ringSpeed",
             "scrollSpeed",
+            "marqueeSpeed",
             "motionScale",
             "menuBlur",
             "menuBlurRecorded",
@@ -2291,6 +2324,10 @@
         }
       ]
     },
+    "scale": {
+      "description": "A scale multiplier; Home's row clamps it to 0.5–1.5.",
+      "type": "number"
+    },
     "typeSize": {
       "description": "A font size in pixels, or a type token.",
       "anyOf": [
@@ -2349,7 +2386,9 @@
             "durationQuick",
             "durationFast",
             "durationNormal",
-            "durationSlow"
+            "durationSlow",
+            "marqueeDelay",
+            "marqueeHold"
           ]
         }
       ]

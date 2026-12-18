@@ -117,7 +117,9 @@ When they apply:
   wrong kind, a name that isn't a token, a negative number) is left out, and that token keeps the value of the theme
   the package builds on, in the end Scarlett Default's; the package's other values still apply.
 
-Durations and the Home row's speeds are scaled by `motionScale` and by Windows' reduced-motion setting when they play.
+Durations and speeds are scaled by `motionScale` when they play. While Windows' Animation effects is off (Settings →
+Accessibility → Visual effects) there is no motion at all, whatever `motionScale` says: every animation is instant,
+and words that would scroll on a focused row wrap instead.
 
 Defaults below are Scarlett Default's `theme.json`. Scarlett Default leaves out the accent family and the highlight
 (the player's choice) and `focusRingRadius` (worked out from other tokens), so a theme that sets any of those five
@@ -206,11 +208,13 @@ Milliseconds, before scaling.
 | `durationFast` | 150 | the in-game menu's controls and fades, list highlights, card scale |
 | `durationNormal` | 220 | tab fades, panels, the sidebar's slide, menu fades |
 | `durationSlow` | 350 | the ambient backdrop, the achievement pop-up, the hero art's crossfade |
+| `marqueeDelay` | 1000 | words that don't fit on a focused row or tile: how long they wait before they scroll |
+| `marqueeHold` | 1500 | the same words: how long they hold at their end before they start again |
 
 ### `measures`
 
-Plain numbers. Most are pixels; the speeds are per second, `motionScale` and the effects are factors, and
-`overlineSpacing`, `menuBlur` and `menuBlurRecorded` are rounded to whole numbers.
+Plain numbers. Most are pixels; the speeds are per second (`marqueeSpeed` in pixels), `motionScale` and the effects
+are factors, and `overlineSpacing`, `menuBlur` and `menuBlurRecorded` are rounded to whole numbers.
 
 | Token | Default | What it changes |
 | --- | --- | --- |
@@ -221,7 +225,8 @@ Plain numbers. Most are pixels; the speeds are per second, `motionScale` and the
 | `tileSpeed` | 13 | how fast a tile in Home's row grows |
 | `ringSpeed` | 18 | how fast the ring glides on Home and in grids |
 | `scrollSpeed` | 11 | how fast Home's row scrolls |
-| `motionScale` | 1 | multiplies every duration and divides every speed; 0 is no motion |
+| `marqueeSpeed` | 40 | how fast words that don't fit on a focused row or tile scroll, in pixels per second |
+| `motionScale` | 1 | multiplies every duration and divides every speed; 0 is no motion (Windows' Animation effects off is no motion too) |
 | `menuBlur` | 3 | the blur behind the in-game menu |
 | `menuBlurRecorded` | 1 | the same blur on a recorded frame |
 | `heroFrost` | 0.5 | the frost on Home's hero art |
@@ -521,8 +526,20 @@ Shows one line or block of text; no children; doesn't take the cursor. It shows 
 | `color` | colour | `text` |
 | `opacity` | number (0 to 1) | 1 |
 | `textAlign` | `left`, `center`, `right` | `left` |
-| `wrap` | `none`, `wrap` | no wrapping. `none` also ends a cut line in an ellipsis |
-| `maxLines` | number | no limit; with one, a cut line ends in an ellipsis |
+| `wrap` | `none`, `wrap` | no wrapping. `none` also ends a cut line in an ellipsis. Not read beside an `overflow` |
+| `maxLines` | number | no limit; with one, a cut line ends in an ellipsis. Beside `overflow` `wrap`, the most lines it wraps onto |
+| `overflow` | `trim`, `wrap`, `scroll` | none: the text is drawn as above. With one, see below |
+| `focusOnly` | `"true"`, `"false"` (words in quotes, not `true` or `false`) | `"true"`. Read only beside an `overflow` |
+
+A text with an `overflow` is drawn the way Scarlett's own menu rows draw their titles and descriptions, by the same
+part, so the motion tokens change it with them. While its row doesn't have the cursor it shows one line ending in
+"…". While it does, it shows its words whole: `wrap` wraps them at whole words (at most `maxLines` lines), `scroll`
+keeps one line and, when the words don't fit, scrolls them sideways (it waits `marqueeDelay`, moves at
+`marqueeSpeed`, holds at the end for `marqueeHold`, jumps back and goes again; with motion off it wraps instead), and
+`trim` keeps the one line with "…". Its row is the `button` it is in, or the `list` or `carousel` item whose template
+draws it (the item's `focused` state turns it on, whether or not your template changes anything in that state), or a
+list's `trailing` node. A text that is in none of those never has the cursor: give it `"focusOnly": "false"` to keep
+its overflow on all the time. A text with no `overflow` looks exactly as before.
 
 ### `image`
 
@@ -592,10 +609,10 @@ A row of tiles that scrolls across, with the ring sliding to the pick. No childr
 of two things, told apart by where it is and what it draws.
 
 **Home's own row**: a carousel on Home whose `items` is `home.games` or left out. It is drawn by Home's own code, with
-its motion, its growing tile and its Quick Resume group, and each property can only have the value below; the others
-(`focusScale`, `spacing`, `menu`) aren't available on it yet.
+its motion, its built-in tile and its Quick Resume group. In addition to the bindings below, it accepts `tileScale`,
+`focusScale` and `tileAlign`. Scale values are clamped to `0.5`–`1.5`; values outside that range produce a warning.
 
-| Property | Kind | Only value |
+| Property | Kind | Value / default |
 | --- | --- | --- |
 | `items` | feed | `home.games` |
 | `selected` | feed | `home.selected` |
@@ -604,10 +621,27 @@ its motion, its growing tile and its Quick Resume group, and each property can o
 | `activate` | action | `home.open` |
 | `x` | action | `home.close` |
 | `y` | action | `home.suspend` |
+| `tileScale` | number | `1`, clamped to `0.5`–`1.5`; scales resting and focused tile dimensions |
+| `focusScale` | number | `1`, clamped to `0.5`–`1.5`; an extra multiplier on the focused dimensions after `tileScale` |
+| `tileAlign` | `bottom`, `top` | `bottom`; `bottom` anchors the lower edge so growth goes up, `top` anchors the upper edge so growth goes down |
 
 Each property may be left out and the row is drawn the same, but the reachability check (section 7) counts only the
 actions a region names: leave out `previous`, `next`, `activate` or `x` and Home's Required actions must be carried by
 another region the cursor reaches. The same holds for the other smart primitives below.
+With `tileAlign: "bottom"` (or left out), tiles keep their bottom edge at the row's baseline and the focused tile grows
+upward. `tileAlign: "top"` anchors both resting and focused built-in Home tiles to the row's top edge, so the focused
+tile grows downward. Both modes keep the common vertical carousel anchor unchanged when Quick Resume running/suspended
+badges appear or disappear. The Quick Resume badge has inset clearance, stays within the compact tile's width and
+truncates an overlong localized status label; the focus ring and glow track the resting or expanded outline on the
+selected side of the tile.
+
+`focusScale` does not replace Home's existing focused-tile size: its default of `1` preserves that behavior, and other
+values scale that focused size on top of `tileScale`. For example:
+
+```json
+{ "type": "carousel", "id": "row", "items": "home.games", "tile": "home-tile",
+  "tileScale": 1.2, "focusScale": 1.1, "tileAlign": "top" }
+```
 
 **A drawn carousel**: any other carousel, on any surface. Scarlett draws it from your template on a feed of items.
 
@@ -624,7 +658,7 @@ another region the cursor reaches. The same holds for the other smart primitives
   gives it.
 - Only the tiles in view are built, and one more at each side; a tile that leaves them is taken down and its art let
   go. When the pick changes, the row scrolls as little as keeps the pick and its ring whole in view, with the same ease
-  as Home's row (none under reduced motion).
+  as Home's row (none with motion off).
 - The picked tile is in its template's `selected` state, and `focused` too while the carousel has the cursor. The ring
   always slides; a carousel has no `trailing` node and no `cursor` setting. `focusScale` is Home's row's only: show the
   pick with the template's `focused` state instead.
@@ -837,7 +871,7 @@ cover the open tab's edges. Parts and smart primitives may be inside the `tabPan
 | `home.hero.title` | the logo, or the name | no | |
 | `home.hero.meta` | the state line | no | |
 | `home.hero.friends` | friends who play it | no | |
-| `home.hero.buttons` | Play (or Resume) and Options | yes | `home.open`, `home.close`, `home.suspend`, `home.library` |
+| `home.hero.buttons` | Play (or Resume), Options, and Game preset while the game's preset is on | yes | `home.open`, `home.close`, `home.suspend`, `home.library` |
 | `home.hero.stats` | time played and achievements | no | |
 | `home.quickResume.strip` | Quick Resume's cards above the row (shows only when the setting puts it there) | yes | as the panel |
 | `home.jumpLabel` | the label over the row | no | |
@@ -994,12 +1028,13 @@ What its code needs: every part placed exactly once; `friends.list` with the ID 
 | `gamepage.buttons` | Play and the other buttons | yes | `gamepage.primary`, `.store`, `.options`, `.download.pause`, `.download.cancel`, `.activate`, `.previous`, `.next`, `.up`, `.down` |
 | `gamepage.download` | the download, with Pause and Cancel, in the buttons' place | no | |
 | `gamepage.launch` | where the loading screen goes (its own surface, `launch`) | no | |
+| `gamepage.performance` | the Performance strip: the game's preset as small tiles (optional) | yes | `gamepage.activate`, `.previous`, `.next`, `.up`, `.down` |
 | `gamepage.media` | screenshots and trailers | yes | `gamepage.previous`, `.next`, `.up`, `.down`, `.media.select`, `.media.previous`, `.media.next` |
 | `gamepage.description` | the description | yes | `gamepage.up`, `gamepage.down` |
 
 Smart primitives: `hints` (the page's own hint bar). Feeds: `gamepage.title`, `gamepage.copies`, `gamepage.copy`,
-`gamepage.main-button`, `gamepage.actions`, `gamepage.zone`, `gamepage.action`, `gamepage.media`,
-`gamepage.media.selected`.
+`gamepage.main-button`, `gamepage.actions`, `gamepage.zone`, `gamepage.action`, `gamepage.performance`,
+`gamepage.performance.selected`, `gamepage.media`, `gamepage.media.selected`.
 
 | Action | Argument | Required |
 | --- | --- | --- |
@@ -1010,9 +1045,13 @@ Smart primitives: `hints` (the page's own hint bar). Feeds: `gamepage.title`, `g
 | `gamepage.copy.select`, `gamepage.media.select` | place | no |
 | `gamepage.media.previous`, `gamepage.media.next` | | yes (with media) |
 
-What its code needs: every part and the `hints` placed exactly once; `gamepage.buttons` with the ID `buttons`,
-`gamepage.media` `media` and `gamepage.description` `about`; and `"start": "buttons"`. The page's own Up and Down
-between its rows follow the layout's named moves.
+What its code needs: every part and the `hints` placed exactly once, but `gamepage.performance`, which a layout may
+leave out (then the page shows no strip) and otherwise places once; `gamepage.buttons` with the ID `buttons`,
+`gamepage.performance` `performance`, `gamepage.media` `media` and `gamepage.description` `about`; and
+`"start": "buttons"`. The page's own Up and Down between its rows follow the layout's named moves: Scarlett Default's
+go from the buttons down to `performance`, then `media`, then `about`, each skipped while it doesn't show (the strip
+shows only for a game of the library where game presets are in force). To add the strip to your own game page, place
+it as a region with the ID `performance` and name it first in the buttons' `down` and last but one in the others' `up`.
 
 ### Media viewer (`media-viewer`, `layouts/media-viewer.json`)
 
@@ -1136,7 +1175,7 @@ and have no parts, but nothing draws a layout for them: they take tokens only.
 | `library` | `main` (cover grid, the start), `search`, `rail` |
 | `game-pass`, `store` | `main` (shelves, the start), `search` |
 | `friends` | `main` (the list, the start) |
-| `game-page` | `buttons` (the start), `media`, `about` |
+| `game-page` | `buttons` (the start), `media`, `about`; `performance` when it places the Performance strip |
 | `media-viewer` | `stage` (the start) |
 | `launch` | `prompt` (the start) |
 | `settings` | `rail` (the start), `page`, `hub` |
@@ -1427,7 +1466,7 @@ The sentences below are the messages as Scarlett writes them, with the names it 
 | error | "selected" is the place picked in the carousel, and "…" gives …. |
 | error | A carousel draws each game with a template. Name it with "tile". |
 | error | "…" is drawn by Scarlett's own control, so a carousel can't draw its tiles with it. Define a template of your own in theme.json's "templates". |
-| error | Only Home's own row grows its picked tile for now. Leave "focusScale" out, or show the pick with the template's "focused" state. |
+| error | Only Home's own row supports "tileScale", "focusScale" and "tileAlign". |
 | error (when drawn) | The template "…" gives its root no "width". A carousel's tiles are all as wide as their template's root says, so it can tell which are in view without building the rest. |
 | error | "…" takes …, and a list (a carousel) steps with an action that takes nothing. Bind one that moves the pick itself, or leave "…" out. |
 | error | "…" takes …, and a list (a carousel) runs its buttons with nothing (the action acts on what the screen has picked) or with its picked item, one of the … of "…". Bind an action that takes one of those. |

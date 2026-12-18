@@ -88,6 +88,14 @@ namespace Scarlett.Services.Sleep
         /// <summary>A game frozen for a sleep waits for the first input to come back (the controller is watched for it).</summary>
         internal static bool ResumePending => _pendingResume != null;
 
+        /// <summary>
+        /// The next input brings back the game frozen for a sleep (<see cref="OnUserInput"/>); read on any thread. A device
+        /// button pressed now only does that, as the press that woke the device would (AllyButtons): with the controller
+        /// held off for the game, it is the one button that still reports, and its own action would open over the game
+        /// coming back.
+        /// </summary>
+        internal static bool NextInputResumes => Volatile.Read(ref _pendingResume) != null && !Active && !_previewing;
+
         public static void Init(DispatcherQueue ui)
         {
             if (_ui != null) return;
@@ -206,7 +214,7 @@ namespace Scarlett.Services.Sleep
             if (Handheld.Current.ControllerPower?.IsOff == true)
             {
                 var ui = _ui;
-                _hardwareWork = _hardwareWork.ContinueWith(_ => Safely("turning the controls on", () => Handheld.Current.ControllerPower?.TurnOn(DispatcherPost.To(ui))), TaskScheduler.Default);
+                _hardwareWork = _hardwareWork.ContinueWith(_ => Safely("turning the controls on", () => Handheld.Current.ControllerPower?.TurnOnBeforeExit(DispatcherPost.To(ui))), TaskScheduler.Default);
             }
             ResumePausedDownloads();
             try { _hardwareWork.Wait(TimeSpan.FromSeconds(4)); } catch { }
@@ -333,6 +341,8 @@ namespace Scarlett.Services.Sleep
                     else if (!download && SleepScreen.SleepTime - clock.Elapsed is var left && left > TimeSpan.Zero) await Task.Delay(left);
                     // The controller drops at standby and comes back at wake: never with a frozen game waiting and the
                     // controller on (download mode keeps it on for B until dark, a power press there sleeps at once).
+                    // The plain switch: the game is frozen by now, and a controller mode switch is only for before the
+                    // freeze (TurnOffForFreeze, at most once per sleep).
                     if (resumeKey != null && Handheld.Current.ControllerPower is { IsOff: false } controller) await Task.Run(() => Safely("turning the controls off", () => { if (controller.Present) controller.TurnOff(); }));
                     Current = State.Asleep;
                     await HibernatePlannedAsync(hibernate ?? Hibernation.PrepareAsync());
@@ -457,12 +467,13 @@ namespace Scarlett.Services.Sleep
         /// one connect. Not in download mode, where B on the controller cancels
         /// the download screen: there the controls go off when it goes dark (or right before standby), with the game
         /// already frozen, and stay off until it runs again. The game then only sees the controller gone, as it is.
-        /// True when it went off.
+        /// The one place a controller's mode is switched (IControllerPower.TurnOffForFreeze: a Legion Go 2 with Switch
+        /// controller mode): once per sleep, before the freeze, never in download mode. True when it went off.
         /// </summary>
         private static async Task<bool> ControllerOffBeforeFreezeAsync(Game? front)
         {
             if (front == null || front.IsApp || !SettingsStore.Data.AutoSuspendOnSwitch || QuickResume.IsSuspended(front.Key)) return false;
-            bool off = await Task.Run(() => Handheld.Current.ControllerPower is { Present: true } controls && controls.TurnOff());
+            bool off = await Task.Run(() => Handheld.Current.ControllerPower is { Present: true } controls && controls.TurnOffForFreeze());
             if (off) await Task.Delay(ControllerOffSettle);
             return off;
         }

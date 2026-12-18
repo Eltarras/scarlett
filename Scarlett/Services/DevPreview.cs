@@ -53,6 +53,18 @@ namespace Scarlett.Services
         /// <summary>Told when the dev-theme file names another package (on a thread pool thread, once per change of its content).</summary>
         internal static Action<string>? ThemeFileChanged { get; set; }
 
+        /// <summary>
+        /// Development only, Debug builds: a file named dev-hidhide in LocalState stands in for HidHide and Scarlett's
+        /// record (HidHideSetup), to look at the Xbox button's set-up screens on a PC without it, with dev-device naming an
+        /// Xbox Ally (RC73X). It holds one word for the set-up's state, "notinstalled", "notsetup", "pending", "setup",
+        /// "elsewhere", "removed", "inuse" or "nocontroller", then optionally "bus" (Windows' XBOX Synthetic Gamepad Bus is
+        /// present), "repaired" (the start-up repair ran) and "repairfailed" (it ran and didn't take). Set up and Remove
+        /// then say what they would do and move the state on (a removal from "setup" to "removed", from "pending" to
+        /// "notsetup", as no restart is needed then), without a prompt, HidHide's tool or the registry. Read at start.
+        /// Null when the file isn't there or this isn't a Debug build.
+        /// </summary>
+        internal static string? HidHide { get; private set; }
+
 #if DEBUG
         /// <summary>
         /// Development only, Debug builds: a file named dev-network in LocalState stands in for what Windows says of the
@@ -61,6 +73,14 @@ namespace Scarlett.Services
         /// start. Null when the file isn't there.
         /// </summary>
         internal static (NetworkLink Link, int? Bars, bool Vpn)? Network { get; private set; }
+
+        /// <summary>
+        /// Development only, Debug builds: a file named dev-report in LocalState stands in for the upload service's answer
+        /// to Report a problem's Send, to look at its last pages without sending anything: a report ID ("SR-4F2KX") reads
+        /// as sent with that ID, and "unreachable", "minute", "day", "full" or "refused" as that refusal. Nothing goes out
+        /// and the send limit isn't counted. Read at start. Null when the file isn't there.
+        /// </summary>
+        internal static string? ReportAnswer { get; private set; }
 
         private static FileSystemWatcher? _themeWatcher;
 #endif
@@ -87,6 +107,26 @@ namespace Scarlett.Services
                 }
             }
             catch (Exception ex) { DebugLogger.Log($"[Dev] network preview not loaded: {ex.Message}"); }
+            try
+            {
+                string hidHide = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-hidhide");
+                if (File.Exists(hidHide))
+                {
+                    HidHide = File.ReadAllText(hidHide).Trim();
+                    DebugLogger.Log($"[Dev] HidHide set-up shown as '{HidHide}', whatever is installed");
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Dev] HidHide preview not loaded: {ex.Message}"); }
+            try
+            {
+                string report = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-report");
+                if (File.Exists(report))
+                {
+                    ReportAnswer = File.ReadAllText(report).Trim();
+                    DebugLogger.Log($"[Dev] Report a problem answers '{ReportAnswer}' without sending anything");
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Dev] report preview not loaded: {ex.Message}"); }
 #endif
             try
             {

@@ -52,6 +52,9 @@ namespace Scarlett.Surfaces
         public required Border PlayButton;
         public required TextBlock PlayLabel;
         public required Border OptionsButton;
+        /// <summary>The hero's Game preset button, after Options while the game's preset is on (HomeSurface.Preset.cs), and its power line.</summary>
+        public required Border PresetButton;
+        public required TextBlock PresetButtonText;
         public required StackPanel HeroStats;
         public required StackPanel QrDock;
         public required TextBlock QrDockInfo;
@@ -88,6 +91,7 @@ namespace Scarlett.Surfaces
         private static double TileGap => Metrics.HomeRow.TileGap;
         private static double RowLeft => Metrics.HomeRow.RowLeft;
         private static double RingPad => Metrics.HomeRow.RingPad;
+        private const double RowBaseHeight = 232, GroupedRowExtraHeight = 26;
         private static double TileSpeed => Motion.TileSpeed;
         private static double RingSpeed => Motion.RingSpeed;
         private static double ScrollSpeed => Motion.ScrollSpeed;
@@ -100,6 +104,7 @@ namespace Scarlett.Surfaces
 
         private bool _homePresenting;
         private bool _homeDirty = true;
+        private bool _tileAlignTop;
 
         private sealed class HomeTile
         {
@@ -137,6 +142,8 @@ namespace Scarlett.Surfaces
             public CartridgeTemplate? Cartridge;
             /// <summary>The cartridge's focus ring, which follows its outline.</summary>
             public CartridgeRing? Ring;
+            /// <summary>The Quick Resume status pill, constrained to the compact tile's inset bounds.</summary>
+            public Border? Badge;
             public (double Width, double Height) Compact, Expanded;
         }
         private readonly List<HomeTile> _tiles = new();
@@ -146,6 +153,7 @@ namespace Scarlett.Surfaces
         private HomeRowGlide _scroll;
         private readonly RectangleGeometry _rowLabelsClip = new();
         private (double Width, double Height) _compactTile, _expandedTile;
+        private double _tileScale = 1, _focusScale = 1, _rowBaseHeight = RowBaseHeight;
         private Rect _ringTo, _ringRest;
         private double _ringScroll;
         private bool _rowSnap = true, _sizingTiles, _rowWarmed;
@@ -257,6 +265,10 @@ namespace Scarlett.Surfaces
             RowHost.ManipulationStarted += RowHost_ManipulationStarted;
             RowHost.ManipulationDelta += RowHost_ManipulationDelta;
             PlayButton.Tapped += (_, _) => HomeInput(PadButton.A);
+            PresetButton.Tapped += (_, _) => OpenHeroPreset();
+            // A game's preset changed (≡ Options, the game page, Command Center, Settings): the hero's line and button follow.
+            Action presetsChanged = () => { if (_host.IsShowing(this)) UpdateHeroMeta(); };
+            host.Lifetime.On(() => GamePresets.Changed += presetsChanged, () => GamePresets.Changed -= presetsChanged, "GamePresets.Changed (Home)");
             host.Lifetime.On(() => Palette.Changed += OnColorsChanged, () => Palette.Changed -= OnColorsChanged, "Palette.Changed");
             host.Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e => OnSettingChanged(e.Setting)), "setting.changed");
             host.Lifetime.Add(HostEvents.Bus.Subscribe<ArtworkCleared>(_ => ForgetHeroArt()), "artwork.cleared");
@@ -284,9 +296,13 @@ namespace Scarlett.Surfaces
                     ForgetHero();
                     UpdateHeroMeta();
                     break;
-                // The hero's line shows the default power limit.
+                // The hero's line shows the normal power: its limits, ways and Dynamic's targets.
                 case nameof(ScarlettSettingsData.DefaultWattsBattery):
                 case nameof(ScarlettSettingsData.DefaultWattsPlugged):
+                case nameof(ScarlettSettingsData.DefaultPowerWayBattery):
+                case nameof(ScarlettSettingsData.DefaultPowerWayPlugged):
+                case nameof(ScarlettSettingsData.DefaultDynamicFpsBattery):
+                case nameof(ScarlettSettingsData.DefaultDynamicFpsPlugged):
                 // A device's own power levels: a default set to one of them follows its watts.
                 case nameof(ScarlettSettingsData.PowerLevelPreset):
                 case nameof(ScarlettSettingsData.PowerLevelWatts):
@@ -366,7 +382,7 @@ namespace Scarlett.Surfaces
         /// <summary>The region is Quick Resume's strip or panel (the shell tells Home when the cursor goes there).</summary>
         public bool IsQuickResume(string? region) => _regions.IsQuickResume(region);
 
-        /// <summary>Which of the hero's buttons has the cursor (Play 0, Options 1), or -1 when it isn't on them.</summary>
+        /// <summary>Which of the hero's buttons has the cursor (Play 0, Options 1, Game preset 2), or -1 when it isn't on them.</summary>
         private int HeroPlace
         {
             get
@@ -385,7 +401,8 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// Takes its regions from the layout drawn now: which are the games, the buttons and the cards, and the graph the
         /// shell's cursor moves on. A region shows while its element and everything around it does; a move's <c>when</c>
-        /// reads Home's feeds; the buttons have two places while Options shows; a region's place on screen is its
+        /// reads Home's feeds; the buttons have a place each (Play, Options on a game, Game preset while it shows); a
+        /// region's place on screen is its
         /// element's, asked only when a layout that says "spatial" makes a move a region doesn't name.
         /// </summary>
         internal void UseRegions(RenderedLayout? drawn)
@@ -396,7 +413,7 @@ namespace Scarlett.Surfaces
             Focus = FocusGraph.FromPlan(plan, start: _regions.Main,
                 showing: id => _drawn?.Region(id) is not { } region || region.IsShowing,
                 holds: when => when.Feed != null && LayoutValues.Shows(when.Is, when.Not, _model.Read(when.Feed)),
-                places: id => id == _regions.Buttons && OptionsButton.Visibility == Visibility.Visible ? 2 : 1,
+                places: id => id == _regions.Buttons ? HeroButtonCount : 1,
                 bounds: id => _drawn?.Region(id) is { } region ? LayoutBounds.Of(region.Element) : null);
         }
 
@@ -410,7 +427,7 @@ namespace Scarlett.Surfaces
             }
             else
             {
-                hints.Add(("A", _model.OnGame ? PlayLabel.Text : "Open"));
+                hints.Add(("A", HeroPlace == 2 ? L10n.Get("GamePreset") : _model.OnGame ? PlayLabel.Text : "Open"));
                 game = _model.Selected;
             }
             if (game == null) return;
@@ -423,6 +440,7 @@ namespace Scarlett.Surfaces
             int hero = HeroPlace;
             PlayButton.BorderBrush = hero == 0 ? Palette.AccentBrush : NoRing;
             OptionsButton.BorderBrush = hero == 1 ? RingBrush : NoRing;
+            PresetButton.BorderBrush = hero == 2 ? RingBrush : NoRing;
 
             RefreshStripRing();
             UpdateRowRing();
@@ -587,8 +605,8 @@ namespace Scarlett.Surfaces
                     held.Cartridge = cartridge;
                     held.Ring = ring;
                     _ = LoadCartridgeAsync(game, src => drawing.Source = src);
-                    Border? badge = gi < _model.QuickResumeInRow ? RunBadge(game) : null;
-                    if (badge != null) shape.Children.Add(badge);
+                    Border? badge = gi < _model.QuickResumeInRow ? RunBadge(game, _tileScale) : null;
+                    if (badge != null) { held.Badge = badge; shape.Children.Add(badge); }
                     // The ring's fade is the compositor's from here: to XAML it is simply there.
                     ring.Element.Opacity = 1;
                     RowMotion.Scale(held.Part, ring.Element, badge, badge?.Margin.Left ?? 0);
@@ -609,7 +627,7 @@ namespace Scarlett.Surfaces
                 var root = new Canvas { Children = { plain, artHost } };
                 var tile = AddTile(root, game, Effects.HomeRowGlow > 0);
                 tile.Plain = plain;
-                _ = RevealTileNameAsync(tile, name);
+                _ = RevealTileNameAsync(DispatcherQueue, tile, name);
                 var picture = tile.Art = new HomeTileArt(artHost, Shape.RadiusMedium);
                 if (tile.Glow is CardGlow glow && tile.GlowHost is Canvas glowHost) RowMotion.DrawGlow(tile.Part, glow, glowHost);
                 bool restingCovers = _homeTheme.RestingArt != ArtKind.Landscape;
@@ -636,7 +654,11 @@ namespace Scarlett.Surfaces
                         if (!restingCovers) Covered(tile, placeholder);
                     }, glow: !restingCovers);
                 }
-                if (gi < _model.QuickResumeInRow) root.Children.Add(RunBadge(game));
+                if (gi < _model.QuickResumeInRow)
+                {
+                    tile.Badge = RunBadge(game, _tileScale);
+                    root.Children.Add(tile.Badge);
+                }
             }
 
             var libRoot = new Grid
@@ -715,10 +737,13 @@ namespace Scarlett.Surfaces
         /// well within that, so the name doesn't flash up before it each time Home is built (Discord report by Callum);
         /// art still to be downloaded, or none, leaves the name showing.
         /// </summary>
-        private static async Task RevealTileNameAsync(HomeTile tile, TextBlock name)
+        private static async Task RevealTileNameAsync(DispatcherQueue ui, HomeTile tile, TextBlock name)
         {
-            await Task.Delay(TileNameWaitMs);
-            if (!tile.Closed && tile.Plain != null) name.Opacity = 1;
+            await Task.Delay(TileNameWaitMs).ConfigureAwait(false);
+            ui.TryEnqueue(() =>
+            {
+                if (!tile.Closed && tile.Plain != null) name.Opacity = 1;
+            });
         }
 
         /// <summary>The tile's art is in and hides the name on the placeholder: the placeholder's colour stays behind the art.</summary>
@@ -771,6 +796,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private async Task LoadSquareLayersAsync(Game g, HomeTile tile, ContainerVisual group, Windows.UI.Color? fitBackground, bool showLogo)
         {
+            var ui = DispatcherQueue; // captured on the UI thread, before any await
             bool fit = fitBackground != null;
             try
             {
@@ -781,18 +807,23 @@ namespace Scarlett.Surfaces
                 if (!tile.Closed) tile.Glow?.SetArt(background);
                 var placeholder = Palette.ArtPlaceholder;
                 bool whole = fit && g.Source != GameSource.Xbox;
-                // The background and its logo are decoded apart: the group stays hidden until both are in, so the art
+                // The background and its logo are decoded apart: the host stays hidden until both are in, so the art
                 // doesn't show without its logo first. A logo that can't be read doesn't hold the background back for long.
                 bool withLogo = square == null && logo != null, backgroundIn = false, shown = false;
                 int waiting = withLogo ? 2 : 1;
-                // Queued, as the layers are (AddLayer), so it's done on the UI thread before either is added.
-                if (withLogo) DispatcherQueue.TryEnqueue(() => group.Opacity = 0);
+                // Hide the XAML host, not the compositor group: writing a ContainerVisual's Opacity from a delayed
+                // callback crashes the compositor when Home is rebuilt (Quick Resume). UIElement.Opacity is marshalled.
+                if (withLogo) ui.TryEnqueue(() => { if (!tile.Closed) picture.Host.Opacity = 0; });
                 void Show()
                 {
                     if (shown || tile.Closed) return;
                     shown = true;
-                    group.Opacity = 1;
-                    Covered(tile, placeholder);
+                    ui.TryEnqueue(() =>
+                    {
+                        if (tile.Closed || tile.Art != picture) return;
+                        picture.Host.Opacity = 1;
+                        Covered(tile, placeholder);
+                    });
                 }
                 void In() { if (--waiting <= 0) Show(); }
                 AddLayer(tile, g, background, square == null ? 640 : fit ? 480 : 320, art => picture.AddArt(group, art, cover: !whole, centred: true), () =>
@@ -802,13 +833,13 @@ namespace Scarlett.Surfaces
                     In();
                 });
                 if (!withLogo) return;
-                DispatcherQueue.TryEnqueue(() =>
+                ui.TryEnqueue(() =>
                 {
                     // Darken the background a little so the logo reads on bright art.
                     if (!tile.Closed) picture.AddShade(group, Palette.ShadeAt(0x30), Palette.ShadeAt(0x80));
                 });
                 AddLayer(tile, g, logo!, 320, art => picture.AddArt(group, art, cover: false, centred: true, inset: 14), In);
-                _ = Task.Delay(1500).ContinueWith(_ => DispatcherQueue.TryEnqueue(() => { if (backgroundIn) Show(); }), TaskScheduler.Default);
+                _ = Task.Delay(1500).ContinueWith(_ => ui.TryEnqueue(() => { if (backgroundIn) Show(); }), TaskScheduler.Default);
             }
             catch (Exception ex) { DebugLogger.Log($"[Shell] square art failed for {g.Key}: {ex.Message}"); }
         }
@@ -866,7 +897,10 @@ namespace Scarlett.Surfaces
             FrameProbe.Mark();
             UiSound.Play(ElementSoundKind.Focus);
             long t = FrameProbe.Stamp();
-            UpdateHero();
+            // The footer is updated just below: the hero's Game preset button coming or going leaves it to that.
+            _footerFollows = true;
+            try { UpdateHero(); }
+            finally { _footerFollows = false; }
             FrameProbe.AddWorkSince("hero", t);
             t = FrameProbe.Stamp();
             _host.UpdateFooter();
@@ -897,6 +931,7 @@ namespace Scarlett.Surfaces
                 HeroMeta.Text = L10n.Format("Text0Games1Apps2Sources", LibraryService.Games.Count, LibraryService.Apps.Count, stores);
                 _heroFriendLine = false;
                 HeroFriendActivity.Visibility = Visibility.Collapsed;
+                UpdatePresetButton();
                 SetHero(null);
                 return;
             }
@@ -980,15 +1015,15 @@ namespace Scarlett.Surfaces
                 GameRunState.Running => L10n.Get("RunningInTheBackground") + (_feed.PausedKey == g.Key ? L10n.Get("Paused2") : ""),
                 _ => g.LastPlayed > 0 ? L10n.Get("LastPlayed2") + Ago(g.LastPlayed) : L10n.Get("NotPlayedYet"),
             };
-            if (PowerService.Supported && PowerService.ScarlettControl)
-            {
-                text += L10n.Get("PowerColon") + PowerService.Describe(PowerService.EffectiveWatts(g, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source);
-            }
+            text += HeroPowerLine(g);
             var activity = _friends.Activity(g.MatchName);
             HeroFriendActivity.Text = activity ?? "";
             _heroFriendLine = activity != null;
             HeroFriendActivity.Visibility = _heroFriendLine && !_heroLinesHidden ? Visibility.Visible : Visibility.Collapsed;
             HeroMeta.Text = text;
+            // The button first: the stats then place the achievements pill beside it as it is for this game (it steps
+            // aside while the button shows), the one place that decides the pill on a move.
+            UpdatePresetButton(statsFollow: true);
             ShowHeroStats(g);
         }
 
@@ -1047,7 +1082,8 @@ namespace Scarlett.Surfaces
                 var latest = all.Where(a => a.Unlocked && a.UnlockedAt != null).MaxBy(a => a.UnlockedAt);
                 var tip = latest == null ? null : L10n.Format("LatestAchievement", latest.Name, Ago(latest.UnlockedAt!.Value.ToUnixTimeSeconds()));
                 if (tip != _achTip) { _achTip = tip; ToolTipService.SetToolTip(_achPill, tip); }
-                _achPill.Visibility = Visibility.Visible;
+                // Beside the Game preset button there is room for the time played only.
+                _achPill.Visibility = PresetButton.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
             }
             else _achPill.Visibility = Visibility.Collapsed;
             HeroStats.Visibility = _playedPill!.Visibility == Visibility.Visible || _achPill.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
@@ -1166,13 +1202,13 @@ namespace Scarlett.Surfaces
             }
         }
 
-        /// <summary>The cursor is on the hero's buttons: Play (or Resume, Return to game) at 0 and Options at 1.</summary>
+        /// <summary>The cursor is on the hero's buttons: Play (or Resume, Return to game) at 0, Options at 1 and Game preset at 2.</summary>
         private bool HeroInput(PadButton b, int index)
         {
             switch (b)
             {
-                case PadButton.Left when index > 0: _host.MoveCursor(_regions.Buttons, 0); break;
-                case PadButton.Right when index == 0 && OptionsButton.Visibility == Visibility.Visible: _host.MoveCursor(_regions.Buttons, 1); break;
+                case PadButton.Left when index > 0: _host.MoveCursor(_regions.Buttons, index - 1); break;
+                case PadButton.Right when index < HeroButtonCount - 1: _host.MoveCursor(_regions.Buttons, index + 1); break;
                 // Off the buttons by the layout's moves: the panel, the header, the strip or the row.
                 case PadButton.Left or PadButton.Right or PadButton.Up or PadButton.Down or PadButton.B: _host.Leave(b); break;
                 case PadButton.X when HeroGame is Game closing:
@@ -1180,7 +1216,8 @@ namespace Scarlett.Surfaces
                 case PadButton.Y when HeroGame is Game suspending:
                     SuspendFromHome(suspending); break;
                 case PadButton.A:
-                    if (index != 0) _host.OpenOptions();
+                    if (index == 2) OpenHeroPreset();
+                    else if (index != 0) _host.OpenOptions();
                     else if (HeroGame is Game hg) _ = PlayByStateAsync(hg);
                     else _model.Run(HomeViewModel.OpenLibrary);
                     break;
@@ -1202,7 +1239,8 @@ namespace Scarlett.Surfaces
                 ArtKind.Cover => PortraitTileH,
                 _ => WideTileH,
             };
-            if (viewport > 0) height = Math.Min(height, viewport / ratio);
+            double scale = _tileScale * (focused ? _focusScale : 1);
+            height = Math.Min(height * scale, viewport > 0 ? viewport / ratio : double.PositiveInfinity);
             return (height * ratio, height);
         }
 
@@ -1215,11 +1253,11 @@ namespace Scarlett.Surfaces
             var size = focused ? _expandedTile : _compactTile;
             if (tile.Cartridge == null) return size;
             return focused
-                ? tile.Cartridge.Fit(_expandedTile.Height * 1.5, _expandedTile.Height - CartridgeLift * 2)
-                : tile.Cartridge.Fit(Math.Max(_compactTile.Width, _compactTile.Height * 1.25), _compactTile.Height);
+                ? tile.Cartridge.Fit(Math.Min(_expandedTile.Height * 1.5, RowViewport), _expandedTile.Height - CartridgeLift * 2)
+                : tile.Cartridge.Fit(Math.Min(Math.Max(_compactTile.Width, _compactTile.Height * 1.25), RowViewport), _compactTile.Height);
         }
 
-        /// <summary>How far a cartridge sits above the row's baseline, so its ring and shadow stay inside the row.</summary>
+        /// <summary>How far a cartridge is offset from the tile anchor, so its ring and shadow stay inside the row.</summary>
         private static double CartridgeLift => Metrics.HomeRow.CartridgeLift;
 
         private void UpdateRowRing()
@@ -1232,11 +1270,16 @@ namespace Scarlett.Surfaces
 
         private void LayoutHomeRow()
         {
-            UpdateRowClip(RowHost.ActualWidth, RowHost.ActualHeight);
             double viewport = RowViewport;
-            if (!_homePresenting || _tiles.Count == 0 || viewport <= 0) return;
+            if (!_homePresenting || _tiles.Count == 0 || viewport <= 0)
+            {
+                UpdateRowClip(RowHost.ActualWidth, RowHost.Height);
+                return;
+            }
             _compactTile = TileSize(focused: false, viewport);
             _expandedTile = TileSize(focused: true, viewport);
+            UpdateRowHostHeight();
+            UpdateRowClip(RowHost.ActualWidth, RowHost.Height);
             _scale = RowHost.XamlRoot?.RasterizationScale ?? 1;
             UpdateRowRing();
 
@@ -1247,6 +1290,8 @@ namespace Scarlett.Surfaces
                 var tile = _tiles[i];
                 tile.Compact = TileSize(tile, focused: false);
                 tile.Expanded = TileSize(tile, focused: true);
+                if (tile.Badge != null)
+                    tile.Badge.MaxWidth = Math.Max(0, tile.Compact.Width - RunBadgeInset * 2 * _tileScale);
                 if (tile.Glow != null)
                 {
                     tile.Glow.Element.Width = tile.Expanded.Width;
@@ -1270,10 +1315,30 @@ namespace Scarlett.Surfaces
         {
             var bounds = new Rect(0, 0, width, height);
             _rowLabelsClip.Rect = bounds;
-            RowClip.Rect = new Rect(0, 0, width, height + (Effects.HomeRowGlow > 0 ? CardGlow.BottomBleed : 0));
+            // The row is the last child of the default bottom stack; upward bleed would paint over the
+            // Jump Back In label or Quick Resume strip immediately above it.
+            double bleed = Effects.HomeRowGlow > 0 ? CardGlow.BottomBleed : RingPad;
+            RowClip.Rect = new Rect(0, 0, width, height + bleed);
+        }
+
+        private void UpdateRowHostHeight()
+        {
+            if (_tileScale <= 1 && _tileScale * _focusScale <= 1)
+            {
+                RowHost.Height = _rowBaseHeight;
+                return;
+            }
+
+            double required = Math.Max(_compactTile.Height, _expandedTile.Height) + 2 * RingPad + CartridgeLift;
+            RowHost.Height = Math.Max(_rowBaseHeight, required);
         }
 
         private HomeRowMotion RowMotion => _rowMotion ??= new HomeRowMotion(RowCanvas);
+
+        private static PlanNode? HomeRow(LayoutPlan? plan) =>
+            plan?.Root.DescendantsAndSelf().FirstOrDefault(node =>
+                node.Type == "carousel" &&
+                (!node.Binds.TryGetValue("items", out var items) || items == LayoutCatalog.HomeRowFeed));
 
         /// <summary>To a whole screen pixel.</summary>
         private double Snap(double value) => Math.Floor(value * _scale + 0.5) / _scale;
@@ -1295,7 +1360,7 @@ namespace Scarlett.Surfaces
             double tileSpeed = TileSpeed, scrollSpeed = ScrollSpeed, ringSpeed = RingSpeed;
             bool snap = _rowSnap || tileSpeed >= HomeRowMotion.Instant;
             _rowSnap = false;
-            motion.Frame(RowLeft, RowBottom, _scale);
+            motion.Frame(RowLeft, _scale);
 
             int inRow = _model.QuickResumeInRow, index = _model.Index;
             bool started = false;
@@ -1305,7 +1370,8 @@ namespace Scarlett.Surfaces
                 motion.Shape(tile.Part, tile.Compact.Width, tile.Expanded.Width - tile.Compact.Width,
                     tile.Compact.Height, tile.Expanded.Height - tile.Compact.Height,
                     i == 0 ? 0 : TileGap + GapBefore(i),
-                    tile.Cartridge?.Overhang(1) ?? 0, tile.Cartridge == null ? 0 : CartridgeLift);
+                    tile.Cartridge?.Overhang(1) ?? 0, tile.Cartridge == null ? 0 : CartridgeLift,
+                    _tileAlignTop ? RowTopAnchor : RowBottomAnchor, _tileAlignTop);
                 double to = i == index && rowHasCursor ? 1 : 0;
                 tile.Glow?.SetFocused(to > 0);
                 if (tile.Cartridge != null) LayCartridge(tile);
@@ -1398,11 +1464,16 @@ namespace Scarlett.Surfaces
             RowMotion.Laid(tile.Part, tile.Expanded.Width);
         }
 
-        private double RowBottom => RowHost.Height - RingPad;
+        /// <summary>The common bottom anchor for resting and focused tiles in bottom-aligned mode.</summary>
+        private double RowBottomAnchor => RowHost.Height - RingPad;
+        /// <summary>The common top anchor for resting and focused tiles in top-aligned mode.</summary>
+        // Group labels add height above the bottom-placed row host. Offset by that same amount so the top
+        // anchor remains at the same screen position when Quick Resume games or shelf groups appear.
+        private double RowTopAnchor => RingPad + Math.Max(0, RowHost.Height - RowBaseHeight);
 
         /// <summary>
         /// The outline of tile <paramref name="index"/> in the row's own coordinates (before scrolling): where it is
-        /// <paramref name="now"/>, or where it will rest. A cartridge's outline sits above the baseline.
+        /// <paramref name="now"/>, or where it will rest. A cartridge's outline is offset from the tile anchor.
         /// </summary>
         private Rect FocusBounds(int index, bool now)
         {
@@ -1414,7 +1485,12 @@ namespace Scarlett.Surfaces
                 double focus = now ? tile.Focus.Now : tile.Focus.To;
                 double width = tile.Compact.Width + (tile.Expanded.Width - tile.Compact.Width) * focus;
                 double height = tile.Compact.Height + (tile.Expanded.Height - tile.Compact.Height) * focus;
-                if (i == index) return new Rect(x, RowBottom - height - (tile.Cartridge == null ? 0 : CartridgeLift), width, height);
+                if (i == index)
+                {
+                    double lift = tile.Cartridge == null ? 0 : CartridgeLift;
+                    double y = _tileAlignTop ? RowTopAnchor + lift : RowBottomAnchor - height - lift;
+                    return new Rect(x, y, width, height);
+                }
                 x += width;
             }
             return default;
@@ -1506,31 +1582,39 @@ namespace Scarlett.Surfaces
         private static SolidColorBrush Green => Palette.AccentBrush;
 
         /// <summary>State badge on individual Quick Resume covers.</summary>
-        private static Border RunBadge(Game g)
+        private static double RunBadgeInset => 8;
+
+        private static Border RunBadge(Game g, double tileScale)
         {
             bool running = HomeFeed.RunState(g) == GameRunState.Running;
+            var icon = new FontIcon
+            {
+                Glyph = running ? "\uE768" : "\uE769", FontSize = TypeRamp.Caption * tileScale,
+                Foreground = running ? Green : new SolidColorBrush(Palette.Text),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            var label = new TextBlock
+            {
+                Text = running ? L10n.Get("Running") : L10n.Get("Suspended"), FontSize = TypeRamp.Caption * tileScale, FontWeight = TypeRamp.SemiBold,
+                Foreground = new SolidColorBrush(Palette.Text), TextTrimming = TextTrimming.CharacterEllipsis,
+            };
+            Grid.SetColumn(label, 1);
             return new Border
             {
-                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8),
-                CornerRadius = Shape.CornerLarge, Padding = new Thickness(8, 2, 8, 3),
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8 * tileScale),
+                CornerRadius = new CornerRadius(Shape.CornerLarge.TopLeft * tileScale, Shape.CornerLarge.TopRight * tileScale,
+                    Shape.CornerLarge.BottomRight * tileScale, Shape.CornerLarge.BottomLeft * tileScale),
+                Padding = new Thickness(6 * tileScale, 3 * tileScale, 6 * tileScale, 3 * tileScale),
                 Background = new SolidColorBrush(Palette.Alpha(Palette.SurfaceSunken, 0xDF)),
-                Child = new StackPanel
+                Child = new Grid
                 {
-                    Orientation = Orientation.Horizontal, Spacing = 5,
-                    Children =
+                    ColumnSpacing = 5 * tileScale,
+                    ColumnDefinitions =
                     {
-                        new FontIcon
-                        {
-                            Glyph = running ? "\uE768" : "\uE769", FontSize = TypeRamp.Caption,
-                            Foreground = running ? Green : new SolidColorBrush(Palette.Text),
-                            VerticalAlignment = VerticalAlignment.Center,
-                        },
-                        new TextBlock
-                        {
-                            Text = running ? L10n.Get("Running") : L10n.Get("Suspended"), FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold,
-                            Foreground = new SolidColorBrush(Palette.Text),
-                        },
+                        new ColumnDefinition { Width = GridLength.Auto },
+                        new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) },
                     },
+                    Children = { icon, label },
                 },
             };
         }
@@ -1572,7 +1656,8 @@ namespace Scarlett.Surfaces
             _qrLabel.Visibility = _jumpLabel!.Visibility = vis;
             PlaceShelfGroups();
             UpdateJumpLabel();
-            RowHost.Height = on ? 258 : 232;
+            _rowBaseHeight = on ? RowBaseHeight + GroupedRowExtraHeight : RowBaseHeight;
+            UpdateRowHostHeight();
         }
 
         /// <summary>
@@ -1734,7 +1819,7 @@ namespace Scarlett.Surfaces
                     _ = LoadArtAsync(g, ArtKind.Landscape, 240, source =>
                         thumb.Background = new ImageBrush { ImageSource = source, Stretch = Stretch.UniformToFill });
                 }
-                string sub = state == GameRunState.Running ? "● Running" : "Suspended " + AgoShort(entry?.At ?? DateTime.Now);
+                string sub = state == GameRunState.Running ? "● " + L10n.Get("Running") : SuspendedAgo(entry?.At ?? DateTime.Now);
                 var card = new Border
                 {
                     // Panel cards use the row's look: rounded like its tiles, the same white ring when selected.
@@ -1903,10 +1988,14 @@ namespace Scarlett.Surfaces
             }
         }
 
-        private static string AgoShort(DateTime at)
+        /// <summary>"Suspended 2 h 05 ago" under a Quick Resume card, in the language in use.</summary>
+        private static string SuspendedAgo(DateTime at)
         {
             var t = DateTime.Now - at;
-            return t.TotalMinutes < 1 ? "just now" : t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes:00} ago" : $"{(int)t.TotalMinutes} min ago";
+            if (t.TotalMinutes < 1) return L10n.Get("Suspended") + " " + L10n.Get("JustNow");
+            return L10n.Format("Suspended0Ago", t.TotalHours >= 1
+                ? L10n.Format("DurationHoursMinutes", (int)t.TotalHours, t.Minutes)
+                : L10n.Format("DurationMinutes", (int)t.TotalMinutes));
         }
 
         /// <summary>A new accent or highlight: the running game's card edge is a see-through copy of the accent, so it's
@@ -1955,7 +2044,13 @@ namespace Scarlett.Surfaces
             try
             {
                 var rowTop = RowHost.TransformToVisual(HomeView).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
-                double bigTileTop = rowTop + RowHost.Height - RingPad - FocusH - RingPad; // where the ring of a focused tile starts
+                var focused = _model.Index < _tiles.Count ? _tiles[_model.Index] : null;
+                double focusHeight = focused?.Expanded.Height ?? _expandedTile.Height;
+                double lift = focused?.Cartridge == null ? 0 : CartridgeLift;
+                double focusTop = _tileAlignTop
+                    ? RowTopAnchor + lift
+                    : RowBottomAnchor - focusHeight - lift;
+                double bigTileBound = rowTop + focusTop - RingPad;
                 var listTop = QrDockScroll.TransformToVisual(HomeView).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
                 if (rowTop <= 0 || listTop <= 0)
                 {
@@ -1963,7 +2058,7 @@ namespace Scarlett.Surfaces
                     return;
                 }
                 _fitTries = 0;
-                QrDockScroll.MaxHeight = Math.Max(80, bigTileTop - 14 - listTop);
+                QrDockScroll.MaxHeight = Math.Max(0, bigTileBound - 14 - listTop);
                 if (!_fadeHooked)
                 {
                     _fadeHooked = true;
@@ -2076,8 +2171,7 @@ namespace Scarlett.Surfaces
                     _host.OpenGame(g);
                     break;
                 case GameRunState.Suspended:
-                    _feed.SuspendRunningOtherThan(g);
-                    await _host.ResumeSuspendedAsync(g);
+                    await _host.ResumeSuspendedAsync(g); // suspends the game running behind Home first, when Settings say so
                     break;
                 default:
                     _host.OpenGame(g);
@@ -2159,9 +2253,14 @@ namespace Scarlett.Surfaces
         {
             bool other = !arranged.ScarlettDefaults && arranged.Layout != null;
             _layout = other ? arranged.Layout : null;
+            var row = HomeRow(arranged.Layout?.Plan);
+            _tileScale = row?.TileScale ?? 1;
+            _focusScale = row?.FocusScale ?? 1;
+            _tileAlignTop = row?.TileAlignTop == true;
             UseRegions(arranged.Layout);
             _main = other && _regions.Main != null ? _layout!.Region(_regions.Main) : null;
-            _rowAway = other && RowHost.Parent == null;
+            // Parent can stay null until Home is attached to the visual tree; the resolved plan says whether the row exists.
+            _rowAway = other && !HomeLayout.HasNativeRow(_layout!.Plan);
             _ui.HeroPanel = arranged.Hero;
             if (_rowAway && !_dockSizeHooked)
             {
@@ -2256,9 +2355,9 @@ namespace Scarlett.Surfaces
             bool move = Scarlett.Layout.FocusManager.MoveOf(b) != null;
             if (from == _regions.Buttons)
             {
-                // Between Play and Options as today; A, Y and the rest as today.
-                if (b == PadButton.Left && hero > 0) { _host.MoveCursor(from, 0); return true; }
-                if (b == PadButton.Right && hero == 0 && OptionsButton.Visibility == Visibility.Visible) { _host.MoveCursor(from, 1); return true; }
+                // Between Play, Options and Game preset as today; A, Y and the rest as today.
+                if (b == PadButton.Left && hero > 0) { _host.MoveCursor(from, hero - 1); return true; }
+                if (b == PadButton.Right && hero < HeroButtonCount - 1) { _host.MoveCursor(from, hero + 1); return true; }
                 if (!move) return HeroInput(b, hero);
             }
             else if (from != _regions.Main && _layout!.Region(from) is { Plan.Generic: true } generic)

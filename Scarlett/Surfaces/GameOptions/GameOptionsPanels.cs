@@ -15,12 +15,12 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// ≡ Options for a game, and what its rows open: its power limits, artwork, details, launch options, name, hiding it,
+    /// ≡ Options for a game, and what its rows open: its Game preset, artwork, details, launch options, name, hiding it,
     /// its achievements and uninstalling it; with the newest unlocks across every game, refreshing a game's art and the
     /// offer to fix Xbox tile art. Its rows are the built-in <c>game.action</c> contributions, which it registers. They are
     /// panels on the shell's panel stack, reached through <see cref="IShellHost"/> with the rest of the shell (launching);
     /// text is typed on <see cref="TextEntry"/>, Change program picks with <see cref="AddGamePanels"/>, and the power
-    /// limits hand performance to Scarlett with <see cref="ControlSwitchFlow"/>. Settings → Storage uninstalls through it too.
+    /// preset hands performance to Scarlett with <see cref="ControlSwitchFlow"/>. Settings → Storage uninstalls through it too.
     /// </summary>
     internal sealed partial class GameOptionsPanels
     {
@@ -35,7 +35,7 @@ namespace Scarlett.Surfaces
         /// <summary>The game page: the game ≡ Options is for while it is open, and what follows a rename or new details.</summary>
         private readonly GamePageSurface _gamePage;
 
-        /// <summary>Home: its hero art and line follow a rename, hiding, new art or new power limits.</summary>
+        /// <summary>Home: its hero art and line follow a rename, hiding, new art or a changed Game preset.</summary>
         private readonly HomeSurface _homeSurface;
 
         /// <summary>The library as titles: every copy of a game is renamed or hidden together.</summary>
@@ -53,7 +53,7 @@ namespace Scarlett.Surfaces
         /// <summary>Adding games: Change program picks the program the same way.</summary>
         private readonly AddGamePanels _addGame;
 
-        /// <summary>The control switch: the power limits offer to hand performance to Scarlett while a control app has it.</summary>
+        /// <summary>The control switch: the Game preset offers to hand performance to Scarlett while a control app has it.</summary>
         private readonly ControlSwitchFlow _controlSwitch;
 
         public GameOptionsPanels(IShellHost host, ContributionRegistry contributions, SettingsSurface settings, GamePageSurface gamePage,
@@ -71,6 +71,11 @@ namespace Scarlett.Surfaces
             _textEntry = textEntry;
             _addGame = addGame;
             _controlSwitch = controlSwitch;
+            // The game page's Performance strip and Home's Game preset button open the editor here; an edit made in it
+            // redraws the strip. The three live as long as the shell, so nothing is taken off.
+            gamePage.GamePresetRequested += OpenGamePreset;
+            homeSurface.GamePresetRequested += g => OpenGamePreset(g);
+            GamePresetEdited += gamePage.GamePresetEdited;
             // ≡ Options' panel is built ahead while Scarlett is idle after start (Warm), and again after its look changed.
             _dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
             _host.Lifetime.On(() => Scarlett.Theming.Palette.Changed += OptionsLookChanged, () => Scarlett.Theming.Palette.Changed -= OptionsLookChanged, "Palette.Changed");
@@ -154,19 +159,24 @@ namespace Scarlett.Surfaces
         {
             // A game of the library.
             AddGameAction("play", 0, null, g => new PadRow { Label = g.IsApp ? L10n.Get("Open") : L10n.Get("Play"), Glyph = "\uE768", Invoke = () => { _host.CloseAllPanels(); if (_gamePage.LaunchGame == g) _launch.Launch(); else _gamePage.OpenGame(g); } });
-            AddGameAction("power", 100, g => PowerService.Supported && !g.IsApp, g => new PadRow
+            // The game's preset (power, frame rate, display, graphics): its editor. Still "power" by id, the row it replaced,
+            // so plugins placed around it stay where they were. On a PC without power control it holds the display mode
+            // and the frame rate limit.
+            AddGameAction("power", 100, g => !g.IsApp, g => new PadRow
             {
-                Label = PowerService.ScarlettControl ? L10n.Get("PowerLimits") : L10n.Get("PerformanceMode"),
-                Detail = L10n.Get("OnBatteryPluggedAppliedAutomaticallyWhile"),
-                Glyph = "",
-                Value = () => PowerService.Summary(g),
-                Invoke = () => OpenGamePower(g),
+                Label = L10n.Get("GamePreset"),
+                Detail = L10n.Format("GamePresetRowDetail0", g.Name),
+                Glyph = "\uEC4A",
+                Value = () => GamePresetText.RowValue(g),
+                Invoke = () => OpenGamePreset(g),
             });
             // Desktop controls in place of the game's own controls: for a browser added to the Games tab, so Quick Resume can
             // switch to it. Apps have them on already (and off from the layout card).
             AddGameAction("desktopControls", 200, g => !g.IsApp, ControllerPages.DesktopInGameRow);
             // Apps get no game art.
             AddGameAction("artwork", 300, null, g => new PadRow { Label = L10n.Get("ChangeArtwork"), Detail = L10n.Get("PickCoverTileBannerOrLogo"), Glyph = "", Invoke = () => OpenArtMenu(g) });
+            // The game's own page in its store (reviews, add-ons, news): "View on Steam". Also X on the game page.
+            AddGameAction("storePage", 320, g => StorePageFor(new(g, null, null, null)) != null, g => StorePageRow(new(g, null, null, null)));
             AddGameAction("details", 350, g => !g.IsApp, g => new PadRow { Label = L10n.Get("GameDetails"), Detail = L10n.Get("GameDetailsDescription"), Glyph = "\uE946", Invoke = () => OpenDetailsMenu(g) });
             AddGameAction("launchOptions", 400, g => GameLaunchOptions.Supports(g) || GameLaunchOptions.Get(g) != null, g => new PadRow
             {
@@ -175,6 +185,14 @@ namespace Scarlett.Surfaces
                 Glyph = "",
                 Value = () => GameLaunchOptions.Get(g) ?? L10n.Get("UseDefault"),
                 Invoke = () => EditLaunchOptions(g),
+            });
+            AddGameAction("steamAccount", 450, SteamAccountSwitch.Applies, g => new PadRow
+            {
+                Label = L10n.Get("SteamAccount"),
+                Detail = L10n.Get("SteamAccountGameDescription"),
+                Glyph = "\uE77B",
+                Value = () => SteamAccountName(g),
+                Invoke = () => OpenSteamAccount(g),
             });
             AddGameAction("rename", 500, null, g => new PadRow
             {
@@ -220,6 +238,7 @@ namespace Scarlett.Surfaces
 
             // A game of a store: play the copy installed, follow its download, or get it.
             AddStoreAction("playInstalled", 0, t => t.Installed != null, t => new PadRow { Label = L10n.Get("Play"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _gamePage.OpenGame(t.Installed!); } });
+            AddStoreAction("storePageStore", 50, t => StorePageFor(t) != null, StorePageRow);
             AddStoreAction("downloadStatus", 100, t => t.Installed == null && t.Job is { Active: true }, t => new PadRow { Label = L10n.Get("Status"), Value = () => t.Job!.Status });
             AddStoreAction("pauseDownload", 200, t => t.Installed == null && t.Job is { Active: true, CanPause: true }, t =>
             {
@@ -238,6 +257,27 @@ namespace Scarlett.Surfaces
             });
             AddStoreAction("cancelDownload", 300, t => t.Installed == null && t.Job is { Active: true }, t => new PadRow { Label = L10n.Get("CancelDownload"), Glyph = "", Invoke = () => _host.Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", t.Item!.Title), L10n.Get("CancelDownload"), () => DownloadManager.Cancel(t.Job!)) });
             AddStoreAction("install", 400, t => t.Installed == null && t.Job is not { Active: true }, t => new PadRow { Label = L10n.Get("DownloadAndInstall"), Detail = L10n.Get("InstallsHereInScarlett"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _ = _host.GetStoreItemAsync(t.Item!); } });
+        }
+
+        /// <summary>
+        /// The store page ≡ Options offers: on the game page, the page of the store picked there (so it follows the store
+        /// picker); elsewhere, the page of the game or store item the options are for. Null when there is none.
+        /// </summary>
+        private StorePageInfo? StorePageFor(GameActionTarget t) => _gamePage.CurrentStorePage
+            ?? (t.Game is { } g ? StorePage.Of(g.Source, g.MatchName, game: g)
+                : t.Item is { } i ? StorePage.Of(i.Source, i.Title, item: i) : null);
+
+        /// <summary>≡ Options' "View on {store}" row: opens the game's page in that store.</summary>
+        private PadRow StorePageRow(GameActionTarget t)
+        {
+            var page = StorePageFor(t)!;
+            return new PadRow
+            {
+                Label = StorePageOpener.Label(page),
+                Detail = L10n.Get("ViewOnStoreDetail"),
+                Glyph = "\uE8A7",
+                Invoke = () => { _host.CloseAllPanels(); StorePageOpener.Open(_host, page); },
+            };
         }
 
         /// <summary>A row of ≡ Options for a game of the library, where <paramref name="applies"/> (always, when null).</summary>

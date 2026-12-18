@@ -235,6 +235,8 @@ namespace Scarlett.Services
             Interlocked.Exchange(ref _sendFailures, 0);
             BackgroundGamepad.SetDesktopActive(true);
             GameControllerMapping.SetDesktop(true);
+            // The pointer shows over Scarlett's own window too, behind a file picker or a windowed game in Xbox mode.
+            PointerHider.DesktopControlsDriving(true);
             StartOutput();
             long now = Environment.TickCount64;
             if (!quiet && !settings.IntroShown)
@@ -260,6 +262,7 @@ namespace Scarlett.Services
             StopOutput();
             BackgroundGamepad.SetDesktopActive(false);
             GameControllerMapping.SetDesktop(false);
+            PointerHider.DesktopControlsDriving(false);
             if (_cardOpen) CloseCard();
             if (wasOn) _offSince = Environment.TickCount64;
             Announce($"off ({why})");
@@ -477,7 +480,9 @@ namespace Scarlett.Services
             // A Store app's window is a frame owned by ApplicationFrameHost; the app itself owns the CoreWindow inside it.
             int appPid = pid;
             if (windowClass == "ApplicationFrameWindow" && HostedProcess(window) is int hosted) appPid = hosted;
-            bool scarlett = pid == Environment.ProcessId;
+            // A dialog Windows shows for Scarlett (the program picker of Add game) is driven as an app: only Scarlett's
+            // own screens count as Scarlett in front.
+            bool scarlett = pid == Environment.ProcessId && ScarlettScreens.IsScreen(window);
             string? path = scarlett || appPid <= 4 ? null : ProgramPath(appPid);
             // Looked up with the in-game menu open too, so the toggle there acts on the game behind it.
             var game = scarlett ? null : GameInFront(appPid);
@@ -495,6 +500,31 @@ namespace Scarlett.Services
                 ProgramPath = path,
                 WindowClass = windowClass,
                 FullScreen = window != IntPtr.Zero && FullScreen(window),
+                OpenedTaskView = _taskView.Update(window, pid != Environment.ProcessId && windowClass == DesktopControls.XboxTaskViewClass, Environment.TickCount64),
+            });
+        }
+
+        /// <summary>Which ShellHost frame is the Task View Scarlett opened (Xbox mode). UI thread.</summary>
+        private readonly XboxTaskViewMark _taskView = new();
+
+        /// <summary>
+        /// Scarlett sent Win + Tab (CommandCenterBridge.RunAction): the ShellHost frame that comes to front next is Task
+        /// View. Looked at again shortly after, for a frame that was already in front (no foreground change). Any thread.
+        /// </summary>
+        internal static void TaskViewSent()
+        {
+            var me = _instance;
+            if (me == null) return;
+            long now = Environment.TickCount64;
+            me._dispatcher.TryEnqueue(() =>
+            {
+                if (_instance != me) return;
+                me._taskView.Sent(now);
+                var again = me._dispatcher.CreateTimer();
+                again.IsRepeating = false;
+                again.Interval = TimeSpan.FromMilliseconds(700);
+                again.Tick += (_, _) => { if (_instance == me) me.Refresh(); };
+                again.Start();
             });
         }
 

@@ -228,7 +228,8 @@ namespace Scarlett.Services.Library
         /// Start a game or app. Returns the process Windows started for it when there is one (a program, batch file or
         /// shortcut started directly), so the loading screen can follow what that process starts.
         /// </summary>
-        public static async Task<int?> LaunchAsync(Game game)
+        /// <param name="say">Tells the loading screen a step before the game starts (signing Steam in to the game's account).</param>
+        public static async Task<int?> LaunchAsync(Game game, Action<string>? say = null)
         {
             var options = GameLaunchOptions.Get(game);
             if (options != null && !GameLaunchOptions.Supports(game))
@@ -238,6 +239,12 @@ namespace Scarlett.Services.Library
                 // The emulator may have moved, or an update may have renamed its program: look for it again first.
                 await EmulatedLibrary.FindAgainAsync(game);
                 if (EmulatedLibrary.Problem(game) is string problem) throw new InvalidOperationException(problem);
+            }
+            // A Steam game with an account of its own (Options → Steam account): Steam is signed in to it first.
+            if (SteamAccountSwitch.SwitchFor(game) is { } account)
+            {
+                say?.Invoke(L10n.Format("SigningInToSteamAs0", account.Shown));
+                await SteamAccountSwitch.SwitchAsync(account);
             }
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             _played[game.Key] = now;
@@ -293,10 +300,12 @@ namespace Scarlett.Services.Library
                     // GOG games can start through GOG Galaxy instead, which syncs their cloud saves (Settings →
                     // Library → GOG), when the player turned that on. Galaxy can't pass on arguments, so the game's
                     // saved options don't apply to that launch — the trace says so.
-                    if (SettingsStore.Data.LaunchGogViaGalaxy)
+                    // A game Heroic installed has no GOG record, so Galaxy doesn't know it: it starts directly.
+                    if (SettingsStore.Data.LaunchGogViaGalaxy && game.Source == GameSource.Gog)
                     {
                         string? galaxy = GogGalaxy.ClientPath();
-                        if (galaxy != null && GogGalaxy.Launches(game, galaxy))
+                        bool known = GogInstalls.HasRecord(game.SourceId);
+                        if (galaxy != null && known && GogGalaxy.Launches(game, galaxy))
                         {
                             DebugLogger.Log($"[Library] launch {game.Key} via GOG Galaxy"
                                 + (options is { Length: > 0 } saved ? $" (not passing on its saved options: {saved})" : "")
@@ -307,6 +316,8 @@ namespace Scarlett.Services.Library
                         }
                         DebugLogger.Log(galaxy == null
                             ? $"[Library] launch {game.Key}: GOG Galaxy launch is on, but Galaxy isn't installed; starting directly"
+                            : !known
+                            ? $"[Library] launch {game.Key}: not installed through GOG Galaxy or GOG's installer; starting directly"
                             : $"[Library] launch {game.Key}: GOG Galaxy can't pass on this game's launch arguments; starting directly");
                     }
                     using (var process = Process.Start(GameLaunchOptions.Executable(game, options)))

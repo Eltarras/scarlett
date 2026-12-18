@@ -70,6 +70,32 @@ namespace Scarlett.Tests
             Assert.Matches(@"^Midnight \(example\.midnight 1\.0\.0\): \d+ errors, \d+ warnings?\.$", ThemeCheck.Summary(result));
         }
 
+        [Fact]
+        public void HomeScaleValuesOutsideRangeAreWarningsInThemeCheck()
+        {
+            using var folder = new TemporaryFolder(new Dictionary<string, string>
+            {
+                ["manifest.json"] = Manifest,
+                ["theme.json"] = """{ "apiVersion": 1, "layouts": { "home": "layouts/home.json" } }""",
+                ["layouts/home.json"] = """
+                    { "surface": "home", "variants": { "default": {
+                      "type": "grid", "rows": ["*", "auto"], "focus": { "start": "row" }, "children": [
+                        { "type": "part", "name": "home.hero.buttons", "id": "hero", "down": "row" },
+                        { "type": "carousel", "id": "row", "row": 1, "items": "home.games", "previous": "home.previous",
+                          "next": "home.next", "activate": "home.open", "x": "home.close", "y": "home.suspend",
+                          "tile": "home-tile", "up": "hero", "tileScale": 1.6, "focusScale": 0.4 }
+                      ] } } }
+                    """,
+            });
+
+            var result = ThemeCheck.CheckFolder(folder.Path, Official);
+            var lines = result.Problems.Select(ThemeCheck.Line).ToList();
+
+            Assert.False(result.HasErrors, string.Join("\n", lines));
+            AssertLine(lines, "layouts/home.json: $.variants.default.children[1].tileScale: warning: Home clamps \"tileScale\" to 0.5–1.5.");
+            AssertLine(lines, "layouts/home.json: $.variants.default.children[1].focusScale: warning: Home clamps \"focusScale\" to 0.5–1.5.");
+        }
+
         /// <summary>Asserts a line starts as given: the rest is the validator's hint, which may name more.</summary>
         private static void AssertLine(List<string> lines, string start) =>
             Assert.True(lines.Any(l => l.StartsWith(start, StringComparison.Ordinal)), $"No line starts \"{start}\". The lines:\n{string.Join("\n", lines)}");

@@ -417,7 +417,7 @@ namespace Scarlett.Pages
             if (!ThemePreview.Holds(PreviewGate.Buy)) _livingRoom.OpenPhoneCheckout(checkout);
         }
 
-        void IShellHost.OpenSettingsPage(PadPanel page, string name) => PushSettingsPage(page, name);
+        void IShellHost.OpenSettingsPage(PadPanel page, string name, string? detail) => PushSettingsPage(page, name, detail);
 
         void IShellHost.CloseAllPanels() => CloseAllPanels();
 

@@ -439,6 +439,19 @@
               },
               "maxLines": {
                 "$ref": "#/definitions/number"
+              },
+              "overflow": {
+                "enum": [
+                  "trim",
+                  "wrap",
+                  "scroll"
+                ]
+              },
+              "focusOnly": {
+                "enum": [
+                  "true",
+                  "false"
+                ]
               }
             },
             "propertyNames": {
@@ -474,7 +487,9 @@
                 "opacity",
                 "textAlign",
                 "wrap",
-                "maxLines"
+                "maxLines",
+                "overflow",
+                "focusOnly"
               ]
             }
           }
@@ -930,6 +945,8 @@
         "gamepage.actions",
         "gamepage.zone",
         "gamepage.action",
+        "gamepage.performance",
+        "gamepage.performance.selected",
         "gamepage.media",
         "gamepage.media.selected",
         "launch.stage",
@@ -996,6 +1013,8 @@
         "On friends.",
         "On friends.",
         "On friends.",
+        "On game-page, media-viewer.",
+        "On game-page, media-viewer.",
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
@@ -1279,6 +1298,7 @@
             "tileSpeed",
             "ringSpeed",
             "scrollSpeed",
+            "marqueeSpeed",
             "motionScale",
             "menuBlur",
             "menuBlurRecorded",
@@ -1414,7 +1434,9 @@
             "durationQuick",
             "durationFast",
             "durationNormal",
-            "durationSlow"
+            "durationSlow",
+            "marqueeDelay",
+            "marqueeHold"
           ]
         }
       ]

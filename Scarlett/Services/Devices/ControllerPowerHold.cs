@@ -119,6 +119,26 @@ namespace Scarlett.Services.Devices
 
         public IWindowsGamepad? WindowsGamepad => Inner.WindowsGamepad;
         public string? RestartNoteKey => Inner.RestartNoteKey;
+        public bool OffersGamepadOnly => Inner.OffersGamepadOnly;
+        public bool OffersModeSwitch => Inner.OffersModeSwitch;
+        public bool ModeSwitchChosen => Inner.ModeSwitchChosen;
+        public void ChooseModeSwitch(bool on) => Inner.ChooseModeSwitch(on);
+
+        public bool TurnOffForFreeze()
+        {
+            if (ControllerPowerHold.Active) return true;
+            return Inner.TurnOffForFreeze();
+        }
+
+        public void TurnOnBeforeExit(Action<Action>? post)
+        {
+            if (ControllerPowerHold.Active)
+            {
+                DebugLogger.Log("[ExternalController] built-in controls left off: held for another controller");
+                return;
+            }
+            Inner.TurnOnBeforeExit(post);
+        }
         public bool HasWholeSwitch => Inner.HasWholeSwitch;
 
         public bool ReconnectWhole()
@@ -137,6 +157,9 @@ namespace Scarlett.Services.Devices
             if (ControllerPowerHold.Active) return;
             Inner.DevicesChanged();
         }
+
+        /// <summary>Passed on while held too: the device decides what a hold allows (an Ally's lights, never a switch-on).</summary>
+        public void Woke() => Inner.Woke();
     }
 
     /// <summary>A handheld as it is, but for its controller switch, which goes through the hold (<see cref="HeldControllerPower"/>).</summary>
