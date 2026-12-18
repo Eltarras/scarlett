@@ -5,6 +5,36 @@ namespace Scarlett.Tests
 {
     public sealed class HomeLayoutOptionsTests
     {
+        [Fact]
+        public void QuickResumePanelKeepsTheDefaultAboveRowFit()
+        {
+            var fit = HomeQuickResumePanelLayout.Fit(
+                panelTop: 140, listTop: 190, rowTop: 760, rowBottom: 990, aboveRowBottom: 720, footerTop: 1040, placeBelowRow: false);
+
+            Assert.Equal(0, fit.OffsetY);
+            Assert.Equal(516, fit.ListMaxHeight);
+        }
+
+        [Fact]
+        public void QuickResumePanelMovesBelowATopRowAndFitsBeforeTheFooter()
+        {
+            var fit = HomeQuickResumePanelLayout.Fit(
+                panelTop: 40, listTop: 90, rowTop: 120, rowBottom: 352, aboveRowBottom: 108, footerTop: 1020, placeBelowRow: true);
+
+            Assert.Equal(326, fit.OffsetY);
+            Assert.Equal(590, fit.ListMaxHeight);
+        }
+
+        [Fact]
+        public void QuickResumePanelAlreadyBelowTheRowUsesTheRemainingSpace()
+        {
+            var fit = HomeQuickResumePanelLayout.Fit(
+                panelTop: 875, listTop: 910, rowTop: 120, rowBottom: 352, aboveRowBottom: 108, footerTop: 1020, placeBelowRow: true);
+
+            Assert.Equal(0, fit.OffsetY);
+            Assert.Equal(96, fit.ListMaxHeight);
+        }
+
         [Theory]
         [InlineData("Top", true, 0)]
         [InlineData("Bottom", true, 151)]

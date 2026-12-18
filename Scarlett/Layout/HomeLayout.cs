@@ -57,7 +57,6 @@ namespace Scarlett.Layout
             if (rows.Count != 1)
                 problems.Add(LayoutProblem.Error(plan.File, rows.Count == 0 ? $"$.variants.{plan.Variant}" : rows[1].Path,
                     "Home's layout places its row, the \"carousel\", exactly once."));
-            CheckQuickResumeSlot(plan, problems);
         }
 
         /// <summary>
@@ -111,19 +110,6 @@ namespace Scarlett.Layout
             else if (places[0].Id == null)
                 problems.Add(LayoutProblem.Error(plan.File, places[0].Path + ".id",
                     "Home's place for its games needs an \"id\": the cursor finds the region it is on by its id."));
-            CheckQuickResumeSlot(plan, problems);
-        }
-
-        private static void CheckQuickResumeSlot(LayoutPlan plan, List<LayoutProblem> problems)
-        {
-            if (plan.HomeOptions.QuickResumeSlot != HomeQuickResumeSlot.Outside) return;
-            bool hasQuickResumePlace = plan.Regions.Any(region =>
-                region.Name == Strip || (region.Type is "carousel" or "list") &&
-                plan.Root.DescendantsAndSelf().Any(node => node.Path == region.Path &&
-                    node.Binds.GetValueOrDefault("items") == "home.quick-resume"));
-            if (!hasQuickResumePlace)
-                problems.Add(LayoutProblem.Error(plan.File, "$.homeOptions.quickResumeSlot",
-                    "\"outside\" needs a Quick Resume strip part or a carousel or list on \"home.quick-resume\"."));
         }
 
         /// <summary>How many times each Home part and the row are placed in a plan, by part name and "carousel".</summary>

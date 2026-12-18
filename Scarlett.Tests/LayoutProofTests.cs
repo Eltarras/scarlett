@@ -175,21 +175,6 @@ namespace Scarlett.Tests
             }
         }
 
-        [Fact]
-        public void DetachedQuickResumeUsesTheStripFocusPathWithoutTakingARowSlot()
-        {
-            var options = HomeLayoutOptions.Default with { QuickResumeSlot = HomeQuickResumeSlot.Outside };
-            var placement = HomeViewModel.PlacementFor(QuickResumePlacement.Row, options);
-            Assert.Equal(QuickResumePlacement.Strip, placement);
-
-            var state = FocusManagerTests.State(placement.ToString(), cards: true, onGame: true, fromQuickResume: false);
-            var reached = Walk(FocusManagerTests.Cursor(FocusManagerTests.HomeGraph(DefaultHome(), state)));
-            Assert.Contains(new FocusSpot(false, "row"), reached);
-            Assert.Contains(new FocusSpot(false, "strip"), reached);
-            Assert.Contains(new FocusSpot(false, "buttons", 0), reached);
-            Assert.Contains(new FocusSpot(false, "buttons", 1), reached);
-        }
-
         [Theory]
         [InlineData(true)]
         [InlineData(false)]

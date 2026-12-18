@@ -153,7 +153,6 @@ namespace Scarlett.Authoring
                         ["properties"] = new JsonObject
                         {
                             ["quickResumeLabels"] = Words("Where the Quick Resume and Jump Back In row labels sit.", new[] { "top", "bottom", "hidden" }),
-                            ["quickResumeSlot"] = Words("Whether Quick Resume joins the game row or uses its own place outside it.", new[] { "inline", "outside" }),
                         },
                         ["additionalProperties"] = false,
                     },

@@ -1,6 +1,6 @@
 {
   "surface": "home",
-  "homeOptions": { "quickResumeLabels": "top", "quickResumeSlot": "inline" },
+  "homeOptions": { "quickResumeLabels": "top" },
   "variants": {
     "default": {
       "type": "layer",

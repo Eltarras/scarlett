@@ -82,15 +82,6 @@ namespace Scarlett.Layout
                             _ => InvalidHomeOption(options, file, at, text, "top, bottom, hidden", problems),
                         };
                         break;
-                    case "quickResumeSlot":
-                        options = text switch
-                        {
-                            "inline" => options with { QuickResumeSlot = HomeQuickResumeSlot.Inline },
-                            "outside" => options with { QuickResumeSlot = HomeQuickResumeSlot.Outside },
-                            null => options,
-                            _ => InvalidHomeOption(options, file, at, text, "inline, outside", problems),
-                        };
-                        break;
                     default:
                         problems.Add(LayoutProblem.Warning(file, at, $"\"{property.Name}\" isn't a Home layout option, so it is ignored."));
                         break;
