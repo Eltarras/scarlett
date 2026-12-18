@@ -5385,6 +5385,10 @@
     <value>{0} closed before it finished starting</value>
     <comment>LaunchMonitor.cs</comment>
   </data>
+  <data name="NothingStartedFor0" xml:space="preserve">
+    <value>Nothing started for {0} — try launching it again</value>
+    <comment>LaunchMonitor.cs — the launch showed no sign of the game starting at all</comment>
+  </data>
   <data name="Updating0" xml:space="preserve">
     <value>Updating {0}…</value>
     <comment>LaunchMonitor.cs</comment>

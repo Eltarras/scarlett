@@ -43,6 +43,9 @@ namespace Scarlett
             // GPU counters for a process that just exited throw several times a second and are handled where they're read.
             // (Told by the message: at this point the exception has no Source yet.)
             if (ex.Message.Contains("does not exist in the specified Category", StringComparison.Ordinal)) return;
+            // Force-closing a game kills its process tree, and a process exiting mid-kill throws this; it's
+            // caught there — the race is the way it is, so it isn't worth a stack in the log.
+            if (ex.Message.Contains("Cannot process request because the process", StringComparison.Ordinal)) return;
             _noting = true;
             try
             {

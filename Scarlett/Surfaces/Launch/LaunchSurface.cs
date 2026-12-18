@@ -456,13 +456,13 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// A game added by hand is often not the program that was added: that one is a launcher, a batch file or a shortcut,
-        /// and the game is what it starts. Keep the program the game really runs as, so the in-game menu, time played and
-        /// closing the game recognise it from now on.
+        /// A game is often not the program that was started: that one is a launcher, a batch file or a shortcut, or a
+        /// store client's link, and the game is what it starts. Keep the program the game really runs as, so the
+        /// in-game menu, time played and closing the game recognise it from now on.
         /// </summary>
         private static void NoteProgram(Game g, string? program)
         {
-            if (g.Source != GameSource.Manual || g.IsApp || program == null || !GameIdentity.CanRunAs(program)) return;
+            if (g.IsApp || program == null || !GameIdentity.CanRunAs(program)) return;
             if (GameIdentity.Programs(g).Contains(program, StringComparer.OrdinalIgnoreCase)) return;
             LibraryService.RememberProgram(g, program);
         }
