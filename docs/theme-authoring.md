@@ -783,8 +783,8 @@ is only placed. `size` and `color` aren't available yet.
 ### `part`
 
 A piece of a surface Scarlett builds itself, by its `name`. No children. Whether it takes the cursor, and which actions
-its own buttons run, is the part's (section 5). No part has parameters yet: any other property is a warning. A part
-may be placed at most once.
+its own buttons run, is the part's (section 5). Only parts whose table lists parameters accept them; any other property
+is a warning. A part may be placed at most once.
 
 ### Where each node type may be used
 
@@ -873,6 +873,7 @@ cover the open tab's edges. Parts and smart primitives may be inside the `tabPan
 | `home.hero.friends` | friends who play it | no | |
 | `home.hero.buttons` | Play (or Resume), Options, and Game preset while the game's preset is on | yes | `home.open`, `home.close`, `home.suspend`, `home.library` |
 | `home.hero.stats` | time played and achievements | no | |
+| `home.hero.media` | the focused game's screenshots and trailers in a horizontally scrolling strip; hidden when there is no media | yes, only while media is available | `home.media.previous`, `.next`, `.open` |
 | `home.quickResume.strip` | Quick Resume's cards above the row (shows only when the setting puts it there) | yes | as the panel |
 | `home.jumpLabel` | the label over the row | no | |
 | `home.empty` | the text shown while there are no games | no | |
@@ -913,6 +914,17 @@ What Home's code needs:
   `previous` and `next` when it has `selected`, otherwise its own pick), and every region you build runs its `activate`,
   `x`, `y` and `menu` on A, X, Y and ≡ (section 4, "Buttons a region binds").
 - Home's parts that a layout leaves out simply aren't on screen.
+- `home.hero.media` is optional and is never added to Scarlett Default's `layouts/home.json`. It has no item cap by
+  default; themes may set a positive whole-number `limit` on the part to show only the first items. Its `showLabel`
+  parameter is a boolean that defaults to `true`; set it to `false` to hide the `"Media"` heading and give the
+  thumbnails the full part height. When present, its
+  directional routes connect it with the Home row and, when included, the hero buttons. Left at the first item and Up
+  go to the buttons; Right at the last item, Down and B go to the row. Left and Right never wrap. A opens the selected
+  screenshot or trailer in the media viewer, and B returns to that thumbnail.
+
+  ```json
+  { "type": "part", "name": "home.hero.media", "limit": 6, "showLabel": false }
+  ```
 
 **Home's shelves** (`home.shelf`). Which of Home's rows of games show is asked of Home's shelves, each of which names
 the piece of the layout that draws it. A layout doesn't name a shelf; it places the piece, and the shelf decides when

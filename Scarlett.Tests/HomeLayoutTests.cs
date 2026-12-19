@@ -36,13 +36,44 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void HomeMediaShowLabelDefaultsTrueAndAcceptsFalse()
+        {
+            var absent = new LayoutPlan("layout.json", "home", "default",
+                new PlanNode("layer", "$.variants.default"));
+            Assert.True(HomeLayout.MediaShowLabel(absent));
+
+            var mediaDefault = new PlanNode("part", "$.variants.default.children[0]")
+            {
+                Name = "home.hero.media",
+            };
+            var defaultPlan = new LayoutPlan("layout.json", "home", "default",
+                new PlanNode("layer", "$.variants.default") { Children = new[] { mediaDefault } });
+            Assert.True(HomeLayout.MediaShowLabel(defaultPlan));
+
+            var mediaHidden = new PlanNode("part", "$.variants.default.children[0]")
+            {
+                Name = "home.hero.media",
+                Style = new Dictionary<string, PlanValue>(System.StringComparer.Ordinal)
+                {
+                    ["showLabel"] = PlanValue.Of(false),
+                },
+            };
+            var hiddenPlan = new LayoutPlan("layout.json", "home", "default",
+                new PlanNode("layer", "$.variants.default") { Children = new[] { mediaHidden } });
+            Assert.False(HomeLayout.MediaShowLabel(hiddenPlan));
+        }
+
+        [Fact]
         public void EveryHomePartAndTheRowArePlacedExactlyOnce()
         {
             var placed = HomeLayout.Placed(DefaultHome());
             Assert.Equal(HomeLayout.Parts.Count + 1, placed.Count);
-            Assert.All(placed, kv => Assert.True(kv.Value == 1, $"{kv.Key} is placed {kv.Value} times"));
+            Assert.Equal(0, placed[HomeLayout.Media]);
+            Assert.All(placed.Where(kv => kv.Key != HomeLayout.Media), kv => Assert.True(kv.Value == 1, $"{kv.Key} is placed {kv.Value} times"));
             // The last-resort arrangement places them all once too.
-            Assert.All(HomeLayout.Placed(HomeLayout.LastResort()), kv => Assert.True(kv.Value == 1, $"{kv.Key} is placed {kv.Value} times as a last resort"));
+            var fallback = HomeLayout.Placed(HomeLayout.LastResort());
+            Assert.Equal(0, fallback[HomeLayout.Media]);
+            Assert.All(fallback.Where(kv => kv.Key != HomeLayout.Media), kv => Assert.True(kv.Value == 1, $"{kv.Key} is placed {kv.Value} times as a last resort"));
         }
 
         [Fact]
@@ -137,6 +168,99 @@ namespace Scarlett.Tests
             // Up from the top goes on from the frame's content to the header, which isn't in Home's layout.
             Assert.False(nodes["buttons"].Moves.ContainsKey("up"));
             Assert.False(nodes["dock"].Moves.ContainsKey("up"));
+            Assert.DoesNotContain(root.DescendantsAndSelf(), node => node.Type == "part" && node.Name == HomeLayout.Media);
+        }
+
+        [Fact]
+        public void MediaNavigationIsAddedOnlyWhenTheOptionalPartIsPresent()
+        {
+            var defaultPlan = DefaultHome();
+            var defaultRegions = new HomeRegions(HomeLayout.WithMediaNavigation(defaultPlan));
+            Assert.Null(defaultRegions.Media);
+            Assert.Equal(defaultPlan.Regions.Select(r => r.Moves), HomeLayout.WithMediaNavigation(defaultPlan).Regions.Select(r => r.Moves));
+
+            var media = new PlanNode("part", "$.media")
+            {
+                Id = "media",
+                Name = HomeLayout.Media,
+                TakesCursor = true,
+            };
+            var root = defaultPlan.Root with { Children = defaultPlan.Root.Children.Append(media).ToArray() };
+            var plan = defaultPlan with
+            {
+                Root = root,
+                Regions = LayoutResolver.RegionsOf(root, LayoutCatalog.Surfaces[HomeLayout.Surface]),
+            };
+            var routed = HomeLayout.WithMediaNavigation(plan);
+            var regions = new HomeRegions(routed);
+            Assert.Equal("media", regions.Media);
+            var graph = FocusGraph.FromPlan(routed, start: regions.Main);
+            var manager = new FocusManager(new FocusGraph(Enumerable.Empty<FocusRegion>(), null));
+            manager.Show(graph);
+            var buttonsDown = manager.Find(new FocusSpot(false, regions.Buttons!), FocusManager.Down);
+            Assert.Equal("media", buttonsDown?.Region);
+            Assert.Equal(regions.Buttons, manager.Find(new FocusSpot(false, regions.Media!), FocusManager.Up)?.Region);
+            Assert.Equal(regions.Buttons, manager.Find(new FocusSpot(false, regions.Media!), FocusManager.Left)?.Region);
+            Assert.Equal(regions.Main, manager.Find(new FocusSpot(false, regions.Media!), FocusManager.Down)?.Region);
+            Assert.Equal(regions.Main, manager.Find(new FocusSpot(false, regions.Media!), FocusManager.Right)?.Region);
+            Assert.Equal(regions.Main, manager.Find(new FocusSpot(false, regions.Media!), FocusManager.Back)?.Region);
+
+            var hiddenGraph = FocusGraph.FromPlan(routed, start: regions.Main, showing: id => id != regions.Media && id != regions.Strip);
+            var hiddenManager = new FocusManager(new FocusGraph(Enumerable.Empty<FocusRegion>(), null));
+            hiddenManager.Show(hiddenGraph);
+            Assert.Equal(regions.Main, hiddenManager.Find(new FocusSpot(false, regions.Buttons!), FocusManager.Down)?.Region);
+        }
+
+        [Fact]
+        public void HomeMediaStripKeepsAllItemsByDefaultAndStepsPastFourWithoutWrapping()
+        {
+            var strip = new HomeMediaStripState<int>();
+            strip.SetItems(Enumerable.Range(0, 7));
+            Assert.Equal(7, strip.Items.Count);
+            Assert.True(strip.IsVisible);
+            for (int i = 0; i < 6; i++) Assert.True(strip.Step(1));
+            Assert.Equal(6, strip.SelectedIndex);
+            Assert.False(strip.Step(1));
+            for (int i = 0; i < 6; i++) Assert.True(strip.Step(-1));
+            Assert.Equal(0, strip.SelectedIndex);
+            Assert.False(strip.Step(-1));
+
+            strip.SetItems(Enumerable.Range(0, 7), limit: 3);
+            Assert.Equal(new[] { 0, 1, 2 }, strip.Items);
+        }
+
+        [Fact]
+        public void HomeMediaStripCollapsesWhenThereAreNoItems()
+        {
+            var strip = new HomeMediaStripState<int>();
+            strip.SetItems(Enumerable.Empty<int>());
+            Assert.False(strip.IsVisible);
+            Assert.Empty(strip.Items);
+            Assert.False(strip.Step(1));
+        }
+
+        [Theory]
+        [InlineData(true, 162)]
+        [InlineData(false, 178)]
+        public void HomeMediaSlotUsesFixedPartHeightAndSixteenByNineSize(bool showLabel, double expectedHeight)
+        {
+            var (width, height) = HomeMediaSlot.ForPartHeight(200, showLabel, 16);
+
+            Assert.Equal(expectedHeight, height);
+            Assert.Equal(expectedHeight * (16.0 / 9), width, 10);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData(0.0)]
+        [InlineData(double.NaN)]
+        [InlineData(double.PositiveInfinity)]
+        public void HomeMediaSlotUsesSafeFixedHeightWhenPartHeightIsUnavailableOrTooSmall(double? partHeight)
+        {
+            var (width, height) = HomeMediaSlot.ForPartHeight(partHeight, showLabel: true, labelHeight: 16);
+
+            Assert.Equal(99, height);
+            Assert.Equal(99 * (16.0 / 9), width, 10);
         }
 
         [Fact]

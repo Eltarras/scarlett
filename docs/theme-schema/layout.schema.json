@@ -1553,6 +1553,13 @@
             "properties": {
               "name": {
                 "$ref": "#/definitions/part"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "showLabel": {
+                "type": "boolean"
               }
             },
             "propertyNames": {
@@ -1580,7 +1587,9 @@
                 "right",
                 "back",
                 "focus",
-                "name"
+                "name",
+                "limit",
+                "showLabel"
               ]
             }
           }
@@ -1902,6 +1911,9 @@
         "home.quick-resume.open",
         "home.quick-resume.close",
         "home.quick-resume.suspend",
+        "home.media.previous",
+        "home.media.next",
+        "home.media.open",
         "library.section.previous",
         "library.section.next",
         "library.section.select",
@@ -1980,6 +1992,9 @@
         "tour.skip"
       ],
       "enumDescriptions": [
+        "On home.",
+        "On home.",
+        "On home.",
         "On home.",
         "On home.",
         "On home.",
@@ -2087,6 +2102,7 @@
         "home.hero.friends",
         "home.hero.buttons",
         "home.hero.stats",
+        "home.hero.media",
         "home.quickResume.strip",
         "home.jumpLabel",
         "home.empty",
@@ -2137,6 +2153,7 @@
         "On shell.",
         "On shell.",
         "On shell.",
+        "On home.",
         "On home.",
         "On home.",
         "On home.",

@@ -56,6 +56,10 @@ namespace Scarlett.Surfaces
         public required Border PresetButton;
         public required TextBlock PresetButtonText;
         public required StackPanel HeroStats;
+        public required StackPanel HomeMediaPart;
+        public required TextBlock HomeMediaLabel;
+        public required ScrollViewer HomeMediaScroll;
+        public required StackPanel HomeMediaItems;
         public required StackPanel QrDock;
         public required TextBlock QrDockInfo;
         public required ScrollViewer QrDockScroll;
@@ -99,6 +103,7 @@ namespace Scarlett.Surfaces
         private readonly IShellHost _host;
         private readonly HomeFeed _feed;
         private readonly FriendsFeed _friends;
+        private readonly GamePageSurface _gamePage;
         private readonly HomeViewModel _model;
         private readonly HomeParts _ui;
 
@@ -217,23 +222,26 @@ namespace Scarlett.Surfaces
         private bool _rowAway;
         private bool _dockSizeHooked;
 
-        public HomeSurface(IShellHost host, HomeFeed feed, FriendsFeed friends, ContributionRegistry registry, HomeParts ui, Plugins.PluginHost plugins)
+        public HomeSurface(IShellHost host, HomeFeed feed, FriendsFeed friends, ContributionRegistry registry, GamePageSurface gamePage, HomeParts ui, Plugins.PluginHost plugins)
         {
             _host = host;
             _plugins = plugins;
             _feed = feed;
             _friends = friends;
+            _gamePage = gamePage;
             _ui = ui;
             // Home's own shelves (home.shelf); the model and the strip ask the registry which of them show. Plugins' shelves are
             // on the same point (the session's registry keeps them across a rebuild); the row follows when they change.
             HomeShelves.Register(registry);
             host.Lifetime.On(() => plugins.ShelvesChanged += Build, () => plugins.ShelvesChanged -= Build, "PluginHost.ShelvesChanged");
             _model = new HomeViewModel(HomeFeed.QuickResumeGames, () => LibraryService.Recent, () => SettingsStore.Data.RecentCount,
-                () => HomeFeed.Placement, registry, g => _ = PlayByStateAsync(g), CloseGameWithWarning, SuspendFromHome, host.OpenLibrary);
+                () => HomeFeed.Placement, registry, g => _ = PlayByStateAsync(g), CloseGameWithWarning, SuspendFromHome, host.OpenLibrary,
+                () => StepHomeMedia(-1), () => StepHomeMedia(1), () => OpenHomeMediaAt(_homeMedia.SelectedIndex));
 
             // Set here rather than with x:Bind in XAML: x:Bind applies at Loading and would undo the running game's
             // green that UpdatePlayButton may already have set by then.
             PlayButton.Background = PrimaryBrush();
+            InitializeHomeMedia();
             HeroLogo.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             HeroTitle.OpacityTransition = new ScalarTransition { Duration = Motion.Fast };
             HeroA.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
@@ -337,6 +345,10 @@ namespace Scarlett.Surfaces
         private Border PlayButton => _ui.PlayButton;
         private TextBlock PlayLabel => _ui.PlayLabel;
         private Border OptionsButton => _ui.OptionsButton;
+        private StackPanel HomeMediaPart => _ui.HomeMediaPart;
+        private TextBlock HomeMediaLabel => _ui.HomeMediaLabel;
+        private ScrollViewer HomeMediaScroll => _ui.HomeMediaScroll;
+        private StackPanel HomeMediaItems => _ui.HomeMediaItems;
         private StackPanel HeroStats => _ui.HeroStats;
         private StackPanel QrDock => _ui.QrDock;
         private TextBlock QrDockInfo => _ui.QrDockInfo;
@@ -365,6 +377,7 @@ namespace Scarlett.Surfaces
 
         public bool HandleInput(PadButton b)
         {
+            if (HomeMediaInput(b)) return true;
             if (_layout != null) return LayoutInput(b);
             int hero = HeroPlace;
             if (hero >= 0) return HeroInput(b, hero);
@@ -410,17 +423,22 @@ namespace Scarlett.Surfaces
             _drawn = drawn;
             var plan = drawn?.Plan ?? HomeLayout.LastResort();
             _regions = new HomeRegions(plan);
-            Focus = FocusGraph.FromPlan(plan, start: _regions.Main,
+            Focus = FocusGraph.FromPlan(HomeLayout.WithMediaNavigation(plan), start: _regions.Main,
                 showing: id => _drawn?.Region(id) is not { } region || region.IsShowing,
                 holds: when => when.Feed != null && LayoutValues.Shows(when.Is, when.Not, _model.Read(when.Feed)),
-                places: id => id == _regions.Buttons ? HeroButtonCount : 1,
+                places: id => id == _regions.Buttons ? HeroButtonCount : id == _regions.Media ? _homeMedia.Items.Count : 1,
                 bounds: id => _drawn?.Region(id) is { } region ? LayoutBounds.Of(region.Element) : null);
         }
 
         public void AddHints(List<(string Glyph, string Label)> hints)
         {
             Game? game;
-            if (StripHasCursor)
+            if (_regions.IsMedia(_host.Cursor(this).Region))
+            {
+                hints.Add(("A", L10n.Get("Open")));
+                game = _model.Selected;
+            }
+            else if (StripHasCursor)
             {
                 hints.Add(("A", PlayLabel.Text));
                 game = _model.QuickResumeIndex < _model.QuickResume.Count ? _model.QuickResume[_model.QuickResumeIndex] : null;
@@ -444,6 +462,7 @@ namespace Scarlett.Surfaces
 
             RefreshStripRing();
             UpdateRowRing();
+            RefreshHomeMediaFocus();
             // Under another layout a region it draws itself shows the cursor itself: the main list's pick in its focused
             // state, a carousel or list of Quick Resume's games in the strip's place, a button's ring.
             if (_layout != null)
@@ -913,6 +932,7 @@ namespace Scarlett.Surfaces
         public void UpdateHero()
         {
             if (!_homePresenting) return;
+            UpdateHomeMedia();
             bool onGame = HeroGame != null;
             HeroSourcePill.Visibility = SettingsStore.Data.MinimalHomeUi || _heroPillHidden ? Visibility.Collapsed : Visibility.Visible;
             if (!onGame) ShowPlay(L10n.Get("OpenLibrary"), running: false);
@@ -2289,6 +2309,7 @@ namespace Scarlett.Surfaces
                 RebuildHome();
                 RefreshStripRing();
             }
+            UpdateHomeMedia(force: true);
         }
 
         /// <summary>
@@ -2334,7 +2355,11 @@ namespace Scarlett.Surfaces
                     if (tile >= 0 && tile != _model.Index) _model.Run(HomeViewModel.Select, tile);
                 }
             }
-            if (region != _regions.Buttons || place >= Focus.Places(region)) place = 0;
+            if (region == _regions.Media)
+            {
+                if (!_homeMedia.Select(place)) place = 0;
+            }
+            else if (region != _regions.Buttons || place >= Focus.Places(region)) place = 0;
             return new FocusSpot(false, region, place);
         }
 
