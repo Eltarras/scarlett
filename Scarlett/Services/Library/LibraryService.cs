@@ -204,11 +204,11 @@ namespace Scarlett.Services.Library
                 GameDisplayName.Recheck(); // name the scan from Steam's file as it is now
                 GameNames.Apply(scanned);
                 ApplyLearnedPrograms(scanned);
-                foreach (var g in scanned)
-                    if (_played.TryGetValue(g.Key, out var ours) && ours > g.LastPlayed) g.LastPlayed = ours;
+                PlayedTimes.Merge(scanned, _played);
 
                 bool changed = !SameLibrary(_games, scanned);
                 _games = scanned;
+                PlayedTimes.Merge(scanned, _played); // a game launched while the scan ran
                 Interlocked.Increment(ref _generation); // new objects even when nothing changed: the lists hand these out
                 DebugLogger.Log($"[Library] scan done in {sw.ElapsedMilliseconds} ms: {scanned.Count} games, changed={changed}");
                 if (changed)
@@ -248,8 +248,8 @@ namespace Scarlett.Services.Library
             }
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             _played[game.Key] = now;
-            game.LastPlayed = now;
-            foreach (var m in ManualLibrary.Entries.Concat(EmulatedLibrary.Entries)) if (m.Key == game.Key) m.LastPlayed = now;
+            // On every copy with this key: the game page may hold the previous scan's object, and Home reads this one's.
+            PlayedTimes.Mark(_games.Concat(ManualLibrary.Entries).Concat(EmulatedLibrary.Entries), game, now);
             Save();
             DebugLogger.Log($"[Library] launch {game.Key} via {game.LaunchKind}: {game.LaunchTarget}");
             PlayStats.Started(game, viaLegendary: game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled);

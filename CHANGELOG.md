@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **A game started from the Library moves to the front of Home again.** Starting a game from its page in the Library
+  wrote the time you played it onto the copy of the game the Library had been given, which could be one from an
+  earlier library scan: a scan that finds nothing new doesn't hand the lists new copies. Home reads the current ones,
+  so the game kept its old place until Scarlett restarted. Steam games mostly put themselves right because Steam
+  rewrites their files when they start; Xbox games didn't. The time is now written to every copy of the game, and a
+  scan that runs while you start a game keeps it too. Reported by kyleconrad in
+  [#335](https://github.com/Eltarras/scarlett/issues/335). Not yet tried on a device.
+
 ## 0.2.8 (2026-12-17)
 
 - **Report a problem from Settings.** Settings → Updates and about → Troubleshooting → Report a problem sends a report
