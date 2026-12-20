@@ -34,7 +34,9 @@ namespace Scarlett.Tests
             public readonly ContributionRegistry Registry = new();
             public readonly LibraryViewModel Model;
 
-            public Harness()
+            public readonly List<LibrarySort> SortsKept = new();
+
+            public Harness(LibrarySort initialSort = LibrarySort.Recent)
             {
                 // The built-ins as the app registers them; a collection's name is its resource key here.
                 LibraryCollections.Register(Registry, LibraryCollections.Point, () => LibraryCatalog.Build(Games, Hidden, Owned), () => Apps,
@@ -42,7 +44,8 @@ namespace Scarlett.Tests
                 Model = new LibraryViewModel(Registry, LibraryCollections.Point, () => LibraryCatalog.Build(Games, Hidden, Owned), () => Hidden,
                     () => Achievements, () => Downloads, entry => Opened.Add("entry:" + entry.Name), game => Opened.Add("game:" + game.Name),
                     game => Opened.Add("achievements:" + game.Name), () => Opened.Add("recent"),
-                    isApp => Opened.Add(isApp ? "add app" : "add game"), () => Opened.Add("add emulated"));
+                    isApp => Opened.Add(isApp ? "add app" : "add game"), () => Opened.Add("add emulated"),
+                    initialSort, SortsKept.Add);
             }
 
             /// <summary>Lays the rail out and picks an entry by its ID.</summary>
@@ -66,9 +69,9 @@ namespace Scarlett.Tests
         /// Installed: Alpha (Steam, played 30), Bravo (Epic, played 10), Charlie (Manual, never played). Owned only: Delta
         /// (GOG). Emulated: Mario (played 20), Zelda. Apps: Discord, Browser. Hidden: Old Game.
         /// </summary>
-        private static Harness Library()
+        private static Harness Library(LibrarySort initialSort = LibrarySort.Recent)
         {
-            var h = new Harness();
+            var h = new Harness(initialSort);
             h.Games.Add(Game("Alpha", GameSource.Steam, lastPlayed: 30));
             h.Games.Add(Game("Bravo", GameSource.Epic, lastPlayed: 10));
             h.Games.Add(Game("Charlie", GameSource.Manual));
@@ -245,6 +248,43 @@ namespace Scarlett.Tests
             Assert.False(h.Model.Run(LibraryViewModel.SortBy, "A-Z"));
             Assert.Equal(new[] { LibrarySort.Recent, LibrarySort.Alphabetical, LibrarySort.MostPlayed }, LibraryViewModel.Sorts);
         }
+
+        [Fact]
+        public void StartsWithTheSortKeptFromLastTime()
+        {
+            // #337: the sort picked last comes back when Scarlett starts, with nothing picked this time.
+            var h = Library(LibrarySort.Alphabetical);
+            h.Games[2].LastPlayed = 50; // Charlie, played last: first when sorted by Recent
+            h.Show(LibraryViewModel.Installed);
+
+            Assert.Equal(LibrarySort.Alphabetical, h.Model.Read(LibraryViewModel.SortFeed));
+            Assert.Equal(new[] { "Alpha", "Bravo", "Charlie", "add:game" }, h.Tiles());
+            Assert.Empty(h.SortsKept);
+        }
+
+        [Fact]
+        public void APickedSortIsKeptOnceAndNotAgainWhenPickedAgain()
+        {
+            var h = Library();
+            h.Show(LibraryViewModel.Installed);
+
+            h.Model.Run(LibraryViewModel.SortBy, LibrarySort.MostPlayed);
+            h.Model.Run(LibraryViewModel.SortBy, LibrarySort.MostPlayed);
+            Assert.Equal(new[] { LibrarySort.MostPlayed }, h.SortsKept);
+
+            h.Model.Run(LibraryViewModel.SortBy, LibrarySort.Recent);
+            Assert.Equal(new[] { LibrarySort.MostPlayed, LibrarySort.Recent }, h.SortsKept);
+        }
+
+        [Theory]
+        [InlineData(null, "Recent")]
+        [InlineData("", "Recent")]
+        [InlineData("Bogus", "Recent")]
+        [InlineData("7", "Recent")]
+        [InlineData("Alphabetical", "Alphabetical")]
+        [InlineData("MostPlayed", "MostPlayed")]
+        public void ASortIsReadByItsNameAndAnythingElseIsRecent(string? name, string expected) =>
+            Assert.Equal(expected, LibraryViewModel.ParseSort(name).ToString());
 
         [Fact]
         public void EmulatedListsOnlyEmulatedGamesWhateverTheStoreFilter()

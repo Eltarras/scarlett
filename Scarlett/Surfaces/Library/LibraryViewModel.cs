@@ -122,6 +122,8 @@ namespace Scarlett.Surfaces
         private readonly Action<LibraryEntry> _openEntry;
         private readonly Action<Game> _openGame, _openAchievements;
         private readonly Action _openRecentUnlocks, _addEmulated;
+        /// <summary>Told when you pick another sort, so it's kept for the next time Scarlett starts (#337).</summary>
+        private readonly Action<LibrarySort>? _sortChanged;
         private readonly Action<bool> _addProgram;
 
         private string? _pending;
@@ -144,7 +146,7 @@ namespace Scarlett.Surfaces
         public LibraryViewModel(ContributionRegistry registry, ContributionPoint<LibraryCollection, LibraryRailContext> point,
             Func<IReadOnlyList<LibraryEntry>> entries, Func<IReadOnlyList<Game>> hidden,
             Func<List<(Game Game, AchievementGameSummary Summary)>?> achievements, Func<int> downloads, Action<LibraryEntry> openEntry, Action<Game> openGame, Action<Game> openAchievements, Action openRecentUnlocks,
-            Action<bool> addProgram, Action addEmulated)
+            Action<bool> addProgram, Action addEmulated, LibrarySort initialSort = LibrarySort.Recent, Action<LibrarySort>? sortChanged = null)
         {
             _registry = registry;
             _point = point;
@@ -158,6 +160,8 @@ namespace Scarlett.Surfaces
             _openRecentUnlocks = openRecentUnlocks;
             _addProgram = addProgram;
             _addEmulated = addEmulated;
+            Sort = initialSort;
+            _sortChanged = sortChanged;
 
             AddFeed(SectionsFeed, () => Sections);
             AddFeed(SectionFeed, () => Section);
@@ -181,8 +185,10 @@ namespace Scarlett.Surfaces
             {
                 if (arg is not LibrarySort sort) return false;
                 var before = Note();
+                bool other = sort != Sort;
                 Sort = sort;
                 Tell(before);
+                if (other) _sortChanged?.Invoke(sort);
                 return true;
             });
             AddAction(FilterStore, arg =>
@@ -213,6 +219,10 @@ namespace Scarlett.Surfaces
         public string? Section => Index >= 0 && Index < Sections.Count ? Sections[Index] : null;
 
         public LibrarySort Sort { get; private set; } = LibrarySort.Recent;
+
+        /// <summary>A sort kept by its name (in settings, or across a rebuild); anything else, or nothing, is Recent.</summary>
+        public static LibrarySort ParseSort(string? name) =>
+            Enum.TryParse(name, out LibrarySort sort) && Enum.IsDefined(sort) ? sort : LibrarySort.Recent;
 
         /// <summary>The store the game lists are narrowed to, or null for every store.</summary>
         public GameSource? StoreFilter { get; private set; }

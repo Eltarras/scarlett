@@ -13,6 +13,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   scan that runs while you start a game keeps it too. Reported by kyleconrad in
   [#335](https://github.com/Eltarras/scarlett/issues/335). Not yet tried on a device.
 
+- **The Library keeps its sort.** The sort you pick in the Library (Recent, A–Z or Most played) is now saved and comes
+  back the next time Scarlett starts; before, every start went back to Recent. The sort is shared by the game lists
+  and Downloads, as before. The store filter still starts at every store. Reported by kyleconrad in
+  [#337](https://github.com/Eltarras/scarlett/issues/337). Not yet tried on a device.
+
 ## 0.2.8 (2026-12-17)
 
 - **Report a problem from Settings.** Settings → Updates and about → Troubleshooting → Report a problem sends a report

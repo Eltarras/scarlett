@@ -118,7 +118,9 @@ namespace Scarlett.Surfaces
                 L10n.Get, () => (feed.Entries, LibraryService.Apps, LibraryService.Hidden, System.Threading.Interlocked.Read(ref _playVersion)));
             _model = new LibraryViewModel(registry, ShellContributions.LibraryCollections, () => feed.Entries, () => LibraryService.Hidden,
                 () => SettingsStore.Data.HidePlayStats ? null : AchievementGamesInLibrary(), () => DownloadManager.Jobs.Count,
-                host.OpenEntry, host.OpenGame, host.OpenAchievements, host.OpenRecentUnlocks, host.OpenAddProgram, host.OpenAddEmulated);
+                host.OpenEntry, host.OpenGame, host.OpenAchievements, host.OpenRecentUnlocks, host.OpenAddProgram, host.OpenAddEmulated,
+                initialSort: LibraryViewModel.ParseSort(SettingsStore.Data.LibrarySort),
+                sortChanged: sort => { SettingsStore.Data.LibrarySort = sort.ToString(); SettingsStore.Save(); });
             var drawn = arrange(_model);
             var layout = drawn?.Plan ?? LibraryLayout.LastResort();
             _drawn = DrawnRegions.Of(drawn);
@@ -444,7 +446,9 @@ namespace Scarlett.Surfaces
         /// </summary>
         internal void RestorePick(LibraryState pick)
         {
-            if (Enum.TryParse<LibrarySort>(pick.Sort, out var sort)) _model.Run(LibraryViewModel.SortBy, sort);
+            // Only a sort it can read: anything else keeps the one Scarlett started with (the one you picked last).
+            if (pick.Sort != null && LibraryViewModel.ParseSort(pick.Sort).ToString() == pick.Sort)
+                _model.Run(LibraryViewModel.SortBy, LibraryViewModel.ParseSort(pick.Sort));
             if (pick.StoreFilter != null && Enum.TryParse<GameSource>(pick.StoreFilter, out var store)) _model.Run(LibraryViewModel.FilterStore, store);
             if (pick.Section != null) ShowNext(pick.Section);
             // As if typed: the box's change runs the search and builds the page.
