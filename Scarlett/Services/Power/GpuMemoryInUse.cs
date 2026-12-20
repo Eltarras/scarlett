@@ -8,18 +8,28 @@ namespace Scarlett.Services.Power
     /// The video memory the graphics has now, as Windows reports it: the dedicated memory of the graphics adapter that
     /// has the most (on an Ally, what the firmware set aside at this start). Read once, without administrator rights:
     /// through DXGI, else from the display adapters' driver keys. Null when neither says.
+    /// The same read keeps who made the graphics (<see cref="VendorId"/>): the PCI vendor id of the hardware adapter with
+    /// the most dedicated memory, so the graphics card where there is one beside a processor's own. DXGI only.
     /// </summary>
     internal static class GpuMemoryInUse
     {
-        private static readonly Lazy<long?> Read = new(() =>
+        private static readonly Lazy<(long? Bytes, uint? Vendor)> Read = new(() =>
         {
-            long? bytes = FromDxgi() ?? FromRegistry();
-            DebugLogger.Log($"[VideoMemory] in use now: {(bytes is long b ? $"{b / (1024 * 1024)} MB" : "unknown")}");
-            return bytes;
+            var (dxgi, vendor) = FromDxgi();
+            long? bytes = dxgi ?? FromRegistry();
+            DebugLogger.Log($"[VideoMemory] in use now: {(bytes is long b ? $"{b / (1024 * 1024)} MB" : "unknown")}, "
+                + $"graphics vendor {(vendor is uint v ? $"0x{v:X4}" : "unknown")}");
+            return (bytes, vendor);
         });
 
         /// <summary>MB, or null when Windows didn't say.</summary>
-        public static long? Megabytes => Read.Value is long bytes && bytes > 0 ? (bytes + 512 * 1024) / (1024 * 1024) : null;
+        public static long? Megabytes => Read.Value.Bytes is long bytes && bytes > 0 ? (bytes + 512 * 1024) / (1024 * 1024) : null;
+
+        /// <summary>
+        /// The PCI vendor id of the graphics (0x8086 Intel, 0x10DE NVIDIA, 0x1002 AMD), or null when DXGI didn't say.
+        /// The first read takes a few milliseconds (one DXGI factory); after that it is a field.
+        /// </summary>
+        public static uint? VendorId => Read.Value.Vendor;
 
         [DllImport("dxgi.dll")]
         private static extern int CreateDXGIFactory1(ref Guid riid, out IntPtr factory);
@@ -34,19 +44,25 @@ namespace Scarlett.Services.Power
         private const int NotFound = unchecked((int)0x887A0002); // DXGI_ERROR_NOT_FOUND: no more adapters
         private const uint SoftwareAdapter = 2; // DXGI_ADAPTER_FLAG_SOFTWARE
 
-        /// <summary>The largest dedicated memory of a hardware adapter, in bytes.</summary>
-        private static unsafe long? FromDxgi()
+        /// <summary>
+        /// The largest dedicated memory of a hardware adapter, in bytes (null when none has any), and the vendor id of
+        /// the hardware adapter with the most, whether or not it has any (null when there is no hardware adapter).
+        /// </summary>
+        private static unsafe (long? Bytes, uint? Vendor) FromDxgi()
         {
             IntPtr factory = IntPtr.Zero;
             try
             {
-                if (CreateDXGIFactory1(ref FactoryId, out factory) < 0 || factory == IntPtr.Zero) return null;
+                if (CreateDXGIFactory1(ref FactoryId, out factory) < 0 || factory == IntPtr.Zero) return (null, null);
                 var enumAdapters = (delegate* unmanaged[Stdcall]<IntPtr, uint, IntPtr*, int>)Slot(factory, EnumAdapters1Slot);
                 // DXGI_ADAPTER_DESC1: the name (128 wide characters), four 32-bit ids, three sizes, the LUID and the flags.
+                int vendorAt = 256; // the first of the four ids
                 int sizesAt = 256 + 16;
                 int flagsAt = sizesAt + 3 * IntPtr.Size + 8;
                 byte* desc = stackalloc byte[512];
                 long? best = null;
+                uint? vendor = null;
+                long vendorMemory = -1;
                 for (uint i = 0; i < 16; i++)
                 {
                     IntPtr adapter;
@@ -59,17 +75,23 @@ namespace Scarlett.Services.Power
                         if (getDesc(adapter, desc) < 0) continue;
                         uint flags = *(uint*)(desc + flagsAt);
                         long dedicated = IntPtr.Size == 8 ? *(long*)(desc + sizesAt) : *(uint*)(desc + sizesAt);
-                        if ((flags & SoftwareAdapter) != 0 || dedicated <= 0) continue;
+                        if ((flags & SoftwareAdapter) != 0) continue;
+                        if (dedicated > vendorMemory)
+                        {
+                            vendorMemory = dedicated;
+                            vendor = *(uint*)(desc + vendorAt);
+                        }
+                        if (dedicated <= 0) continue;
                         if (best is not long b || dedicated > b) best = dedicated;
                     }
                     finally { Release(adapter); }
                 }
-                return best;
+                return (best, vendor);
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[VideoMemory] DXGI read failed: {ex.Message}");
-                return null;
+                return (null, null);
             }
             finally
             {

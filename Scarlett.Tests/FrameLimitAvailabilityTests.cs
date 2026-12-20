@@ -30,7 +30,22 @@ namespace Scarlett.Tests
             Assert.Equal(FrameLimitBlock.None, FrameLimitAvailability.Why(true, true, ownLimiterOff: true));
         }
 
-        // ── Scarlett's own limiter where the driver has no limit (NVIDIA, Intel) ──
+        // ── Scarlett's own limiter where the driver has no limit (NVIDIA) ──
+
+        [Theory]
+        // Experimental channel: NVIDIA's, AMD's (a driver without the setting) and unknown graphics; not Intel's.
+        [InlineData(true, 0x10DEu, true)]
+        [InlineData(true, 0x1002u, true)]
+        [InlineData(true, null, true)]
+        [InlineData(true, 0x8086u, false)]
+        // Stable: nowhere.
+        [InlineData(false, 0x10DEu, false)]
+        [InlineData(false, null, false)]
+        [InlineData(false, 0x8086u, false)]
+        public void TheLimiterAloneIsOfferedOnExperimentalAndNotWithIntelGraphics(bool experimental, uint? vendor, bool offered)
+        {
+            Assert.Equal(offered, FrameLimitSource.OfferedWithoutDriver(experimental, vendor));
+        }
 
         [Theory]
         // No driver limit, offered (Experimental channel), switched on, library in the build: the limiter holds the limit.

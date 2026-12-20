@@ -10044,7 +10044,7 @@
   </data>
   <data name="FrameLimitNeedsOwnLimiter" xml:space="preserve">
     <value>Not available: this graphics driver has no frame rate limit, and Scarlett’s frame limiter is off. Turn it on in Settings → Performance. A game’s own frame rate setting still works.</value>
-    <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available on a PC whose graphics driver has no limit (NVIDIA, Intel) while Scarlett's own frame limiter (OwnFrameLimiter), which would hold the limit there, is switched off</comment>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available on a PC whose graphics driver has no limit (NVIDIA) while Scarlett's own frame limiter (OwnFrameLimiter), which would hold the limit there, is switched off</comment>
   </data>
   <data name="FrameLimitNeedsPerformanceControl" xml:space="preserve">
     <value>Not available: Scarlett keeps the frame rate limit with its performance controls, which it has on ROG Ally and Legion Go models. A game’s own frame rate setting still works.</value>

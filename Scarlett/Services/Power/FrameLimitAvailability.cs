@@ -44,14 +44,28 @@ namespace Scarlett.Services.Power
     }
 
     /// <summary>
-    /// Where the frame rate limit comes from on a PC whose graphics driver has none (NVIDIA or Intel graphics, AMD
-    /// Software without the setting): Scarlett's own frame limiter works inside the game and needs no driver, so there it
+    /// Where the frame rate limit comes from on a PC whose graphics driver has none (NVIDIA graphics, AMD Software
+    /// without the setting): Scarlett's own frame limiter works inside the game and needs no driver, so there it
     /// holds the limit by itself. Experimental channel only for now (ExperimentalFeature.FrameLimitAnyGraphics): on
-    /// Stable the limit stays missing without the driver's, as in 0.2.8. With the driver's limit, nothing here applies.
+    /// Stable the limit stays missing without the driver's, as in 0.2.8. Not with Intel graphics
+    /// (<see cref="OfferedWithoutDriver"/>). With the driver's limit, nothing here applies.
     /// Free of Windows calls: FrameLimit gathers the facts.
     /// </summary>
     internal static class FrameLimitSource
     {
+        /// <summary>Intel's PCI vendor id, as a graphics adapter reports it.</summary>
+        internal const uint IntelVendorId = 0x8086;
+
+        /// <summary>
+        /// Scarlett's limiter is offered where the driver has no limit: on the Experimental channel
+        /// (<paramref name="experimental"/>: ExperimentalFeature.FrameLimitAnyGraphics is on), and not with Intel
+        /// graphics (<paramref name="graphicsVendor"/>: the PCI vendor id of the graphics, null when unknown), which
+        /// are left as they were: a frame limit for them is to come with the support for the devices that have them,
+        /// tried on those. Unknown graphics count as not Intel's.
+        /// </summary>
+        internal static bool OfferedWithoutDriver(bool experimental, uint? graphicsVendor) =>
+            experimental && graphicsVendor != IntelVendorId;
+
         /// <summary>
         /// Scarlett's limiter holds the limit by itself: the driver has none, the limiter is offered without it
         /// (<paramref name="offeredWithoutDriver"/>: the Experimental channel), its switch is on and its library is in

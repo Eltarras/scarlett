@@ -14,9 +14,9 @@ namespace Scarlett.Services.Power
     /// own software stays; after that Scarlett's choice is written over it at the next change of game.
     /// With Scarlett's own frame limiter on (GameLimiter), the same limit goes to the library in the game in front, and
     /// while it limits that game the driver's limit is off (LimitWriters.Driver): one limiter at a time.
-    /// Where the driver has no limit at all (NVIDIA or Intel graphics), Scarlett's limiter holds the limit by itself
-    /// (<see cref="OwnAlone"/>, Experimental channel): the choices are kept and followed the same way, and nothing is
-    /// written to a driver.
+    /// Where the driver has no limit at all (NVIDIA graphics), Scarlett's limiter holds the limit by itself
+    /// (<see cref="OwnAlone"/>, Experimental channel, not with Intel graphics): the choices are kept and followed the
+    /// same way, and nothing is written to a driver.
     /// </summary>
     internal static class FrameLimit
     {
@@ -121,12 +121,17 @@ namespace Scarlett.Services.Power
 
         private static int? Target() => Held ? null : FrameRateLimits.Target(GameLimit(ProfileGame()), SettingsStore.Data.DefaultFrameLimit);
 
-        /// <summary>Scarlett's limiter is offered where the driver has no limit: the Experimental channel only, for now.</summary>
-        private static bool OfferedWithoutDriver => ExperimentalFeatures.IsOn(ExperimentalFeature.FrameLimitAnyGraphics);
+        /// <summary>
+        /// Scarlett's limiter is offered where the driver has no limit: the Experimental channel only, for now, and not
+        /// with Intel graphics (FrameLimitSource.OfferedWithoutDriver). Whose graphics they are is only read on that
+        /// channel (GpuMemoryInUse.VendorId: a few milliseconds the first time).
+        /// </summary>
+        private static bool OfferedWithoutDriver => ExperimentalFeatures.IsOn(ExperimentalFeature.FrameLimitAnyGraphics)
+            && FrameLimitSource.OfferedWithoutDriver(true, GpuMemoryInUse.VendorId);
 
         /// <summary>
         /// The limits were chosen where only Scarlett's limiter holds them, and that is no longer offered (back on the
-        /// Stable channel): they are kept, but count as none chosen, so nothing is put in a game that no menu would
+        /// Stable channel, or the graphics are Intel's now): they are kept, but count as none chosen, so nothing is put in a game that no menu would
         /// show or change. Not while the driver has a limit as last read (no driver call here): the menus show it then.
         /// Any thread.
         /// </summary>

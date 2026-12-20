@@ -35,7 +35,7 @@ namespace Scarlett.Services
         /// </summary>
         XboxButtonSetup,
         /// <summary>
-        /// The frame rate limit on a PC whose graphics driver has none (NVIDIA or Intel graphics): Scarlett's own frame
+        /// The frame rate limit on a PC whose graphics driver has none (NVIDIA graphics; not Intel graphics, FrameLimitSource.OfferedWithoutDriver): Scarlett's own frame
         /// limiter holds it by itself there (Services.Power.FrameLimitSource). Off, the limit is offered only with the
         /// AMD driver's, as in 0.2.8, and a limit already chosen is kept but not put in a game.
         /// </summary>

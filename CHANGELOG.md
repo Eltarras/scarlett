@@ -37,7 +37,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 Only on with Settings → Updates and about → Update channel set to Experimental.
 
-- **Frame rate limit on NVIDIA and Intel graphics.** The Frame rate limit was only offered where the AMD graphics
+- **Frame rate limit on NVIDIA graphics.** The Frame rate limit was only offered where the AMD graphics
   driver has one, although Scarlett's own frame limiter (0.2.8) works inside the game and needs no driver. On a PC
   whose graphics driver has no limit, Scarlett's limiter now holds the limit by itself: the Frame rate limit row and
   tile are there in the in-game menu, Quick access and the Game Bar widget, a game keeps its own limit with Game preset
@@ -46,8 +46,8 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   with anti-cheat, 32-bit, DirectX 9, Vulkan and OpenGL games, games running as administrator, games with RivaTuner or
   Special K in them, and every game while Windows' Smart App Control is on; there is no driver limit to fall back to
   there. With the switch off, the row says where to turn it on. Back on Stable, limits chosen this way are kept but
-  not put in a game, and come back with the Experimental channel. With AMD graphics nothing changes. Not tried on a
-  PC. Suggested by Muted-Green-2880 (Reddit).
+  not put in a game, and come back with the Experimental channel. With AMD graphics nothing changes, and Intel
+  graphics are left as they were. Not tried on a PC. Suggested by Muted-Green-2880 (Reddit).
 
 ## 0.2.8 (2026-12-17)
 
