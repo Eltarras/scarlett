@@ -77,9 +77,13 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// Limits chosen where the limiter held them alone (<paramref name="chosenWithoutDriver"/>) are kept but not put
         /// in a game once that is no longer offered (the player went back to the Stable channel): no menu would show the
-        /// limit or let it be turned off there. Offered again, they come back as they were.
+        /// limit or let it be turned off there. Offered again, they come back as they were. Never while the driver has
+        /// a limit (<paramref name="driverHasLimit"/>, as last read): the menus show the limit then, whatever it was
+        /// chosen with, as when a driver that read as missing for a moment (AMD Software's service not yet running) was
+        /// taken for no driver limit.
         /// </summary>
-        internal static bool HeldBack(bool chosenWithoutDriver, bool offeredWithoutDriver) => chosenWithoutDriver && !offeredWithoutDriver;
+        internal static bool HeldBack(bool chosenWithoutDriver, bool offeredWithoutDriver, bool driverHasLimit) =>
+            chosenWithoutDriver && !offeredWithoutDriver && !driverHasLimit;
 
         /// <summary>
         /// What the menus show as the limit where the limiter holds it alone: the player's own choice for what runs now

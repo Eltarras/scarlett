@@ -316,7 +316,8 @@ namespace Scarlett.Models
         /// The limits above and in the game presets were last chosen where the graphics driver has no frame rate limit
         /// and Scarlett's own frame limiter holds it by itself (Services.Power.FrameLimitSource; Experimental channel).
         /// Back on Stable they are kept but not put in a game, where nothing would show or change them
-        /// (FrameLimit.Held). Cleared by a limit chosen with the driver's. Missing in older settings: false.
+        /// (FrameLimit.Held), unless the driver has a limit after all. Cleared by a limit chosen with the driver's.
+        /// Missing in older settings: false.
         /// </summary>
         public bool FrameLimitWithoutDriver { get; set; }
         /// <summary>

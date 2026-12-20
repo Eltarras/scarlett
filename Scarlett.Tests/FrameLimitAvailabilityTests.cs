@@ -74,11 +74,13 @@ namespace Scarlett.Tests
         [Fact]
         public void LimitsChosenWithTheLimiterAloneAreHeldBackOnStable()
         {
-            Assert.True(FrameLimitSource.HeldBack(chosenWithoutDriver: true, offeredWithoutDriver: false));
+            Assert.True(FrameLimitSource.HeldBack(chosenWithoutDriver: true, offeredWithoutDriver: false, driverHasLimit: false));
             // Offered again (back on Experimental), they come back; limits chosen with the driver's are never held.
-            Assert.False(FrameLimitSource.HeldBack(true, true));
-            Assert.False(FrameLimitSource.HeldBack(false, false));
-            Assert.False(FrameLimitSource.HeldBack(false, true));
+            Assert.False(FrameLimitSource.HeldBack(true, true, false));
+            Assert.False(FrameLimitSource.HeldBack(false, false, false));
+            Assert.False(FrameLimitSource.HeldBack(false, true, false));
+            // The driver has a limit after all (it read as missing when the limit was chosen): the menus show it, nothing is held.
+            Assert.False(FrameLimitSource.HeldBack(true, false, driverHasLimit: true));
         }
 
         [Theory]

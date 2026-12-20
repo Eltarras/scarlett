@@ -142,7 +142,9 @@ namespace Scarlett.Services
             // TODO(#304): with Scarlett's own frame limiter merged, read what is in force through
             // FrameLimiter.LimitWriters.Shown and GameLimiter.Front, as the bridge's "frtc" does there.
             int? gameLimit = game != null && GamePresets.InForceHere && PowerService.HasProfile(game) ? GamePresets.FrameLimit(game) : null;
-            return OverlayItemRules.FrameLimitShown(AmdGraphics.FrameLimitSeen, FrameRateLimits.Target(gameLimit, SettingsStore.Data.DefaultFrameLimit));
+            // Limits held back (chosen with Scarlett's limiter alone, which is no longer offered) count as none chosen, as FrameLimit has them.
+            int? target = Scarlett.Services.Power.FrameLimit.Held ? null : FrameRateLimits.Target(gameLimit, SettingsStore.Data.DefaultFrameLimit);
+            return OverlayItemRules.FrameLimitShown(AmdGraphics.FrameLimitSeen, target);
         }
 
         /// <summary>

@@ -127,9 +127,11 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// The limits were chosen where only Scarlett's limiter holds them, and that is no longer offered (back on the
         /// Stable channel): they are kept, but count as none chosen, so nothing is put in a game that no menu would
-        /// show or change. Any thread.
+        /// show or change. Not while the driver has a limit as last read (no driver call here): the menus show it then.
+        /// Any thread.
         /// </summary>
-        public static bool Held => FrameLimitSource.HeldBack(SettingsStore.Data.FrameLimitWithoutDriver, OfferedWithoutDriver);
+        public static bool Held => SettingsStore.Data.FrameLimitWithoutDriver
+            && FrameLimitSource.HeldBack(true, OfferedWithoutDriver, AmdGraphics.LastShown.FrameLimit.Supported);
 
         /// <summary>
         /// Scarlett's limiter holds the limit by itself: <paramref name="driver"/> has none, and the limiter is offered
