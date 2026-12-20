@@ -109,7 +109,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         public async void Launch()
         {
-            var g = _gamePage.LaunchGame;
+            var g = _gamePage.StartingGame;
             if (g == null || _launching) return;
             // A theme preview starts, wakes or returns to nothing: the page stays as it is (docs/theme-packages.md, section 4).
             if (ThemePreview.Holds(HomeFeed.RunState(g) == GameRunState.Closed ? PreviewGate.Launch : PreviewGate.Resume)) return;
@@ -178,7 +178,7 @@ namespace Scarlett.Surfaces
                 monitor = new LaunchMonitor(g, started, launchedAt);
                 // Compare by key: the library refreshes while a game starts (last played changes), which
                 // replaces the Game objects; that must not end the loading screen.
-                bool Still() => launchId == _launchId && _launching && _gamePage.IsOpen && _gamePage.LaunchGame?.Key == g.Key;
+                bool Still() => launchId == _launchId && _launching && _gamePage.IsOpen && _gamePage.StartingGame?.Key == g.Key;
                 while (Still() && monitor.Elapsed < limit)
                 {
                     await Task.Delay(350);
@@ -328,7 +328,7 @@ namespace Scarlett.Surfaces
                     _launching = false;
                     _relayed = null;
                     _model.Tell(ending);
-                    if (handedOver && _gamePage.LaunchGame?.Key == g.Key) _gamePage.Close();
+                    if (handedOver && _gamePage.StartingGame?.Key == g.Key) _gamePage.Close();
                     else if (_gamePage.IsOpen)
                     {
                         // Gave up or cancelled: return to the game page.
@@ -363,7 +363,7 @@ namespace Scarlett.Surfaces
                     _host.ShowToast(L10n.Format("WindowsDidntLetScarlettClose0", inTheWay.Name), NoticeKind.Error);
                     return;
                 }
-                if (_gamePage.LaunchGame?.Key == g.Key) Launch();
+                if (_gamePage.StartingGame?.Key == g.Key) Launch();
             });
         }
 
@@ -462,7 +462,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private static void NoteProgram(Game g, string? program)
         {
-            if (g.IsApp || program == null || !GameIdentity.CanRunAs(program)) return;
+            if (g.IsApp || program == null || !GameIdentity.CanRunAs(program) || Services.Streaming.StreamGames.IsStream(g)) return;
             if (GameIdentity.Programs(g).Contains(program, StringComparer.OrdinalIgnoreCase)) return;
             LibraryService.RememberProgram(g, program);
         }

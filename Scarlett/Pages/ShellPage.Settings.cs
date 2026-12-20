@@ -107,6 +107,7 @@ namespace Scarlett.Pages
             _performanceSettings.Register();
             new OverlaySettingsRows(context).Register();
             new LibrarySettingsRows(context).Register();
+            new StreamingSettingsRows(context, _textEntry).Register();
             _storageSettings = new StorageSettingsRows(context, _gameOptions);
             _storageSettings.Register();
             new AccountsSettingsRows(context, _textEntry, _signIn).Register();

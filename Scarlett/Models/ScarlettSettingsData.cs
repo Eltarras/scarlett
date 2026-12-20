@@ -222,6 +222,8 @@ namespace Scarlett.Models
         /// features in ExperimentalFeatures. Their own settings are kept either way.
         /// </summary>
         public string? UpdateChannel { get; set; }
+        /// <summary>Settings → Library → Streaming: cloud and console remote play, PlayStation consoles, paired PCs (Experimental).</summary>
+        public Scarlett.Services.Streaming.StreamingSettings Streaming { get; set; } = new();
         /// <summary>
         /// Report a problem (Settings → Updates and about): a random key made on the first send, the only thing the upload
         /// service counts this install's reports by. Nothing else of the install is in it.

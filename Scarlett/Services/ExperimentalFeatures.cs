@@ -34,6 +34,12 @@ namespace Scarlett.Services
         /// stays as it is: nothing is offered, removed or uninstalled.
         /// </summary>
         XboxButtonSetup,
+        /// <summary>
+        /// Streaming (Services/Streaming): the game page's Stream and Play on… buttons, Xbox Cloud Gaming, remote play from an
+        /// Xbox, a PlayStation (chiaki-ng) or a PC running Scarlett Host, and their section in Settings → Library. Off, no
+        /// route is looked for and nothing streams; what was set up (consoles, paired hosts) is kept.
+        /// </summary>
+        Streaming,
     }
 
     internal static partial class ExperimentalFeatures

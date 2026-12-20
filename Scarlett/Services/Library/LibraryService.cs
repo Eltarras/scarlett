@@ -231,6 +231,9 @@ namespace Scarlett.Services.Library
         /// <param name="say">Tells the loading screen a step before the game starts (signing Steam in to the game's account).</param>
         public static async Task<int?> LaunchAsync(Game game, Action<string>? say = null)
         {
+            // A stream (the game page's Stream or Play on…): its route gets the target ready and opens the stream's window.
+            // It isn't a library game, so nothing is noted as played here.
+            if (Streaming.StreamGames.IsStream(game)) return await Streaming.StreamGames.StartAsync(game, say);
             var options = GameLaunchOptions.Get(game);
             if (options != null && !GameLaunchOptions.Supports(game))
                 throw new InvalidOperationException(L10n.Get("LaunchOptionsUnavailable"));

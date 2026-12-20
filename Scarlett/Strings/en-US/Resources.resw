@@ -10782,4 +10782,216 @@
     <value>Try again</value>
     <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row that sends again after no answer</comment>
   </data>
+  <data name="StreamNotReady" xml:space="preserve">
+    <value>This stream couldn't be started. Look again in Play on…</value>
+    <comment>Streaming: a route that is no longer set up</comment>
+  </data>
+  <data name="XboxCloudGaming" xml:space="preserve">
+    <value>Xbox Cloud Gaming</value>
+    <comment>Streaming: the cloud route's name (Play on…, Settings → Library → Streaming)</comment>
+  </data>
+  <data name="StreamNeedsEdge" xml:space="preserve">
+    <value>Xbox streaming opens in Microsoft Edge, which isn't installed.</value>
+    <comment>Streaming: Edge is missing</comment>
+  </data>
+  <data name="OpeningXboxCloudGaming" xml:space="preserve">
+    <value>Opening Xbox Cloud Gaming…</value>
+    <comment>Streaming: loading screen step</comment>
+  </data>
+  <data name="SignInToXboxForConsoles" xml:space="preserve">
+    <value>Sign in to Xbox in Settings → Accounts to see your consoles.</value>
+    <comment>Streaming: Xbox remote play needs the Xbox sign-in</comment>
+  </data>
+  <data name="Waking0" xml:space="preserve">
+    <value>Waking {0}…</value>
+    <comment>Streaming: loading screen step; {0} is a console's or PC's name</comment>
+  </data>
+  <data name="Starting0On1" xml:space="preserve">
+    <value>Starting {0} on {1}…</value>
+    <comment>Streaming: loading screen step; {0} is the game, {1} the console or PC</comment>
+  </data>
+  <data name="OpeningXboxRemotePlay" xml:space="preserve">
+    <value>Opening Xbox remote play…</value>
+    <comment>Streaming: loading screen step</comment>
+  </data>
+  <data name="XboxConsoleDidntAnswer" xml:space="preserve">
+    <value>Your Xbox didn't answer. Check that remote features are on in its settings.</value>
+    <comment>Streaming: a console command was refused</comment>
+  </data>
+  <data name="DownloadingChiakiNg0" xml:space="preserve">
+    <value>Downloading chiaki-ng… {0}%</value>
+    <comment>Streaming: chiaki-ng download progress; {0} is a percentage</comment>
+  </data>
+  <data name="ChiakiNgCouldntBeVerified" xml:space="preserve">
+    <value>The chiaki-ng download couldn't be verified, so it wasn't installed.</value>
+    <comment>Streaming: chiaki-ng's download failed its check</comment>
+  </data>
+  <data name="InstallingChiakiNg" xml:space="preserve">
+    <value>Installing chiaki-ng…</value>
+    <comment>Streaming: chiaki-ng is being unpacked</comment>
+  </data>
+  <data name="HostDidntAnswer" xml:space="preserve">
+    <value>The PC didn't answer. Check that Scarlett Host is running on it.</value>
+    <comment>Streaming: a Scarlett Host didn't answer</comment>
+  </data>
+  <data name="PcStreamingNeedsMoonlight" xml:space="preserve">
+    <value>Streaming from a PC needs Moonlight installed on this device for now.</value>
+    <comment>Streaming: the picture of a PC stream needs Moonlight (until Scarlett's own way is settled)</comment>
+  </data>
+  <data name="0DidntWake" xml:space="preserve">
+    <value>{0} didn't wake. Check that it allows waking over the network.</value>
+    <comment>Streaming: a PC didn't wake; {0} is its name</comment>
+  </data>
+  <data name="StreamsCantBeSuspended" xml:space="preserve">
+    <value>A stream can't be suspended. Close it instead.</value>
+    <comment>Quick Resume: a stream was asked to suspend</comment>
+  </data>
+  <data name="PlayOn" xml:space="preserve">
+    <value>Play on…</value>
+    <comment>Game page: the button that lists every way to play, including streaming</comment>
+  </data>
+  <data name="Stream0" xml:space="preserve">
+    <value>Stream · {0}</value>
+    <comment>Game page: the one-press Stream button; {0} is where it streams from</comment>
+  </data>
+  <data name="StreamReady" xml:space="preserve">
+    <value>Ready</value>
+    <comment>Play on…: the route was detected</comment>
+  </data>
+  <data name="TryAnyway" xml:space="preserve">
+    <value>Try anyway</value>
+    <comment>Play on…: the route wasn't detected but can be tried</comment>
+  </data>
+  <data name="0On1" xml:space="preserve">
+    <value>{0} on {1}</value>
+    <comment>Loading screen title of a stream; {0} is the game, {1} where it streams from</comment>
+  </data>
+  <data name="CloudStreaming" xml:space="preserve">
+    <value>Cloud streaming</value>
+    <comment>Play on…: the kind of route</comment>
+  </data>
+  <data name="XboxRemotePlay" xml:space="preserve">
+    <value>Xbox remote play</value>
+    <comment>Play on… and Settings → Library → Streaming</comment>
+  </data>
+  <data name="PlayStationRemotePlay" xml:space="preserve">
+    <value>PlayStation remote play</value>
+    <comment>Play on… and Settings → Library → Streaming</comment>
+  </data>
+  <data name="PcStreaming" xml:space="preserve">
+    <value>PC streaming</value>
+    <comment>Play on…: the kind of route</comment>
+  </data>
+  <data name="Streaming" xml:space="preserve">
+    <value>Streaming</value>
+    <comment>Settings → Library: the section's heading</comment>
+  </data>
+  <data name="XboxCloudGamingDescription" xml:space="preserve">
+    <value>Stream games from Microsoft's servers with Game Pass Ultimate.</value>
+    <comment>Settings → Library → Streaming</comment>
+  </data>
+  <data name="XboxRemotePlayDescription" xml:space="preserve">
+    <value>Stream from the Xbox consoles on your Xbox account, and see which games they have installed.</value>
+    <comment>Settings → Library → Streaming</comment>
+  </data>
+  <data name="PlayStationRemotePlayDescription" xml:space="preserve">
+    <value>Stream from your PS4 or PS5 with chiaki-ng, a free app Scarlett downloads for you. You register your console once in chiaki-ng's window.</value>
+    <comment>Settings → Library → Streaming</comment>
+  </data>
+  <data name="SetUp" xml:space="preserve">
+    <value>Set up</value>
+    <comment>Settings: a row that sets something up</comment>
+  </data>
+  <data name="0Consoles" xml:space="preserve">
+    <value>{0} consoles</value>
+    <comment>Settings → Library → Streaming; {0} is a number</comment>
+  </data>
+  <data name="DualSenseHaptics" xml:space="preserve">
+    <value>DualSense haptics</value>
+    <comment>Settings → Library → Streaming</comment>
+  </data>
+  <data name="DualSenseHapticsDescription" xml:space="preserve">
+    <value>Use a DualSense's haptics and adaptive triggers when streaming from a PS5.</value>
+    <comment>Settings → Library → Streaming</comment>
+  </data>
+  <data name="Online0Games" xml:space="preserve">
+    <value>Online · {0} games</value>
+    <comment>Settings → Library → Streaming: a paired PC; {0} is how many games it has</comment>
+  </data>
+  <data name="Asleep" xml:space="preserve">
+    <value>Asleep</value>
+    <comment>Settings → Library → Streaming: a paired PC that didn't answer</comment>
+  </data>
+  <data name="Forget0" xml:space="preserve">
+    <value>Forget {0}? You'll need to pair again to stream from it.</value>
+    <comment>Settings → Library → Streaming; {0} is a PC's name</comment>
+  </data>
+  <data name="Forget" xml:space="preserve">
+    <value>Forget</value>
+    <comment>Settings → Library → Streaming: the button that forgets a PC</comment>
+  </data>
+  <data name="PairWithAPc" xml:space="preserve">
+    <value>Pair with a PC</value>
+    <comment>Settings → Library → Streaming</comment>
+  </data>
+  <data name="PairWithAPcDescription" xml:space="preserve">
+    <value>Stream games installed on a gaming PC running Scarlett Host. It shows a PIN to enter here.</value>
+    <comment>Settings → Library → Streaming</comment>
+  </data>
+  <data name="NoXboxConsolesFound" xml:space="preserve">
+    <value>No consoles found on your Xbox account.</value>
+    <comment>Settings → Library → Streaming</comment>
+  </data>
+  <data name="TurnOnRemoteFeaturesOn0" xml:space="preserve">
+    <value>Turn on remote features on {0} (Settings → Devices &amp; connections → Remote features).</value>
+    <comment>Settings → Library → Streaming; {0} lists consoles</comment>
+  </data>
+  <data name="RegisterYourConsoleInChiakiNg" xml:space="preserve">
+    <value>Register your console in chiaki-ng, then close it to come back.</value>
+    <comment>Settings → Library → Streaming: while chiaki-ng's window is open</comment>
+  </data>
+  <data name="NoPlayStationRegistered" xml:space="preserve">
+    <value>No console was registered in chiaki-ng.</value>
+    <comment>Settings → Library → Streaming</comment>
+  </data>
+  <data name="0PlayStationsSetUp" xml:space="preserve">
+    <value>{0} PlayStation consoles set up</value>
+    <comment>Settings → Library → Streaming; {0} is a number</comment>
+  </data>
+  <data name="PlayStationSetUpFailed" xml:space="preserve">
+    <value>PlayStation remote play couldn't be set up.</value>
+    <comment>Settings → Library → Streaming</comment>
+  </data>
+  <data name="LookingForPcs" xml:space="preserve">
+    <value>Looking for PCs running Scarlett Host…</value>
+    <comment>Settings → Library → Streaming</comment>
+  </data>
+  <data name="NoScarlettHostFound" xml:space="preserve">
+    <value>No PC running Scarlett Host was found on this network.</value>
+    <comment>Settings → Library → Streaming</comment>
+  </data>
+  <data name="PickAPc" xml:space="preserve">
+    <value>Pick a PC</value>
+    <comment>Settings → Library → Streaming: more than one host was found</comment>
+  </data>
+  <data name="PairingFailed" xml:space="preserve">
+    <value>Pairing didn't work. Try again.</value>
+    <comment>Settings → Library → Streaming</comment>
+  </data>
+  <data name="EnterThePinShownOn0" xml:space="preserve">
+    <value>Enter the PIN shown on {0}.</value>
+    <comment>Settings → Library → Streaming; {0} is a PC's name</comment>
+  </data>
+  <data name="PinShownOn0" xml:space="preserve">
+    <value>PIN shown on {0}</value>
+    <comment>Settings → Library → Streaming: the PIN page's title; {0} is a PC's name</comment>
+  </data>
+  <data name="PairedWith0" xml:space="preserve">
+    <value>Paired with {0}</value>
+    <comment>Settings → Library → Streaming; {0} is a PC's name</comment>
+  </data>
+  <data name="WrongPin" xml:space="preserve">
+    <value>That PIN didn't match. Try again.</value>
+    <comment>Settings → Library → Streaming</comment>
+  </data>
 </root>

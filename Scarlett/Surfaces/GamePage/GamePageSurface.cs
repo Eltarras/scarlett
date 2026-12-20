@@ -13,6 +13,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Services.Streaming;
 using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
@@ -128,6 +129,7 @@ namespace Scarlett.Surfaces
                 new GamePageAction<Border>(ui.GpMore, () => _host.OpenOptions()),
                 new GamePageAction<Border>(ui.GpDlPause, TogglePageDownload),
                 new GamePageAction<Border>(ui.GpDlCancel, () => { if (CurrentJob is DownloadJob j) CancelPageDownload(j); }));
+            BuildStreamButtons(registry);
             _model = new GamePageViewModel(() => library.Entries, g => QuickResume.IsSuspended(g.Key),
                 item => DownloadManager.Find(item) is { Active: true }, () => host.Launching, PagePrimary,
                 GamePageViewModel.Buttons(registry, ShellContributions.GamePageActions), layout);
@@ -209,6 +211,9 @@ namespace Scarlett.Surfaces
 
         /// <summary>The installed copy that Play would start (null when the page is closed).</summary>
         public Game? LaunchGame => _model.LaunchGame;
+
+        /// <summary>What Play starts now: the stream being started (Stream, Play on…), else the copy picked.</summary>
+        public Game? StartingGame => _model.StreamGame ?? _model.LaunchGame;
 
         /// <summary>The store copy picked, for ≡ Options (null when the page is closed).</summary>
         public StoreItem? VersionItem => _model.VersionItem;
@@ -296,6 +301,9 @@ namespace Scarlett.Surfaces
             if (entry != null && product != null && !kept) GameMetadataService.ApplyCached(product, _pageKey);
             t = Lap("page:open:product", t);
             _model.Open(entry, product, preferred);
+            // Streaming routes as last found; a look on the network follows (StreamRoutes.Changed brings what it finds).
+            ShowStreams();
+            StreamRoutes.RefreshSoon();
             t = Lap("page:open:model", t);
             _host.OpenOverlay(this);
             _host.RefreshPresentation();
@@ -628,8 +636,10 @@ namespace Scarlett.Surfaces
                 GamePageButton.InstallWithGamePass => L10n.Get("InstallWithGamePass"),
                 GamePageButton.GetForFree => L10n.Get("GetForFree"),
                 GamePageButton.Buy => L10n.Get("Buy") + (c?.Offer?.PriceText is string price ? " · " + price : ""),
+                GamePageButton.Stream when _model.Streams?.Quick is { } quick => L10n.Format("Stream0", StreamRoutes.Describe(quick)),
                 _ => L10n.Get("NotAvailable"),
             };
+            RefreshStreamButtons();
 
             t = Lap("page:refresh:button", t);
 
@@ -925,6 +935,8 @@ namespace Scarlett.Surfaces
 
         private async Task PagePrimaryAsync()
         {
+            // Nothing for this device, and a streaming route detected: the main button streams.
+            if (_model.MainButton == GamePageButton.Stream) { StreamQuick(); return; }
             var c = CurrentCopy;
             if (c == null) return;
             switch (c.State)
@@ -1023,6 +1035,7 @@ namespace Scarlett.Surfaces
         /// <summary>The loading screen gave up or was cancelled: back to the page.</summary>
         public void ShowPageAgain()
         {
+            _model.EndStream();
             GpLaunch.Visibility = Visibility.Collapsed;
             ShowDetails(true);
             Refresh();

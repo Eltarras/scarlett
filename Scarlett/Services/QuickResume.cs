@@ -400,6 +400,8 @@ namespace Scarlett.Services
         public static string? Suspend(Game g, bool paused)
         {
             if (IsSuspended(g.Key)) return null;
+            // A stream would only lose its connection frozen: there is nothing on this device to pick up again.
+            if (Streaming.StreamGames.IsStream(g)) return L10n.Get("StreamsCantBeSuspended");
             Prune();
             var (entry, error) = Freeze(g, paused, forSleep: false, inFront: true, HeldPids(exceptKey: g.Key));
             if (entry != null) Add(entry);
