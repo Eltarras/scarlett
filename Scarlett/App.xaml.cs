@@ -173,6 +173,18 @@ namespace Scarlett
             catch { return false; }
         }
 
+        /// <summary>
+        /// scarlett://play/&lt;game key&gt; while running (Scarlett Host, for a handheld streaming from this PC): the launcher
+        /// comes to the front and starts that library game as Play does. Only with streaming on; otherwise as any link.
+        /// </summary>
+        public static void PlayFromLink(string key) => OnUi(w =>
+        {
+            if (!Services.Streaming.StreamRoutes.On) { DebugLogger.Log($"[Stream] play link for {key} ignored: streaming is off"); ShowFromLink(); return; }
+            w.ShowShell();
+            TakeForeground(w);
+            w.PlayGame(key);
+        });
+
         /// <summary>A scarlett:// link while running: show the launcher and come to the front (in desktop mode, Back to Scarlett first).</summary>
         public static void ShowFromLink() => OnUi(w =>
         {

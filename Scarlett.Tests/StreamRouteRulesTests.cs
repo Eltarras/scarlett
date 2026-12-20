@@ -96,3 +96,24 @@ namespace Scarlett.Tests
         public void NamesMatchAcrossStores(string a, string b, bool same) => Assert.Equal(same, StreamNames.Same(a, b));
     }
 }
+
+namespace Scarlett.Tests
+{
+    public sealed class StreamLinksTests
+    {
+        [Theory]
+        [InlineData("scarlett://play/steam:1030300", "steam:1030300")]
+        [InlineData("scarlett://play/steam%3A1030300", "steam:1030300")]
+        [InlineData("scarlett://PLAY/xbox:Microsoft.Forza_8wekyb3d8bbwe", "xbox:Microsoft.Forza_8wekyb3d8bbwe")]
+        [InlineData("scarlett://", null)]
+        [InlineData("scarlett://play/", null)]
+        [InlineData("scarlett://home/steam:1", null)]
+        [InlineData("https://play/steam:1", null)]
+        [InlineData("scarlett://play/steam:1%22%20--evil", null)]
+        public void APlayLinkNamesALibraryKey(string link, string? key) => Assert.Equal(key, StreamLinks.PlayKey(new System.Uri(link)));
+
+        [Fact]
+        public void APlayLinkReadsBackItsKey() =>
+            Assert.Equal("epic:Fortnite Battle", StreamLinks.PlayKey(new System.Uri(StreamLinks.PlayLink("epic:Fortnite Battle"))));
+    }
+}

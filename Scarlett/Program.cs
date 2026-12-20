@@ -64,11 +64,14 @@ namespace Scarlett
                 DebugLogger.Log($"Redirected: {redirected.Kind}, tab={r.Tab ?? "-"}, link={r.FromLink}{(safeMode ? ", safe mode" : "")}{(r.ThemeFile != null ? ", package file" : "")}");
                 if (safeMode) App.RestartInSafeModeFromRedirect();
                 else if (r.ThemeFile != null) App.OpenThemeFileFromRedirect(r.ThemeFile);
+                else if (r.PlayKey != null) App.PlayFromLink(r.PlayKey);
                 else if (r.FromLink) App.ShowFromLink();
                 else App.ShowTabFromRedirect(r.Tab ?? "home");
             };
 
             App.StartTab = request.Tab;
+            // Started by scarlett://play/<key>: it starts once the launcher is up (Scarlett Host waits for it).
+            if (request.PlayKey != null) DebugLogger.Log($"[Stream] asked to play {request.PlayKey} at start: Scarlett Host asks again once Scarlett is up");
             // Scarlett started by opening a theme file: the Themes page gets it once it listens.
             if (request.ThemeFile != null) ActiveTheme.OfferImport(request.ThemeFile);
             Microsoft.UI.Xaml.Application.Start(startup =>
@@ -102,7 +105,7 @@ namespace Scarlett
         /// What a launch asks for: a tab to open, whether it came from a scarlett:// link, and a theme or plugin file
         /// opened from File Explorer (which opens Scarlett where it is, as a link does).
         /// </summary>
-        private readonly record struct Request(string? Tab, bool FromLink, string? ThemeFile = null)
+        private readonly record struct Request(string? Tab, bool FromLink, string? ThemeFile = null, string? PlayKey = null)
         {
             public static Request From(AppActivationArguments activation)
             {
@@ -122,8 +125,9 @@ namespace Scarlett
                     return default;
 
                 var uri = protocol.Uri;
+                // scarlett://play/<game key>: Scarlett Host starting a game on this PC for a handheld streaming from it.
                 if (uri.Scheme.Equals("scarlett", StringComparison.OrdinalIgnoreCase))
-                    return new Request(null, FromLink: true);
+                    return new Request(null, FromLink: true, PlayKey: Services.Streaming.StreamLinks.PlayKey(uri));
 
                 // Game Bar's Home and Library buttons.
                 if (uri.Scheme.Equals("windows.gaming", StringComparison.OrdinalIgnoreCase))

@@ -77,3 +77,25 @@ namespace Scarlett.Services.Streaming
         }
     }
 }
+
+namespace Scarlett.Services.Streaming
+{
+    /// <summary>
+    /// scarlett://play/&lt;game key&gt;: how Scarlett Host has Scarlett start a library game on the PC it runs on, for a
+    /// handheld streaming from it. The key is a library key ("steam:1030300"), written as is or escaped.
+    /// </summary>
+    public static class StreamLinks
+    {
+        public static string PlayLink(string key) => "scarlett://play/" + Uri.EscapeDataString(key);
+
+        /// <summary>The game key a link asks to play, or null for any other link (or a key that can't be one).</summary>
+        public static string? PlayKey(Uri? uri)
+        {
+            if (uri == null || !uri.Scheme.Equals("scarlett", StringComparison.OrdinalIgnoreCase)
+                || !uri.Host.Equals("play", StringComparison.OrdinalIgnoreCase)) return null;
+            var key = Uri.UnescapeDataString(uri.AbsolutePath.Trim('/'));
+            return key.Length is > 0 and <= 200 && key.All(c => char.IsAsciiLetterOrDigit(c) || c is ':' or '.' or '_' or '-' or ' ')
+                ? key : null;
+        }
+    }
+}

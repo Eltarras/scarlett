@@ -398,6 +398,15 @@ namespace Scarlett.Pages
 
         void IShellHost.Launch() => _launch.Launch();
 
+        /// <summary>Starts a library game by its key, as Play on its page does (scarlett://play/ from Scarlett Host).</summary>
+        internal void PlayGame(string key)
+        {
+            var game = Services.Library.LibraryService.Games.FirstOrDefault(g => string.Equals(g.Key, key, StringComparison.OrdinalIgnoreCase));
+            if (game == null) { DebugLogger.Log($"[Stream] play link: no game {key} in the library"); return; }
+            DebugLogger.Log($"[Stream] play link: starting {game.Name}");
+            ((IShellHost)this).StartGame(game);
+        }
+
         void IShellHost.StartGame(Game game)
         {
             _gamePage.OpenGame(game);
