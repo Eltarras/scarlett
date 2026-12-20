@@ -26,6 +26,8 @@ namespace Scarlett.Tests
             public readonly List<Game> Library = new();
             public readonly HashSet<string> Installed = new(StringComparer.OrdinalIgnoreCase);
             public bool Loading, Ready = true;
+            /// <summary>The games friends play, as their titles' keys.</summary>
+            public IReadOnlyList<string> Friends = Array.Empty<string>();
             public readonly List<StoreItem> Opened = new();
             public readonly List<GamePassShelf> OpenedShelves = new();
             public readonly GamePassViewModel Model;
@@ -34,7 +36,7 @@ namespace Scarlett.Tests
             {
                 Model = new GamePassViewModel(() => Catalog, () => Extras, () => Lists, ListTitles, () => Loading, () => Ready,
                     () => Library, title => new string(title.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray()),
-                    Opened.Add, OpenedShelves.Add);
+                    Opened.Add, OpenedShelves.Add, () => Friends);
             }
 
             public void Build() => Model.Build(Installed);
@@ -143,8 +145,94 @@ namespace Scarlett.Tests
             var because = h.Model.Shelves[1];
             Assert.Equal((GamePassShelfKind.BecauseYouPlayed, "Puzzle Fan"), (because.Kind, because.Name));
             Assert.Equal(new[] { "p01", "p02", "p04", "p05", "p06", "p07" }, because.Games.Select(i => i.Id));
+            // So does the game played before it, with the games of its own genre.
+            var before = h.Model.Shelves[2];
+            Assert.Equal((GamePassShelfKind.BecauseYouPlayed, "Shooter 05"), (before.Kind, before.Name));
+            Assert.Equal(new[] { "s01", "s02", "s03", "s04", "s06" }, before.Shown.Select(i => i.Id));
+            Assert.Equal(11, before.Games.Count);
+            Assert.Equal(5, h.Model.LeavingIndex);
+            Assert.Equal(6, h.Model.ComingIndex);
+        }
+
+        [Fact]
+        public void TwoPlayedGamesOfOneGenreMakeOneRow()
+        {
+            var h = GamePass();
+            h.Library.Add(new Game { Name = "Shooter 05", LastPlayed = 200 });
+            h.Library.Add(new Game { Name = "Shooter 06", LastPlayed = 100 });
+            h.Build();
+            // The second game's row would list what the first's already does.
+            var because = Assert.Single(h.Model.Shelves, s => s.Kind == GamePassShelfKind.BecauseYouPlayed);
+            Assert.Equal("Shooter 05", because.Name);
+        }
+
+        [Fact]
+        public void WhatFriendsPlayGetsARowAfterTheRecommendationsInTheirOrder()
+        {
+            var h = GamePass();
+            // By title key. A game Game Pass doesn't have and one that is installed are left out; a repeat counts once.
+            h.Friends = new[] { "puzzle04", "notongamepass", "shooter02", "racing01", "puzzle04" };
+            h.Installed.Add("s02");
+            h.Build();
+            var row = h.Model.Shelves[1];
+            Assert.Equal(GamePassShelfKind.FriendsPlaying, row.Kind);
+            Assert.Equal(new[] { "p04", "r01" }, row.Games.Select(i => i.Id));
+            Assert.Equal((GamePassShelfKind.List, "Most popular"), (h.Model.Shelves[2].Kind, h.Model.Shelves[2].Name));
             Assert.Equal(4, h.Model.LeavingIndex);
             Assert.Equal(5, h.Model.ComingIndex);
+
+            // The same list of friends' games is the same input; another list is something to build again.
+            var first = h.Model.Inputs(h.Installed);
+            Assert.Equal(first, h.Model.Inputs(h.Installed));
+            h.Friends = new[] { "puzzle04" };
+            Assert.NotEqual(first, h.Model.Inputs(h.Installed));
+
+            // Nothing friends play that Game Pass has: no row.
+            var none = GamePass();
+            none.Friends = new[] { "notongamepass" };
+            none.Build();
+            Assert.DoesNotContain(none.Model.Shelves, s => s.Kind == GamePassShelfKind.FriendsPlaying);
+        }
+
+        [Fact]
+        public void BrowseOffersEveryGameTheListsAndEachGenreWithAllOfItsGames()
+        {
+            var h = GamePass();
+            // A game's second genre counts here; a genre's row only holds the games it comes first for.
+            h["s03"].Categories!.Add("Racing");
+            // Too few games for a chip of its own.
+            h.Catalog.AddRange(Items("Music", "Music", 2));
+            h.Build();
+            var browse = h.Model.Browse;
+            Assert.Equal(
+                new[] { (GamePassShelfKind.All, ""), (GamePassShelfKind.List, "Most popular"), (GamePassShelfKind.List, "Recently added"),
+                    (GamePassShelfKind.List, "Leaving soon"), (GamePassShelfKind.List, "Coming soon"), (GamePassShelfKind.Genre, "Shooter"),
+                    (GamePassShelfKind.Genre, "Puzzle"), (GamePassShelfKind.Genre, "Racing") },
+                browse.Select(s => (s.Kind, s.Name)));
+            Assert.Same(h.Catalog, browse[0].Games);
+            // Popular games first, then by title.
+            Assert.Equal(new[] { "s01", "s02", "s03" }, browse[5].Games.Take(3).Select(i => i.Id));
+            Assert.Equal(new[] { "r01", "r02", "r03", "s03" }, browse[^1].Games.Select(i => i.Id));
+
+            Assert.True(h.Model.OpenBrowse(7));
+            Assert.Same(browse[7], h.OpenedShelves[^1]);
+            Assert.False(h.Model.OpenBrowse(-1));
+            Assert.False(h.Model.OpenBrowse(browse.Count));
+            Assert.Single(h.OpenedShelves);
+        }
+
+        [Fact]
+        public void TheStoresGamePassRowLeadsWithThePopularAndTheNewGames()
+        {
+            var h = GamePass();
+            // An ID twice across the lists, and one the catalog doesn't have.
+            h.Lists["Recently added"] = new() { "p02", "s02", "x01" };
+            var ordered = GamePassViewModel.PopularFirst(h.Catalog, h.Lists);
+            Assert.Equal(new[] { "s01", "s02", "p01", "p02", "s03", "s04" }, ordered.Take(6).Select(i => i.Id));
+            Assert.Equal(h.Catalog.Count, ordered.Count);
+            Assert.Equal(h.Catalog.Count, ordered.Select(i => i.Id).Distinct().Count());
+            // Without the lists the catalog comes as it is.
+            Assert.Equal(h.Catalog.Select(i => i.Id), GamePassViewModel.PopularFirst(h.Catalog, new Dictionary<string, List<string>>()).Select(i => i.Id));
         }
 
         [Fact]

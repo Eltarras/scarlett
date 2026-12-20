@@ -26,7 +26,7 @@ namespace Scarlett.Surfaces
             HomeFeed = new HomeFeed(text => ShowToast?.Invoke(text, NoticeKind.Error));
             FriendsFeed = new FriendsFeed(() => LoadSteamSession?.Invoke() ?? Task.CompletedTask);
             GamePassFeed = new GamePassFeed();
-            StoreFeed = new StoreFeed(GamePassFeed.CatalogAsync, GamePassFeed.InstalledIds);
+            StoreFeed = new StoreFeed(GamePassFeed.StorePicksAsync, GamePassFeed.InstalledIds);
             LibraryFeed = new LibraryFeed();
             // Made with the session on the UI thread; it does nothing until the shell is up and a plugin is on.
             Plugins = new PluginHost(Contributions, DispatcherQueue.GetForCurrentThread(), () => ShowToast, () => CloseAllPanels);

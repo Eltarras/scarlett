@@ -20,8 +20,9 @@ using Windows.System;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// The unified Store tab: every game listed once with its lowest price, a featured block above the shelves, and a
-    /// search box whose results appear above them as you type. A game opens its page, with every store's offer;
+    /// The unified Store tab: every game listed once with its lowest price (a game on sale with its discount beside
+    /// it), chips that open each shelf's whole list, a featured block above the shelves, and a search box whose results
+    /// appear above them as you type. A game opens its page, with every store's offer;
     /// buying is the only hand-off to a store (checkout). The view for <see cref="StoreViewModel"/>; the games come
     /// from <see cref="StoreFeed"/>.
     /// </summary>
@@ -93,6 +94,11 @@ namespace Scarlett.Surfaces
             shelves.SetHeader(_front);
             shelves.SelectedWithPointer += host.SelectContentWithPointer;
             shelves.Activated += tile => _model.Run(StoreViewModel.Open, Cursor(tile));
+            // A chip opens its shelf's whole list, as the shelf's own View all does.
+            shelves.ChipActivated += chip =>
+            {
+                if (chip >= 0 && chip < _chipShelves.Count) _model.Run(StoreViewModel.Open, new StoreTile(StoreViewModel.ViewAllId(_chipShelves[chip]), false));
+            };
             shelves.CurrentArtChanged += host.UpdateAmbient;
             title.Text = L10n.Get("Store");
             title.SizeChanged += (_, _) => AlignInfo();
@@ -181,8 +187,16 @@ namespace Scarlett.Surfaces
                 StoreSearchStatus.Searching => L10n.Format("SearchingFor0", search.Query),
                 StoreSearchStatus.Done => search.Found == 0 ? L10n.Format("NothingFoundFor0", search.Query) : L10n.Format("0ResultsFor1", search.Found, search.Query),
                 StoreSearchStatus.Failed => L10n.Get("SearchFailedCheckYourConnection"),
-                _ => L10n.Get(_feed.Loading ? "LoadingTheStore" : "StoreFrontSubtitle"),
+                _ => _feed.Loading ? L10n.Get("LoadingTheStore") : SaleLine(),
             };
+        }
+
+        /// <summary>The line beside the title at rest: how many of the Store's games are on sale and how much the best takes off; the Store's tagline with none.</summary>
+        private string SaleLine()
+        {
+            var (count, best) = StoreSale.Summary(_feed.Shelves.SelectMany(shelf => shelf.Games));
+            return count == 0 ? L10n.Get("StoreFrontSubtitle")
+                : count == 1 ? L10n.Format("StoreOneOnSale0", best) : L10n.Format("Store0OnSaleUpTo1", count, best);
         }
 
         private void PickFront()
@@ -210,7 +224,8 @@ namespace Scarlett.Surfaces
                 var game = pick.Game;
                 var label = pick.Shelf == "Free games"
                     ? PriceWithStore(UnifiedStore.PriceLabel(game.EpicPromotion), GameSource.Epic) : Label(pick.Shelf);
-                return new FrontCard(FrontStoreItem(game), Label: label, Detail: OfferPrice(game.Cheapest), Regular: RegularPrice(game.Cheapest));
+                return new FrontCard(FrontStoreItem(game), Label: label, Detail: OfferPrice(game.Cheapest), Regular: RegularPrice(game.Cheapest),
+                    Accent: StoreSale.Of(game) is { Local: true } sale ? SalePill(sale) : null);
             }
 
             var chips = new List<FrontChip>();
@@ -218,7 +233,8 @@ namespace Scarlett.Surfaces
             foreach (var offer in feature.Game.Offers.Where(offer => offer.Price != null).OrderBy(offer => offer.Price).Take(included ? 3 : 4))
             {
                 bool lowest = chips.Count == 0;
-                chips.Add(new FrontChip(UnifiedStore.StoreName(offer.Source), OfferPrice(offer), lowest ? RegularPrice(offer) : null, Lowest: lowest));
+                chips.Add(new FrontChip(UnifiedStore.StoreName(offer.Source), OfferPrice(offer), lowest ? RegularPrice(offer) : null, Lowest: lowest,
+                    Sale: lowest && FrontPicks.Discount(offer.Price, offer.Regular) is int off ? L10n.Format("SaleBadge", off) : null));
             }
             if (included) chips.Add(new FrontChip(L10n.Get("GamePass"), L10n.Get("Included"), Included: true));
 
@@ -255,6 +271,9 @@ namespace Scarlett.Surfaces
         private static string? PriceWithStore(string price, GameSource source) =>
             price.Length == 0 ? null : $"{price} · {UnifiedStore.StoreName(source)}";
 
+        /// <summary>A discount as its pill says it: "-60%".</summary>
+        private static string SalePill(StoreSale sale) => L10n.Format("SaleBadge", sale.Percent);
+
         private static StoreItem FrontStoreItem(StoreGame game) => new()
         {
             Id = game.Key, Title = game.Title, HeroUrl = game.HeroUrl, WideUrl = game.WideUrl, CoverUrl = game.CoverUrl,
@@ -271,12 +290,17 @@ namespace Scarlett.Surfaces
             _shelves.ShowHeader(_model.ShowsFront);
             FrameProbe.AddWorkSince("store:show:header", lap);
             lap = FrameProbe.Stamp();
-            var shelves = _model.Sections().Select(section =>
+            var sections = _model.Sections();
+            var shelves = sections.Select(section =>
             {
                 var tiles = section.Shown.Select(Tile).ToList();
                 if (section.ViewAll) tiles.Add(ViewAllTile(section.Index, section.Games.Count));
                 return new Shelf(section.IsResults ? L10n.Format("ResultsFor0", section.Title) : UnifiedStore.ShelfLabel(section.Title), tiles);
             }).ToList();
+            // A chip for each shelf, over the featured block. They step aside with it while results show or the Store loads.
+            var chips = _model.ShowsFront ? sections.Where(section => !section.IsResults).ToList() : new List<StoreSection>();
+            _chipShelves = chips.Select(section => section.Index).ToList();
+            _shelves.SetChips(chips.Select(section => UnifiedStore.ShelfLabel(section.Title)).ToList());
             FrameProbe.AddWorkSince("store:show:sections", lap);
             lap = FrameProbe.Stamp();
             // The rows in view are built at once and the rest over the next frames (ShelfView.SetShelves).
@@ -287,6 +311,9 @@ namespace Scarlett.Surfaces
 
         private static StoreItem ViewAllTile(int shelf, int count) => new() { Id = StoreViewModel.ViewAllId(shelf), Title = L10n.Format("ViewAll0", count), OpensList = true };
 
+        /// <summary>The shelf each chip opens, by its place among the Store's shelves (StoreSection.Index), in the chips' order.</summary>
+        private List<int> _chipShelves = new();
+
         private StoreProjection? _items;
 
         /// <summary>
@@ -296,26 +323,38 @@ namespace Scarlett.Surfaces
         /// </summary>
         public IItemProjection Items => _items ??= new StoreProjection(
             price: item => item is StoreGame g ? OfferPrice(g.Cheapest) : "",
-            badge: item => item is StoreGame g ? Badge(Tile(g)) : null,
+            badge: item => item is StoreGame g ? Words(Badge(Tile(g))) : null,
             installed: item => item is StoreGame g && _host.EntryForTitle(g.Title)?.Installed == true);
 
-        /// <summary>Price (lowest across stores) or your status for a game tile.</summary>
-        private string? Badge(StoreItem tile)
+        /// <summary>
+        /// Your status for a game tile, or its price (the lowest across stores). A game on sale says how much is off in a
+        /// pill before the price, with the price it was struck through after it.
+        /// </summary>
+        private ShelfBadge? Badge(StoreItem tile)
         {
             if (StoreViewModel.IsViewAll(tile.Id)) return null;
             if (!_feed.Games.TryGetValue(tile.Id, out var g)) return null;
             var entry = _host.EntryForTitle(g.Title);
-            if (entry?.Installed == true) return L10n.Get("Installed");
+            if (entry?.Installed == true) return new ShelfBadge(L10n.Get("Installed"));
             var job = g.Offers.Select(o => o.Item).Where(i => i != null).Select(i => DownloadManager.Find(i!)).FirstOrDefault(j => j is { Active: true });
-            if (job != null) return job.Badge;
-            if (entry?.Owned.Count > 0) return L10n.Get("Owned");
+            if (job != null) return ShelfBadge.Of(job.Badge);
+            if (entry?.Owned.Count > 0) return new ShelfBadge(L10n.Get("Owned"));
             var best = g.Cheapest;
-            if (best == null) return null;
-            if (best.GamePass && best.Price == null) return L10n.Get("GamePass");
-            var text = UnifiedStore.PriceLabel(best.PriceText);
-            if (best.RegularText != null && best.RegularText != best.PriceText) text += L10n.Format("WasPrice", best.RegularText);
-            return text.Length > 0 ? text : null;
+            if (best is { GamePass: true, Price: null }) return new ShelfBadge(L10n.Get("GamePass"));
+            var sale = StoreSale.Of(g);
+            // A deal known only from the deals list so far says its own price, until the stores' prices are fetched.
+            var text = sale is { Local: false } ? sale.Price ?? "" : UnifiedStore.PriceLabel(best?.PriceText);
+            if (sale != null) return new ShelfBadge(text, SalePill(sale), sale.Regular);
+            if (text.Length == 0) return null;
+            // No discount to work out, but a price it was (a game free for now, a price only known as text): struck through.
+            if (RegularPrice(best) is string was) return new ShelfBadge(text, Was: was);
+            // A game you could buy that Game Pass also includes says so beside its price.
+            return new ShelfBadge(g.Offers.Any(o => o.GamePass) ? $"{text} · {L10n.Get("GamePass")}" : text);
         }
+
+        /// <summary>A tile's badge in one line, for a grid's cover and a layout's template, which have no pill or struck text: "-60% · €19.99", "Free now  (was €19.99)".</summary>
+        private static string? Words(ShelfBadge? badge) =>
+            badge is { Sale: null, Was: string was } ? badge.Text + L10n.Format("WasPrice", was) : badge?.Words;
 
         /// <summary>Fill in every store's price for the tiles on screen, a few at a time.</summary>
         private async Task EnrichVisibleAsync()
@@ -345,6 +384,8 @@ namespace Scarlett.Surfaces
         {
             long t = FrameProbe.Stamp();
             UpdateFront();
+            // The count of games on sale follows the prices as they come in.
+            UpdateInfo();
             long badges = FrameProbe.Stamp();
             FrameProbe.AddWorkSince("store:prices:front", t);
             _shelves.UpdateBadges(Badge);
@@ -358,7 +399,7 @@ namespace Scarlett.Surfaces
             string title = section.IsResults ? L10n.Format("ResultsFor0", section.Title) : section.Title;
             var items = section.Games.Select(g => new CoverItem
             {
-                Title = g.Title, Tag = g, Badge = Badge(Tile(g)) ?? "",
+                Title = g.Title, Tag = g, Badge = Words(Badge(Tile(g))) ?? "",
                 Artwork = () => ArtworkService.StoreArtAsync(g.CoverUrl ?? g.WideUrl, g.Title, ArtKind.Cover, $"store_u_{g.Key}_cover"),
             });
             _host.OpenCatalogGrid<StoreGame>(L10n.Get("Store"), title, items, _host.OpenStoreProduct);

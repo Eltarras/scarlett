@@ -74,7 +74,9 @@ handheld to sleep with almost no battery drain, and change how it all looks with
 - **Achievements.** Steam, Epic and Xbox achievements on Home, on **Library → Achievements** and in an
   **Achievements** tab of the in-game menu and Quick access, with optional pop-ups over the game. Xbox achievements
   use the same Xbox sign-in as Xbox friends.
-- **Store and Game Pass.** Browse the Game Pass catalog and compare PC game deals across stores. An optional
+- **Store and Game Pass.** Browse the Game Pass catalog and compare PC game deals across stores. Games on sale show
+  their discount on the tile, chips above the featured games open a shelf or a Game Pass genre whole, and Game Pass
+  suggests games from what you and your friends play. An optional
   [IsThereAnyDeal](https://isthereanydeal.com) API key enables local-currency prices for more offers. X on a game's
   page opens the game in its own store (Steam, Xbox, Epic Games or GOG), to read reviews, see add-ons or buy.
 - **In-game menu.** Use the Ally's Command Center button to open Scarlett's full-screen menu to resume,

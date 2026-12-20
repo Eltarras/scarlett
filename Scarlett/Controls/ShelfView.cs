@@ -14,8 +14,22 @@ using Windows.Foundation;
 
 namespace Scarlett.Controls
 {
+    /// <summary>What a shelf tile's badge says.</summary>
+    /// <param name="Text">Its words: a price or a status. Empty with only a discount to show.</param>
+    /// <param name="Sale">A game on sale: the discount ("-60%"), drawn as an accent pill before the words.</param>
+    /// <param name="Was">A game on sale: the price before, struck through after the words.</param>
+    public sealed record ShelfBadge(string Text, string? Sale = null, string? Was = null)
+    {
+        /// <summary>A badge of words alone; null for none.</summary>
+        public static ShelfBadge? Of(string? text) => string.IsNullOrEmpty(text) ? null : new ShelfBadge(text);
+
+        /// <summary>The badge in one line, where there is only room for words (a grid's cover, a layout's template): "-60% · €19.99".</summary>
+        public string Words => string.IsNullOrEmpty(Sale) ? Text : Text.Length == 0 ? Sale : $"{Sale} · {Text}";
+    }
+
     /// <summary>
-    /// Store and Game Pass shelves and their optional featured content share a vertical scroller.
+    /// Store and Game Pass shelves and their optional featured content share a vertical scroller, with an optional row
+    /// of chips at the very top that open a list each (SetChips).
     /// Controller: up/down between shelves, left/right along a shelf, A opens the game.
     /// </summary>
     public sealed class ShelfView : Grid
@@ -41,16 +55,45 @@ namespace Scarlett.Controls
             public readonly List<Tile> Tiles = new();
         }
 
-        private sealed class Tile(Border border, StoreItem item, TextBlock badge, CardArtwork artwork, CardGlow glow, string badgeText)
+        private sealed class Tile(Border border, StoreItem item, BadgeView badge, CardArtwork artwork, CardGlow glow)
         {
             public Border Border { get; } = border;
             public StoreItem Item { get; } = item;
-            public TextBlock Badge { get; } = badge;
+            public BadgeView Badge { get; } = badge;
             public CardArtwork Artwork { get; } = artwork;
             public CardGlow Glow { get; } = glow;
-            // The words the badge shows, as last written (UpdateBadges compares with these rather than read them back
-            // from the TextBlock for every tile on every price refresh).
-            public string BadgeText = badgeText;
+        }
+
+        /// <summary>
+        /// A tile's badge: the discount's pill, then a box with the words and the struck price before. Each piece shows
+        /// only while it has something to say.
+        /// </summary>
+        private sealed class BadgeView(FrameworkElement view, Border saleBox, TextBlock sale, Border box, TextBlock text, TextBlock was)
+        {
+            public FrameworkElement View { get; } = view;
+            // What the badge shows, as last written (UpdateBadges compares with this rather than read the words back
+            // from the TextBlocks for every tile on every price refresh).
+            private ShelfBadge? _shown;
+
+            public void Update(ShelfBadge? badge)
+            {
+                if (badge == _shown) return;
+                _shown = badge;
+                string words = badge?.Text ?? "", pill = badge?.Sale ?? "", before = badge?.Was ?? "";
+                sale.Text = pill;
+                text.Text = words;
+                was.Text = before;
+                saleBox.Visibility = pill.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+                was.Visibility = before.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+                box.Visibility = words.Length == 0 && before.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+                View.Visibility = pill.Length == 0 && words.Length == 0 && before.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            }
+        }
+
+        private sealed class Chip(Border ring, TextBlock label)
+        {
+            public Border Ring { get; } = ring;
+            public TextBlock Label { get; } = label;
         }
 
         private readonly ScrollViewer _scroll = new()
@@ -62,6 +105,20 @@ namespace Scarlett.Controls
         private readonly StackPanel _rows = new() { Spacing = 8, Padding = new Thickness(0, 0, 0, 24) };
         private readonly TextBlock _empty = new() { FontSize = TypeRamp.Subtitle, Opacity = 0.75, TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 30, 6, 0), Visibility = Visibility.Collapsed };
         private readonly List<Row> _data = new();
+        // The chips above the header: a list each to open (SetChips). They scroll sideways in their own scroller, which
+        // reaches past the page margin like the rows', and up and down with the page.
+        private readonly StackPanel _chipPanel = new() { Orientation = Orientation.Horizontal, Spacing = 2, Padding = new Thickness(Bleed, 0, Bleed, 0) };
+        private readonly ScrollViewer _chipScroll = new()
+        {
+            HorizontalScrollMode = ScrollMode.Enabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
+            VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Margin = new Thickness(0, 0, 0, 6), Visibility = Visibility.Collapsed,
+        };
+        private readonly List<Chip> _chips = new();
+        private IReadOnlyList<string> _chipLabels = Array.Empty<string>();
+        private int _chip;
+        private bool _inChips;
+        private Chip? _ringedChip;
         // The tiles whose art is shown: those in view and those next to the view (ShelfWindow).
         private readonly HashSet<Tile> _visible = new();
         // Tiles next to the view still waiting for their art, nearest first, and whether the header is next to it (the top
@@ -98,7 +155,7 @@ namespace Scarlett.Controls
         // frames; until then a press down past the last row built stays where it is.
         private List<Shelf> _toBuild = new();
         private int _built;
-        private Func<StoreItem, string?> _badge = _ => null;
+        private Func<StoreItem, ShelfBadge?> _badge = _ => null;
         private TileBrushes? _brushes;
         private bool _buildQueued;
         private DispatcherQueueTimer? _buildTimer;
@@ -109,11 +166,14 @@ namespace Scarlett.Controls
         private static bool _onScreenAsked;
 
         public event Action<StoreItem>? Activated;
+        /// <summary>A chip was chosen (A on it, or a tap): its place among the labels given to <see cref="SetChips"/>.</summary>
+        public event Action<int>? ChipActivated;
         internal event Action? SelectedWithPointer;
         internal bool HeaderFocused => _inHeader;
-        public StoreItem? Current => _inHeader ? _header?.Current
+        /// <summary>The game under the cursor; null on a chip.</summary>
+        public StoreItem? Current => _inChips ? null : _inHeader ? _header?.Current
             : _row < _data.Count && _col < _data[_row].Tiles.Count ? _data[_row].Tiles[_col].Item : null;
-        private Tile? FocusedTile => !_inHeader && _row < _data.Count && _col < _data[_row].Tiles.Count ? _data[_row].Tiles[_col] : null;
+        private Tile? FocusedTile => !_inHeader && !_inChips && _row < _data.Count && _col < _data[_row].Tiles.Count ? _data[_row].Tiles[_col] : null;
         /// <summary>Art file of the focused card (the header's while focus is there); null on "View all" or while the lookup runs.</summary>
         internal string? CurrentArtPath => _inHeader ? _header?.CurrentArtPath
             : FocusedTile is Tile tile && !tile.Item.Id.StartsWith("gpall:", StringComparison.Ordinal) ? tile.Artwork.Path : null;
@@ -122,6 +182,8 @@ namespace Scarlett.Controls
 
         public ShelfView()
         {
+            _chipScroll.Content = _chipPanel;
+            _content.Children.Add(_chipScroll);
             _content.Children.Add(_rows);
             // In a holder, so the clip below goes on the content's own visual, which the scroller moves with its holder.
             _scroll.Content = new Grid { Children = { _content } };
@@ -154,11 +216,62 @@ namespace Scarlett.Controls
             header.SelectedWithPointer += () =>
             {
                 _inHeader = true;
+                _inChips = false;
                 SelectWithPointer();
                 UpdateRing(false, scroll: false);
             };
-            _content.Children.Insert(0, header);
+            // Under the chips, over the rows.
+            _content.Children.Insert(_content.Children.IndexOf(_rows), header);
         }
+
+        /// <summary>
+        /// The chips at the very top, above the header: each names a list and opens it (<see cref="ChipActivated"/> says
+        /// which). None hides the row. The same labels again change nothing, so the cursor stays on its chip.
+        /// </summary>
+        public void SetChips(IReadOnlyList<string> labels)
+        {
+            if (labels.Count == _chipLabels.Count && System.Linq.Enumerable.SequenceEqual(labels, _chipLabels)) return;
+            _chipLabels = new List<string>(labels);
+            _chipPanel.Children.Clear();
+            _chips.Clear();
+            _ringedChip = null;
+            var fill = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Subtle));
+            for (int i = 0; i < labels.Count; i++)
+            {
+                int index = i;
+                var label = new TextBlock { Text = labels[i], FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+                var pill = new Border { Child = label, Background = fill, CornerRadius = new CornerRadius(ChipRadius), Padding = new Thickness(14, 6, 14, 6) };
+                var ring = new Border
+                {
+                    Child = pill, Padding = new Thickness(3), CornerRadius = new CornerRadius(Shape.RingAround(ChipRadius)),
+                    BorderThickness = Shape.FocusRingThicknessLarge, BorderBrush = NoRing, Background = NoRing,
+                };
+                // A chip is a button: one tap opens its list, and the cursor goes there too.
+                ring.Tapped += (_, e) =>
+                {
+                    e.Handled = true;
+                    _inChips = true;
+                    _inHeader = false;
+                    _chip = index;
+                    SelectWithPointer();
+                    UpdateRing(false, scroll: false);
+                    ChipActivated?.Invoke(index);
+                };
+                _chipPanel.Children.Add(ring);
+                _chips.Add(new Chip(ring, label));
+            }
+            _chipScroll.Visibility = _chips.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            _chip = Math.Clamp(_chip, 0, Math.Max(0, _chips.Count - 1));
+            if (_chips.Count == 0 && _inChips)
+            {
+                // The chips went from under the cursor: it goes to what is below them.
+                _inChips = false;
+                _inHeader = _hasHeader;
+            }
+            UpdateRing(false, scroll: false);
+        }
+
+        private const double ChipRadius = 16;
 
         internal void ShowHeader(bool show)
         {
@@ -166,6 +279,8 @@ namespace Scarlett.Controls
             bool available = show && _header.HasTargets;
             if (available == _hasHeader) return;
             _hasHeader = _inHeader = available;
+            // A header that just appeared takes the cursor, as it always has; one that went leaves a chip its cursor.
+            if (available) _inChips = false;
             _header.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
             if (available) ScrollToHeader();
             else ActivateHeader(false);
@@ -187,7 +302,7 @@ namespace Scarlett.Controls
         /// appearing (a load, or search cleared) puts the page straight back at the top.</param>
         private void ScrollToHeader(bool animate = false) => _scroll.ChangeView(null, 0, null, disableAnimation: !animate);
 
-        public void SetShelves(IEnumerable<Shelf> shelves, string emptyText, Func<StoreItem, string?> badge)
+        public void SetShelves(IEnumerable<Shelf> shelves, string emptyText, Func<StoreItem, ShelfBadge?> badge)
         {
             HideShelfArtwork();
             _rows.Children.Clear();
@@ -307,14 +422,15 @@ namespace Scarlett.Controls
                 tile.Artwork.Resolved += () =>
                 {
                     tile.Glow.SetArt(tile.Artwork.Path);
-                    if (!_inHeader && _row == r && _col == c) NotifyArt();
+                    if (!_inHeader && !_inChips && _row == r && _col == c) NotifyArt();
                 };
                 tile.Border.Tapped += (_, _) =>
                 {
-                    if (!_inHeader && ReferenceEquals(_ringed, tile)) Activated?.Invoke(item);
+                    if (!_inHeader && !_inChips && ReferenceEquals(_ringed, tile)) Activated?.Invoke(item);
                     else
                     {
                         _inHeader = false;
+                        _inChips = false;
                         _row = r; _col = c;
                         SelectWithPointer();
                         UpdateRing(true);
@@ -541,19 +657,12 @@ namespace Scarlett.Controls
         }
 
         /// <summary>Refresh price / download badges in place.</summary>
-        public void UpdateBadges(Func<StoreItem, string?> badge)
+        public void UpdateBadges(Func<StoreItem, ShelfBadge?> badge)
         {
             // Rows still to be built take their badges as they are now, too.
             _badge = badge;
             foreach (var row in _data)
-                foreach (var tile in row.Tiles)
-                {
-                    var text = badge(tile.Item) ?? "";
-                    if (text == tile.BadgeText) continue;
-                    tile.BadgeText = text;
-                    tile.Badge.Text = text;
-                    ((FrameworkElement)tile.Badge.Parent).Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-                }
+                foreach (var tile in row.Tiles) tile.Badge.Update(badge(tile.Item));
         }
 
         /// <summary>
@@ -570,14 +679,18 @@ namespace Scarlett.Controls
             };
             internal readonly Brush Placeholder = new SolidColorBrush(Palette.ArtPlaceholder);
             internal readonly Brush Badge = new SolidColorBrush(Palette.ShadeAt(Theming.Opacity.Badge));
+            // A discount's pill is the accent, so a sale stands out from the prices and statuses around it.
+            internal readonly Brush Sale = new SolidColorBrush(Palette.Accent);
+            internal readonly Brush OnSale = new SolidColorBrush(Palette.TextOnAccent);
+            internal readonly Brush Was = new SolidColorBrush(Palette.TextSecondary);
         }
 
-        private Tile MakeTile(StoreItem item, string? badge, bool ranked, int? rank, TileBrushes brushes)
+        private Tile MakeTile(StoreItem item, ShelfBadge? badge, bool ranked, int? rank, TileBrushes brushes)
         {
             var art = new Image { Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var title = new TextBlock { Text = item.Title, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(10, 0, 10, 8), VerticalAlignment = VerticalAlignment.Bottom };
-            var badgeText = new TextBlock { Text = badge ?? "", FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold };
-            var badgeBox = BadgeBox(badgeText, ranked ? VerticalAlignment.Bottom : VerticalAlignment.Top, brushes.Badge);
+            var badgeView = MakeBadge(ranked ? VerticalAlignment.Bottom : VerticalAlignment.Top, brushes);
+            badgeView.Update(badge);
             if (ranked)
             {
                 title.HorizontalAlignment = HorizontalAlignment.Right;
@@ -588,7 +701,7 @@ namespace Scarlett.Controls
             {
                 CornerRadius = Shape.CornerMedium,
                 Background = brushes.Placeholder,
-                Children = { art, shade, title, badgeBox },
+                Children = { art, shade, title, badgeView.View },
             };
             if (rank is int number)
                 inner.Children.Add(BadgeBox(new TextBlock { Text = number.ToString(), FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.Bold }, VerticalAlignment.Top, brushes.Badge));
@@ -619,7 +732,35 @@ namespace Scarlett.Controls
                 useFallback = true;
                 artwork.Reload();
             };
-            return new Tile(tile, item, badgeText, artwork, glow, badge ?? "");
+            return new Tile(tile, item, badgeView, artwork, glow);
+        }
+
+        /// <summary>A tile's badge, empty and hidden until <see cref="BadgeView.Update"/> gives it something to say.</summary>
+        private static BadgeView MakeBadge(VerticalAlignment alignment, TileBrushes brushes)
+        {
+            var sale = new TextBlock { FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.Bold, Foreground = brushes.OnSale };
+            var saleBox = new Border
+            {
+                Child = sale, Background = brushes.Sale, CornerRadius = Shape.CornerSmall, Padding = new Thickness(7, 3, 7, 3),
+                Visibility = Visibility.Collapsed,
+            };
+            var text = new TextBlock { FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            var was = new TextBlock
+            {
+                FontSize = TypeRamp.Label, Foreground = brushes.Was, VerticalAlignment = VerticalAlignment.Center,
+                TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough, Visibility = Visibility.Collapsed,
+            };
+            var box = new Border
+            {
+                Background = brushes.Badge, CornerRadius = Shape.CornerSmall, Padding = new Thickness(8, 3, 8, 3),
+                Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { text, was } },
+            };
+            var view = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(8), HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = alignment, Visibility = Visibility.Collapsed, Children = { saleBox, box },
+            };
+            return new BadgeView(view, saleBox, sale, box, text, was);
         }
 
         private static Border BadgeBox(TextBlock text, VerticalAlignment alignment, Brush background) => new()
@@ -641,6 +782,18 @@ namespace Scarlett.Controls
             // backdrop), and scrolling the focused tile into view. Each press's shelf:step is mostly these.
             long t = FrameProbe.Stamp();
             _header?.SetRingVisible(_ringVisible && _inHeader);
+            var ringedChip = _ringVisible && _inChips && _chip < _chips.Count ? _chips[_chip] : null;
+            if (!ReferenceEquals(_ringedChip, ringedChip))
+            {
+                if (_ringedChip != null) _ringedChip.Ring.BorderBrush = NoRing;
+                if (ringedChip != null)
+                {
+                    ringedChip.Ring.BorderBrush = RingBrush;
+                    // Sideways along the chips; the page is at its top while the cursor is on them.
+                    if (scroll) ringedChip.Ring.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = animate });
+                }
+                _ringedChip = ringedChip;
+            }
             // Only the tile that had the ring and the one getting it change: re-brushing every tile on every move made
             // the whole page re-render.
             var ringed = _ringVisible ? FocusedTile : null;
@@ -662,7 +815,7 @@ namespace Scarlett.Controls
             t = FrameProbe.Stamp();
             NotifyArt();
             FrameProbe.AddWorkSince("shelf:notify", t);
-            if (scroll && !_inHeader && _row < _data.Count && _col < _data[_row].Tiles.Count)
+            if (scroll && !_inHeader && !_inChips && _row < _data.Count && _col < _data[_row].Tiles.Count)
             {
                 t = FrameProbe.Stamp();
                 var tile = _data[_row].Tiles[_col].Border;
@@ -710,12 +863,23 @@ namespace Scarlett.Controls
 
         private bool Step(PadButton b)
         {
+            if (_inChips) return StepChips(b);
             if (_inHeader && _header != null)
             {
                 long h = FrameProbe.Stamp();
+                double? above = b == PadButton.Up ? FocusX() : null;
                 var exit = _header.Handle(b);
                 FrameProbe.AddWorkSince("shelf:header-step", h);
-                if (exit == FrontExit.Search) return false;
+                if (exit == FrontExit.Search)
+                {
+                    // Up from the top of the header: the chips when there are any, else out to the search bar.
+                    if (_chips.Count == 0) return false;
+                    _inHeader = false;
+                    EnterChips(above);
+                    UiSound.Play(ElementSoundKind.Focus);
+                    UpdateRing(true);
+                    return true;
+                }
                 if (exit == FrontExit.Shelves && _data.Count > 0)
                 {
                     double? from = FocusX();
@@ -757,6 +921,11 @@ namespace Scarlett.Controls
                     }
                     ScrollToHeader(animate: true);
                     break;
+                case PadButton.Up when _chips.Count > 0:
+                    // No header (search results over the shelves): the chips are what is above the top row.
+                    EnterChips(FocusX());
+                    ScrollToHeader(animate: true);
+                    break;
                 case PadButton.Up: return false;
                 case PadButton.Down when _row < _data.Count - 1 || _built < _toBuild.Count:
                     // A row the idle turns haven't built yet (Down just after the shelves landed): built now, never a lost press.
@@ -774,9 +943,55 @@ namespace Scarlett.Controls
             return true;
         }
 
+        /// <summary>On the chips: left and right along them, A opens one, down to the header or the top row, up out to the search bar.</summary>
+        private bool StepChips(PadButton b)
+        {
+            switch (b)
+            {
+                case PadButton.Left when _chip > 0: _chip--; break;
+                case PadButton.Left: return false;
+                case PadButton.Right when _chip < _chips.Count - 1: _chip++; break;
+                case PadButton.Up: return false;
+                case PadButton.Down when _hasHeader && _header != null:
+                    double? x = FocusX();
+                    _inChips = false;
+                    _inHeader = true;
+                    if (x is double at) _header.EnterFromAbove(at, _scroll);
+                    break;
+                case PadButton.Down when _data.Count > 0:
+                    double? chipX = FocusX();
+                    _inChips = false;
+                    EnterRow(0, chipX);
+                    break;
+                case PadButton.A when _chip < _chips.Count: ChipActivated?.Invoke(_chip); return true;
+                default: return true;
+            }
+            UiSound.Play(ElementSoundKind.Focus);
+            UpdateRing(true);
+            return true;
+        }
+
+        /// <summary>Moves the cursor up onto the chips: the one nearest <paramref name="x"/> across the page, or the one it was on last.</summary>
+        private void EnterChips(double? x)
+        {
+            _inChips = true;
+            if (x is not double target) return;
+            double nearest = double.MaxValue;
+            for (int i = 0; i < _chips.Count; i++)
+            {
+                if (CenterX(_chips[i].Ring) is not double center) break;
+                double distance = Math.Abs(center - target);
+                // Chips run left to right, so once they start getting further away the nearest has been found.
+                if (distance >= nearest) break;
+                nearest = distance;
+                _chip = i;
+            }
+        }
+
         /// <summary>Where the focused card's centre is across the page, so a vertical move can stay in line with it.</summary>
         private double? FocusX()
         {
+            if (_inChips) return _chip < _chips.Count ? CenterX(_chips[_chip].Ring) : null;
             if (_inHeader) return _header?.SelectedCenterX(_scroll);
             if (_row >= _data.Count || _col >= _data[_row].Tiles.Count) return null;
             return CenterX(_data[_row].Tiles[_col].Border);

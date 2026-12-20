@@ -6581,6 +6581,22 @@
   <data name="PercentOff" xml:space="preserve">
     <value>{0}% off</value>
   </data>
+  <data name="SaleBadge" xml:space="preserve">
+    <value>-{0}%</value>
+    <comment>The discount on a game on sale, in a small pill on its Store tile: "-60%". Keep it short.  StoreSurface.cs</comment>
+  </data>
+  <data name="Store0OnSaleUpTo1" xml:space="preserve">
+    <value>{0} games on sale, up to {1}% off</value>
+    <comment>Beside the Store's title: how many of its games are on sale, and the biggest discount.  StoreSurface.cs</comment>
+  </data>
+  <data name="StoreOneOnSale0" xml:space="preserve">
+    <value>1 game on sale, {0}% off</value>
+    <comment>Beside the Store's title when only one of its games is on sale.  StoreSurface.cs</comment>
+  </data>
+  <data name="FriendsArePlaying" xml:space="preserve">
+    <value>Friends are playing</value>
+    <comment>A Game Pass row: games your friends play now or played lately.  GamePassSurface.cs</comment>
+  </data>
   <data name="Included" xml:space="preserve">
     <value>Included</value>
   </data>

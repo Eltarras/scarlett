@@ -5,6 +5,29 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Sales stand out in the Store.** A game on sale now shows its discount in a coloured pill on its tile (-60%), next
+  to the price, with the price it was struck through, instead of "(was …)" in the same grey box as every other
+  price. A game that is free for now keeps its struck price too. The featured block's spots and its lowest-price
+  chip show the discount the same way, and the line beside the Store's title says how many of its games are on sale
+  and the biggest discount ("42 games on sale, up to 90% off"). A deal whose price in your currency hasn't been
+  fetched yet shows its discount straight away, on its tile and in its shelf's View all grid, where it had no badge
+  at all.
+  A game you could buy that Game Pass also includes says so beside its price. Not tried on a handheld yet.
+
+- **Browse the Store and Game Pass without searching.** A row of chips sits above the featured block on both tabs:
+  move up from the featured block (or tap one) and A opens that list whole. On the Store there is a chip for each
+  shelf (Deals, Free games, On sale and so on). On Game Pass there is All games, the curated lists and every genre
+  with three or more games, each with all of its games: a genre's row further down only holds the games it comes
+  first for, and only the eight biggest genres had a row. Up from the chips reaches the search bar, as before. Not
+  tried on a handheld yet.
+
+- **Better suggestions on Game Pass and the Store.** Game Pass has a **Friends are playing** row: what your Steam,
+  Epic and Xbox friends play now or played in the last 30 days that Game Pass includes and you haven't installed,
+  the games played right now first. The two games you played last each get a "Because you played" row, where only
+  the last one did (a second game of the same genre doesn't repeat the row). The Store's **Included with Game
+  Pass** shelf now leads with the most popular and the newest Game Pass games; it showed whichever came first by
+  title.
+
 ## 0.2.8 (2026-12-17)
 
 - **Report a problem from Settings.** Settings → Updates and about → Troubleshooting → Report a problem sends a report

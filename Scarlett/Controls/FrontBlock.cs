@@ -17,7 +17,9 @@ using TextDecorations = Windows.UI.Text.TextDecorations;
 
 namespace Scarlett.Controls
 {
-    internal sealed record FrontChip(string Label, string Price, string? Regular = null, bool Lowest = false, bool Included = false);
+    /// <param name="Sale">The discount on this price ("-60%"), shown after the price it was.</param>
+    internal sealed record FrontChip(string Label, string Price, string? Regular = null, bool Lowest = false, bool Included = false,
+        string? Sale = null);
 
     internal sealed record FrontCard(StoreItem Item, string? Label = null, string? Detail = null, string? Regular = null,
         string? Accent = null, DateOnly? Date = null, bool Dot = false, IReadOnlyList<FrontChip>? Chips = null);
@@ -34,6 +36,7 @@ namespace Scarlett.Controls
         private static SolidColorBrush Muted => Palette.SharedPaint(Palette.TextSecondary);
         private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
         private static SolidColorBrush Accent => Palette.AccentBrush;
+        private static SolidColorBrush OnAccent => Palette.SharedPaint(Palette.TextOnAccent);
         private static SolidColorBrush Ink => Palette.SharedPaint(Palette.Background);
         private static SolidColorBrush Light => Palette.SharedPaint(Palette.ButtonPrimary);
         private static SolidColorBrush LabelBrush => Palette.SharedPaint(Palette.TextStrong);
@@ -76,7 +79,7 @@ namespace Scarlett.Controls
 
         private sealed record Column(FrontColumnKind Kind, IReadOnlyList<FrontCard> Cards, string? Title = null);
 
-        private sealed record ChipView(Border Box, TextBlock Label, TextBlock Price, TextBlock Regular)
+        private sealed record ChipView(Border Box, TextBlock Label, TextBlock Price, TextBlock Regular, Border SaleBox, TextBlock Sale)
         {
             internal void Update(FrontChip? chip)
             {
@@ -88,6 +91,8 @@ namespace Scarlett.Controls
                 Label.Foreground = chip.Lowest ? Ink : White;
                 Price.Foreground = chip.Included ? Accent : Label.Foreground;
                 UpdateText(Regular, chip.Regular);
+                UpdateText(Sale, chip.Sale);
+                Show(SaleBox, !string.IsNullOrEmpty(chip.Sale));
             }
         }
 
@@ -230,7 +235,27 @@ namespace Scarlett.Controls
         /// <summary>Coming up from the shelves: select the bottom card of the column above <paramref name="x"/>.</summary>
         internal void EnterFromBelow(double x, UIElement relativeTo)
         {
-            int column = -1;
+            if (ColumnAt(x, relativeTo) is not int column) return;
+            _position = new(column, _targets[column].Count - 1);
+            SetRingVisible(_visibleRing);
+        }
+
+        /// <summary>
+        /// Coming down from the chips above: select the top card of the column under <paramref name="x"/>. In a panel
+        /// that is its first game, as when moving into it from the feature, not its "View all".
+        /// </summary>
+        internal void EnterFromAbove(double x, UIElement relativeTo)
+        {
+            if (ColumnAt(x, relativeTo) is not int column) return;
+            bool panel = _layout[column].Kind == FrontColumnKind.Panel && _targets[column].Count > 1;
+            _position = new(column, panel ? 1 : 0);
+            SetRingVisible(_visibleRing);
+        }
+
+        /// <summary>The column nearest <paramref name="x"/> across <paramref name="relativeTo"/>; null before the block is laid out.</summary>
+        private int? ColumnAt(double x, UIElement relativeTo)
+        {
+            int? column = null;
             double nearest = double.MaxValue;
             for (int c = 0; c < _targets.Count; c++)
             {
@@ -240,9 +265,7 @@ namespace Scarlett.Controls
                 nearest = distance;
                 column = c;
             }
-            if (column < 0) return;
-            _position = new(column, _targets[column].Count - 1);
-            SetRingVisible(_visibleRing);
+            return column;
         }
 
         private static (double Left, double Right)? Span(FrameworkElement element, UIElement relativeTo)
@@ -372,9 +395,17 @@ namespace Scarlett.Controls
 
             var detail = Text(TypeRamp.BodySmall, feature ? TypeRamp.Regular : TypeRamp.Bold);
             var regular = Struck(feature ? TypeRamp.Label : TypeRamp.BodySmall, Muted);
+            // A spot on sale leads its price with the discount, in a pill of the accent like a shelf tile's.
+            var sale = Text(TypeRamp.Label, TypeRamp.Bold, OnAccent);
+            var saleBox = new Border
+            {
+                Child = sale, Background = Accent, CornerRadius = Theming.Shape.CornerSmall, Padding = new Thickness(6, 2, 6, 2),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
             var price = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             if (!feature)
             {
+                price.Children.Add(saleBox);
                 price.Children.Add(detail);
                 price.Children.Add(regular);
             }
@@ -402,7 +433,9 @@ namespace Scarlett.Controls
                 Show(labelLine, next.Dot || !string.IsNullOrEmpty(next.Label));
                 UpdateText(detail, next.Detail);
                 UpdateText(regular, next.Regular);
-                Show(price, !string.IsNullOrEmpty(next.Detail));
+                UpdateText(sale, next.Accent);
+                Show(saleBox, !string.IsNullOrEmpty(next.Accent));
+                Show(price, !string.IsNullOrEmpty(next.Detail) || !string.IsNullOrEmpty(next.Accent));
                 Show(chips, next.Chips is { Count: > 0 });
                 for (int i = 0; i < chipViews.Length; i++)
                     chipViews[i].Update(next.Chips != null && i < next.Chips.Count ? next.Chips[i] : null);
@@ -517,15 +550,22 @@ namespace Scarlett.Controls
             var label = Text(TypeRamp.Label, TypeRamp.SemiBold);
             var price = Text(TypeRamp.BodyLarge, TypeRamp.Bold);
             var regular = Struck(TypeRamp.Label, Ink);
+            // Only the lowest price carries a discount: its chip is light, so the pill is the dark of the page on it.
+            var sale = Text(TypeRamp.Label, TypeRamp.Bold, Light);
+            var saleBox = new Border
+            {
+                Child = sale, Background = Ink, CornerRadius = Theming.Shape.CornerSmall, Padding = new Thickness(5, 1, 5, 1),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
             var box = new Border
             {
-                CornerRadius = Theming.Shape.CornerMedium, Padding = new Thickness(9, 7, 9, 7), MaxWidth = 140,
+                CornerRadius = Theming.Shape.CornerMedium, Padding = new Thickness(9, 7, 9, 7), MaxWidth = 190,
                 Child = new StackPanel
                 {
-                    Children = { label, new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Children = { price, regular } } },
+                    Children = { label, new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Children = { price, regular, saleBox } } },
                 },
             };
-            return new(box, label, price, regular);
+            return new(box, label, price, regular, saleBox, sale);
         }
 
         private static Border Ring(UIElement child, double radius) => new()

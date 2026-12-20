@@ -401,7 +401,7 @@ the title's baseline itself) and the search box, 360 wide.
 
 - `searchBar` is the Store's own search box: a frame (`StoreSearchFrame`, 44 high with its pill corners, its own look in
   the XAML) holding a text box, the search glyph and Y. Typing searches once it pauses (`store.search.typed`), Enter at
-  once (`store.search`). `shelves` is its `ShelfView`, with the featured block at its top; the rows' motion and
+  once (`store.search`). `shelves` is its `ShelfView`, with its chips (a list each) and the featured block at its top; the rows' motion and
   virtualisation are the control's own, untouched. Each is only the Store's own control for now (`Availability`).
 - The parts are `store.title` and `store.status` (what the search is doing, or what the Store is).
 - The XAML also had a rail of sections in a column 0 wide, collapsed and never filled, left from an earlier Store. Nothing

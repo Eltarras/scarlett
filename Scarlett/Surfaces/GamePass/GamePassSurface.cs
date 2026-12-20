@@ -14,8 +14,8 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// The Game Pass tab: shelves (recommended, curated lists, genres) under a featured block, the full list, and a
-    /// search bar that filters the catalog as you type. A game opens its page (install with Game Pass, or play if
+    /// The Game Pass tab: chips that open a list or a genre whole, shelves (recommended, what friends play, curated
+    /// lists, genres) under a featured block, the full list, and a search bar that filters the catalog as you type. A game opens its page (install with Game Pass, or play if
     /// installed). The view for <see cref="GamePassViewModel"/>; the catalog comes from <see cref="GamePassFeed"/>.
     /// </summary>
     internal sealed class GamePassSurface : ISurface, ISearchable, IShelfSurface, IOptionsSurface, IFocusSurface, ILayoutSurface, IWarmSurface
@@ -34,6 +34,11 @@ namespace Scarlett.Surfaces
         private readonly IShellHost _host;
         private readonly GamePassFeed _feed;
         private readonly StoreFeed _store;
+        private readonly FriendsFeed _friends;
+        // The games friends play that the catalog has, as their titles' keys (FriendGames): the same list for as long as
+        // they are the same games, so a friends refresh that changed nothing here leaves the shelves as they are.
+        private IReadOnlyList<string> _friendGames = Array.Empty<string>();
+        private (List<StoreItem>? From, HashSet<string> Keys) _catalogKeys = (null, new());
         private readonly GamePassViewModel _model;
         private readonly Grid _view;
         private readonly TextBlock _count;
@@ -59,6 +64,7 @@ namespace Scarlett.Surfaces
 
         /// <param name="view">The tab's page (ShellPage.xaml), arranged from its layout: its header, search bar, shelves and search results.</param>
         /// <param name="store">The Store's games, which a Game Pass game joins when its page opens.</param>
+        /// <param name="friends">Your friends, for the row of what they play.</param>
         /// <param name="allGames">The header's All games button.</param>
         /// <param name="arrange">
         /// Arranges the view from Game Pass's layout (the start's theme's own, or Scarlett Default's <c>game-pass.json</c>,
@@ -66,13 +72,14 @@ namespace Scarlett.Surfaces
         /// returns the drawing, whose regions the cursor moves between. Called once the model is made, before anything
         /// else uses the view's pieces.
         /// </param>
-        public GamePassSurface(IShellHost host, GamePassFeed feed, StoreFeed store, Grid view, TextBlock count, UIElement allGames,
+        public GamePassSurface(IShellHost host, GamePassFeed feed, StoreFeed store, FriendsFeed friends, Grid view, TextBlock count, UIElement allGames,
             CatalogSearchBar search, ShelfView shelves, CoverGrid results, FrameworkElement loading, ProgressRing loadingSpinner,
             Func<SurfaceModel, Func<IItemProjection>, RenderedLayout?> arrange)
         {
             _host = host;
             _feed = feed;
             _store = store;
+            _friends = friends;
             _view = view;
             _count = count;
             _search = search;
@@ -82,7 +89,7 @@ namespace Scarlett.Surfaces
             _loadingSpinner = loadingSpinner;
             _model = new GamePassViewModel(() => feed.Catalog, () => feed.Extras, () => feed.Lists,
                 StoreCatalog.GamePassLists.Select(list => list.Title).ToArray(), () => feed.Loading, () => feed.Ready,
-                () => LibraryService.Games, UnifiedStore.Key, OpenGamePassItem, OpenGamePassGrid);
+                () => LibraryService.Games, UnifiedStore.Key, OpenGamePassItem, OpenGamePassGrid, FriendGames);
             var drawn = arrange(_model, () => Items);
             var layout = drawn?.Plan ?? GamePassLayout.LastResort();
             _drawn = DrawnRegions.Of(drawn);
@@ -106,7 +113,7 @@ namespace Scarlett.Surfaces
             Action badges = () =>
             {
                 var installed = GamePassFeed.InstalledIds();
-                _shelves.UpdateBadges(item => Badge(item, installed));
+                _shelves.UpdateBadges(item => ShelfBadge.Of(Badge(item, installed)));
                 RefreshFront(installed);
             };
             // The feed outlives the page (ShellSession): the subscriptions go with the page's lifetime.
@@ -121,6 +128,8 @@ namespace Scarlett.Surfaces
             shelves.SetHeader(_front);
             shelves.SelectedWithPointer += host.SelectContentWithPointer;
             shelves.Activated += tile => _model.Run(GamePassViewModel.Open, tile);
+            // A chip opens its list (every game, a curated list, a genre) as a grid.
+            shelves.ChipActivated += chip => _model.OpenBrowse(chip);
             shelves.CurrentArtChanged += host.UpdateAmbient;
             results.Activated += item => { if (item.Tag is StoreItem game) _model.Run(GamePassViewModel.Open, game); };
             allGames.Tapped += (_, _) => _model.Run(GamePassViewModel.OpenAll);
@@ -154,7 +163,12 @@ namespace Scarlett.Surfaces
             }
             // Revisiting keeps the laid-out shelves; only the featured block's details may have changed (installs, the day).
             long t = FrameProbe.Stamp();
-            if (_feed.Requested && _feed.Ready && _search.Query.Length == 0) RefreshFrontIfChanged(GamePassFeed.InstalledIds());
+            if (_feed.Requested && _feed.Ready && _search.Query.Length == 0)
+            {
+                // Friends moved on to other Game Pass games since the shelves were built: the shelves follow, with their row.
+                if (_shelvesFrom != null && !ReferenceEquals(_shelvesFrom.Friends, FriendGames())) ShowLoaded();
+                else RefreshFrontIfChanged(GamePassFeed.InstalledIds());
+            }
             t = Lap("tab:activate:game-pass:front", t);
             _feed.Load();
             Lap("tab:activate:game-pass:load", t);
@@ -235,6 +249,7 @@ namespace Scarlett.Surfaces
         private static string Label(GamePassShelf shelf) => shelf.Kind switch
         {
             GamePassShelfKind.Recommended => L10n.Get("RecommendedForYou"),
+            GamePassShelfKind.FriendsPlaying => L10n.Get("FriendsArePlaying"),
             GamePassShelfKind.BecauseYouPlayed => L10n.Format("BecauseYouPlayed0", shelf.Name),
             GamePassShelfKind.All => L10n.Get("AllGames"),
             _ => UnifiedStore.ShelfLabel(shelf.Name),
@@ -319,7 +334,8 @@ namespace Scarlett.Surfaces
                     if (shelf.ViewAll) tiles.Add(ViewAllTile(n, shelf.Games.Count));
                     view.Add(new Shelf(Label(shelf), tiles, RankedCovers: shelf.Ranked));
                 }
-                _shelves.SetShelves(view, L10n.Get("CouldntLoadTheGamePassCatalog"), item => Badge(item, installed));
+                _shelves.SetShelves(view, L10n.Get("CouldntLoadTheGamePassCatalog"), item => ShelfBadge.Of(Badge(item, installed)));
+                _shelves.SetChips(_model.Browse.Select(Label).ToList());
                 _shelvesFrom = inputs;
                 Lap("gp:show:shelves", lap);
             }
@@ -369,6 +385,21 @@ namespace Scarlett.Surfaces
                 _count.Text = catalog.Count == 0 ? "" : count == 0 ? L10n.Format("GameCount", catalog.Count)
                     : L10n.Format("GamePassCountInstalled", catalog.Count, count);
             }
+        }
+
+        /// <summary>
+        /// The games friends play now or played lately that the catalog has, as their titles' keys, the likeliest first
+        /// (FriendsPlaying.Keys). The list handed out before while it would hold the same games: the model's inputs
+        /// compare it by which list it is.
+        /// </summary>
+        private IReadOnlyList<string> FriendGames()
+        {
+            var catalog = _feed.Catalog;
+            if (!ReferenceEquals(_catalogKeys.From, catalog))
+                _catalogKeys = (catalog, catalog.Select(item => UnifiedStore.Key(item.Title)).ToHashSet(StringComparer.Ordinal));
+            var keys = FriendsPlaying.Keys(_friends.People, UnifiedStore.Key, DateTimeOffset.UtcNow).Where(_catalogKeys.Keys.Contains).ToList();
+            if (!keys.SequenceEqual(_friendGames)) _friendGames = keys;
+            return _friendGames;
         }
 
         private static string? DownloadBadge(StoreItem item) =>

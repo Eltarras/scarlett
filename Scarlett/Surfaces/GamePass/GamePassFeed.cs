@@ -115,6 +115,26 @@ namespace Scarlett.Surfaces
         public Task<List<StoreItem>> CatalogAsync(bool force) =>
             Requested && Ready ? Task.FromResult(Catalog) : FetchCatalogAsync(force);
 
+        /// <summary>
+        /// The catalog for the Store's Game Pass shelf with the games worth showing first: the most popular, then the ones
+        /// added lately, then the rest (GamePassViewModel.PopularFirst). The curated lists failing leaves the catalog as it
+        /// comes, by title.
+        /// </summary>
+        public async Task<List<StoreItem>> StorePicksAsync(bool force)
+        {
+            var catalog = await CatalogAsync(force);
+            try
+            {
+                var lists = Requested && Ready && Lists.Count > 0 ? Lists : await StoreCatalog.GamePassListIdsAsync(force);
+                return GamePassViewModel.PopularFirst(catalog, lists);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[GamePass] lists for the Store's shelf failed: {ex.Message}");
+                return catalog;
+            }
+        }
+
         public void RefreshBadges() => BadgesChanged?.Invoke();
 
         // The Store needs the base catalog too. Share it if both tabs are opened while it loads.

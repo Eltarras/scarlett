@@ -162,7 +162,7 @@ namespace Scarlett.Pages
             // Each tab's parts and controls go where its layout puts them as soon as its model is made, before its code
             // uses any of them; a theme's own layout can bind the model's feeds and actions and its items' fields, which
             // are made only when the layout reads one.
-            _gamePassSurface = new GamePassSurface(this, _gamePassFeed, _storeFeed, GamePassView, GpCountText, GpAllGames, GamePassSearch,
+            _gamePassSurface = new GamePassSurface(this, _gamePassFeed, _storeFeed, _friendsFeed, GamePassView, GpCountText, GpAllGames, GamePassSearch,
                 GpShelves, GpSearchResults, GpLoading, GpLoadingSpinner, (model, items) =>
                     SurfaceArrangement.Arrange(GamePassLayout.Surface, layouts, GamePassLayout.Resolve, GamePassLayout.LastResort, GamePassView,
                         new SurfaceBinding
