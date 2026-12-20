@@ -28,9 +28,9 @@ namespace Scarlett.Services.Streaming
 
     /// <summary>
     /// Gaming PCs running Scarlett Host (<see cref="HostProtocol"/>): found on the network, paired once with a PIN, and
-    /// asked what they have installed. Starting a stream wakes the host when it sleeps, has it start the game (through
-    /// Scarlett on the host when it has it), and opens the picture: Moonlight, when it is installed here and the host
-    /// streams with Sunshine. Which program streams the picture is still to be settled; see PrepareAsync.
+    /// asked what they have installed. Starting a stream wakes the host when it sleeps, pairs Moonlight with the host's
+    /// Sunshine the first time (no PIN for the player), has the host start the game (through Scarlett on the host when it
+    /// has it), and opens Moonlight on the host's Desktop, full screen.
     /// </summary>
     internal sealed class PcHostStreams : IStreamProvider
     {
@@ -187,28 +187,67 @@ namespace Scarlett.Services.Streaming
         {
             var host = Settings.Hosts.FirstOrDefault(h => h.Id == route.TargetId) ?? throw new InvalidOperationException(L10n.Get("StreamNotReady"));
             if (!_online.Contains(host.Id)) await WakeAsync(host, say, ct);
+            await Moonlight.Tool.EnsureInstalledAsync(percent => say(L10n.Format("DownloadingMoonlight0", percent)), ct);
+            if (!host.EnginePaired && !await PairEngineAsync(host, say, ct))
+                throw new InvalidOperationException(_found.FirstOrDefault(f => f.Info.Id == host.Id)?.Info is { EngineReady: false }
+                    ? L10n.Format("SetUpStreamingOn0", host.Name) : L10n.Format("MoonlightDidntPairWith0", host.Name));
             say(L10n.Format("Starting0On1", title.Name, host.Name));
             if (route.TitleRef is { Length: > 0 } key)
                 await SignedAsync<object>(host, HttpMethod.Post, "/v1/launch",
                     JsonSerializer.SerializeToUtf8Bytes(new LaunchRequest { Key = key }, Json), ct);
-            return Picture(host);
+            return new ProcessStartInfo(Moonlight.Tool.Exe, MoonlightCommands.Stream(host.Address))
+            {
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetDirectoryName(Moonlight.Tool.Exe)!,
+            };
         }
 
         /// <summary>
-        /// The program that shows the host's picture. Until the streaming engine is settled, that is Moonlight when it is
-        /// installed here (it streams from Sunshine, which a host may run); otherwise the player is told what's missing.
+        /// Pairs Moonlight here with Sunshine on the host, without the player: Moonlight starts pairing with a PIN Scarlett
+        /// picks, and the host (asked over the paired, signed connection) gives Sunshine the same PIN. True once both say so.
         /// </summary>
-        private static ProcessStartInfo Picture(PairedHost host)
+        public async Task<bool> PairEngineAsync(PairedHost host, Action<string>? say, CancellationToken ct)
         {
-            var moonlight = new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }
-                .Select(f => Path.Combine(Environment.GetFolderPath(f), "Moonlight Game Streaming", "Moonlight.exe"))
-                .FirstOrDefault(File.Exists);
-            if (moonlight == null) throw new InvalidOperationException(L10n.Get("PcStreamingNeedsMoonlight"));
-            return new ProcessStartInfo(moonlight, $"stream {XboxWebPlayer.Quote(host.Address)} \"Desktop\"")
+            await Moonlight.Tool.EnsureInstalledAsync(percent => say?.Invoke(L10n.Format("DownloadingMoonlight0", percent)), ct);
+            say?.Invoke(L10n.Format("PairingMoonlightWith0", host.Name));
+            string pin = HostProtocol.NewEnginePin();
+            using var moonlight = Process.Start(new ProcessStartInfo(Moonlight.Tool.Exe, MoonlightCommands.Pair(host.Address, pin))
             {
-                UseShellExecute = false,
-                WorkingDirectory = Path.GetDirectoryName(moonlight)!,
-            };
+                UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetDirectoryName(Moonlight.Tool.Exe)!,
+            });
+            if (moonlight == null) return false;
+            try
+            {
+                // Moonlight needs a moment to reach Sunshine before the host looks for its pairing (it waits a little too).
+                await Task.Delay(TimeSpan.FromSeconds(1.5), ct);
+                var body = JsonSerializer.SerializeToUtf8Bytes(new EnginePairRequest { Pin = pin, Name = Environment.MachineName }, Json);
+                bool hostPaired;
+                using (var wait = CancellationTokenSource.CreateLinkedTokenSource(ct))
+                {
+                    wait.CancelAfter(TimeSpan.FromSeconds(80));
+                    hostPaired = await SignedStatusAsync(host, HttpMethod.Post, "/v1/engine/pair", body, TimeSpan.FromSeconds(80), wait.Token) == HttpStatusCode.NoContent;
+                }
+                using (var exit = CancellationTokenSource.CreateLinkedTokenSource(ct))
+                {
+                    exit.CancelAfter(TimeSpan.FromSeconds(20));
+                    try { await moonlight.WaitForExitAsync(exit.Token); }
+                    catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
+                }
+                // Moonlight says how it went: 0 once paired (also when it already was, which the host then didn't see).
+                bool paired = moonlight.HasExited && moonlight.ExitCode == 0;
+                DebugLogger.Log($"[Stream] Moonlight and {host.Name}'s Sunshine: host {(hostPaired ? "paired" : "didn't pair")}, "
+                    + $"Moonlight {(moonlight.HasExited ? $"exited {moonlight.ExitCode}" : "still waiting")}");
+                if (paired)
+                {
+                    host.EnginePaired = true;
+                    SettingsStore.Save();
+                }
+                return paired;
+            }
+            finally
+            {
+                if (!moonlight.HasExited) try { moonlight.Kill(); } catch (InvalidOperationException) { }
+            }
         }
 
         /// <summary>Wakes the host over the network (each of its adapters) and waits up to a minute for it to answer.</summary>
@@ -253,15 +292,30 @@ namespace Scarlett.Services.Streaming
             return JsonSerializer.Deserialize<T>(await response.Content.ReadAsStringAsync(ct), Json);
         }
 
-        /// <summary>A request signed with the host's token (<see cref="HostProtocol.SignRequest"/>). Null when the host refused it.</summary>
-        private static async Task<T?> SignedAsync<T>(PairedHost host, HttpMethod method, string path, byte[]? body, CancellationToken ct)
+        /// <summary>A signed request's status code alone, allowed <paramref name="timeout"/> (the host may wait on Sunshine).</summary>
+        private static async Task<HttpStatusCode> SignedStatusAsync(PairedHost host, HttpMethod method, string path, byte[]? body, TimeSpan timeout, CancellationToken ct)
+        {
+            using var http = new HttpClient { Timeout = timeout };
+            using var request = Signed(host, method, path, body);
+            using var response = await http.SendAsync(request, ct);
+            return response.StatusCode;
+        }
+
+        private static HttpRequestMessage Signed(PairedHost host, HttpMethod method, string path, byte[]? body)
         {
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            using var request = new HttpRequestMessage(method, Base(host.Address, host.Port) + path);
+            var request = new HttpRequestMessage(method, Base(host.Address, host.Port) + path);
             request.Headers.TryAddWithoutValidation(HostProtocol.ClientHeader, ClientId);
             request.Headers.TryAddWithoutValidation(HostProtocol.TimeHeader, now.ToString(System.Globalization.CultureInfo.InvariantCulture));
             request.Headers.TryAddWithoutValidation(HostProtocol.SignatureHeader, HostProtocol.SignRequest(host.Token, method.Method, path, now, body));
             if (body != null) request.Content = new ByteArrayContent(body) { Headers = { { "Content-Type", "application/json" } } };
+            return request;
+        }
+
+        /// <summary>A request signed with the host's token (<see cref="HostProtocol.SignRequest"/>). Null when the host refused it.</summary>
+        private static async Task<T?> SignedAsync<T>(PairedHost host, HttpMethod method, string path, byte[]? body, CancellationToken ct)
+        {
+            using var request = Signed(host, method, path, body);
             using var response = await Http.SendAsync(request, ct);
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             {

@@ -26,71 +26,19 @@ namespace Scarlett.Services.Streaming
     internal static class ChiakiNg
     {
         public const string Version = "1.10.1";
-        private static bool IsArm => RuntimeInformation.OSArchitecture == Architecture.Arm64;
-        private static string Arch => IsArm ? "arm64" : "x64";
-        private static string Url => $"https://github.com/streetpea/chiaki-ng/releases/download/v{Version}/chiaki-ng-win_{Arch}-MSYS2-portable-{Version}.zip";
-        private static string Sha256 => IsArm
-            ? "b69f753e076a59b2c13f1358a2bcb4a2e2a9d36f183a1614027f8d23ddf3779d"
-            : "6ca3f5e6780608104d79345ab7755cfa77fefc33a41ae10651a874c43f54ea57";
 
-        private static string Folder => Path.Combine(ApplicationData.Current.LocalFolder.Path, "tools", $"chiaki-ng-{Version}");
-        public static string Exe => Path.Combine(Folder, "chiaki-ng-Win", "chiaki.exe");
-        public static bool IsInstalled => File.Exists(Exe);
-        private static readonly SemaphoreSlim DownloadLock = new(1, 1);
+        private static readonly PinnedTool Tool = new("chiaki-ng", Version, Path.Combine("chiaki-ng-Win", "chiaki.exe"), arm => arm
+            ? ($"https://github.com/streetpea/chiaki-ng/releases/download/v{Version}/chiaki-ng-win_arm64-MSYS2-portable-{Version}.zip",
+                "b69f753e076a59b2c13f1358a2bcb4a2e2a9d36f183a1614027f8d23ddf3779d")
+            : ($"https://github.com/streetpea/chiaki-ng/releases/download/v{Version}/chiaki-ng-win_x64-MSYS2-portable-{Version}.zip",
+                "6ca3f5e6780608104d79345ab7755cfa77fefc33a41ae10651a874c43f54ea57"));
+
+        public static string Exe => Tool.Exe;
+        public static bool IsInstalled => Tool.IsInstalled;
 
         /// <summary>Downloads and unpacks chiaki-ng when it isn't there, telling <paramref name="say"/> how far it is.</summary>
-        public static async Task EnsureInstalledAsync(Action<string>? say, CancellationToken ct)
-        {
-            if (IsInstalled) return;
-            await DownloadLock.WaitAsync(ct);
-            try
-            {
-                if (IsInstalled) return;
-                DebugLogger.Log($"[Stream] downloading chiaki-ng {Version} ({Arch})");
-                var zip = Path.Combine(Path.GetTempPath(), $"scarlett-chiaki-ng-{Version}-{Arch}.zip");
-                using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(15) })
-                {
-                    http.DefaultRequestHeaders.UserAgent.ParseAdd("Scarlett-Launcher/1.0");
-                    using var response = await http.GetAsync(Url, HttpCompletionOption.ResponseHeadersRead, ct);
-                    response.EnsureSuccessStatusCode();
-                    long total = response.Content.Headers.ContentLength ?? 0;
-                    await using var source = await response.Content.ReadAsStreamAsync(ct);
-                    await using var file = File.Create(zip);
-                    var buffer = new byte[1 << 16];
-                    long read = 0;
-                    int lastPercent = -1, n;
-                    while ((n = await source.ReadAsync(buffer, ct)) > 0)
-                    {
-                        await file.WriteAsync(buffer.AsMemory(0, n), ct);
-                        read += n;
-                        int percent = total > 0 ? (int)(read * 100 / total) : -1;
-                        if (percent != lastPercent && percent % 5 == 0)
-                        {
-                            lastPercent = percent;
-                            say?.Invoke(L10n.Format("DownloadingChiakiNg0", percent));
-                        }
-                    }
-                }
-                string hash;
-                await using (var check = File.OpenRead(zip)) hash = Convert.ToHexString(await SHA256.HashDataAsync(check, ct));
-                if (!hash.Equals(Sha256, StringComparison.OrdinalIgnoreCase))
-                {
-                    File.Delete(zip);
-                    throw new InvalidDataException(L10n.Get("ChiakiNgCouldntBeVerified"));
-                }
-                say?.Invoke(L10n.Get("InstallingChiakiNg"));
-                var staging = Folder + ".tmp";
-                if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
-                // ExtractToDirectory refuses entries that would land outside the folder.
-                ZipFile.ExtractToDirectory(zip, staging);
-                if (Directory.Exists(Folder)) Directory.Delete(Folder, recursive: true);
-                Directory.Move(staging, Folder);
-                File.Delete(zip);
-                if (!IsInstalled) throw new InvalidDataException(L10n.Get("ChiakiNgCouldntBeVerified"));
-                DebugLogger.Log("[Stream] chiaki-ng installed");
-            }
-            finally { DownloadLock.Release(); }
-        }
+        public static Task EnsureInstalledAsync(Action<string>? say, CancellationToken ct) =>
+            Tool.EnsureInstalledAsync(percent => say?.Invoke(L10n.Format("DownloadingChiakiNg0", percent)), ct);
 
         /// <summary>chiaki-ng's own window, to register a console (its PIN) or change its settings. Returns when it closes.</summary>
         public static async Task RunWindowAsync(CancellationToken ct)

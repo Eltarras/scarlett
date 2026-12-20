@@ -10822,21 +10822,9 @@
     <value>Downloading chiaki-ng… {0}%</value>
     <comment>Streaming: chiaki-ng download progress; {0} is a percentage</comment>
   </data>
-  <data name="ChiakiNgCouldntBeVerified" xml:space="preserve">
-    <value>The chiaki-ng download couldn't be verified, so it wasn't installed.</value>
-    <comment>Streaming: chiaki-ng's download failed its check</comment>
-  </data>
-  <data name="InstallingChiakiNg" xml:space="preserve">
-    <value>Installing chiaki-ng…</value>
-    <comment>Streaming: chiaki-ng is being unpacked</comment>
-  </data>
   <data name="HostDidntAnswer" xml:space="preserve">
     <value>The PC didn't answer. Check that Scarlett Host is running on it.</value>
     <comment>Streaming: a Scarlett Host didn't answer</comment>
-  </data>
-  <data name="PcStreamingNeedsMoonlight" xml:space="preserve">
-    <value>Streaming from a PC needs Moonlight installed on this device for now.</value>
-    <comment>Streaming: the picture of a PC stream needs Moonlight (until Scarlett's own way is settled)</comment>
   </data>
   <data name="0DidntWake" xml:space="preserve">
     <value>{0} didn't wake. Check that it allows waking over the network.</value>
@@ -10993,5 +10981,29 @@
   <data name="WrongPin" xml:space="preserve">
     <value>That PIN didn't match. Try again.</value>
     <comment>Settings → Library → Streaming</comment>
+  </data>
+  <data name="DownloadingMoonlight0" xml:space="preserve">
+    <value>Downloading Moonlight… {0}%</value>
+    <comment>Streaming: Moonlight download progress; {0} is a percentage</comment>
+  </data>
+  <data name="PairingMoonlightWith0" xml:space="preserve">
+    <value>Pairing Moonlight with {0}…</value>
+    <comment>Streaming: Moonlight pairs with a PC's Sunshine by itself; {0} is the PC's name</comment>
+  </data>
+  <data name="SetUpStreamingOn0" xml:space="preserve">
+    <value>Set up streaming on {0}: in Scarlett Host's menu, choose Set up streaming.</value>
+    <comment>Streaming: Sunshine isn't set up on the PC yet; {0} is its name</comment>
+  </data>
+  <data name="MoonlightDidntPairWith0" xml:space="preserve">
+    <value>Moonlight couldn't pair with {0}. Check that Sunshine is running on it.</value>
+    <comment>Streaming: {0} is a PC's name</comment>
+  </data>
+  <data name="ReadyToStreamFrom0" xml:space="preserve">
+    <value>Ready to stream from {0}</value>
+    <comment>Streaming: Moonlight paired with the PC; {0} is its name</comment>
+  </data>
+  <data name="0CouldntBeVerified" xml:space="preserve">
+    <value>The {0} download couldn't be verified, so it wasn't installed.</value>
+    <comment>Streaming: a downloaded program failed its check; {0} is its name (chiaki-ng, moonlight)</comment>
   </data>
 </root>

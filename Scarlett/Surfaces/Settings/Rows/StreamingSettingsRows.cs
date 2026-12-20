@@ -173,6 +173,26 @@ namespace Scarlett.Surfaces
             }
         }
 
+        /// <summary>
+        /// Right after pairing with a PC: Moonlight pairs with its Sunshine too (no PIN for the player), so the first stream
+        /// starts at once. When it can't yet (Sunshine not set up on the PC), the first stream tries again.
+        /// </summary>
+        private async Task PairEngineAsync(string hostId)
+        {
+            if (S.Hosts.FirstOrDefault(h => h.Id == hostId) is not { } host) return;
+            try
+            {
+                bool paired = await StreamRoutes.PcHosts.PairEngineAsync(host, step => Host.ShowToast(step, NoticeKind.Working), CancellationToken.None);
+                Host.ShowToast(paired ? L10n.Format("ReadyToStreamFrom0", host.Name) : L10n.Format("SetUpStreamingOn0", host.Name),
+                    paired ? NoticeKind.Info : NoticeKind.Error);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Stream] Moonlight pairing with {host.Name}: {ex.GetType().Name} {ex.Message}");
+                Host.ShowToast(L10n.Format("MoonlightDidntPairWith0", host.Name), NoticeKind.Error);
+            }
+        }
+
         private async Task PairAsync(FoundHost host)
         {
             HostPairing pairing;
@@ -193,7 +213,11 @@ namespace Scarlett.Surfaces
                     {
                         bool paired = await StreamRoutes.PcHosts.FinishPairingAsync(pairing, pin, CancellationToken.None);
                         Host.ShowToast(paired ? L10n.Format("PairedWith0", host.Info.Name) : L10n.Get("WrongPin"), paired ? NoticeKind.Info : NoticeKind.Error);
-                        if (paired) Changed(nameof(S.Hosts));
+                        if (paired)
+                        {
+                            Changed(nameof(S.Hosts));
+                            _ = PairEngineAsync(host.Info.Id);
+                        }
                     }
                     catch (Exception ex)
                     {

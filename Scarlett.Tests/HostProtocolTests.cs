@@ -59,6 +59,16 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void MoonlightPairsWithAFourDigitPinAndStreamsTheDesktop()
+        {
+            for (int i = 0; i < 50; i++) Assert.True(HostProtocol.IsEnginePin(HostProtocol.NewEnginePin()));
+            Assert.False(HostProtocol.IsEnginePin("12345"));
+            Assert.False(HostProtocol.IsEnginePin("12a4"));
+            Assert.Equal("pair \"192.168.1.20\" --pin 0427", MoonlightCommands.Pair("192.168.1.20", "0427"));
+            Assert.Equal("stream \"192.168.1.20\" \"Desktop\" --display-mode fullscreen", MoonlightCommands.Stream("192.168.1.20"));
+        }
+
+        [Fact]
         public void PinsAreSixDigits()
         {
             for (int i = 0; i < 50; i++)

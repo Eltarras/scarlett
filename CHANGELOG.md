@@ -19,7 +19,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
     downloads on set-up (a pinned, checked release) and runs as a separate program. Register the console once in
     chiaki-ng's window; Scarlett finds it on the network and offers one press for games it has seen running on it.
   - **PC streaming** from a gaming PC running Scarlett Host: pair once with a PIN the PC shows; its installed games
-    get one press, and a sleeping PC is woken over the network. The picture uses Moonlight for now.
+    get one press, and a sleeping PC is woken over the network. Scarlett Host installs and sets up
+    [Sunshine](https://github.com/LizardByte/Sunshine) on the PC, and Scarlett downloads
+    [Moonlight](https://github.com/moonlight-stream/moonlight-qt) (a pinned, checked release, run as a separate program),
+    which pairs with Sunshine by itself: the PC's PIN is the only one you type.
   None of it has been tried on a device yet.
 
 ## 0.2.8 (2026-12-17)

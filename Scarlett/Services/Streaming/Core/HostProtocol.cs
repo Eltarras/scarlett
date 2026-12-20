@@ -18,6 +18,10 @@ namespace Scarlett.Services.Streaming
     //                   the same token, which never crosses the network.
     //   Requests        After pairing, each request is signed with the token (SignRequest): the host answers only signed,
     //                   recent requests from a handheld it paired with.
+    //   The picture     Sunshine on the host (which Scarlett Host installs and sets up) and Moonlight on the handheld
+    //                   (which Scarlett downloads). They pair once without the player: Moonlight starts pairing with a
+    //                   PIN Scarlett picks, and Scarlett hands the host the same PIN (engine/pair, signed), which the
+    //                   host gives Sunshine. Moonlight then streams the host's Desktop, where the game was started.
 
     /// <summary>What a host says about itself in answer to a search, and at GET /v1/info.</summary>
     public sealed class HostAnnouncement
@@ -77,6 +81,13 @@ namespace Scarlett.Services.Streaming
         public string Key { get; set; } = "";
     }
 
+    /// <summary>POST /v1/engine/pair: the PIN Moonlight is pairing with, for the host to give Sunshine.</summary>
+    public sealed class EnginePairRequest
+    {
+        public string Pin { get; set; } = "";
+        public string Name { get; set; } = "";
+    }
+
     /// <summary>A host the handheld paired with, as Scarlett keeps it.</summary>
     public sealed class PairedHost
     {
@@ -88,6 +99,8 @@ namespace Scarlett.Services.Streaming
         public List<string> Macs { get; set; } = new();
         /// <summary>The host's games when it was last reached, so an asleep host's games can still be offered (it is woken).</summary>
         public List<HostGame> Games { get; set; } = new();
+        /// <summary>Moonlight on the handheld is paired with Sunshine on the host.</summary>
+        public bool EnginePaired { get; set; }
     }
 
     public static class HostProtocol
@@ -99,6 +112,13 @@ namespace Scarlett.Services.Streaming
         /// <summary>How far apart the two clocks and a request's travel may be before a signed request is refused.</summary>
         public static readonly TimeSpan Skew = TimeSpan.FromMinutes(2);
         public const int PinLength = 6;
+        /// <summary>The program that streams the picture, as a host announces it, and the app Moonlight streams.</summary>
+        public const string Sunshine = "sunshine", StreamedApp = "Desktop";
+
+        /// <summary>A Moonlight pairing PIN: four digits.</summary>
+        public static string NewEnginePin() => RandomNumberGenerator.GetInt32(0, 10_000).ToString("D4", CultureInfo.InvariantCulture);
+
+        public static bool IsEnginePin(string? pin) => pin is { Length: 4 } && pin.All(char.IsAsciiDigit);
 
         // ── Pairing ─────────────────────────────────────────────────────
 
@@ -194,5 +214,17 @@ namespace Scarlett.Services.Streaming
                     yield return new StreamRoute(PlayRoute.PcHost, host.Id, host.Name,
                         online.Contains(host.Id) ? RouteReach.Detected : RouteReach.Attemptable, game.Key);
         }
+    }
+
+    /// <summary>Moonlight's command line, as Scarlett runs it for a PC stream.</summary>
+    public static class MoonlightCommands
+    {
+        /// <summary>Pairs with a host using a PIN Scarlett picked (which the host gives Sunshine).</summary>
+        public static string Pair(string address, string pin) => $"pair {Quote(address)} --pin {pin}";
+
+        /// <summary>Streams the host's Desktop, full screen: the game was started on it already.</summary>
+        public static string Stream(string address) => $"stream {Quote(address)} {Quote(HostProtocol.StreamedApp)} --display-mode fullscreen";
+
+        private static string Quote(string value) => "\"" + value.Replace("\"", "") + "\"";
     }
 }

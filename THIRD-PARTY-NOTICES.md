@@ -189,6 +189,7 @@ GoPilot is licensed **MIT**:
 |---|---|---|
 | [Legendary](https://github.com/legendary-gl/legendary) | Installing and launching Epic Games Store games | GPL-3.0. Downloaded from its official GitHub releases as a separate program; Scarlett only runs it, it is not linked into or distributed with Scarlett. |
 | [chiaki-ng](https://github.com/streetpea/chiaki-ng) | PlayStation remote play (Experimental: Settings → Library → Streaming) | AGPL-3.0. Downloaded from its official GitHub releases (a pinned, checked release) as a separate program; Scarlett only runs it, it is not linked into or distributed with Scarlett. |
+| [Moonlight](https://github.com/moonlight-stream/moonlight-qt) | Streaming from a PC running Scarlett Host (Experimental) | GPL-3.0. Downloaded from its official GitHub releases (a pinned, checked release) as a separate program; Scarlett only runs it, it is not linked into or distributed with Scarlett. |
 
 ## Online services
 
