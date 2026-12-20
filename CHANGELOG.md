@@ -26,6 +26,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   themselves don't follow Game logos yet. Reported by kyleconrad in
   [#336](https://github.com/Eltarras/scarlett/issues/336). Not yet tried on a device.
 
+- **Steam apps stay under Apps when Steam's list of them can't be read for a moment.** Steam keeps each app's type
+  (game or software) in `appinfo.vdf`. When Scarlett couldn't read that file (Steam writing it at the time, for
+  example after switching Steam accounts) or met one entry it didn't understand, it read none of the types, and every
+  Steam app, Lossless Scaling among them, was listed under Games until Steam next changed the file. Scarlett now reads
+  the file while Steam has it open, skips only an entry it can't read, reads the file again on the next scan after a
+  failed read, and keeps a game or app where it was when its type can't be told. A move between Games and Apps is also
+  saved and shown at once now. This is the likely cause, not a confirmed one: if Lossless Scaling is still under Games,
+  the log (Settings → Updates and about → Recent log) shows what Scarlett read. Reported by kyleconrad in
+  [#334](https://github.com/Eltarras/scarlett/issues/334). Not yet tried on a device.
+
 ## 0.2.8 (2026-12-17)
 
 - **Report a problem from Settings.** Settings → Updates and about → Troubleshooting → Report a problem sends a report

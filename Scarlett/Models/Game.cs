@@ -25,6 +25,12 @@ namespace Scarlett.Models
         public string MatchName => Source is GameSource.Manual or GameSource.Emulated ? Name : StoreName ?? Name;
         /// <summary>True for manually added apps (shown under Library → Apps instead of games).</summary>
         public bool IsApp { get; set; }
+        /// <summary>
+        /// This scan couldn't tell a game from an app: Steam's record of the app's type couldn't be read. The scan keeps
+        /// the last known <see cref="IsApp"/> for it (see KnownClass) rather than moving it to Games. Not saved.
+        /// </summary>
+        [JsonIgnore]
+        public bool TypeUnknown { get; set; }
         /// <summary>Microsoft Store product id (Xbox games), used to match Game Pass entries.</summary>
         public string? StoreId { get; set; }
         public string? InstallDir { get; set; }

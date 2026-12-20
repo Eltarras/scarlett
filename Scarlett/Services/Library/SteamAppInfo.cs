@@ -28,7 +28,12 @@ namespace Scarlett.Services.Library
         private static (DateTime Written, Dictionary<string, App> Apps)? _all;
         private static readonly object Gate = new();
 
-        /// <summary>Every app in the file, read once per change of the file (both library scans use it).</summary>
+        /// <summary>
+        /// Every app in the file, read once per change of the file (both library scans use it). A read that went wrong
+        /// in a way the next one may not (the file couldn't be opened, or ended early while Steam was writing it) isn't
+        /// kept, so the next scan reads it again; before, it was kept empty until Steam next wrote the file, and every
+        /// Steam app counted as a game until then (#334).
+        /// </summary>
         public static Dictionary<string, App> All(string steamPath)
         {
             var file = Path.Combine(steamPath, "appcache", "appinfo.vdf");
@@ -36,22 +41,57 @@ namespace Scarlett.Services.Library
             lock (Gate)
             {
                 if (_all is { } cached && cached.Written == written) return cached.Apps;
-                var apps = Read(steamPath, null);
-                _all = (written, apps);
+                var apps = Read(steamPath, null, out bool again);
+                if (again) _all = null;
+                else _all = (written, apps);
                 return apps;
             }
         }
 
         /// <summary>Name and type of each wanted app found in the file (all apps when <paramref name="wanted"/> is null).</summary>
-        public static Dictionary<string, App> Read(string steamPath, ICollection<string>? wanted)
+        public static Dictionary<string, App> Read(string steamPath, ICollection<string>? wanted) => Read(steamPath, wanted, out _);
+
+        /// <param name="again">The read went wrong in a way that reading again may not: don't keep what it found.</param>
+        private static Dictionary<string, App> Read(string steamPath, ICollection<string>? wanted, out bool again)
         {
-            var result = new Dictionary<string, App>();
+            again = false;
             var file = Path.Combine(steamPath, "appcache", "appinfo.vdf");
-            if (!File.Exists(file)) return result;
+            if (!File.Exists(file)) return new();
+            byte[] b;
             try
             {
-                var b = File.ReadAllBytes(file);
+                // Steam may have the file open to write it: share it rather than fail (File.ReadAllBytes shares reading only).
+                using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var copy = new MemoryStream(stream.CanSeek ? (int)Math.Min(stream.Length, int.MaxValue) : 0);
+                stream.CopyTo(copy);
+                b = copy.ToArray();
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Steam] appinfo.vdf unreadable: {ex.Message}");
+                again = true;
+                return new();
+            }
+            var result = Parse(b, wanted, out _, out bool truncated);
+            again = truncated;
+            return result;
+        }
+
+        /// <summary>
+        /// The apps in the file's bytes. An app whose entry can't be read is left out and the rest are still read.
+        /// </summary>
+        /// <param name="complete">Every entry was read: no unknown version, no entry left out, nothing cut short.</param>
+        /// <param name="truncated">The bytes ended before the file's end marker (read while Steam was writing it).</param>
+        internal static Dictionary<string, App> Parse(byte[] b, ICollection<string>? wanted, out bool complete, out bool truncated)
+        {
+            var result = new Dictionary<string, App>();
+            complete = false;
+            truncated = false;
+            int skipped = 0;
+            try
+            {
                 int i = 0;
+                if (b.Length < 8) { truncated = true; return result; }
                 uint magic = U32(b, ref i);
                 if (magic is not (V27 or V28 or V29)) { DebugLogger.Log($"[Steam] appinfo.vdf: unknown version 0x{magic:X8}"); return result; }
                 i += 4; // universe
@@ -60,28 +100,47 @@ namespace Scarlett.Services.Library
                 {
                     long table = BitConverter.ToInt64(b, i);
                     i += 8;
+                    if (table < i || table >= b.Length) { truncated = true; return result; }
                     strings = StringTable(b, (int)table);
                 }
                 int header = magic == V27 ? 40 : 60; // after the size field: state, update time, token, SHA-1 (+ binary SHA-1)
+                bool ended = false;
                 while (i + 8 <= b.Length)
                 {
                     uint appId = U32(b, ref i);
-                    if (appId == 0) break;
+                    if (appId == 0) { ended = true; break; }
                     int size = (int)U32(b, ref i);
-                    int next = i + size;
+                    long next = (long)i + size;
+                    if (size < 0 || next > b.Length) break; // cut short
                     var id = appId.ToString();
                     if (wanted == null || wanted.Contains(id))
                     {
-                        int k = i + header;
-                        var root = Node(b, ref k, strings, next);
-                        var common = (root.GetValueOrDefault("appinfo") as Dictionary<string, object>)?.GetValueOrDefault("common") as Dictionary<string, object>;
-                        if (common?.GetValueOrDefault("name") is string name && name.Length > 0)
-                            result[id] = new App(name, common.GetValueOrDefault("type") as string, Localized(common));
+                        // One app that can't be read (a value type this doesn't know) loses that app, not every one after it.
+                        try
+                        {
+                            int k = i + header;
+                            var root = Node(b, ref k, strings, (int)next);
+                            var common = (root.GetValueOrDefault("appinfo") as Dictionary<string, object>)?.GetValueOrDefault("common") as Dictionary<string, object>;
+                            if (common?.GetValueOrDefault("name") is string name && name.Length > 0)
+                                result[id] = new App(name, common.GetValueOrDefault("type") as string, Localized(common));
+                        }
+                        catch (Exception ex) when (ex is InvalidDataException or ArgumentException or IndexOutOfRangeException)
+                        {
+                            if (skipped++ == 0) DebugLogger.Log($"[Steam] appinfo.vdf: app {id} unreadable: {ex.Message}");
+                        }
                     }
-                    i = next;
+                    i = (int)next;
                 }
+                truncated = !ended;
+                complete = ended && skipped == 0;
             }
-            catch (Exception ex) { DebugLogger.Log($"[Steam] appinfo.vdf unreadable: {ex.Message}"); }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Steam] appinfo.vdf unreadable: {ex.Message}");
+                truncated = true;
+            }
+            if (skipped > 1) DebugLogger.Log($"[Steam] appinfo.vdf: {skipped} apps unreadable");
+            if (truncated) DebugLogger.Log($"[Steam] appinfo.vdf ended early: {result.Count} apps read");
             return result;
         }
 

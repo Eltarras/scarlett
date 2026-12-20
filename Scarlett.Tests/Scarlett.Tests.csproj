@@ -49,6 +49,8 @@
     <Compile Include="../Scarlett/Controls/ArtDecode.cs" Link="Controls/ArtDecode.cs" />
     <Compile Include="../Scarlett/Services/Library/LibraryCatalog.cs" Link="Library/LibraryCatalog.cs" />
     <Compile Include="../Scarlett/Services/Library/PlayedTimes.cs" Link="Library/PlayedTimes.cs" />
+    <Compile Include="../Scarlett/Services/Library/KnownClass.cs" Link="Library/KnownClass.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamAppInfo.cs" Link="Library/SteamAppInfo.cs" />
     <Compile Include="../Scarlett/Services/Library/StorageCatalog.cs" Link="Library/StorageCatalog.cs" />
     <Compile Include="../Scarlett/Services/LaunchIdentity.cs" Link="Services/LaunchIdentity.cs" />
     <Compile Include="../Scarlett/Services/SidekickAdoption.cs" Link="Services/SidekickAdoption.cs" />

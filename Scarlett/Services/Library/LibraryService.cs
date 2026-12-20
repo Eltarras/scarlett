@@ -204,6 +204,7 @@ namespace Scarlett.Services.Library
                 GameDisplayName.Recheck(); // name the scan from Steam's file as it is now
                 GameNames.Apply(scanned);
                 ApplyLearnedPrograms(scanned);
+                KnownClass.Keep(scanned, _games); // a Steam app's type that couldn't be read: still an app
                 PlayedTimes.Merge(scanned, _played);
 
                 bool changed = !SameLibrary(_games, scanned);
@@ -412,10 +413,11 @@ namespace Scarlett.Services.Library
             }
         }
 
+        // Games or Apps counts too: a game that moved between them is saved and shown.
         private static bool SameLibrary(List<Game> a, List<Game> b) =>
             a.Count == b.Count &&
-            a.Select(g => g.Key + "|" + g.Name + "|" + g.StoreName + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s)
-             .SequenceEqual(b.Select(g => g.Key + "|" + g.Name + "|" + g.StoreName + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s));
+            a.Select(g => g.Key + "|" + g.Name + "|" + g.StoreName + "|" + g.IsApp + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s)
+             .SequenceEqual(b.Select(g => g.Key + "|" + g.Name + "|" + g.StoreName + "|" + g.IsApp + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s));
 
         /// <summary>Watch store folders so installs/uninstalls show up without a restart.</summary>
         private static void EnsureWatchers()
