@@ -5,6 +5,23 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Streaming (Experimental).** A game's page can now offer to stream it, besides playing it here. Playing on this
+  device always stays the main button. When Scarlett finds the game ready to stream, a **Stream** button sits next to
+  it (one press, from where it was streamed last), and **Play on…** lists this device and every way to stream,
+  including ones Scarlett couldn't confirm, to try anyway. A game you can't play here at all streams from the main
+  button. Streams start through the loading screen and come back to Home like games; Quick Resume leaves them alone.
+  Set up in **Settings → Library → Streaming**:
+  - **Xbox Cloud Gaming** (Game Pass Ultimate): games in the cloud catalog, played in Xbox's web player in a
+    full-screen Edge window of Scarlett's own (sign in to Microsoft there once).
+  - **Xbox remote play**: the consoles on the Xbox account Scarlett is signed in to and the games each has
+    installed. A stream wakes the console, starts the game on it and opens Xbox remote play.
+  - **PlayStation remote play**, through [chiaki-ng](https://github.com/streetpea/chiaki-ng), which Scarlett
+    downloads on set-up (a pinned, checked release) and runs as a separate program. Register the console once in
+    chiaki-ng's window; Scarlett finds it on the network and offers one press for games it has seen running on it.
+  - **PC streaming** from a gaming PC running Scarlett Host: pair once with a PIN the PC shows; its installed games
+    get one press, and a sleeping PC is woken over the network. The picture uses Moonlight for now.
+  None of it has been tried on a device yet.
+
 ## 0.2.8 (2026-12-17)
 
 - **Report a problem from Settings.** Settings → Updates and about → Troubleshooting → Report a problem sends a report
