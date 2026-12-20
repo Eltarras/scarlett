@@ -90,5 +90,21 @@ namespace Scarlett.Tests
             // Not a living-room PC: the living room's choices count for nothing.
             Assert.False(WindowsControllerShortcuts.XboxButtonOff(livingRoomMenu: false, takes, xboxAllyTakesButton: false));
         }
+
+        [Theory]
+        // Experimental channel: the Xbox button opens Quick access with the switch, unless it is the menu button.
+        [InlineData(true, true, false, "None")]
+        [InlineData(true, true, true, "XboxButtonIsMenuButton")]
+        // Stable: the button stays Game Bar's whatever the switch says, so the line says where that changes.
+        [InlineData(true, false, false, "XboxButtonOnExperimental")]
+        // The menu button never opened Game Bar: nothing to say about Game Bar on it.
+        [InlineData(true, false, true, "None")]
+        // A handheld's switch acts on its own buttons: no line about a controller's Xbox button.
+        [InlineData(false, false, false, "None")]
+        [InlineData(false, true, true, "None")]
+        public void TheLineUnderTheQuickAccessSwitchSaysWhereTheXboxButtonStands(bool livingRoom, bool offered, bool xboxButtonMenu, string note)
+        {
+            Assert.Equal(note, LivingRoomXboxButton.Note(livingRoom, offered, xboxButtonMenu).ToString());
+        }
     }
 }

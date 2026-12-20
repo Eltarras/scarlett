@@ -19,5 +19,75 @@ namespace Scarlett.Tests
             Assert.Equal(block, why.ToString());
             Assert.Equal(key, FrameLimitAvailability.ReasonKey(why));
         }
+
+        [Fact]
+        public void WithoutADriverLimitTheLineNamesTheLimitersSwitchWhenOnlyThatIsOff()
+        {
+            var why = FrameLimitAvailability.Why(driverHasLimit: false, performanceControl: true, ownLimiterOff: true);
+            Assert.Equal(FrameLimitBlock.OwnLimiterOff, why);
+            Assert.Equal("FrameLimitNeedsOwnLimiter", FrameLimitAvailability.ReasonKey(why));
+            // With the driver's limit the limiter's switch is no reason: the driver still limits.
+            Assert.Equal(FrameLimitBlock.None, FrameLimitAvailability.Why(true, true, ownLimiterOff: true));
+        }
+
+        // ── Scarlett's own limiter where the driver has no limit (NVIDIA, Intel) ──
+
+        [Theory]
+        // No driver limit, offered (Experimental channel), switched on, library in the build: the limiter holds the limit.
+        [InlineData(false, true, true, true, true)]
+        // The driver has a limit: as in 0.2.8, the limiter works beside it, never alone.
+        [InlineData(true, true, true, true, false)]
+        // Stable: not offered without the driver's limit.
+        [InlineData(false, false, true, true, false)]
+        // Switched off, or a build without the library: nothing could hold the limit.
+        [InlineData(false, true, false, true, false)]
+        [InlineData(false, true, true, false, false)]
+        public void TheLimiterHoldsTheLimitAloneOnlyWithoutADriverLimit(bool driver, bool offered, bool on, bool inBuild, bool alone)
+        {
+            Assert.Equal(alone, FrameLimitSource.OwnAlone(driver, offered, on, inBuild));
+        }
+
+        [Theory]
+        // Only the switch is in the way.
+        [InlineData(false, true, false, true, true)]
+        // On already: nothing to turn on.
+        [InlineData(false, true, true, true, false)]
+        // The switch wouldn't help: the driver has the limit, Stable, or no library in this build.
+        [InlineData(true, true, false, true, false)]
+        [InlineData(false, false, false, true, false)]
+        [InlineData(false, true, false, false, false)]
+        public void SaysWhenOnlyTheSwitchKeepsTheLimitAway(bool driver, bool offered, bool on, bool inBuild, bool onlySwitch)
+        {
+            Assert.Equal(onlySwitch, FrameLimitSource.OnlySwitchedOff(driver, offered, on, inBuild));
+        }
+
+        [Theory]
+        [InlineData(true, false, true)]   // beside the driver's limit, as before
+        [InlineData(true, true, true)]
+        [InlineData(false, true, true)]   // without it, where the limiter is offered alone
+        [InlineData(false, false, false)] // Stable without a driver limit: nothing to switch
+        public void SettingsShowsTheLimitersSwitchWhereItCanAct(bool driver, bool offered, bool shown)
+        {
+            Assert.Equal(shown, FrameLimitSource.SwitchShown(driver, offered));
+        }
+
+        [Fact]
+        public void LimitsChosenWithTheLimiterAloneAreHeldBackOnStable()
+        {
+            Assert.True(FrameLimitSource.HeldBack(chosenWithoutDriver: true, offeredWithoutDriver: false));
+            // Offered again (back on Experimental), they come back; limits chosen with the driver's are never held.
+            Assert.False(FrameLimitSource.HeldBack(true, true));
+            Assert.False(FrameLimitSource.HeldBack(false, false));
+            Assert.False(FrameLimitSource.HeldBack(false, true));
+        }
+
+        [Theory]
+        [InlineData(60, true, 60)]
+        [InlineData(0, false, 0)]
+        [InlineData(-1, false, 0)]
+        public void AloneTheMenusShowThePlayersOwnChoice(int target, bool on, int fps)
+        {
+            Assert.Equal((on, fps), FrameLimitSource.ShownAlone(target));
+        }
     }
 }

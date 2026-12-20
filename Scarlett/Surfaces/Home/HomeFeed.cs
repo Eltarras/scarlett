@@ -95,7 +95,13 @@ namespace Scarlett.Surfaces
         /// </summary>
         public void SuspendRunningOtherThan(Game g)
         {
-            if (QuickResumeSwitch.ToSuspend(SettingsStore.Data.AutoSuspendOnSwitch, PowerService.ForegroundGame, g) is not Game running) return;
+            var behind = PowerService.ForegroundGame;
+            if (QuickResumeSwitch.ToSuspend(SettingsStore.Data.AutoSuspendOnSwitch, behind, g) is not Game running)
+            {
+                if (QuickResumeSwitch.WhyNot(SettingsStore.Data.AutoSuspendOnSwitch, behind, g) is { } why)
+                    DebugLogger.Log($"[QuickResume] nothing suspended before {g.Name}: {why}");
+                return;
+            }
             var error = QuickResume.Suspend(running, paused: PausedKey == running.Key);
             if (error != null)
             {

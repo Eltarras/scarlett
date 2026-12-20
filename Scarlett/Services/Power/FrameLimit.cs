@@ -14,6 +14,9 @@ namespace Scarlett.Services.Power
     /// own software stays; after that Scarlett's choice is written over it at the next change of game.
     /// With Scarlett's own frame limiter on (GameLimiter), the same limit goes to the library in the game in front, and
     /// while it limits that game the driver's limit is off (LimitWriters.Driver): one limiter at a time.
+    /// Where the driver has no limit at all (NVIDIA or Intel graphics), Scarlett's limiter holds the limit by itself
+    /// (<see cref="OwnAlone"/>, Experimental channel): the choices are kept and followed the same way, and nothing is
+    /// written to a driver.
     /// </summary>
     internal static class FrameLimit
     {
@@ -116,7 +119,46 @@ namespace Scarlett.Services.Power
 
         private static int? GameLimit(Game? g) => g != null ? GamePresets.FrameLimit(g) : null;
 
-        private static int? Target() => FrameRateLimits.Target(GameLimit(ProfileGame()), SettingsStore.Data.DefaultFrameLimit);
+        private static int? Target() => Held ? null : FrameRateLimits.Target(GameLimit(ProfileGame()), SettingsStore.Data.DefaultFrameLimit);
+
+        /// <summary>Scarlett's limiter is offered where the driver has no limit: the Experimental channel only, for now.</summary>
+        private static bool OfferedWithoutDriver => ExperimentalFeatures.IsOn(ExperimentalFeature.FrameLimitAnyGraphics);
+
+        /// <summary>
+        /// The limits were chosen where only Scarlett's limiter holds them, and that is no longer offered (back on the
+        /// Stable channel): they are kept, but count as none chosen, so nothing is put in a game that no menu would
+        /// show or change. Any thread.
+        /// </summary>
+        public static bool Held => FrameLimitSource.HeldBack(SettingsStore.Data.FrameLimitWithoutDriver, OfferedWithoutDriver);
+
+        /// <summary>
+        /// Scarlett's limiter holds the limit by itself: <paramref name="driver"/> has none, and the limiter is offered
+        /// without it, switched on and in this build (FrameLimitSource.OwnAlone).
+        /// </summary>
+        public static bool OwnAlone(AmdGraphics.FrameRate driver) =>
+            FrameLimitSource.OwnAlone(driver.Supported, OfferedWithoutDriver, GameLimiter.On, LimiterFiles.InThisBuild);
+
+        /// <summary>
+        /// The limit is missing here only because the limiter's switch is off (FrameLimitSource.OnlySwitchedOff): what
+        /// the menu says in the limit's place then names the switch.
+        /// </summary>
+        public static bool OwnLimiterOnlyOff(bool driverHasLimit) =>
+            FrameLimitSource.OnlySwitchedOff(driverHasLimit, OfferedWithoutDriver, GameLimiter.On, LimiterFiles.InThisBuild);
+
+        /// <summary>Settings → Performance shows the limiter's switch (FrameLimitSource.SwitchShown).</summary>
+        public static bool LimiterSwitchShown(AmdGraphics.FrameRate driver) => FrameLimitSource.SwitchShown(driver.Supported, OfferedWithoutDriver);
+
+        /// <summary>
+        /// The frame rate limit as the menus, the widget and the preset editor offer it: the driver's as read
+        /// (<paramref name="driver"/>), or, where it has none and Scarlett's limiter holds the limit by itself, the
+        /// player's own choice for what runs now, with no range of the driver's to stay inside.
+        /// </summary>
+        public static AmdGraphics.FrameRate Offered(AmdGraphics.FrameRate driver)
+        {
+            if (!OwnAlone(driver)) return driver;
+            var (on, fps) = FrameLimitSource.ShownAlone(TargetNow);
+            return new AmdGraphics.FrameRate(true, on, fps);
+        }
 
         /// <summary>
         /// The player's limit for the game in front (0 = off, or none chosen in Scarlett): what Scarlett's frame limiter
@@ -132,13 +174,16 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// A limit chosen by the player (0 = off): for the running game when its Game preset is on, otherwise (or with
         /// <paramref name="asDefault"/>, as the menu over Home asks) as the default. Returns what to tell the player when
-        /// the driver has no frame rate limit, or null.
+        /// the driver has no frame rate limit and Scarlett's limiter doesn't hold it alone either, or null.
         /// </summary>
         public static string? Set(int fps, bool asDefault = false)
         {
             var driver = AmdGraphics.Read().FrameLimit;
-            if (!driver.Supported) return AmdGraphics.SetFrameLimit(fps > 0, fps > 0 ? fps : null);
+            bool alone = OwnAlone(driver);
+            if (!driver.Supported && !alone) return AmdGraphics.SetFrameLimit(fps > 0, fps > 0 ? fps : null);
             var d = SettingsStore.Data;
+            // Chosen with the limiter alone, or with the driver's limit again (see Held).
+            d.FrameLimitWithoutDriver = alone;
             var game = asDefault ? null : ProfileGame();
             d.DefaultFrameLimit = FrameRateLimits.DefaultAfter(d.DefaultFrameLimit, Of(driver), fps, game != null);
             if (game != null) GamePresets.SetFrameLimit(game, fps);

@@ -65,7 +65,8 @@ namespace Scarlett.Surfaces
         /// button from Windows), one line says that button stays Windows' until it is set up on the row below (or, once
         /// set up, until the restart that finishes it); that row follows (<see cref="SystemButtonRows"/>, Experimental
         /// channel only). On a living-room PC the button is the controller's Xbox button (LivingRoomXboxButton), so the
-        /// description says so, and one line says when the menu button has it instead.
+        /// description says so, and one line says when the menu button has it instead; on the Stable channel, where the
+        /// Xbox button stays Game Bar's, one line says that and where the update channel is (LivingRoomXboxButton.Note).
         /// </summary>
         private PadRow[] QuickAccessRows()
         {
@@ -78,8 +79,13 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("QuickAccessReplacesGameBar"), Glyph = "\uE700",
                     Detail = L10n.Get(pcXboxButton ? "QuickAccessReplacesGameBarLivingRoomDescription" : "QuickAccessReplacesGameBarDescription"),
                     Note = () => systemButton is { Free: false } ? SystemButtonNote(systemButton)
-                        : pcXboxButton && d.XboxButtonMenu ? L10n.Get("QuickAccessXboxButtonIsMenuButton")
-                        : null,
+                        : LivingRoomXboxButton.Note(DeviceProfile.IsLivingRoom, pcXboxButton, d.XboxButtonMenu) switch
+                        {
+                            LivingRoomQuickAccessNote.XboxButtonIsMenuButton => L10n.Get("QuickAccessXboxButtonIsMenuButton"),
+                            LivingRoomQuickAccessNote.XboxButtonOnExperimental => L10n.Format("QuickAccessXboxButtonOnExperimental0",
+                                SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("UpdatesAndAbout"), L10n.Get("UpdateChannel"))),
+                            _ => null,
+                        },
                     IsOn = () => d.QuickAccessReplacesGameBar,
                     Adjust = _ =>
                     {

@@ -136,7 +136,8 @@ namespace Scarlett.Tests
         [InlineData((int)LimiterReason.CantOpen, "no")]
         [InlineData((int)LimiterReason.NotX64, "no")]
         [InlineData((int)LimiterReason.Api, "no")]
-        [InlineData((int)LimiterReason.OtherLimiter, "no")]
+        // RivaTuner's or Special K's library in the game has a line of its own: the frame rate may be that tool's.
+        [InlineData((int)LimiterReason.OtherLimiter, "other")]
         [InlineData((int)LimiterReason.LoadFailed, "no")]
         [InlineData((int)LimiterReason.LibraryFailed, "no")]
         [InlineData((int)LimiterReason.NotInBuild, null)]
@@ -156,6 +157,7 @@ namespace Scarlett.Tests
         {
             Assert.Equal(FrameLimitLine.SmartAppControl, FrameLimitLines.Line(true, 30, "sac", notLimiting: true));
             Assert.Equal(FrameLimitLine.AntiCheat, FrameLimitLines.Line(true, 30, "ac", notLimiting: true));
+            Assert.Equal(FrameLimitLine.OtherLimiter, FrameLimitLines.Line(true, 30, "other", notLimiting: true));
             Assert.Equal(FrameLimitLine.CantLimit, FrameLimitLines.Line(true, 30, "no", notLimiting: true));
             Assert.Equal(FrameLimitLine.NotLimiting, FrameLimitLines.Line(true, 30, null, notLimiting: true));
             Assert.Equal(FrameLimitLine.None, FrameLimitLines.Line(true, 30, null, notLimiting: false));

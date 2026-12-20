@@ -9,7 +9,8 @@ namespace Scarlett.Surfaces
     {
         /// <summary>
         /// What the Frame rate limit tile and row add as a second line, only over a game with a limit on (null otherwise):
-        /// why Scarlett's own frame limiter can't be in the game (Smart App Control, anti-cheat, anything else), else
+        /// why Scarlett's own frame limiter can't be in the game (Smart App Control, anti-cheat, another limiter already in
+        /// it, anything else), else
         /// "Not limiting this game" while the game presents over the limit in force (FrameLimitCheck): AMD's limit only
         /// acts in exclusive full screen. The order is FrameLimitLines'.
         /// </summary>
@@ -21,6 +22,7 @@ namespace Scarlett.Surfaces
             {
                 FrameLimitLine.SmartAppControl => L10n.Get("FrameLimitSmartAppControl"),
                 FrameLimitLine.AntiCheat => L10n.Get("FrameLimitCantAntiCheat"),
+                FrameLimitLine.OtherLimiter => L10n.Get("FrameLimitCantOtherLimiter"),
                 FrameLimitLine.CantLimit => L10n.Get("FrameLimitCant"),
                 FrameLimitLine.NotLimiting => L10n.Get("FrameLimitNotLimiting"),
                 _ => null,

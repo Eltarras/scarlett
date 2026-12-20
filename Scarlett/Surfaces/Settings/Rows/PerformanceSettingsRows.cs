@@ -415,12 +415,13 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Settings → Performance: Scarlett's own frame limiter, a switch (on by default) beside the AMD options, where the
-        /// driver has a frame rate limit (the limit itself is chosen in the menu, per game or as the default). Shown as
+        /// driver has a frame rate limit (the limit itself is chosen in the menu, per game or as the default), and without
+        /// one where the limiter holds the limit by itself (FrameLimit.LimiterSwitchShown; Experimental channel). Shown as
         /// unavailable in a build made without the library. Smart App Control is only looked at once the switch is on.
         /// </summary>
         private static IReadOnlyList<PadRow> FrameLimiterRows()
         {
-            if (!AmdGraphics.Read().FrameLimit.Supported) return [];
+            if (!Scarlett.Services.Power.FrameLimit.LimiterSwitchShown(AmdGraphics.Read().FrameLimit)) return [];
             return new List<PadRow>
             {
                 PadRow.Section(L10n.Get("FrameRateLimit")),

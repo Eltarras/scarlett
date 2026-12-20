@@ -851,8 +851,12 @@ namespace Scarlett.Services
             {
                 p.FrameLimit = Math.Max(0, fps);
                 var d = SettingsStore.Data;
-                if (d.DefaultFrameLimit == null && AmdGraphics.Shown().FrameLimit is { Supported: true } driver)
+                // The driver's limit, or Scarlett's limiter alone where the driver has none (Power.FrameLimit.Offered).
+                var read = AmdGraphics.Shown().FrameLimit;
+                if (Power.FrameLimit.Offered(read) is not { Supported: true } driver) return;
+                if (d.DefaultFrameLimit == null)
                     d.DefaultFrameLimit = FrameRateLimits.DefaultAfter(null, driver.On ? driver.Fps : 0, fps, forGame: true);
+                d.FrameLimitWithoutDriver = !read.Supported;
             }, Reach.FrameLimit);
         }
 

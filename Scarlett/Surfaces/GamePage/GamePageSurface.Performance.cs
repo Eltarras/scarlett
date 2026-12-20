@@ -157,7 +157,8 @@ namespace Scarlett.Surfaces
             // page opening, its details loading, every preset change, each step in the editor), and a stale read of ADLX
             // costs a frame or more at a low power limit. Until the summaries' first read is in, the tile is absent; that
             // read raises GamePresets.Changed, which draws the strip again with it.
-            bool frameLimit = !DeviceProfile.IsLivingRoom && AmdGraphics.LastShown.FrameLimit.Supported;
+            // Or Scarlett's own limiter's alone, where the driver has none (FrameLimit.Offered).
+            bool frameLimit = !DeviceProfile.IsLivingRoom && Scarlett.Services.Power.FrameLimit.Offered(AmdGraphics.LastShown.FrameLimit).Supported;
             return new GamePerformanceState(g, GamePresets.InForceHere, GamePresets.IsOn(g), GamePresets.Saved(g) != null,
                 GamePresetEditor.PowerRows, frameLimit, choices?.Modes != null, choices?.Rsr == true, choices?.Fsr4 == true,
                 choices?.FrameGen == true, choices?.CpuBoost == true, choices?.FanModes != null);

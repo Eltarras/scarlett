@@ -207,7 +207,13 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>The driver has a frame rate limit (the presets hold one only there).</summary>
-        private bool HasFrameLimit => _amd?.FrameLimit.Supported == true;
+        private bool HasFrameLimit => OfferedLimit?.Supported == true;
+
+        /// <summary>
+        /// The frame rate limit as offered here: the driver's as read, or Scarlett's own limiter's alone where the driver
+        /// has none (FrameLimit.Offered). Null where the driver isn't read (a living-room PC).
+        /// </summary>
+        private AmdGraphics.FrameRate? OfferedLimit => _amd is { } amd ? Scarlett.Services.Power.FrameLimit.Offered(amd.FrameLimit) : null;
 
         /// <summary>The row is a power row (X switches its way).</summary>
         public static bool IsPower(PresetRow row) => row is PresetRow.Battery or PresetRow.Plugged;
@@ -290,7 +296,7 @@ namespace Scarlett.Surfaces
             usable.Width is int w && usable.Height is int h ? (w, h) : (_normal.Width ?? 0, _normal.Height ?? 0);
 
         /// <summary>The driver's own frame rate limit as last seen (0: off or unknown).</summary>
-        private int DriverLimit() => _amd?.FrameLimit is { Supported: true, On: true } limit ? limit.Fps : 0;
+        private int DriverLimit() => OfferedLimit is { Supported: true, On: true } limit ? limit.Fps : 0;
 
         // ── Changes ─────────────────────────────────────────────────
 
@@ -328,7 +334,7 @@ namespace Scarlett.Surfaces
                 case PresetRow.FrameLimit:
                 {
                     int current = GamePresets.FrameLimitOf(Game) ?? DriverLimit();
-                    var limit = _amd?.FrameLimit;
+                    var limit = OfferedLimit;
                     int hz = usable.RefreshRate ?? _normal.RefreshRate ?? 0;
                     var steps = FrameRateLimits.Steps(limit?.Min ?? 0, limit?.Max ?? 0, hz, current);
                     int next = GamePresetEdits.Stepped(steps, current, dir);

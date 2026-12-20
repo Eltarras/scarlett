@@ -3451,7 +3451,7 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FrameRateLimitDescription" xml:space="preserve">
-    <value>With Game preset on, this game keeps its own limit. Off, it uses your normal one. A lower limit saves battery and heat. Works in games running in exclusive full screen. For other games, use the game's own frame rate limit.</value>
+    <value>With Game preset on, this game keeps its own limit. Off, it uses your normal one. A lower limit saves battery and heat. Scarlett’s frame limiter holds it in most DirectX 10, 11 and 12 games; where a line under the limit says it can’t limit a game, use the game’s own frame rate limit.</value>
     <comment>GameMenuSurface.cs</comment>
   </data>
   <data name="FrameLimitNotLimiting" xml:space="preserve">
@@ -7215,6 +7215,10 @@
     <value>The Xbox button is your menu button, so it opens the in-game menu. Set Menu button to View + Menu to have it open Quick access.</value>
     <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a living-room PC whose Menu button is the Xbox button; Menu button and View + Menu are the MenuButton and MenuButtonViewAndMenu strings</comment>
   </data>
+  <data name="QuickAccessXboxButtonOnExperimental0" xml:space="preserve">
+    <value>Your controller’s Xbox button still opens Game Bar. Having it open Quick access is on the Experimental update channel for now: {0}.</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a living-room PC on the Stable update channel, where the switch doesn't act on the controller's Xbox button; {0} is the Settings place of the update channel (Settings → Updates and about → Update channel)</comment>
+  </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
     <value>{0}: stays with Windows and opens Game Bar until the controller driver that keeps it from Windows is set up. Setting that up from Scarlett is coming.</value>
     <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide; setting it up from Scarlett is planned</comment>
@@ -9942,6 +9946,10 @@
     <value>Can’t limit this game</value>
     <comment>GameMenuSurface.FrameLimitNote.cs — second line of the Frame rate limit tile: Scarlett's limiter can't work in this game (32-bit, administrator, unsupported graphics, blocked, another limiter)</comment>
   </data>
+  <data name="FrameLimitCantOtherLimiter" xml:space="preserve">
+    <value>Can’t limit this game: RivaTuner or Special K is in it</value>
+    <comment>GameMenuSurface.FrameLimitNote.cs — second line of the Frame rate limit tile: another frame limiter's library (RivaTuner Statistics Server, Special K) is loaded in the game, so Scarlett's limiter stays out of it; a frame rate held there is that tool's</comment>
+  </data>
   <data name="FrameLimitSmartAppControl" xml:space="preserve">
     <value>Can’t limit games: Smart App Control is on</value>
     <comment>GameMenuSurface.FrameLimitNote.cs, PerformanceSettingsRows.cs — Windows' Smart App Control blocks Scarlett's limiter in every game</comment>
@@ -10009,6 +10017,10 @@
   <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
     <value>Not available: Scarlett’s frame rate limit is the one in AMD Software, and this graphics driver doesn’t have it. A game’s own frame rate setting still works.</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>
+  </data>
+  <data name="FrameLimitNeedsOwnLimiter" xml:space="preserve">
+    <value>Not available: this graphics driver has no frame rate limit, and Scarlett’s frame limiter is off. Turn it on in Settings → Performance. A game’s own frame rate setting still works.</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available on a PC whose graphics driver has no limit (NVIDIA, Intel) while Scarlett's own frame limiter (OwnFrameLimiter), which would hold the limit there, is switched off</comment>
   </data>
   <data name="FrameLimitNeedsPerformanceControl" xml:space="preserve">
     <value>Not available: Scarlett keeps the frame rate limit with its performance controls, which it has on ROG Ally and Legion Go models. A game’s own frame rate setting still works.</value>

@@ -184,26 +184,33 @@ namespace Scarlett.Services.FrameLimiter
         SmartAppControl,
         /// <summary>"Can't limit this game: anti-cheat".</summary>
         AntiCheat,
-        /// <summary>"Can't limit this game": its files couldn't be checked, 32-bit, elevated, an API this phase lacks, library blocked or failed, another limiter in it.</summary>
+        /// <summary>"Can't limit this game": its files couldn't be checked, 32-bit, elevated, an API this phase lacks, library blocked or failed.</summary>
         CantLimit,
+        /// <summary>
+        /// "Can't limit this game: RivaTuner or Special K is in it": another limiter's library is loaded in the game, so
+        /// a frame rate the player didn't choose in Scarlett may be that tool's (Muted-Green-2880's report: games held
+        /// at 60 by RivaTuner with no word where from).
+        /// </summary>
+        OtherLimiter,
         /// <summary>"Not limiting this game": a limit is on and the game presents over it.</summary>
         NotLimiting,
     }
 
     /// <summary>
     /// Which second line the tile shows, and the code the bridge carries it in. Smart App Control first (it stops the
-    /// limiter for every game), then anti-cheat, then any other refusal, and only then the check that the cap acts:
+    /// limiter for every game), then anti-cheat, then another limiter in the game, then any other refusal, and only then the check that the cap acts:
     /// a refusal says why the cap may not act, which is more than the check can. Only with a limit on, over a game.
     /// </summary>
     internal static class FrameLimitLines
     {
-        /// <summary>The bridge's code for a refusal ("sac", "ac", "no"), or null: nothing to say about Scarlett's limiter.</summary>
+        /// <summary>The bridge's code for a refusal ("sac", "ac", "other", "no"), or null: nothing to say about Scarlett's limiter.</summary>
         public static string? Code(LimiterFront front) => front.State != LimiterShown.Refused ? null : front.Reason switch
         {
             LimiterReason.SmartAppControl => "sac",
             LimiterReason.AntiCheat => "ac",
+            LimiterReason.OtherLimiter => "other",
             LimiterReason.Unchecked or LimiterReason.CantOpen or LimiterReason.NotX64 or LimiterReason.Api
-                or LimiterReason.OtherLimiter or LimiterReason.LoadFailed or LimiterReason.LibraryFailed => "no",
+                or LimiterReason.LoadFailed or LimiterReason.LibraryFailed => "no",
             // Not in this build: Settings says so on the switch; the tile keeps today's line.
             _ => null,
         };
@@ -215,6 +222,7 @@ namespace Scarlett.Services.FrameLimiter
             {
                 "sac" => FrameLimitLine.SmartAppControl,
                 "ac" => FrameLimitLine.AntiCheat,
+                "other" => FrameLimitLine.OtherLimiter,
                 "no" => FrameLimitLine.CantLimit,
                 _ => notLimiting ? FrameLimitLine.NotLimiting : FrameLimitLine.None,
             };

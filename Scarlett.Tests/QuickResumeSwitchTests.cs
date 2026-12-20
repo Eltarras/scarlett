@@ -38,5 +38,22 @@ namespace Scarlett.Tests
         {
             Assert.Null(QuickResumeSwitch.ToSuspend(true, new Game { Key = "manual:app", IsApp = true }, Next));
         }
+
+        [Fact]
+        public void TheLogSaysWhyNothingWasSuspended()
+        {
+            Assert.Contains("is off", QuickResumeSwitch.WhyNot(false, Running, Next));
+            // The setting comes first: off, what runs doesn't matter.
+            Assert.Contains("is off", QuickResumeSwitch.WhyNot(false, null, Next));
+            Assert.Contains("no game", QuickResumeSwitch.WhyNot(true, null, Next));
+            Assert.Contains("Notepad", QuickResumeSwitch.WhyNot(true, new Game { Key = "manual:app", Name = "Notepad", IsApp = true }, Next));
+        }
+
+        [Fact]
+        public void TheLogSaysNothingWhenAGameIsSuspendedOrItIsTheSameGame()
+        {
+            Assert.Null(QuickResumeSwitch.WhyNot(true, Running, Next));
+            Assert.Null(QuickResumeSwitch.WhyNot(true, Next, new Game { Key = Next.Key }));
+        }
     }
 }

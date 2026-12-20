@@ -4697,8 +4697,10 @@ namespace Scarlett.Surfaces
             void FrameLimitUnavailable(StackPanel body, bool performanceControl)
             {
                 var st = St();
-                bool driver = st != null ? MenuFrameLimitSupported(st) : AmdGraphics.Shown().FrameLimit.Supported;
-                if (FrameLimitAvailability.ReasonKey(FrameLimitAvailability.Why(driver, performanceControl)) is not { } key) return;
+                bool driver = st != null ? MenuFrameLimitSupported(st) : Scarlett.Services.Power.FrameLimit.Offered(AmdGraphics.Shown().FrameLimit).Supported;
+                // Without a driver limit, Scarlett's own limiter would hold the limit, and only its switch is off: say where it is.
+                bool limiterOff = Scarlett.Services.Power.FrameLimit.OwnLimiterOnlyOff(driver);
+                if (FrameLimitAvailability.ReasonKey(FrameLimitAvailability.Why(driver, performanceControl, limiterOff)) is not { } key) return;
                 string why = L10n.Get(key);
                 Row(body, RowKind.Dropdown, L10n.Get("FrameRateLimit"), _ => L10n.Get("NotAvailable"), null, null, why, enabled: _ => false);
                 if (narrow) Note(body, why, noteColor);

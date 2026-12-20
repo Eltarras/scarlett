@@ -130,8 +130,10 @@ namespace Scarlett.Surfaces
         /// </summary>
         private PadRow? NormalFrameLimitRow()
         {
-            if (DeviceProfile.IsLivingRoom || !GamePresets.InForceHere || !AmdGraphics.Read().FrameLimit.Supported) return null;
-            static int Current() => FrameLimit.Default(AmdGraphics.Read().FrameLimit);
+            // The driver's limit, or Scarlett's own limiter's alone where the driver has none (FrameLimit.Offered).
+            static AmdGraphics.FrameRate Limit() => FrameLimit.Offered(AmdGraphics.Read().FrameLimit);
+            if (DeviceProfile.IsLivingRoom || !GamePresets.InForceHere || !Limit().Supported) return null;
+            static int Current() => FrameLimit.Default(Limit());
             return new PadRow
             {
                 Label = L10n.Get("FrameRateLimit"), Glyph = "",
@@ -140,7 +142,7 @@ namespace Scarlett.Surfaces
                 Value = () => Current() is var fps && fps > 0 ? L10n.Format("PowerWayFps0", fps) : L10n.Get("Off"),
                 Adjust = dir =>
                 {
-                    var driver = AmdGraphics.Read().FrameLimit;
+                    var driver = Limit();
                     if (!driver.Supported) return;
                     int current = FrameLimit.Default(driver);
                     int hz;

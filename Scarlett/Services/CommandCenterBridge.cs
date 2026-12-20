@@ -394,7 +394,8 @@ namespace Scarlett.Services
         {
             var g = AmdGraphics.Read();
             static JsonObject F(AmdGraphics.Feature f) => new() { ["sup"] = f.Supported, ["on"] = f.On, ["sharp"] = f.Sharpness, ["min"] = f.Min, ["max"] = f.Max };
-            var l = g.FrameLimit;
+            // The driver's limit, or where it has none and Scarlett's own limiter holds the limit by itself, the player's choice.
+            var l = FrameLimit.Offered(g.FrameLimit);
             // While Scarlett's own limiter paces the game in front the driver's limit is off: the limit shown is the library's.
             var limiter = FrameLimiter.GameLimiter.Front;
             var (on, fps) = FrameLimiter.LimitWriters.Shown(l.On, l.Fps, FrameLimiter.GameLimiter.On, limiter);
@@ -405,7 +406,7 @@ namespace Scarlett.Services
                 ["frtc"] = new JsonObject { ["sup"] = l.Supported, ["on"] = on, ["fps"] = fps, ["min"] = l.Min, ["max"] = l.Max, ["def"] = FrameLimit.Default(l) },
                 // The running game presents over that limit: the limit in force doesn't act on it (FrameLimitCheck).
                 ["frtcNl"] = FrameLimitCheck.NotLimiting,
-                // Why Scarlett's own limiter isn't in the game in front ("sac", "ac", "no"), or null (FrameLimitLines).
+                // Why Scarlett's own limiter isn't in the game in front ("sac", "ac", "other", "no"), or null (FrameLimitLines).
                 ["frtcLim"] = FrameLimiter.GameLimiter.On ? FrameLimiter.FrameLimitLines.Code(limiter) : null,
             };
         }
