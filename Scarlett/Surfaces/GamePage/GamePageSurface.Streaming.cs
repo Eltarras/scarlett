@@ -60,6 +60,8 @@ namespace Scarlett.Surfaces
         {
             if (!_model.IsOpen || _host.Launching) return;
             ShowStreams();
+            // The main button may stream now (or no longer): its label and colours are Refresh's.
+            Refresh();
             UpdatePageFocus();
         });
 
