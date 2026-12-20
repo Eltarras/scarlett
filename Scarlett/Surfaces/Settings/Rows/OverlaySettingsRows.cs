@@ -51,6 +51,14 @@ namespace Scarlett.Surfaces
                     Options = Labels(OverlayService.Sizes),
                     Selected = () => IndexOf(OverlayService.Sizes, d.OverlaySize),
                     Choose = i => { d.OverlaySize = OverlayService.Sizes[i].Id; Changed(); } },
+                // How see-through the background is; Normal (the theme's own) for anything else that was saved.
+                new() { Label = L10n.Get("Background"), Glyph = "",
+                    Indent = true, Note = OverlayOff,
+                    Detail = L10n.Get("OverlayBackgroundDescription"),
+                    Options = Labels(OverlayService.Backgrounds),
+                    Selected = () => Array.FindIndex(OverlayService.Backgrounds, x => x.Id == d.OverlayBackground) is var at && at >= 0
+                        ? at : IndexOf(OverlayService.Backgrounds, OverlayItemRules.BackgroundNormal),
+                    Choose = i => { d.OverlayBackground = OverlayService.Backgrounds[i].Id; Changed(); } },
             };
             return rows;
         }
@@ -114,6 +122,7 @@ namespace Scarlett.Surfaces
                 Detail = item.Id switch
                 {
                     "temp" => L10n.Get("AddsTemperaturesNextToCpuAndGpu"),
+                    OverlayItemRules.LowId => L10n.Get("OverlayOnePercentLowDescription"),
                     FrameTimeGraph.ItemId => L10n.Get("FrameTimeGraphDescription"),
                     "framelimit" => L10n.Get("OverlayFrameLimitDescription"),
                     "clock" => L10n.Get("OverlayClockSpeedDescription"),

@@ -5,6 +5,50 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Overlay: a bottom position, a background choice and the 1% low as an item.** Settings → Overlay has three more
+  things to choose. **Position** has Bottom, centred along the bottom edge as Top is along the top (also in the
+  in-game menu and the Game Bar widget). **Background** sets how see-through the overlay is over the game: Solid,
+  Normal (your theme's own, as before) or Faint, which is half of Normal. And **1% low**, the frame rate of the
+  slowest 1% of frames, is an item to turn on in Row and Compact; it was only in Full, beside the frame rate. Nothing
+  changes until you choose one. Not tried on a device. Suggested by Muted-Green-2880 (Reddit).
+
+- **The frame rate limit says when RivaTuner or Special K is in the game.** Scarlett's frame limiter stays out of a
+  game that already has RivaTuner Statistics Server's or Special K's library in it, and said only "Can't limit this
+  game". Now the line under the limit reads "Can't limit this game: RivaTuner or Special K is in it", so a frame rate
+  you didn't choose in Scarlett (a game held at 60, say) has a place to look. It is only looked for while a frame rate
+  limit is on in Scarlett. Not tried on a device. Reported by Muted-Green-2880 (Reddit).
+
+- **Living-room PC: Settings says the Xbox button stays Game Bar's on the Stable channel.** "Open Quick access
+  instead of Game Bar" only takes a controller's Xbox button on the Experimental channel, and on Stable the switch
+  said nothing about it: on, the Xbox button still opened Game Bar. Now a line under the switch says so and where the
+  update channel is (Settings → Updates and about → Update channel). Not while the Xbox button is your menu button,
+  which opens the in-game menu as before. Reported by Muted-Green-2880 (Reddit).
+
+- **The frame rate limit's description no longer says "exclusive full screen".** It still described AMD's driver
+  limit alone. Since 0.2.8 Scarlett's own frame limiter holds the limit in most DirectX 10, 11 and 12 games in any
+  window mode, and the description says so. The translations of that sentence are not updated yet.
+
+- **Quick Resume: the log says why nothing was suspended at a game switch.** With "Suspend when switching games" on,
+  starting or resuming a game wrote to the log only when a suspend was tried and failed. When there was nothing to
+  suspend (the setting off, no Library game known to be running behind Scarlett, or an app in front), it said
+  nothing, so a report that a game kept running couldn't be read from the log. Now one line says which it was.
+
+### Experimental channel
+
+Only on with Settings → Updates and about → Update channel set to Experimental.
+
+- **Frame rate limit on NVIDIA and Intel graphics.** The Frame rate limit was only offered where the AMD graphics
+  driver has one, although Scarlett's own frame limiter (0.2.8) works inside the game and needs no driver. On a PC
+  whose graphics driver has no limit, Scarlett's limiter now holds the limit by itself: the Frame rate limit row and
+  tile are there in the in-game menu, Quick access and the Game Bar widget, a game keeps its own limit with Game preset
+  on, and Settings → Performance has the **Scarlett's frame limiter** switch. The steps are Off, 30, 40, 45, 60 and
+  the screen's refresh rate. What it can't limit is what it can't limit anywhere, and says so under the limit: games
+  with anti-cheat, 32-bit, DirectX 9, Vulkan and OpenGL games, games running as administrator, games with RivaTuner or
+  Special K in them, and every game while Windows' Smart App Control is on; there is no driver limit to fall back to
+  there. With the switch off, the row says where to turn it on. Back on Stable, limits chosen this way are kept but
+  not put in a game, and come back with the Experimental channel. With AMD graphics nothing changes. Not tried on a
+  PC. Suggested by Muted-Green-2880 (Reddit).
+
 ## 0.2.8 (2026-12-17)
 
 - **Report a problem from Settings.** Settings → Updates and about → Troubleshooting → Report a problem sends a report

@@ -25,6 +25,49 @@ namespace Scarlett.Services
             return order.Where(all.Contains).ToList();
         }
 
+        /// <summary>
+        /// The "1% low" item: the frame rate of the slowest hundredth of the frames counted (FpsService.Current), which
+        /// shows stutter an average hides. An item of its own in Row and Compact; Full already has it beside its frame
+        /// rate, and Minimal shows bare values, where a second frame rate would read as a mistake.
+        /// </summary>
+        public const string LowId = "low";
+
+        /// <summary>The styles in which "1% low" is an item to choose (<see cref="LowId"/>).</summary>
+        public static bool LowDrawnIn(string style) => style is "row" or "compact";
+
+        /// <summary>How see-through the overlay's background is (Settings → Overlay → Background), as saved.</summary>
+        public const string BackgroundSolid = "solid", BackgroundNormal = "normal", BackgroundFaint = "faint";
+
+        /// <summary>
+        /// The background's alpha (0–255) for a saved choice: the theme's own (<paramref name="themeAlpha"/>) for Normal
+        /// and for anything unknown or not saved, opaque for Solid, half the theme's for Faint. The text over it is
+        /// drawn as before in every case.
+        /// </summary>
+        public static int BackgroundAlpha(int themeAlpha, string? background)
+        {
+            themeAlpha = Math.Clamp(themeAlpha, 0, 255);
+            return background switch
+            {
+                BackgroundSolid => 255,
+                BackgroundFaint => themeAlpha / 2,
+                _ => themeAlpha,
+            };
+        }
+
+        /// <summary>
+        /// Where the overlay's left edge goes (pixels): against the left or right edge of the work area with
+        /// <paramref name="margin"/>, or centred for "top" and "bottom". Anything unknown is the right edge, as "top-right".
+        /// </summary>
+        public static int LeftEdge(string? position, int workLeft, int workRight, int width, int margin) => position switch
+        {
+            "top-left" or "bottom-left" => workLeft + margin,
+            "top" or "bottom" => workLeft + (workRight - workLeft - width) / 2,
+            _ => workRight - width - margin,
+        };
+
+        /// <summary>Whether a position is along the bottom edge ("bottom-left", "bottom", "bottom-right").</summary>
+        public static bool AtBottom(string? position) => position?.StartsWith("bottom", StringComparison.Ordinal) == true;
+
         /// <summary>What the line under the power limit says, if anything.</summary>
         public enum PowerStatus { None, CantReach, NoFrames, CantLast }
 

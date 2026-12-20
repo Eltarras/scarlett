@@ -284,7 +284,7 @@ namespace Scarlett.Surfaces
         /// <summary>A built-in tab's name on the card (Quick access), where Performance is Command Center: Settings' Arrange tabs page names them so.</summary>
         internal static string CardTabName(MenuTab tab) => tab == MenuTab.Performance ? MenuText("CommandCenter") : MenuTabName(tab);
         private static readonly (string Id, string Key)[] MenuOverlayStyles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "OverlayRow"), ("compact", "Compact"), ("full", "Full") };
-        private static readonly (string Id, string Key)[] MenuOverlayPos = { ("top-left", "TopLeft"), ("top", "Top"), ("top-right", "TopRight"), ("bottom-left", "BottomLeft"), ("bottom-right", "BottomRight") };
+        private static readonly (string Id, string Key)[] MenuOverlayPos = { ("top-left", "TopLeft"), ("top", "Top"), ("top-right", "TopRight"), ("bottom-left", "BottomLeft"), ("bottom", "Bottom"), ("bottom-right", "BottomRight") };
 
         private bool _menuOpen;
         private Game? _menuGame;

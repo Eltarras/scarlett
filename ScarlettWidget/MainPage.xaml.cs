@@ -1633,7 +1633,7 @@ namespace ScarlettWidget
         // ── Sheets ──────────────────────────────────────────────────────
 
         private static readonly (string Id, string Label)[] OverlayStyles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "Row"), ("compact", "Compact"), ("full", "Full") };
-        private static readonly (string Id, string Label)[] OverlayPositions = { ("top-left", "Top left"), ("top", "Top"), ("top-right", "Top right"), ("bottom-left", "Bottom left"), ("bottom-right", "Bottom right") };
+        private static readonly (string Id, string Label)[] OverlayPositions = { ("top-left", "Top left"), ("top", "Top"), ("top-right", "Top right"), ("bottom-left", "Bottom left"), ("bottom", "Bottom"), ("bottom-right", "Bottom right") };
         private static readonly (string Id, string Label)[] OverlayItems =
             {
                 ("fps", "FPS"), ("framelimit", "Frame limit"), ("preset", "Game preset"), ("cpu", "CPU"), ("gpu", "GPU"), ("temp", "Temps"),
@@ -2241,6 +2241,7 @@ namespace ScarlettWidget
             ["Top"] = "Arriba",
             ["Top right"] = "Arriba der.",
             ["Bottom left"] = "Abajo izq.",
+            ["Bottom"] = "Abajo",
             ["Bottom right"] = "Abajo der.",
             ["FPS"] = "FPS",
             ["CPU"] = "CPU",

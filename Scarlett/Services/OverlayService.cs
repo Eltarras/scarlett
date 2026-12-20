@@ -39,16 +39,23 @@ namespace Scarlett.Services
         /// <summary>The styles, in the order the Command Center tile steps through them.</summary>
         // The second field is a resource key: read through Label() at display time, never in the initialiser.
         public static readonly (string Id, string Key)[] Styles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "OverlayRow"), ("compact", "Compact"), ("full", "Full") };
-        public static readonly (string Id, string Key)[] Positions = { ("top-left", "TopLeft"), ("top", "Top"), ("top-right", "TopRight"), ("bottom-left", "BottomLeft"), ("bottom-right", "BottomRight") };
+        public static readonly (string Id, string Key)[] Positions = { ("top-left", "TopLeft"), ("top", "Top"), ("top-right", "TopRight"), ("bottom-left", "BottomLeft"), ("bottom", "Bottom"), ("bottom-right", "BottomRight") };
         public static readonly (string Id, string Key)[] Sizes = { ("S", "Small"), ("M", "Medium"), ("L", "Large") };
+        /// <summary>How see-through the background is (OverlayItemRules.BackgroundAlpha); Normal is the theme's own.</summary>
+        public static readonly (string Id, string Key)[] Backgrounds =
+        {
+            (OverlayItemRules.BackgroundSolid, "OverlayBackgroundSolid"), (OverlayItemRules.BackgroundNormal, "OverlayBackgroundNormal"),
+            (OverlayItemRules.BackgroundFaint, "OverlayBackgroundFaint"),
+        };
         /// <summary>
         /// Everything an overlay can show. "temp" adds temperatures to CPU and GPU, "clock" the CPU's clock speed;
-        /// "frametime" is a graph (FrameTimeGraph), drawn by Compact and Full only (<see cref="ItemOffered"/>). Items
+        /// "frametime" is a graph (FrameTimeGraph), drawn by Compact and Full only (<see cref="ItemOffered"/>); "low" is
+        /// the 1% low frame rate as an item of its own, in Row and Compact (OverlayItemRules.LowDrawnIn). Items
         /// added after a player's Full list was first saved are put in it once (OverlayItemRules.AddedToFull).
         /// </summary>
         public static readonly (string Id, string Key)[] Catalog =
         {
-            ("fps", "Fps"), (FrameTimeGraph.ItemId, "FrameTimeGraph"), ("framelimit", "FrameRateLimit"), ("preset", "GamePreset"),
+            ("fps", "Fps"), (OverlayItemRules.LowId, "OverlayOnePercentLow"), (FrameTimeGraph.ItemId, "FrameTimeGraph"), ("framelimit", "FrameRateLimit"), ("preset", "GamePreset"),
             ("cpu", "Cpu"), ("gpu", "Gpu"), ("temp", "Temperatures"), ("clock", "OverlayClockSpeed"),
             ("power", "OverlayPowerLimit"), ("apu", "ApuPower"), ("draw", "TotalDraw"),
             ("ram", "Ram"), ("vram", "VideoMemory"), ("bat", "Battery"), ("fan", "Fan"), ("frozen", "OverlayFrozenGames"),
@@ -71,7 +78,7 @@ namespace Scarlett.Services
                 d.OverlayStyleItems["row"] = new(d.OverlayItems);
                 d.OverlayStyleItems["compact"] = new(d.OverlayItems);
                 // Everything but the frame time graph, which is off until chosen.
-                d.OverlayStyleItems["full"] = Catalog.Select(c => c.Id).Where(id => id != FrameTimeGraph.ItemId).ToList();
+                d.OverlayStyleItems["full"] = Catalog.Select(c => c.Id).Where(id => id != FrameTimeGraph.ItemId && id != OverlayItemRules.LowId).ToList();
             }
             if (!d.OverlayStyleItems.TryGetValue(style, out var items)) d.OverlayStyleItems[style] = items = new() { "fps" };
             return items;
@@ -81,9 +88,17 @@ namespace Scarlett.Services
         /// Whether a style can show an item: the frame time graph needs Compact's or Full's room, and is on the
         /// Experimental channel only (ExperimentalFeature.FrameTimeOverlay). On Stable it is neither offered nor drawn,
         /// but stays in a style's saved items (it is kept in <see cref="Catalog"/> so <see cref="Toggle"/> keeps it).
+        /// The 1% low is an item in Row and Compact only (OverlayItemRules.LowDrawnIn).
         /// </summary>
-        public static bool ItemOffered(string style, string item) => item != FrameTimeGraph.ItemId
-            || (ExperimentalFeatures.IsOn(ExperimentalFeature.FrameTimeOverlay) && FrameTimeGraph.DrawnIn(style));
+        public static bool ItemOffered(string style, string item) => item switch
+        {
+            FrameTimeGraph.ItemId => ExperimentalFeatures.IsOn(ExperimentalFeature.FrameTimeOverlay) && FrameTimeGraph.DrawnIn(style),
+            OverlayItemRules.LowId => OverlayItemRules.LowDrawnIn(style),
+            _ => true,
+        };
+
+        /// <summary>Whether the 1% low is drawn as an item in this style now: the frame counter then counts for it too.</summary>
+        private static bool LowIn(string style) => ItemOffered(style, OverlayItemRules.LowId) && ItemsFor(style).Contains(OverlayItemRules.LowId);
 
         /// <summary>Whether the frame time graph is drawn in this style now.</summary>
         private static bool GraphIn(string style) => ItemOffered(style, FrameTimeGraph.ItemId) && ItemsFor(style).Contains(FrameTimeGraph.ItemId);
@@ -295,7 +310,7 @@ namespace Scarlett.Services
                 // Held on a safe start (SafeStart): no pill and no frame counter. The window and its thread stay, as they
                 // carry the screen, wake and device notices that Quick Resume and sleep need.
                 bool on = !SafeStart.Active && d.OverlayStyle is "minimal" or "row" or "compact" or "full";
-                bool counting = on && (ItemsFor(d.OverlayStyle).Contains("fps") || GraphIn(d.OverlayStyle));
+                bool counting = on && (ItemsFor(d.OverlayStyle).Contains("fps") || LowIn(d.OverlayStyle) || GraphIn(d.OverlayStyle));
                 FpsService.Ensure(counting);
                 // Whether the frame rate limit acts on the game, from the frames already counted (nothing new read).
                 Power.FrameLimitCheck.Look(counting);
@@ -362,7 +377,7 @@ namespace Scarlett.Services
             var look = _look;
             var f = FpsService.Current();
             return string.Join(';',
-                d.OverlayStyle, d.OverlaySize, d.OverlayPos,
+                d.OverlayStyle, d.OverlaySize, d.OverlayPos, d.OverlayBackground,
                 string.Join(",", ItemsFor(d.OverlayStyle)),
                 GetDpiForSystem().ToString(),
                 look.Accent.ToArgb().ToString(), look.Text.ToArgb().ToString(), look.Pill.ToArgb().ToString(),
@@ -469,7 +484,7 @@ namespace Scarlett.Services
         };
 
         /// <summary>(label, value, colour) for each chosen item, in catalog order.</summary>
-        private static List<(string L, string V, Color C)> Items(List<string> chosen, JsonObject m, Look look, OverlayExtras.Snapshot x)
+        private static List<(string L, string V, Color C)> Items(List<string> chosen, JsonObject m, Look look, OverlayExtras.Snapshot x, bool lows = false)
         {
             bool temps = chosen.Contains("temp"), clock = chosen.Contains("clock");
             string Load(string load, string temp, double? ghz = null) =>
@@ -480,6 +495,10 @@ namespace Scarlett.Services
                 switch (id)
                 {
                     case "fps": list.Add(("FPS", FpsService.Current() is { } f ? FpsText(f) : "—", look.Accent)); break;
+                    // Row and Compact only: Full has it beside its frame rate, Minimal shows bare values (Render).
+                    case OverlayItemRules.LowId:
+                        if (lows) list.Add(("1% LOW", FpsService.Current() is { } fl ? fl.Low.ToString() : "—", look.Accent));
+                        break;
                     case "framelimit": list.Add(("CAP", FrameLimitText(x.FrameLimit) ?? "—", look.Accent)); break;
                     case "preset": list.Add(("PRESET", x.Preset is bool on ? L10n.Get(on ? "On" : "Off") : "—", look.Accent)); break;
                     case "cpu": list.Add(("CPU", Load("cpu", "cpuT", clock ? x.CpuGhz : null), Blue)); break;
@@ -551,7 +570,7 @@ namespace Scarlett.Services
                 }
                 case "row":
                 {
-                    var items = Items(chosen, m, look, extra);
+                    var items = Items(chosen, m, look, extra, lows: true);
                     float x = pad;
                     var layout = new List<(string L, string V, Color C, float X, float LW)>();
                     foreach (var (l, v, c) in items)
@@ -573,7 +592,7 @@ namespace Scarlett.Services
                 }
                 case "compact":
                 {
-                    var items = Items(chosen, m, look, extra);
+                    var items = Items(chosen, m, look, extra, lows: true);
                     float lw = items.Count == 0 ? 0 : items.Max(i => Measure(i.L, label).Width) + 12 * scale;
                     float vw = items.Count == 0 ? 0 : items.Max(i => Measure(i.V, value).Width);
                     float graphH = 38 * scale;
@@ -687,7 +706,8 @@ namespace Scarlett.Services
             using var gfx = Graphics.FromImage(bmp);
             gfx.SmoothingMode = SmoothingMode.AntiAlias;
             gfx.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-            using (var bg = new SolidBrush(look.Pill))
+            // The background as see-through as chosen (Settings → Overlay → Background); the theme's own unless changed.
+            using (var bg = new SolidBrush(Color.FromArgb(OverlayItemRules.BackgroundAlpha(look.Pill.A, d.OverlayBackground), look.Pill)))
             using (var path = Rounded(new RectangleF(0, 0, bmp.Width, bmp.Height), look.Radius * scale))
                 gfx.FillPath(bg, path);
             foreach (var dr in draws) dr(gfx);
@@ -719,14 +739,9 @@ namespace Scarlett.Services
             var work = new RECT();
             SystemParametersInfo(0x0030 /*SPI_GETWORKAREA*/, 0, ref work, 0);
             int margin = (int)(12 * GetDpiForSystem() / 96f);
-            int x = pos switch
-            {
-                "top-left" or "bottom-left" => work.Left + margin,
-                "top" => work.Left + (work.Right - work.Left - bmp.Width) / 2,
-                _ => work.Right - bmp.Width - margin,
-            };
+            int x = OverlayItemRules.LeftEdge(pos, work.Left, work.Right, bmp.Width, margin);
             x = QuickMenu.OverlayX(x, work.Left, margin, _sidebarWidth);
-            int y = pos.StartsWith("bottom") ? work.Bottom - bmp.Height - margin : work.Top + margin;
+            int y = OverlayItemRules.AtBottom(pos) ? work.Bottom - bmp.Height - margin : work.Top + margin;
             if (_statusStrip is { } strip)
                 y = QuickStatus.OverlayY(x, y, bmp.Width, bmp.Height, strip.X, strip.Y, strip.Width, strip.Height, margin);
 

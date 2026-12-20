@@ -9946,6 +9946,30 @@
     <value>Can’t limit this game</value>
     <comment>GameMenuSurface.FrameLimitNote.cs — second line of the Frame rate limit tile: Scarlett's limiter can't work in this game (32-bit, administrator, unsupported graphics, blocked, another limiter)</comment>
   </data>
+  <data name="OverlayOnePercentLow" xml:space="preserve">
+    <value>1% low</value>
+    <comment>OverlayService.cs — an overlay item (Settings → Overlay → what Row and Compact show): the frame rate of the slowest 1% of recent frames, the usual name for it in frame rate tools</comment>
+  </data>
+  <data name="OverlayOnePercentLowDescription" xml:space="preserve">
+    <value>The frame rate of the slowest 1% of frames: it drops when the game stutters, where the average hides it. Full shows it beside the frame rate already.</value>
+    <comment>OverlaySettingsRows.cs — under the OverlayOnePercentLow item</comment>
+  </data>
+  <data name="OverlayBackgroundDescription" xml:space="preserve">
+    <value>How see-through the overlay’s background is over the game. Normal is your theme’s own.</value>
+    <comment>OverlaySettingsRows.cs — Settings → Overlay → Background (the Background string): the choices are OverlayBackgroundSolid, OverlayBackgroundNormal and OverlayBackgroundFaint</comment>
+  </data>
+  <data name="OverlayBackgroundSolid" xml:space="preserve">
+    <value>Solid</value>
+    <comment>OverlaySettingsRows.cs — Overlay background choice: not see-through at all</comment>
+  </data>
+  <data name="OverlayBackgroundNormal" xml:space="preserve">
+    <value>Normal</value>
+    <comment>OverlaySettingsRows.cs — Overlay background choice: as see-through as the theme makes it (the default)</comment>
+  </data>
+  <data name="OverlayBackgroundFaint" xml:space="preserve">
+    <value>Faint</value>
+    <comment>OverlaySettingsRows.cs — Overlay background choice: half as visible as Normal, so more of the game shows through</comment>
+  </data>
   <data name="FrameLimitCantOtherLimiter" xml:space="preserve">
     <value>Can’t limit this game: RivaTuner or Special K is in it</value>
     <comment>GameMenuSurface.FrameLimitNote.cs — second line of the Frame rate limit tile: another frame limiter's library (RivaTuner Statistics Server, Special K) is loaded in the game, so Scarlett's limiter stays out of it; a frame rate held there is that tool's</comment>

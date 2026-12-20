@@ -363,8 +363,13 @@ namespace Scarlett.Models
         public bool GamePresetUnfinished { get; set; }
         /// <summary>Performance overlay drawn over games: off / minimal / row / compact / full.</summary>
         public string OverlayStyle { get; set; } = "off";
-        /// <summary>top-left / top / top-right / bottom-left / bottom-right.</summary>
+        /// <summary>top-left / top / top-right / bottom-left / bottom / bottom-right.</summary>
         public string OverlayPos { get; set; } = "top-right";
+        /// <summary>
+        /// How see-through the overlay's background is: "solid", "normal" (the theme's own) or "faint"
+        /// (OverlayItemRules.BackgroundAlpha). Missing in older settings, or anything else: normal.
+        /// </summary>
+        public string OverlayBackground { get; set; } = Services.OverlayItemRules.BackgroundNormal;
         /// <summary>S / M / L.</summary>
         public string OverlaySize { get; set; } = "M";
         /// <summary>What the row and compact styles show (cpu, gpu, temp, apu, draw, ram, bat, fan).</summary>
