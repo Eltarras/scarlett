@@ -1833,6 +1833,14 @@
     <value>Conta Steam vinculada</value>
     <comment>ShellPage.SteamSignIn.cs</comment>
   </data>
+  <data name="SteamSignInExpired" xml:space="preserve">
+    <value>Entre novamente</value>
+    <comment>AccountsSettingsRows.cs</comment>
+  </data>
+  <data name="SteamSignInExpiredNote" xml:space="preserve">
+    <value>O login do Steam expirou. A biblioteca mostra os jogos da última lista; entre novamente para atualizá-la.</value>
+    <comment>AccountsSettingsRows.cs</comment>
+  </data>
   <data name="SteamAccountWasntLinkedTrySigningInAgain" xml:space="preserve">
     <value>A conta Steam não foi vinculada. Tente entrar novamente.</value>
     <comment>ShellPage.SteamSignIn.cs</comment>

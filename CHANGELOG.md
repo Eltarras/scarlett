@@ -5,6 +5,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Your Steam library stays when Steam's sign-in in Scarlett expires.** Library → All games lists every game you own
+  from your Steam account, through a sign-in Steam keeps in Scarlett. Steam ends that sign-in after a while (and at
+  once when you change your password or sign out everywhere). When that happened, or when Steam couldn't be reached as
+  Scarlett started, the library fell back to the games Steam keeps on this PC, while Settings → Accounts still said
+  Linked. Scarlett now keeps the list Steam last gave for the account and shows it until Steam answers again; games
+  bought since then appear after signing in again. Settings → Accounts → Steam account says **Sign in again** when
+  Steam says the sign-in is over, and signing in there reads the library at once, without restarting Scarlett. The log
+  now says how Steam's sign-in is held in Scarlett's browser (kept or only for this run, and when it runs out; never
+  the sign-in itself), to find out why it ends early for some. Not tried on a device yet. Reported by SpaceAgeSanta on
+  Discord.
+
 ## 0.2.8 (2026-12-17)
 
 - **Report a problem from Settings.** Settings → Updates and about → Troubleshooting → Report a problem sends a report

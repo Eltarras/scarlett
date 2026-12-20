@@ -467,6 +467,8 @@
   <data name="SteamAccount" xml:space="preserve"><value>Cuenta de Steam</value></data>
   <data name="SteamAccountDescription" xml:space="preserve"><value>Vincula tu perfil de Steam a Scarlett para ver amigos y actividad públicos. Steam sigue gestionando las instalaciones y el inicio de los juegos.</value></data>
   <data name="SteamAccountLinked" xml:space="preserve"><value>Cuenta de Steam vinculada</value></data>
+  <data name="SteamSignInExpired" xml:space="preserve"><value>Inicia sesión de nuevo</value></data>
+  <data name="SteamSignInExpiredNote" xml:space="preserve"><value>El inicio de sesión de Steam ha caducado. La biblioteca muestra los juegos de la última lista; inicia sesión de nuevo para ponerla al día.</value></data>
   <data name="SteamAccountWasntLinkedTrySigningInAgain" xml:space="preserve"><value>No se vinculó la cuenta de Steam. Intenta iniciar sesión de nuevo.</value></data>
   <data name="SteamDownloadsCanTBePausedFromScarlettYet" xml:space="preserve"><value>Las descargas de Steam aún no se pueden pausar desde Scarlett</value></data>
   <data name="SteamGridDBAPIKey" xml:space="preserve"><value>Clave de API de SteamGridDB</value></data>

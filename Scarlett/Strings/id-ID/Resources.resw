@@ -1787,6 +1787,14 @@
     <value>Akun Steam tertaut</value>
     <comment>ShellPage.SteamSignIn.cs</comment>
   </data>
+  <data name="SteamSignInExpired" xml:space="preserve">
+    <value>Masuk kembali</value>
+    <comment>AccountsSettingsRows.cs</comment>
+  </data>
+  <data name="SteamSignInExpiredNote" xml:space="preserve">
+    <value>Sesi masuk Steam sudah kedaluwarsa. Pustaka menampilkan daftar game terakhir; masuk kembali untuk memperbaruinya.</value>
+    <comment>AccountsSettingsRows.cs</comment>
+  </data>
   <data name="SteamAccountWasntLinkedTrySigningInAgain" xml:space="preserve">
     <value>Akun Steam gagal ditautkan. Silakan masuk kembali.</value>
     <comment>ShellPage.SteamSignIn.cs</comment>

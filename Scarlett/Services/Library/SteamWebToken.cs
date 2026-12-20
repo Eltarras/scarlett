@@ -53,6 +53,35 @@ namespace Scarlett.Services.Library
         public static string? FromCookie(string? value, string userId) =>
             value != null && Uri.UnescapeDataString(value).Split("||") is [var id, var jwt] && id == userId && jwt.Length > 0 ? jwt : null;
 
+        /// <summary>The token in a sign-in cookie value, whichever account it is for.</summary>
+        public static string? FromCookie(string? value) =>
+            value != null && Uri.UnescapeDataString(value).Split("||") is [_, { Length: > 0 } jwt] ? jwt : null;
+
+        /// <summary>
+        /// How Scarlett's browser holds Steam's sign-in, for logs (never a token): the sign-in cookie (steamLoginSecure,
+        /// about a day) and the one Steam renews it from (steamRefresh_steam), each kept on disk or only for this run of
+        /// the browser (a session cookie, as when Remember me wasn't ticked), and when its token runs out.
+        /// </summary>
+        public static string DescribeSignIn((bool SessionOnly, string? Value)? signIn, (bool SessionOnly, string? Value)? renewal, DateTimeOffset now)
+        {
+            string One((bool SessionOnly, string? Value)? cookie) => cookie is not { } c ? "none"
+                : $"{(c.SessionOnly ? "for this run only" : "kept")}, {Describe(FromCookie(c.Value), now)}";
+            return $"sign-in cookie {One(signIn)}; renewal cookie {One(renewal)}";
+        }
+
+        /// <summary>Whether this is Steam's own answer from /chat/clientjstoken (it says logged_in either way), not an error page in its place.</summary>
+        public static bool IsClientJsToken(string? body)
+        {
+            if (string.IsNullOrWhiteSpace(body)) return false;
+            try
+            {
+                using var doc = JsonDocument.Parse(body);
+                return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("logged_in", out var l)
+                    && l.ValueKind is JsonValueKind.True or JsonValueKind.False;
+            }
+            catch (JsonException) { return false; }
+        }
+
         /// <summary>https://steamcommunity.com/chat/clientjstoken: { logged_in, steamid, token, … }.</summary>
         public static (bool LoggedIn, string? SteamId, string? Token) ParseClientJsToken(string? body)
         {

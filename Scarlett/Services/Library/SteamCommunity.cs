@@ -26,6 +26,21 @@ namespace Scarlett.Services.Library
         /// <summary>True once a signed-in steamcommunity.com session is in use.</summary>
         public static bool HasSession { get; private set; }
 
+        /// <summary>
+        /// Steam has said Scarlett's browser isn't signed in any more: asked after a token ran out, or no sign-in cookie
+        /// was left in it. Only signing in again (Settings → Accounts → Steam account) brings it back. Not set when Steam
+        /// merely couldn't be reached. Cleared when Steam says it is signed in or accepts a token.
+        /// </summary>
+        public static bool SignInExpired { get; private set; }
+
+        /// <summary>What Steam just said of the sign-in in Scarlett's browser.</summary>
+        public static void NoteSignIn(bool signedIn)
+        {
+            if (SignInExpired == !signedIn) return;
+            SignInExpired = !signedIn;
+            DebugLogger.Log(signedIn ? "[Steam] Scarlett's Steam sign-in is back" : "[Steam] Scarlett's Steam sign-in has expired: it needs signing in again");
+        }
+
         /// <summary>Uses Steam's sign-in cookies, so friends' pages show what they show you as a friend.</summary>
         public static void UseSession(IEnumerable<Cookie> cookies)
         {
@@ -127,7 +142,11 @@ namespace Scarlett.Services.Library
                 result = await SendAsync(request(token), ct);
             }
             if (result.Status == WebApiStatus.Unauthorized) _good = null;
-            else if (result.Status == WebApiStatus.Ok) _good = new(userId, token);
+            else if (result.Status == WebApiStatus.Ok)
+            {
+                _good = new(userId, token);
+                NoteSignIn(true);
+            }
             return result;
         }
 

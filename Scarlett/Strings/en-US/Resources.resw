@@ -1837,6 +1837,14 @@
     <value>Steam account linked</value>
     <comment>ShellPage.SteamSignIn.cs</comment>
   </data>
+  <data name="SteamSignInExpired" xml:space="preserve">
+    <value>Sign in again</value>
+    <comment>AccountsSettingsRows.cs</comment>
+  </data>
+  <data name="SteamSignInExpiredNote" xml:space="preserve">
+    <value>Steam’s sign-in has expired. The library shows the games it last listed; sign in again to bring it up to date.</value>
+    <comment>AccountsSettingsRows.cs</comment>
+  </data>
   <data name="SteamAccountWasntLinkedTrySigningInAgain" xml:space="preserve">
     <value>Steam account wasn’t linked. Try signing in again.</value>
     <comment>ShellPage.SteamSignIn.cs</comment>

@@ -77,6 +77,32 @@ namespace Scarlett.Tests
             Assert.Equal((false, null, null), SteamWebToken.ParseClientJsToken("""{"logged_in":false}"""));
             Assert.Equal((false, null, null), SteamWebToken.ParseClientJsToken("<html>"));
         }
+
+        [Fact]
+        public void OnlySteamsOwnAnswerSaysNotSignedIn()
+        {
+            Assert.True(SteamWebToken.IsClientJsToken("""{"logged_in":false}"""));
+            Assert.True(SteamWebToken.IsClientJsToken("""{"logged_in":true,"steamid":"76561198000000000","token":"abc.def.ghi"}"""));
+            // An error page, an empty page or other JSON in its place says nothing about the sign-in.
+            Assert.False(SteamWebToken.IsClientJsToken("<html>"));
+            Assert.False(SteamWebToken.IsClientJsToken(""));
+            Assert.False(SteamWebToken.IsClientJsToken(null));
+            Assert.False(SteamWebToken.IsClientJsToken("""{"success":false}"""));
+            Assert.False(SteamWebToken.IsClientJsToken("[]"));
+        }
+
+        [Fact]
+        public void DescribesHowTheSignInIsHeldWithoutTheTokens()
+        {
+            string signIn = "76561198000000000%7C%7C" + Expiring(Now.AddHours(-3));
+            string renewal = "76561198000000000%7C%7C" + Expiring(Now.AddDays(100).AddMinutes(5));
+            Assert.Equal("sign-in cookie kept, expired 3 h 0 min ago; renewal cookie kept, expires in 2400 h 5 min",
+                SteamWebToken.DescribeSignIn((false, signIn), (false, renewal), Now));
+            Assert.Equal("sign-in cookie for this run only, expired 3 h 0 min ago; renewal cookie for this run only, expires in 2400 h 5 min",
+                SteamWebToken.DescribeSignIn((true, signIn), (true, renewal), Now));
+            Assert.Equal("sign-in cookie none; renewal cookie none", SteamWebToken.DescribeSignIn(null, null, Now));
+            Assert.Equal("sign-in cookie kept, missing; renewal cookie kept, unreadable", SteamWebToken.DescribeSignIn((false, "junk"), (false, "1%7C%7Cnot-a-jwt"), Now));
+        }
     }
 
     public sealed class SteamRemoteDataTests

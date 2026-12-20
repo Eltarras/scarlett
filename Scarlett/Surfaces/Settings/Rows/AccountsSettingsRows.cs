@@ -45,7 +45,10 @@ namespace Scarlett.Surfaces
                     Value = () => _signIn.EpicSignedIn ? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"), Invoke = () => _signIn.OpenEpicSignIn(null) },
                 new() { Label = L10n.Get("SteamAccount"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("SteamAccountDescription"),
-                    Value = () => d.LinkedSteamId == null ? L10n.Get("NotLinked") : L10n.Get("Linked"), Invoke = _signIn.OpenSteamSignIn },
+                    // "Linked" is the account Scarlett remembers; Steam's sign-in behind it can expire, and says so here.
+                    Value = () => d.LinkedSteamId == null ? L10n.Get("NotLinked") : SteamCommunity.SignInExpired ? L10n.Get("SteamSignInExpired") : L10n.Get("Linked"),
+                    Note = () => d.LinkedSteamId != null && SteamCommunity.SignInExpired ? L10n.Get("SteamSignInExpiredNote") : null,
+                    Invoke = _signIn.OpenSteamSignIn },
                 new() { Label = L10n.Get("XboxFriends"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("XboxFriendsDescription"),
                     Value = () => XboxFriends.SignedIn ? XboxFriends.Gamertag ?? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"),

@@ -181,9 +181,18 @@ namespace Scarlett.Services.Library
         // ── Steam (owned) ───────────────────────────────────────────────
 
         /// <summary>
+        /// Whether the last read of the Steam library had the account's own list from Steam just then. False when it
+        /// was put together from the list kept before and what Steam has on this PC: worth reading again later.
+        /// </summary>
+        public static bool SteamOwnedFromAccount { get => _steamOwnedFromAccount; private set => _steamOwnedFromAccount = value; }
+        private static volatile bool _steamOwnedFromAccount; // set where the list is read, off the UI thread
+
+        /// <summary>
         /// Every Steam game you own, installed or not. The full list comes from your Steam Community games page (with
         /// Scarlett's Steam sign-in, or a public profile). Otherwise it's the games Steam keeps art for on this PC. Names
-        /// come from that page, then Steam's own app cache (appinfo.vdf), then SteamGridDB as a last resort.
+        /// come from that page, then Steam's own app cache (appinfo.vdf), then SteamGridDB as a last resort. When Steam
+        /// gives no list (Scarlett's sign-in has expired, or Steam can't be reached), the list it last gave for the
+        /// account is used, so the library stays whole until the sign-in is back.
         /// </summary>
         public static Task<List<StoreItem>> SteamOwnedAsync(bool force = false) => Cached("steam-owned", force, async () =>
         {
@@ -192,11 +201,24 @@ namespace Scarlett.Services.Library
             var owned = new Dictionary<string, string>(); // appid → name
             var fromCacheOnly = new HashSet<string>();     // only seen in Steam's art cache, not on your games page
 
-            if (SteamCommunity.LocalUserId() is string user && await SteamCommunity.OwnedGamesAsync(user) is { } list)
+            if (SteamCommunity.LocalUserId() is string user)
             {
-                foreach (var (id, name) in list) owned[id] = name;
-                DebugLogger.Log($"[Steam] owned games from Steam Community: {list.Count}");
+                var list = await SteamCommunity.OwnedGamesAsync(user);
+                SteamOwnedFromAccount = list != null;
+                if (list != null)
+                {
+                    SteamOwnedList.Save(CacheDir, user, list);
+                    DebugLogger.Log($"[Steam] owned games from Steam Community: {list.Count}");
+                }
+                else if (SteamOwnedList.Load(CacheDir, user) is { } kept)
+                {
+                    list = kept;
+                    DebugLogger.Log($"[Steam] owned games: no list from Steam now; using the {kept.Count} it gave on {SteamOwnedList.KeptAt(CacheDir, user):yyyy-MM-dd}");
+                }
+                if (list != null)
+                    foreach (var (id, name) in list) owned[id] = name;
             }
+            else SteamOwnedFromAccount = false;
 
             var cache = Path.Combine(steam, "appcache", "librarycache");
             if (Directory.Exists(cache))

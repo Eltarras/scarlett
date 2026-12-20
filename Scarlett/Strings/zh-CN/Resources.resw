@@ -1837,6 +1837,14 @@
     <value>Steam 账户已关联</value>
     <comment>ShellPage.SteamSignIn.cs</comment>
   </data>
+  <data name="SteamSignInExpired" xml:space="preserve">
+    <value>重新登录</value>
+    <comment>AccountsSettingsRows.cs</comment>
+  </data>
+  <data name="SteamSignInExpiredNote" xml:space="preserve">
+    <value>Steam 登录已过期。游戏库显示的是上次获取的游戏列表；重新登录即可更新。</value>
+    <comment>AccountsSettingsRows.cs</comment>
+  </data>
   <data name="SteamAccountWasntLinkedTrySigningInAgain" xml:space="preserve">
     <value>Steam 账户未关联。请重新登录。</value>
     <comment>ShellPage.SteamSignIn.cs</comment>

@@ -958,7 +958,15 @@
   </data>  <data name="SteamAccountLinked" xml:space="preserve">
     <value>Account Steam collegato</value>
     <comment>ShellPage.SteamSignIn.cs</comment>
-  </data>  <data name="SteamAccountWasntLinkedTrySigningInAgain" xml:space="preserve">
+  </data>  <data name="SteamSignInExpired" xml:space="preserve">
+    <value>Rieffettua il login</value>
+    <comment>AccountsSettingsRows.cs</comment>
+  </data>
+  <data name="SteamSignInExpiredNote" xml:space="preserve">
+    <value>Il login di Steam è scaduto. La raccolta mostra i giochi dell’ultimo elenco: rieffettua il login per aggiornarla.</value>
+    <comment>AccountsSettingsRows.cs</comment>
+  </data>
+  <data name="SteamAccountWasntLinkedTrySigningInAgain" xml:space="preserve">
     <value>Account Steam non collegato. Rieffettua il login.</value>
     <comment>ShellPage.SteamSignIn.cs</comment>
   </data>  <data name="SteamGridDBAPIKey" xml:space="preserve">

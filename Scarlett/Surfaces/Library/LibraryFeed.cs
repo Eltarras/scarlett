@@ -21,9 +21,11 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The Steam session arrived after the library loaded (it comes with the Friends page): read the full Steam library
-        /// again, since the first pass could only see what Steam caches on this PC.
+        /// again, since the first pass could only see the list kept from before and what Steam caches on this PC. Set
+        /// once Steam has given the account's list in this run.
         /// </summary>
         private bool _steamOwnedWithSession;
+        private bool _readingSteamOwned;
 
         /// <summary>Every title, grouped from the games as they were when last asked for (<see cref="Invalidate"/> regroups).</summary>
         public List<LibraryEntry> Entries => _entries ??= BuildEntries();
@@ -71,9 +73,17 @@ namespace Scarlett.Surfaces
 
         public async Task RefreshSteamOwnedWithSessionAsync()
         {
-            if (_steamOwnedWithSession || !SteamCommunity.HasSession) return;
-            _steamOwnedWithSession = true;
-            await LoadOwnedFrom(GameSource.Steam, StoreCatalog.SteamOwnedAsync(force: true));
+            if (_steamOwnedWithSession || _readingSteamOwned || !SteamCommunity.HasSession) return;
+            // Reading the list can renew the sign-in, which reads the session again and comes back here.
+            _readingSteamOwned = true;
+            try
+            {
+                await LoadOwnedFrom(GameSource.Steam, StoreCatalog.SteamOwnedAsync(force: true));
+                // Without the account's own list (the sign-in has expired, Steam didn't answer), the next time the
+                // session is read tries again: after signing in again, or when it is read every six hours.
+                _steamOwnedWithSession = StoreCatalog.SteamOwnedFromAccount;
+            }
+            finally { _readingSteamOwned = false; }
         }
 
         private async Task LoadOwnedFrom(GameSource source, Task<List<StoreItem>> fetch)
