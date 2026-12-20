@@ -1,3 +1,4 @@
+using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using System;
@@ -13,10 +14,15 @@ namespace Scarlett.Surfaces
     /// <param name="Games">Everything on it, as its View all grid shows them.</param>
     /// <param name="Shown">The games the row previews.</param>
     /// <param name="ViewAll">The row ends with a View all tile.</param>
-    /// <param name="Index">The shelf's place among the Store's shelves; -1 for the search results.</param>
+    /// <param name="Index">
+    /// The shelf's place among the Store's shelves, which it keeps while a storefront filter hides other shelves; -1 for
+    /// the search results, -2 for every game on sale (<see cref="StoreViewModel.Sales"/>).
+    /// </param>
     internal sealed record StoreSection(string Title, IReadOnlyList<StoreGame> Games, IReadOnlyList<StoreGame> Shown, bool ViewAll, int Index)
     {
-        public bool IsResults => Index < 0;
+        public const int ResultsIndex = -1, SalesIndex = -2;
+
+        public bool IsResults => Index == ResultsIndex;
     }
 
     /// <summary>A tile by its ID (a game's key, or a View all tile's), and whether it is in the featured block at the top.</summary>
@@ -31,7 +37,9 @@ namespace Scarlett.Surfaces
 
     /// <summary>
     /// The Store page's model: a featured block picked from the shelves, the shelves themselves (each previewing a few
-    /// games and ending with View all), and search results above them while there are any. Moving along and between
+    /// games and ending with View all), and search results above them while there are any. The player can narrow all of
+    /// it to the storefronts they pick (<see cref="ToggleStore"/>), and open every game on sale as one list
+    /// (<see cref="OpenSales"/>). Moving along and between
     /// shelves is the shelves control's own, so actions take the tile they act on. After every change it makes, and when
     /// told the shelves changed (<see cref="ShelvesChanged"/>), it announces each feed whose value differs from the one
     /// it last announced (<see cref="SurfaceModel.FeedChanged"/>); with nothing listening nothing is noted.
@@ -54,6 +62,8 @@ namespace Scarlett.Surfaces
         private const string ViewAllPrefix = "viewall:";
 
         private readonly Func<IReadOnlyList<(string Title, List<StoreGame> Games)>> _shelves;
+        private readonly Func<string?> _lead;
+        private readonly HashSet<GameSource> _stores = new();
         private readonly Func<bool> _loading;
         private readonly Dictionary<string, StoreGame> _games;
         private readonly Func<string, Task<List<StoreGame>>> _search;
@@ -68,11 +78,13 @@ namespace Scarlett.Surfaces
         /// <param name="search">Searches every store.</param>
         /// <param name="openGame">Opens a game's page.</param>
         /// <param name="openSection">Opens a row's View all grid.</param>
+        /// <param name="lead">The title of the shelf the featured block leads with while a seasonal sale runs (its own); null with none.</param>
         public StoreViewModel(Func<IReadOnlyList<(string Title, List<StoreGame> Games)>> shelves, Func<bool> loading,
             Dictionary<string, StoreGame> games, Func<string, Task<List<StoreGame>>> search, Action<StoreGame> openGame,
-            Action<StoreSection> openSection)
+            Action<StoreSection> openSection, Func<string?>? lead = null)
         {
             _shelves = shelves;
+            _lead = lead ?? (() => null);
             _loading = loading;
             _games = games;
             _search = search;
@@ -111,6 +123,78 @@ namespace Scarlett.Surfaces
         /// <summary>The results changed (or went away): the rows are laid out again.</summary>
         public event Action? ResultsChanged;
 
+        /// <summary>The storefronts the Store is narrowed to; none is every store.</summary>
+        public IReadOnlyCollection<GameSource> Stores => _stores;
+
+        /// <summary>The storefront filter changed: the featured block is picked again and the rows are laid out again.</summary>
+        public event Action? StoresChanged;
+
+        /// <summary>The storefronts the player can narrow the Store to: those selling a game on its shelves; none when only one does.</summary>
+        public List<GameSource> StoreChoices() => StoreFilter.Choices(_shelves().SelectMany(shelf => shelf.Games));
+
+        /// <summary>Adds a storefront to the filter, or takes it out again. With none left, every store shows.</summary>
+        public void ToggleStore(GameSource store)
+        {
+            var stores = _stores.ToHashSet();
+            if (!stores.Remove(store)) stores.Add(store);
+            SetStores(stores);
+        }
+
+        /// <summary>Narrows the Store to these storefronts; none shows every store. Search results are never narrowed.</summary>
+        public void SetStores(IEnumerable<GameSource> stores)
+        {
+            var next = stores.ToHashSet();
+            if (next.SetEquals(_stores)) return;
+            var before = Before();
+            _stores.Clear();
+            _stores.UnionWith(next);
+            // The block is picked afresh: its games may not be sold by the stores that are left.
+            Front = _loading() || Front == null ? Front : Pick(keep: Front);
+            _frontKeys = Front?.Games.Select(game => game.Key).ToHashSet(StringComparer.OrdinalIgnoreCase) ?? new();
+            Tell(before);
+            StoresChanged?.Invoke();
+        }
+
+        /// <summary>A game's best offer as its tile shows it: the lowest price among the stores the Store is narrowed to.</summary>
+        public StoreOffer? Best(StoreGame game) => StoreFilter.Cheapest(game, _stores);
+
+        /// <summary>A game's discount as its tile shows it (<see cref="StoreSale.Of"/>), among the stores the Store is narrowed to.</summary>
+        public StoreSale? Sale(StoreGame game) => StoreSale.Of(game, _stores);
+
+        /// <summary>
+        /// Every game on the shelves that is on sale, the biggest discount first, as one list: its View all grid is the
+        /// place to see every sale at once. Its row is never shown, so it previews nothing.
+        /// </summary>
+        public StoreSection Sales() => new("All sales", StoreSale.OnSale(Filtered().SelectMany(shelf => shelf.Games), _stores),
+            Array.Empty<StoreGame>(), ViewAll: false, Index: StoreSection.SalesIndex);
+
+        /// <summary>Opens every game on sale as a grid; false when none is.</summary>
+        public bool OpenSales()
+        {
+            var sales = Sales();
+            if (sales.Games.Count == 0) return false;
+            _openSection(sales);
+            return true;
+        }
+
+        /// <summary>The shelves with only the games the picked storefronts sell, each with its place among all the shelves; a shelf left empty is left out.</summary>
+        private List<(int Index, string Title, List<StoreGame> Games)> Filtered()
+        {
+            var shelves = _shelves();
+            var filtered = new List<(int, string, List<StoreGame>)>(shelves.Count);
+            for (int i = 0; i < shelves.Count; i++)
+            {
+                var (title, games) = shelves[i];
+                // No filter: the shelf's own list, so that nothing is copied and View all shows the very list.
+                var kept = _stores.Count == 0 ? games : games.Where(game => StoreFilter.Sells(game, _stores)).ToList();
+                if (kept.Count > 0 || _stores.Count == 0) filtered.Add((i, title, kept));
+            }
+            return filtered;
+        }
+
+        private FrontPicks.Store<StoreGame> Pick(FrontPicks.Store<StoreGame>? keep) =>
+            FrontPicks.ForStore(Filtered().Select(shelf => (shelf.Title, shelf.Games)).ToList(), game => game.Key, keep, _lead());
+
         /// <summary>The search's status changed.</summary>
         public event Action? StatusChanged;
 
@@ -121,7 +205,7 @@ namespace Scarlett.Surfaces
         public void PickFront()
         {
             var before = Before();
-            Front = FrontPicks.ForStore(_shelves(), game => game.Key, keep: Front);
+            Front = Pick(keep: Front);
             _frontKeys = Front.Games.Select(game => game.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             Tell(before);
         }
@@ -139,14 +223,12 @@ namespace Scarlett.Surfaces
             var sections = new List<StoreSection>();
             // Results always end with View all, which opens them as a grid.
             if (Results is (string query, List<StoreGame> results))
-                sections.Add(new StoreSection(query, results, results.Take(ShelfPreview).ToList(), ViewAll: true, Index: -1));
-            var shelves = _shelves();
-            for (int i = 0; i < shelves.Count; i++)
+                sections.Add(new StoreSection(query, results, results.Take(ShelfPreview).ToList(), ViewAll: true, Index: StoreSection.ResultsIndex));
+            foreach (var (index, title, games) in Filtered())
             {
-                var (title, games) = shelves[i];
                 // Under the featured block, the shelves skip the games it already shows.
                 var shown = (front ? Preview(games) : games.Take(ShelfPreview)).ToList();
-                sections.Add(new StoreSection(title, games, shown, ViewAll: games.Count > shown.Count, Index: i));
+                sections.Add(new StoreSection(title, games, shown, ViewAll: games.Count > shown.Count, Index: index));
             }
             return sections;
         }
@@ -164,7 +246,8 @@ namespace Scarlett.Surfaces
 
         /// <summary>The featured block's games and each shelf's preview under it: the games whose prices are fetched first.</summary>
         public IEnumerable<StoreGame> Previewed(IEnumerable<(string Title, List<StoreGame> Games)> shelves) =>
-            (Front?.Games ?? Enumerable.Empty<StoreGame>()).Concat(shelves.SelectMany(shelf => Preview(shelf.Games)));
+            (Front?.Games ?? Enumerable.Empty<StoreGame>())
+            .Concat(shelves.SelectMany(shelf => Preview(shelf.Games.Where(game => StoreFilter.Sells(game, _stores)))));
 
         /// <summary>
         /// The game on a tile. The featured block's games are the shelves' own copies: a search can list the same game
@@ -224,7 +307,7 @@ namespace Scarlett.Surfaces
             {
                 if (!int.TryParse(tile.Id[ViewAllPrefix.Length..], out int i)) return false;
                 // The results' View all, or a shelf's. Once the results are cleared, theirs opens the first shelf.
-                int index = i < 0 && Results != null ? -1 : Math.Max(0, i);
+                int index = i < 0 && Results != null ? StoreSection.ResultsIndex : Math.Max(0, i);
                 if (Sections().FirstOrDefault(section => section.Index == index) is not StoreSection section) return false;
                 _openSection(section);
                 return true;

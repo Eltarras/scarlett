@@ -41,6 +41,11 @@ namespace Scarlett.Services.Library
             "Recently added" => L10n.Get("ShelfRecentlyAdded"),
             "Leaving soon" => L10n.Get("LeavingSoon"),
             "Coming soon" => L10n.Get("ComingSoon"),
+            "All sales" => L10n.Get("StoreAllSales"),
+            "Steam Spring Sale" => L10n.Get("SaleSteamSpring"),
+            "Steam Summer Sale" => L10n.Get("SaleSteamSummer"),
+            "Steam Autumn Sale" => L10n.Get("SaleSteamAutumn"),
+            "Steam Winter Sale" => L10n.Get("SaleSteamWinter"),
             "Action & adventure" => L10n.Get("GenreActionAdventure"),
             "Shooter" => L10n.Get("GenreShooter"),
             "Role playing" => L10n.Get("GenreRolePlaying"),
@@ -117,9 +122,10 @@ namespace Scarlett.Services.Library
         // ── Shelves ─────────────────────────────────────────────────────
 
         /// <summary>The Store's shelves, and whether every source answered: when one didn't, its shelf is missing or short.</summary>
-        public sealed record StoreShelves(List<(string Title, List<StoreGame> Games)> Shelves, bool Complete);
+        /// <param name="Sale">The seasonal sale a store is running (<see cref="SaleEvents"/>), whose shelf leads the others; null with none.</param>
+        internal sealed record StoreShelves(List<(string Title, List<StoreGame> Games)> Shelves, bool Complete, SaleEvent? Sale = null);
 
-        public static async Task<StoreShelves> ShelvesAsync(IEnumerable<StoreItem> gamePass)
+        internal static async Task<StoreShelves> ShelvesAsync(IEnumerable<StoreItem> gamePass)
         {
             var seen = new HashSet<string>();
             var shelves = new List<(string, List<StoreGame>)>();
@@ -140,7 +146,6 @@ namespace Scarlett.Services.Library
             var deals = Task.Run(DealsAsync);
             var epic = Task.Run(EpicFreeAsync);
             var featured = await Read(steam, new Dictionary<string, List<StoreGame>>());
-            if (featured.TryGetValue("top_sellers", out var top)) Add("Top sellers", top);
             var (dealList, dealsComplete) = await Read(deals, (new List<StoreGame>(), false));
             complete &= dealsComplete;
             // Deals only know the legacy Steam art path, which 404s for newer games: take the featured list's URL when it has the game.
@@ -156,12 +161,24 @@ namespace Scarlett.Services.Library
             // Off the caller's thread (the UI's): reading Steam's answers and matching titles would otherwise run on it.
             var marking = featured.Values.SelectMany(list => list).Concat(dealList).ToList();
             await Task.Run(() => MarkAddOnsAsync(marking));
+            featured.TryGetValue("top_sellers", out var top);
+            featured.TryGetValue("specials", out var specials);
+            // A seasonal sale leads the Store with a shelf of its own: Steam's specials and its deals, which then aren't
+            // listed again under On sale and Deals. The top sellers keep theirs, with the discounts on their tiles.
+            var priced = (top ?? new List<StoreGame>()).Select(game => game.Offers.FirstOrDefault(offer => offer.Source == GameSource.Steam))
+                .Where(offer => offer?.Price is > 0).ToList();
+            var sale = SaleEvents.Steam(DateTimeOffset.UtcNow, priced.Count(offer => offer!.Regular > offer.Price), priced.Count);
+            if (sale != null)
+                Add(sale.Title, (specials ?? new List<StoreGame>()).Concat(dealList.Where(game => game.FeaturedDeal?.Source == GameSource.Steam)));
+            if (top != null) Add("Top sellers", top);
             Add("Deals", dealList);
             Add("Free games", await Read(epic, new List<StoreGame>()));
-            if (featured.TryGetValue("specials", out var specials)) Add("On sale", specials);
+            if (specials != null) Add("On sale", specials);
             Add("Included with Game Pass", gamePass.Take(40).Select(FromGamePass));
             if (featured.TryGetValue("new_releases", out var fresh)) Add("New releases", fresh);
-            return new StoreShelves(shelves, complete);
+            // No shelf for it (Steam's lists didn't load): no sale to lead with either.
+            if (sale != null && (shelves.Count == 0 || shelves[0].Item1 != sale.Title)) sale = null;
+            return new StoreShelves(shelves, complete, sale);
         }
 
         private static async Task MarkAddOnsAsync(IEnumerable<StoreGame> games)

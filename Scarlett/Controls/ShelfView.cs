@@ -14,6 +14,12 @@ using Windows.Foundation;
 
 namespace Scarlett.Controls
 {
+    /// <summary>A chip above the shelves: a list to open, or a filter to switch.</summary>
+    /// <param name="On">A filter that is switched on: the chip is drawn light.</param>
+    /// <param name="Accent">A sale: the chip is drawn in the accent colour.</param>
+    /// <param name="StartsGroup">The first of a group of chips: a gap sets it apart from the chip before it.</param>
+    public sealed record ShelfChip(string Label, bool On = false, bool Accent = false, bool StartsGroup = false);
+
     /// <summary>What a shelf tile's badge says.</summary>
     /// <param name="Text">Its words: a price or a status. Empty with only a discount to show.</param>
     /// <param name="Sale">A game on sale: the discount ("-60%"), drawn as an accent pill before the words.</param>
@@ -90,9 +96,10 @@ namespace Scarlett.Controls
             }
         }
 
-        private sealed class Chip(Border ring, TextBlock label)
+        private sealed class Chip(Border ring, Border pill, TextBlock label)
         {
             public Border Ring { get; } = ring;
+            public Border Pill { get; } = pill;
             public TextBlock Label { get; } = label;
         }
 
@@ -115,7 +122,7 @@ namespace Scarlett.Controls
             Margin = new Thickness(0, 0, 0, 6), Visibility = Visibility.Collapsed,
         };
         private readonly List<Chip> _chips = new();
-        private IReadOnlyList<string> _chipLabels = Array.Empty<string>();
+        private IReadOnlyList<ShelfChip> _chipsShown = Array.Empty<ShelfChip>();
         private int _chip;
         private bool _inChips;
         private Chip? _ringedChip;
@@ -166,7 +173,7 @@ namespace Scarlett.Controls
         private static bool _onScreenAsked;
 
         public event Action<StoreItem>? Activated;
-        /// <summary>A chip was chosen (A on it, or a tap): its place among the labels given to <see cref="SetChips"/>.</summary>
+        /// <summary>A chip was chosen (A on it, or a tap): its place among the chips given to <see cref="SetChips"/>.</summary>
         public event Action<int>? ChipActivated;
         internal event Action? SelectedWithPointer;
         internal bool HeaderFocused => _inHeader;
@@ -225,28 +232,38 @@ namespace Scarlett.Controls
         }
 
         /// <summary>
-        /// The chips at the very top, above the header: each names a list and opens it (<see cref="ChipActivated"/> says
-        /// which). None hides the row. The same labels again change nothing, so the cursor stays on its chip.
+        /// The chips at the very top, above the header: each names a list and opens it, or a filter and switches it
+        /// (<see cref="ChipActivated"/> says which was chosen). None hides the row. The same chips again change nothing, and
+        /// the same labels with other looks (a filter switched) only repaint them, so the cursor stays on its chip.
         /// </summary>
-        public void SetChips(IReadOnlyList<string> labels)
+        public void SetChips(IReadOnlyList<ShelfChip> chips)
         {
-            if (labels.Count == _chipLabels.Count && System.Linq.Enumerable.SequenceEqual(labels, _chipLabels)) return;
-            _chipLabels = new List<string>(labels);
+            if (System.Linq.Enumerable.SequenceEqual(chips, _chipsShown)) return;
+            bool sameRow = chips.Count == _chipsShown.Count;
+            for (int i = 0; sameRow && i < chips.Count; i++)
+                sameRow = chips[i].Label == _chipsShown[i].Label && chips[i].StartsGroup == _chipsShown[i].StartsGroup;
+            _chipsShown = new List<ShelfChip>(chips);
+            if (sameRow)
+            {
+                for (int i = 0; i < chips.Count; i++) Paint(_chips[i], chips[i]);
+                return;
+            }
             _chipPanel.Children.Clear();
             _chips.Clear();
             _ringedChip = null;
-            var fill = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Subtle));
-            for (int i = 0; i < labels.Count; i++)
+            for (int i = 0; i < chips.Count; i++)
             {
                 int index = i;
-                var label = new TextBlock { Text = labels[i], FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-                var pill = new Border { Child = label, Background = fill, CornerRadius = new CornerRadius(ChipRadius), Padding = new Thickness(14, 6, 14, 6) };
+                var label = new TextBlock { Text = chips[i].Label, FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+                var pill = new Border { Child = label, CornerRadius = new CornerRadius(ChipRadius), Padding = new Thickness(14, 6, 14, 6) };
                 var ring = new Border
                 {
                     Child = pill, Padding = new Thickness(3), CornerRadius = new CornerRadius(Shape.RingAround(ChipRadius)),
                     BorderThickness = Shape.FocusRingThicknessLarge, BorderBrush = NoRing, Background = NoRing,
+                    // A gap sets a group of chips (the lists) apart from the one before it (the filters).
+                    Margin = new Thickness(chips[i].StartsGroup && i > 0 ? ChipGroupGap : 0, 0, 0, 0),
                 };
-                // A chip is a button: one tap opens its list, and the cursor goes there too.
+                // A chip is a button: one tap chooses it, and the cursor goes there too.
                 ring.Tapped += (_, e) =>
                 {
                     e.Handled = true;
@@ -257,8 +274,10 @@ namespace Scarlett.Controls
                     UpdateRing(false, scroll: false);
                     ChipActivated?.Invoke(index);
                 };
+                var chip = new Chip(ring, pill, label);
+                Paint(chip, chips[i]);
                 _chipPanel.Children.Add(ring);
-                _chips.Add(new Chip(ring, label));
+                _chips.Add(chip);
             }
             _chipScroll.Visibility = _chips.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             _chip = Math.Clamp(_chip, 0, Math.Max(0, _chips.Count - 1));
@@ -271,6 +290,17 @@ namespace Scarlett.Controls
             UpdateRing(false, scroll: false);
         }
 
+        /// <summary>A chip's look: light when it is switched on, the accent for a sale, and otherwise the quiet fill of a list to open.</summary>
+        private static void Paint(Chip chip, ShelfChip look)
+        {
+            var (fill, text) = look.On ? (Palette.Text, Palette.TextOnLight)
+                : look.Accent ? (Palette.Accent, Palette.TextOnAccent)
+                : (Palette.LightAt(Theming.Opacity.Subtle), Palette.Text);
+            chip.Pill.Background = new SolidColorBrush(fill);
+            chip.Label.Foreground = new SolidColorBrush(text);
+        }
+
+        private const double ChipGroupGap = 14;
         private const double ChipRadius = 16;
 
         internal void ShowHeader(bool show)

@@ -43,7 +43,9 @@ namespace Scarlett.Services.Library
         /// The block picked before from earlier shelves (the Store's shelves loaded again behind it): each of its picks still
         /// on its shelf keeps its place, so the block doesn't change under the player for nothing.
         /// </param>
-        internal static Store<T> ForStore<T>(IReadOnlyList<(string Title, List<T> Games)> shelves, Func<T, string> key, Store<T>? keep = null) where T : class
+        /// <param name="lead">A shelf whose first game is the feature ahead of the top sellers: a seasonal sale's, while one runs.</param>
+        internal static Store<T> ForStore<T>(IReadOnlyList<(string Title, List<T> Games)> shelves, Func<T, string> key, Store<T>? keep = null,
+            string? lead = null) where T : class
         {
             IEnumerable<T> List(string title) => shelves.FirstOrDefault(s => s.Title == title).Games ?? Enumerable.Empty<T>();
             var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -53,7 +55,7 @@ namespace Scarlett.Services.Library
                 && List(before.Shelf).FirstOrDefault(game => string.Equals(key(game), key(before.Game), StringComparison.OrdinalIgnoreCase)) is T game
                 && used.Add(key(game)) ? new(game, before.Shelf) : null;
 
-            var feature = Kept(keep?.Feature) ?? Take("Top sellers") ?? Take("New releases");
+            var feature = Kept(keep?.Feature) ?? (lead != null ? Take(lead) : null) ?? Take("Top sellers") ?? Take("New releases");
             if (feature == null)
                 foreach (var (title, _) in shelves)
                     if ((feature = Take(title)) != null) break;

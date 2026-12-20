@@ -32,6 +32,9 @@ namespace Scarlett.Surfaces
         /// <summary>The shelves by their fixed English titles (UnifiedStore.ShelfLabel shows them), each game on one.</summary>
         public List<(string Title, List<StoreGame> Games)> Shelves { get; private set; } = new();
 
+        /// <summary>The seasonal sale a store is running, whose shelf is the first of <see cref="Shelves"/>; null with none.</summary>
+        public SaleEvent? Sale { get; private set; }
+
         public bool Loading { get; private set; }
 
         /// <summary>A load has finished (or failed) since the lists were last refreshed.</summary>
@@ -79,7 +82,7 @@ namespace Scarlett.Surfaces
                 var loaded = await FetchAsync(force);
                 complete = loaded.Complete;
                 // A retry that got fewer games than the shelves already show leaves them be until a fuller one.
-                if (StoreReload.Replaces(complete, Shelves, loaded.Shelves)) Put(loaded.Shelves);
+                if (StoreReload.Replaces(complete, Shelves, loaded.Shelves)) Put(loaded);
             }
             catch (Exception ex) { DebugLogger.Log($"[Store] load failed: {ex.Message}"); }
             _complete = complete;
@@ -113,7 +116,7 @@ namespace Scarlett.Surfaces
             _complete = loaded?.Complete == true;
             if (loaded == null || !StoreReload.Replaces(_complete, Shelves, loaded.Shelves)) return;
             if (StoreReload.Same(Shelves, loaded.Shelves)) { RefreshPrices(); return; }
-            Put(loaded.Shelves);
+            Put(loaded);
             Changed?.Invoke();
         }
 
@@ -135,8 +138,9 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>Puts in new shelves. A game already known keeps what was fetched for it, so its tile keeps its price.</summary>
-        private void Put(List<(string Title, List<StoreGame> Games)> shelves)
+        private void Put(UnifiedStore.StoreShelves loaded)
         {
+            var shelves = loaded.Shelves;
             foreach (var (_, games) in shelves)
                 foreach (var game in games)
                 {
@@ -144,6 +148,8 @@ namespace Scarlett.Surfaces
                     Games[game.Key] = game;
                 }
             Shelves = shelves;
+            // The sale goes with its shelf: shelves that are kept keep the sale they were loaded with.
+            Sale = loaded.Sale;
         }
 
         /// <summary>Settings' store refresh: the next <see cref="Load"/> fetches the shelves again.</summary>

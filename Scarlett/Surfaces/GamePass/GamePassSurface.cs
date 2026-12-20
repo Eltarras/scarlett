@@ -335,7 +335,7 @@ namespace Scarlett.Surfaces
                     view.Add(new Shelf(Label(shelf), tiles, RankedCovers: shelf.Ranked));
                 }
                 _shelves.SetShelves(view, L10n.Get("CouldntLoadTheGamePassCatalog"), item => ShelfBadge.Of(Badge(item, installed)));
-                _shelves.SetChips(_model.Browse.Select(Label).ToList());
+                _shelves.SetChips(_model.Browse.Select(shelf => new ShelfChip(Label(shelf))).ToList());
                 _shelvesFrom = inputs;
                 Lap("gp:show:shelves", lap);
             }

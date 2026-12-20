@@ -6593,6 +6593,30 @@
     <value>1 game on sale, {0}% off</value>
     <comment>Beside the Store's title when only one of its games is on sale.  StoreSurface.cs</comment>
   </data>
+  <data name="StoreAllSales" xml:space="preserve">
+    <value>All sales</value>
+    <comment>A Store chip and the title of its list: every game on sale, the biggest discount first.  StoreSurface.cs</comment>
+  </data>
+  <data name="SaleSteamSpring" xml:space="preserve">
+    <value>Steam Spring Sale</value>
+    <comment>Steam's seasonal sale, as the Store names its shelf and chip while it runs.  UnifiedStore.cs</comment>
+  </data>
+  <data name="SaleSteamSummer" xml:space="preserve">
+    <value>Steam Summer Sale</value>
+    <comment>Steam's seasonal sale, as the Store names its shelf and chip while it runs.  UnifiedStore.cs</comment>
+  </data>
+  <data name="SaleSteamAutumn" xml:space="preserve">
+    <value>Steam Autumn Sale</value>
+    <comment>Steam's seasonal sale, as the Store names its shelf and chip while it runs.  UnifiedStore.cs</comment>
+  </data>
+  <data name="SaleSteamWinter" xml:space="preserve">
+    <value>Steam Winter Sale</value>
+    <comment>Steam's seasonal sale, as the Store names its shelf and chip while it runs.  UnifiedStore.cs</comment>
+  </data>
+  <data name="SaleUntil1" xml:space="preserve">
+    <value>{0}, until {1}</value>
+    <comment>Beside the Store's title while a seasonal sale runs. {0} is the sale (Steam Winter Sale), {1} the day it ends (4 January).  StoreSurface.cs</comment>
+  </data>
   <data name="FriendsArePlaying" xml:space="preserve">
     <value>Friends are playing</value>
     <comment>A Game Pass row: games your friends play now or played lately.  GamePassSurface.cs</comment>

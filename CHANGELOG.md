@@ -21,6 +21,22 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   first for, and only the eight biggest genres had a row. Up from the chips reaches the search bar, as before. Not
   tried on a handheld yet.
 
+- **The Store follows Steam's seasonal sales.** While Steam's Spring, Summer, Autumn or Winter Sale runs, the Store
+  leads with it: a shelf named after the sale (Steam's specials and its best deals) comes first, its chip is in the
+  accent colour, the featured game is taken from it, and the line beside the Store's title names the sale and its
+  last day ("Steam Winter Sale, until January 4 · 42 games on sale, up to 90% off"). The dates are the ones Valve
+  has published, through the Summer Sale of 2027; after that a sale is recognised in the weeks it falls in every
+  year, while at least half of Steam's top sellers are discounted, and shown without an end date. Epic's and GOG's
+  seasonal sales aren't recognised: neither publishes dates ahead. Not tried on a handheld yet.
+
+- **Every sale in one list, and the Store narrowed to the storefronts you use.** The chips above the featured block
+  start with the storefronts (All stores, Steam, Epic Games, GOG, Xbox): A on one narrows the featured block, every
+  shelf and its View all grid to the games that store sells, and tiles then show that store's price and discount
+  rather than the lowest anywhere. Pick more than one to see them together; All stores clears it. A game only
+  counts for the stores known for it so far, so a shelf can gain games as prices come in, and search results are
+  never narrowed. The choice lasts until Scarlett restarts. After the storefronts comes **All sales**: every game
+  on the Store's shelves that is on sale, the biggest discount first. Not tried on a handheld yet.
+
 - **Better suggestions on Game Pass and the Store.** Game Pass has a **Friends are playing** row: what your Steam,
   Epic and Xbox friends play now or played in the last 30 days that Game Pass includes and you haven't installed,
   the games played right now first. The two games you played last each get a "Because you played" row, where only

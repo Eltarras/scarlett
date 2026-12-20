@@ -1,6 +1,7 @@
 using Scarlett.Models;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Scarlett.Services.Library
 {
@@ -23,27 +24,40 @@ namespace Scarlett.Services.Library
         /// currency the lowest of them counts, as on the tile: a deal elsewhere that isn't the lowest price is no sale.
         /// Until then, the deal the game was listed for.
         /// </summary>
-        public static StoreSale? Of(StoreGame game)
+        /// <param name="stores">The storefronts the Store is narrowed to (<see cref="StoreFilter"/>): only their prices and deals count. None is every store.</param>
+        public static StoreSale? Of(StoreGame game, IReadOnlyCollection<GameSource>? stores = null)
         {
-            var best = game.Cheapest;
+            bool every = stores == null || stores.Count == 0;
+            var best = every ? game.Cheapest : StoreFilter.Cheapest(game, stores!);
             if (best?.Price != null)
                 // A discount that rounds to nothing (a cent off) is no sale.
                 return FrontPicks.Discount(best.Price, best.Regular) is int percent and > 0
                     ? new StoreSale(percent, best.PriceText, best.RegularText != best.PriceText ? best.RegularText : null, best.Source, Local: true)
                     : null;
-            return game.FeaturedDeal is { Savings: int savings and > 0 } deal
+            return game.FeaturedDeal is { Savings: int savings and > 0 } deal && (every || stores!.Contains(deal.Source))
                 ? new StoreSale(Math.Min(savings, 100), deal.Price, null, deal.Source, Local: false)
                 : null;
         }
 
+        /// <summary>The games on sale, each once by its key, the biggest discount first; games with the same discount keep their order.</summary>
+        public static List<StoreGame> OnSale(IEnumerable<StoreGame> games, IReadOnlyCollection<GameSource>? stores = null)
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var found = new List<(StoreGame Game, int Percent)>();
+            foreach (var game in games)
+                if (seen.Add(game.Key) && Of(game, stores) is StoreSale sale) found.Add((game, sale.Percent));
+            // OrderBy is stable: equal discounts stay as the shelves had them.
+            return found.OrderByDescending(entry => entry.Percent).Select(entry => entry.Game).ToList();
+        }
+
         /// <summary>How many of the games are on sale, each counted once by its key, and the biggest discount among them (0 with none).</summary>
-        public static (int Count, int Best) Summary(IEnumerable<StoreGame> games)
+        public static (int Count, int Best) Summary(IEnumerable<StoreGame> games, IReadOnlyCollection<GameSource>? stores = null)
         {
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             int count = 0, best = 0;
             foreach (var game in games)
             {
-                if (!seen.Add(game.Key) || Of(game) is not StoreSale sale) continue;
+                if (!seen.Add(game.Key) || Of(game, stores) is not StoreSale sale) continue;
                 count++;
                 best = Math.Max(best, sale.Percent);
             }

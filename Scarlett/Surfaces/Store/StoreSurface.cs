@@ -21,7 +21,8 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// The unified Store tab: every game listed once with its lowest price (a game on sale with its discount beside
-    /// it), chips that open each shelf's whole list, a featured block above the shelves, and a search box whose results
+    /// it), chips that narrow it to the storefronts you pick and open each shelf's whole list or every sale at once, a
+    /// featured block above the shelves (led by a store's seasonal sale while one runs), and a search box whose results
     /// appear above them as you type. A game opens its page, with every store's offer;
     /// buying is the only hand-off to a store (checkout). The view for <see cref="StoreViewModel"/>; the games come
     /// from <see cref="StoreFeed"/>.
@@ -67,13 +68,21 @@ namespace Scarlett.Surfaces
             _searchBox = searchBox;
             _shelves = shelves;
             _model = new StoreViewModel(() => feed.Shelves, () => feed.Loading, feed.Games, UnifiedStore.SearchAsync,
-                host.OpenStoreProduct, OpenViewAll);
+                host.OpenStoreProduct, OpenViewAll, lead: () => feed.Sale?.Title);
             var drawn = arrange(_model, () => Items);
             var layout = drawn?.Plan ?? StoreLayout.LastResort();
             _drawn = DrawnRegions.Of(drawn);
             Focus = _drawn != null ? DrawnRegions.Focus(layout, _model, () => _drawn) : StoreLayout.Focus(layout);
             _model.ResultsChanged += ShowStore;
             _model.StatusChanged += UpdateInfo;
+            // Narrowed to other storefronts: the block (already picked again) and the rows show their games, at their prices.
+            _model.StoresChanged += () =>
+            {
+                UpdateFront();
+                ShowStore();
+                UpdateInfo();
+                if (!_feed.Loading) _ = EnrichVisibleAsync();
+            };
             Action changed = () =>
             {
                 _model.ShelvesChanged();
@@ -94,10 +103,9 @@ namespace Scarlett.Surfaces
             shelves.SetHeader(_front);
             shelves.SelectedWithPointer += host.SelectContentWithPointer;
             shelves.Activated += tile => _model.Run(StoreViewModel.Open, Cursor(tile));
-            // A chip opens its shelf's whole list, as the shelf's own View all does.
             shelves.ChipActivated += chip =>
             {
-                if (chip >= 0 && chip < _chipShelves.Count) _model.Run(StoreViewModel.Open, new StoreTile(StoreViewModel.ViewAllId(_chipShelves[chip]), false));
+                if (chip >= 0 && chip < _chipActions.Count) _chipActions[chip]();
             };
             shelves.CurrentArtChanged += host.UpdateAmbient;
             title.Text = L10n.Get("Store");
@@ -116,7 +124,7 @@ namespace Scarlett.Surfaces
         public string? FocusId => _shelves.Current?.Id;
 
         /// <summary>The cheapest copy of the game under the cursor, for ≡ Options.</summary>
-        public object? OptionsItem => (_shelves.Current is StoreItem tile ? _model.GameFor(Cursor(tile)) : null)?.Cheapest?.Item;
+        public object? OptionsItem => _shelves.Current is StoreItem tile && _model.GameFor(Cursor(tile)) is StoreGame game ? _model.Best(game)?.Item : null;
 
         public void Activate()
         {
@@ -191,12 +199,25 @@ namespace Scarlett.Surfaces
             };
         }
 
-        /// <summary>The line beside the title at rest: how many of the Store's games are on sale and how much the best takes off; the Store's tagline with none.</summary>
+        /// <summary>
+        /// The line beside the title at rest: the seasonal sale that runs (and the day it ends, when the store said), then
+        /// how many of the games shown are on sale and how much the best takes off; the Store's tagline with neither.
+        /// </summary>
         private string SaleLine()
         {
-            var (count, best) = StoreSale.Summary(_feed.Shelves.SelectMany(shelf => shelf.Games));
-            return count == 0 ? L10n.Get("StoreFrontSubtitle")
+            var (count, best) = StoreSale.Summary(_model.Sections().SelectMany(section => section.Games), _model.Stores);
+            string? counted = count == 0 ? null
                 : count == 1 ? L10n.Format("StoreOneOnSale0", best) : L10n.Format("Store0OnSaleUpTo1", count, best);
+            // The sale is named while its shelf shows: not once the Store is narrowed to other storefronts.
+            string? sale = _feed.Sale is { } running && _model.Sections().Any(section => section.Title == running.Title) ? SaleName(running) : null;
+            return sale != null && counted != null ? $"{sale} · {counted}" : sale ?? counted ?? L10n.Get("StoreFrontSubtitle");
+        }
+
+        /// <summary>A seasonal sale as the title's line names it: "Steam Winter Sale, until 4 January", or its name alone when its last day isn't published.</summary>
+        private static string SaleName(SaleEvent sale)
+        {
+            string name = UnifiedStore.ShelfLabel(sale.Title);
+            return sale.Dated ? L10n.Format("SaleUntil1", name, sale.Ends.ToLocalTime().ToString("M")) : name;
         }
 
         private void PickFront()
@@ -224,8 +245,9 @@ namespace Scarlett.Surfaces
                 var game = pick.Game;
                 var label = pick.Shelf == "Free games"
                     ? PriceWithStore(UnifiedStore.PriceLabel(game.EpicPromotion), GameSource.Epic) : Label(pick.Shelf);
-                return new FrontCard(FrontStoreItem(game), Label: label, Detail: OfferPrice(game.Cheapest), Regular: RegularPrice(game.Cheapest),
-                    Accent: StoreSale.Of(game) is { Local: true } sale ? SalePill(sale) : null);
+                var best = _model.Best(game);
+                return new FrontCard(FrontStoreItem(game), Label: label, Detail: OfferPrice(best), Regular: RegularPrice(best),
+                    Accent: _model.Sale(game) is { Local: true } sale ? SalePill(sale) : null);
             }
 
             var chips = new List<FrontChip>();
@@ -239,22 +261,23 @@ namespace Scarlett.Surfaces
             if (included) chips.Add(new FrontChip(L10n.Get("GamePass"), L10n.Get("Included"), Included: true));
 
             FrontPanel? deals = null;
-            if (picks.Deals.Count > 0)
+            // The Deals shelf as the rows show it: narrowed to the picked storefronts, like the deals taken from it.
+            if (picks.Deals.Count > 0 && _model.Sections().FirstOrDefault(section => section.Title == "Deals") is StoreSection dealShelf)
             {
-                var shelves = _feed.Shelves;
-                int index = shelves.FindIndex(shelf => shelf.Title == "Deals");
+                var stores = _model.Stores;
                 var rows = picks.Deals.Select(game =>
                 {
-                    var best = game.Cheapest;
+                    var best = _model.Best(game);
                     bool local = best?.Price != null;
-                    var quote = game.FeaturedDeal;
+                    // The deal the game was listed for, when it is at a storefront that shows.
+                    var quote = game.FeaturedDeal is { } listed && (stores.Count == 0 || stores.Contains(listed.Source)) ? game.FeaturedDeal : null;
                     int? percent = local ? FrontPicks.Discount(best!.Price, best.Regular) : quote?.Savings;
                     var detail = local ? PriceWithStore(OfferPrice(best), best!.Source)
                         : quote is { Price: string price } deal ? PriceWithStore(price, deal.Source) : null;
                     return new FrontCard(FrontStoreItem(game), Detail: detail,
                         Accent: percent is int value ? L10n.Format("PercentOff", value) : null);
                 }).ToList();
-                deals = new FrontPanel(UnifiedStore.ShelfLabel("Deals"), ViewAllTile(index, shelves[index].Games.Count), rows);
+                deals = new FrontPanel(UnifiedStore.ShelfLabel("Deals"), ViewAllTile(dealShelf.Index, dealShelf.Games.Count), rows);
             }
 
             var label = feature.Shelf == "Top sellers" ? L10n.Get("FrontTopSeller") : UnifiedStore.ShelfLabel(feature.Shelf);
@@ -279,9 +302,9 @@ namespace Scarlett.Surfaces
             Id = game.Key, Title = game.Title, HeroUrl = game.HeroUrl, WideUrl = game.WideUrl, CoverUrl = game.CoverUrl,
         };
 
-        private static StoreItem Tile(StoreGame g) => new()
+        private StoreItem Tile(StoreGame g) => new()
         {
-            Id = g.Key, Title = g.Title, WideUrl = g.WideUrl ?? g.HeroUrl ?? g.CoverUrl, Source = g.Cheapest?.Source ?? GameSource.Steam,
+            Id = g.Key, Title = g.Title, WideUrl = g.WideUrl ?? g.HeroUrl ?? g.CoverUrl, Source = _model.Best(g)?.Source ?? GameSource.Steam,
         };
 
         private void ShowStore()
@@ -297,10 +320,7 @@ namespace Scarlett.Surfaces
                 if (section.ViewAll) tiles.Add(ViewAllTile(section.Index, section.Games.Count));
                 return new Shelf(section.IsResults ? L10n.Format("ResultsFor0", section.Title) : UnifiedStore.ShelfLabel(section.Title), tiles);
             }).ToList();
-            // A chip for each shelf, over the featured block. They step aside with it while results show or the Store loads.
-            var chips = _model.ShowsFront ? sections.Where(section => !section.IsResults).ToList() : new List<StoreSection>();
-            _chipShelves = chips.Select(section => section.Index).ToList();
-            _shelves.SetChips(chips.Select(section => UnifiedStore.ShelfLabel(section.Title)).ToList());
+            SetChips(sections);
             FrameProbe.AddWorkSince("store:show:sections", lap);
             lap = FrameProbe.Stamp();
             // The rows in view are built at once and the rest over the next frames (ShelfView.SetShelves).
@@ -311,8 +331,53 @@ namespace Scarlett.Surfaces
 
         private static StoreItem ViewAllTile(int shelf, int count) => new() { Id = StoreViewModel.ViewAllId(shelf), Title = L10n.Format("ViewAll0", count), OpensList = true };
 
-        /// <summary>The shelf each chip opens, by its place among the Store's shelves (StoreSection.Index), in the chips' order.</summary>
-        private List<int> _chipShelves = new();
+        /// <summary>What each chip does when it is chosen, in the chips' order.</summary>
+        private List<Action> _chipActions = new();
+
+        /// <summary>
+        /// The chips over the featured block: the storefronts to narrow the Store to (All stores, then each store, light
+        /// while it is picked), then the lists to open: every sale at once, and each shelf, a running seasonal sale's in the
+        /// accent colour. They step aside with the block while results show or the Store loads.
+        /// </summary>
+        private void SetChips(IReadOnlyList<StoreSection> sections)
+        {
+            var chips = new List<ShelfChip>();
+            var actions = new List<Action>();
+            if (_model.ShowsFront)
+            {
+                var stores = _model.Stores;
+                var choices = _model.StoreChoices();
+                if (choices.Count > 0)
+                {
+                    chips.Add(new ShelfChip(L10n.Get("AllStores"), On: stores.Count == 0));
+                    actions.Add(() => _model.SetStores(Array.Empty<GameSource>()));
+                }
+                foreach (var store in choices)
+                {
+                    chips.Add(new ShelfChip(UnifiedStore.StoreName(store), On: stores.Contains(store)));
+                    actions.Add(() => _model.ToggleStore(store));
+                }
+                bool first = true;
+                void AddList(string title, bool accent, Action open)
+                {
+                    chips.Add(new ShelfChip(UnifiedStore.ShelfLabel(title), Accent: accent, StartsGroup: first));
+                    actions.Add(open);
+                    first = false;
+                }
+                var sales = _model.Sales();
+                if (sales.Games.Count > 0) AddList(sales.Title, true, () => _model.OpenSales());
+                foreach (var section in sections)
+                {
+                    if (section.IsResults || section.Games.Count == 0) continue;
+                    int index = section.Index;
+                    // A shelf's chip opens its whole list, as the shelf's own View all does.
+                    AddList(section.Title, section.Title == _feed.Sale?.Title,
+                        () => _model.Run(StoreViewModel.Open, new StoreTile(StoreViewModel.ViewAllId(index), false)));
+                }
+            }
+            _chipActions = actions;
+            _shelves.SetChips(chips);
+        }
 
         private StoreProjection? _items;
 
@@ -322,13 +387,14 @@ namespace Scarlett.Surfaces
         /// copy is installed. Made when first asked for; each field is worked out only when a template reads it.
         /// </summary>
         public IItemProjection Items => _items ??= new StoreProjection(
-            price: item => item is StoreGame g ? OfferPrice(g.Cheapest) : "",
+            price: item => item is StoreGame g ? OfferPrice(_model.Best(g)) : "",
             badge: item => item is StoreGame g ? Words(Badge(Tile(g))) : null,
             installed: item => item is StoreGame g && _host.EntryForTitle(g.Title)?.Installed == true);
 
         /// <summary>
-        /// Your status for a game tile, or its price (the lowest across stores). A game on sale says how much is off in a
-        /// pill before the price, with the price it was struck through after it.
+        /// Your status for a game tile, or its price (the lowest across stores, or across the storefronts the Store is
+        /// narrowed to). A game on sale says how much is off in a pill before the price, with the price it was struck
+        /// through after it.
         /// </summary>
         private ShelfBadge? Badge(StoreItem tile)
         {
@@ -339,9 +405,9 @@ namespace Scarlett.Surfaces
             var job = g.Offers.Select(o => o.Item).Where(i => i != null).Select(i => DownloadManager.Find(i!)).FirstOrDefault(j => j is { Active: true });
             if (job != null) return ShelfBadge.Of(job.Badge);
             if (entry?.Owned.Count > 0) return new ShelfBadge(L10n.Get("Owned"));
-            var best = g.Cheapest;
+            var best = _model.Best(g);
             if (best is { GamePass: true, Price: null }) return new ShelfBadge(L10n.Get("GamePass"));
-            var sale = StoreSale.Of(g);
+            var sale = _model.Sale(g);
             // A deal known only from the deals list so far says its own price, until the stores' prices are fetched.
             var text = sale is { Local: false } ? sale.Price ?? "" : UnifiedStore.PriceLabel(best?.PriceText);
             if (sale != null) return new ShelfBadge(text, SalePill(sale), sale.Regular);
@@ -359,6 +425,8 @@ namespace Scarlett.Surfaces
         /// <summary>Fill in every store's price for the tiles on screen, a few at a time.</summary>
         private async Task EnrichVisibleAsync()
         {
+            // A later call (the shelves loaded again, another storefront picked) takes over: this one stops at its next step.
+            int run = ++_enrichRun;
             var attempted = new HashSet<StoreGame>();
             while (true)
             {
@@ -367,10 +435,10 @@ namespace Scarlett.Surfaces
                 foreach (var batch in visible.Chunk(2))
                 {
                     await Task.WhenAll(batch.Select(UnifiedStore.EnrichAsync));
-                    if (!ReferenceEquals(shelves, _feed.Shelves) || _feed.Loading) return;
+                    if (run != _enrichRun || !ReferenceEquals(shelves, _feed.Shelves) || _feed.Loading) return;
                     RefreshPrices();
                     await Task.Delay(400); // spread requests out so price services don't rate-limit us
-                    if (!ReferenceEquals(shelves, _feed.Shelves) || _feed.Loading) return;
+                    if (run != _enrichRun || !ReferenceEquals(shelves, _feed.Shelves) || _feed.Loading) return;
                 }
                 // Details can identify hardware or an add-on the earlier checks missed. The replacement games need prices too.
                 if (shelves.All(shelf => shelf.Games.All(game => game.IsGame))) return;
@@ -379,6 +447,8 @@ namespace Scarlett.Surfaces
                 ShowStore();
             }
         }
+
+        private int _enrichRun;
 
         private void RefreshPrices()
         {
@@ -389,6 +459,8 @@ namespace Scarlett.Surfaces
             long badges = FrameProbe.Stamp();
             FrameProbe.AddWorkSince("store:prices:front", t);
             _shelves.UpdateBadges(Badge);
+            // The chip for every sale comes and goes with them; nothing changes while the chips stay the same.
+            SetChips(_model.Sections());
             FrameProbe.AddWorkSince("store:prices:badges", badges);
             FrameProbe.AddWorkSince("store:prices", t);
         }
@@ -396,7 +468,7 @@ namespace Scarlett.Surfaces
         private void OpenViewAll(StoreSection section)
         {
             // The results' grid says what was searched; a shelf's has the shelf's title.
-            string title = section.IsResults ? L10n.Format("ResultsFor0", section.Title) : section.Title;
+            string title = section.IsResults ? L10n.Format("ResultsFor0", section.Title) : UnifiedStore.ShelfLabel(section.Title);
             var items = section.Games.Select(g => new CoverItem
             {
                 Title = g.Title, Tag = g, Badge = Words(Badge(Tile(g))) ?? "",

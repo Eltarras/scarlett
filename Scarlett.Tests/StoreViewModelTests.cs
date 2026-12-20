@@ -1,3 +1,4 @@
+using Scarlett.Models;
 using Scarlett.Services.Library;
 using Scarlett.Surfaces;
 using System;
@@ -326,6 +327,123 @@ namespace Scarlett.Tests
             Assert.Equal("hades", h.Model.Results?.Query);
             Assert.Equal(1, h.ResultsChanged);
             Assert.Equal(2, h.StatusChanged);
+        }
+
+        private static StoreGame At(GameSource store, string title, decimal price = 20m, decimal? regular = null)
+        {
+            var game = Game(title);
+            var offer = game.Offer(store);
+            offer.Price = price;
+            offer.Regular = regular ?? price;
+            return game;
+        }
+
+        /// <summary>Top sellers: three Steam games and two at GOG; New releases: Steam only; Deals: one at GOG, one at Epic.</summary>
+        private static Harness Stores() => new(
+            ("Top sellers", new() { At(GameSource.Steam, "Steam 1"), At(GameSource.Gog, "Gog 1"), At(GameSource.Steam, "Steam 2"), At(GameSource.Gog, "Gog 2", 5m, 20m), At(GameSource.Steam, "Steam 3", 10m, 20m) }),
+            ("New releases", new() { At(GameSource.Steam, "Steam 4"), At(GameSource.Steam, "Steam 5") }),
+            ("Deals", new() { At(GameSource.Gog, "Gog 3", 9m, 10m), At(GameSource.Epic, "Epic 1", 4m, 8m) }));
+
+        [Fact]
+        public void NarrowedToAStorefrontTheFrontAndTheShelvesShowOnlyItsGames()
+        {
+            var h = Stores();
+            int changed = 0;
+            h.Model.StoresChanged += () => changed++;
+            Assert.Empty(h.Model.Stores);
+            Assert.Equal(new[] { GameSource.Steam, GameSource.Epic, GameSource.Gog }, h.Model.StoreChoices());
+            Assert.Equal("Steam 1", h.Model.Front?.Feature?.Game.Title);
+
+            h.Model.ToggleStore(GameSource.Gog);
+            Assert.Equal(new[] { GameSource.Gog }, h.Model.Stores);
+            Assert.Equal(1, changed);
+            // The block is picked again from what GOG sells; a shelf with nothing of GOG's goes, the others keep their places.
+            Assert.Equal("Gog 1", h.Model.Front?.Feature?.Game.Title);
+            Assert.Equal(new[] { "Gog 3" }, h.Model.Front?.Deals.Select(game => game.Title));
+            var sections = h.Model.Sections();
+            Assert.Equal(new[] { "Top sellers", "Deals" }, sections.Select(s => s.Title));
+            Assert.Equal(new[] { 0, 2 }, sections.Select(s => s.Index));
+            Assert.Equal(new[] { "Gog 1", "Gog 2" }, sections[0].Games.Select(game => game.Title));
+            // GOG's two top sellers are both in the block (its feature and a spot), so their row previews nothing more.
+            Assert.Equal("Gog 2", h.Model.Front?.TopSpot?.Game.Title);
+            Assert.Null(h.Model.Front?.BottomSpot);
+            Assert.Empty(h.Shown(0));
+            // The choices are every store's, whatever is picked.
+            Assert.Equal(3, h.Model.StoreChoices().Count);
+            // Prices are fetched for the games that show.
+            Assert.Equal(new[] { "Gog 1", "Gog 2", "Gog 3" }, h.Model.Previewed(h.Shelves).Select(game => game.Title).OrderBy(title => title));
+
+            // A shelf's View all, by its own place, opens what the picked stores sell of it.
+            Assert.True(h.Model.Run(StoreViewModel.Open, new StoreTile(StoreViewModel.ViewAllId(2), false)));
+            Assert.Equal(new[] { "Gog 3" }, h.OpenedSections[0].Games.Select(game => game.Title));
+
+            // A second store widens it; the same one again takes it out; none is every store.
+            h.Model.ToggleStore(GameSource.Epic);
+            Assert.Equal(new[] { "Gog 3", "Epic 1" }, h.Model.Sections()[1].Games.Select(game => game.Title));
+            h.Model.ToggleStore(GameSource.Gog);
+            Assert.Equal(new[] { "Deals" }, h.Model.Sections().Select(s => s.Title));
+            h.Model.SetStores(Array.Empty<GameSource>());
+            Assert.Equal(4, changed);
+            Assert.Same(h.Shelves[0].Games, h.Model.Sections()[0].Games);
+            h.Model.SetStores(Array.Empty<GameSource>()); // nothing changed
+            Assert.Equal(4, changed);
+        }
+
+        [Fact]
+        public void ATilesPriceAndSaleAreThePickedStorefrontsOwn()
+        {
+            var h = Stores();
+            var game = h.Shelves[0].Games[0];
+            var gog = game.Offer(GameSource.Gog);
+            gog.Price = 10m;
+            gog.Regular = 20m;
+            Assert.Equal(GameSource.Gog, h.Model.Best(game)?.Source);
+            Assert.Equal(50, h.Model.Sale(game)?.Percent);
+            h.Model.ToggleStore(GameSource.Steam);
+            Assert.Equal(GameSource.Steam, h.Model.Best(game)?.Source);
+            Assert.Null(h.Model.Sale(game));
+        }
+
+        [Fact]
+        public void EverySaleOpensAsOneListTheBiggestDiscountFirst()
+        {
+            var h = Stores();
+            var sales = h.Model.Sales();
+            Assert.Equal("All sales", sales.Title);
+            Assert.False(sales.IsResults);
+            Assert.Equal(new[] { "Gog 2", "Steam 3", "Epic 1", "Gog 3" }, sales.Games.Select(game => game.Title));
+            // It is a list to open, not a row.
+            Assert.DoesNotContain(h.Model.Sections(), section => section.Title == sales.Title);
+
+            Assert.True(h.Model.OpenSales());
+            Assert.Equal(sales.Games, h.OpenedSections[0].Games);
+
+            h.Model.ToggleStore(GameSource.Steam);
+            Assert.Equal(new[] { "Steam 3" }, h.Model.Sales().Games.Select(game => game.Title));
+
+            var none = Store();
+            Assert.False(none.Model.OpenSales());
+            Assert.Empty(none.OpenedSections);
+        }
+
+        [Fact]
+        public void ASeasonalSalesShelfLeadsTheFront()
+        {
+            var shelves = new List<(string Title, List<StoreGame> Games)>
+            {
+                ("Steam Winter Sale", Games("Sale", 3)), ("Top sellers", Games("Top", 3)), ("New releases", Games("New", 2)),
+            };
+            string? lead = "Steam Winter Sale";
+            var model = new StoreViewModel(() => shelves, () => false, new(), _ => Task.FromResult(new List<StoreGame>()), _ => { }, _ => { }, () => lead);
+            model.PickFront();
+            Assert.Equal(new FrontPicks.Pick<StoreGame>(shelves[0].Games[0], "Steam Winter Sale"), model.Front?.Feature);
+            Assert.Equal("Top 1", model.Front?.TopSpot?.Game.Title);
+
+            // Without a sale the top sellers lead, as ever.
+            lead = null;
+            var plain = new StoreViewModel(() => shelves, () => false, new(), _ => Task.FromResult(new List<StoreGame>()), _ => { }, _ => { });
+            plain.PickFront();
+            Assert.Equal("Top 1", plain.Front?.Feature?.Game.Title);
         }
     }
 }
