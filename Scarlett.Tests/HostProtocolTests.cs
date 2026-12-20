@@ -39,6 +39,25 @@ namespace Scarlett.Tests
             Assert.NotEqual(HostProtocol.Token(real, "p", "123456"), HostProtocol.Token(guessed, "p", "123456"));
         }
 
+        /// <summary>
+        /// Fixed answers for fixed inputs. Scarlett and Scarlett Host each keep a copy of HostProtocol.cs and this same test:
+        /// a change to one copy that the other lacks fails here.
+        /// </summary>
+        [Fact]
+        public void TheProtocolGivesTheSameAnswersInBothPrograms()
+        {
+            var shared = new byte[32];
+            for (int i = 0; i < 32; i++) shared[i] = (byte)i;
+            var token = HostProtocol.Token(shared, "p1", "042917");
+
+            Assert.Equal("gUhAnG4jdHgh3dw7QHe2Vvm7zMCb7lqFgrXvJOm7RKI=", HostProtocol.ClientProof(shared, "p1", "042917"));
+            Assert.Equal("SeXSlW73088cwp3/7PyIPe06FEKjMzseooQ9v8BYEE0=", HostProtocol.HostProof(shared, "p1", "042917"));
+            Assert.Equal("qRk7u8Is4RG2s9aEAzHWF+C9HAKjCdwd0KMOsIJwYgo=", token);
+            Assert.Equal("Bsa+p9znNKNOiYOt0DkGHYh5UiD62zaT22JT9WDXed8=", HostProtocol.SignRequest(token, "POST", "/v1/launch", 1800000000,
+                System.Text.Encoding.UTF8.GetBytes("{\"key\":\"steam:1030300\"}")));
+            Assert.Equal((1, 47630, 47631, "SCARLETT-HOST? 1"), (HostProtocol.Version, HostProtocol.DiscoveryPort, HostProtocol.ApiPort, HostProtocol.Probe));
+        }
+
         [Fact]
         public void PinsAreSixDigits()
         {
