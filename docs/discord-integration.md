@@ -53,10 +53,25 @@ Three ways to get access:
 3. **Borrowing another app's client ID** (Discord's own StreamKit ID, as some overlays do). Works for everyone with no
    approval. Rejected: it passes Scarlett off as another app, and Discord can end it any day.
 
-**Proposal:** build on RPC, ask Discord for approval (1), and ship (2) alongside it so that the feature doesn't wait
-on the answer. Scarlett's client ID is the default; Settings takes the player's own instead. The key tiles stay as the
-fallback for everyone who hasn't connected. If Discord says no, the proper route stays an opt-in for players who make
-their own app; that is the honest ceiling of this design.
+**Decided:** build on RPC and ask Discord for approval (1). Whether (2) ships alongside it, so that the feature doesn't
+wait on the answer, is still open. Scarlett's client ID is the default; with (2), Settings takes the player's own
+instead. The key tiles stay as the fallback for everyone who hasn't connected. If Discord says no, the proper route
+stays an opt-in for testers and for players who make their own app; that is the honest ceiling of this design.
+
+### Getting approval
+
+Discord's docs describe no application form for these scopes, so the request goes to Developer Support
+(support-dev.discord.com), and the answer may be slow or no. What the request needs:
+
+1. **Scarlett's Discord app**, made at discord.com/developers/applications: named Scarlett, with the icon, a short
+   description, and the website's privacy and terms pages. Owned by a team rather than one account, so that it
+   doesn't hang on one login. Public Client turned on (OAuth2 page). Its client ID goes in `DiscordAuth.ClientId`;
+   client IDs aren't secret. While that is empty, Connect shows as "Coming soon", as Xbox sign-in does.
+2. **Testers.** Up to 50 Discord accounts added to the app's tester list. They are who can use phase 1 before
+   approval, and a working build in their hands is the best argument for it.
+3. **The ask**, kept narrow: `rpc.voice.read` and `rpc.voice.write` only, to show and set the player's own mute and
+   deafen and to show their current call. No messages, no notifications. Open source, so Discord can read exactly
+   what is done with them.
 
 Also rejected: reading Discord's local storage (the account's token is there) and loading code into Discord's client.
 
