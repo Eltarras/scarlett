@@ -632,6 +632,10 @@ namespace Scarlett.Layout
             new ActionSpec("gamepage.options", !viewer),
             // "Yes, with more than one copy" and "Yes, while it downloads" depend on the game, not on the layout.
             new ActionSpec("gamepage.store", !viewer),
+            // "Yes, with a detected streaming route" and "Yes, with any route": the buttons part carries them, so a layout made
+            // before streaming still has them wherever it places the buttons.
+            new ActionSpec("gamepage.stream", !viewer),
+            new ActionSpec("gamepage.playon", !viewer),
             new ActionSpec("gamepage.download.pause", !viewer),
             new ActionSpec("gamepage.download.cancel", !viewer),
             new ActionSpec("gamepage.activate", !viewer),
@@ -746,7 +750,7 @@ namespace Scarlett.Layout
             Surface("game-page", GamePageFeeds, GamePageActions(viewer: false),
                 Part("gamepage.art"), Part("gamepage.back"), Part("gamepage.title"),
                 Part("gamepage.buttons", true, "gamepage.primary", "gamepage.store", "gamepage.options", "gamepage.download.pause",
-                    "gamepage.download.cancel", "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
+                    "gamepage.download.cancel", "gamepage.stream", "gamepage.playon", "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
                 Part("gamepage.download"), Part("gamepage.launch"),
                 Part("gamepage.performance", true, "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
                 Part("gamepage.media", true, "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down", "gamepage.media.select",

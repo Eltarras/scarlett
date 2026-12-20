@@ -80,7 +80,7 @@ namespace Scarlett.Tests
             Assert.Equal(
                 new[] { "gamepage.activate", "gamepage.copy.select", "gamepage.down", "gamepage.download.cancel", "gamepage.download.pause",
                     "gamepage.media.next", "gamepage.media.previous", "gamepage.media.select", "gamepage.next", "gamepage.options",
-                    "gamepage.previous", "gamepage.primary", "gamepage.store", "gamepage.up" },
+                    "gamepage.playon", "gamepage.previous", "gamepage.primary", "gamepage.store", "gamepage.stream", "gamepage.up" },
                 model.ActionIds.OrderBy(id => id, StringComparer.Ordinal));
             Assert.Equal("gamepage.about", GamePageViewModel.AboutFocusId);
             Assert.Equal("gamepage.media:", GamePageViewModel.MediaFocusPrefix);

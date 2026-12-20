@@ -1025,7 +1025,7 @@ What its code needs: every part placed exactly once; `friends.list` with the ID 
 | `gamepage.art` | the art behind everything, with its scrims | no | |
 | `gamepage.back` | Back | no | |
 | `gamepage.title` | the chips, the logo or name, the status line | no | |
-| `gamepage.buttons` | Play and the other buttons | yes | `gamepage.primary`, `.store`, `.options`, `.download.pause`, `.download.cancel`, `.activate`, `.previous`, `.next`, `.up`, `.down` |
+| `gamepage.buttons` | Play and the other buttons | yes | `gamepage.primary`, `.store`, `.options`, `.download.pause`, `.download.cancel`, `.stream`, `.playon`, `.activate`, `.previous`, `.next`, `.up`, `.down` |
 | `gamepage.download` | the download, with Pause and Cancel, in the buttons' place | no | |
 | `gamepage.launch` | where the loading screen goes (its own surface, `launch`) | no | |
 | `gamepage.performance` | the Performance strip: the game's preset as small tiles (optional) | yes | `gamepage.activate`, `.previous`, `.next`, `.up`, `.down` |
@@ -1040,6 +1040,8 @@ Smart primitives: `hints` (the page's own hint bar). Feeds: `gamepage.title`, `g
 | --- | --- | --- |
 | `gamepage.primary`, `gamepage.options`, `gamepage.activate` | | yes |
 | `gamepage.store` | | yes (with more than one copy) |
+| `gamepage.stream` | | yes (with a detected streaming route) |
+| `gamepage.playon` | | yes (with a streaming route) |
 | `gamepage.download.pause`, `gamepage.download.cancel` | | yes (while it downloads) |
 | `gamepage.previous`, `.next`, `.up`, `.down` | | yes |
 | `gamepage.copy.select`, `gamepage.media.select` | place | no |

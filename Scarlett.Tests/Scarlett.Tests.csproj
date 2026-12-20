@@ -53,6 +53,7 @@
     <Compile Include="../Scarlett/Services/SidekickAdoption.cs" Link="Services/SidekickAdoption.cs" />
     <Compile Include="../Scarlett/Services/ProcessFamily.cs" Link="Services/ProcessFamily.cs" />
     <Compile Include="../Scarlett/Services/Library/Emulation/*.cs" LinkBase="Library/Emulation" />
+    <Compile Include="../Scarlett/Services/Streaming/Core/*.cs" LinkBase="Streaming" />
     <Compile Include="../Scarlett/Services/DebugLogger.cs" Link="Services/DebugLogger.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverCatalog.cs" Link="Services/Drivers/DriverCatalog.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverMatching.cs" Link="Services/Drivers/DriverMatching.cs" />
