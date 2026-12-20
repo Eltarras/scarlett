@@ -35,6 +35,9 @@ namespace Scarlett.Surfaces
     /// </summary>
     internal sealed record GamePageAction<TElement>(TElement Element, Action Press);
 
+    /// <summary>The kinds of chip under a game page's title.</summary>
+    internal enum GamePageChip { Source, Sale, Achievements, Performance }
+
     /// <summary>
     /// The game page's model: the title it shows, every way to have it (installed and owned copies when you own it anywhere,
     /// otherwise each store that sells it, cheapest first, and Game Pass) with the copy picked kept across a rebuild, the
@@ -400,6 +403,16 @@ namespace Scarlett.Surfaces
 
         /// <summary>The store picker shows when there's a copy and it isn't downloading.</summary>
         public static bool ShowsStorePicker(GamePageState state) => !state.Downloading && state.Copy != null;
+
+        /// <summary>
+        /// Whether the page shows a chip (#336). Minimal UI leaves out what says where the game is from (each store's
+        /// copy, and a sale in another store), as Home leaves out its source pill; achievements and performance stay.
+        /// </summary>
+        public static bool ShowsChip(GamePageChip chip, bool showSourcePills) =>
+            showSourcePills || chip is not (GamePageChip.Source or GamePageChip.Sale);
+
+        /// <summary>The game's logo stands for its title when logos are on and it has one; otherwise its name shows.</summary>
+        public static bool ShowsLogo(bool showLogos, bool hasLogo) => showLogos && hasLogo;
 
         /// <summary>≡ Options shows unless the copy picked is downloading.</summary>
         public static bool ShowsOptions(GamePageState state) => !state.Downloading;

@@ -146,6 +146,26 @@ namespace Scarlett.Surfaces
             // The page covers the shell's footer and shows its own prompts: they follow the pad last
             // touched like every other one (Services\PadFace.cs), so redraw them when the face flips.
             host.Lifetime.On(() => PadFace.Changed += OnPadFaceChanged, () => PadFace.Changed -= OnPadFaceChanged, "PadFace.Changed");
+            host.Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e => OnSettingChanged(e.Setting)), "setting.changed");
+        }
+
+        /// <summary>
+        /// Minimal UI or Game logos was changed in Settings (setting.changed): an open page draws its chips or its title
+        /// again, as Home does.
+        /// </summary>
+        private void OnSettingChanged(string setting)
+        {
+            if (!_model.IsOpen) return;
+            switch (setting)
+            {
+                case nameof(ScarlettSettingsData.MinimalHomeUi):
+                    _chipsFrom = null;
+                    Refresh();
+                    break;
+                case nameof(ScarlettSettingsData.HideHomeGameLogos):
+                    ReloadArt();
+                    break;
+            }
         }
 
         /// <summary>The pad's faces flipped: redraw the page's own prompts. The listener thread may have
@@ -471,13 +491,14 @@ namespace Scarlett.Surfaces
 
         private void LoadPageArt(Game? game, StoreGame? store, string title, bool reload = false)
         {
+            bool showLogo = SettingsStore.Data.ShowGameLogos;
             _ = Task.Run(async () =>
             {
                 string? hero = null, logo = null;
                 if (game != null)
                 {
                     hero = await ArtworkService.GetAsync(game, ArtKind.Hero) ?? await ArtworkService.GetAsync(game, ArtKind.Landscape);
-                    logo = await ArtworkService.GetAsync(game, ArtKind.Logo);
+                    if (showLogo) logo = await ArtworkService.GetAsync(game, ArtKind.Logo);
                 }
                 var url = store?.HeroUrl ?? store?.WideUrl ?? store?.CoverUrl ?? _model.Entry?.Owned.FirstOrDefault()?.HeroUrl;
                 hero ??= await ArtworkService.StoreArtAsync(url, title, ArtKind.Hero, $"store_u_{UnifiedStore.Key(title)}_hero");
@@ -487,15 +508,15 @@ namespace Scarlett.Surfaces
                     long t = FrameProbe.Stamp();
                     if (reload) _ = SwapBannerAsync(hero, title);
                     else if (hero != null) GpArt.Source = Picture(hero, 1920, 0, _heroes);
-                    if (logo != null)
+                    if (GamePageViewModel.ShowsLogo(showLogo, logo != null))
                     {
-                        GpLogo.Source = Picture(logo, 0, 260);
+                        GpLogo.Source = Picture(logo!, 0, 260);
                         GpLogo.Visibility = Visibility.Visible;
                         GpTitle.Visibility = Visibility.Collapsed;
                     }
                     else if (reload)
                     {
-                        // The logo was reset and the game has none now: its name shows again.
+                        // The logo was reset and the game has none now, or Game logos was turned off: its name shows again.
                         GpLogo.Visibility = Visibility.Collapsed;
                         GpLogo.Source = null;
                         GpTitle.Visibility = Visibility.Visible;
@@ -561,7 +582,8 @@ namespace Scarlett.Surfaces
             // Chips: what you have, and where. Worked out as text first: the same chips as shown (a refresh from a
             // download tick, the details coming in, the same game opened again) leave the ones there be.
             var chips = new List<(string Text, Windows.UI.Color Dot)>();
-            foreach (var copy in copies.Where(x => x.State != CopyState.NotOwned))
+            bool pills = SettingsStore.Data.ShowSourcePills; // Minimal UI: not where the game is from (#336)
+            foreach (var copy in copies.Where(x => x.State != CopyState.NotOwned && GamePageViewModel.ShowsChip(GamePageChip.Source, pills)))
                 chips.Add(((copy.Game is { Source: GameSource.Emulated } emulated ? EmuPlatforms.Get(emulated.Platform).Name : StoreName(copy.Source)) + " · " + copy.State switch
                 {
                     CopyState.Installed => L10n.Get("Installed"),
@@ -569,15 +591,16 @@ namespace Scarlett.Surfaces
                     _ => L10n.Get("GamePass"),
                 }, StoreColor(copy.Source)));
             var cheapest = copies.Where(x => x.State == CopyState.NotOwned && x.Offer?.Price != null).OrderBy(x => x.Offer!.Price).FirstOrDefault();
-            if (cheapest?.Offer is StoreOffer co && co.RegularText != null && co.RegularText != co.PriceText)
+            if (cheapest?.Offer is StoreOffer co && co.RegularText != null && co.RegularText != co.PriceText && GamePageViewModel.ShowsChip(GamePageChip.Sale, pills))
                 chips.Insert(0, (L10n.Format("OnSaleOn0", StoreName(co.Source)), Palette.Callout));
             t = Lap("page:refresh:copies", t);
             // Reads Steam's stats files when its last look is old (PlayStats keeps it a while).
-            if (c?.Game is Game ag && !ag.IsApp && !SettingsStore.Data.HidePlayStats && PlayStats.AchievementSummary(ag) is { } earned)
+            if (c?.Game is Game ag && !ag.IsApp && !SettingsStore.Data.HidePlayStats && GamePageViewModel.ShowsChip(GamePageChip.Achievements, pills)
+                && PlayStats.AchievementSummary(ag) is { } earned)
                 chips.Add((L10n.Get("Achievements") + " · " + L10n.Format("AchievementsCount", earned.Unlocked, earned.Total), Palette.Callout));
             t = Lap("page:refresh:achievements", t);
             // The Performance strip shows the power below, so the chip is only for a layout without it.
-            if (c?.Game is Game pg && PowerService.Supported && !pg.IsApp && !_placesPerformance)
+            if (c?.Game is Game pg && PowerService.Supported && !pg.IsApp && !_placesPerformance && GamePageViewModel.ShowsChip(GamePageChip.Performance, pills))
                 chips.Add((PowerService.ScarlettControl
                         ? L10n.Get("Performance") + " · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source)
                         : L10n.Get("Performance") + " · " + PowerService.OemSoftware,
@@ -589,6 +612,8 @@ namespace Scarlett.Surfaces
             {
                 GpChips.Children.Clear();
                 foreach (var (text, dot) in chips) GpChips.Children.Add(Chip(text, dot));
+                // None left (Minimal UI on a game you don't own): no empty row, and no gap under the title for it.
+                GpChips.Visibility = chips.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
                 _chipsFrom = chipsFrom;
             }
             t = Lap("page:refresh:chips", t);

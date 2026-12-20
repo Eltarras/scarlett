@@ -632,7 +632,7 @@ namespace Scarlett.Surfaces
                 if (tile.Glow is CardGlow glow && tile.GlowHost is Canvas glowHost) RowMotion.DrawGlow(tile.Part, glow, glowHost);
                 bool restingCovers = _homeTheme.RestingArt != ArtKind.Landscape;
                 if (_homeTheme.RestingArt == ArtKind.Square)
-                    _ = LoadSquareLayersAsync(game, tile, picture.AddGroup(), _homeTheme.FocusedArt == ArtKind.Square ? placeholder : null, !SettingsStore.Data.HideHomeGameLogos);
+                    _ = LoadSquareLayersAsync(game, tile, picture.AddGroup(), _homeTheme.FocusedArt == ArtKind.Square ? placeholder : null, SettingsStore.Data.ShowGameLogos);
                 else if (_homeTheme.RestingArt == ArtKind.Cover)
                 {
                     var portrait = picture.AddGroup();
@@ -914,7 +914,7 @@ namespace Scarlett.Surfaces
         {
             if (!_homePresenting) return;
             bool onGame = HeroGame != null;
-            HeroSourcePill.Visibility = SettingsStore.Data.MinimalHomeUi || _heroPillHidden ? Visibility.Collapsed : Visibility.Visible;
+            HeroSourcePill.Visibility = !SettingsStore.Data.ShowSourcePills || _heroPillHidden ? Visibility.Collapsed : Visibility.Visible;
             if (!onGame) ShowPlay(L10n.Get("OpenLibrary"), running: false);
             OptionsButton.Visibility = onGame ? Visibility.Visible : Visibility.Collapsed;
             if (!onGame)
@@ -951,7 +951,7 @@ namespace Scarlett.Surfaces
             HeroLogo.Opacity = 0;
             int request = ++_heroRequest;
             // A layout that doesn't place the hero's title shows no logo: nothing is decoded for it.
-            bool logo = !SettingsStore.Data.HideHomeGameLogos && !(_layout != null && HeroLogoBox.Parent == null);
+            bool logo = SettingsStore.Data.ShowGameLogos && !(_layout != null && HeroLogoBox.Parent == null);
             // With a logo to come, the name stays hidden until the logo is known to be missing: shown first, it
             // flashed up as plain text before the logo replaced it (Discord report by Callum).
             HeroTitle.Opacity = logo ? 0 : 1;
@@ -1621,7 +1621,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>Standalone heading; the grouped row draws its own labels when Quick Resume or a plugin's shelf shares it.</summary>
         public void UpdateJumpLabel() =>
-            JumpLabel.Visibility = SettingsStore.Data.MinimalHomeUi || _model.Grouped || (!DockLayout && !RowLayout && _qrCards.Count > 0)
+            JumpLabel.Visibility = !SettingsStore.Data.ShowSourcePills || _model.Grouped || (!DockLayout && !RowLayout && _qrCards.Count > 0)
                 ? Visibility.Collapsed : Visibility.Visible;
 
         /// <summary>Show the two section headings above the covers in Row layout.</summary>
@@ -1930,7 +1930,7 @@ namespace Scarlett.Surfaces
                 HeroLogo.MaxWidth = HomeFramedArt.LogoWidth(cardWidth);
                 // The source pill sits on the card above the logo; on a card too short for both it is hidden, so it
                 // never rides up into the header.
-                bool pillWanted = !SettingsStore.Data.MinimalHomeUi;
+                bool pillWanted = SettingsStore.Data.ShowSourcePills;
                 _heroPillHidden = pillWanted && !HomeFramedArt.PillFits(cardHeight, logo, HeroSourcePill.Height + gap);
                 HeroSourcePill.Visibility = pillWanted && !_heroPillHidden ? Visibility.Visible : Visibility.Collapsed;
                 double pill = HeroSourcePill.Visibility == Visibility.Visible ? HeroSourcePill.Height + gap : 0;
@@ -1952,7 +1952,7 @@ namespace Scarlett.Surfaces
                 if (_heroPillHidden)
                 {
                     _heroPillHidden = false;
-                    HeroSourcePill.Visibility = SettingsStore.Data.MinimalHomeUi ? Visibility.Collapsed : Visibility.Visible;
+                    HeroSourcePill.Visibility = SettingsStore.Data.ShowSourcePills ? Visibility.Visible : Visibility.Collapsed;
                 }
                 HeroLogo.MaxWidth = HomeFramedArt.BannerLogoWidth;
             }

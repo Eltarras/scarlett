@@ -3480,9 +3480,10 @@ namespace Scarlett.Surfaces
             page.Children.Add(main);
 
             // Hero, like Home's: source chip and title; on the top bar the status line under them (the side rail has it
-            // in its top line), on the side rail the game's art beside them.
+            // in its top line), on the side rail the game's art beside them. Minimal UI leaves the chip out, as on Home.
             var chip = new Border
             {
+                Visibility = SettingsStore.Data.ShowSourcePills ? Visibility.Visible : Visibility.Collapsed,
                 CornerRadius = Shape.CornerSmall, Padding = new Thickness(9, 3, 9, 4), Background = Paint(Palette.ShadeAt(Theming.Opacity.Pill)), HorizontalAlignment = HorizontalAlignment.Left,
                 Child = new TextBlock { Text = L10n.SourceLabel(g), FontSize = TypeRamp.Label, FontWeight = TypeRamp.SemiBold },
             };

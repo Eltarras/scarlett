@@ -55,7 +55,9 @@ Who follows `setting.changed`, in the order they subscribed, all before the row'
    the hero's line for `DefaultWattsBattery` and `DefaultWattsPlugged` (Settings → Performance's power defaults).
 3. The Library builds again for `HidePlayStats`. It is made before Home, so it runs before it; the two don't touch
    each other's views.
-4. The shell again: the tabs for `HideGamePass`, `HideStore` and `HideFriends`; every screen laid out again for
+4. An open game page draws its chips again for `MinimalHomeUi` (the store chips go) and its title for
+   `HideHomeGameLogos` (logo or name). It is made after the Library and before Home, and touches neither's views.
+5. The shell again: the tabs for `HideGamePass`, `HideStore` and `HideFriends`; every screen laid out again for
    `HomeTileStyle`, `RecentCount`, `AchievementPopups`, `HomeQuickResume`, `HideEmulatedCartridges` and
    `SteamGridDbApiKey` (which first forgets the art that wasn't found); the name for `ProfileName`; the update dot for
    `UpdateNotify`; an update check for `AutoUpdate` turned on; the living room's power hand-back for `DeviceProfile`.

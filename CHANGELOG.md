@@ -18,6 +18,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   and Downloads, as before. The store filter still starts at every store. Reported by kyleconrad in
   [#337](https://github.com/Eltarras/scarlett/issues/337). Not yet tried on a device.
 
+- **Minimal UI and Game logos also apply to game pages.** Settings → Appearance's Minimal UI hid where a game is from
+  on Home only; a game's page still showed a chip for each store's copy and a sale in another store. With Minimal UI
+  on, the page and the in-game menu now leave those out too (achievements and performance stay). If you turned Minimal
+  UI on for Home, game pages look simpler now as well. With Game logos turned off, a game's page shows its name instead
+  of its logo, as Home does. Both follow the setting at once on a page that's open. Themes that draw a game's logo
+  themselves don't follow Game logos yet. Reported by kyleconrad in
+  [#336](https://github.com/Eltarras/scarlett/issues/336). Not yet tried on a device.
+
 ## 0.2.8 (2026-12-17)
 
 - **Report a problem from Settings.** Settings → Updates and about → Troubleshooting → Report a problem sends a report

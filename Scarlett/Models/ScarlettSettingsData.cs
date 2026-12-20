@@ -493,6 +493,10 @@ namespace Scarlett.Models
         public string QuickResumeClipsWhere { get; set; } = "both";
         [System.Text.Json.Serialization.JsonIgnore] public bool ClipsRecord => QuickResumeClipsWhere != "off";
         [System.Text.Json.Serialization.JsonIgnore] public bool ClipsOnHome => QuickResumeClipsWhere is "both" or "home";
+        /// <summary>Where a game is from, on Home, its page and the in-game menu: off with Minimal UI (<see cref="MinimalHomeUi"/>, named for where it began).</summary>
+        [System.Text.Json.Serialization.JsonIgnore] public bool ShowSourcePills => !MinimalHomeUi;
+        /// <summary>A game's logo as its title, on Home and its page: off with Game logos turned off (<see cref="HideHomeGameLogos"/>).</summary>
+        [System.Text.Json.Serialization.JsonIgnore] public bool ShowGameLogos => !HideHomeGameLogos;
         [System.Text.Json.Serialization.JsonIgnore] public bool ClipsInMenu => QuickResumeClipsWhere is "both" or "menu";
         /// <summary>The clip ends this many seconds before you left the game.</summary>
         public int QuickResumeClipOffset { get; set; } = 10;

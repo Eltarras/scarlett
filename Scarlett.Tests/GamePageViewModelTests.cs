@@ -4,6 +4,7 @@ using Scarlett.Services.Library;
 using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Xunit;
 
@@ -587,6 +588,40 @@ namespace Scarlett.Tests
             h.Model.Open(Entry("Hades", new[] { Game("Hades") }), null, null);
             h.Model.Run(GamePageViewModel.Next);
             Assert.Equal(new[] { GamePageViewModel.ActionFeed }, Announced(h.Model, () => h.Model.Run(GamePageViewModel.Previous)));
+        }
+
+        [Fact]
+        public void MinimalUiLeavesOutTheStoreAndSaleChipsOnly()
+        {
+            // #336: Minimal UI hides where the game is from, as Home hides its source pill.
+            Assert.False(GamePageViewModel.ShowsChip(GamePageChip.Source, showSourcePills: false));
+            Assert.False(GamePageViewModel.ShowsChip(GamePageChip.Sale, showSourcePills: false));
+            Assert.True(GamePageViewModel.ShowsChip(GamePageChip.Achievements, showSourcePills: false));
+            Assert.True(GamePageViewModel.ShowsChip(GamePageChip.Performance, showSourcePills: false));
+            foreach (var chip in Enum.GetValues<GamePageChip>())
+                Assert.True(GamePageViewModel.ShowsChip(chip, showSourcePills: true));
+        }
+
+        [Fact]
+        public void TheLogoStandsForTheTitleOnlyWhenLogosAreOnAndThereIsOne()
+        {
+            Assert.True(GamePageViewModel.ShowsLogo(showLogos: true, hasLogo: true));
+            Assert.False(GamePageViewModel.ShowsLogo(showLogos: true, hasLogo: false));
+            Assert.False(GamePageViewModel.ShowsLogo(showLogos: false, hasLogo: true));
+            Assert.False(GamePageViewModel.ShowsLogo(showLogos: false, hasLogo: false));
+        }
+
+        [Fact]
+        public void TheGamePageFollowsMinimalUiAndGameLogos()
+        {
+            // The derived flags aren't saved (the stored names stay, so settings files load), and the page reads them.
+            string settings = File.ReadAllText(Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett", "Models", "ScarlettSettingsData.cs"));
+            Assert.Contains("[System.Text.Json.Serialization.JsonIgnore] public bool ShowSourcePills => !MinimalHomeUi;", settings);
+            Assert.Contains("[System.Text.Json.Serialization.JsonIgnore] public bool ShowGameLogos => !HideHomeGameLogos;", settings);
+            string page = File.ReadAllText(Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett", "Surfaces", "GamePage", "GamePageSurface.cs"));
+            Assert.Contains("SettingsStore.Data.ShowSourcePills", page);
+            Assert.Contains("SettingsStore.Data.ShowGameLogos", page);
+            Assert.Contains("Subscribe<SettingChanged>", page);
         }
     }
 }
