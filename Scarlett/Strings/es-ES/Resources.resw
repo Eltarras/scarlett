@@ -323,8 +323,8 @@
   <data name="Pause" xml:space="preserve"><value>Pausar</value></data>
   <data name="PauseAll" xml:space="preserve"><value>Pausar todo</value></data>
   <data name="PauseResume" xml:space="preserve"><value>Pausar / Reanudar</value></data>
-  <data name="PauseWhenTheMenuOpens" xml:space="preserve"><value>Pausar al abrir el menú</value></data>
-  <data name="PauseWhenTheMenuOpensDescription" xml:space="preserve"><value>Mantiene el fotograma actual del juego mientras el menú está abierto. Los juegos que no se pueden congelar usan Esc para pausar.</value></data>
+  <data name="PauseWhenTheMenuOpens" xml:space="preserve"><value>Pausar en el menú y en Scarlett</value></data>
+  <data name="PauseWhenTheMenuOpensDescription" xml:space="preserve"><value>Mantiene el juego detenido mientras el menú está abierto y mientras Scarlett está en primer plano. Los juegos que no se pueden congelar usan Esc para pausar al abrir el menú y siguen en marcha detrás de Scarlett.</value></data>
   <data name="Paused" xml:space="preserve"><value>En pausa</value></data>
   <data name="Paused2" xml:space="preserve"><value> · en pausa</value></data>
   <data name="Performance" xml:space="preserve"><value>Rendimiento</value></data>

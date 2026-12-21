@@ -180,7 +180,7 @@ namespace Scarlett
             {
                 case DesktopRedirect.Return: _ = DesktopMode.ReturnAsync(null); break;
                 case DesktopRedirect.Ignore: break;
-                default: w.ShowShell(); TakeForeground(w); break;
+                default: w.ShowShell(); TakeForeground(w); HomeGameHold.WatchFocus(); break;
             }
         });
 
@@ -219,8 +219,10 @@ namespace Scarlett
                 {
                     case DesktopRedirect.Return: _ = DesktopMode.ReturnAsync(tab); break;
                     case DesktopRedirect.Ignore: break;
-                    case DesktopRedirect.FrontOnly: TakeForeground(w); break;
-                    default: w.Reactivate(tab); TakeForeground(w); break;
+                    // Game Bar is still closing when its Home button brings Scarlett up, and can hand the focus back to the
+                    // game under it: WatchFocus asks for it again.
+                    case DesktopRedirect.FrontOnly: TakeForeground(w); HomeGameHold.WatchFocus(); break;
+                    default: w.Reactivate(tab); TakeForeground(w); HomeGameHold.WatchFocus(); break;
                 }
             });
         }

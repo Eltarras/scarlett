@@ -797,10 +797,10 @@
     <value>Pausa/Riprendi</value>
     <comment>ShellPage.xaml.cs</comment>
   </data>  <data name="PauseWhenTheMenuOpens" xml:space="preserve">
-    <value>Metti in pausa quando si apre il menu</value>
+    <value>Metti in pausa nel menu e in Scarlett</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>  <data name="PauseWhenTheMenuOpensDescription" xml:space="preserve">
-    <value>Mantieni il frame del gioco corrente mentre il menu è aperto. </value>
+    <value>Tiene fermo il gioco mentre il menu è aperto e mentre Scarlett è in primo piano. I giochi che non si possono congelare usano Esc per la pausa quando si apre il menu e restano in esecuzione dietro Scarlett.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>  <data name="Paused2" xml:space="preserve">
     <value>· in pausa</value>

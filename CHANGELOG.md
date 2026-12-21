@@ -5,6 +5,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
+  button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
+  Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it
+  back. It then holds the game, frozen where it is, for as long as Scarlett is in front, however you got there: Game
+  Bar, Home in the in-game menu or Quick access, the Library button or Task View. The game goes on when you return to
+  it, or when another app is in front. While it is held, its music, downloads and online session stop too. This follows
+  Settings → In game → **Pause in the menu and in Scarlett** (until now Pause when the menu opens, on by default); turn
+  it off to leave games running. Games with anti-cheat, or with Quick Resume turned off, are never held and keep
+  running. Not tried on a handheld yet. Reported by heksesang on Discord.
+
 - **ROG Ally: the fans no longer stay capped on Automatic after Windows starts.** With Scarlett in control and the fan
   mode on Automatic, Scarlett never told the firmware which mode to run, so the fans kept the profile the device
   started in (about 4,400 rpm at most on a ROG Xbox Ally X, even at 90 °C) until another fan mode was picked and

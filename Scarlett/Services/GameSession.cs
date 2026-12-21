@@ -19,7 +19,11 @@ namespace Scarlett.Services
         /// The game's biggest top-level window. Normally only visible ones count; includeHidden also finds a
         /// window Windows has hidden behind a "Not responding" placeholder (a game frozen for a while).
         /// </summary>
-        public static IntPtr MainWindow(Game g, bool includeHidden = false) => MainWindow(OwnProcessIds(g), includeHidden);
+        public static IntPtr MainWindow(Game g, bool includeHidden = false)
+        {
+            var window = MainWindow(OwnProcessIds(g), includeHidden);
+            return window != IntPtr.Zero ? window : HomeGameHold.WindowOf(g.Key); // held behind Scarlett: its window may be hidden the same way
+        }
 
         /// <summary>
         /// The game's processes, less any that Quick Resume holds frozen for another game: games that run as the same
@@ -262,6 +266,7 @@ namespace Scarlett.Services
         public static void RequestClose(Game g)
         {
             var pids = OwnProcessIds(g, exactManual: true);
+            HomeGameHold.LeaveClosing(pids); // held behind Scarlett, it would never read the request
             RequestClose(pids);
             DebugLogger.Log($"[GameMenu] asked {g.Name} to close ({pids.Count} processes)");
         }
@@ -281,7 +286,9 @@ namespace Scarlett.Services
 
         public static void ForceClose(Game g)
         {
-            foreach (var pid in OwnProcessIds(g, exactManual: true))
+            var pids = OwnProcessIds(g, exactManual: true);
+            HomeGameHold.LeaveClosing(pids);
+            foreach (var pid in pids)
             {
                 try { using var p = Process.GetProcessById(pid); p.Kill(entireProcessTree: true); }
                 catch { }

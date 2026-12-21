@@ -1082,6 +1082,7 @@ namespace Scarlett.Services
         /// </summary>
         public static void BringToFront(IntPtr hwnd)
         {
+            HomeGameHold.BeforeBringingToFront(hwnd); // a game held behind Scarlett goes on first
             if (GetForegroundWindow() == hwnd) return;
             int show = IsIconic(hwnd) ? 9 /* SW_RESTORE */ : !IsWindowVisible(hwnd) ? 4 /* SW_SHOWNOACTIVATE */ : 0;
             if (show != 0)

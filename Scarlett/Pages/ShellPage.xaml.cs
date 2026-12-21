@@ -696,7 +696,11 @@ namespace Scarlett.Pages
             NoteStartInFront();
         }
 
-        private void RefreshPresentation() => RefreshPresentation(null, null);
+        private void RefreshPresentation()
+        {
+            RefreshPresentation(null, null);
+            HomeGameHold.Look(); // a menu over the game or a launch may just have ended, with a game left behind Scarlett
+        }
 
         /// <param name="from">With <paramref name="to"/>: a tab switch, from this tab. Only the two tabs are told; every other
         /// tab was hidden before it and is after it, with Scarlett in front or not as before, so it would be told the same again

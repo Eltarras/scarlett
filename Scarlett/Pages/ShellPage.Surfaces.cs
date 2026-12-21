@@ -233,6 +233,9 @@ namespace Scarlett.Pages
         /// <summary>The loading screen is kept on top while a game starts.</summary>
         internal bool GameStarting => _launch.GameStarting;
 
+        /// <summary>A game is on its way: Play was pressed, or its loading screen is up.</summary>
+        internal bool LaunchUnderWay => GameStarting || _launch.Launching || _launch.LoadingOverGame;
+
         /// <summary>The loading screen's own window goes for good (Scarlett is closing).</summary>
         internal void CloseLoadingSurface() => _launch.CloseLoadingSurface();
 

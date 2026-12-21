@@ -386,7 +386,11 @@ namespace Scarlett.Models
         /// else = top (ScarlettMenu.LayoutFor).
         /// </summary>
         public string GameMenuLayout { get; set; } = ScarlettMenu.TopBarValue;
-        /// <summary>Press Esc when the menu opens (pauses most games) and again on Resume.</summary>
+        /// <summary>
+        /// Hold the game (frozen where it is) while the in-game menu is open, and while Scarlett is in front of a game left
+        /// running (HomeGameHold). A game that can't be frozen gets Esc as the menu opens (pauses most games) and again on
+        /// Resume, and keeps running behind Scarlett.
+        /// </summary>
         public bool InGameMenuPause { get; set; } = true;
         /// <summary>
         /// Open Quick access instead of Game Bar: every button slot whose action opens Game Bar (Game Bar,

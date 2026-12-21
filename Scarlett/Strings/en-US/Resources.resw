@@ -1262,11 +1262,11 @@
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="PauseWhenTheMenuOpens" xml:space="preserve">
-    <value>Pause when the menu opens</value>
+    <value>Pause in the menu and in Scarlett</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="PauseWhenTheMenuOpensDescription" xml:space="preserve">
-    <value>Hold the current game frame while the menu is open. Games that cannot be frozen use Esc to pause.</value>
+    <value>Hold the game while the menu is open and while Scarlett is in front. Games that can’t be frozen use Esc to pause when the menu opens, and keep running behind Scarlett.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="Paused" xml:space="preserve">

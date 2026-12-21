@@ -95,6 +95,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         public void SuspendRunningOtherThan(Game g)
         {
+            HomeGameHold.ReleaseGame(g.Key, "it is being started"); // held behind Scarlett, and started again all the same
             if (QuickResumeSwitch.ToSuspend(SettingsStore.Data.AutoSuspendOnSwitch, PowerService.ForegroundGame, g) is not Game running) return;
             var error = QuickResume.Suspend(running, paused: PausedKey == running.Key);
             if (error != null)
