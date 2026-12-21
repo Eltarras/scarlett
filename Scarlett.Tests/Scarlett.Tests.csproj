@@ -315,6 +315,7 @@
     <Compile Include="../Scarlett/Layout/MediaViewerLayout.cs" Link="Layout/MediaViewerLayout.cs" />
     <Compile Include="../Scarlett/Layout/LaunchLayout.cs" Link="Layout/LaunchLayout.cs" />
     <Compile Include="../Scarlett/Layout/CarouselWindow.cs" Link="Layout/CarouselWindow.cs" />
+    <Compile Include="../Scarlett/Layout/HomeRowScroll.cs" Link="Layout/HomeRowScroll.cs" />
     <Compile Include="../tools/theme-check/ThemeSchemas.cs" Link="ThemeCheck/ThemeSchemas.cs" />
     <Compile Include="../tools/theme-check/ThemeCheck.cs" Link="ThemeCheck/ThemeCheck.cs" />
     <Compile Include="../tools/theme-check/PluginTool.cs" Link="ThemeCheck/PluginTool.cs" />

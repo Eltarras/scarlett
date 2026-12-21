@@ -10403,4 +10403,16 @@
     <value>Coba lagi</value>
     <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row that sends again after no answer</comment>
   </data>
+  <data name="Motion" xml:space="preserve">
+    <value>Gerakan</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance: section heading over Reduce motion</comment>
+  </data>
+  <data name="ReduceMotion" xml:space="preserve">
+    <value>Kurangi gerakan</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance → Motion: a choice of Off or On. On turns Scarlett's animations off</comment>
+  </data>
+  <data name="ReduceMotionDescription" xml:space="preserve">
+    <value>Mematikan animasi Scarlett: sorotan dan baris Beranda langsung berpindah tanpa meluncur, dan teks yang tidak muat di baris yang dipilih turun ke baris berikutnya, bukan bergulir. Ini pengaturan Scarlett sendiri; Efek animasi Windows tidak mengubahnya.</value>
+    <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
+  </data>
 </root>

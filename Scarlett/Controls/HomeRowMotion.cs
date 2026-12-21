@@ -294,6 +294,17 @@ namespace Scarlett.Controls
         /// <summary>The label of the group that starts at <paramref name="first"/>: over that tile until it reaches the row's start, then it stays there.</summary>
         internal void Trail(UIElement label, Part first) => Bind(label, first, "Vector3(Max(row.left, me.x - row.scroll), 0, 0)");
 
+        /// <summary>The focused title follows the selected tile's right edge and the row's scroll on the compositor.</summary>
+        internal void FocusTitle(UIElement label, Part focus, double gap, double top)
+        {
+            ElementCompositionPreview.SetIsTranslationEnabled(label, true);
+            var expression = Expression("Vector3(me.x + me.cw + me.dw * me.f + gap - row.scroll, top, 0)");
+            expression.SetReferenceParameter("me", focus.Set);
+            expression.SetScalarParameter("gap", (float)gap);
+            expression.SetScalarParameter("top", (float)top);
+            ElementCompositionPreview.GetElementVisual(label).StartAnimation("Translation", expression);
+        }
+
         /// <summary>
         /// The label of a group between two others: over its <paramref name="first"/> tile until that reaches the row's
         /// start, then it stays there while the group is in view, and leaves with its <paramref name="last"/> tile, so the

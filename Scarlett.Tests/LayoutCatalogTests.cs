@@ -213,7 +213,7 @@ namespace Scarlett.Tests
             Assert.Null(availability["home"]["tileAlign"]);
             // Every fixed value it allows is one of Home's feeds or actions, or a built-in template.
             var home = LayoutCatalog.Surfaces["home"];
-            var homeOptions = new[] { "tileScale", "focusScale", "tileAlign" };
+            var homeOptions = new[] { "tileScale", "focusScale", "tileAlign", "focusAnchor", "showFocusTitle" };
             Assert.All(availability["home"].Where(kv => !homeOptions.Contains(kv.Key)), kv => Assert.True(kv.Value is { } only && (home.HasFeed(only) || home.HasAction(only) || LayoutCatalog.BuiltInTemplates.Contains(only)),
                 $"{kv.Key}: {kv.Value}"));
             Assert.All(homeOptions, option => Assert.Null(availability["home"][option]));
