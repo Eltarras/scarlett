@@ -4,7 +4,7 @@ namespace Scarlett.Services
 {
     /// <summary>
     /// Turns a stick into direction presses: one as it is pushed firmly one way, and while it is held up or down one after
-    /// another (left and right only pick, so they don't repeat). It counts again once it has been let go, or pushed the
+    /// another (left and right only pick the other slider, so they don't repeat). It counts again once it has been let go, or pushed the
     /// opposite way. A stick that rests off its centre (drift) stays far under the push that counts. Free of Windows, so
     /// it is tested; ControllerInput feeds it the right stick.
     /// </summary>

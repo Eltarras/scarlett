@@ -16,22 +16,23 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheStickPicksTheOtherSliderAndStopsAtTheEnds()
+        public void TheStickSwitchesBetweenTheTwo()
         {
             var levels = Both();
             Assert.Equal(LevelSlider.Brightness, levels.Lit);
-            Assert.False(levels.Move(-1));
-            Assert.True(levels.Move(+1));
+            Assert.True(levels.Switch());
             Assert.Equal(LevelSlider.Volume, levels.Lit);
-            Assert.False(levels.Move(+1));
+            Assert.True(levels.Switch());
+            Assert.Equal(LevelSlider.Brightness, levels.Lit);
             Assert.False(levels.Focused); // the cursor stays in the menu
         }
 
         [Fact]
-        public void TheCursorComesInOnTheNearestSlider()
+        public void TheCursorComesInOnTheLitSlider()
         {
             var levels = Both();
-            levels.Enter(); // from the menu, to the right of them
+            levels.Light(LevelSlider.Volume);
+            levels.Enter();
             Assert.True(levels.Focused);
             Assert.Equal(LevelSlider.Volume, levels.Lit);
             levels.Leave();
@@ -52,7 +53,7 @@ namespace Scarlett.Tests
             Assert.Equal(LevelSlider.Volume, levels.Lit);
             levels.Light(LevelSlider.Brightness);
             Assert.Equal(LevelSlider.Volume, levels.Lit);
-            Assert.False(levels.Move(-1));
+            Assert.False(levels.Switch());
         }
 
         [Theory]

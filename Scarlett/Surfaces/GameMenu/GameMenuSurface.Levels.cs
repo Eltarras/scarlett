@@ -16,16 +16,16 @@ using static Scarlett.Surfaces.GameMenuState;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// The brightness and volume sliders: a column down the left of Quick access's card, over a game and over Home, and
-    /// down the left of the in-game menu's page, on every tab. The right stick changes the lit one from anywhere in the
-    /// menu (up and down the level, left and right which one); the D-pad gets to them from the left-hand column, and a
+    /// The brightness and volume sliders: one narrow column, brightness over volume, down the left of Quick access's card,
+    /// over a game and over Home, and of the in-game menu's page, on every tab. The right stick changes the lit one from
+    /// anywhere in the menu (up and down the level, sideways lights the other); the D-pad gets to them from the left-hand column, and a
     /// finger or the mouse drags them. A on the volume mutes. They are the device's own levels, one for everything:
     /// nothing here is kept per game. What shows and what is lit is <see cref="LevelSliders"/>'s.
     /// </summary>
     internal sealed partial class GameMenuSurface
     {
         // Until the menu has read its state once, a device with a screen of its own is taken to report its brightness. What
-        // it last showed holds from one opening to the next, so the card is as wide from the start.
+        // it last showed holds from one opening to the next.
         private readonly LevelSliders _levels = new(LevelSliders.For(DeviceProfile.IsLivingRoom, brightness: true));
         private readonly List<LevelView> _levelViews = new();
         /// <summary>The sliders' column in the menu showing now; the frame makes it (NewLevelHost), FillLevels fills it.</summary>
@@ -72,13 +72,11 @@ namespace Scarlett.Surfaces
 
         // ── The column ──────────────────────────────────────────────────
 
-        // The room at the column's sides and between its two sliders.
-        private const double LevelPad = 8, LevelGap = 4;
+        // The room at the column's sides, and between its two sliders and the stick's mark under them.
+        private const double LevelPad = 4, LevelGap = 10;
 
-        /// <summary>How wide the column is now: the token's width with both sliders, narrower with the volume alone, 0 while it is set aside.</summary>
-        private double LevelsWidth => _levelsAside ? 0
-            : _levels.Shown.Count > 1 ? Metrics.GameMenu.LevelColumnWidth
-            : (Metrics.GameMenu.LevelColumnWidth - 2 * LevelPad - LevelGap) / 2 + 2 * LevelPad;
+        /// <summary>How wide the column is now: the token's width, 0 while it is set aside.</summary>
+        private double LevelsWidth => _levelsAside ? 0 : Metrics.GameMenu.LevelColumnWidth;
 
         /// <summary>
         /// The column's place, for the menu's frame to put at its left: as tall as the frame, a hairline between it and the
@@ -90,28 +88,29 @@ namespace Scarlett.Surfaces
             BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Fill)), BorderThickness = new Thickness(0, 0, 1, 0),
         };
 
-        /// <summary>The sliders side by side in the column, and the stick that changes them under them.</summary>
+        /// <summary>
+        /// Brightness in the column's upper half, the volume in its lower one, and the stick that changes them under them.
+        /// The volume alone keeps its half, so it is in the same place with and without the brightness.
+        /// </summary>
         private void FillLevels()
         {
             if (_levelHost is not { } host) return;
             EndLevelDrag();
             _levelViews.Clear();
-            var columns = new Grid { ColumnSpacing = LevelGap };
+            var content = new Grid { RowSpacing = LevelGap };
+            content.RowDefinitions.Add(new RowDefinition());
+            content.RowDefinitions.Add(new RowDefinition());
+            content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             foreach (var slider in _levels.Shown)
             {
                 var view = NewLevelView(slider);
-                columns.ColumnDefinitions.Add(new ColumnDefinition());
-                Grid.SetColumn(view.El, _levelViews.Count);
-                columns.Children.Add(view.El);
+                Grid.SetRow(view.El, slider == LevelSlider.Brightness ? 0 : 1);
+                content.Children.Add(view.El);
                 _levelViews.Add(view);
             }
-            var content = new Grid { RowSpacing = 10 };
-            content.RowDefinitions.Add(new RowDefinition());
-            content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            content.Children.Add(columns);
             var stick = KeyGlyph("RS");
             stick.HorizontalAlignment = HorizontalAlignment.Center;
-            Grid.SetRow(stick, 1);
+            Grid.SetRow(stick, 2);
             content.Children.Add(stick);
             host.Child = content;
             host.Width = LevelsWidth;
@@ -121,7 +120,7 @@ namespace Scarlett.Surfaces
             else if (_menuState is { } st) UpdateLevelValues(st);
         }
 
-        /// <summary>Another number of sliders, or the column set aside or back: the card, its window and the page follow its width.</summary>
+        /// <summary>The column set aside, or back: the card and its window follow its width.</summary>
         private void FitLevels()
         {
             if (_levelHost is not { } host) return;
@@ -228,10 +227,7 @@ namespace Scarlett.Surfaces
         {
             if (_levelHost == null || _tourMenuShowing) return;
             if (_levels.Show(LevelSliders.For(DeviceProfile.IsLivingRoom, MenuBrightness(st) != null)))
-            {
                 FillLevels();
-                FitLevels();
-            }
             else UpdateLevelValues(st);
         }
 
@@ -243,7 +239,7 @@ namespace Scarlett.Surfaces
 
         private static void ShowLevel(LevelView view, double? level, bool muted)
         {
-            view.Value.Text = level is not double l ? "—" : view.Slider == LevelSlider.Brightness ? $"{l:0}%" : $"{l:0}";
+            view.Value.Text = level is double l ? $"{l:0}" : "—";
             view.Icon.Glyph = LevelGlyph(view.Slider, muted);
             view.Fill.Opacity = muted ? 0.4 : 1;
             view.Show(level ?? 0);
@@ -285,14 +281,14 @@ namespace Scarlett.Surfaces
             && _levelHost != null && !_levelsAside;
 
         /// <summary>
-        /// The right stick, from anywhere in the menu: up and down change the lit slider, left and right light the other
+        /// The right stick, from anywhere in the menu: up and down change the lit slider, left or right lights the other
         /// one. The cursor stays where it is.
         /// </summary>
         public void PushLevel(PadButton direction)
         {
             if (!LevelsTakeInput) return;
             if (direction is PadButton.Up or PadButton.Down) StepLevel(_levels.Lit, direction == PadButton.Up ? 1 : -1);
-            else if (_levels.Move(direction == PadButton.Right ? 1 : -1))
+            else if (_levels.Switch())
             {
                 MarkLevels();
                 UiSound.Play(ElementSoundKind.Focus);
@@ -309,8 +305,8 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// A press while the cursor is on the sliders: up and down change the level, left goes to the slider before, right
-        /// to the next one or back to where the cursor was in the menu, A mutes on the volume.
+        /// A press while the cursor is on the sliders: up and down change the level, left goes to the other slider, right
+        /// back to where the cursor was in the menu, A mutes on the volume.
         /// </summary>
         private void LevelInput(PadButton b)
         {
@@ -320,11 +316,8 @@ namespace Scarlett.Surfaces
                     StepLevel(_levels.Lit, b == PadButton.Up ? 1 : -1);
                     return;
                 case PadButton.Left or PadButton.Right:
-                    if (!_levels.Move(b == PadButton.Right ? 1 : -1))
-                    {
-                        if (b == PadButton.Left) return;
-                        _levels.Leave();
-                    }
+                    if (b == PadButton.Right) _levels.Leave();
+                    else if (!_levels.Switch()) return;
                     UpdateMenuFocus();
                     UiSound.Play(ElementSoundKind.Focus);
                     return;

@@ -22,7 +22,7 @@ namespace Scarlett.Surfaces
             Lit = shown[0];
         }
 
-        /// <summary>The sliders that show, left to right.</summary>
+        /// <summary>The sliders that show, top to bottom.</summary>
         public IReadOnlyList<LevelSlider> Shown => _shown;
 
         /// <summary>The slider the right stick changes, and the cursor's while it is on the sliders.</summary>
@@ -49,22 +49,20 @@ namespace Scarlett.Surfaces
             return true;
         }
 
-        /// <summary>The cursor comes to the sliders from the menu's left-hand column: onto the nearest, the last of them.</summary>
-        public void Enter()
-        {
-            Focused = true;
-            Lit = _shown[^1];
-        }
+        /// <summary>The cursor comes to the sliders from the menu's left-hand column: onto the lit one.</summary>
+        public void Enter() => Focused = true;
 
         /// <summary>The cursor is back in the menu.</summary>
         public void Leave() => Focused = false;
 
-        /// <summary>The slider that many places to the right is lit (negative: to the left). False at the last one that way.</summary>
-        public bool Move(int dir)
+        /// <summary>
+        /// The other slider is lit. They are one above the other and up and down change the level, so either way sideways
+        /// means this. False when the lit one is alone.
+        /// </summary>
+        public bool Switch()
         {
-            int to = IndexOf(Lit) + Math.Sign(dir);
-            if (dir == 0 || to < 0 || to >= _shown.Count) return false;
-            Lit = _shown[to];
+            if (_shown.Count < 2) return false;
+            Lit = _shown[(IndexOf(Lit) + 1) % _shown.Count];
             return true;
         }
 

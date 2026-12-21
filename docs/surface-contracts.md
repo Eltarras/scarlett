@@ -394,19 +394,19 @@ the surface colour, slightly see-through, a card set in from the screen's edges 
 fading in too; over Home the menu fades in with Home's dim) by the same `Motion` tokens. Closing, the `quick` window's
 menu lets go at once and only its picture slides away; over Home the card slides out as the menu fades.
 
-Brightness and volume are sliders in a column of their own (`GameMenuSurface.Levels.cs`; what shows and what is lit is
-`LevelSliders`, XAML-free and tested), on every tab: down the left of the card, which is wider by it (over a game, over an
-app, on the desktop and over Home), and down the left of the in-game menu's page (beside the rail, with the side rail). The
-column is the card's own, outside what a theme's `quickaccess.json` arranges. They are the device's levels, never a game's.
-Brightness is left out on a living-room PC and where the screen reports none; Volume is then alone and the column narrower.
-One slider is lit. The right stick works them from any tab without moving the cursor: up and down change the lit one 5 at a
-time and repeat while held, left and right light the other (`StickPresses`: a firm push is one press, and the stick has to
-come back first when the menu opened with it held). With the D-pad, Left where nothing is further left puts the cursor on
-the nearest slider; there Up and Down change it, Left goes to the one before, Right to the next and then out to where the
-cursor was, and A on the volume mutes. A finger or the mouse drags them, and a tap on the volume's icon mutes. The sliders
-take no presses while a question or a picker is up. While the board is edited they stay, the edit panel beside the card;
-where the screen is too narrow for all three (a large Interface size) the column is away until the edit is over. The Game
-Bar widget has its own sliders.
+Brightness and volume are sliders in a narrow column of their own, one over the other, each about half its height
+(`GameMenuSurface.Levels.cs`; what shows and what is lit is `LevelSliders`, XAML-free and tested), on every tab: down the
+left of the card, which is wider by it (over a game, over an app, on the desktop and over Home), and down the left of the
+in-game menu's page (beside the rail, with the side rail). The column is the card's own, outside what a theme's
+`quickaccess.json` arranges. They are the device's levels, never a game's. Brightness is left out on a living-room PC and
+where the screen reports none; Volume then stays in its half. One slider is lit. The right stick works them from any tab
+without moving the cursor: up and down change the lit one 5 at a time and repeat while held, left or right lights the
+other (`StickPresses`: a firm push is one press, and the stick has to come back first when the menu opened with it held).
+With the D-pad, Left where nothing is further left puts the cursor on the lit slider; there Up and Down change it, Left
+goes to the other, Right back to where the cursor was, and A on the volume mutes. A finger or the mouse drags them, and a
+tap on the volume's icon mutes. The sliders take no presses while a question or a picker is up. While the board is edited
+they stay, the edit panel beside the card; where the screen is too narrow for all three (a large Interface size) the
+column is away until the edit is over. The Game Bar widget has its own sliders.
 
 ## Living-room menus (`livingroom`)
 
