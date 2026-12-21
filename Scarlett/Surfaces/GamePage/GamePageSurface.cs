@@ -32,7 +32,7 @@ namespace Scarlett.Surfaces
         public required Image GpArt, GpLogo;
         public required Border GpBack;
         public required TextBlock GpBackText, GpTitle, GpStatus;
-        public required StackPanel GpChips, GpActions;
+        public required StackPanel GpTitleBlock, GpChips, GpActions;
         public required Border GpPrimary, GpPrimaryGlyph;
         public required TextBlock GpPrimaryGlyphText, GpPrimaryText;
         public required Border GpStore;
@@ -135,7 +135,7 @@ namespace Scarlett.Surfaces
             BuildPerformanceStrip(layout);
 
             GamePageOverlay.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
-            GamePageOverlay.SizeChanged += (_, _) => { FitArt(); FitShortPage(); };
+            GamePageOverlay.SizeChanged += (_, _) => { FitArt(); FollowPageHeight(); };
             GpLogo.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             GpBack.Tapped += GpBack_Tapped;
             GpPrimary.Tapped += GpPrimary_Tapped;
@@ -168,6 +168,7 @@ namespace Scarlett.Surfaces
         private Image GpLogo => _ui.GpLogo;
         private Border GpBack => _ui.GpBack;
         private TextBlock GpBackText => _ui.GpBackText;
+        private StackPanel GpTitleBlock => _ui.GpTitleBlock;
         private TextBlock GpTitle => _ui.GpTitle;
         private TextBlock GpStatus => _ui.GpStatus;
         private StackPanel GpChips => _ui.GpChips;
@@ -785,7 +786,7 @@ namespace Scarlett.Surfaces
         }
 
         // A thumbnail's slot, in view pixels.
-        private const double ThumbWidth = 176, ThumbHeight = 99;
+        private const double ThumbWidth = 176, ThumbHeight = GamePageFit.ThumbHeight;
 
         private void AddMedia(bool video, string thumb)
         {
