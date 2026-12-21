@@ -225,6 +225,8 @@ namespace Scarlett.Services
                     {
                         QuickResume.OnSystemWake();
                         ExternalControllerSwitch.OnSystemWake();
+                        // The firmware may have dropped the fan mode while asleep.
+                        Power.PowerService.OnSystemWake();
                         GamepadRestart.WatchLeftOff("after a wake", TimeSpan.FromSeconds(20));
                         // The chip may have been powered down while asleep; a few seconds for it to come back first.
                         AllyLighting.Reapply("wake", 3000);

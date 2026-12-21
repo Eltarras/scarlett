@@ -841,6 +841,12 @@ namespace Scarlett.Services.Power
             }
         }
 
+        /// <summary>The system resumed from sleep or hibernate (OverlayService's power notifications, any thread).</summary>
+        internal static void OnSystemWake()
+        {
+            if (Supported) Backend?.Woke();
+        }
+
         public static void Reapply()
         {
             if (SentToUi(Reapply)) return;

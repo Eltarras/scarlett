@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **ROG Ally: the fans no longer stay capped on Automatic after Windows starts.** With Scarlett in control and the fan
+  mode on Automatic, Scarlett never told the firmware which mode to run, so the fans kept the profile the device
+  started in (about 4,400 rpm at most on a ROG Xbox Ally X, even at 90 °C) until another fan mode was picked and
+  Automatic chosen again. Automatic now sets the profile that goes with the power limit when Scarlett starts, each
+  time the limit moves to another level, and after sleep or hibernate, where a chosen profile is put back too. At a
+  low limit the fans are quieter, at a high one they can run faster than before. Not tried on a device yet. Reported
+  by Cryptosporidium96 on Discord.
+
 - **Fixed: no animations after updating to 0.2.8.** 0.2.8 made Scarlett follow Windows' Animation effects (Settings →
   Accessibility → Visual effects) and turn its own motion off while that was off. It is off on many devices whose
   owners never meant Scarlett to stop moving, so the highlight and Home's row jumped from game to game instead of
