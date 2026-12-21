@@ -200,7 +200,7 @@ namespace Scarlett.Services.Library
             try
             {
                 var sw = Stopwatch.StartNew();
-                var scanned = await Task.Run(GameSources.ScanAll);
+                var scanned = await Task.Run(() => GameSources.ScanAll(_games));
                 GameDisplayName.Recheck(); // name the scan from Steam's file as it is now
                 GameNames.Apply(scanned);
                 ApplyLearnedPrograms(scanned);

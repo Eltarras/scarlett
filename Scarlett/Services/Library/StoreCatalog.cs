@@ -181,9 +181,10 @@ namespace Scarlett.Services.Library
         // ── Steam (owned) ───────────────────────────────────────────────
 
         /// <summary>
-        /// Every Steam game you own, installed or not. The full list comes from your Steam Community games page (with
-        /// Scarlett's Steam sign-in, or a public profile). Otherwise it's the games Steam keeps art for on this PC. Names
-        /// come from that page, then Steam's own app cache (appinfo.vdf), then SteamGridDB as a last resort.
+        /// Every Steam game you own, installed or not. The full list comes from Steam's Web API with Scarlett's Steam
+        /// sign-in; without one (at start, offline, or once it has expired) it is the last list Steam gave for the account
+        /// (<see cref="SteamLastLibrary"/>). Games Steam keeps art for on this PC and installed games are always added.
+        /// Names come from that list, then Steam's own app cache (appinfo.vdf), then SteamGridDB as a last resort.
         /// </summary>
         public static Task<List<StoreItem>> SteamOwnedAsync(bool force = false) => Cached("steam-owned", force, async () =>
         {
@@ -192,10 +193,13 @@ namespace Scarlett.Services.Library
             var owned = new Dictionary<string, string>(); // appid → name
             var fromCacheOnly = new HashSet<string>();     // only seen in Steam's art cache, not on your games page
 
-            if (SteamCommunity.LocalUserId() is string user && await SteamCommunity.OwnedGamesAsync(user) is { } list)
+            if ((SteamCommunity.LocalUserId() ?? SettingsStore.Data.LinkedSteamId) is string user)
             {
-                foreach (var (id, name) in list) owned[id] = name;
-                DebugLogger.Log($"[Steam] owned games from Steam Community: {list.Count}");
+                var list = SteamLastLibrary.Settle(CacheDir, user, await SteamCommunity.OwnedGamesAsync(user), DateTimeOffset.UtcNow);
+                foreach (var (id, name) in list.Games) owned[id] = name;
+                DebugLogger.Log(!list.Stale ? $"[Steam] owned games from Steam: {list.Games.Count}"
+                    : list.ReadAt is DateTimeOffset at ? $"[Steam] owned games: Steam gave no list; keeping the {list.Games.Count} it gave on {at:yyyy-MM-dd HH:mm} UTC"
+                    : "[Steam] owned games: Steam gave no list and none was kept before");
             }
 
             var cache = Path.Combine(steam, "appcache", "librarycache");

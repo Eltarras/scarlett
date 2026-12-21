@@ -280,10 +280,10 @@ namespace Scarlett.Pages
         internal void HandPowerBackForLivingRoom() => _controlSwitchFlow.HandPowerBackForLivingRoom();
 
         /// <summary>
-        /// Steam's sign-in read from Scarlett's browser, for the friends feed (<see cref="SignInPanels.LoadSteamSessionAsync"/>).
+        /// Steam's sign-in read from Scarlett's browser, for the friends feed (<see cref="SignInPanels.ReadSteamSessionAsync"/>).
         /// The feed is made before the sign-ins, which refresh it; it reads the sign-in only when it refreshes, after start.
         /// </summary>
-        private Task LoadSteamSessionAsync() => _signIn.LoadSteamSessionAsync();
+        private Task LoadSteamSessionAsync() => _signIn.ReadSteamSessionAsync();
 
         // ── What the shell offers its screens ──
 

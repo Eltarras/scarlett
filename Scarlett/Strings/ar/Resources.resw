@@ -10314,4 +10314,20 @@ X / Y · X / Y
     <value>يوقف حركات Scarlett: ينتقل إطار التحديد وصف الرئيسية فورًا بدل الانزلاق، والنص الذي لا يتسع له الصف المحدد يلتف على عدة أسطر بدل التمرير. هذا إعداد خاص بـ Scarlett، ولا تغيّره «تأثيرات الحركة» في Windows.</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
+  <data name="SignInExpired" xml:space="preserve">
+    <value>انتهت صلاحية تسجيل الدخول</value>
+    <comment>AccountsSettingsRows.cs — a store account's state, in place of Linked</comment>
+  </data>
+  <data name="SignInAgain" xml:space="preserve">
+    <value>تسجيل الدخول مرة أخرى</value>
+    <comment>AccountsSettingsRows.cs — the action (Y) on an account whose sign-in has expired</comment>
+  </data>
+  <data name="SteamSignInExpiredDetail" xml:space="preserve">
+    <value>لا تزال آخر مكتبة Steam معروفة معروضة. سجّل الدخول مرة أخرى لتحديثها.</value>
+    <comment>AccountsSettingsRows.cs — under Steam account while its sign-in has expired</comment>
+  </data>
+  <data name="SteamSignInExpiredNotice" xml:space="preserve">
+    <value>انتهت صلاحية تسجيل الدخول إلى Steam. سجّل الدخول مرة أخرى من الإعدادات ← الحسابات.</value>
+    <comment>SignInPanels.Steam.cs — a notice once after start; Settings → Accounts as those pages are named</comment>
+  </data>
 </root>

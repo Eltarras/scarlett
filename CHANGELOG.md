@@ -5,6 +5,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Your Steam games stay in the Library when Steam's sign-in isn't there.** Steam only gives the full list of games
+  you own to a signed-in session. At start, before Scarlett had read that sign-in, and for good once it had expired,
+  the list was replaced by the few games Steam keeps pictures for on the device, while Accounts still said Linked.
+  Scarlett now keeps the last list Steam gave for your account and shows it until a new one arrives. Installed games
+  come from Steam's own files as before, and now also stay when a file can't be read while Steam is starting. When the
+  sign-in has expired, a notice says so after start, and Settings → Accounts → Steam account shows Sign-in expired, with
+  Sign in again on Y; signing in again updates the Library at once, without a restart. The list is kept from the first
+  time Steam gives it to this version, so if your games are missing now, sign in once more. Not tried with a real
+  expired sign-in yet. Reported by SpaceAgeSanta on Discord.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it

@@ -8340,4 +8340,20 @@ Menu · M    View · V</value>
     <value>Disattiva le animazioni di Scarlett: l'evidenziazione e la riga della Home si spostano subito invece di scivolare, e il testo che non entra nella riga selezionata va a capo invece di scorrere. È un'impostazione di Scarlett; gli Effetti animazione di Windows non la cambiano.</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
+  <data name="SignInExpired" xml:space="preserve">
+    <value>Accesso scaduto</value>
+    <comment>AccountsSettingsRows.cs — a store account's state, in place of Linked</comment>
+  </data>
+  <data name="SignInAgain" xml:space="preserve">
+    <value>Accedi di nuovo</value>
+    <comment>AccountsSettingsRows.cs — the action (Y) on an account whose sign-in has expired</comment>
+  </data>
+  <data name="SteamSignInExpiredDetail" xml:space="preserve">
+    <value>Viene ancora mostrata l'ultima libreria di Steam nota. Accedi di nuovo per aggiornarla.</value>
+    <comment>AccountsSettingsRows.cs — under Steam account while its sign-in has expired</comment>
+  </data>
+  <data name="SteamSignInExpiredNotice" xml:space="preserve">
+    <value>L'accesso a Steam è scaduto. Accedi di nuovo in Impostazioni → Account.</value>
+    <comment>SignInPanels.Steam.cs — a notice once after start; Settings → Accounts as those pages are named</comment>
+  </data>
 </root>
