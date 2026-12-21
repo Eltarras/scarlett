@@ -77,6 +77,7 @@
     <Compile Include="../Scarlett/Services/RecordWhenInFront.cs" Link="Services/RecordWhenInFront.cs" />
     <Compile Include="../Scarlett/Services/MenuFrontRules.cs" Link="Services/MenuFrontRules.cs" />
     <Compile Include="../Scarlett/Services/HomeHoldRules.cs" Link="Services/HomeHoldRules.cs" />
+    <Compile Include="../Scarlett/Services/BehindScarlettRules.cs" Link="Services/BehindScarlettRules.cs" />
     <Compile Include="../Scarlett/Services/QuickStatus.cs" Link="Services/QuickStatus.cs" />
     <Compile Include="../Scarlett/Services/EdgeSwipe.cs" Link="Services/EdgeSwipe.cs" />
     <Compile Include="../Scarlett/Services/GameCaptureRules.cs" Link="Services/GameCaptureRules.cs" />

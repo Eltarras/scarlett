@@ -10022,4 +10022,52 @@ Menu · M    Exibir · V</value>
     <value>Desativa as animações do Scarlett: o realce e a fileira do Início se movem na hora em vez de deslizar, e o texto que não cabe na linha em foco quebra em várias linhas em vez de rolar. É uma configuração do próprio Scarlett; os Efeitos de animação do Windows não a alteram.</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
+  <data name="WhenScarlettIsOpen" xml:space="preserve">
+    <value>Quando o Scarlett está aberto</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
+  <data name="WhenScarlettIsOpenDescription" xml:space="preserve">
+    <value>Congele este jogo, pressione Esc ou deixe-o em execução enquanto o menu ou o Scarlett está na frente</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
+  <data name="BehindScarlettNormal" xml:space="preserve">
+    <value>Usar normal</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
+  <data name="BehindScarlettNormalDetail0" xml:space="preserve">
+    <value>Segue Configurações → No jogo → {0}</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open. {0} = the setting's name, Pause in the menu and in Scarlett</comment>
+  </data>
+  <data name="BehindScarlettFreeze" xml:space="preserve">
+    <value>Congelar</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
+  <data name="BehindScarlettFreezeDetail" xml:space="preserve">
+    <value>Para o jogo onde está enquanto o menu ou o Scarlett está na frente, mesmo com essa configuração desativada</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
+  <data name="BehindScarlettFreezeBlocked0" xml:space="preserve">
+    <value>{0}. Funciona como Usar normal.</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open. {0} = why, a sentence without its full stop (It uses anti-cheat, which can…)</comment>
+  </data>
+  <data name="BehindScarlettEsc" xml:space="preserve">
+    <value>Pressionar Esc</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open. Esc is the keyboard key</comment>
+  </data>
+  <data name="BehindScarlettEscDetail" xml:space="preserve">
+    <value>Pressiona Esc ao abrir o menu e de novo quando você retoma. O jogo continua em execução atrás do Scarlett.</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
+  <data name="BehindScarlettRun" xml:space="preserve">
+    <value>Manter em execução</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
+  <data name="BehindScarlettRunDetail" xml:space="preserve">
+    <value>Nunca pausa o jogo nem o suspende quando você inicia outro. Para jogos online e streaming. Gasta mais bateria atrás do Scarlett.</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
+  <data name="BehindScarlettRunStreamingDetail" xml:space="preserve">
+    <value>Nunca pausa o streaming nem o suspende quando você inicia um jogo. É o padrão para este aplicativo. Se ele ainda reagir ao controle, procure no aplicativo uma configuração de controle em segundo plano.</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
 </root>

@@ -467,6 +467,13 @@ namespace Scarlett.Surfaces
         private IDisposable? _menuFreeze;
         private bool _menuResuming;
         private static TimeSpan MenuFade => Motion.Normal;
+
+        /// <summary>
+        /// Resume waits at most this long, from the press on, for the button that closed the menu to be let go over a game
+        /// that kept running: what acts on the game after the menu closes (a screenshot, Lossless Scaling's shortcut)
+        /// does so 700 ms after it, and the game has to be in front, and past its Esc, by then.
+        /// </summary>
+        private const int LetGoMs = 500;
         /// <summary>The menu's fade in over a game: shorter than its fade out, so it is there the moment it is asked for.</summary>
         private static TimeSpan MenuOpenFade => Motion.Fast;
 
@@ -1212,6 +1219,7 @@ namespace Scarlett.Surfaces
             {
                 var hwnd = _menuHwnd;
                 bool press = unpause && _menuPaused;
+                bool ranOn = _menuFreeze == null && (_menuInShell || _menuTakesFocus); // it kept running, without the focus
                 if (unpause && _menuVisuals != null)
                 {
                     if (_menuVisuals.OpacityTransition is { } fade) fade.Duration = MenuFade;
@@ -1234,6 +1242,11 @@ namespace Scarlett.Surfaces
                     }
                     var left = MenuFade - fading.Elapsed;
                     if (left > TimeSpan.Zero) await Task.Delay(left);
+                    // A game that kept running under the menu reads the controller the moment it is in front, and would take
+                    // the button that closed the menu as a press: the focus stays here until it is let go.
+                    if (ranOn)
+                        while (_menuOpen && MenuOwnsFocus && fading.ElapsedMilliseconds < LetGoMs && QuickButtonsDown())
+                            await Task.Delay(QuickMenu.HandBackPollMs);
                 }
                 if (!_menuOpen) return;
                 if (!LaunchMonitor.IsAlive(hwnd) && _menuGame != null) hwnd = GameSession.MainWindow(_menuGame);
@@ -1306,15 +1319,16 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Leaving the game under the menu for another game or app (Switch to, and Quick access's Resume list and Recent
-        /// rows): it is suspended first when Settings say so (Suspend on switch), otherwise left running (marked paused
-        /// for Return to game when the menu paused it). False when it should have been suspended and couldn't be: the
-        /// switch stops there, with a message. An app in front (Quick access) is left as it is: Quick Resume holds games.
+        /// rows): it is suspended first when Settings say so (Suspend on switch) and it isn't one to keep running
+        /// (BehindScarlett), otherwise left running (marked paused for Return to game when the menu paused it). False when
+        /// it should have been suspended and couldn't be: the switch stops there, with a message. An app in front (Quick
+        /// access) is left as it is: Quick Resume holds games.
         /// </summary>
         private bool SuspendMenuGameForSwitch()
         {
             var g = _menuGame;
             if (g == null || g.IsApp || QuickResume.IsSuspended(g.Key)) return true;
-            if (SettingsStore.Data.AutoSuspendOnSwitch)
+            if (BehindScarlett.SuspendsOnSwitch(g))
             {
                 var error = SuspendMenuGame(g);
                 if (error != null) { ShowToast(L10n.Format("CantSuspend0Details1", g.Name, error), NoticeKind.Error); return false; }

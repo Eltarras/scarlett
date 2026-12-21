@@ -161,7 +161,7 @@ namespace Scarlett.Services.Library
         {
             ManualLibrary.Remove(g.Key);
             EmulatedLibrary.Remove(g.Key);
-            if (SettingsStore.Data.GameLaunchOptions.Remove(g.Key)) SettingsStore.Save();
+            if (SettingsStore.Data.GameLaunchOptions.Remove(g.Key) | SettingsStore.Data.GameBehindScarlett.Remove(g.Key)) SettingsStore.Save();
             Notify();
         }
 

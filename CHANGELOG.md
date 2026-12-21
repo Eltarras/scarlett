@@ -5,6 +5,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Choose what each game does while Scarlett is open.** ≡ Options on a game has a new row, **When Scarlett is open**.
+  *Use normal* follows Settings → In game → Pause in the menu and in Scarlett, as before. *Freeze* stops the game even
+  with that setting off (a game with anti-cheat still can't be frozen, and the row says so). *Press Esc* presses Esc as
+  the menu opens and again when you resume. *Keep running* leaves the game alone: it is not paused in the menu or
+  behind Scarlett, and not suspended when you start another game, for online and idle games and for streams, which
+  drop when they are frozen. Suspend still works, and sleep still freezes the game if you have that on. Moonlight,
+  chiaki-ng and PXPlay added to the Games tab keep running unless you choose otherwise. Resuming a game that ran on
+  under the menu also waits, for up to half a second, until you let go of the button, so the game no longer takes that
+  press. An app that reads the controller in the background can still react to presses in the menu; some, such as
+  chiaki-ng, have a setting for that. Not tried on a handheld yet. Suggested by Naoya and the meowser on Discord.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it
@@ -12,8 +23,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Bar, Home in the in-game menu or Quick access, the Library button or Task View. The game goes on when you return to
   it, or when another app is in front. While it is held, its music, downloads and online session stop too. This follows
   Settings → In game → **Pause in the menu and in Scarlett** (until now Pause when the menu opens, on by default); turn
-  it off to leave games running. Games with anti-cheat, or with Quick Resume turned off, are never held and keep
-  running. Not tried on a handheld yet. Reported by heksesang on Discord.
+  it off to leave games running. Games with anti-cheat are never held and keep running. Not tried on a handheld yet.
+  Reported by heksesang on Discord.
 
 - **ROG Ally: the fans no longer stay capped on Automatic after Windows starts.** With Scarlett in control and the fan
   mode on Automatic, Scarlett never told the firmware which mode to run, so the fans kept the profile the device
