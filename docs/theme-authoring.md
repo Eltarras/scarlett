@@ -282,7 +282,7 @@ are factors, and `overlineSpacing`, `menuBlur` and `menuBlurRecorded` are rounde
 | `gameMenu.quickPowerTileHeight` | 140 | Command Center: the Wide Power tile's height |
 | `gameMenu.quickSliderKnobSize` | 14 | Command Center: a Wide slider's thumb |
 | `gameMenu.quickSliderBarHeight` | 6 | Command Center: a Wide slider's bar |
-| `gameMenu.levelPanelWidth`, `gameMenu.levelPanelHeight` | 116, 360 | the brightness and volume sliders beside Quick access and in the in-game menu: their panel |
+| `gameMenu.levelColumnWidth` | 108 | the brightness and volume sliders down the left of Quick access and the in-game menu: their column (narrower with the volume alone) |
 | `gameMenu.levelTrackWidth` | 26 | the brightness and volume sliders: each track's width |
 | `achievementPopup.edge`, `achievementPopup.side` | 28, 24 | the achievement pop-up: its distance from the screen's edges |
 | `keyPicker.keySize`, `keyPicker.gap` | 58, 6 | the key picker: a key's size and the gap between keys |

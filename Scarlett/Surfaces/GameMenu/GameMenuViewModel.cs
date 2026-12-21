@@ -53,7 +53,7 @@ namespace Scarlett.Surfaces
         public const string OverGameContext = "game", OverHomeContext = "home", QuickContext = "quick";
 
         // The quick tiles, as TilesFeed lists them (the Game tab is built from these). Brightness's and Volume's ("bright",
-        // "vol") are gone: they are the sliders beside the menu (LevelSliders), and a board saved with them loads without them.
+        // "vol") are gone: they are the sliders at the menu's left (LevelSliders), and a board saved with them loads without them.
         public const string PowerTile = "power", OverlayTile = "ov", RsrTile = "rsr", Fsr4Tile = "fsr4", FrameGenTile = "afmf";
         /// <summary>
         /// The card's own tiles on its Command Center tab, after the others, as the Command Center widget has them: the
@@ -462,7 +462,7 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// The quick tiles for <paramref name="device"/>, in order: Power (where Scarlett controls it), Overlay
         /// always, then the graphics driver's RSR, FSR 4.1 and AFMF where it has them. A living-room PC has none of those
-        /// (it may have any graphics card). Brightness and Volume are sliders beside the menu (LevelSliders), not tiles. The card's Command Center tab (<paramref name="context"/> quick or home) adds, as the widget has
+        /// (it may have any graphics card). Brightness and Volume are sliders at the menu's left (LevelSliders), not tiles. The card's Command Center tab (<paramref name="context"/> quick or home) adds, as the widget has
         /// them, the frame rate limit (where Scarlett controls the power and the driver has one) and the refresh rate;
         /// beside a game or app also desktop controls (while there is an app or game to turn them on for). Over Home there
         /// is nothing in front for it. The card also offers tiles that are

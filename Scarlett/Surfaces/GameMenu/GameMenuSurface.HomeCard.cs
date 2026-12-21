@@ -101,9 +101,11 @@ namespace Scarlett.Surfaces
         {
             public required string Key { get; init; }
             public required int Epoch { get; init; }
+            /// <summary>The width of the card's page; the sliders' column is beside it.</summary>
             public required double Width { get; init; }
             public required FrameworkElement Dim { get; init; }
             public required Border Sidebar { get; init; }
+            public required Border LevelHost { get; init; }
             public required Grid Body { get; init; }
             public required TextBlock Status { get; init; }
             public required List<Action<bool>> TabMarks { get; init; }
@@ -128,14 +130,14 @@ namespace Scarlett.Surfaces
             WarmHomeCardSoon();
         }
 
-        /// <summary>The card's width over Home: the same rule as beside a game (BuildHomeSidebar).</summary>
+        /// <summary>The width of the card's page over Home: the same rule as beside a game (BuildHomeSidebar).</summary>
         private double HomeCardWidth => QuickMenu.SidebarWidth(Root.ActualWidth, SidebarMinWidth, SidebarMaxWidth);
 
         /// <summary>What the card's frame over Home <paramref name="width"/> wide would be drawn from now, as text (<see cref="HomeCard.Key"/>).</summary>
         private string HomeCardKey(double width)
         {
             var key = new StringBuilder();
-            key.Append(width.ToString("R", CultureInfo.InvariantCulture)).Append('|').Append(_menuCard);
+            key.Append(width.ToString("R", CultureInfo.InvariantCulture)).Append(',').Append(LevelsWidth).Append('|').Append(_menuCard);
             // The strip in the player's order, hidden tabs left out: an arrangement changed in Settings builds the card anew.
             foreach (var tab in _model.Strip) key.Append(',').Append(tab);
             key.Append('|').Append(Argb(Palette.Surface)).Append(',').Append(Argb(Palette.Text)).Append(',').Append(Argb(Palette.TextTertiary))
@@ -153,12 +155,12 @@ namespace Scarlett.Surfaces
             BuildHomeSidebar(visuals);
             _homeCard = null;
             if (epoch != Volatile.Read(ref _homeCardEpoch) || visuals.Children.Count < 2 || visuals.Children[0] is not FrameworkElement dim
-                || _menuSidebar is not { } sidebar || _menuBody is not { } body || _menuStatus is not { } status || _tabDotCanvas is not { } canvas
+                || _menuSidebar is not { } sidebar || _levelHost is not { } levelHost || _menuBody is not { } body || _menuStatus is not { } status || _tabDotCanvas is not { } canvas
                 || _tabDotEdges is not { } edges || _cardHintsNormal is not { } hints || _cardHintsHost is not { } hintsHost) return;
             _homeCard = new HomeCard
             {
                 Key = HomeCardKey(_menuSidebarWidth), Epoch = epoch, Width = _menuSidebarWidth,
-                Dim = dim, Sidebar = sidebar, Body = body, Status = status,
+                Dim = dim, Sidebar = sidebar, LevelHost = levelHost, Body = body, Status = status,
                 TabMarks = new List<Action<bool>>(_menuTabMarks), TabIcons = new List<FrameworkElement>(_tabIcons),
                 TabDotCanvas = canvas, TabDotEdges = edges, TabDotLength = _tabDotLength, TabDotVertical = _tabDotVertical,
                 CardHintsNormal = hints, CardHintsHost = hintsHost,
@@ -182,7 +184,7 @@ namespace Scarlett.Surfaces
                 _homeCard = null;
                 return false;
             }
-            float away = -(float)(card.Width + SidebarLeft);
+            float away = -(float)(LevelsWidth + card.Width + SidebarLeft);
             if (card.Sidebar.Translation != new System.Numerics.Vector3(away, 0, 0) || card.Sidebar.Opacity != 1)
             {
                 _homeCard = null;
@@ -196,6 +198,8 @@ namespace Scarlett.Surfaces
 
             _menuSidebarWidth = card.Width;
             _menuSidebar = card.Sidebar;
+            _levelHost = card.LevelHost; // filled anew, as every opening's (FillLevels)
+            _menuRoom = Root.ActualWidth;
             _menuBody = card.Body;
             _menuStatus = card.Status;
             _menuTabMarks.AddRange(card.TabMarks);
@@ -484,7 +488,7 @@ namespace Scarlett.Surfaces
         private sealed class ClosedFields
         {
             private double _sidebarWidth;
-            private Border? _sidebar;
+            private Border? _sidebar, _levelHost;
             private Grid? _body;
             private TextBlock? _status;
             private FrameworkElement[] _tabIcons = Array.Empty<FrameworkElement>();
@@ -507,7 +511,7 @@ namespace Scarlett.Surfaces
 
             public static ClosedFields Capture(GameMenuSurface m) => new()
             {
-                _sidebarWidth = m._menuSidebarWidth, _sidebar = m._menuSidebar, _body = m._menuBody, _status = m._menuStatus,
+                _sidebarWidth = m._menuSidebarWidth, _sidebar = m._menuSidebar, _levelHost = m._levelHost, _body = m._menuBody, _status = m._menuStatus,
                 _tabIcons = m._tabIcons.ToArray(), _tabMarks = m._menuTabMarks.ToArray(),
                 _dotCanvas = m._tabDotCanvas, _dotEdges = m._tabDotEdges, _dotVertical = m._tabDotVertical, _dotLength = m._tabDotLength,
                 _dotCenter = m._tabDotCenter, _dotIndex = m._tabDotIndex,
@@ -522,6 +526,7 @@ namespace Scarlett.Surfaces
             {
                 m._menuSidebarWidth = _sidebarWidth;
                 m._menuSidebar = _sidebar;
+                m._levelHost = _levelHost;
                 m._menuBody = _body;
                 m._menuStatus = _status;
                 m._tabIcons.Clear();

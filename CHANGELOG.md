@@ -38,9 +38,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   options. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
   ([#331](https://github.com/Eltarras/scarlett/pull/331)).
 
-- **Brightness and volume are sliders beside the menu, on every tab.** Quick access (over a game and on Home) has a slim
-  panel with both beside its card, and the in-game menu has it at its right edge. The right stick works them wherever you
-  are in the menu: up and down change the level, left and right pick which one. You can also go to them with Right on the
+- **Brightness and volume are sliders in the menu, on every tab.** Quick access (over a game and on Home) is wider, with
+  both down its left side, and the in-game menu has them down its left too. The right stick works them wherever you
+  are in the menu: up and down change the level, left and right pick which one. You can also go to them with Left on the
   D-pad, where A on the volume mutes, or drag them with a finger. They are one level for everything, never a game's own.
   Their tiles and rows in Command Center, Performance and System are gone, and the other tiles move up; a board you
   arranged keeps its order. The Game Bar widget keeps its own. Not tried on a handheld yet. Suggested by

@@ -722,7 +722,7 @@ namespace Scarlett.Surfaces
             }
             _boardPanel.Child = BoardPanelContent(device);
             PlaceBoardPanel();
-            ShowLevels(false); // the panel is in their place
+            MakeRoomForBoardPanel(editing: true);
             if (fresh) FitQuickWindowToBoard();
         }
 
@@ -818,7 +818,7 @@ namespace Scarlett.Surfaces
         {
             if (_boardPanel == null) return;
             _boardPanel.Width = _menuSidebarWidth;
-            _boardPanel.Margin = new Thickness(2 * QuickCardMargin + _menuSidebarWidth, QuickCardMargin, QuickCardMargin, QuickCardMargin);
+            _boardPanel.Margin = new Thickness(2 * QuickCardMargin + CardWidth, QuickCardMargin, QuickCardMargin, QuickCardMargin);
             if (_boardPanelList != null) _boardPanelList.Width = MenuListWidth;
         }
 
@@ -830,7 +830,7 @@ namespace Scarlett.Surfaces
             if (_boardPanel == null) return;
             if (_boardPanel.Parent is Panel host) host.Children.Remove(_boardPanel);
             _boardPanel = null;
-            ShowLevels(true);
+            MakeRoomForBoardPanel(editing: false);
             FitQuickWindowToBoard();
         }
 

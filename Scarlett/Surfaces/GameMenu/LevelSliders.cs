@@ -7,19 +7,26 @@ namespace Scarlett.Surfaces
     internal enum LevelSlider { Brightness, Volume }
 
     /// <summary>
-    /// The brightness and volume sliders beside Quick access and at the right edge of the in-game menu: which show, which
-    /// one is lit (the right stick changes that one) and whether the cursor is on them. Free of XAML, so it is tested;
+    /// The brightness and volume sliders down the left of Quick access and of the in-game menu: which show, which one is
+    /// lit (the right stick changes that one) and whether the cursor is on them. Free of XAML, so it is tested;
     /// GameMenuSurface.Levels draws it and sends the values.
     /// </summary>
     internal sealed class LevelSliders
     {
-        private IReadOnlyList<LevelSlider> _shown = new[] { LevelSlider.Volume };
+        private IReadOnlyList<LevelSlider> _shown;
+
+        /// <summary><paramref name="shown"/> until the menu's state says otherwise (<see cref="Show"/>), the first of them lit.</summary>
+        public LevelSliders(IReadOnlyList<LevelSlider> shown)
+        {
+            _shown = shown;
+            Lit = shown[0];
+        }
 
         /// <summary>The sliders that show, left to right.</summary>
         public IReadOnlyList<LevelSlider> Shown => _shown;
 
         /// <summary>The slider the right stick changes, and the cursor's while it is on the sliders.</summary>
-        public LevelSlider Lit { get; private set; } = LevelSlider.Volume;
+        public LevelSlider Lit { get; private set; }
 
         /// <summary>The cursor is on the sliders (the D-pad went there); the menu's own cursor waits where it was.</summary>
         public bool Focused { get; private set; }
@@ -42,11 +49,11 @@ namespace Scarlett.Surfaces
             return true;
         }
 
-        /// <summary>The cursor comes to the sliders from the menu's right-hand column: onto the first of them.</summary>
+        /// <summary>The cursor comes to the sliders from the menu's left-hand column: onto the nearest, the last of them.</summary>
         public void Enter()
         {
             Focused = true;
-            Lit = _shown[0];
+            Lit = _shown[^1];
         }
 
         /// <summary>The cursor is back in the menu.</summary>

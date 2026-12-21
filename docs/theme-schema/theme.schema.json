@@ -763,11 +763,7 @@
           "type": "number",
           "minimum": 0
         },
-        "gameMenu.levelPanelWidth": {
-          "type": "number",
-          "minimum": 0
-        },
-        "gameMenu.levelPanelHeight": {
+        "gameMenu.levelColumnWidth": {
           "type": "number",
           "minimum": 0
         },

@@ -5,12 +5,7 @@ namespace Scarlett.Tests
 {
     public sealed class LevelSlidersTests
     {
-        private static LevelSliders Both()
-        {
-            var levels = new LevelSliders();
-            levels.Show(LevelSliders.For(livingRoom: false, brightness: true));
-            return levels;
-        }
+        private static LevelSliders Both() => new(LevelSliders.For(livingRoom: false, brightness: true));
 
         [Fact]
         public void VolumeIsAloneWhereTheScreenHasNoBrightnessToSet()
@@ -33,13 +28,12 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheCursorComesInOnTheFirstSlider()
+        public void TheCursorComesInOnTheNearestSlider()
         {
             var levels = Both();
-            levels.Move(+1);
-            levels.Enter();
+            levels.Enter(); // from the menu, to the right of them
             Assert.True(levels.Focused);
-            Assert.Equal(LevelSlider.Brightness, levels.Lit);
+            Assert.Equal(LevelSlider.Volume, levels.Lit);
             levels.Leave();
             Assert.False(levels.Focused);
         }

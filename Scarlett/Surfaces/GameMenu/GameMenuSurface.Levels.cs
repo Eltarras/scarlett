@@ -16,19 +16,22 @@ using static Scarlett.Surfaces.GameMenuState;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// The brightness and volume sliders: a slim panel of its own beside the Quick access card, over a game and over Home,
-    /// and at the right edge of the in-game menu, on every tab. The right stick changes the lit one from anywhere in the
-    /// menu (up and down the level, left and right which one); the D-pad gets to them from the right-hand column, and a
+    /// The brightness and volume sliders: a column down the left of Quick access's card, over a game and over Home, and
+    /// down the left of the in-game menu's page, on every tab. The right stick changes the lit one from anywhere in the
+    /// menu (up and down the level, left and right which one); the D-pad gets to them from the left-hand column, and a
     /// finger or the mouse drags them. A on the volume mutes. They are the device's own levels, one for everything:
     /// nothing here is kept per game. What shows and what is lit is <see cref="LevelSliders"/>'s.
     /// </summary>
     internal sealed partial class GameMenuSurface
     {
-        private static double LevelPanelWidth => Metrics.GameMenu.LevelPanelWidth;
-
-        private readonly LevelSliders _levels = new();
+        // Until the menu has read its state once, a device with a screen of its own is taken to report its brightness. What
+        // it last showed holds from one opening to the next, so the card is as wide from the start.
+        private readonly LevelSliders _levels = new(LevelSliders.For(DeviceProfile.IsLivingRoom, brightness: true));
         private readonly List<LevelView> _levelViews = new();
-        private Border? _levelPanel;
+        /// <summary>The sliders' column in the menu showing now; the frame makes it (NewLevelHost), FillLevels fills it.</summary>
+        private Border? _levelHost;
+        /// <summary>The board is being edited where there is no room for the column beside the edit panel.</summary>
+        private bool _levelsAside;
         private LevelDrag? _levelDrag;
         private DispatcherQueueTimer? _levelDragTimer;
         /// <summary>While a finger drags, the level goes out this often at most (each write asks the screen or Windows).</summary>
@@ -67,100 +70,33 @@ namespace Scarlett.Surfaces
             public int? Unsent { get; set; }
         }
 
-        // ── The panel ───────────────────────────────────────────────────
+        // ── The column ──────────────────────────────────────────────────
+
+        // The room at the column's sides and between its two sliders.
+        private const double LevelPad = 8, LevelGap = 4;
+
+        /// <summary>How wide the column is now: the token's width with both sliders, narrower with the volume alone, 0 while it is set aside.</summary>
+        private double LevelsWidth => _levelsAside ? 0
+            : _levels.Shown.Count > 1 ? Metrics.GameMenu.LevelColumnWidth
+            : (Metrics.GameMenu.LevelColumnWidth - 2 * LevelPad - LevelGap) / 2 + 2 * LevelPad;
 
         /// <summary>
-        /// The panel beside the card, half way down it, a card's margin to its right. It comes out from behind the card as
-        /// the card slides in, and goes back as it leaves. In Quick access's own window what is left of the strip it needs
-        /// lies over the game: a tap there closes the card, as one on the game does.
+        /// The column's place, for the menu's frame to put at its left: as tall as the frame, a hairline between it and the
+        /// page. <paramref name="top"/> and <paramref name="foot"/> are the frame's own margins there.
         /// </summary>
-        private void AddCardLevels(Grid visuals)
+        private static Border NewLevelHost(double top, double foot, Microsoft.UI.Xaml.Media.Brush? background = null) => new()
         {
-            if (_menuSidebar is not { } card) return;
-            var panel = BuildLevelPanel();
-            panel.HorizontalAlignment = HorizontalAlignment.Left;
-            PlaceLevels();
-            SidebarAway(panel, LevelsTravel, fade: _menuInQuickWindow);
-            SidebarMotion(panel, SidebarSlide, fade: _menuInQuickWindow);
-            visuals.Children.Insert(Math.Max(0, visuals.Children.IndexOf(card)), panel);
-            if (!_menuInQuickWindow) return;
-            var beside = new Border { Background = Paint(Palette.Clear) };
-            beside.Tapped += (_, e) =>
-            {
-                if (_picker != null || _menuAsk != null || _menuClose != "" || _model.Editing) return;
-                e.Handled = true;
-                CloseQuickMenu("a tap beside the card", giveBack: true);
-            };
-            visuals.Children.Insert(0, beside);
-        }
+            Padding = new Thickness(LevelPad, top, LevelPad - 1, foot), Background = background,
+            BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Fill)), BorderThickness = new Thickness(0, 0, 1, 0),
+        };
 
-        /// <summary>The panel at the in-game menu's right edge, the page narrower by it.</summary>
-        private void AddPageLevels(Grid visuals)
+        /// <summary>The sliders side by side in the column, and the stick that changes them under them.</summary>
+        private void FillLevels()
         {
-            var panel = BuildLevelPanel();
-            panel.HorizontalAlignment = HorizontalAlignment.Right;
-            panel.Margin = new Thickness(0, 0, QuickCardMargin, 0);
-            if (_menuBody != null) _menuBody.Margin = new Thickness(0, 0, LevelsBesidePage, 0);
-            visuals.Children.Add(panel);
-        }
-
-        /// <summary>What the panel takes from the in-game menu's page, beyond the margin the page keeps at its right anyway.</summary>
-        private static double LevelsBesidePage => Math.Max(0, LevelPanelWidth + 2 * QuickCardMargin - MenuPad);
-
-        /// <summary>How far left the panel goes to be out of sight.</summary>
-        private double LevelsTravel => _menuSidebarWidth + 2 * QuickCardMargin + LevelPanelWidth;
-
-        /// <summary>The panel's place beside the card, following the card's width.</summary>
-        private void PlaceLevels()
-        {
-            if (_levelPanel != null && _menuSidebar != null) _levelPanel.Margin = new Thickness(_menuSidebarWidth + 2 * QuickCardMargin, 0, 0, 0);
-        }
-
-        /// <summary>The card in its place, and the sliders beside it.</summary>
-        private void CardIn(UIElement card)
-        {
-            SidebarIn(card);
-            if (_levelPanel != null && _menuSidebar != null) SidebarIn(_levelPanel);
-        }
-
-        /// <summary>The sliders give their place to the edit panel while Command Center's board is edited.</summary>
-        private void ShowLevels(bool on)
-        {
-            if (_levelPanel != null) _levelPanel.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            if (!on) _levels.Leave();
-        }
-
-        /// <summary>The menu lets go of the panel (it closed, or is built again).</summary>
-        private void ForgetLevels()
-        {
-            EndLevelDrag();
-            _levels.Leave();
-            _levelPanel = null;
-            _levelViews.Clear();
-        }
-
-        private Border BuildLevelPanel()
-        {
-            var panel = new Border
-            {
-                Height = Metrics.GameMenu.LevelPanelHeight, VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(8, 10, 8, 14),
-                Background = Paint(Palette.Alpha(Palette.Surface, SidebarQuickAlpha)), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Subtle)),
-                BorderThickness = new Thickness(1), CornerRadius = Shape.CornerXXL,
-            };
-            _levelPanel = panel;
-            // Nothing read yet: as the tiles assume, a device with a screen of its own reports its brightness.
-            _levels.Show(LevelSliders.For(DeviceProfile.IsLivingRoom, _menuState is not { } st || MenuBrightness(st) != null));
-            FillLevelPanel();
-            return panel;
-        }
-
-        /// <summary>The panel's sliders side by side, and the stick that changes them under them.</summary>
-        private void FillLevelPanel()
-        {
-            if (_levelPanel is not { } panel) return;
+            if (_levelHost is not { } host) return;
             EndLevelDrag();
             _levelViews.Clear();
-            var columns = new Grid { ColumnSpacing = 4 };
+            var columns = new Grid { ColumnSpacing = LevelGap };
             foreach (var slider in _levels.Shown)
             {
                 var view = NewLevelView(slider);
@@ -169,11 +105,7 @@ namespace Scarlett.Surfaces
                 columns.Children.Add(view.El);
                 _levelViews.Add(view);
             }
-            // Volume alone: the panel is one slider narrower.
-            double pads = panel.Padding.Left + panel.Padding.Right + panel.BorderThickness.Left + panel.BorderThickness.Right;
-            double one = (LevelPanelWidth - pads - columns.ColumnSpacing) / 2;
-            panel.Width = _levels.Shown.Count > 1 ? LevelPanelWidth : pads + one;
-            var content = new Grid { RowSpacing = 8 };
+            var content = new Grid { RowSpacing = 10 };
             content.RowDefinitions.Add(new RowDefinition());
             content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             content.Children.Add(columns);
@@ -181,11 +113,47 @@ namespace Scarlett.Surfaces
             stick.HorizontalAlignment = HorizontalAlignment.Center;
             Grid.SetRow(stick, 1);
             content.Children.Add(stick);
-            panel.Child = content;
+            host.Child = content;
+            host.Width = LevelsWidth;
             MarkLevels();
             if (_tourMenuShowing)
                 foreach (var view in _levelViews) ShowLevel(view, view.Slider == LevelSlider.Brightness ? 60 : 50, muted: false); // the tour's sample
             else if (_menuState is { } st) UpdateLevelValues(st);
+        }
+
+        /// <summary>Another number of sliders, or the column set aside or back: the card, its window and the page follow its width.</summary>
+        private void FitLevels()
+        {
+            if (_levelHost is not { } host) return;
+            host.Width = LevelsWidth;
+            host.Visibility = _levelsAside ? Visibility.Collapsed : Visibility.Visible;
+            if (_menuSidebar != null) _menuSidebar.Width = CardWidth;
+            FitMenuList();
+            FitQuickWindowToBoard();
+        }
+
+        /// <summary>
+        /// While Command Center's board is edited the sliders stay where they are, unless the card, the edit panel beside
+        /// it and the column don't fit the screen together (a large Interface size): then the column is away until it ends.
+        /// </summary>
+        private void MakeRoomForBoardPanel(bool editing)
+        {
+            _levels.Leave();
+            double room = _menuRoom > 0 ? _menuRoom : InterfaceScale.DesignWidth;
+            bool aside = editing && 2 * _menuSidebarWidth + 3 * QuickCardMargin + LevelsWidth > room;
+            if (aside == _levelsAside) return;
+            _levelsAside = aside;
+            FitLevels();
+        }
+
+        /// <summary>The menu lets go of the column (it closed, or is built again).</summary>
+        private void ForgetLevels()
+        {
+            EndLevelDrag();
+            _levels.Leave();
+            _levelHost = null;
+            _levelsAside = false;
+            _levelViews.Clear();
         }
 
         private LevelView NewLevelView(LevelSlider slider)
@@ -258,8 +226,12 @@ namespace Scarlett.Surfaces
         /// <summary>The levels as the menu's state has them; Brightness comes or goes as the screen reports one.</summary>
         private void UpdateLevels(JsonObject st)
         {
-            if (_levelPanel == null || _tourMenuShowing) return;
-            if (_levels.Show(LevelSliders.For(DeviceProfile.IsLivingRoom, MenuBrightness(st) != null))) FillLevelPanel();
+            if (_levelHost == null || _tourMenuShowing) return;
+            if (_levels.Show(LevelSliders.For(DeviceProfile.IsLivingRoom, MenuBrightness(st) != null)))
+            {
+                FillLevels();
+                FitLevels();
+            }
             else UpdateLevelValues(st);
         }
 
@@ -306,11 +278,11 @@ namespace Scarlett.Surfaces
 
         // ── The controller ──────────────────────────────────────────────
 
-        /// <summary>The sliders are there to be used: the menu is open with nothing over it, and its board isn't being edited.</summary>
+        /// <summary>The sliders are there to be used: the menu is open with nothing over it.</summary>
         private bool LevelsTakeInput =>
             _menuOpen && !_menuResuming && !_tourMenuShowing && _picker == null && _menuAsk == null && _menuClose == ""
             && !(_homeMenuClosing != null && _homeMenuClosing == _menuVisuals)
-            && _levelPanel is { Visibility: Visibility.Visible };
+            && _levelHost != null && !_levelsAside;
 
         /// <summary>
         /// The right stick, from anywhere in the menu: up and down change the lit slider, left and right light the other
@@ -327,7 +299,7 @@ namespace Scarlett.Surfaces
             }
         }
 
-        /// <summary>Right from the menu's right-hand column: the cursor goes onto the sliders.</summary>
+        /// <summary>Left from the menu's left-hand column: the cursor goes onto the sliders.</summary>
         private void EnterLevels()
         {
             if (!LevelsTakeInput) return;
@@ -337,8 +309,8 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// A press while the cursor is on the sliders: up and down change the level, right goes to the next slider, left
-        /// to the one before it or back to where the cursor was in the menu, A mutes on the volume.
+        /// A press while the cursor is on the sliders: up and down change the level, left goes to the slider before, right
+        /// to the next one or back to where the cursor was in the menu, A mutes on the volume.
         /// </summary>
         private void LevelInput(PadButton b)
         {
@@ -350,7 +322,7 @@ namespace Scarlett.Surfaces
                 case PadButton.Left or PadButton.Right:
                     if (!_levels.Move(b == PadButton.Right ? 1 : -1))
                     {
-                        if (b == PadButton.Right) return;
+                        if (b == PadButton.Left) return;
                         _levels.Leave();
                     }
                     UpdateMenuFocus();

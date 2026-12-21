@@ -108,7 +108,7 @@ namespace Scarlett.Surfaces
             _menuBackdropReuse = _menuBackdrop?.Source;
             try { BuildGameMenu(shown: true); }
             finally { _menuBackdropReuse = null; }
-            if (_menuSidebar != null) CardIn(_menuSidebar);
+            if (_menuSidebar != null) SidebarIn(_menuSidebar);
             RefreshMenuState();
         }
 
