@@ -232,7 +232,6 @@
     <Compile Include="../Scarlett/Surfaces/Tour/WelcomeTourViewModel.cs" Link="Surfaces/WelcomeTourViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Launch/LaunchViewModel.cs" Link="Surfaces/LaunchViewModel.cs" />
     <Compile Include="../Scarlett/Services/PadButton.cs" Link="Services/PadButton.cs" />
-    <Compile Include="../Scarlett/Services/StickPresses.cs" Link="Services/StickPresses.cs" />
     <Compile Include="../Scarlett/Services/SettingsPlaces.cs" Link="Services/SettingsPlaces.cs" />
     <Compile Include="../Scarlett/Models/DesktopControlsSettings.cs" Link="Models/DesktopControlsSettings.cs" />
     <Compile Include="../Scarlett/Services/DesktopMap.cs" Link="Services/DesktopMap.cs" />

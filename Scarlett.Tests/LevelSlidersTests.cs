@@ -16,44 +16,78 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheStickSwitchesBetweenTheTwo()
+        public void TheCursorGoesUpAndDownBetweenThemAndStopsAtTheEnds()
         {
             var levels = Both();
-            Assert.Equal(LevelSlider.Brightness, levels.Lit);
-            Assert.True(levels.Switch());
-            Assert.Equal(LevelSlider.Volume, levels.Lit);
-            Assert.True(levels.Switch());
-            Assert.Equal(LevelSlider.Brightness, levels.Lit);
-            Assert.False(levels.Focused); // the cursor stays in the menu
-        }
-
-        [Fact]
-        public void TheCursorComesInOnTheLitSlider()
-        {
-            var levels = Both();
-            levels.Light(LevelSlider.Volume);
-            levels.Enter();
+            Assert.False(levels.Focused);
+            Assert.False(levels.Move(+1)); // it is in the menu
+            levels.Enter(LevelSlider.Brightness);
             Assert.True(levels.Focused);
-            Assert.Equal(LevelSlider.Volume, levels.Lit);
+            Assert.False(levels.Move(-1));
+            Assert.True(levels.Move(+1));
+            Assert.Equal(LevelSlider.Volume, levels.At);
+            Assert.False(levels.Move(+1));
             levels.Leave();
             Assert.False(levels.Focused);
         }
 
         [Fact]
-        public void TheLitSliderIsKeptUntilTheSlidersChange()
+        public void AHeldSliderKeepsTheCursorUntilItIsLetGo()
         {
             var levels = Both();
-            levels.Light(LevelSlider.Volume);
-            Assert.False(levels.Show(LevelSliders.For(livingRoom: false, brightness: true))); // the menu opened again
-            Assert.Equal(LevelSlider.Volume, levels.Lit);
+            levels.Hold();
+            Assert.False(levels.Held); // the cursor is on none
+            levels.Enter(LevelSlider.Brightness);
+            Assert.False(levels.Held);
+            levels.Hold();
+            Assert.True(levels.Held);
+            Assert.False(levels.Move(+1));
+            Assert.Equal(LevelSlider.Brightness, levels.At);
+            levels.LetGo();
+            Assert.True(levels.Focused);
+            Assert.True(levels.Move(+1));
+        }
 
-            // An external screen without a brightness: Volume alone, and nothing else can be lit.
-            levels.Light(LevelSlider.Brightness);
+        [Fact]
+        public void LeavingLetsGo()
+        {
+            var levels = Both();
+            levels.Enter(LevelSlider.Volume);
+            levels.Hold();
+            levels.Leave();
+            Assert.False(levels.Held);
+            levels.Enter(LevelSlider.Volume);
+            Assert.False(levels.Held);
+        }
+
+        [Fact]
+        public void TheCursorIsOnlyEverOnASliderThatShows()
+        {
+            var levels = Both();
+            levels.Enter(LevelSlider.Volume);
+            levels.Hold();
+            Assert.False(levels.Show(LevelSliders.For(livingRoom: false, brightness: true))); // the same two
+            Assert.True(levels.Held);
+
+            // An external screen without a brightness: the volume stays as it is.
             Assert.True(levels.Show(LevelSliders.For(livingRoom: false, brightness: false)));
-            Assert.Equal(LevelSlider.Volume, levels.Lit);
-            levels.Light(LevelSlider.Brightness);
-            Assert.Equal(LevelSlider.Volume, levels.Lit);
-            Assert.False(levels.Switch());
+            Assert.Equal(LevelSlider.Volume, levels.At);
+            Assert.True(levels.Held);
+            Assert.True(levels.Show(LevelSliders.For(livingRoom: false, brightness: true)));
+
+            // The brightness goes from under the cursor: onto the volume, let go.
+            levels.Enter(LevelSlider.Brightness);
+            levels.Hold();
+            Assert.True(levels.Show(LevelSliders.For(livingRoom: false, brightness: false)));
+            Assert.Equal(LevelSlider.Volume, levels.At);
+            Assert.False(levels.Held);
+            levels.Enter(LevelSlider.Brightness);
+            Assert.Equal(LevelSlider.Volume, levels.At);
+
+            // In the menu it stays in the menu.
+            levels.Leave();
+            levels.Show(LevelSliders.For(livingRoom: false, brightness: true));
+            Assert.False(levels.Focused);
         }
 
         [Theory]

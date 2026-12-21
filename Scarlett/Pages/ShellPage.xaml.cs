@@ -139,7 +139,6 @@ namespace Scarlett.Pages
             _notice = session.Notice(DispatcherQueue);
             _input = new ControllerInput(DispatcherQueue);
             _input.Pressed += OnPad;
-            _input.RightStickPushed += OnRightStick;
             // Holding View and ≡ opens the recovery panel anywhere in the launcher (ShellPage.Recovery.cs).
             InitRecovery();
             // The screens show a PlayStation pad's own buttons while one is connected (Services\PadFace.cs).
@@ -780,20 +779,6 @@ namespace Scarlett.Pages
             }
             if (!InContent && FrameInput(b)) return;
             _surfaces.Route(b);
-        }
-
-        /// <summary>
-        /// The right stick, pushed one way: the open menu's brightness and volume sliders, while the menu is what has the
-        /// presses (<see cref="OnPad"/>). Anywhere else it does nothing.
-        /// </summary>
-        private void OnRightStick(PadButton direction)
-        {
-            if (_inputHeld || !_gameMenu.IsOpen || Services.Sleep.SleepCoordinator.Active) return;
-            if (Services.Sleep.IdleSleep.TakesPadPress()) return;
-            if (_recoveryCard is { IsOpen: true } || _preview?.TakesPresses == true) return;
-            if (_surfaces.Modal != null || _surfaces.Guide != null || !ReferenceEquals(_surfaces.Top, _gameMenu)) return;
-            _lastInput = Environment.TickCount64;
-            _gameMenu.PushLevel(direction);
         }
 
         private void OnKeyDown(object sender, KeyRoutedEventArgs e)

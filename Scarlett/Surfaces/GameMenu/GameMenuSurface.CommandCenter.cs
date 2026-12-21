@@ -867,8 +867,9 @@ namespace Scarlett.Surfaces
             {
                 if (hints != null) hints.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             }
-            Show(_cardHintsNormal, !board);
-            Show(_cardHintsBoard, board && !editing);
+            bool level = _levels.Held; // its own line is there (ShowLevelHints)
+            Show(_cardHintsNormal, !board && !level);
+            Show(_cardHintsBoard, board && !editing && !level);
             Show(_cardHintsEdit, editing && !panel);
             Show(_cardHintsPanel, panel);
             if (_menuSidebar != null && _menuStatus != null) _menuStatus.Visibility = editing ? Visibility.Collapsed : Visibility.Visible;

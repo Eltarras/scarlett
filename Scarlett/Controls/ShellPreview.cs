@@ -241,7 +241,7 @@ namespace Scarlett.Controls
         private static Border Levels()
         {
             var rows = new Grid { RowSpacing = 8 };
-            foreach (var (glyph, level, lit) in new[] { ("\uE706", 0.6, true), ("\uE767", 0.5, false) })
+            foreach (var (glyph, level) in new[] { ("\uE706", 0.6), ("\uE767", 0.5) })
             {
                 var track = new Grid { Width = 6, HorizontalAlignment = HorizontalAlignment.Center };
                 track.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1 - level, GridUnitType.Star) });
@@ -249,14 +249,14 @@ namespace Scarlett.Controls
                 var back = new Border { Background = Stroke, CornerRadius = Shape.PillCorner(6) };
                 Grid.SetRowSpan(back, 2);
                 track.Children.Add(back);
-                var fill = new Border { Background = lit ? Green : Muted, CornerRadius = Shape.PillCorner(6) };
+                var fill = new Border { Background = Muted, CornerRadius = Shape.PillCorner(6) };
                 Grid.SetRow(fill, 1);
                 track.Children.Add(fill);
                 var slider = new Grid { RowSpacing = 5 };
                 slider.RowDefinitions.Add(new RowDefinition());
                 slider.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 slider.Children.Add(track);
-                var icon = new FontIcon { Glyph = glyph, FontSize = TypeRamp.Caption, Opacity = lit ? 1 : 0.55 };
+                var icon = new FontIcon { Glyph = glyph, FontSize = TypeRamp.Caption, Opacity = 0.75 };
                 Grid.SetRow(icon, 1);
                 slider.Children.Add(icon);
                 Grid.SetRow(slider, rows.RowDefinitions.Count);

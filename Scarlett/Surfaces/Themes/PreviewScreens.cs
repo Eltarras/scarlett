@@ -63,9 +63,6 @@ namespace Scarlett.Surfaces.Themes
             return true;
         }
 
-        /// <summary>The Keep theme prompt or the preview's dialog is up: every press is theirs (<see cref="Input"/>).</summary>
-        public bool TakesPresses => _prompt is { IsOpen: true } || _dialog is { IsOpen: true };
-
         /// <summary>View pressed on its own and let go: the preview's dialog, unless Scarlett is asleep.</summary>
         public void ViewAlone(bool asleep)
         {

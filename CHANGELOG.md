@@ -39,12 +39,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   ([#331](https://github.com/Eltarras/scarlett/pull/331)).
 
 - **Brightness and volume are sliders in the menu, on every tab.** Quick access (over a game and on Home) and the
-  in-game menu have both in a slim column down their left side, brightness over volume. The right stick works them
-  wherever you are in the menu: up and down change the level, left or right switches to the other one. You can also go to
-  them with Left on the D-pad, where A on the volume mutes, or drag them with a finger. They are one level for everything, never a game's own.
-  Their tiles and rows in Command Center, Performance and System are gone, and the other tiles move up; a board you
-  arranged keeps its order. The Game Bar widget keeps its own. Not tried on a handheld yet. Suggested by
-  Cryptosporidium96 on Discord.
+  in-game menu have both in a slim column down their left side, brightness over volume. Move to one like anything else
+  in the menu, press A to select it, change it with up and down, and press A or B when you are done. You can also drag
+  them with a finger, and tap the volume icon to mute. They are one level for everything, never a game's own. Their
+  tiles and rows in Command Center, Performance and System are gone, and the other tiles move up; a board you arranged
+  keeps its order. The Game Bar widget keeps its own. Not tried on a handheld yet. Suggested by Cryptosporidium96 on
+  Discord.
 
 ## 0.2.8 (2026-12-17)
 

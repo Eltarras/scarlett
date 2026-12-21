@@ -17,10 +17,11 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// The brightness and volume sliders: one narrow column, brightness over volume, down the left of Quick access's card,
-    /// over a game and over Home, and of the in-game menu's page, on every tab. The right stick changes the lit one from
-    /// anywhere in the menu (up and down the level, sideways lights the other); the D-pad gets to them from the left-hand column, and a
-    /// finger or the mouse drags them. A on the volume mutes. They are the device's own levels, one for everything:
-    /// nothing here is kept per game. What shows and what is lit is <see cref="LevelSliders"/>'s.
+    /// over a game and over Home, and of the in-game menu's page, on every tab. The menu's cursor goes to them as to
+    /// anything else, left of the menu's left-hand column; A holds the one it is on, up and down then change the level,
+    /// and A or B lets go, as with a slider tile. A finger or the mouse drags them, and a tap on the volume's icon mutes.
+    /// They are the device's own levels, one for everything: nothing here is kept per game. What shows and where the
+    /// cursor is on them is <see cref="LevelSliders"/>'s.
     /// </summary>
     internal sealed partial class GameMenuSurface
     {
@@ -72,7 +73,7 @@ namespace Scarlett.Surfaces
 
         // ── The column ──────────────────────────────────────────────────
 
-        // The room at the column's sides, and between its two sliders and the stick's mark under them.
+        // The room at the column's sides, and between its two sliders.
         private const double LevelPad = 4, LevelGap = 10;
 
         /// <summary>How wide the column is now: the token's width, 0 while it is set aside.</summary>
@@ -89,8 +90,8 @@ namespace Scarlett.Surfaces
         };
 
         /// <summary>
-        /// Brightness in the column's upper half, the volume in its lower one, and the stick that changes them under them.
-        /// The volume alone keeps its half, so it is in the same place with and without the brightness.
+        /// Brightness in the column's upper half, the volume in its lower one. The volume alone keeps its half, so it is in
+        /// the same place with and without the brightness.
         /// </summary>
         private void FillLevels()
         {
@@ -100,7 +101,6 @@ namespace Scarlett.Surfaces
             var content = new Grid { RowSpacing = LevelGap };
             content.RowDefinitions.Add(new RowDefinition());
             content.RowDefinitions.Add(new RowDefinition());
-            content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             foreach (var slider in _levels.Shown)
             {
                 var view = NewLevelView(slider);
@@ -108,10 +108,6 @@ namespace Scarlett.Surfaces
                 content.Children.Add(view.El);
                 _levelViews.Add(view);
             }
-            var stick = KeyGlyph("RS");
-            stick.HorizontalAlignment = HorizontalAlignment.Center;
-            Grid.SetRow(stick, 2);
-            content.Children.Add(stick);
             host.Child = content;
             host.Width = LevelsWidth;
             MarkLevels();
@@ -150,6 +146,8 @@ namespace Scarlett.Surfaces
         {
             EndLevelDrag();
             _levels.Leave();
+            ShowLevelHints(); // none: the card's line is taken off its frame, which is kept
+            _menuHintsLevels = null;
             _levelHost = null;
             _levelsAside = false;
             _levelViews.Clear();
@@ -197,24 +195,27 @@ namespace Scarlett.Surfaces
                 iconHold.Tapped += (_, e) =>
                 {
                     e.Handled = true;
-                    if (!LevelsTakeInput) return;
-                    _levels.Light(LevelSlider.Volume);
-                    MuteFromLevels();
+                    if (!LevelsTakeInput || _menuState == null || ThemePreview.Holds(PreviewGate.QuickAccessChange)) return;
+                    MenuToggleMute();
+                    UiSound.Play(ElementSoundKind.Invoke);
                 };
             return view;
         }
 
         private static string LevelGlyph(LevelSlider slider, bool muted) => slider == LevelSlider.Brightness ? "\uE706" : muted ? "\uE74F" : "\uE767";
 
-        /// <summary>The lit slider in the accent, the other quieter; the ring round it while the cursor is on it.</summary>
+        /// <summary>
+        /// The menu's focus ring round the slider the cursor is on, as round a tile: in the accent while it is held, and its
+        /// bar in the accent too then, or while a finger drags it.
+        /// </summary>
         private void MarkLevels()
         {
             foreach (var view in _levelViews)
             {
-                bool lit = view.Slider == _levels.Lit;
-                view.Fill.Background = lit ? Palette.AccentBrush : Paint(Palette.TextTertiary);
-                view.Value.Foreground = view.Icon.Foreground = Paint(lit ? Palette.Text : Palette.TextSecondary);
-                view.El.BorderBrush = lit && _levels.Focused ? Palette.FocusRingBrush : _menuNoEdge;
+                bool on = view.Slider == _levels.At, held = on && _levels.Held, moving = held || _levelDrag?.View == view;
+                view.Fill.Background = moving ? Palette.AccentBrush : Paint(Palette.TextSecondary);
+                view.Value.Foreground = view.Icon.Foreground = Paint(on || moving ? Palette.Text : Palette.TextSecondary);
+                view.El.BorderBrush = held ? Palette.AccentBrush : on ? Palette.FocusRingBrush : _menuNoEdge;
             }
         }
 
@@ -256,20 +257,12 @@ namespace Scarlett.Surfaces
             else UiSound.Play(ElementSoundKind.Focus);
         }
 
-        /// <summary>The sound off, or on again (the volume slider's A and its icon, the System tab's row).</summary>
+        /// <summary>The sound off, or on again (a tap on the volume slider's icon, the System tab's row).</summary>
         private void MenuToggleMute()
         {
             bool on = !(Bool(Obj(_menuState, "sys"), "mute") ?? false);
             Local(st => Sub(st, "sys")["mute"] = on);
             CommandCenterBridge.Run(new JsonObject { ["t"] = "mute", ["on"] = on });
-        }
-
-        private void MuteFromLevels()
-        {
-            UpdateMenuFocus();
-            if (_menuState == null || ThemePreview.Holds(PreviewGate.QuickAccessChange)) return;
-            MenuToggleMute();
-            UiSound.Play(ElementSoundKind.Invoke);
         }
 
         // ── The controller ──────────────────────────────────────────────
@@ -280,51 +273,90 @@ namespace Scarlett.Surfaces
             && !(_homeMenuClosing != null && _homeMenuClosing == _menuVisuals)
             && _levelHost != null && !_levelsAside;
 
-        /// <summary>
-        /// The right stick, from anywhere in the menu: up and down change the lit slider, left or right lights the other
-        /// one. The cursor stays where it is.
-        /// </summary>
-        public void PushLevel(PadButton direction)
-        {
-            if (!LevelsTakeInput) return;
-            if (direction is PadButton.Up or PadButton.Down) StepLevel(_levels.Lit, direction == PadButton.Up ? 1 : -1);
-            else if (_levels.Switch())
-            {
-                MarkLevels();
-                UiSound.Play(ElementSoundKind.Focus);
-            }
-        }
-
-        /// <summary>Left from the menu's left-hand column: the cursor goes onto the sliders.</summary>
+        /// <summary>Left from the menu's left-hand column: the cursor goes onto the slider level with it.</summary>
         private void EnterLevels()
         {
-            if (!LevelsTakeInput) return;
-            _levels.Enter();
+            if (!LevelsTakeInput || _levelViews.Count == 0) return;
+            double Middle(FrameworkElement el)
+            {
+                try { return el.TransformToVisual(GameMenuOverlay).TransformPoint(new Windows.Foundation.Point(0, el.ActualHeight / 2)).Y; }
+                catch { return 0; }
+            }
+            double from = _model.Cursor >= 0 && _model.Cursor < _menuItems.Count ? Middle(_menuItems[_model.Cursor].El) : 0;
+            _levels.Enter(_levelViews.MinBy(v => Math.Abs(Middle(v.El) - from))!.Slider);
             UpdateMenuFocus();
             UiSound.Play(ElementSoundKind.Focus);
         }
 
         /// <summary>
-        /// A press while the cursor is on the sliders: up and down change the level, left goes to the other slider, right
-        /// back to where the cursor was in the menu, A mutes on the volume.
+        /// A press while the cursor is on a slider: up and down go between the two, right back to where the cursor was in
+        /// the menu, and A holds the slider (<see cref="HeldLevelInput"/>).
         /// </summary>
         private void LevelInput(PadButton b)
         {
             switch (b)
             {
                 case PadButton.Up or PadButton.Down:
-                    StepLevel(_levels.Lit, b == PadButton.Up ? 1 : -1);
-                    return;
-                case PadButton.Left or PadButton.Right:
-                    if (b == PadButton.Right) _levels.Leave();
-                    else if (!_levels.Switch()) return;
+                    if (!_levels.Move(b == PadButton.Down ? 1 : -1)) return;
+                    break;
+                case PadButton.Right:
+                    _levels.Leave();
+                    break;
+                case PadButton.A when _levels.At is { } at && _menuState is { } st && LevelOf(st, at) != null:
+                    _levels.Hold();
                     UpdateMenuFocus();
-                    UiSound.Play(ElementSoundKind.Focus);
+                    UiSound.Play(ElementSoundKind.Invoke);
                     return;
-                case PadButton.A when _levels.Lit == LevelSlider.Volume:
-                    MuteFromLevels();
+                default:
                     return;
             }
+            UpdateMenuFocus();
+            UiSound.Play(ElementSoundKind.Focus);
+        }
+
+        /// <summary>
+        /// A press while a slider is held, as with a held tile: up and down change its level, A or B lets go (B doesn't
+        /// close the menu then). LT / RT are left to the menu, everything else does nothing. True when it was taken.
+        /// </summary>
+        private bool HeldLevelInput(PadButton b)
+        {
+            if (!_levels.Held || _levels.At is not { } at) return false;
+            switch (b)
+            {
+                case PadButton.LT or PadButton.RT:
+                    return false;
+                case PadButton.Up or PadButton.Down:
+                    StepLevel(at, b == PadButton.Up ? 1 : -1);
+                    break;
+                case PadButton.A or PadButton.B:
+                    _levels.LetGo();
+                    UpdateMenuFocus();
+                    UiSound.Play(b == PadButton.A ? ElementSoundKind.Invoke : ElementSoundKind.GoBack);
+                    break;
+            }
+            return true;
+        }
+
+        // The hints while a slider is held: on the card a line of their own for as long as it is (not kept with the card's
+        // frame), in the in-game menu's footer one beside the others.
+        private FrameworkElement? _cardHintsLevels, _menuHintsLevels;
+
+        /// <summary>The hints that say how to adjust a held slider and let go, in the usual ones' place. True while they show.</summary>
+        private bool ShowLevelHints()
+        {
+            bool held = _levels.Held;
+            if (_menuHintsLevels != null) _menuHintsLevels.Visibility = held ? Visibility.Visible : Visibility.Collapsed;
+            if (held && _cardHintsLevels == null && _cardHintsHost != null)
+            {
+                _cardHintsLevels = CardHintsLine(new[] { ("↑↓", MenuText("Adjust")), ("A/B", MenuText("Done")) });
+                _cardHintsHost.Children.Add(_cardHintsLevels);
+            }
+            else if (!held && _cardHintsLevels != null)
+            {
+                (_cardHintsLevels.Parent as Panel)?.Children.Remove(_cardHintsLevels);
+                _cardHintsLevels = null;
+            }
+            return held;
         }
 
         // ── A finger, or the mouse ──────────────────────────────────────
@@ -335,7 +367,7 @@ namespace Scarlett.Surfaces
             if (_levelDrag != null || !LevelsTakeInput || _menuState is not { } st || LevelOf(st, view.Slider) == null) return;
             if (ThemePreview.Holds(PreviewGate.QuickAccessChange) || !hold.CapturePointer(e.Pointer)) return;
             _levelDrag = new LevelDrag { View = view, Pointer = e.Pointer.PointerId };
-            _levels.Light(view.Slider);
+            _levels.LetGo(); // the finger has them now; the cursor stays where it is
             UpdateMenuFocus();
             if (_levelDragTimer == null)
             {
@@ -379,6 +411,7 @@ namespace Scarlett.Surfaces
             SendDraggedLevel();
             _levelDrag = null;
             _levelDragTimer?.Stop();
+            MarkLevels();
         }
     }
 }

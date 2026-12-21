@@ -1635,6 +1635,7 @@ namespace Scarlett.Surfaces
                     }
                 }
             }
+            if (HeldLevelInput(b)) return;
             switch (b)
             {
                 // LT / RT change the power mode on the Game tab only, or the quick menu's Performance tab (their Power tile
@@ -1819,7 +1820,8 @@ namespace Scarlett.Surfaces
                 _menuCloseHint.Visibility = at != null && (at.Close != null || at.Suspended != null || at.XLabel != null) ? Visibility.Visible : Visibility.Collapsed;
                 if (_menuCloseHintLabel != null && at?.XLabel is { } label) _menuCloseHintLabel.Text = label;
             }
-            if (_menuHintsNormal != null) _menuHintsNormal.Visibility = _menuGrabbed == null ? Visibility.Visible : Visibility.Collapsed;
+            bool level = ShowLevelHints();
+            if (_menuHintsNormal != null) _menuHintsNormal.Visibility = _menuGrabbed == null && !level ? Visibility.Visible : Visibility.Collapsed;
             if (_menuHintsGrab != null) _menuHintsGrab.Visibility = _menuGrabbed != null ? Visibility.Visible : Visibility.Collapsed;
             MarkLevels();
             ShowCardHints();
@@ -2833,7 +2835,7 @@ namespace Scarlett.Surfaces
             return layout;
         }
 
-        /// <summary>The footer's button hints, bottom right; while a tile is held, how to adjust it and let go instead.</summary>
+        /// <summary>The footer's button hints, bottom right; while a tile or a slider is held, how to adjust it and let go instead.</summary>
         private FrameworkElement MenuHints()
         {
             StackPanel Line(IEnumerable<(string Key, string Label)> prompts)
@@ -2856,13 +2858,16 @@ namespace Scarlett.Surfaces
             var grab = Line(new[] { ("‹ ›", L10n.Get("Adjust")), ("A", L10n.Get("Done")) });
             grab.Visibility = Visibility.Collapsed;
             _menuHintsGrab = grab;
+            var level = Line(new[] { ("↑↓", L10n.Get("Adjust")), ("A", L10n.Get("Done")) });
+            level.Visibility = Visibility.Collapsed;
+            _menuHintsLevels = level;
             // On a dark pill of their own, so they read over the game.
             return new Border
             {
                 Margin = new Thickness(0, 0, MenuPad - 14, 10), Padding = new Thickness(14, 0, 16, 0), Height = 40, CornerRadius = Shape.PillCorner(40),
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
                 Background = Paint(MenuSurface), BorderBrush = Paint(MenuEdge), BorderThickness = new Thickness(1),
-                Child = new Grid { Children = { _menuHintsNormal, grab } },
+                Child = new Grid { Children = { _menuHintsNormal, grab, level } },
             };
         }
 
