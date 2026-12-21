@@ -26,10 +26,15 @@ namespace Scarlett.Services
 
         private static readonly ConcurrentDictionary<string, Lazy<Task<ArtTone?>>> Tones = new(StringComparer.OrdinalIgnoreCase);
 
-        // The washes are up to 49 KB each and only the focused game's is shown, so a few are kept, not one for every glow.
-        // By file and ArtworkService.FilesChanged: once art files change none is found again, and the old ones age out.
+        // The washes are up to 49 KB each and only the focused game's is shown, so a few are kept, not one for every glow:
+        // the last ones made (every card's glow makes one) and, apart from those, the last ones the backdrop showed, so a
+        // page of many cards doesn't push out the game just focused. By file and ArtworkService.FilesChanged: once art files
+        // change none is found again, and the old ones age out. Locked: used on pool threads.
         private const int BackdropsKept = 24;
-        private static readonly RecentCache<(string Path, int FilesChanged), ArtBackdrop> Backdrops = new(BackdropsKept); // lock it: used on pool threads
+        private static readonly RecentCache<(string Path, int FilesChanged), ArtBackdrop> Made = new(BackdropsKept), Shown = new(BackdropsKept);
+
+        /// <summary>A wash's key: the file (the same in any case, as for the tones) and the art files' state it was made in.</summary>
+        private static (string, int) Key(string path, int filesChanged) => (path.ToUpperInvariant(), filesChanged);
 
         // A page full of cards would otherwise decode every piece of art at once.
         private static readonly SemaphoreSlim Gate = new(2);
@@ -63,12 +68,21 @@ namespace Scarlett.Services
         {
             if (path == null || await GetAsync(path) == null)
                 return null;
-            lock (Backdrops)
+            var key = Key(path, ArtworkService.FilesChanged);
+            lock (Made)
             {
-                if (Backdrops.TryGet((path, ArtworkService.FilesChanged), out var kept))
-                    return kept;
+                if (Shown.TryGet(key, out var shown))
+                    return shown;
+                if (Made.TryGet(key, out var made))
+                {
+                    Shown.Put(key, made);
+                    return made;
+                }
             }
-            return (await Task.Run(() => SampleAsync(path)))?.Backdrop;
+            var backdrop = (await Task.Run(() => SampleAsync(path)))?.Backdrop;
+            if (backdrop != null)
+                lock (Made) Shown.Put(key, backdrop);
+            return backdrop;
         }
 
         /// <summary>The tone if it has already been sampled, without starting any work.</summary>
@@ -106,7 +120,7 @@ namespace Scarlett.Services
                 int width = (int)SampleWidth, rows = (int)height;
                 var (r, g, b, strength) = ArtToneMath.Glow(pixels, width, rows);
                 var backdrop = new ArtBackdrop(ArtToneMath.Backdrop(pixels, width, rows), width, rows);
-                lock (Backdrops) Backdrops.Put((path, filesChanged), backdrop);
+                lock (Made) Made.Put(Key(path, filesChanged), backdrop);
                 return (new ArtTone(Windows.UI.Color.FromArgb(255, r, g, b), strength), backdrop); // tokens: local (colour sampled from the game's art)
             }
             catch (Exception ex)
