@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Themes: Home's carousel can keep the focused tile in one place and show its title.** A layout can set
+  `"focusAnchor"` on the Home carousel (a column from 0 to 10, counted from the left) so the row scrolls under a
+  focused tile that stays put, and `"showFocusTitle": true` to show the focused game's name beside its tile, as on a
+  PS5-style Home. The row grows to fit the title. Without them Home looks as before. The theme checker knows both
+  options. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
+  ([#331](https://github.com/Eltarras/scarlett/pull/331)).
+
 ## 0.2.8 (2026-12-17)
 
 - **Report a problem from Settings.** Settings → Updates and about → Troubleshooting → Report a problem sends a report

@@ -96,6 +96,8 @@ namespace Scarlett.Surfaces
         private static double RingSpeed => Motion.RingSpeed;
         private static double ScrollSpeed => Motion.ScrollSpeed;
 
+        private const double FocusTitleGap = 8, FocusTitleHeight = 28;
+
         private readonly IShellHost _host;
         private readonly HomeFeed _feed;
         private readonly FriendsFeed _friends;
@@ -148,12 +150,15 @@ namespace Scarlett.Surfaces
         }
         private readonly List<HomeTile> _tiles = new();
         private HomeTheme _homeTheme = HomeTheme.All[0];
-        private double _scrollTarget, _rowMaxScroll;
+        private double _scrollTarget, _rowMinScroll, _rowMaxScroll;
         /// <summary>Where the row has scrolled to. The compositor eases it; this follows along.</summary>
         private HomeRowGlide _scroll;
         private readonly RectangleGeometry _rowLabelsClip = new();
         private (double Width, double Height) _compactTile, _expandedTile;
         private double _tileScale = 1, _focusScale = 1, _rowBaseHeight = RowBaseHeight;
+        private int? _focusAnchor;
+        private bool _showFocusTitle;
+        private TextBlock? _focusTitle;
         private Rect _ringTo, _ringRest;
         private double _ringScroll;
         private bool _rowSnap = true, _sizingTiles, _rowWarmed;
@@ -1303,12 +1308,26 @@ namespace Scarlett.Surfaces
                 right += width + TileGap;
             }
             double rowWidth = right - TileGap;
-            _rowMaxScroll = Math.Max(0, rowWidth - viewport);
-            if (!_touchScrolling)
-                _scrollTarget = Math.Max(Math.Min(_scrollTarget, focusLeft), focusLeft + focusWidth - viewport);
+            if (_focusAnchor is int focusAnchor)
+            {
+                var anchored = HomeRowScroll.Anchored(rowWidth, viewport, focusAnchor * (_compactTile.Width + TileGap), focusWidth);
+                _rowMinScroll = anchored.Minimum;
+                _rowMaxScroll = anchored.Maximum;
+                if (!_touchScrolling)
+                    _scrollTarget = rowHasCursor
+                        ? anchored.For(focusLeft)
+                        : Math.Max(Math.Min(_scrollTarget, focusLeft), focusLeft + focusWidth - viewport);
+            }
+            else
+            {
+                _rowMinScroll = 0;
+                _rowMaxScroll = Math.Max(0, rowWidth - viewport);
+                if (!_touchScrolling)
+                    _scrollTarget = Math.Max(Math.Min(_scrollTarget, focusLeft), focusLeft + focusWidth - viewport);
+            }
             _scrollTarget = ScrollStop(_scrollTarget);
 
-            MoveHomeRow(rowHasCursor);
+            MoveHomeRow(rowHasCursor, focusLeft, focusWidth);
         }
 
         private void UpdateRowClip(double width, double height)
@@ -1323,13 +1342,14 @@ namespace Scarlett.Surfaces
 
         private void UpdateRowHostHeight()
         {
-            if (_tileScale <= 1 && _tileScale * _focusScale <= 1)
+            if (!_showFocusTitle && _tileScale <= 1 && _tileScale * _focusScale <= 1)
             {
                 RowHost.Height = _rowBaseHeight;
                 return;
             }
 
             double required = Math.Max(_compactTile.Height, _expandedTile.Height) + 2 * RingPad + CartridgeLift;
+            if (_showFocusTitle) required += FocusTitleGap + FocusTitleHeight + RingPad;
             RowHost.Height = Math.Max(_rowBaseHeight, required);
         }
 
@@ -1347,14 +1367,14 @@ namespace Scarlett.Surfaces
         /// Where the row scrolls to, on a whole screen pixel. XAML kept art and text sharp even where a move left the row
         /// between two pixels; the compositor draws where it is told, so the row is only ever sent to rest on a whole one.
         /// </summary>
-        private double ScrollStop(double value) => Snap(Math.Clamp(value, 0, _rowMaxScroll));
+        private double ScrollStop(double value) => Snap(Math.Clamp(value, _rowMinScroll, _rowMaxScroll));
 
         /// <summary>
         /// Sends the row to where the selection and the scroll now put it. The compositor does the moving: this starts
         /// an ease for each tile whose focus changed, for the scroll and for the ring, and is done. Only the library
         /// tile and a tile still waiting for its art are sized from here, frame by frame while they change.
         /// </summary>
-        private void MoveHomeRow(bool rowHasCursor)
+        private void MoveHomeRow(bool rowHasCursor, double focusLeft, double focusWidth)
         {
             var motion = RowMotion;
             double tileSpeed = TileSpeed, scrollSpeed = ScrollSpeed, ringSpeed = RingSpeed;
@@ -1400,6 +1420,8 @@ namespace Scarlett.Surfaces
                 motion.Scroll(_scrollTarget, scrollSpeed);
                 started = true;
             }
+
+            UpdateFocusTitle(motion, rowHasCursor, index, focusLeft, focusWidth);
 
             if (_ring != null && index < _tiles.Count)
             {
@@ -1465,11 +1487,55 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>The common bottom anchor for resting and focused tiles in bottom-aligned mode.</summary>
-        private double RowBottomAnchor => RowHost.Height - RingPad;
+        private double FocusTitleSpace => _showFocusTitle ? FocusTitleGap + FocusTitleHeight + RingPad : 0;
+        private double RowBottomAnchor => RowHost.Height - RingPad - FocusTitleSpace;
         /// <summary>The common top anchor for resting and focused tiles in top-aligned mode.</summary>
         // Group labels add height above the bottom-placed row host. Offset by that same amount so the top
         // anchor remains at the same screen position when Quick Resume games or shelf groups appear.
         private double RowTopAnchor => RingPad + Math.Max(0, RowHost.Height - RowBaseHeight);
+
+        private void UpdateFocusTitle(HomeRowMotion motion, bool rowHasCursor, int index, double focusLeft, double focusWidth)
+        {
+            if (!_showFocusTitle || !rowHasCursor || index < 0 || index >= _tiles.Count)
+            {
+                if (_focusTitle != null) _focusTitle.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            var tile = _tiles[index];
+            string text = tile.Game?.Name ?? L10n.Get("AllYourGames");
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                if (_focusTitle != null) _focusTitle.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            if (_focusTitle == null)
+            {
+                _focusTitle = new TextBlock
+                {
+                    FontSize = TypeRamp.Body,
+                    FontWeight = TypeRamp.SemiBold,
+                    Foreground = new SolidColorBrush(Palette.Text),
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    TextWrapping = TextWrapping.NoWrap,
+                    Height = FocusTitleHeight,
+                    IsHitTestVisible = false,
+                };
+                Canvas.SetZIndex(_focusTitle, 11);
+                RowLabels.Children.Add(_focusTitle);
+            }
+
+            double top = (_tileAlignTop ? RowTopAnchor + _compactTile.Height : RowBottomAnchor) + FocusTitleGap;
+            double titleLeft = RowLeft + focusLeft - _scrollTarget + focusWidth + TileGap;
+            double available = Math.Max(0, RowHost.ActualWidth - RowLeft - titleLeft);
+            _focusTitle.Text = text;
+            _focusTitle.MaxWidth = available;
+            _focusTitle.Visibility = available >= TypeRamp.Body && top + FocusTitleHeight <= RowHost.Height
+                ? Visibility.Visible : Visibility.Collapsed;
+            if (_focusTitle.Visibility == Visibility.Visible)
+                motion.FocusTitle(_focusTitle, tile.Part, TileGap, top);
+        }
 
         /// <summary>
         /// The outline of tile <paramref name="index"/> in the row's own coordinates (before scrolling): where it is
@@ -2257,6 +2323,8 @@ namespace Scarlett.Surfaces
             _tileScale = row?.TileScale ?? 1;
             _focusScale = row?.FocusScale ?? 1;
             _tileAlignTop = row?.TileAlignTop == true;
+            _focusAnchor = row?.FocusAnchor;
+            _showFocusTitle = row?.ShowFocusTitle == true;
             UseRegions(arranged.Layout);
             _main = other && _regions.Main != null ? _layout!.Region(_regions.Main) : null;
             // Parent can stay null until Home is attached to the visual tree; the resolved plan says whether the row exists.
