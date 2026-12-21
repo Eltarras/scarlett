@@ -1277,6 +1277,7 @@ namespace Scarlett.Surfaces
             GoTo("home");
             LaunchMonitor.BringToFront(App.MainHwnd);
             if (!GameSession.IsForeground(App.MainHwnd)) App.ForceForeground();
+            HomeGameHold.WatchFocus();
         }
 
         /// <summary>Suspend: the game stays paused, is frozen and paged out, and Scarlett goes to Home.</summary>

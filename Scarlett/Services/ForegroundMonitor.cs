@@ -46,6 +46,9 @@ namespace Scarlett.Services
         /// </summary>
         internal static void Hold() => _held++;
 
+        /// <summary>The news is being held (UI thread): who is in front right now says nothing.</summary>
+        internal static bool Holding => _held > 0;
+
         internal static void Release()
         {
             if (_held == 0 || --_held > 0 || !_missed) return;

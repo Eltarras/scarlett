@@ -1262,11 +1262,11 @@
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="PauseWhenTheMenuOpens" xml:space="preserve">
-    <value>الإيقاف المؤقت عند فتح القائمة</value>
+    <value>الإيقاف المؤقت في القائمة وفي Scarlett</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="PauseWhenTheMenuOpensDescription" xml:space="preserve">
-    <value>تثبيت إطار اللعبة الحالي أثناء فتح القائمة. الألعاب التي لا يمكن تجميدها تستخدم Esc للإيقاف المؤقت.</value>
+    <value>تثبيت اللعبة أثناء فتح القائمة وأثناء ظهور Scarlett في المقدمة. الألعاب التي لا يمكن تجميدها تستخدم Esc للإيقاف المؤقت عند فتح القائمة، وتستمر في العمل خلف Scarlett.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="Paused" xml:space="preserve">

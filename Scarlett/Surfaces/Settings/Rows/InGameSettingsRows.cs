@@ -50,9 +50,9 @@ namespace Scarlett.Surfaces
             rows.Add(new() { Label = L10n.Get("InGameMenu"), Glyph = "",
                 Detail = DeviceProfile.IsLivingRoom ? L10n.Format("LivingRoomGameMenuShortcut", LivingRoomPanels.MenuButtonName) : L10n.Get("InGameMenuDescription"),
                 IsOn = () => d.InGameMenu, Adjust = _ => { d.InGameMenu = !d.InGameMenu; Saved(nameof(d.InGameMenu)); } });
+            // Not only the menu's: a game left running behind Scarlett is held by it too, with the menu on or off (HomeGameHold).
             rows.Add(new() { Label = L10n.Get("PauseWhenTheMenuOpens"), Glyph = "", Indent = true,
                 Detail = L10n.Get("PauseWhenTheMenuOpensDescription"),
-                Note = () => d.InGameMenu ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("InGameMenu")),
                 IsOn = () => d.InGameMenuPause, Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; Saved(nameof(d.InGameMenuPause)); } });
 
             return rows.ToArray();

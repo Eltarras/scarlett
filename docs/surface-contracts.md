@@ -274,7 +274,7 @@ Actions:
 | ID | Argument | Does | Required |
 | --- | --- | --- | --- |
 | `gamemenu.resume` | | Back to the game (from Quick access: the sidebar closes). | Yes, over a game |
-| `gamemenu.home` | | Go Home (from Quick access, the game keeps running). | Yes, over a game |
+| `gamemenu.home` | | Go Home. The game stays open behind Scarlett, held there while the pause setting is on. | Yes, over a game |
 | `gamemenu.back-to-scarlett` | | Quick access in desktop mode only, in Home's place: the card closes and Scarlett asks Windows to enter Xbox mode again, then shows at Home (nothing happens if the user stays on the desktop). | No |
 | `gamemenu.suspend` | | Freeze the game into Quick Resume. | Yes, over a game |
 | `gamemenu.close-game` | | Ask to close the game. | Yes, over a game |

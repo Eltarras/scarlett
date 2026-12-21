@@ -1598,6 +1598,9 @@ namespace Scarlett.Services.Power
             Running[pid] = entry;
         }
 
+        /// <summary>The process belongs to a library game Scarlett watches. The UI thread; a lookup, no process is opened.</summary>
+        internal static bool IsRunningGameProcess(int pid) => Running.ContainsKey(pid);
+
         private static void RemoveRunning(int pid)
         {
             if (Running.Remove(pid, out var entry)) entry.Dispose();

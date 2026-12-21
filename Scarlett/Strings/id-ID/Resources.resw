@@ -1220,11 +1220,11 @@
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="PauseWhenTheMenuOpens" xml:space="preserve">
-    <value>Jeda Saat Menu Dibuka</value>
+    <value>Jeda di Menu dan di Scarlett</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="PauseWhenTheMenuOpensDescription" xml:space="preserve">
-    <value>Bekukan layar game saat menu dibuka. Game yang tidak mendukung pembekuan layar akan dijeda menggunakan tombol Esc.</value>
+    <value>Bekukan game saat menu dibuka dan saat Scarlett berada di depan. Game yang tidak bisa dibekukan dijeda dengan tombol Esc saat menu dibuka, dan tetap berjalan di belakang Scarlett.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="Paused" xml:space="preserve">

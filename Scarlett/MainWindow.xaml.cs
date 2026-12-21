@@ -186,6 +186,8 @@ namespace Scarlett
             SetupPageControl.ReturnToDesktopRequested += (_, _) => LeaveToDesktop();
             SetupPageControl.LivingRoomRequested += (_, _) => { ShowShell(); ShellPageControl.HandPowerBackForLivingRoom(); };
             DesktopMode.Init(DispatcherQueue, this);
+            // A game left running behind Scarlett: the focus is made sure of, and the game held while Scarlett is in front.
+            HomeGameHold.Start(DispatcherQueue, () => ShellPageControl.GameMenuOverGame, () => ShellPageControl.LaunchUnderWay);
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;
             AppWindow.Closing += (_, args) =>
@@ -919,6 +921,7 @@ namespace Scarlett
             DesktopControlsService.ActionRequested -= OnDesktopAction;
             _desktopControls.Dispose();
             PointerHider.Stop();
+            HomeGameHold.Stop(); // a game held behind Scarlett goes on
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
             _behindRecheck?.Stop();
             _recordWaitTimer?.Stop();
@@ -1017,6 +1020,7 @@ namespace Scarlett
         {
             ShowShell(tab);
             App.ForceForeground();
+            HomeGameHold.WatchFocus();
         }
 
         void IDesktopModeHost.Say(string text) => ShellPageControl.ShowShellToast(text);
@@ -1822,6 +1826,7 @@ namespace Scarlett
             if (_shuttingDown || !DeviceProfile.IsLivingRoom) return;
             ShowShell("home");
             App.ForceForeground();
+            HomeGameHold.WatchFocus();
         }
 
         /// <summary>

@@ -1262,11 +1262,11 @@
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="PauseWhenTheMenuOpens" xml:space="preserve">
-    <value>菜单打开时暂停</value>
+    <value>在菜单和 Scarlett 中暂停</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="PauseWhenTheMenuOpensDescription" xml:space="preserve">
-    <value>菜单打开时冻结当前游戏画面。无法冻结的游戏会使用 Esc 暂停。</value>
+    <value>菜单打开时以及 Scarlett 位于前台时冻结游戏。无法冻结的游戏会在菜单打开时使用 Esc 暂停，并在 Scarlett 后面继续运行。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="Paused" xml:space="preserve">

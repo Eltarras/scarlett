@@ -434,6 +434,7 @@ namespace Scarlett.Services
         private static (SuspendedGame? Entry, string? Error) Freeze(Game g, bool paused, bool forSleep, bool inFront, HashSet<int> held)
         {
             if (Blocker(g) is string why) return (null, why);
+            HomeGameHold.ReleaseGame(g.Key, "Quick Resume takes it over");
             var pids = PowerService.GameProcessIds(g);
             pids.RemoveAll(held.Contains);
             if (pids.Count == 0) return (null, L10n.Get("TheGameIsNotRunning"));
@@ -661,6 +662,12 @@ namespace Scarlett.Services
         /// <param name="controllerOff">The controller was switched off before the game was frozen for sleep
         /// (SleepCoordinator): switch it on once the game runs, instead of any reconnect.</param>
         public static async Task<long?> ResumeAsync(string key, TimeSpan minShow = default, bool controllerOff = false)
+        {
+            // It runs behind Scarlett's Quick Resume screen for a while, and must: HomeGameHold leaves it alone meanwhile.
+            using (HomeGameHold.Block()) return await ResumeGameAsync(key, minShow, controllerOff);
+        }
+
+        private static async Task<long?> ResumeGameAsync(string key, TimeSpan minShow, bool controllerOff)
         {
             var entry = Snapshot().FirstOrDefault(s => s.Key == key);
             if (entry == null) return null;

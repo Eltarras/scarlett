@@ -1258,11 +1258,11 @@
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="PauseWhenTheMenuOpens" xml:space="preserve">
-    <value>Pausar ao abrir o menu</value>
+    <value>Pausar no menu e no Scarlett</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="PauseWhenTheMenuOpensDescription" xml:space="preserve">
-    <value>Congela o quadro atual do jogo enquanto o menu está aberto. Jogos que não podem ser congelados usam Esc para pausar.</value>
+    <value>Mantém o jogo congelado enquanto o menu está aberto e enquanto o Scarlett está na frente. Jogos que não podem ser congelados usam Esc para pausar ao abrir o menu e continuam em execução atrás do Scarlett.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="Paused" xml:space="preserve">

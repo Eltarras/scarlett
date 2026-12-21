@@ -717,13 +717,13 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Home from Quick access (its Game tab's Home tile, and rows that open one of Scarlett's pages): Scarlett comes to
-        /// the front first, while the sidebar still has the focus to hand on, and the game keeps running behind it.
+        /// the front first, while the sidebar still has the focus to hand on, and the game stays behind it (HomeGameHold).
         /// </summary>
         private void QuickMenuGoHome()
         {
             // In desktop mode Home is Back to Scarlett.
             if (BackToScarlettFirst(DesktopCardAction.OpenScarlettPage, null)) return;
-            DebugLogger.Log("[QuickMenu] going Home; the game keeps running");
+            DebugLogger.Log("[QuickMenu] going Home; the game stays open");
             LaunchMonitor.BringToFront(App.MainHwnd);
             ReturnHomeFromGameMenu();
         }
