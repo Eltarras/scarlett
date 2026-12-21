@@ -377,7 +377,11 @@ namespace Scarlett.Surfaces
         private void FollowPageHeight()
         {
             bool shows = FitPage() && _stripWanted;
-            if (_model.IsOpen && !_host.Launching && shows != (GpPerformance.Visibility == Visibility.Visible)) RefreshPerformance();
+            if (!_model.IsOpen || _host.Launching || shows == (GpPerformance.Visibility == Visibility.Visible)) return;
+            RefreshPerformance();
+            // The cursor may have been on the strip that went: the ring and the hints follow it back to the buttons.
+            RebuildHints();
+            UpdatePageFocus();
         }
 
         /// <summary>

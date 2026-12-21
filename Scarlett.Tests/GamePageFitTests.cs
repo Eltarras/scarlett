@@ -45,6 +45,11 @@ namespace Scarlett.Tests
                 ? n with { Placement = n.Placement with { AlignY = PlanAlignY.Bottom } } : n).ToArray();
             Assert.Null(GamePageFit.PlacesOf(plan with { Root = plan.Root with { Children = moved } }));
 
+            // A "when" on the buttons puts them in a frame that is placed in their stead.
+            var shown = plan.Root.Children.Select(n => n.Name == GamePageLayout.Buttons
+                ? n with { When = new PlanWhen("game", "installed", null, false) } : n).ToArray();
+            Assert.Null(GamePageFit.PlacesOf(plan with { Root = plan.Root with { Children = shown } }));
+
             var fit = GamePageFit.For(null, 655, Strip, downloading: false);
             Assert.Equal((GamePageFit.ShortDescription, GamePageFit.ShortMedia, true), (fit.DescriptionHeight, fit.MediaScale, fit.StripFits));
         }

@@ -92,9 +92,10 @@ namespace Scarlett.Layout
         internal static Places? PlacesOf(LayoutPlan plan)
         {
             var root = plan.Root;
-            if (root.Type != "layer" || root.Padding != null) return null;
-            double? Top(string part) => root.Children.FirstOrDefault(n => n.Type == "part" && n.Name == part)?.Placement
-                is { AlignY: PlanAlignY.Top, Margin: PlanThickness margin } ? margin.Top : null;
+            if (root.Type != "layer" || root.Padding != null || root.When != null || root.Placement != PlanPlacement.None) return null;
+            // A part with a "when" is drawn in a frame that takes its place, so moving the part itself would add to it.
+            double? Top(string part) => root.Children.FirstOrDefault(n => n.Type == "part" && n.Name == part) is { When: null } node
+                && node.Placement is { AlignY: PlanAlignY.Top, Margin: PlanThickness margin } ? margin.Top : null;
             if (Top(GamePageLayout.Title) is not double title || Top(GamePageLayout.Buttons) is not double buttons
                 || Top(GamePageLayout.Download) is not double download) return null;
             bool Holds(PlanNode node, string part) => node.DescendantsAndSelf().Any(n => n.Type == "part" && n.Name == part);
