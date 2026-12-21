@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **APU power is shown on more devices.** The performance overlay and Command Center showed "—" for APU power on some
+  handhelds, an original ROG Ally among them. Scarlett asked Windows for one energy meter by name ("Apu Power"), which
+  not every device has. It now looks through the meters Windows lists, and where that one is missing it reads the
+  processor package's, which covers the cores and the built-in graphics. The check that the power limit holds uses the
+  same reading. Windows' "Power Meter" is not used: that is the battery's, so it covers the whole device and reads 0
+  when plugged in (Scarlett shows that as Total draw). Where no meter gives the APU's power it still shows "—", and the
+  log now lists the meters found. Not tried on an original Ally yet. Reported by Shoigh on Discord,
+  who traced it to the counter Scarlett asks for.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it

@@ -1136,8 +1136,8 @@ namespace Scarlett.Services.Power
         private static DateTime _limitSince = DateTime.UtcNow;
         private static readonly LimitHold Hold = new();
         private static int _holdSampling;
-        private static PerformanceCounter? _apuCounter;
-        private static bool _apuCounterMissing;
+        /// <summary>The limit check's own (one sample at a time, off the UI thread). Without a reading the check uses the whole device's draw.</summary>
+        private static readonly ApuPowerMeter ApuMeter = new();
 
         /// <summary>
         /// The limit Scarlett writes was found not to hold (LimitHold): what was drawn instead, for the Performance card
@@ -1208,10 +1208,10 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// Every 2 s (UI thread): whether the limit written is held, on the Allys and the Legion Go line-up while Scarlett
         /// controls power and a game is in front, on battery or plugged in. Both write all three limits equal (AllyPower,
-        /// LegionPower in Lenovo's Custom mode), so the APU stays near the limit when it holds; Windows' "Apu Power" energy
-        /// meter reads on a Go 2 as on an Ally. Plugged in only the APU meter counts: the battery then gives only what the
-        /// charger doesn't, so without the meter there is nothing to check. The readings are taken off the UI thread (the
-        /// energy meter's first read can be slow).
+        /// LegionPower in Lenovo's Custom mode), so the APU stays near the limit when it holds; which of Windows'
+        /// energy meters gives the APU's power differs by device (ApuMeterRules). Plugged in only the APU meter counts: the
+        /// battery then gives only what the charger doesn't, so without the meter there is nothing to check. The readings
+        /// are taken off the UI thread (the energy meter's first read can be slow).
         /// </summary>
         private static void WatchLimit()
         {
@@ -1234,7 +1234,7 @@ namespace Scarlett.Services.Power
             {
                 try
                 {
-                    var sample = new DrawSample(now, limit, since, true, ApuWatts(), onBattery ? SystemDrawWatts : null);
+                    var sample = new DrawSample(now, limit, since, true, ApuMeter.Watts(), onBattery ? SystemDrawWatts : null);
                     LimitVerdict? verdict;
                     lock (Hold) verdict = Hold.Add(sample);
                     if (verdict is { } v) ui?.TryEnqueue(() => OnLimitVerdict(v));
@@ -1249,24 +1249,6 @@ namespace Scarlett.Services.Power
         /// model, or the frozen-games 7 W, is never below this model's floor here, but the top end differs by model too).
         /// </summary>
         private static int WrittenLimit(int watts) => PowerLimitRules.Written(watts, MinWatts, MaxWatts);
-
-        /// <summary>The APU's power from Windows' energy meter (W), or null where it has none. Off the UI thread.</summary>
-        private static double? ApuWatts()
-        {
-            if (_apuCounterMissing) return null;
-            try
-            {
-                _apuCounter ??= new PerformanceCounter("Energy Meter", "Power", "apu power", readOnly: true);
-                return _apuCounter.NextValue() / 1000.0;
-            }
-            catch (Exception ex)
-            {
-                _apuCounterMissing = true;
-                _apuCounter = null;
-                DebugLogger.Log($"[Power] no APU power reading ({ex.Message}): the limit check uses the whole device's draw");
-                return null;
-            }
-        }
 
         private static void OnLimitVerdict(LimitVerdict verdict)
         {
