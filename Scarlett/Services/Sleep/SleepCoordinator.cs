@@ -400,6 +400,14 @@ namespace Scarlett.Services.Sleep
             if (SleepModeDecision.ResumeAfterFlow(resumeKey, sleptAt, waiting, _pendingSince) is not var (key, since))
             {
                 if (controlsOff) await TurnControlsOnAsync("no frozen game to resume");
+                // The in-game menu's game, left running (Quick Resume can't or mustn't freeze it): in front again, as Resume
+                // in the menu would have left it. The menu may have been in Scarlett's window, which is in front now.
+                if (underMenu is { } menu && LaunchMonitor.IsAlive(menu.Window) && !QuickResume.IsSuspended(menu.Game.Key)
+                    && !GameSession.IsForeground(menu.Window))
+                {
+                    DebugLogger.Log($"[Sleep] {menu.Game.Name} wasn't frozen for the sleep: back in front, as the in-game menu left it");
+                    LaunchMonitor.BringToFront(menu.Window);
+                }
                 return;
             }
             // With the controller off, the press that woke the device is the only input there was, and Scarlett
@@ -752,7 +760,9 @@ namespace Scarlett.Services.Sleep
             {
                 var key = _pendingResume;
                 DebugLogger.Log("[Sleep] the screen is on again with a game still frozen and the controller off for it: looking at what woke the device");
-                if (!await WokenByPowerButtonAsync(screenOffUtc)) return;
+                // No record (or none readable) leaves it frozen here: nothing says the device slept, and touch or a device
+                // button still brings it back.
+                if (!await WokenByPowerButtonAsync(screenOffUtc, unknownIsButton: false)) return;
                 // Brought back, closed or taken over by another sleep meanwhile.
                 if (_pendingResume != key || Active || _previewing) return;
                 UserActivity.Note(); // OnUserInput brings the game back, and the controller with it
@@ -807,12 +817,12 @@ namespace Scarlett.Services.Sleep
         /// <summary>
         /// Whether the device last woke through the power button, from Windows' own record (Kernel-Power 507, leaving
         /// Modern Standby, with Reason 1; or 107, back from hibernate, which only the button does) since
-        /// <paramref name="sinceUtc"/>. The record may come
-        /// a moment after the screen is back, so it is looked for a few times. True also when it can't be told (no record,
-        /// the log unreadable): the game then comes back as it did before waiting for input. False only for a wake with
-        /// another reason (the charger, a timer).
+        /// <paramref name="sinceUtc"/>. The record may come a moment after the screen is back, so it is looked for a few
+        /// times. When it can't be told (no record, the log unreadable) the answer is <paramref name="unknownIsButton"/>:
+        /// true at the end of a sleep flow, where the game then comes back as it did before waiting for input. False for a
+        /// wake with another reason (the charger, a timer).
         /// </summary>
-        private static async Task<bool> WokenByPowerButtonAsync(DateTime sinceUtc)
+        private static async Task<bool> WokenByPowerButtonAsync(DateTime sinceUtc, bool unknownIsButton = true)
         {
             for (int look = 0; look < 3; look++)
             {
@@ -825,8 +835,10 @@ namespace Scarlett.Services.Sleep
                     return button;
                 }
             }
-            DebugLogger.Log("[Sleep] Windows' record of the wake can't be read; taking it as the power button");
-            return true;
+            DebugLogger.Log(unknownIsButton
+                ? "[Sleep] Windows' record of the wake can't be read; taking it as the power button"
+                : "[Sleep] Windows' record of the wake can't be read; the game stays frozen until input");
+            return unknownIsButton;
         }
 
         private static string FrozenName(string key) => QuickResume.Games.FirstOrDefault(g => g.Key == key)?.Name ?? key;

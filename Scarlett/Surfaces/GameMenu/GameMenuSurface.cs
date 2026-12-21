@@ -1038,7 +1038,8 @@ namespace Scarlett.Surfaces
         public (Game Game, IntPtr Window)? CloseForSleep()
         {
             if (!OverGame || _menuInQuickWindow || _menuGame is not { } game) return null;
-            var window = _menuHwnd;
+            // A window gone meanwhile counts as none: the window in front is taken instead (the resume goes by the game).
+            var window = LaunchMonitor.IsAlive(_menuHwnd) ? _menuHwnd : IntPtr.Zero;
             DebugLogger.Log($"[GameMenu] closing over {game.Name}: the device is going to sleep");
             HideGameMenu();
             return (game, window);
