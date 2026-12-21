@@ -59,8 +59,11 @@ namespace Scarlett.Services
             _ => Default(streaming),
         };
 
-        /// <summary>What is saved for a choice; null (nothing) for the default. "Use normal" is saved for a streaming app.</summary>
-        internal static string? Write(BehindScarlettChoice choice, bool streaming) => choice == Default(streaming) ? null : choice switch
+        /// <summary>
+        /// What is saved for a choice made by hand. Every one is saved, the default too: whether a title is a streaming app
+        /// can change (its program is first seen at launch, or Change program picks another), and a choice made stays as it was.
+        /// </summary>
+        internal static string Write(BehindScarlettChoice choice) => choice switch
         {
             BehindScarlettChoice.Freeze => "freeze",
             BehindScarlettChoice.PressEsc => "esc",

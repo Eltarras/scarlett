@@ -32,15 +32,14 @@ namespace Scarlett.Tests
         public void EveryChoiceComesBackAsItWasSaved(bool streaming)
         {
             foreach (var choice in Enum.GetValues<BehindScarlettChoice>())
-                Assert.Equal(choice, BehindScarlettRules.Read(BehindScarlettRules.Write(choice, streaming), streaming));
+                Assert.Equal(choice, BehindScarlettRules.Read(BehindScarlettRules.Write(choice), streaming));
         }
 
         [Fact]
-        public void TheDefaultIsNotSaved()
+        public void AChoiceStaysWhenTheTitleIsLaterSeenToBeAStreamingApp()
         {
-            Assert.Null(BehindScarlettRules.Write(Normal, streaming: false));
-            Assert.Null(BehindScarlettRules.Write(KeepRunning, streaming: true));
-            Assert.NotNull(BehindScarlettRules.Write(Normal, streaming: true));
+            Assert.Equal(Normal, BehindScarlettRules.Read(BehindScarlettRules.Write(Normal), streaming: true));
+            Assert.Equal(KeepRunning, BehindScarlettRules.Read(BehindScarlettRules.Write(KeepRunning), streaming: false));
         }
 
         [Theory]

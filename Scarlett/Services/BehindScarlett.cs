@@ -14,9 +14,7 @@ namespace Scarlett.Services
 
         internal static void Choose(Game game, BehindScarlettChoice choice)
         {
-            var saved = SettingsStore.Data.GameBehindScarlett;
-            if (BehindScarlettRules.Write(choice, IsStreaming(game)) is { } text) saved[game.Key] = text;
-            else saved.Remove(game.Key);
+            SettingsStore.Data.GameBehindScarlett[game.Key] = BehindScarlettRules.Write(choice);
             SettingsStore.Save();
         }
 
