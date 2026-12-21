@@ -34,10 +34,11 @@ namespace Scarlett.Pages
                 // "tabs" in the file: only the tabs, each switch measured on its own. "card": only the menu over Home (the
                 // Quick access card), each of its moves measured on its own. "quick": the same card in its own window, as it
                 // opens beside a game or over the loading screen (here over Scarlett's window). "cursor": the cursor's walk.
+                // "settings": Settings, its categories and their rows.
                 string mode;
                 try { mode = File.ReadAllText(flag).Trim().ToLowerInvariant(); File.Delete(flag); } catch { return; }
                 _ = mode switch { "tabs" => RunTabWalkAsync(), "card" => RunCardWalkAsync(quick: false), "quick" => RunCardWalkAsync(quick: true),
-                    "cursor" => RunCursorWalkAsync(), _ => RunPerfWalkAsync() };
+                    "cursor" => RunCursorWalkAsync(), "settings" => RunSettingsWalkAsync(), _ => RunPerfWalkAsync() };
             };
             _perfWatch.Start();
             Lifetime.Defer(_perfWatch.Stop, "the frame probe's watch");
@@ -220,6 +221,57 @@ namespace Scarlett.Pages
             {
                 _perfRunning = false;
                 DebugLogger.Log("[Frame] card walk end");
+            }
+        }
+
+        /// <summary>
+        /// Settings, twice (the second visit has everything compiled): opened, down and up its categories, step by step and
+        /// held, then into a few categories and down and up their rows. It never presses A, left or right on a row, so no
+        /// setting changes.
+        /// </summary>
+        private async Task RunSettingsWalkAsync()
+        {
+            _perfRunning = true;
+            DebugLogger.Log("[Frame] settings walk start");
+            try
+            {
+                CloseAllPanels();
+                _gamePage.Close();
+                ShowTab(_homeSurface);
+                await Wait(1500);
+                for (int round = 1; round <= 2; round++)
+                {
+                    await Seg($"settings-open {round}", async () =>
+                    {
+                        FrameProbe.Mark();
+                        long t = FrameProbe.Stamp();
+                        OpenSettings();
+                        FrameProbe.AddWorkSince("settings:open", t);
+                        if (t != 0) FrameProbe.AddPressWork(System.Diagnostics.Stopwatch.GetElapsedTime(t).TotalMilliseconds);
+                        await Wait(1200);
+                    });
+                    await Seg($"settings-rail {round}", async () => { await Press(PadButton.Down, 8, 250); await Press(PadButton.Up, 8, 250); });
+                    await Seg($"settings-rail-held {round}", async () => { await Press(PadButton.Down, 10, 95); await Press(PadButton.Up, 12, 95); });
+                    for (int category = 0; category < 5 && ActiveSettings != null; category++)
+                    {
+                        await Press(PadButton.A, 1, 400); // from the categories: into this one's rows
+                        await Seg($"settings-rows {round}", async () => { await Press(PadButton.Down, 6, 200); await Press(PadButton.Up, 6, 200); });
+                        await Seg($"settings-rows-held {round}", async () => { await Press(PadButton.Down, 8, 95); await Press(PadButton.Up, 8, 95); });
+                        await Press(PadButton.B, 1, 300);
+                        if (ActiveSettings == null) break;
+                        await Press(PadButton.Down, 1, 300);
+                    }
+                    CloseAllPanels();
+                    await Wait(800);
+                }
+                FrameProbe.Segment("idle");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Frame] settings walk failed: {ex}"); }
+            finally
+            {
+                CloseAllPanels();
+                _perfRunning = false;
+                DebugLogger.Log("[Frame] settings walk end");
             }
         }
 
