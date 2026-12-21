@@ -45,7 +45,12 @@ namespace Scarlett.Services
         }
 
         /// <summary>The largest value among a wildcard counter's instances in the last sample; null without one.</summary>
-        public double? Largest(int index)
+        public double? Largest(int index) => Over(index, Math.Max);
+
+        /// <summary>The sum over a wildcard counter's instances in the last sample (those without a valid value left out); null without one.</summary>
+        public double? Sum(int index) => Over(index, (sum, value) => sum + value);
+
+        private double? Over(int index, Func<double, double, double> join)
         {
             if (_query == IntPtr.Zero) return null;
             uint size = 0;
@@ -56,13 +61,13 @@ namespace Scarlett.Services
             {
                 if (PdhGetFormattedCounterArray(_counters[index], FmtDouble, ref size, out uint count, buffer) != 0) return null;
                 int stride = Marshal.SizeOf<FmtValueItem>();
-                double? most = null;
+                double? all = null;
                 for (int i = 0; i < count; i++)
                 {
                     var item = Marshal.PtrToStructure<FmtValueItem>(buffer + i * stride);
-                    if (item.Value.CStatus is 0 or 1) most = Math.Max(most ?? double.MinValue, item.Value.Double);
+                    if (item.Value.CStatus is 0 or 1) all = all is double so ? join(so, item.Value.Double) : item.Value.Double;
                 }
-                return most;
+                return all;
             }
             finally { Marshal.FreeHGlobal(buffer); }
         }

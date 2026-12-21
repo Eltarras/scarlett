@@ -839,9 +839,9 @@ namespace Scarlett.Services
 
             private static long _idle, _kernel, _user;
             private static PerformanceCounter? _apu;
-            private static List<PerformanceCounter> _gpu = new();
-            private static DateTime _gpuRefreshed;
-            private static bool _gpuRefreshing;
+            private static PdhReading? _gpu;
+            private static DateTime _gpuTried;
+            private static bool _gpuOpening;
 
             private static JsonObject Read()
             {
@@ -904,47 +904,44 @@ namespace Scarlett.Services
                 catch { _apu = null; return null; }
             }
 
-            /// <summary>Under <see cref="Gate"/>. Until the first list of counters is ready: null.</summary>
+            /// <summary>
+            /// The load of all 3D engines together, under <see cref="Gate"/>. One query reads every process's engines, new
+            /// ones too. Until it is open: null.
+            /// </summary>
             private static int? GpuPercent()
             {
                 try
                 {
-                    // The list of 3D engines is renewed every 10 s (processes come and go) in the background: listing
-                    // them walks every process's engines and can take a few hundred ms, which held up the state the
-                    // widget waits for on opening. Meanwhile the current counters keep reading.
-                    if (DateTime.UtcNow - _gpuRefreshed > TimeSpan.FromSeconds(10) && !_gpuRefreshing)
+                    if (_gpu == null)
                     {
-                        _gpuRefreshing = true;
-                        _ = Task.Run(RefreshGpuCounters);
+                        // Opened in the background: finding the engines can take a few hundred ms, which held up the state
+                        // the widget waits for on opening. Refused, or broken since: tried again after 10 s.
+                        if (DateTime.UtcNow - _gpuTried > TimeSpan.FromSeconds(10) && !_gpuOpening)
+                        {
+                            _gpuOpening = true;
+                            _ = Task.Run(OpenGpuCounter);
+                        }
+                        return null;
                     }
-                    if (_gpu.Count == 0) return null;
-                    float sum = 0;
-                    foreach (var c in _gpu) { try { sum += c.NextValue(); } catch { } }
-                    return (int)Math.Round(Math.Min(100, sum));
+                    if (_gpu.Collect()) return _gpu.Sum(0) is double sum ? (int)Math.Round(Math.Min(100, sum)) : null;
+                    _gpu.Dispose();
+                    _gpu = null;
+                    _gpuTried = DateTime.UtcNow;
+                    return null;
                 }
                 catch { return null; }
             }
 
-            private static void RefreshGpuCounters()
+            private static void OpenGpuCounter()
             {
-                List<PerformanceCounter>? fresh = null;
-                try
-                {
-                    var cat = new PerformanceCounterCategory("GPU Engine");
-                    fresh = cat.GetInstanceNames().Where(n => n.EndsWith("engtype_3D", StringComparison.OrdinalIgnoreCase))
-                               .Select(n => new PerformanceCounter("GPU Engine", "Utilization Percentage", n, readOnly: true)).ToList();
-                    foreach (var c in fresh) c.NextValue(); // a counter's first reading is always 0: the next one is real
-                }
+                PdhReading? fresh = null;
+                try { fresh = PdhReading.Open(@"\GPU Engine(*engtype_3D)\Utilization Percentage"); }
                 catch { }
                 lock (Gate)
                 {
-                    if (fresh != null)
-                    {
-                        foreach (var c in _gpu) c.Dispose();
-                        _gpu = fresh;
-                    }
-                    _gpuRefreshed = DateTime.UtcNow;
-                    _gpuRefreshing = false;
+                    _gpu = fresh;
+                    _gpuTried = DateTime.UtcNow;
+                    _gpuOpening = false;
                 }
             }
 

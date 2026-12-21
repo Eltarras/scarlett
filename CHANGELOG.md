@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Less work beside a running game.** The clip recorder behind Quick Resume's clips takes and packs each frame with
+  less processor time, and keeps its buffers between frames; the clips look the same, except that very small text is a
+  little rougher. The watch that brings you back to Home when a game closes reads fewer programs again each time, play
+  time is counted off the thread that draws Scarlett, and the overlay's graphics load is one reading instead of one per
+  program, which also notices a newly started game sooner. Not tried on a handheld yet.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it

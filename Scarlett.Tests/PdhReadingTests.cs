@@ -28,6 +28,25 @@ public class PdhReadingTests
     }
 
     [Fact]
+    public void A_wildcard_counter_adds_its_instances_up()
+    {
+        // Every processor, their group's total and the PC's: more than the largest of them alone.
+        using var q = PdhReading.Open(@"\Processor Information(*)\Processor Frequency");
+        if (q == null) return;
+        Assert.True(q.Collect());
+        Assert.True(q.Sum(0) > q.Largest(0));
+    }
+
+    [Fact]
+    public void A_wildcard_without_instances_has_no_sum()
+    {
+        using var q = PdhReading.Open(@"\Processor Information(no such processor*)\Processor Frequency");
+        if (q == null) return;
+        q.Collect();
+        Assert.Null(q.Sum(0));
+    }
+
+    [Fact]
     public void A_path_that_does_not_exist_is_refused() =>
         Assert.Null(PdhReading.Open(@"\No Such Category(_Total)\Nothing"));
 }
