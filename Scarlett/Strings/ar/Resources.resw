@@ -10302,4 +10302,16 @@ X / Y · X / Y
     <value>إعادة المحاولة</value>
     <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row that sends again after no answer</comment>
   </data>
+  <data name="Motion" xml:space="preserve">
+    <value>الحركة</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance: section heading over Reduce motion</comment>
+  </data>
+  <data name="ReduceMotion" xml:space="preserve">
+    <value>تقليل الحركة</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance → Motion: a choice of Off or On. On turns Scarlett's animations off</comment>
+  </data>
+  <data name="ReduceMotionDescription" xml:space="preserve">
+    <value>يوقف حركات Scarlett: ينتقل إطار التحديد وصف الرئيسية فورًا بدل الانزلاق، والنص الذي لا يتسع له الصف المحدد يلتف على عدة أسطر بدل التمرير. هذا إعداد خاص بـ Scarlett، ولا تغيّره «تأثيرات الحركة» في Windows.</value>
+    <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
+  </data>
 </root>

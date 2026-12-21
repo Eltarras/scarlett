@@ -12,7 +12,8 @@ namespace Scarlett.Surfaces
     /// Settings → Appearance: how Scarlett looks, a group of rows each. The themes come first (appearance.theme, registered
     /// by <see cref="ExtensionsSettingsRows"/>, which also holds the themes' pages and import), then the colours, then the
     /// look of Home (its tile style, the game logos, the minimal header, the clock), then the interface size and the
-    /// Settings and menu layouts. Each row writes the same setting it always has; only where it shows is this category's.
+    /// Settings and menu layouts, then Reduce motion. Each row writes the same setting it always has; only where it shows
+    /// is this category's.
     /// </summary>
     internal sealed class AppearanceSettingsRows : SettingsRowsBase
     {
@@ -28,6 +29,7 @@ namespace Scarlett.Surfaces
             AddRows("appearance.colors", SettingsViewModel.AppearanceId, 100, ColorRows);
             AddRows("appearance.home", SettingsViewModel.AppearanceId, 200, HomeRows);
             AddRows("appearance.layout", SettingsViewModel.AppearanceId, 300, LayoutRows);
+            AddRows("appearance.motion", SettingsViewModel.AppearanceId, 400, MotionRows);
         }
 
         /// <summary>"Scarlett Default · 100%".</summary>
@@ -139,6 +141,35 @@ namespace Scarlett.Surfaces
                     PreviewOption = i => GameMenuSchematic.Draw(i == 1),
                     Choose = i => GameMenuSurface.SaveGameMenuLayout(i == 1 ? MenuLayout.SideRail : MenuLayout.TopBar) },
             ];
+        }
+
+        /// <summary>
+        /// Reduce motion (appearance.motion): Scarlett's own switch for its animations, whatever Windows' Animation effects
+        /// says. Timings are read as screens are built, so a choice builds the shell again, as the background does: a
+        /// choice list, like that row.
+        /// </summary>
+        private PadRow[] MotionRows() =>
+        [
+            PadRow.Section(L10n.Get("Motion")),
+            new() { Label = L10n.Get("ReduceMotion"), Glyph = "\uE776", Detail = L10n.Get("ReduceMotionDescription"),
+                Options = new[] { L10n.Get("Off"), L10n.Get("On") }, ChoiceList = true,
+                Selected = () => SettingsStore.Data.ReduceMotion ? 1 : 0,
+                Choose = i => ChooseReduceMotion(i == 1) },
+        ];
+
+        /// <summary>
+        /// Saves Reduce motion and builds the shell again in the theme in use, so every screen's timings follow; the
+        /// player stays on this row. When the shell can't be built now, nothing is saved and a toast says why.
+        /// </summary>
+        private void ChooseReduceMotion(bool on)
+        {
+            if (on == SettingsStore.Data.ReduceMotion) return;
+            string? why = Host.ApplyTheme(ActiveTheme.InUseId, () =>
+            {
+                Appearance.ChooseReduceMotion(on);
+                return null;
+            });
+            if (why != null) Host.ShowToast(why, NoticeKind.Error);
         }
     }
 }

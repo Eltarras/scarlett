@@ -739,7 +739,7 @@ it, and the in-game menu's rows will be. A row that doesn't have the cursor show
 focused row a title that doesn't fit scrolls sideways (it waits `marqueeDelay`, moves at `marqueeSpeed` pixels per
 second, holds at its end for `marqueeHold`, jumps back and goes again), and the description wraps in full, the row
 growing to hold it. Rows of a set height (Settings' rail) and the hub's tiles can't grow, so their words scroll
-instead. With motion off (`Motion.Scale` 0: `motionScale` 0, or Windows' Animation effects off) nothing scrolls and the
+instead. With motion off (`Motion.Scale` 0: `motionScale` 0, or the player's Reduce motion on) nothing scrolls and the
 words wrap. A layout's `text` that names an `overflow` is the same part ("Drawing a layout" below), so a theme's
 tokens change Scarlett's own rows and its own texts alike.
 

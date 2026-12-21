@@ -27,16 +27,16 @@ namespace Scarlett.Controls
     internal sealed partial class SleepScreen : Grid
     {
         /// <summary>How long "Going to sleep" plays before the screen should turn off.</summary>
-        public static readonly TimeSpan SleepTime = Theming.Motion.Scaled(1600);
+        public static TimeSpan SleepTime => Theming.Motion.Scaled(1600);
 
         /// <summary>How long "Entering download mode" plays before the download screen is readable.</summary>
-        public static readonly TimeSpan DownloadIntroTime = Theming.Motion.Scaled(1400);
+        public static TimeSpan DownloadIntroTime => Theming.Motion.Scaled(1400);
 
         /// <summary>How long the download screen stays readable before the screen turns off.</summary>
         public static readonly TimeSpan DownloadScreenTime = TimeSpan.FromSeconds(10);
 
         /// <summary>How long <see cref="GoDark"/> takes to reach black.</summary>
-        public static readonly TimeSpan DarkTime = Theming.Motion.Scaled(450);
+        public static TimeSpan DarkTime => Theming.Motion.Scaled(450);
 
         /// <summary>When, in "Entering download mode", the download screen starts to appear.</summary>
         private const int DetailsAt = 1120;
