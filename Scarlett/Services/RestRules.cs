@@ -29,10 +29,16 @@ namespace Scarlett.Services
         internal const long MostGapMs = 5_000;
 
         private long _since = -1, _last;
-        private bool _rested;
+        private bool _rested, _inScarlett = true;
 
-        /// <summary>The game is in front and the count runs: the shell looks every <see cref="LookEveryMs"/> until it rests or the count breaks.</summary>
+        /// <summary>The game is in front and the count runs.</summary>
         internal bool Counting => _since >= 0;
+
+        /// <summary>
+        /// Away from Scarlett's own screens and not rested yet this stay: the shell looks every <see cref="LookEveryMs"/>,
+        /// so a count broken by sleep, a theme preview or a game recognised late starts again without a change of window.
+        /// </summary>
+        internal bool Watching => !_rested && !_inScarlett;
 
         /// <summary>Goes up each time a stay ends, so work started in one stay can tell that it has ended.</summary>
         internal int Stay { get; private set; }
@@ -40,6 +46,7 @@ namespace Scarlett.Services
         /// <summary>The moment <paramref name="now"/> (ms, Environment.TickCount64) is <paramref name="m"/>: true once, when it is time to rest.</summary>
         internal bool Look(long now, RestMoment m)
         {
+            _inScarlett = m.ScarlettInFront;
             if (m.ScarlettInFront)
             {
                 if (_rested || _since >= 0) Stay++;
@@ -58,6 +65,15 @@ namespace Scarlett.Services
             _rested = true;
             _since = -1;
             return true;
+        }
+
+        /// <summary>The setting went off: the stay ends, and the next one starts afresh once it is on again.</summary>
+        internal void Forget()
+        {
+            if (_rested || _since >= 0) Stay++;
+            _rested = false;
+            _since = -1;
+            _inScarlett = true;
         }
     }
 }

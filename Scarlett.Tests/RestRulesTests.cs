@@ -93,6 +93,34 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ABrokenCountIsStillWatchedUntilScarlettRestsOrComesBack()
+        {
+            var rules = new RestRules();
+            Assert.False(rules.Watching); // Scarlett's own screens, as it starts
+            Run(rules, 0, 10_000, Game);
+            rules.Look(11_000, Game with { Asleep = true }); // the screen went off 11 s in
+            Assert.False(rules.Counting);
+            Assert.True(rules.Watching); // so the shell keeps looking and the count starts again on waking
+            Assert.Equal(1, Run(rules, 12_000, 12_000 + RestRules.AfterMs, Game));
+            Assert.False(rules.Watching); // rested: nothing more to look for
+            rules.Look(50_000, InScarlett);
+            Assert.False(rules.Watching);
+        }
+
+        [Fact]
+        public void TurningTheSettingOffEndsTheStay()
+        {
+            var rules = new RestRules();
+            Assert.Equal(1, Run(rules, 0, 40_000, Game));
+            int stay = rules.Stay;
+            rules.Forget();
+            Assert.Equal(stay + 1, rules.Stay);
+            Assert.False(rules.Watching);
+            // On again with the game still in front: a new stay, which rests once more.
+            Assert.Equal(1, Run(rules, 41_000, 41_000 + RestRules.AfterMs, Game));
+        }
+
+        [Fact]
         public void AStayWithoutAGameIsNoStayToEnd()
         {
             var rules = new RestRules();

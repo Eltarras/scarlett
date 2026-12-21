@@ -20,7 +20,7 @@ namespace Scarlett.Pages
     public sealed partial class ShellPage
     {
         private readonly RestRules _rest = new();
-        // Every RestRules.LookEveryMs while the count runs, stopped otherwise: Scarlett's own clock is stopped behind a game.
+        // Every RestRules.LookEveryMs while RestRules.Watching, stopped otherwise: Scarlett's own clock is stopped behind a game.
         private DispatcherQueueTimer? _restClock;
         private volatile bool _restScreenOff;
 
@@ -32,12 +32,15 @@ namespace Scarlett.Pages
         {
             if (!SettingsStore.Data.RestWhilePlaying || _inputHeld)
             {
-                _restClock?.Stop();
+                if (_restClock == null) return;
+                _restClock.Stop();
+                if (!SettingsStore.Data.RestWhilePlaying) _rest.Forget();
                 return;
             }
             var clock = _restClock ?? WatchToRest();
             bool rest = _rest.Look(Environment.TickCount64, RestNow());
-            if (!_rest.Counting) clock.Stop();
+            // Once a second while Scarlett is behind and hasn't rested this stay (a light look, no work), stopped otherwise.
+            if (!_rest.Watching) clock.Stop();
             else if (!clock.IsRunning) clock.Start();
             if (rest) Rest();
         }
@@ -63,7 +66,9 @@ namespace Scarlett.Pages
             int pid = GameSession.ForegroundProcessId; // the game under Quick access while it is open
             return new RestMoment(
                 ScarlettInFront: LauncherIsActive && !over,
-                GameInFront: pid != Environment.ProcessId && PowerService.IsRunningGameProcess(pid),
+                // A game's own process, or the child process whose window it shows (PowerService.IsProcessOf).
+                GameInFront: pid != Environment.ProcessId && (PowerService.IsRunningGameProcess(pid)
+                    || PowerService.ForegroundGame is { } game && PowerService.IsProcessOf(game, pid)),
                 DrawnOverGame: over,
                 Asleep: Services.Sleep.SleepCoordinator.Active || _restScreenOff,
                 Held: Surfaces.Themes.ThemeChange.TrialOn || SafeStart.Active);
@@ -85,9 +90,10 @@ namespace Scarlett.Pages
                     if (tab.Value.Surface is FriendsSurface friends) friends.ReleaseArt();
                 SharedImages.Clear(); // the cover grids' kept pictures; the grids let go of their own as Scarlett left the front
                 await Task.Delay(RestTrimAfterMs);
-                if (Lifetime.Disposed || stay != _rest.Stay || RestNow() is { ScarlettInFront: true } or { DrawnOverGame: true })
+                if (Lifetime.Disposed || stay != _rest.Stay || !SettingsStore.Data.RestWhilePlaying
+                    || RestNow() is { ScarlettInFront: true } or { DrawnOverGame: true } or { Asleep: true })
                 {
-                    DebugLogger.Log("[Rest] pictures let go; no trim: Scarlett was back in front or over the game");
+                    DebugLogger.Log("[Rest] pictures let go; no trim: Scarlett was in front or over the game, the device going to sleep, or the setting off");
                     return;
                 }
                 var (collectMs, after) = await Task.Run(TrimForRest);
@@ -98,14 +104,16 @@ namespace Scarlett.Pages
         }
 
         /// <summary>One full collection, then the working set emptied. A pool thread.</summary>
-        private static (double CollectMs, long After) TrimForRest()
+        private static async Task<(double CollectMs, long After)> TrimForRest()
         {
             long t = Stopwatch.GetTimestamp();
-            // Not compacting: a blocking collection stops every managed thread while the game runs (the controller's, the
-            // overlay's, the keyboard hook's), and moving the heap would make that pause longer. The trim below takes the
-            // freed pages out of memory either way; compacting would only lower the commit as well.
-            GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: false);
-            GC.WaitForPendingFinalizers(); // the pictures' last references go with their wrappers
+            // In the background, not blocking: a blocking full collection stops every managed thread for its whole length,
+            // the low-level keyboard hooks' too (Windows drops a hook that answers late) and the controller's, while the game
+            // runs. Not compacting either: the trim below takes the freed pages out of memory all the same.
+            int done = GC.CollectionCount(2);
+            GC.Collect(2, GCCollectionMode.Forced, blocking: false, compacting: false);
+            for (int i = 0; i < 100 && GC.CollectionCount(2) == done; i++) await Task.Delay(50);
+            GC.WaitForPendingFinalizers(); // the pictures' last references go with their wrappers; only this thread waits
             double collectMs = Stopwatch.GetElapsedTime(t).TotalMilliseconds;
             EmptyWorkingSet(GetCurrentProcess());
             return (collectMs, Environment.WorkingSet);
