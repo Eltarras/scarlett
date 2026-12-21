@@ -135,7 +135,8 @@ namespace Scarlett.Surfaces
         {
             _levels.Leave();
             double room = _menuRoom > 0 ? _menuRoom : InterfaceScale.DesignWidth;
-            bool aside = editing && 2 * _menuSidebarWidth + 3 * QuickCardMargin + LevelsWidth > room;
+            // The token's width, not LevelsWidth: that is 0 once the column is aside, and the answer would flip each rebuild.
+            bool aside = editing && 2 * _menuSidebarWidth + 3 * QuickCardMargin + Metrics.GameMenu.LevelColumnWidth > room;
             if (aside == _levelsAside) return;
             _levelsAside = aside;
             FitLevels();
@@ -150,6 +151,7 @@ namespace Scarlett.Surfaces
             _menuHintsLevels = null;
             _levelHost = null;
             _levelsAside = false;
+            _menuRowsComing = false;
             _levelViews.Clear();
         }
 
@@ -228,7 +230,10 @@ namespace Scarlett.Surfaces
         {
             if (_levelHost == null || _tourMenuShowing) return;
             if (_levels.Show(LevelSliders.For(DeviceProfile.IsLivingRoom, MenuBrightness(st) != null)))
+            {
                 FillLevels();
+                UpdateMenuFocus(); // a held slider that went is let go: the hints say so
+            }
             else UpdateLevelValues(st);
         }
 

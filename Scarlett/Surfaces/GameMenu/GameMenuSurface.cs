@@ -1658,7 +1658,8 @@ namespace Scarlett.Surfaces
             }
             if (_menuItems.Count == 0)
             {
-                if (b == PadButton.Left) EnterLevels();
+                // Not while a tab's rows are still coming: the press would land on the sliders and stay there.
+                if (b == PadButton.Left && !_menuRowsComing) EnterLevels();
                 return;
             }
             var cur = _menuItems[Math.Clamp(_model.Cursor, 0, _menuItems.Count - 1)];
@@ -3349,6 +3350,8 @@ namespace Scarlett.Surfaces
         }
 
         private int _menuBodyBuild;
+        // A tab's rows are on their way (FillMenuBody on a switch): its empty list isn't a tab without rows.
+        private bool _menuRowsComing;
 
         private void FillMenuBody() => FillMenuBody(switching: false);
 
@@ -3377,6 +3380,7 @@ namespace Scarlett.Surfaces
             if (switching && _tabDotCanvas != null)
             {
                 ClearMenuItems(); // nothing to press until the next rows are there
+                _menuRowsComing = true;
                 _menuGrabbed = null;
                 float dir = _tabDotCenter >= from ? 1 : -1;
                 var start = _tabDotVertical ? new System.Numerics.Vector3(0, dir * TabRowsSlide, 0) : new System.Numerics.Vector3(dir * TabRowsSlide, 0, 0);
@@ -3417,6 +3421,7 @@ namespace Scarlett.Surfaces
         private void FillMenuRows()
         {
             if (_menuBody == null) return;
+            _menuRowsComing = false;
             long rows = FrameProbe.Stamp();
             FollowPluginTab();
             // The board edited and no longer being edited (Done, another tab): saved once, now.
