@@ -20,6 +20,10 @@ namespace Scarlett.Layout
         Number,
         /// <summary>A scale multiplier; the Home row clamps it to its safe range.</summary>
         Scale,
+        /// <summary>A whole number within a property's declared range.</summary>
+        Integer,
+        /// <summary>A JSON true/false value.</summary>
+        Boolean,
         /// <summary>A grid length: <c>auto</c>, <c>*</c>, <c>2*</c>, a number, or a measure token.</summary>
         Length,
         /// <summary>A list of grid lengths.</summary>
@@ -500,7 +504,7 @@ namespace Scarlett.Layout
             Node("carousel", NodeKind.Smart, false, true,
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template),
                     P("tileScale", PropertyKind.Scale), P("focusScale", PropertyKind.Scale), W("tileAlign", TileAlignBottom, TileAlignTop),
-                    P("spacing", PropertyKind.Number)),
+                    P("focusAnchor", PropertyKind.Integer), P("showFocusTitle", PropertyKind.Boolean), P("spacing", PropertyKind.Number)),
                 Steps, Buttons) with
             {
                 Availability = new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal)
@@ -510,6 +514,7 @@ namespace Scarlett.Layout
                         ["items"] = "home.games", ["selected"] = "home.selected", ["previous"] = "home.previous", ["next"] = "home.next",
                         ["activate"] = "home.open", ["x"] = "home.close", ["y"] = "home.suspend", ["tile"] = "home-tile",
                         ["tileScale"] = null, ["focusScale"] = null, ["tileAlign"] = null,
+                        ["focusAnchor"] = null, ["showFocusTitle"] = null,
                     },
                 },
             },

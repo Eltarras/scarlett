@@ -72,6 +72,34 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void HomeRowAcceptsFocusAnchorAndInlineTitleOptions()
+        {
+            foreach (int anchor in new[] { 0, 2, 10 })
+            {
+                string options = $"\"focusAnchor\": {anchor}, \"showFocusTitle\": true, ";
+                Assert.Empty(Home(Grid(Hero, Row.Replace("\"tile\": \"home-tile\"", options + "\"tile\": \"home-tile\""))));
+            }
+        }
+
+        [Theory]
+        [InlineData("-1")]
+        [InlineData("11")]
+        [InlineData("1.5")]
+        [InlineData("\"2\"")]
+        public void HomeRowRejectsInvalidFocusAnchorValues(string value)
+        {
+            string row = Row.Replace("\"tile\": \"home-tile\"", "\"focusAnchor\": " + value + ", \"tile\": \"home-tile\"");
+            AssertOnly(Home(Grid(Hero, row)), "$.variants.default.children[1].focusAnchor");
+        }
+
+        [Fact]
+        public void HomeRowRejectsNonBooleanFocusTitleValues()
+        {
+            string row = Row.Replace("\"tile\": \"home-tile\"", "\"showFocusTitle\": \"true\", \"tile\": \"home-tile\"");
+            AssertOnly(Home(Grid(Hero, row)), "$.variants.default.children[1].showFocusTitle");
+        }
+
+        [Fact]
         public void AnUnknownNodeTypeIsAnError()
         {
             AssertOnly(Home(Grid(Hero, Row, """{ "type": "grdi" }""")), "$.variants.default.children[2].type");
@@ -216,6 +244,7 @@ namespace Scarlett.Tests
             // Another action or template, or a property not available on the row, is an error at that property.
             AssertOnly(Home(Grid(Hero, Row.Replace("\"y\": \"home.suspend\"", "\"y\": \"home.quick-resume.close\""))), "$.variants.default.children[1].y");
             Assert.Empty(Home(Grid(Hero, Row.Replace("\"tile\"", "\"tileScale\": 1.1, \"focusScale\": 1.1, \"tileAlign\": \"top\", \"tile\""))));
+            Assert.Empty(Home(Grid(Hero, Row.Replace("\"tile\"", "\"focusAnchor\": 2, \"showFocusTitle\": true, \"tile\""))));
             AssertOnly(Home(Grid(Hero, Row.Replace("\"tile\"", "\"spacing\": 8, \"tile\""))), "$.variants.default.children[1].spacing");
             AssertOnly(Home(Grid(Hero, Row.Replace("\"tile\": \"home-tile\"", "\"tile\": \"game-card\""))), "$.variants.default.children[1].tile");
             Assert.Empty(Home(Grid(Hero, Row.Replace("\"tile\"", "\"tileAlign\": \"bottom\", \"tile\""))));
