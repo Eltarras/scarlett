@@ -5,15 +5,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
-- **Fixed: a game could stay frozen after sleep.** Two cases, both with Enhanced sleep on. If the device went to sleep
+- **Fixed: a game could stay frozen after sleep.** Three cases, all with Enhanced sleep on. If the device went to sleep
   with the in-game menu open over the game (the power button, or Sleep when idle), the game could still be frozen when
   you went back to it: the menu held it frozen as well, or Scarlett didn't count it as the game in front and never woke
   it. The menu now closes as the device goes to sleep, and the game comes back when you wake it, as it already did with
-  the menu's own Sleep. The other case: something other than you woke the device (the charger plugged in, say), and
+  the menu's own Sleep. The same went for a game with Game Bar, Start or the taskbar over it: it stayed in Quick Resume,
+  and now comes back too. The third case: something other than you woke the device (the charger plugged in, say), and
   Windows put it back to sleep by itself. Waking it with the power button then left the game frozen and the built-in
   controller off until you touched the screen or pressed a device button. The power button now brings both back, as it
   does after an ordinary sleep. Found while looking into a report by aGentT.exe on Discord of a game that didn't
-  respond after sleep; whether either was the cause there isn't known. Not tried on a device yet.
+  respond after sleep; whether any of these was the cause there isn't known. Not tried on a device yet.
 
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.

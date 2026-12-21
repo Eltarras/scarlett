@@ -63,6 +63,15 @@ namespace Scarlett.Services.Sleep
         }
 
         /// <summary>
+        /// The window that counts as in front when a sleep begins; its game is the one brought back on waking. The game's
+        /// under the in-game menu, when that was open (<paramref name="underMenu"/>). Else what the player sees in front
+        /// (<paramref name="shown"/>, from MenuFront: what shows under Game Bar, Start or the taskbar, or the foreground
+        /// window itself). With nothing found under those, the foreground window. Zero stands for none.
+        /// </summary>
+        public static IntPtr FrontWindow(IntPtr underMenu, IntPtr shown, IntPtr foreground) =>
+            underMenu != IntPtr.Zero ? underMenu : shown != IntPtr.Zero ? shown : foreground;
+
+        /// <summary>
         /// The frozen game to bring back once a sleep flow is over, and the input that does it: the first input after
         /// <c>InputSince</c> (a Stopwatch timestamp), or none needed when that is 0. The game this flow froze in front
         /// comes back at once when the device never slept, else with the first input after it went to sleep (a wake

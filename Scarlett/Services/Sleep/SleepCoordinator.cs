@@ -287,9 +287,16 @@ namespace Scarlett.Services.Sleep
             // after the resume. The game under it is the one in front, though the menu's window or Scarlett's may be.
             (Game Game, IntPtr Window)? underMenu = null;
             Safely("closing the in-game menu", () => underMenu = App.CloseGameMenuForSleep());
-            // Through the quick menu's sidebar, if it is up: the game beside it is the one to freeze and bring back.
-            var frontWindow = underMenu?.Window ?? GameSession.PlayerForeground;
-            var frontGame = underMenu?.Game ?? PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId);
+            // Through the quick menu's sidebar, if it is up: the game beside it is the one to freeze and bring back. Under Game
+            // Bar, Start or the taskbar too, as a menu press finds it: the game the player sees there is the one in front.
+            var foreground = GameSession.PlayerForeground;
+            var shown = foreground;
+            if (underMenu == null) Safely("looking for the game under Windows' own surfaces", () => shown = MenuFront.Find(foreground, App.MainHwnd, walkIfNone: false).Window);
+            var frontWindow = SleepModeDecision.FrontWindow(underMenu?.Window ?? IntPtr.Zero, shown, foreground);
+            var frontGame = underMenu?.Game ?? PowerService.GameForForegroundProcess(
+                frontWindow == foreground ? GameSession.ForegroundProcessId : DesktopControlsService.WindowProcessId(frontWindow));
+            if (underMenu == null && frontWindow != foreground)
+                DebugLogger.Log($"[Sleep] {MenuFront.ProgramOf(foreground) ?? "a window"} has the focus; counting what shows under it as in front: {frontGame?.Name ?? MenuFront.ProgramOf(frontWindow) ?? "unknown"}");
             var cancel = _cancel = new CancellationTokenSource();
             var sleepNow = _sleepNow = new CancellationTokenSource();
             var clock = _flowClock = Stopwatch.StartNew();
