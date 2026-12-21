@@ -60,6 +60,8 @@ namespace Scarlett.Services.Sleep
         // Stopwatch timestamps. The screen-off one is written on the notification's own thread: Windows freezes
         // Scarlett within milliseconds of the screen going off, often before the UI thread has seen the notice.
         private static long _screenOffTicks, _wokeTicks;
+        // The same moment by the wall clock (UTC ticks), for Windows' own record of the wake; 0 until the screen goes off.
+        private static long _screenOffUtc;
         private static Stopwatch? _flowClock;
         private static TimeSpan _screenOffAt;
 
@@ -152,7 +154,12 @@ namespace Scarlett.Services.Sleep
         {
             // Read here, on the notice's own thread: by the time the UI thread sees it, the switch may be over.
             bool duringSwitch = PanelOff.IgnoringDisplayNotices;
-            if (!on) Interlocked.Exchange(ref _screenOffTicks, Stopwatch.GetTimestamp());
+            if (!on)
+            {
+                Interlocked.Exchange(ref _screenOffTicks, Stopwatch.GetTimestamp());
+                Interlocked.Exchange(ref _screenOffUtc, DateTime.UtcNow.Ticks);
+            }
+            long offUtc = Interlocked.Read(ref _screenOffUtc);
             // Nothing a device button holds down stays down through a sleep: the keys go up, and a Legion Go's held
             // buttons and timed presses or holds are let go (the layer with them).
             if (!on)
@@ -187,6 +194,8 @@ namespace Scarlett.Services.Sleep
                     }
                     return;
                 }
+                if (on && offUtc != 0 && SleepModeDecision.LookWhoWoke(Current, _pendingResume != null, _pendingControllerOff))
+                    _ = ResumeIfWokenByPowerButtonAsync(new DateTime(offUtc, DateTimeKind.Utc));
                 if (Current != State.Asleep) return;
                 if (!on)
                 {
@@ -274,9 +283,13 @@ namespace Scarlett.Services.Sleep
             var jobStates = DownloadManager.Jobs.Select(job => job.State.ToString()).ToList();
             bool download = SleepModeDecision.IsDownloadMode(jobStates, SettingsStore.Data.DownloadMode, PowerService.Source == PowerSource.Plugged);
             bool pauseDownloads = !download && SleepModeDecision.IsDownloadMode(jobStates);
+            // The in-game menu closes first, as for its own Sleep: it holds the game frozen itself, which would keep it so
+            // after the resume. The game under it is the one in front, though the menu's window or Scarlett's may be.
+            (Game Game, IntPtr Window)? underMenu = null;
+            Safely("closing the in-game menu", () => underMenu = App.CloseGameMenuForSleep());
             // Through the quick menu's sidebar, if it is up: the game beside it is the one to freeze and bring back.
-            var frontWindow = GameSession.PlayerForeground;
-            var frontGame = PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId);
+            var frontWindow = underMenu?.Window ?? GameSession.PlayerForeground;
+            var frontGame = underMenu?.Game ?? PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId);
             var cancel = _cancel = new CancellationTokenSource();
             var sleepNow = _sleepNow = new CancellationTokenSource();
             var clock = _flowClock = Stopwatch.StartNew();
@@ -384,7 +397,7 @@ namespace Scarlett.Services.Sleep
             }
             // With the controller off, the press that woke the device is the only input there was, and Scarlett
             // doesn't see it: Windows' own record of the wake says whether it was the power button.
-            if (since != 0 && controlsOff && !UserActivity.InputSince(since) && await WokenByPowerButtonAsync(sleepUtc)) UserActivity.Note();
+            if (since != 0 && controlsOff && !UserActivity.InputSince(since) && await WokenByPowerButtonAsync(sleepUtc.AddSeconds(-5))) UserActivity.Note();
             if (since != 0 && !UserActivity.InputSince(since))
             {
                 _pendingResume = key;
@@ -721,6 +734,26 @@ namespace Scarlett.Services.Sleep
         }
 
         /// <summary>
+        /// The screen came back on with a game still waiting for input and the controller off for it: Windows had put the
+        /// device back to sleep by itself after a wake nobody asked for, so no sleep flow is there to look at this wake. The
+        /// press that woke the device is not seen as input, and the controller can't give any, so Windows' record of the
+        /// wake says whether it was the power button, as at the end of a flow. UI thread.
+        /// </summary>
+        private static async Task ResumeIfWokenByPowerButtonAsync(DateTime screenOffUtc)
+        {
+            try
+            {
+                var key = _pendingResume;
+                DebugLogger.Log("[Sleep] the screen is on again with a game still frozen and the controller off for it: looking at what woke the device");
+                if (!await WokenByPowerButtonAsync(screenOffUtc)) return;
+                // Brought back, closed or taken over by another sleep meanwhile.
+                if (_pendingResume != key || Active || _previewing) return;
+                UserActivity.Note(); // OnUserInput brings the game back, and the controller with it
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Sleep] looking at what woke the device failed: {ex.Message}"); }
+        }
+
+        /// <summary>
         /// Quick Resume changed: if the game waiting for input left it (closed, ended, resumed from Quick Resume), there
         /// is nothing to resume, and a controller held off for it comes back on.
         /// </summary>
@@ -766,17 +799,18 @@ namespace Scarlett.Services.Sleep
 
         /// <summary>
         /// Whether the device last woke through the power button, from Windows' own record (Kernel-Power 507, leaving
-        /// Modern Standby, with Reason 1; or 107, back from hibernate, which only the button does). The record may come
+        /// Modern Standby, with Reason 1; or 107, back from hibernate, which only the button does) since
+        /// <paramref name="sinceUtc"/>. The record may come
         /// a moment after the screen is back, so it is looked for a few times. True also when it can't be told (no record,
         /// the log unreadable): the game then comes back as it did before waiting for input. False only for a wake with
         /// another reason (the charger, a timer).
         /// </summary>
-        private static async Task<bool> WokenByPowerButtonAsync(DateTime sleepUtc)
+        private static async Task<bool> WokenByPowerButtonAsync(DateTime sinceUtc)
         {
             for (int look = 0; look < 3; look++)
             {
                 if (look > 0) await Task.Delay(TimeSpan.FromMilliseconds(600));
-                var xml = await Task.Run(() => Hibernation.QueryEventLog(SleepEvidence.WakeQueryArguments(sleepUtc.AddSeconds(-5))));
+                var xml = await Task.Run(() => Hibernation.QueryEventLog(SleepEvidence.WakeQueryArguments(sinceUtc)));
                 if (xml == null) break;
                 if (SleepEvidence.WakeByPowerButton(xml) is bool button)
                 {

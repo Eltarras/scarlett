@@ -77,6 +77,14 @@ namespace Scarlett.Services.Sleep
             return null;
         }
 
+        /// <summary>
+        /// The screen came on: whether to look up what woke the device. Only outside a flow (a flow looks itself, at its
+        /// end), with a game frozen for an earlier sleep still waiting for input and the controller off for it: with the
+        /// controller on, its first press is the input.
+        /// </summary>
+        public static bool LookWhoWoke(SleepFlowState state, bool gameWaiting, bool controllerOff) =>
+            state == SleepFlowState.Idle && gameWaiting && controllerOff;
+
         /// <summary>The controller while the flow runs: only B, during the download intro and countdown, does anything (cancel).</summary>
         public static bool PadCancelsDownloadMode(SleepFlowState state, bool isB) =>
             isB && state is SleepFlowState.DownloadIntro or SleepFlowState.DownloadCountdown;

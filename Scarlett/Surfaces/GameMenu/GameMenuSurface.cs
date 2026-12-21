@@ -1030,6 +1030,21 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
+        /// A sleep begins (SleepCoordinator): the menu over a game closes and lets the game go, so that the sleep's own
+        /// freeze is the only one on it and waking brings it back. Returns the game and its window, which count as in
+        /// front even where the menu was in Scarlett's window; null when no such menu is open. Quick access and the menu
+        /// over Home stay as they are: neither holds a game.
+        /// </summary>
+        public (Game Game, IntPtr Window)? CloseForSleep()
+        {
+            if (!OverGame || _menuInQuickWindow || _menuGame is not { } game) return null;
+            var window = _menuHwnd;
+            DebugLogger.Log($"[GameMenu] closing over {game.Name}: the device is going to sleep");
+            HideGameMenu();
+            return (game, window);
+        }
+
+        /// <summary>
         /// The tour's preview: the real Game tab with a sample game, drawn into the tour's own host. Read-only: no game window,
         /// game timer or hardware actions are involved.
         /// </summary>
@@ -5016,7 +5031,13 @@ namespace Scarlett.Surfaces
                         ? () => { HideGameMenu(); if (!Services.Sleep.SleepCoordinator.Request()) PowerActions.Sleep(); }
                         : _menuInQuickWindow
                         ? () => { CloseQuickMenu("sleep", giveBack: true, atOnce: true); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "sleep" }); }
-                        : () => { HideGameMenu(); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "sleep" }); };
+                        // Over a game the sleep flow closes the menu itself, so it knows which game to bring back (CloseForSleep).
+                        : () =>
+                        {
+                            if (Services.Sleep.SleepCoordinator.Request()) return;
+                            HideGameMenu();
+                            CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "sleep" });
+                        };
                     ActionTiles(body,
                         (L10n.Get("Sleep"), "", sleep, _menuHome || _menuInQuickWindow ? null : L10n.Get("TheGameStaysPausedWhileThePcSleeps")),
                         (L10n.Get("Restart"), "", () => MenuAskPower(L10n.Get("RestartTheDevice"), L10n.Get("Restart"), PowerActions.Restart), null),

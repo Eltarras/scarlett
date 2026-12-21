@@ -233,6 +233,12 @@ namespace Scarlett
         /// <summary>Something that can take a window out of full screen happened (screen on, wake): check Scarlett's window soon. Any thread.</summary>
         public static void CheckMainWindowFullScreen(string why) => OnUi(w => w.CheckFullScreenSoon(why));
 
+        /// <summary>
+        /// A sleep begins: the in-game menu, if it is open over a game, closes. Returns that game and its window, or null.
+        /// UI thread.
+        /// </summary>
+        internal static (Game Game, IntPtr Window)? CloseGameMenuForSleep() => _window?.CloseGameMenuForSleep();
+
         public static void ForceForeground()
         {
             if (_window != null) TakeForeground(_window);

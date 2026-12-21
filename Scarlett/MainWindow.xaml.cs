@@ -263,6 +263,9 @@ namespace Scarlett
             Run("the external controller switch", ExternalControllerSwitch.StartHeld);
         }
 
+        /// <summary>A sleep begins (<see cref="App.CloseGameMenuForSleep"/>).</summary>
+        internal (Game Game, IntPtr Window)? CloseGameMenuForSleep() => ShellPageControl.CloseGameMenuForSleep();
+
         /// <summary>Safe mode's page over the launcher (a second launch asked for safe mode while Scarlett is in it).</summary>
         internal void ShowSafeModePage() => ShellPageControl.ShowSafeModePage();
 

@@ -503,6 +503,17 @@ namespace Scarlett.Tests
             // A game this flow froze in front is the one to bring back.
             Assert.Equal<(string, long)?>(("now", 2000L), SleepModeDecision.ResumeAfterFlow("now", 2000, "earlier", 1000));
         }
+
+        [Theory]
+        [InlineData("Idle", true, true, true)]     // slept again by Windows itself, the controller still off: only the record can tell
+        [InlineData("Idle", true, false, false)]   // the controller is on: its first press brings the game back
+        [InlineData("Idle", false, true, false)]
+        [InlineData("Idle", false, false, false)]
+        [InlineData("Asleep", true, true, false)]  // the flow looks at its end
+        [InlineData("Waking", true, true, false)]
+        [InlineData("DownloadDark", true, true, false)]
+        public void AWakeOutsideAFlowIsLookedAtOnlyWhileAGameWaitsWithTheControllerOff(string state, bool waiting, bool controllerOff, bool look) =>
+            Assert.Equal(look, SleepModeDecision.LookWhoWoke(Enum.Parse<SleepFlowState>(state), waiting, controllerOff));
     }
 
     public sealed class LivenessWatchTests
