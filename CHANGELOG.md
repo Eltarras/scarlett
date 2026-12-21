@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The screen no longer jumps to another brightness when a game starts.** Brightness is one level everywhere, never a
+  game's own. Scarlett doesn't keep one per game, but on a ROG Ally it moves to another Windows power plan when a
+  game's power limit falls in another mode (Silent, Performance or Turbo), and each plan has a brightness of its own.
+  Scarlett now gives the plan the brightness you have before switching to it, watches it for two seconds and puts it
+  back if it moved all the same. The same goes for turning CPU boost on or off and for handing control back to
+  Armoury Crate. The brightness slider is also read afresh each time a menu opens, so the first press no longer steps
+  from an old value. Not tried on a device yet: if the screen still jumps, Report a problem includes what Scarlett
+  found (the lines that start with `[Brightness]`). Reported by Cryptosporidium96 on Discord.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it

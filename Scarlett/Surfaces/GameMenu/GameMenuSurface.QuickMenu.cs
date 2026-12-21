@@ -217,7 +217,7 @@ namespace Scarlett.Surfaces
                 RefreshPresentation();
                 _menuTimer ??= CreateMenuTimer();
                 _menuTimer.Start();
-                RefreshMenuState();
+                RefreshStateOnOpening();
                 if (!_quickForegroundWatched)
                 {
                     ForegroundMonitor.Changed += OnQuickForegroundChanged;

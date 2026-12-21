@@ -574,7 +574,7 @@ namespace Scarlett.Surfaces
                 _ = PresentMenuAsync(_menuVisuals!, hwnd, allowFreeze);
                 _menuTimer ??= CreateMenuTimer();
                 _menuTimer.Start();
-                RefreshMenuState();
+                RefreshStateOnOpening();
                 UiSound.Play(ElementSoundKind.Show);
                 DebugLogger.Log($"[GameMenu] opened for {g.Name} (paused={paused}), {MenuElapsed}");
             }
@@ -640,7 +640,7 @@ namespace Scarlett.Surfaces
                 _ = PresentMenuAsync(_menuVisuals!, IntPtr.Zero, allowFreeze: false);
                 _menuTimer ??= CreateMenuTimer();
                 _menuTimer.Start();
-                RefreshMenuState();
+                RefreshStateOnOpening();
                 UiSound.Play(ElementSoundKind.Show);
                 MenuLap("menu:start", lap);
                 DebugLogger.Log($"[GameMenu] opened over Home on {_model.Tab}");
@@ -1920,6 +1920,13 @@ namespace Scarlett.Surfaces
         }
 
         // ── State ───────────────────────────────────────────────────────
+
+        /// <summary>The menu's first state, and another at once if the brightness had moved since it was last read.</summary>
+        private void RefreshStateOnOpening()
+        {
+            RefreshMenuState();
+            CommandCenterBridge.BrightnessMayHaveMoved(() => DispatcherQueue.TryEnqueue(RefreshMenuState));
+        }
 
         private void RefreshMenuState()
         {

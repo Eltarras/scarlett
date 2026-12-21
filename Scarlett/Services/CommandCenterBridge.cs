@@ -178,6 +178,7 @@ namespace Scarlett.Services
             {
                 _widgetRunning = true;
                 _widgetLookedAt = Environment.TickCount64;
+                BrightnessMayHaveMoved();
                 GameBarShown?.Invoke();
                 return;
             }
@@ -642,6 +643,34 @@ namespace Scarlett.Services
             lock (WriteGate) return (JsonObject)JsonNode.Parse(BuildState(displayWindow, microphone).ToJsonString())!;
         }
 
+        /// <summary>
+        /// A menu or the widget opens: the brightness is read again now, as Windows' own slider, a key or another app may
+        /// have changed it since (it is otherwise read every 30 s). A press would step from the value shown, so a stale one
+        /// would make the screen jump. <paramref name="changed"/> runs, on a pool thread, only when it had moved.
+        /// </summary>
+        internal static void BrightnessMayHaveMoved(Action? changed = null)
+        {
+            if (DeviceProfile.IsLivingRoom || _brightness == null) return; // not shown, or read by the first state
+            ReadBrightnessSoon(changed);
+        }
+
+        /// <summary>
+        /// Reads the brightness on a pool thread: a WMI query (tens to hundreds of ms), so the state a menu or the widget
+        /// waits for on opening isn't held up. A change made here meanwhile wins.
+        /// </summary>
+        private static void ReadBrightnessSoon(Action? changed = null)
+        {
+            _brightnessRead = DateTime.UtcNow;
+            int seen = Volatile.Read(ref _brightnessSet);
+            _ = Task.Run(() =>
+            {
+                var now = ScreenBrightness.Get();
+                if (now == null || now == _brightness || seen != Volatile.Read(ref _brightnessSet)) return;
+                _brightness = now;
+                changed?.Invoke();
+            });
+        }
+
         /// <summary>Whether the default recording device is muted, read now; null while there is none (as sys.micMute says it).</summary>
         internal static bool? MicrophoneMuted() => Audio.GetMicMute();
 
@@ -703,17 +732,7 @@ namespace Scarlett.Services
                     {
                         _brightnessRead = DateTime.UtcNow;
                         if (_brightness == null) _brightness = ScreenBrightness.Get(); // the first time: the widget's brightness row depends on it
-                        else
-                        {
-                            // A WMI query (tens to hundreds of ms): off this write, so the state the widget waits for on
-                            // opening isn't held up. This write keeps the last value; the next one has the new.
-                            int seen = _brightnessSet;
-                            _ = Task.Run(() =>
-                            {
-                                var now = ScreenBrightness.Get();
-                                if (now != null && seen == Volatile.Read(ref _brightnessSet)) _brightness = now;
-                            });
-                        }
+                        else ReadBrightnessSoon(); // this write keeps the last value; the next one has the new
                     }
                     var control = PowerService.ControlStatus;
                     var state = new JsonObject
