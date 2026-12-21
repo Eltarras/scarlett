@@ -64,7 +64,10 @@ namespace Scarlett.Services.Power
             try
             {
                 changes = _device.Changes;
-                if (!_device.Dark && Wanted(changes) is int now)
+                if (!_device.Dark && Wanted(changes) is int now
+                    // Reading it took a while: download mode may have gone dark meanwhile (its 0 % isn't the player's),
+                    // or the player picked another.
+                    && !_device.Dark && _device.Changes == changes)
                 {
                     level = now;
                     lock (_gate)
@@ -119,8 +122,11 @@ namespace Scarlett.Services.Power
                     if (_device.Level() is not int now) return;
                     if (Math.Abs(now - level) <= Tolerance) continue;
                     if (_device.Changes != changes || _device.Dark) return; // reading it took a while
+                    int mine = changes + 1;
                     _device.SetLevel(level);
-                    changes = _device.Changes;
+                    // Setting it takes a while too: one the player picked meanwhile is theirs, not to be undone next look.
+                    if (_device.Changes != mine) return;
+                    changes = mine;
                     lock (_gate) if (_run == run) _held = (level, changes);
                     _device.Log($"after switching to plan {plan} the brightness went to {now}%; put back to {level}%");
                 }

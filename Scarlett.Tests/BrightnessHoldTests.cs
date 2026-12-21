@@ -20,9 +20,28 @@ namespace Scarlett.Tests
             public readonly List<string> Said = new();
             public readonly List<int> Set = new();
             public int Reads;
+            /// <summary>Happens once, while the screen is being read or set (both block on a real one).</summary>
+            public Action? WhileReading, WhileSetting;
 
-            public int? Level() { Reads++; return Now; }
-            public void SetLevel(int percent) { Now = percent; Changes++; Set.Add(percent); }
+            public int? Level()
+            {
+                Reads++;
+                Once(ref WhileReading);
+                return Now;
+            }
+            public void SetLevel(int percent)
+            {
+                Now = percent;
+                Changes++;
+                Set.Add(percent);
+                Once(ref WhileSetting);
+            }
+            private static void Once(ref Action? meanwhile)
+            {
+                var happens = meanwhile;
+                meanwhile = null;
+                happens?.Invoke();
+            }
             public int Changes { get; set; }
             public bool Dark { get; set; }
             public (uint Ac, uint Dc)? Stored(Guid plan) => Plans.TryGetValue(plan, out var stored) ? stored : null;
@@ -91,6 +110,28 @@ namespace Scarlett.Tests
             await Hold(screen, check => { if (check == 0) screen.SetLevel(60); }).Keep(Turbo, () => { });
             Assert.Equal(60, screen.Now);
             Assert.Equal(new[] { 60 }, screen.Set);
+        }
+
+        [Fact]
+        public async Task ABrightnessPickedWhileOneIsPutBackWins()
+        {
+            var screen = new Screen { Refuses = true };
+            screen.WhileSetting = () => screen.SetLevel(60);
+            await Hold(screen).Keep(Turbo, () => screen.Activate(Turbo));
+            Assert.Equal(60, screen.Now);
+            Assert.Equal(new[] { 80, 60 }, screen.Set);
+        }
+
+        [Fact]
+        public async Task GoingDarkWhileTheBrightnessIsReadKeepsItOutOfThePlan()
+        {
+            var screen = new Screen();
+            screen.WhileReading = () => { screen.Dark = true; screen.Now = 0; };
+            bool activated = false;
+            await Hold(screen).Keep(Turbo, () => activated = true);
+            Assert.True(activated);
+            Assert.Equal((40u, 35u), screen.Plans[Turbo]);
+            Assert.Empty(screen.Set);
         }
 
         [Fact]
