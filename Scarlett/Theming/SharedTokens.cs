@@ -179,6 +179,11 @@ namespace Scarlett.Theming
             public static double QuickSliderKnobSize { get; internal set; } = 14;
             /// <summary>A Wide slider tile's bar, under its thumb.</summary>
             public static double QuickSliderBarHeight { get; internal set; } = 6;
+            /// <summary>The panel with the brightness and volume sliders, beside Quick access and at the in-game menu's right edge.</summary>
+            public static double LevelPanelWidth { get; internal set; } = 116;
+            public static double LevelPanelHeight { get; internal set; } = 360;
+            /// <summary>How wide each of its sliders' tracks is.</summary>
+            public static double LevelTrackWidth { get; internal set; } = 26;
             public static double BoardMinColumn { get; internal set; } = 340;
             public static double BoardMaxColumn { get; internal set; } = 520;
             public static double BoardColumnGap { get; internal set; } = 20;

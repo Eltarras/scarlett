@@ -219,6 +219,7 @@
     <Compile Include="../Scarlett/Surfaces/LivingRoom/LivingRoomViewModel.cs" Link="Surfaces/LivingRoomViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/GameMenu/GameMenuViewModel.cs" Link="Surfaces/GameMenuViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/GameMenu/CommandCenterBoard.cs" Link="Surfaces/CommandCenterBoard.cs" />
+    <Compile Include="../Scarlett/Surfaces/GameMenu/LevelSliders.cs" Link="Surfaces/LevelSliders.cs" />
     <Compile Include="../Scarlett/Models/GamePreset.cs" Link="Models/GamePreset.cs" />
     <Compile Include="../Scarlett/Services/GamePresetRules.cs" Link="Services/GamePresetRules.cs" />
     <Compile Include="../Scarlett/Services/GamePresetEdits.cs" Link="Services/GamePresetEdits.cs" />
@@ -231,6 +232,7 @@
     <Compile Include="../Scarlett/Surfaces/Tour/WelcomeTourViewModel.cs" Link="Surfaces/WelcomeTourViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Launch/LaunchViewModel.cs" Link="Surfaces/LaunchViewModel.cs" />
     <Compile Include="../Scarlett/Services/PadButton.cs" Link="Services/PadButton.cs" />
+    <Compile Include="../Scarlett/Services/StickPresses.cs" Link="Services/StickPresses.cs" />
     <Compile Include="../Scarlett/Services/SettingsPlaces.cs" Link="Services/SettingsPlaces.cs" />
     <Compile Include="../Scarlett/Models/DesktopControlsSettings.cs" Link="Models/DesktopControlsSettings.cs" />
     <Compile Include="../Scarlett/Services/DesktopMap.cs" Link="Services/DesktopMap.cs" />

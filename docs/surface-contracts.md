@@ -261,7 +261,7 @@ Feeds:
 | `gamemenu.tab` | The tab showing. |
 | `gamemenu.cursor` | The cursor on that tab. |
 | `gamemenu.actions` | The Game tab's buttons (their IDs below): over a game all four; in Quick access beside a game or app `gamemenu.resume` and `gamemenu.home` (`gamemenu.back-to-scarlett` in its place in desktop mode), and `gamemenu.suspend` and `gamemenu.close-game` over a library game (`gamemenu.close-game` alone over a library app: Quick Resume holds games only); none over Home, where nothing is in front. |
-| `gamemenu.tiles` | The quick tiles for this device, as the tab showing them was last built: `power`, `bright`, `vol`, `ov`, `rsr`, `fsr4`, `afmf` beside the full menu's Game tab buttons; on the card's Command Center tab, the tiles of its board (below) that show where the card is, in the board's order. Over Home every tile acts on the defaults (the power tile on the default for the power source in use, `fps` on the default limit). |
+| `gamemenu.tiles` | The quick tiles for this device, as the tab showing them was last built: `power`, `ov`, `rsr`, `fsr4`, `afmf` beside the full menu's Game tab buttons; on the card's Command Center tab, the tiles of its board (below) that show where the card is, in the board's order. Over Home every tile acts on the defaults (the power tile on the default for the power source in use, `fps` on the default limit). |
 | `gamemenu.switch-to` | The suspended games the full menu's Switch to shelf offers, latest first, without the game in front; none over Home (the card's Resume lists them there). |
 | `gamemenu.power-mode` | The power mode LT / RT step through, when Scarlett controls power (over a game on the Game tab; on the card on Command Center, over Home the default's). Under Dynamic or Battery life it is still the level of the profile's own saved limit, the one LT / RT step from. |
 | `gamemenu.game.sections` | The card's Game tab sections in order: `header`, `actions`, `open` (headed "Resume"), `recent`, `apps` beside a game or app (`quick`); `open`, `recent`, `apps` over Home, and `empty` (one muted line, "Games and apps you open show up here.") while every list is empty; none over a game. |
@@ -296,7 +296,7 @@ model with the same feeds and actions, as the media viewer is drawn from the gam
 The tabs, the Game tab's buttons and the quick tiles are the menu's built-in entries (`GameMenuEntries`, in
 `GameMenuViewModel.cs`): each has the ID above, an order hint a hundred apart (tabs `game` 0, `performance` 100,
 `controller` 200, `system` 300; buttons `gamemenu.resume` 0, `gamemenu.home` 100 (`gamemenu.back-to-scarlett` shares
-100: it stands in Home's place, and the two never show together), `gamemenu.suspend` 200, `gamemenu.close-game` 300; tiles `power` 0, `bright` 100, `vol` 200, `ov` 300, `rsr` 400, `fsr4` 500, `afmf` 600, `fps`
+100: it stands in Home's place, and the two never show together), `gamemenu.suspend` 200, `gamemenu.close-game` 300; tiles `power` 0, `ov` 300, `rsr` 400, `fsr4` 500, `afmf` 600, `fps`
 700, `profile` 800, `desk` 900, `hz` 1000, and the card's board only `res` 1100, `sharp` 1200, `draw` 1300, `boost` 1400,
 `fan` 1500, `charge` 1600, `ovpos` 1700, `wifi` 1800, `bt` 1900, `plane` 2000, `winset` 2100, and `builtin` 2200, the
 built-in controls on or off, only while another controller is connected) and a visibility predicate, shaped as registry contributions are. A tile entry
@@ -352,9 +352,9 @@ The Command Center tab is a board of quick tiles and nothing else, the same over
 desktop (`CommandCenterBoard`, in `CommandCenterBoard.cs`, XAML-free and tested). The board is two columns across; each
 tile is on it once, at a size: Normal (one column) or Wide (both). Tiles flow into rows in order; a Normal tile alone
 before a Wide one leaves the cell beside it empty. As it comes (`CommandCenterBoard.Default`): `power` Wide, then
-`bright`, `vol`, `ov`, `fps`, `hz`, `rsr`, `fsr4`, `afmf`, `profile`, `desk`. A tile shows only where it applies (its
+`ov`, `fps`, `hz`, `rsr`, `fsr4`, `afmf`, `profile`, `desk`. A tile shows only where it applies (its
 entry's visibility: the device has it; `profile` and `desk` beside a game or app only), and one that doesn't hides while
-the others flow up; it keeps its place on the board. A Wide slider tile (`bright`, `vol`, `sharp`) has its name and
+the others flow up; it keeps its place on the board. A Wide slider tile (`sharp`) has its name and
 value over a track with a thumb; A holds it and Left / Right change it, as a Normal one (its value over a thin bar). The
 Wide Power tile has the mode (LT / RT step it, with its marks) over the power limit's watts and slider: held, Left /
 Right change the watts a watt at a time and switch the mode to Manual, as the Manual power limit row does; Normal, it is
@@ -384,14 +384,28 @@ Done on the board, A Add, Menu / B Done in the panel. A tap on a board tile pick
 built again from Command Center's state while the board is edited or a tile is held. The board is saved when the edit
 ends (Menu, B, another tab, the menu closing) in `ScarlettSettingsData.CommandCenterTiles`: an ordered list of
 `{ Id, Wide }`, every placed tile (also those hidden where the card is), one list for the device; none (null) is the
-default board, and the default is saved as none. IDs a later Scarlett doesn't know are skipped as it loads; tiles added
+default board, and the default is saved as none. IDs a later Scarlett doesn't know are skipped as it loads (`bright` and `vol` among them: they are
+the sliders below now, and a saved board keeps the rest in its order); tiles added
 to the catalogue later stay off a saved board until the player adds them. The Controller and System tabs are the menu's settings
-rows (over Home with the brightness row and, on a living-room PC, Running games). It opens on the Game tab
+rows (over Home, on a living-room PC, with Running games). It opens on the Game tab
 (`QuickMenu.Opening`, `ScarlettMenu.Opening`; a context without the tab it opens on opens on its first tab). Its panel is
 the surface colour, slightly see-through, a card set in from the screen's edges with rounded corners and a hairline edge
 (Metrics.GameMenu.QuickCardMargin), about a third of the screen wide; it slides in from the left (in its own window
 fading in too; over Home the menu fades in with Home's dim) by the same `Motion` tokens. Closing, the `quick` window's
 menu lets go at once and only its picture slides away; over Home the card slides out as the menu fades.
+
+Brightness and volume are sliders in a panel of their own (`GameMenuSurface.Levels.cs`; what shows and what is lit is
+`LevelSliders`, XAML-free and tested), on every tab: beside the card, a card's margin to its right and half way down it
+(over a game, over an app, on the desktop and over Home), and at the right edge of the in-game menu, whose page is
+narrower by it. They are the device's levels, never a game's. Brightness is left out on a living-room PC and where the
+screen reports none; Volume is then alone and the panel narrower. One slider is lit. The right stick works them from any
+tab without moving the cursor: up and down change the lit one 5 at a time and repeat while held, left and right light the
+other (`StickPresses`: a firm push is one press, and the stick has to come back first when the menu opened with it held).
+With the D-pad, Right where nothing is further right puts the cursor on the first slider; there Up and Down change it,
+Right goes to the next, Left back and then out to where the cursor was, and A on the volume mutes. A finger or the mouse
+drags them, and a tap on the volume's icon mutes. The sliders take no presses while a question or a picker is up, and the
+edit panel takes their place while the board is edited. Quick access's window is as wide as the card and the panel; a tap
+in it beside them closes the card, as one on the game does. The Game Bar widget has its own sliders.
 
 ## Living-room menus (`livingroom`)
 

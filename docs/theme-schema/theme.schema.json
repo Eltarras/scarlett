@@ -763,6 +763,18 @@
           "type": "number",
           "minimum": 0
         },
+        "gameMenu.levelPanelWidth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gameMenu.levelPanelHeight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gameMenu.levelTrackWidth": {
+          "type": "number",
+          "minimum": 0
+        },
         "achievementPopup.edge": {
           "type": "number",
           "minimum": 0

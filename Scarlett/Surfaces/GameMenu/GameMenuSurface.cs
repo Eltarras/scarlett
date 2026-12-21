@@ -359,8 +359,8 @@ namespace Scarlett.Surfaces
         public Grid Overlay => GameMenuOverlay;
         /// <summary>The card over Home (null otherwise), which the tour points at.</summary>
         public FrameworkElement? Sidebar => _menuSidebar;
-        /// <summary>How far the card reaches in from the window's left edge: its width and its margin.</summary>
-        public double SidebarWidth => _menuSidebarWidth + SidebarLeft;
+        /// <summary>How far the card and the sliders beside it reach in from the window's left edge.</summary>
+        public double SidebarWidth => _menuSidebarWidth + SidebarLeft + (_levelPanel is { Visibility: Visibility.Visible } levels ? QuickCardMargin + levels.Width : 0);
         /// <summary>The tour shows its preview of the menu.</summary>
         public bool TourPreviewShowing => _tourMenuShowing;
 
@@ -667,6 +667,7 @@ namespace Scarlett.Surfaces
                 long close = FrameProbe.Stamp();
                 visuals.Opacity = 0;
                 if (_menuSidebar != null) SidebarAway(_menuSidebar, SidebarTravel, fade: false); // the menu's own fade fades it
+                if (_levelPanel != null) SidebarAway(_levelPanel, LevelsTravel, fade: false);
                 UiSound.Play(ElementSoundKind.Hide);
                 FrameProbe.AddWorkSince("menu:close", close);
                 await Task.Delay(SidebarSlide);
@@ -834,7 +835,7 @@ namespace Scarlett.Surfaces
             // Over a game, and as the card over Home, the menu comes up quicker than it leaves.
             if ((gameWindow != IntPtr.Zero || _menuHome) && visuals.OpacityTransition is { } fade) fade.Duration = MenuOpenFade;
             visuals.Opacity = 1;
-            if (_menuSidebar != null) SidebarIn(_menuSidebar); // slides in from the left
+            if (_menuSidebar != null) CardIn(_menuSidebar); // slides in from the left
             DebugLogger.Log($"[GameMenu] host={MenuHostName}, frozen={_menuFreeze != null}, {MenuElapsed}");
         }
 
@@ -1059,6 +1060,7 @@ namespace Scarlett.Surfaces
             _tabDotCanvas = null;
             _tabDotEdges = null;
             _menuRail = false;
+            ForgetLevels();
             WarmHomeCardSoon(); // held back while the preview was up
         }
 
@@ -1148,6 +1150,7 @@ namespace Scarlett.Surfaces
             _menuSeeThrough = false;
             _menuAllowFreeze = false;
             _menuSidebar = null;
+            ForgetLevels();
             // The edit panel went with the menu's visuals: the next opening's window is the card's width.
             _boardPanel = null;
             _boardPanelList = null;
@@ -1647,7 +1650,17 @@ namespace Scarlett.Surfaces
                 case PadButton.LB: if (_model.Run(GameMenuViewModel.PreviousTab)) ShowMenuTab(); return;
                 case PadButton.RB: if (_model.Run(GameMenuViewModel.NextTab)) ShowMenuTab(); return;
             }
-            if (_menuItems.Count == 0) return;
+            // The cursor is on the brightness and volume sliders.
+            if (_levels.Focused)
+            {
+                LevelInput(b);
+                return;
+            }
+            if (_menuItems.Count == 0)
+            {
+                if (b == PadButton.Right) EnterLevels();
+                return;
+            }
             var cur = _menuItems[Math.Clamp(_model.Cursor, 0, _menuItems.Count - 1)];
             switch (b)
             {
@@ -1673,7 +1686,7 @@ namespace Scarlett.Surfaces
                         return;
                     }
                     long move = FrameProbe.Stamp();
-                    MoveSpatial(dir, 0);
+                    if (!MoveSpatial(dir, 0) && dir > 0) EnterLevels(); // nothing further right: the sliders beside it
                     FrameProbe.AddWorkSince("menu:move", move);
                     return;
                 }
@@ -1785,7 +1798,7 @@ namespace Scarlett.Surfaces
         {
             for (int i = 0; i < _menuItems.Count; i++)
             {
-                bool on = i == _model.Cursor;
+                bool on = i == _model.Cursor && !_levels.Focused;
                 if (_menuItems[i].El.Tag is "grow")
                 {
                     _menuItems[i].El.Scale = on ? new System.Numerics.Vector3(1.12f, 1.12f, 1) : System.Numerics.Vector3.One;
@@ -1802,13 +1815,14 @@ namespace Scarlett.Surfaces
             }
             if (_menuCloseHint != null)
             {
-                var at = _model.Cursor >= 0 && _model.Cursor < _menuItems.Count ? _menuItems[_model.Cursor] : null;
+                var at = !_levels.Focused && _model.Cursor >= 0 && _model.Cursor < _menuItems.Count ? _menuItems[_model.Cursor] : null;
                 // An X that closes something has its label (XLabel); the Power tile's X names its way in the tile instead.
                 _menuCloseHint.Visibility = at != null && (at.Close != null || at.Suspended != null || at.XLabel != null) ? Visibility.Visible : Visibility.Collapsed;
                 if (_menuCloseHintLabel != null && at?.XLabel is { } label) _menuCloseHintLabel.Text = label;
             }
             if (_menuHintsNormal != null) _menuHintsNormal.Visibility = _menuGrabbed == null ? Visibility.Visible : Visibility.Collapsed;
             if (_menuHintsGrab != null) _menuHintsGrab.Visibility = _menuGrabbed != null ? Visibility.Visible : Visibility.Collapsed;
+            MarkLevels();
             ShowCardHints();
             UpdateMenuDetail();
             UpdateClip();
@@ -1852,7 +1866,7 @@ namespace Scarlett.Surfaces
         private void UpdateMenuDetail(bool refresh = false)
         {
             if (_menuDetailPanel == null || _menuDetailTitle == null || _menuDetailText == null || _menuDetailExtra == null) return;
-            var item = _model.Cursor >= 0 && _model.Cursor < _menuItems.Count ? _menuItems[_model.Cursor] : null;
+            var item = !_levels.Focused && _model.Cursor >= 0 && _model.Cursor < _menuItems.Count ? _menuItems[_model.Cursor] : null;
             if (item?.Title == null)
             {
                 _menuDetailPanel.Opacity = 0;
@@ -1914,6 +1928,7 @@ namespace Scarlett.Surfaces
         {
             long tab = FrameProbe.Stamp();
             UiSound.Play(ElementSoundKind.MoveNext);
+            _levels.Leave(); // the cursor starts in the new tab
             FillMenuBody(switching: true);
             // The press's own part; the tab's rows come a frame later (menu:tab-rows).
             FrameProbe.AddWorkSince("menu:tab", tab);
@@ -1955,8 +1970,7 @@ namespace Scarlett.Surfaces
                     if (!microphone && _model.ReadsMicrophone && Obj(_menuState, "sys") is { } had && had.ContainsKey("micMute"))
                         Sub(st, "sys")["micMute"] = had["micMute"]?.DeepClone();
                     _menuState = st;
-                    // The tiles were built before the state said which of them apply (brightness, and on the card the
-                    // frame rate limit and desktop controls, and the Game preset switch above them), or that has changed
+                    // The tiles were built before the state said which of them apply (on the card the frame rate limit and desktop controls, and the Game preset switch above them), or that has changed
                     // since: again. Not while a tile is held or the board is being edited: what is under the cursor would change.
                     if (_menuTileIds != null && _menuTileDevice != null && _menuGrabbed == null && !_model.Editing
                         && (!_menuTileIds.SequenceEqual(TileIdsFor(StateTileDevice(_menuTileDevice, st)))
@@ -1985,6 +1999,7 @@ namespace Scarlett.Surfaces
             if (_menuLiveStatus != null) _menuLiveStatus.Text = MenuStatusLine();
             foreach (var i in _menuItems) i.Update?.Invoke(st);
             foreach (var r in _menuReadouts) r(st);
+            UpdateLevels(st);
             UpdateMenuDetail(refresh: true);
             FrameProbe.AddWorkSince("menu:state", apply);
         }
@@ -2203,7 +2218,7 @@ namespace Scarlett.Surfaces
         private GameMenuDevice MenuTileDevice(JsonObject? st)
         {
             var amd = DeviceProfile.IsLivingRoom ? null : AmdGraphics.Shown();
-            return StateTileDevice(new GameMenuDevice(PowerService.Supported, DeviceProfile.IsLivingRoom, Brightness: true,
+            return StateTileDevice(new GameMenuDevice(PowerService.Supported, DeviceProfile.IsLivingRoom,
                 amd?.Rsr.Supported == true, amd?.Fsr4.Supported == true, amd?.FrameGen.Supported == true,
                 FanMode: Services.Devices.Handheld.Current.Thermal?.Available == true, Lossless: LosslessScaling.Installed,
                 Capture: _model.ReadsCapture && GameCapture.Available, Discord: ExperimentalFeatures.IsOn(ExperimentalFeature.DiscordTiles)
@@ -2212,13 +2227,12 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// <paramref name="device"/> with what the state says (none yet: what is likely, as the Performance tab assumes):
-        /// the screen's brightness, the frame rate limit, a game whose power profile Scarlett keeps, and an app or game
+        /// the frame rate limit, a game whose power profile Scarlett keeps, and an app or game
         /// desktop controls can be turned on for; the radios Connections has found (all of them until it has read them);
         /// another controller connected, for the built-in controls' tile; and a recording device, for the Microphone tile.
         /// </summary>
         private GameMenuDevice StateTileDevice(GameMenuDevice device, JsonObject? st) => device with
         {
-            Brightness = BrightnessTile(st),
             FrameLimit = st == null || MenuFrameLimitSupported(st),
             GamePreset = st == null ? _menuGame != null && GamePresets.InForceHere : Obj(st, "game") != null && Bool(st, "presets") != false,
             DesktopControls = st == null ? DesktopControlsService.LastApp != null : Obj(st, "desk") != null,
@@ -2527,6 +2541,7 @@ namespace Scarlett.Surfaces
             _menuPauseIcon = null;
             _menuPauseLabel = null;
             _menuSidebar = null;
+            ForgetLevels();
             _menuBackdrop = null;
             _menuRail = false;
             _menuPreview = previewHost != null;
@@ -2551,6 +2566,9 @@ namespace Scarlett.Surfaces
             // Over Home the card's frame as last built (or built ahead) is put back when it would come out the same.
             else if (_menuHome && previewHost == null) { if (shown || !PutBackHomeCard(visuals)) BuildHomeCard(visuals); }
             else BuildFullScreenMenu(visuals, previewHost);
+            // The brightness and volume sliders, beside the card or at the page's right edge.
+            if (_menuSidebar != null) AddCardLevels(visuals);
+            else AddPageLevels(visuals);
 
             if (previewHost == null) GameMenuOverlay.Children.Add(visuals);
             else
@@ -2869,7 +2887,7 @@ namespace Scarlett.Surfaces
                 _menuBackdropReuse = _menuBackdrop?.Source; // over a game: keep the copy already blurred
                 try { BuildGameMenu(shown: true); }
                 finally { _menuBackdropReuse = null; }
-                if (_menuSidebar != null) _menuSidebar.Translation = System.Numerics.Vector3.Zero; // on screen already: it slides in as it did at open
+                if (_menuSidebar != null) CardIn(_menuSidebar); // on screen already: it slides in as it did at open
                 RefreshMenuState();
             });
         }
@@ -2959,10 +2977,11 @@ namespace Scarlett.Surfaces
         /// <summary>How far left the panel goes to be out of sight: its width and what it sits in from the edge.</summary>
         private double SidebarTravel => _menuSidebarWidth + SidebarLeft;
         /// <summary>
-        /// The width of Quick access's window, in design units: the card and its margin on both sides; while Command
-        /// Center's board is edited, the edit panel beside it too (as wide as the card, and a margin after it).
+        /// The width of Quick access's window, in design units: the card, the brightness and volume sliders beside it, and
+        /// the card's margin round both; while Command Center's board is edited, the edit panel (as wide as the card) in
+        /// the sliders' place.
         /// </summary>
-        private double QuickWindowWidth => _menuSidebarWidth + 2 * QuickCardMargin + (_boardPanel != null ? _menuSidebarWidth + QuickCardMargin : 0);
+        private double QuickWindowWidth => _menuSidebarWidth + 3 * QuickCardMargin + (_boardPanel != null ? _menuSidebarWidth : LevelPanelWidth);
 
         /// <summary>A built-in tab's glyph, in the strip and on Settings' Arrange tabs page.</summary>
         internal static string MenuTabGlyph(MenuTab tab) => tab switch
@@ -3440,6 +3459,7 @@ namespace Scarlett.Surfaces
                 if (index < 0) return;
                 bool letGo = _menuGrabbed == item;
                 if (_menuGrabbed != null) SetMenuGrab(null); // a tap elsewhere lets a held tile go
+                _levels.Leave();
                 _model.Run(GameMenuViewModel.Select, index);
                 UpdateMenuFocus();
                 if (!letGo) ActivateMenuItem(item);
@@ -3642,9 +3662,6 @@ namespace Scarlett.Surfaces
             return thumb;
         }
 
-        /// <summary>The brightness tile is there when the device has a built-in screen whose brightness the state reports (or no state yet).</summary>
-        private static bool BrightnessTile(JsonObject? st) => !DeviceProfile.IsLivingRoom && (st == null || MenuBrightness(st) != null);
-
         // The Game tab's sizes: Resume, the three action tiles under it, and the quick tiles beside them, two rows as tall
         // as the actions.
         private static double ResumeHeight => Metrics.GameMenu.ResumeHeight;
@@ -3783,9 +3800,8 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The Game tab's quick tiles beside the actions, four across: Power first and twice as wide, then Brightness and
-        /// Volume, which adjust while A holds them (Left / Right; A or B let go), and Overlay, RSR, FSR 4.1 and AFMF, which change
-        /// on A. They send what the settings rows send. Each is left out where the device doesn't have it.
+        /// The Game tab's quick tiles beside the actions, four across: Power first and twice as wide (Left / Right adjust it
+        /// while A holds it; A or B let go), then Overlay, RSR, FSR 4.1 and AFMF, which change on A. They send what the settings rows send. Each is left out where the device doesn't have it.
         /// </summary>
         private void BuildQuickTiles(Grid main)
         {
@@ -4162,7 +4178,7 @@ namespace Scarlett.Surfaces
             // The tour's preview is drawn at a fixed size and scaled down (BuildGameMenu).
             double width = _menuPreview ? 1140 : GameMenuOverlay.ActualWidth > 0 ? GameMenuOverlay.ActualWidth : InterfaceScale.DesignWidth;
             double height = _menuPreview ? 640 : GameMenuOverlay.ActualHeight > 0 ? GameMenuOverlay.ActualHeight : InterfaceScale.DesignHeight;
-            double across = width - (_menuRail ? RailWidth : 0) - BoardPadLeft - MenuPad;
+            double across = width - (_menuRail ? RailWidth : 0) - BoardPadLeft - MenuPad - LevelsBesidePage;
             double room = height - (_menuRail ? RailTopLine : TopBarHeight) - FooterHeight - SettingsDetailHeight - SettingsTopPad - 8;
             int columns = ScarlettMenu.BoardColumns(across, BoardMinColumn, BoardColumnGap);
             return (columns, Math.Floor(ScarlettMenu.BoardColumnWidth(across, columns, BoardColumnGap, BoardMaxColumn)), Math.Floor(room));
@@ -4844,9 +4860,6 @@ namespace Scarlett.Surfaces
                                 ChangeMenuDisplay(0, 0, r);
                             }))).ToList());
                         }, null);
-                    if (!DeviceProfile.IsLivingRoom)
-                        Row(body, RowKind.Slider, L10n.Get("Brightness"), st => MenuBrightness(st) is double b ? $"{b:0}%" : "—", null, MenuStepBrightness,
-                            enabled: st => MenuBrightness(st) != null, fraction: st => MenuBrightness(st) / 100);
                     if (pcPreset) FrameLimitRow(body);
                 });
                 // A living-room PC may have any graphics card.
@@ -4982,22 +4995,11 @@ namespace Scarlett.Surfaces
                 if (DeviceProfile.IsLivingRoom)
                     AddCard(L10n.Get("QuickSettings"), body => Row(body, RowKind.Button, L10n.Get("AudioDisplayAndConnections"),
                         _ => "", () => OpenFromMenu(_livingRoom.OpenQuickSettings), null, icon: ""));
-                // Over Home brightness, changed often, heads this tab, where the header's power button opens the menu (it is
-                // a quick tile too, on the card's Command Center tab and the full menu's Game tab).
-                if (_menuHome && !DeviceProfile.IsLivingRoom)
-                    AddCard(L10n.Get("Screen"), body =>
-                        Row(body, RowKind.Slider, L10n.Get("Brightness"), st => MenuBrightness(st) is double b ? $"{b:0}%" : "—", null, MenuStepBrightness,
-                            enabled: st => MenuBrightness(st) != null, fraction: st => MenuBrightness(st) / 100));
                 AddCard(L10n.Get("Sound"), body =>
                 {
-                    Row(body, RowKind.Slider, L10n.Get("Volume"), st => MenuVolume(st) is double v ? $"{v:0}" : "—", null, MenuStepVolume,
-                        fraction: st => MenuVolume(st) / 100);
-                    Row(body, RowKind.Switch, L10n.Get("Mute"), st => OnOff(Bool(Obj(st, "sys"), "mute") == true), null, _ =>
-                    {
-                        bool on = !(Bool(Obj(St(), "sys"), "mute") ?? false);
-                        Local(s2 => Sub(s2, "sys")["mute"] = on);
-                        CommandCenterBridge.Run(new JsonObject { ["t"] = "mute", ["on"] = on });
-                    }, on: st => Bool(Obj(st, "sys"), "mute") == true);
+                    // The volume and the brightness are the sliders beside the menu, on every tab (GameMenuSurface.Levels).
+                    Row(body, RowKind.Switch, L10n.Get("Mute"), st => OnOff(Bool(Obj(st, "sys"), "mute") == true), null, _ => MenuToggleMute(),
+                        on: st => Bool(Obj(st, "sys"), "mute") == true);
                 });
                 if (PowerService.Supported && Services.Devices.Handheld.Current.ChargeLimit is { } charge)
                     AddCard(L10n.Get("Battery"), body =>

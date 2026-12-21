@@ -143,6 +143,7 @@ namespace Scarlett.Pages
         {
             _input.Stop();
             _input.Pressed -= OnPad;
+            _input.RightStickPushed -= OnRightStick;
             _input.RecoveryHeld -= OpenRecoveryPanel;
             _input.RecoveryHoldAllowed = null;
             _input.ViewReleasedAlone -= OnViewAlone;

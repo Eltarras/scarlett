@@ -510,7 +510,7 @@ namespace Scarlett.Models
     /// <summary>A tile placed on Quick access's Command Center board (ScarlettSettingsData.CommandCenterTiles).</summary>
     public sealed class CommandCenterTile
     {
-        /// <summary>The tile's ID (GameMenuEntries.Tiles: "power", "bright", "vol"…).</summary>
+        /// <summary>The tile's ID (GameMenuEntries.Tiles: "power", "ov", "fps"…).</summary>
         public string Id { get; set; } = "";
         /// <summary>Across both of the card's columns; otherwise one.</summary>
         public bool Wide { get; set; }

@@ -508,6 +508,7 @@ namespace Scarlett.Surfaces
             if (_quickWindow is not { } window) return;
             var visuals = _menuVisuals;
             var panel = _menuSidebar;
+            var levels = _levelPanel;
             if (atOnce || visuals == null || panel == null || !GameMenuOverlay.Children.Contains(visuals))
             {
                 // Nothing to slide away, but a hand-back waits for the controller: the window stays up, empty, keeping the
@@ -532,6 +533,11 @@ namespace Scarlett.Surfaces
             ForgetMenuPicture();
             SidebarMotion(panel, SidebarLeave, fade: true);
             SidebarAway(panel, panel.Width + panel.Margin.Left, fade: true); // its width and the card's margin: out of sight
+            if (levels != null)
+            {
+                SidebarMotion(levels, SidebarLeave, fade: true);
+                SidebarAway(levels, LevelsTravel, fade: true);
+            }
             _quickStatus?.Leave(SidebarLeave);
             // Closed while Command Center's board was edited: the panel beside the card leaves with it.
             if (_boardPanel is { } edit)
@@ -600,7 +606,7 @@ namespace Scarlett.Surfaces
             void Start() => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Normal, () =>
             {
                 if (generation != _quickGeneration || !ReferenceEquals(panel, _menuSidebar)) return;
-                SidebarIn(panel);
+                CardIn(panel);
                 DebugLogger.Log($"[QuickMenu] laid out and sliding in, {MenuElapsed}");
             });
             if (panel.IsLoaded)
@@ -636,6 +642,7 @@ namespace Scarlett.Surfaces
             _cardHintsNormal = _cardHintsBoard = _cardHintsEdit = _cardHintsPanel = null;
             _cardHintsHost = null;
             _menuGrabbed = null;
+            ForgetLevels();
             _menuTabMarks.Clear();
             _menuReadouts.Clear();
             _menuSheets.Clear();
@@ -677,6 +684,7 @@ namespace Scarlett.Surfaces
                 {
                     _menuSidebarWidth = width;
                     if (_menuSidebar != null) _menuSidebar.Width = width;
+                    PlaceLevels();
                     FitMenuList();
                 }
                 var bounds = _quickWindow.ShowSidebar(_menuHwnd, QuickWindowWidth);
