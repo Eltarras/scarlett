@@ -700,6 +700,7 @@ namespace Scarlett.Pages
         {
             RefreshPresentation(null, null);
             HomeGameHold.Look(); // a menu over the game or a launch may just have ended, with a game left behind Scarlett
+            LookToRest(); // Rest while playing (ShellPage.Rest.cs)
         }
 
         /// <param name="from">With <paramref name="to"/>: a tab switch, from this tab. Only the two tabs are told; every other

@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental: Scarlett can rest while you play.** With Settings → In game → **Rest while playing (experimental)**
+  on, once a game has been on screen for 30 seconds Scarlett lets go of the pictures on Home, game pages and Friends
+  and gives back memory it isn't using, leaving more for the game. Everything keeps running: buttons, power, sleep,
+  the overlay and Quick Resume work as before, and Quick access and the in-game menu keep what they show. Home's
+  covers fade back in when you return. Off by default. Not tried on a handheld yet.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it

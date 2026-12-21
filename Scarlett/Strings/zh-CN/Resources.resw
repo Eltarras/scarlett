@@ -10440,4 +10440,12 @@ X / Y · X / Y
     <value>关闭 Scarlett 的动画：高亮框和主页的游戏行会直接移动而不再滑动，选中行上放不下的文字会换行显示而不再滚动。这是 Scarlett 自己的设置，不受 Windows「动画效果」的影响。</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
+  <data name="RestWhilePlaying" xml:space="preserve">
+    <value>游戏时休息（实验性）</value>
+    <comment>InGameSettingsRows.Rest.cs: Settings → In game: a switch, off by default. After 30 s in a game Scarlett frees memory it isn't using; marked as experimental like GyroAimingExperimental</comment>
+  </data>
+  <data name="RestWhilePlayingDescription" xml:space="preserve">
+    <value>游戏在屏幕上显示 30 秒后，Scarlett 会释放主页、游戏页面和好友中的图片，并归还它没在使用的内存，让游戏有更多可用。其他一切照常运行。返回时，主页的封面会渐渐重新显示。</value>
+    <comment>InGameSettingsRows.Rest.cs: under Rest while playing</comment>
+  </data>
 </root>

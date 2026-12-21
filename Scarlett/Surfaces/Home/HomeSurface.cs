@@ -541,6 +541,31 @@ namespace Scarlett.Surfaces
             _heroPath = null;
         }
 
+        /// <summary>
+        /// Rest while playing (ShellPage.Rest.cs), with Home off screen: the row's tiles and the hero's pictures go, so
+        /// their memory can be given back. The next <see cref="Present"/> builds the row again (its covers fade in) and
+        /// loads the hero again. Quick Resume's cards and clips stay: Quick access draws the same ones.
+        /// </summary>
+        internal void ReleaseArt()
+        {
+            if (_homePresenting) return;
+            foreach (var t in _tiles)
+            {
+                RowCanvas.Children.Remove(t.Root);
+                if (t.GlowHost != null) RowCanvas.Children.Remove(t.GlowHost);
+                CloseTile(t);
+            }
+            _tiles.Clear();
+            _homeDirty = true;
+            HomeArtSurfaces.DropIdle();
+            ForgetHeroArt();
+            ((ImageBrush)HeroA.Background).ImageSource = null;
+            ((ImageBrush)HeroB.Background).ImageSource = null;
+            HeroLogo.Source = null;
+            foreach (var slide in new[] { _framedFront, _framedBack })
+                if (slide != null) { HideAtOnce(slide); slide.Path = null; slide.Card.Background = null; }
+        }
+
         /// <summary>The cards and the row are built again with Quick Resume's games as they are now (its settings changed).</summary>
         public void RebuildQuickResume()
         {

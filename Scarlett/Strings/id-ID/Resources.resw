@@ -10415,4 +10415,12 @@
     <value>Mematikan animasi Scarlett: sorotan dan baris Beranda langsung berpindah tanpa meluncur, dan teks yang tidak muat di baris yang dipilih turun ke baris berikutnya, bukan bergulir. Ini pengaturan Scarlett sendiri; Efek animasi Windows tidak mengubahnya.</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
+  <data name="RestWhilePlaying" xml:space="preserve">
+    <value>Istirahat saat bermain (eksperimental)</value>
+    <comment>InGameSettingsRows.Rest.cs: Settings → In game: a switch, off by default. After 30 s in a game Scarlett frees memory it isn't using; marked as experimental like GyroAimingExperimental</comment>
+  </data>
+  <data name="RestWhilePlayingDescription" xml:space="preserve">
+    <value>Setelah game tampil di layar selama 30 detik, Scarlett melepas gambar di Beranda, halaman game, dan Teman, lalu mengembalikan memori yang tidak dipakainya agar game mendapat lebih banyak. Semua hal lain tetap berjalan. Sampul di Beranda muncul kembali perlahan saat kamu kembali.</value>
+    <comment>InGameSettingsRows.Rest.cs: under Rest while playing</comment>
+  </data>
 </root>

@@ -857,6 +857,20 @@ namespace Scarlett.Surfaces
             return image;
         }
 
+        /// <summary>
+        /// Rest while playing (ShellPage.Rest.cs): the pictures kept for opening a page again go, and a closed page's own
+        /// with them (an open page keeps what it shows). Opening a page loads its pictures again, as at its first open.
+        /// </summary>
+        internal void ReleaseArt()
+        {
+            _heroes.Clear();
+            _pictures.Clear();
+            if (_model.IsOpen) return;
+            GpArt.Source = null;
+            GpLogo.Source = null;
+            foreach (var (_, _, picture) in _mediaShown) picture.Source = null; // BuildMedia asks for these again
+        }
+
         // ── Focus and input ─────────────────────────────────────────────
 
         /// <summary>A button's element on the page: the main button's, or the one registered with that ID.</summary>
