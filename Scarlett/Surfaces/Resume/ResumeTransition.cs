@@ -7,6 +7,7 @@ using Scarlett.Services;
 using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
@@ -27,6 +28,7 @@ namespace Scarlett.Surfaces
         private readonly HomeFeed _homeFeed;
         private readonly Grid _root;
         private Grid? _resumeTransition;
+        private List<Image> _pictures = new(); // on that screen
 
         /// <param name="homeFeed">Suspends the game running behind Scarlett before another wakes (Suspend when switching games).</param>
         /// <param name="root">ShellPage's root: the screen goes on top of everything in it.</param>
@@ -47,6 +49,7 @@ namespace Scarlett.Surfaces
         public void Show(Game g)
         {
             Hide();
+            _pictures = new();
             var grid = new Grid { Background = new SolidColorBrush(Palette.Background), Opacity = 0,
                 OpacityTransition = new ScalarTransition { Duration = Motion.Normal } };
 
@@ -58,6 +61,7 @@ namespace Scarlett.Surfaces
                 try
                 {
                     var image = new Image { Source = new BitmapImage(new Uri(art)), Stretch = Stretch.UniformToFill };
+                    _pictures.Add(image);
                     if (art == g.LocalHero) grid.Children.Add(Banner(image, grid));
                     else grid.Children.Add(image); // a frame of the game has the screen's own shape: it fills it
                 }
@@ -84,7 +88,12 @@ namespace Scarlett.Surfaces
             var hero = new StackPanel { Margin = new Thickness(64, 124, 0, 0), Width = 700, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
             if (g.LocalLogo != null)
             {
-                try { hero.Children.Add(new Image { Source = new BitmapImage(new Uri(g.LocalLogo)), MaxWidth = 420, MaxHeight = 120, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left }); }
+                try
+                {
+                    var logo = new Image { Source = new BitmapImage(new Uri(g.LocalLogo)), MaxWidth = 420, MaxHeight = 120, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left };
+                    _pictures.Add(logo);
+                    hero.Children.Add(logo);
+                }
                 catch { }
             }
             if (hero.Children.Count == 0)
@@ -133,13 +142,15 @@ namespace Scarlett.Surfaces
         /// <summary>The screen fades, after <paramref name="delayMs"/>, and goes.</summary>
         public async void Hide(int delayMs = 0)
         {
-            var grid = _resumeTransition;
+            var (grid, pictures) = (_resumeTransition, _pictures);
             if (grid == null) return;
             _resumeTransition = null;
             if (delayMs > 0) await Task.Delay(delayMs);
             grid.Opacity = 0;
             await Task.Delay(250);
             Root.Children.Remove(grid);
+            // Let go of now, not at the next collection: with the game in front that can be a long time coming.
+            foreach (var image in pictures) image.Source = null;
         }
 
         /// <summary>

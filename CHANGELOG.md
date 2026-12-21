@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Pictures take less memory.** The game art in the in-game menu and Quick access is kept for the last few pictures
+  instead of every one shown since Scarlett started. The Quick Resume screen and the screenshot viewer let go of their
+  picture when they close, and fewer of the blurred backgrounds behind Game Pass and the Store are kept. Art or an app
+  icon replaced on disk while Scarlett runs could stay the old picture in those two menus until a restart; the new one
+  is now read. Not tried on a handheld yet.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it

@@ -3632,7 +3632,7 @@ namespace Scarlett.Surfaces
         {
             Brush? art = _tourMenuShowing
                 ? new ImageBrush { ImageSource = new BitmapImage(ShellPreview.SampleGameArt), Stretch = Stretch.UniformToFill }
-                : ClipSheet.ArtBrush(g.LocalCover ?? g.LocalLandscape ?? g.LocalHero);
+                : g.LocalCover is { } cover ? ClipSheet.ArtBrush(cover, 240) : ClipSheet.ArtBrush(g.LocalLandscape ?? g.LocalHero);
             var thumb = new Border
             {
                 Width = 80, Height = 80, CornerRadius = Shape.CornerXL, VerticalAlignment = VerticalAlignment.Center,
