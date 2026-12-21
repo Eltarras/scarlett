@@ -17,10 +17,18 @@ namespace Scarlett.Services.Power
         private const string Category = "Energy Meter", Counter = "Power";
         /// <summary>How long until a device without a reading is asked again, and one whose reading failed after working.</summary>
         private const long NoMeterMs = 60_000, FailedMs = 5_000;
-        private static readonly HashSet<string> Said = new();
+        /// <summary>A line said again after this long, so a meter that drops at every sleep shows in the log.</summary>
+        private const long SayAgainMs = 10 * 60_000;
+        /// <summary>Reads that only gave 0 before the log says the channel isn't filled (about a minute at the overlay's pace).</summary>
+        private const int ZerosToSay = 60;
+        private static readonly Dictionary<string, long> Said = new();
 
         private PerformanceCounter? _counter;
         private ApuMeterReadings _readings = new();
+        private string? _instance;
+        private int _zeros;
+        /// <summary>This reader has had a real value: a failure then is likely brief (around sleep), so it is tried again soon.</summary>
+        private bool _wasLive;
         private long _nextTry;
 
         /// <summary>The APU's power now (W), or null without a reading.</summary>
@@ -37,15 +45,20 @@ namespace Scarlett.Services.Power
                         return null;
                     }
                     _readings = new();
+                    _zeros = 0;
+                    _instance = instance;
                     _counter = new PerformanceCounter(Category, Counter, instance, readOnly: true);
                 }
-                return _readings.Take(_counter.NextValue());
+                double? watts = _readings.Take(_counter.NextValue());
+                if (_readings.Live) _wasLive = true;
+                else if (++_zeros == ZerosToSay) Say($"no reading: \"{_instance}\" is listed but has only read 0");
+                return watts;
             }
             catch (Exception ex)
             {
                 Say($"no reading: {ex.Message}");
                 Dispose();
-                _nextTry = Environment.TickCount64 + (_readings.Live ? FailedMs : NoMeterMs);
+                _nextTry = Environment.TickCount64 + (_wasLive ? FailedMs : NoMeterMs);
                 return null;
             }
         }
@@ -71,12 +84,17 @@ namespace Scarlett.Services.Power
             return instance;
         }
 
-        /// <summary>Each line goes in the log once, however many readers there are and however often they try again.</summary>
+        /// <summary>
+        /// A line goes in the log once for all readers, however often they try again, and again only after
+        /// <see cref="SayAgainMs"/>.
+        /// </summary>
         private static void Say(string line)
         {
+            long now = Environment.TickCount64;
             lock (Said)
             {
-                if (!Said.Add(line)) return;
+                if (Said.TryGetValue(line, out long at) && now - at < SayAgainMs) return;
+                Said[line] = now;
             }
             DebugLogger.Log($"[Power] APU power: {line}");
         }
