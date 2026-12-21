@@ -1832,6 +1832,22 @@
     <value>El botón Xbox es tu botón de menú, así que abre el menú del juego. Elige View + Menu en Botón de menú para que abra Quick access.</value>
     <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a living-room PC whose Menu button is the Xbox button; Menu button and View + Menu are the MenuButton and MenuButtonViewAndMenu strings</comment>
   </data>
+  <data name="XboxModeKeepsGameBarQuickAccess" xml:space="preserve">
+    <value>El modo Xbox de Windows está activado y, en él, el botón Xbox aún puede abrir Game Bar. Sal del modo Xbox aquí abajo para que solo abra Quick access.</value>
+    <comment>InGameSettingsRows.XboxMode.cs — a line under QuickAccessReplacesGameBar on a living-room PC while Windows' Xbox mode is on; Leave Xbox mode is the LeaveXboxMode row right under it</comment>
+  </data>
+  <data name="XboxModeKeepsGameBarMenu" xml:space="preserve">
+    <value>El modo Xbox de Windows está activado y, en él, el botón Xbox aún puede abrir Game Bar. Sal del modo Xbox aquí abajo para que solo abra el menú del juego.</value>
+    <comment>InGameSettingsRows.XboxMode.cs — a line under MenuButton on a living-room PC whose Menu button is the Xbox button, while Windows' Xbox mode is on; Leave Xbox mode is the LeaveXboxMode row right under it</comment>
+  </data>
+  <data name="LeaveXboxMode" xml:space="preserve">
+    <value>Salir del modo Xbox</value>
+    <comment>InGameSettingsRows.XboxMode.cs — a row that turns Windows' Xbox mode off, with Scarlett left open</comment>
+  </data>
+  <data name="LeaveXboxModeDescription" xml:space="preserve">
+    <value>Vuelve al escritorio de Windows. Windows pregunta antes y Scarlett sigue abierto. En este PC, Scarlett no necesita el modo Xbox.</value>
+    <comment>InGameSettingsRows.XboxMode.cs — under LeaveXboxMode. Windows shows its own question first</comment>
+  </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve"><value>{0}: sigue con Windows y abre Game Bar hasta que se configure el controlador que lo oculta de Windows.</value></data>
   <data name="DeviceButtons" xml:space="preserve"><value>Botones del dispositivo</value></data>
   <data name="DevicePress" xml:space="preserve"><value>Pulsar</value></data>

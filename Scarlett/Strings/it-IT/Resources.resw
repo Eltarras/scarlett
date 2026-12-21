@@ -3220,6 +3220,22 @@ Menu · M    View · V</value>
     <value>Il tasto Xbox è il tuo tasto menu, quindi apre il menu di gioco. Imposta Tasto Menu su View + Menu perché apra Quick access.</value>
     <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a living-room PC whose Menu button is the Xbox button; Menu button and View + Menu are the MenuButton and MenuButtonViewAndMenu strings</comment>
   </data>
+  <data name="XboxModeKeepsGameBarQuickAccess" xml:space="preserve">
+    <value>La modalità Xbox di Windows è attiva e lì il tasto Xbox può ancora aprire la Game Bar. Esci dalla modalità Xbox qui sotto perché apra solo Quick access.</value>
+    <comment>InGameSettingsRows.XboxMode.cs — a line under QuickAccessReplacesGameBar on a living-room PC while Windows' Xbox mode is on; Leave Xbox mode is the LeaveXboxMode row right under it</comment>
+  </data>
+  <data name="XboxModeKeepsGameBarMenu" xml:space="preserve">
+    <value>La modalità Xbox di Windows è attiva e lì il tasto Xbox può ancora aprire la Game Bar. Esci dalla modalità Xbox qui sotto perché apra solo il menu di gioco.</value>
+    <comment>InGameSettingsRows.XboxMode.cs — a line under MenuButton on a living-room PC whose Menu button is the Xbox button, while Windows' Xbox mode is on; Leave Xbox mode is the LeaveXboxMode row right under it</comment>
+  </data>
+  <data name="LeaveXboxMode" xml:space="preserve">
+    <value>Esci dalla modalità Xbox</value>
+    <comment>InGameSettingsRows.XboxMode.cs — a row that turns Windows' Xbox mode off, with Scarlett left open</comment>
+  </data>
+  <data name="LeaveXboxModeDescription" xml:space="preserve">
+    <value>Torna al desktop di Windows. Windows chiede prima conferma e Scarlett resta aperto. Su questo PC Scarlett non ha bisogno della modalità Xbox.</value>
+    <comment>InGameSettingsRows.XboxMode.cs — under LeaveXboxMode. Windows shows its own question first</comment>
+  </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
     <value>{0}: resta a Windows e apre la Game Bar finché non è configurato il driver che lo nasconde a Windows.</value>
     <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide</comment>
