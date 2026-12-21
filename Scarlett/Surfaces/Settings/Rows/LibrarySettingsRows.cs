@@ -28,6 +28,8 @@ namespace Scarlett.Surfaces
             AddRows("library.display", SettingsViewModel.LibraryId, 200, DisplayRows);
             AddRows("library.metadata", SettingsViewModel.LibraryId, 250, MetadataRows);
             AddRows("library.maintenance", SettingsViewModel.LibraryId, 300, MaintenanceRows);
+            // Looked up as Settings opens, so the GOG row has its answer by the time Library is shown.
+            if (!SettingsStore.Data.DisabledSources.Contains("GOG")) GalaxyMissing();
         }
 
         /// <summary>A switch for each source the library takes games from (library.sources).</summary>
@@ -78,9 +80,12 @@ namespace Scarlett.Surfaces
             };
         }
 
-        /// <summary>GOG Galaxy isn't installed, as last looked up; when that was, and whether it is being looked up now.</summary>
-        private bool _galaxyMissing, _lookingForGalaxy;
-        private long? _galaxyLookedAt;
+        /// <summary>
+        /// GOG Galaxy isn't installed, as last looked up; when that was, and whether it is being looked up now. Kept while
+        /// Scarlett runs, so Settings opened again shows the last answer at once.
+        /// </summary>
+        private static bool _galaxyMissing, _lookingForGalaxy;
+        private static long? _galaxyLookedAt;
 
         /// <summary>
         /// Whether to say that Galaxy isn't installed. Looking it up goes through every program installed, so that is done in
