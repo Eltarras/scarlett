@@ -8328,4 +8328,16 @@ Menu · M    View · V</value>
     <value>Riprova</value>
     <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row that sends again after no answer</comment>
   </data>
+  <data name="Motion" xml:space="preserve">
+    <value>Movimento</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance: section heading over Reduce motion</comment>
+  </data>
+  <data name="ReduceMotion" xml:space="preserve">
+    <value>Riduci movimento</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance → Motion: a choice of Off or On. On turns Scarlett's animations off</comment>
+  </data>
+  <data name="ReduceMotionDescription" xml:space="preserve">
+    <value>Disattiva le animazioni di Scarlett: l'evidenziazione e la riga della Home si spostano subito invece di scivolare, e il testo che non entra nella riga selezionata va a capo invece di scorrere. È un'impostazione di Scarlett; gli Effetti animazione di Windows non la cambiano.</value>
+    <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
+  </data>
 </root>

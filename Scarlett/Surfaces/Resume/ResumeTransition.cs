@@ -20,7 +20,7 @@ namespace Scarlett.Surfaces
     internal sealed class ResumeTransition
     {
         /// <summary>How long the Quick Resume screen shows before the game comes to the front.</summary>
-        public static readonly TimeSpan Time = Motion.Scaled(1100);
+        public static TimeSpan Time => Motion.Scaled(1100);
 
         private readonly IShellHost _host;
         private readonly GamePageSurface _gamePage;

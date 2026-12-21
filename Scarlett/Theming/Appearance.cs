@@ -38,20 +38,22 @@ namespace Scarlett.Theming
             {
                 DebugLogger.Log($"[Appearance] can't follow Windows' accent: {ex.Message}");
             }
-            // Windows' Animation effects: off turns Scarlett's motion off too (Motion.Scale 0).
-            try
-            {
-                if (_windows != null)
-                {
-                    Motion.WindowsAnimations = _windows.AnimationsEnabled;
-                    _windows.AnimationsEnabledChanged += (settings, _) => _ui?.TryEnqueue(() => Motion.WindowsAnimations = settings.AnimationsEnabled);
-                    if (!Motion.WindowsAnimations) DebugLogger.Log("[Appearance] Windows' animation effects are off: no motion");
-                }
-            }
-            catch (Exception ex)
-            {
-                DebugLogger.Log($"[Appearance] can't follow Windows' animation effects: {ex.Message}");
-            }
+            // Reduce motion is Scarlett's own setting. Windows' Animation effects isn't followed: it is off on many
+            // devices whose owners still want Scarlett to move.
+            Motion.Reduced = SettingsStore.Data.ReduceMotion;
+            if (Motion.Reduced) DebugLogger.Log("[Appearance] Reduce motion is on: no motion");
+        }
+
+        /// <summary>
+        /// Saves Reduce motion (Settings → Appearance) and turns Scarlett's motion off or back on (<see cref="Motion.Scale"/>).
+        /// What was set up before keeps its timing until it is set up again, so the row builds the shell again.
+        /// </summary>
+        internal static void ChooseReduceMotion(bool on)
+        {
+            SettingsStore.Data.ReduceMotion = on;
+            SettingsStore.Save();
+            Motion.Reduced = on;
+            DebugLogger.Log($"[Appearance] Reduce motion {(on ? "on: no motion" : "off")}");
         }
 
         /// <summary>The picks saved for the theme drawn since this start (or the last live rebuild), or null.</summary>

@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: no animations after updating to 0.2.8.** 0.2.8 made Scarlett follow Windows' Animation effects (Settings →
+  Accessibility → Visual effects) and turn its own motion off while that was off. It is off on many devices whose
+  owners never meant Scarlett to stop moving, so the highlight and Home's row jumped from game to game instead of
+  gliding. Scarlett no longer follows Windows' setting: its animations play as they did in 0.2.7. To turn them off,
+  use the new **Settings → Appearance → Reduce motion**, which is off by default: with it on nothing glides or fades,
+  and words that don't fit on a focused row wrap instead of scrolling. If you had Windows' Animation effects off to
+  keep Scarlett still, turn Reduce motion on. Reported by kirk062717 on Discord.
+
 - **Themes: Home's carousel can keep the focused tile in one place and show its title.** A layout can set
   `"focusAnchor"` on the Home carousel (a column from 0 to 10, counted from the left) so the row scrolls under a
   focused tile that stays put, and `"showFocusTitle": true` to show the focused game's name beside its tile, as on a
