@@ -89,6 +89,12 @@ namespace Scarlett.Services.Power
         void ControlChanged();
 
         /// <summary>
+        /// The device woke from sleep or hibernate (any thread): what the firmware may have dropped is written again with the
+        /// next limits. Nothing by default; the Legion Go finds a wake by the gap in its checks (LegionPower).
+        /// </summary>
+        void Woke() { }
+
+        /// <summary>
         /// The handoff, one admin prompt: switch the maker's software off or back on. <paramref name="scarlett"/>: the
         /// device goes to Scarlett; when both are false it goes to a third-party app. <paramref name="others"/> is the
         /// PowerShell that switches the third-party apps (<see cref="ControlSoftware"/>), run in the same prompt.

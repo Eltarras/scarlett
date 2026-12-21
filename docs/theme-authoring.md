@@ -117,9 +117,9 @@ When they apply:
   wrong kind, a name that isn't a token, a negative number) is left out, and that token keeps the value of the theme
   the package builds on, in the end Scarlett Default's; the package's other values still apply.
 
-Durations and speeds are scaled by `motionScale` when they play. While Windows' Animation effects is off (Settings →
-Accessibility → Visual effects) there is no motion at all, whatever `motionScale` says: every animation is instant,
-and words that would scroll on a focused row wrap instead.
+Durations and speeds are scaled by `motionScale` when they play. While the player's Reduce motion is on (Settings →
+Appearance) there is no motion at all, whatever `motionScale` says: every animation is instant, and words that would
+scroll on a focused row wrap instead. Windows' Animation effects doesn't change Scarlett's motion.
 
 Defaults below are Scarlett Default's `theme.json`. Scarlett Default leaves out the accent family and the highlight
 (the player's choice) and `focusRingRadius` (worked out from other tokens), so a theme that sets any of those five
@@ -226,7 +226,7 @@ are factors, and `overlineSpacing`, `menuBlur` and `menuBlurRecorded` are rounde
 | `ringSpeed` | 18 | how fast the ring glides on Home and in grids |
 | `scrollSpeed` | 11 | how fast Home's row scrolls |
 | `marqueeSpeed` | 40 | how fast words that don't fit on a focused row or tile scroll, in pixels per second |
-| `motionScale` | 1 | multiplies every duration and divides every speed; 0 is no motion (Windows' Animation effects off is no motion too) |
+| `motionScale` | 1 | multiplies every duration and divides every speed; 0 is no motion (the player's Reduce motion on is no motion too) |
 | `menuBlur` | 3 | the blur behind the in-game menu |
 | `menuBlurRecorded` | 1 | the same blur on a recorded frame |
 | `heroFrost` | 0.5 | the frost on Home's hero art |
@@ -610,7 +610,8 @@ of two things, told apart by where it is and what it draws.
 
 **Home's own row**: a carousel on Home whose `items` is `home.games` or left out. It is drawn by Home's own code, with
 its motion, its built-in tile and its Quick Resume group. In addition to the bindings below, it accepts `tileScale`,
-`focusScale` and `tileAlign`. Scale values are clamped to `0.5`–`1.5`; values outside that range produce a warning.
+`focusScale`, `tileAlign`, `focusAnchor` and `showFocusTitle`. Scale values are clamped to `0.5`–`1.5`; values outside
+that range produce a warning.
 
 | Property | Kind | Value / default |
 | --- | --- | --- |
@@ -624,6 +625,8 @@ its motion, its built-in tile and its Quick Resume group. In addition to the bin
 | `tileScale` | number | `1`, clamped to `0.5`–`1.5`; scales resting and focused tile dimensions |
 | `focusScale` | number | `1`, clamped to `0.5`–`1.5`; an extra multiplier on the focused dimensions after `tileScale` |
 | `tileAlign` | `bottom`, `top` | `bottom`; `bottom` anchors the lower edge so growth goes up, `top` anchors the upper edge so growth goes down |
+| `focusAnchor` | integer from `0` to `10` | unset: keep the current edge-aware scroll; `0` is the first column from the left |
+| `showFocusTitle` | boolean | `false`; show the selected game's title to the right of its tile, below the resting tiles |
 
 Each property may be left out and the row is drawn the same, but the reachability check (section 7) counts only the
 actions a region names: leave out `previous`, `next`, `activate` or `x` and Home's Required actions must be carried by
@@ -642,6 +645,19 @@ values scale that focused size on top of `tileScale`. For example:
 { "type": "carousel", "id": "row", "items": "home.games", "tile": "home-tile",
   "tileScale": 1.2, "focusScale": 1.1, "tileAlign": "top" }
 ```
+
+`focusAnchor` opts into a fixed horizontal column for the focused tile. Home adds leading and trailing scroll slack so
+the first and last tiles, including the Full Library tile, can reach that column. The requested column is clamped only
+when the viewport is too narrow to fit the focused tile there. `showFocusTitle` opts into an inline, single-line title;
+it follows the tile and scroll, truncates when the remaining row width is limited, and is hidden when it cannot fit.
+For example, set both on Home's native carousel in `layouts/home.json`:
+
+```json
+{ "type": "carousel", "id": "row", "items": "home.games", "tile": "home-tile",
+  "focusAnchor": 2, "showFocusTitle": true }
+```
+
+With both properties omitted, Home keeps its existing scroll, tile placement and row clipping.
 
 **A drawn carousel**: any other carousel, on any surface. Scarlett draws it from your template on a feed of items.
 

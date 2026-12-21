@@ -27,6 +27,11 @@ namespace Scarlett.Models
         /// <summary>How Settings presents its categories: "rail" (a sidebar beside the rows) or "hub" (a grid of tiles). Anything else = rail.</summary>
         public string SettingsLayout { get; set; } = "rail";
         /// <summary>
+        /// Settings → Appearance → Reduce motion: no animations, and words that would scroll on a focused row wrap instead
+        /// (Theming.Motion.Reduced). Off by default, whatever Windows' "Animation effects" says.
+        /// </summary>
+        public bool ReduceMotion { get; set; }
+        /// <summary>
         /// The accent color (Settings → Appearance → Colors), one pick for every theme: "windows" follows the accent picked
         /// in Windows; otherwise an id from Theming.Palette.AccentSwatches, or "theme" (Theming.ThemeColorChoice.Id), the
         /// accent of the theme in use where it gives one. Anything else, and Theme under a theme without an accent, counts

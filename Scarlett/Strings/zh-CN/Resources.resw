@@ -10428,4 +10428,16 @@ X / Y · X / Y
     <value>重试</value>
     <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row that sends again after no answer</comment>
   </data>
+  <data name="Motion" xml:space="preserve">
+    <value>动态效果</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance: section heading over Reduce motion</comment>
+  </data>
+  <data name="ReduceMotion" xml:space="preserve">
+    <value>减弱动态效果</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance → Motion: a choice of Off or On. On turns Scarlett's animations off</comment>
+  </data>
+  <data name="ReduceMotionDescription" xml:space="preserve">
+    <value>关闭 Scarlett 的动画：高亮框和主页的游戏行会直接移动而不再滑动，选中行上放不下的文字会换行显示而不再滚动。这是 Scarlett 自己的设置，不受 Windows「动画效果」的影响。</value>
+    <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
+  </data>
 </root>

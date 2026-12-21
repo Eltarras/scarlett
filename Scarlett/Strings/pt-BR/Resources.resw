@@ -10010,4 +10010,16 @@ Menu · M    Exibir · V</value>
     <value>Tentar de novo</value>
     <comment>UpdatesSettingsRows.Report.cs — Settings → Updates and about → Report a problem: the row that sends again after no answer</comment>
   </data>
+  <data name="Motion" xml:space="preserve">
+    <value>Movimento</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance: section heading over Reduce motion</comment>
+  </data>
+  <data name="ReduceMotion" xml:space="preserve">
+    <value>Reduzir movimento</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance → Motion: a choice of Off or On. On turns Scarlett's animations off</comment>
+  </data>
+  <data name="ReduceMotionDescription" xml:space="preserve">
+    <value>Desativa as animações do Scarlett: o realce e a fileira do Início se movem na hora em vez de deslizar, e o texto que não cabe na linha em foco quebra em várias linhas em vez de rolar. É uma configuração do próprio Scarlett; os Efeitos de animação do Windows não a alteram.</value>
+    <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
+  </data>
 </root>

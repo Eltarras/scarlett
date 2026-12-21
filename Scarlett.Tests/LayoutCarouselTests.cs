@@ -150,6 +150,8 @@ namespace Scarlett.Tests
             AssertOnlyError(Validate(Home(Cards.Replace("\"spacing\": 12", "\"focusScale\": 1.1, \"spacing\": 12"))), At + ".focusScale");
             // Its actions are the surface's own.
             AssertOnlyError(Validate(Home(Cards.Replace("\"activate\": \"home.quick-resume.open\"", "\"activate\": \"library.open\""))), At + ".activate");
+            AssertOnlyError(Validate(Home(Cards.Replace("\"spacing\": 12", "\"focusAnchor\": 2, \"spacing\": 12"))), At + ".focusAnchor");
+            AssertOnlyError(Validate(Home(Cards.Replace("\"spacing\": 12", "\"showFocusTitle\": true, \"spacing\": 12"))), At + ".showFocusTitle");
         }
 
         [Fact]
@@ -201,6 +203,35 @@ namespace Scarlett.Tests
 
         /// <summary>Tiles 200 wide, 16 apart, with 5 of room for the ring at each end.</summary>
         private static readonly CarouselWindow Window = new(200, 16, 5);
+
+        [Fact]
+        public void AnchoredHomeRowKeepsItsFirstMiddleAndLastPickInTheConfiguredColumn()
+        {
+            const double viewport = 500, restingWidth = 100, gap = 20, focusedWidth = 160;
+            var anchored = HomeRowScroll.Anchored(640, viewport, 2 * (restingWidth + gap), focusedWidth);
+
+            Assert.Equal(240, anchored.AnchorOffset);
+            Assert.Equal(-240, anchored.Minimum);
+            Assert.Equal(240, anchored.Maximum);
+            Assert.Equal(-240, anchored.For(0));
+            Assert.Equal(0, anchored.For(240));
+            Assert.Equal(240, anchored.For(480));
+            Assert.Equal(anchored.AnchorOffset, 0 - anchored.For(0));
+            Assert.Equal(anchored.AnchorOffset, 240 - anchored.For(240));
+            Assert.Equal(anchored.AnchorOffset, 480 - anchored.For(480));
+        }
+
+        [Fact]
+        public void AnchoredHomeRowClampsTheColumnToFitOnNarrowViewports()
+        {
+            var anchored = HomeRowScroll.Anchored(280, 220, 2 * 120, 160);
+
+            Assert.Equal(60, anchored.AnchorOffset);
+            Assert.Equal(-60, anchored.Minimum);
+            Assert.Equal(60, anchored.Maximum);
+            Assert.Equal(-60, anchored.For(0));
+            Assert.Equal(60, anchored.For(120));
+        }
 
         [Fact]
         public void TilesSitOneStepApartAfterTheRoomForTheRing()

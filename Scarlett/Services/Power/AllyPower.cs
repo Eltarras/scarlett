@@ -22,10 +22,12 @@ namespace Scarlett.Services.Power
         /// <summary>Development preview on a PC that isn't an Ally: say what would be done, do nothing.</summary>
         private readonly bool _preview = AllyModel.PreviewBoard != null;
 
-        /// <summary>The firmware value of the fan profile this session wrote last (<see cref="FanProfiles"/>), or null.</summary>
+        /// <summary>The firmware value of the fan mode this session wrote last (<see cref="FanProfiles"/>), or null.</summary>
         private int? _fanWritten;
-        /// <summary>Power was handed back or control changed hands since <see cref="_fanWritten"/>: a chosen profile is written again.</summary>
-        private bool _fanStale;
+        /// <summary>Power was handed back, control changed hands or the device slept since <see cref="_fanWritten"/>: the fan mode is written again.</summary>
+        private volatile bool _fanStale;
+        /// <summary>The watts whose mode Automatic follows: the last full apply's (<see cref="SwitchModeThenApplyAsync"/>), 0 before one.</summary>
+        private volatile int _fanWatts;
         private readonly Lazy<bool> _fanProfiles;
 
         private AllyPower(AllyModel model)
@@ -82,7 +84,7 @@ namespace Scarlett.Services.Power
                 _switchingPlan = true;
                 _pending = Task.Run(() => SwitchModeThenApplyAsync(watts, source, floor, watts));
             }
-            else _pending = QueueWriteLimits(watts, floor); // enforce exact limits
+            else _pending = QueueEnforce(watts, floor); // enforce exact limits
         }
 
         /// <summary>
@@ -101,7 +103,7 @@ namespace Scarlett.Services.Power
                 _pending = Task.Run(() => SwitchModeThenApplyAsync(watts, source, floor, _model.MaxWatts));
             }
             // Every write a way starts is the pending one too, so closing waits for it (PendingWrite).
-            else if (!_preview) _pending = QueueWriteLimits(watts, floor);
+            else if (!_preview) _pending = QueueEnforce(watts, floor);
         }
 
         // The last Apply's work: the mode switch with its limit write after it, or the limit write alone.
@@ -122,11 +124,34 @@ namespace Scarlett.Services.Power
                 catch (Exception ex) { DebugLogger.Log($"[Power] writing limits failed: {ex.Message}"); }
             }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
 
+        /// <summary>The fan mode, on the same queue as the limits so it always lands before the ones that follow it.</summary>
+        private void QueueWriteFanMode(int watts) =>
+            _writes = _writes.ContinueWith(_ =>
+            {
+                try { WriteFanMode(watts); }
+                catch (Exception ex) { DebugLogger.Log($"[Power] writing the fan mode failed: {ex.Message}"); }
+            }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+
+        /// <summary>
+        /// The limits again, or a way's move, without the full path. The fan mode goes first only when it may have been lost
+        /// (<see cref="Woke"/>); Restore and ControlChanged are followed by a full apply, which writes it anyway.
+        /// </summary>
+        private Task QueueEnforce(int watts, int floor)
+        {
+            if (_fanStale && _fanWatts > 0) QueueWriteFanMode(_fanWatts);
+            return QueueWriteLimits(watts, floor);
+        }
+
+        /// <summary>
+        /// The firmware may have gone back to the mode it starts in (after hibernate it has started again): the fan mode is
+        /// written with the next limits, a few seconds later so the firmware is up first, as the lights wait too.
+        /// </summary>
+        public void Woke() => _ = Task.Delay(3000).ContinueWith(_ => _fanStale = true, TaskScheduler.Default);
+
         public void ControlChanged()
         {
             _planBeforeScarlett = null;
-            // The software that had the device in between may have set its own mode: a chosen profile is written again.
-            // What was written is kept, so going back to Automatic still puts the limit's mode back.
+            // The software that had the device in between may have set its own mode: the fan mode is written again.
             _fanStale = true;
         }
 
@@ -163,31 +188,30 @@ namespace Scarlett.Services.Power
         public bool OemSoftwareSwitchedOff() => ArmouryCrateServices.SwitchedOff();
 
         /// <summary>
-        /// The fan profile, written before the limits that follow it: writing the firmware's mode can load that mode's own
-        /// limits, which the limits written next replace. Nothing is written under Automatic unless a chosen profile was
-        /// (<see cref="FanProfiles.ToWrite"/>).
+        /// The fan mode, written before the limits that follow it: writing the firmware's mode can load that mode's own
+        /// limits, which the limits written next replace. Under Automatic it is the mode <paramref name="watts"/> stands
+        /// for (<see cref="FanProfiles.ToWrite"/>).
         /// </summary>
         private void WriteFanMode(int watts)
         {
             if (!_fanProfiles.Value) return;
             string choice = FanProfiles.Normalize(SettingsStore.Data.FanMode);
             string mode = PowerService.ModeFor(watts);
-            if (FanProfiles.ToWrite(choice, mode, _fanWritten, _fanStale) is not int policy)
-            {
-                _fanWritten = FanProfiles.PolicyFor(choice);
-                _fanStale = false;
-                return;
-            }
+            // Taken back before the write, so a wake while it is under way still counts.
+            bool stale = _fanStale;
+            _fanStale = false;
+            if (FanProfiles.ToWrite(choice, mode, _fanWritten, stale) is not int policy) return;
             var answer = AsusAcpi.Write(AsusAcpi.PerformanceMode, policy);
             string what = choice == FanProfiles.Automatic ? $"automatic, following {mode}" : choice;
-            // Not taken: leave what was remembered, so the next change asks again.
             if (answer == 1)
             {
-                _fanWritten = FanProfiles.PolicyFor(choice);
-                _fanStale = false;
+                _fanWritten = policy;
                 DebugLogger.Log($"[Power] fan mode {what}: wrote policy {policy}, firmware took it");
+                return;
             }
-            else DebugLogger.Log($"[Power] fan mode {what}: wrote policy {policy}, not taken ({answer?.ToString() ?? "no answer"})");
+            // Not taken: leave what was remembered, so the next change asks again (the next check, after a wake).
+            if (stale) _fanStale = true;
+            DebugLogger.Log($"[Power] fan mode {what}: wrote policy {policy}, not taken ({answer?.ToString() ?? "no answer"})");
         }
 
         private void WriteLimits(int watts, int floor)
@@ -224,12 +248,9 @@ namespace Scarlett.Services.Power
                     DebugLogger.Log($"[Power] Armoury Crate mode → {plan.Name}");
                     await Task.Delay(1500);
                 }
-                // The fan profile first (it can reset the limits), then the exact limits on top of that mode's headroom.
-                _writes = _writes.ContinueWith(_ =>
-                {
-                    try { WriteFanMode(planWatts); }
-                    catch (Exception ex) { DebugLogger.Log($"[Power] writing the fan mode failed: {ex.Message}"); }
-                }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+                // The fan mode first (it can reset the limits), then the exact limits on top of that mode's headroom.
+                _fanWatts = planWatts;
+                QueueWriteFanMode(planWatts);
                 limits = QueueWriteLimits(watts, floor);
             }
             catch (Exception ex)
@@ -246,8 +267,7 @@ namespace Scarlett.Services.Power
         {
             // A limit write still queued must not land after the plan that hands power back (rare, and a few ms at most).
             try { _writes.Wait(250); } catch { }
-            // Whatever takes the power back may set its own mode: a chosen fan profile is written again next time, and
-            // Automatic after a chosen profile still writes the limit's mode (nothing may have reset the chosen one).
+            // Whatever takes the power back may set its own mode: the fan mode is written again next time.
             _fanStale = true;
             if (_preview) DebugLogger.Log("[Power] preview: would give power back to Armoury Crate");
             else if (_planBeforeScarlett is Guid g)
