@@ -45,12 +45,15 @@ namespace Scarlett.Services
         }
 
         /// <summary>The largest value among a wildcard counter's instances in the last sample; null without one.</summary>
-        public double? Largest(int index) => Over(index, Math.Max);
+        public double? Largest(int index) => Over(index, Math.Max, null);
 
-        /// <summary>The sum over a wildcard counter's instances in the last sample (those without a valid value left out); null without one.</summary>
-        public double? Sum(int index) => Over(index, (sum, value) => sum + value);
+        /// <summary>
+        /// The sum over a wildcard counter's instances in the last sample (those without a valid value left out); null without
+        /// one. <paramref name="endsWith"/>: only instances whose name ends so, whatever the path's wildcard matched.
+        /// </summary>
+        public double? Sum(int index, string? endsWith = null) => Over(index, (sum, value) => sum + value, endsWith);
 
-        private double? Over(int index, Func<double, double, double> join)
+        private double? Over(int index, Func<double, double, double> join, string? endsWith)
         {
             if (_query == IntPtr.Zero) return null;
             uint size = 0;
@@ -65,6 +68,7 @@ namespace Scarlett.Services
                 for (int i = 0; i < count; i++)
                 {
                     var item = Marshal.PtrToStructure<FmtValueItem>(buffer + i * stride);
+                    if (endsWith != null && Marshal.PtrToStringUni(item.Name)?.EndsWith(endsWith, StringComparison.OrdinalIgnoreCase) != true) continue;
                     if (item.Value.CStatus is 0 or 1) all = all is double so ? join(so, item.Value.Double) : item.Value.Double;
                 }
                 return all;

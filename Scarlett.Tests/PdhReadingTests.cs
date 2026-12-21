@@ -38,6 +38,19 @@ public class PdhReadingTests
     }
 
     [Fact]
+    public void A_sum_can_keep_to_instances_by_the_end_of_their_name()
+    {
+        // The totals ("0,_Total", "_Total") alone: less than every processor and total together, and still some.
+        using var q = PdhReading.Open(@"\Processor Information(*)\Processor Frequency");
+        if (q == null) return;
+        Assert.True(q.Collect());
+        double? totals = q.Sum(0, "_Total");
+        Assert.True(totals > 0);
+        Assert.True(totals < q.Sum(0));
+        Assert.Null(q.Sum(0, "no such name"));
+    }
+
+    [Fact]
     public void A_wildcard_without_instances_has_no_sum()
     {
         using var q = PdhReading.Open(@"\Processor Information(no such processor*)\Processor Frequency");

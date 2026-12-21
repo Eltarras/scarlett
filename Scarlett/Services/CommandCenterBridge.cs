@@ -842,6 +842,8 @@ namespace Scarlett.Services
             private static PdhReading? _gpu;
             private static DateTime _gpuTried;
             private static bool _gpuOpening;
+            /// <summary>The last reading, kept for one that fails: a whole sample can be refused when an engine came or went.</summary>
+            private static int? _gpuLast;
 
             private static JsonObject Read()
             {
@@ -906,7 +908,7 @@ namespace Scarlett.Services
 
             /// <summary>
             /// The load of all 3D engines together, under <see cref="Gate"/>. One query reads every process's engines, new
-            /// ones too. Until it is open: null.
+            /// ones too. Until it is open: null. A reading that fails after a good one gives the good one, once.
             /// </summary>
             private static int? GpuPercent()
             {
@@ -923,9 +925,16 @@ namespace Scarlett.Services
                         }
                         return null;
                     }
-                    if (_gpu.Collect()) return _gpu.Sum(0) is double sum ? (int)Math.Round(Math.Min(100, sum)) : null;
+                    if (_gpu.Collect())
+                    {
+                        // Only the 3D engines, whatever PDH made of the wildcard.
+                        int? now = _gpu.Sum(0, "engtype_3D") is double sum ? (int)Math.Round(Math.Min(100, sum)) : null;
+                        (int? shown, _gpuLast) = (now ?? _gpuLast, now);
+                        return shown;
+                    }
                     _gpu.Dispose();
                     _gpu = null;
+                    _gpuLast = null;
                     _gpuTried = DateTime.UtcNow;
                     return null;
                 }
