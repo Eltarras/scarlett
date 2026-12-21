@@ -172,7 +172,10 @@ namespace Scarlett.Services
         public static void ToggleOnceKeysAreUp(Func<bool> keysHeld)
         {
             bool showing = WindowShowing(out string how);
-            switch (ShortcutWait.Press(showing, keysHeld(), Environment.TickCount64))
+            bool held;
+            try { held = keysHeld(); }
+            catch { held = false; }
+            switch (ShortcutWait.Press(showing, held, Environment.TickCount64))
             {
                 case KeyboardShortcutWait.PressResult.Toggle:
                     DebugLogger.Log($"[Keyboard] shortcut: {(showing ? "closing" : "opening")} ({how})");
@@ -186,6 +189,19 @@ namespace Scarlett.Services
             if (queue == null) { ShortcutWait.Stop(); Toggle(); return; }
             DebugLogger.Log($"[Keyboard] shortcut with a paddle held: opening once it is let go ({how})");
             int shortcut = ++_shortcut;
+            try { StartShortcutTimer(queue, shortcut, keysHeld); }
+            catch (Exception ex)
+            {
+                // No timer means nothing would ever end the wait, and every later press would only "keep" it.
+                ShortcutWait.Stop();
+                DebugLogger.Log($"[Keyboard] waiting for the paddle failed ({ex.Message}); opening now");
+                Toggle();
+            }
+        }
+
+        /// <summary>Looks every <see cref="KeysUpPollMs"/> whether the paddle is up, for the wait <paramref name="shortcut"/> started.</summary>
+        private static void StartShortcutTimer(DispatcherQueue queue, int shortcut, Func<bool> keysHeld)
+        {
             var timer = queue.CreateTimer();
             timer.Interval = TimeSpan.FromMilliseconds(KeysUpPollMs);
             timer.Tick += (t, _) =>
