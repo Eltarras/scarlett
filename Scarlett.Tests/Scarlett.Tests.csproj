@@ -341,4 +341,8 @@
   <ItemGroup>
     <Compile Include="../Scarlett/Surfaces/Themes/ThemePreview.cs" Link="Surfaces/ThemePreview.cs" />
   </ItemGroup>
+  <!-- What Scarlett deletes (AppDeletionTests). -->
+  <ItemGroup>
+    <Compile Include="../Scarlett/Services/UpdateInstallers.cs" Link="Services/UpdateInstallers.cs" />
+  </ItemGroup>
 </Project>
