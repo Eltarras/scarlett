@@ -52,6 +52,8 @@ namespace Scarlett.Services.Downloads
                 {
                     Process.Start(new ProcessStartInfo(SteamInstaller.SteamExe(steam), "-shutdown") { UseShellExecute = false, CreateNoWindow = true });
                     for (int i = 0; i < 60 && Process.GetProcessesByName("steam").Length > 0; i++) await Task.Delay(500);
+                    // Still closing (a cloud sync, a large download): it could write the game's record back as it goes.
+                    if (Process.GetProcessesByName("steam").Length > 0) throw new InvalidOperationException(L10n.Get("SteamDidntCloseNothingUninstalled"));
                 }
                 // The manifest last: when a file is in use and the folder can't go, the game is still listed and can be tried again.
                 await Task.Run(() =>
@@ -63,8 +65,19 @@ namespace Scarlett.Services.Downloads
             }
             finally
             {
-                if (steamWasRunning) SteamInstaller.StartSteamSilently(steam);
+                if (steamWasRunning) await StartSteamAgainAsync(steam);
             }
+        }
+
+        /// <summary>Steam as it was before: once the one that was closing is gone, since a start until then is lost on it.</summary>
+        private static async Task StartSteamAgainAsync(string steam)
+        {
+            try
+            {
+                for (int i = 0; i < 60 && Process.GetProcessesByName("steam").Length > 0; i++) await Task.Delay(500);
+                SteamInstaller.StartSteamSilently(steam);
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Uninstall] Steam didn't start again: {ex.Message}"); } // what became of the uninstall counts
         }
 
         private static async Task EpicAsync(Game g)
