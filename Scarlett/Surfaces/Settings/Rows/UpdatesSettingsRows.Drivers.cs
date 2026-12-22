@@ -185,8 +185,8 @@ namespace Scarlett.Surfaces
                     Label = L10n.Get("RepairGraphicsDriver"), Glyph = GlyphRepair, Detail = L10n.Format("RepairGraphicsDetail0", MakerName()),
                     Value = () => StepText(DriverUpdates.StateOf(DriverUpdates.RepairKey), L10n.Get("Repair")),
                     Busy = () => Spinning(DriverUpdates.StateOf(DriverUpdates.RepairKey)),
-                    Note = () => DriverUpdates.StateOf(DriverUpdates.RepairKey) is { Step: InstallStep.Failed or InstallStep.NeedsRestart, Result: { } result } s ? RepairText(result, s.Now, s.Problem) : null,
-                    Blocked = () => Running(DriverUpdates.StateOf(DriverUpdates.RepairKey)) ? null : RepairBlocked(),
+                    Note = RepairNote,
+                    Blocked = () => Running(DriverUpdates.StateOf(DriverUpdates.RepairKey)) ? null : Reason(RepairNote(), RepairBlocked()),
                     Invoke = () => { if (!Running(DriverUpdates.StateOf(DriverUpdates.RepairKey))) ConfirmRepair(); },
                 });
 
@@ -233,6 +233,9 @@ namespace Scarlett.Surfaces
                 if (!DriverUpdates.RollBack(kept)) Host.ShowToast(L10n.Get("DriverBlockedBusy"));
             });
         }
+
+        private static string? RepairNote() => DriverUpdates.StateOf(DriverUpdates.RepairKey) is { Step: InstallStep.Failed or InstallStep.NeedsRestart, Result: { } result } s
+            ? RepairText(result, s.Now, s.Problem) : null;
 
         private static string? RepairBlocked() => DriverUpdates.RestartPending ? L10n.Get("RepairRestartFirst") : BlockText(DriverUpdates.Block());
 
