@@ -49,6 +49,18 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void GamePassIsLoadedOnceAndAgainWhileThereIsNone()
+        {
+            Assert.True(StoreReload.LoadsGamePass(loading: false, requested: false, force: false, games: 0, TimeSpan.Zero));
+            Assert.False(StoreReload.LoadsGamePass(false, requested: true, force: false, games: 400, Old));
+            Assert.True(StoreReload.LoadsGamePass(false, requested: true, force: true, games: 400, Fresh));
+            // The first load had no connection: a later visit tries again, not every one.
+            Assert.False(StoreReload.LoadsGamePass(false, requested: true, force: false, games: 0, TimeSpan.FromSeconds(30)));
+            Assert.True(StoreReload.LoadsGamePass(false, requested: true, force: false, games: 0, AfterRetry));
+            Assert.False(StoreReload.LoadsGamePass(loading: true, requested: true, force: true, games: 0, Old));
+        }
+
+        [Fact]
         public void ALoadReplacesTheShownShelvesWhenCompleteOrNoSmaller()
         {
             var shown = Shelves(("Top sellers", new[] { "a", "b" }), ("Deals", new[] { "c" }));
