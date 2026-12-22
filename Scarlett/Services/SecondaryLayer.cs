@@ -23,6 +23,16 @@ namespace Scarlett.Services
         /// <summary>While the layer is held, the button whose controller output shows up in XInput as Mask sends Keys or runs Action.</summary>
         public readonly record struct Chord(GamepadInputId Button, uint Mask, IReadOnlyList<ushort> Keys, string? Action);
 
+        /// <summary>
+        /// Everything Scarlett types itself for a map, as one text: the same text means every held key is still wanted by
+        /// the button holding it, so writing the map again needn't let go of any.
+        /// </summary>
+        public static string Signature(IReadOnlyDictionary<uint, IReadOnlyList<ushort>> bindings,
+            IReadOnlyDictionary<GamepadInputId, IReadOnlyList<ushort>> sentinels, IEnumerable<Chord> chords) =>
+            string.Join(";", bindings.OrderBy(b => b.Key).Select(b => $"b{b.Key}={string.Join("+", b.Value)}")
+                .Concat(sentinels.OrderBy(s => s.Key).Select(s => $"s{s.Key}={string.Join("+", s.Value)}"))
+                .Concat(chords.Select(c => $"c{c.Button}/{c.Mask}={string.Join("+", c.Keys)}:{c.Action}")));
+
         public static bool IsPaddle(GamepadInputId id) => id is GamepadInputId.BackLeft or GamepadInputId.BackRight;
 
         /// <summary>Whether a value is a usable secondary: a key, or a Windows action this version knows (not "none").</summary>

@@ -10,9 +10,6 @@ namespace Scarlett.Services
     /// <summary>Sleep / restart / shut down.</summary>
     public static class PowerActions
     {
-        [DllImport("user32.dll")]
-        private static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
-
         private static readonly IntPtr HWND_BROADCAST = new(0xFFFF);
         private const uint WM_SYSCOMMAND = 0x0112;
         private static readonly IntPtr SC_MONITORPOWER = new(0xF170);
@@ -38,8 +35,14 @@ namespace Scarlett.Services
                 _ = Task.Run(Suspend);
                 return;
             }
-            DebugLogger.Log("[Power] sleep");
-            SendMessage(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, new IntPtr(2));
+            // Never a plain broadcast from here: a game frozen by Quick Resume doesn't answer one, and Scarlett waited for it
+            // with everything on screen stuck. With games frozen only Scarlett's own windows are asked (see SleepFrom).
+            if (QuickResume.HasSuspendedGames)
+            {
+                bool main = SleepFrom(App.MainHwnd), overlay = SleepFrom(OverlayService.Window);
+                if (main || overlay) return;
+            }
+            _ = Task.Run(() => SleepBounded(TimeSpan.FromMilliseconds(2500)));
         }
 
         /// <summary>How Sleep puts this PC to sleep, from the sleep states Windows reports (read once, logged once).</summary>
