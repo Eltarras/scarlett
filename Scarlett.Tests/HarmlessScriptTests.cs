@@ -142,7 +142,6 @@ namespace Scarlett.Tests
             Directory.CreateDirectory(folder);
             File.WriteAllText(Path.Combine(folder, "a.txt"), "keep");
             File.WriteAllText(Path.Combine(both, "keep.txt"), "keep");
-            File.WriteAllText(Path.Combine(test, "run.ps1"), "");
             string start = $"$folder = Join-Path $env:ProgramFiles 'Scarlett'\n$inside = Join-Path $folder 'a.txt'\n$out = '{Path.Combine(both, "test-2").Replace("'", "''")}'\n";
             var ended = new (string Script, string Named)[]
             {
@@ -171,10 +170,10 @@ namespace Scarlett.Tests
                 (@"Set-Content -LiteralPath 'Env:\SCARLETT_TEST_NOTHING' -Value 'x'", "Set-Content on 'Env:"),
                 ("New-Item -ItemType Junction -Path (Join-Path $folder 'b') | Out-Null", "New-Item makes a 'Junction'"),
             };
-            string[] there() => Directory.GetFileSystemEntries(both, "*", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal).ToArray();
+            string[] there() => Directory.GetFileSystemEntries(both, "*", SearchOption.AllDirectories).Where(f => !Regex.IsMatch(f, @"\\run\.\d+\.ps1$")).OrderBy(f => f, StringComparer.Ordinal).ToArray();
             var before = there();
 
-            var ran = HarmlessScript.RunEach(test, null, null, ended.Select(e => start + e.Script + "\n'went on'").ToArray());
+            var ran = HarmlessScript.RunEach(test, null, Path.Combine(test, "run.ps1"), ended.Select(e => start + e.Script + "\n'went on'").ToArray());
 
             var wrong = ended.Zip(ran, (e, r) => (e.Script, e.Named, r.Output)).Where(r => !r.Output.Contains(HarmlessScript.Ended + " " + r.Named, StringComparison.Ordinal) || r.Output.Contains("went on", StringComparison.Ordinal))
                 .Select(r => $"{r.Script}\n    (\"{r.Named}\" was expected; it printed: {r.Output.Trim()})").ToList();

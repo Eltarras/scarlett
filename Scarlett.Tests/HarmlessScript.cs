@@ -71,26 +71,29 @@ namespace Scarlett.Tests
         /// <param name="at">The file it runs from.</param>
         internal static (int Code, string Output) Run(string root, string script, string? stubs = null, string? at = null)
         {
-            var (code, output) = RunEach(root, stubs, at, script)[0];
+            var (code, output) = RunEach(root, stubs, at ?? Path.Combine(root, "run.ps1"), script)[0];
             Assert.False(code == 99 || output.Contains(Ended, StringComparison.Ordinal), "The script was ended: it was about to write or delete outside the test's folder.\n" + output);
             return (code, output);
         }
 
-        /// <summary>The same for several, one after another, also when the test's functions end one. None runs unless all may.</summary>
-        internal static (int Code, string Output)[] RunEach(string root, string? stubs, string? at, params string[] scripts)
+        /// <summary>The same for several, also when the test's functions end one. None runs unless all may. Four at a time, from files of their own beside <paramref name="at"/>, so none may need what another did.</summary>
+        internal static (int Code, string Output)[] RunEach(string root, string? stubs, string at, params string[] scripts)
         {
             string refused = string.Join("\n", Refusals(root, stubs, scripts).Where(r => r.Length > 0));
             Assert.True(refused.Length == 0, "The script was not run: it does something here that could reach past the test's folder.\n" + refused
                 + "\nGive the test a stand-in for it, or, when it can't change anything anywhere, add it to the lists in HarmlessScript.");
-            string file = at ?? Path.Combine(root, "run.ps1");
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            return scripts.Select(script =>
+            Directory.CreateDirectory(Path.GetDirectoryName(at)!);
+            if (scripts.Length == 1) return new[] { RunOne(at, scripts[0]) };
+            return scripts.Select((script, i) => (Script: script, File: Path.ChangeExtension(at, $"{i:000}.ps1"))).AsParallel().AsOrdered().WithDegreeOfParallelism(4)
+                .Select(run => RunOne(run.File, run.Script)).ToArray();
+
+            (int, string) RunOne(string file, string script)
             {
                 File.WriteAllText(file, Guards(root) + Checked(script, stubs), new UTF8Encoding(true));
                 var (code, output, errors) = TestPowerShell.Run(file, root, TestPowerShell.Limit);
                 Assert.True(code != 98, "The stand-ins were not in place, so the script was not run.");
                 return (code, output + errors);
-            }).ToArray();
+            }
         }
 
         /// <summary>What each script may not do here, by script; empty for one that may run. Nothing in them is run.</summary>
