@@ -5393,6 +5393,10 @@ Menu · M    View · V</value>
     <value>Funziona in qualsiasi gioco che supporta il controller.</value>
     <comment>Controller panel — Gyro aiming switch, with gyro as right stick: where it works</comment>
   </data>
+  <data name="CouldntLoadArtworkSearchAgain" xml:space="preserve">
+    <value>Impossibile caricare le grafiche. Cerca di nuovo per riprovare.</value>
+    <comment>GameOptionsPanels.Artwork.cs — the picker, when the search failed</comment>
+  </data>
   <data name="GyroAimingDescriptionStick" xml:space="preserve">
     <value>Mira muovendo il dispositivo. Il controller aggiunge il movimento allo stick destro.</value>
     <comment>Controller panel — Gyro aiming page description, with gyro as right stick</comment>

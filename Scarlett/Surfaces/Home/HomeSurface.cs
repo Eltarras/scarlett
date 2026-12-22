@@ -432,7 +432,7 @@ namespace Scarlett.Surfaces
             }
             else
             {
-                hints.Add(("A", HeroPlace == 2 ? L10n.Get("GamePreset") : _model.OnGame ? PlayLabel.Text : "Open"));
+                hints.Add(("A", HeroPlace == 2 ? L10n.Get("GamePreset") : _model.OnGame ? PlayLabel.Text : L10n.Get("Open")));
                 game = _model.Selected;
             }
             if (game == null) return;
@@ -936,7 +936,10 @@ namespace Scarlett.Surfaces
                 HeroMeta.Text = L10n.Format("Text0Games1Apps2Sources", LibraryService.Games.Count, LibraryService.Apps.Count, stores);
                 _heroFriendLine = false;
                 HeroFriendActivity.Visibility = Visibility.Collapsed;
+                // The last game's time played and achievements go too, and an answer still on its way for it is dropped.
+                _statsRequest++;
                 UpdatePresetButton();
+                HeroStats.Visibility = Visibility.Collapsed;
                 SetHero(null);
                 return;
             }
@@ -1825,6 +1828,8 @@ namespace Scarlett.Surfaces
             }
             UpdatePlayButton();
             UpdateHeroMeta();
+            // Suspended or resumed in place: the same games, so nothing above drew the hints again.
+            if (_homePresenting) _host.UpdateFooter();
         }
 
         private void BuildStrip(List<Game> games)

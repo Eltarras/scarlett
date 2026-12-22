@@ -466,6 +466,29 @@ namespace Scarlett.Pages
 
         // ── Lifecycle ───────────────────────────────────────────────────
 
+        /// <summary>
+        /// The keyboard to the page. At start-up it is made visible just before this and isn't loaded yet: XAML refuses the
+        /// focus then, and every key was lost until Tab or a click gave it to something.
+        /// </summary>
+        private void TakeKeyboardFocus()
+        {
+            if (Focus(FocusState.Programmatic)) return;
+            DebugLogger.Log($"[Shell] keyboard focus not taken yet (loaded: {IsLoaded}); again once the page is up");
+            void Again()
+            {
+                // Something that took it meanwhile (a search box, a panel's text field) keeps it.
+                if (_shellActive && XamlRoot is { } root && Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(root) is not (TextBox or PasswordBox))
+                    Focus(FocusState.Programmatic);
+            }
+            if (IsLoaded) { DispatcherQueue.TryEnqueue(Again); return; }
+            void OnLoaded(object sender, RoutedEventArgs e)
+            {
+                Loaded -= OnLoaded;
+                Again();
+            }
+            Loaded += OnLoaded;
+        }
+
         /// <summary>Called whenever the shell comes to the front (startup, Home button, redirects).</summary>
         public void Activate()
         {
@@ -473,7 +496,7 @@ namespace Scarlett.Pages
             SetLauncherForeground(GameSession.IsForeground(App.MainHwnd));
             UpdateStatus();
             _homeSurface.FocusLastQuickResume(); // back on Home: your last game first, Resume selected
-            Focus(FocusState.Programmatic);
+            TakeKeyboardFocus();
             _ = LibraryService.RefreshAsync(); // pick up anything installed or played meanwhile
             _ = AnnounceUpdateAsync();
             ShowWelcomeTourIfNeeded();

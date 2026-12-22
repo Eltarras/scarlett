@@ -5,6 +5,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixes on Home, the game page and the living room pages.**
+  - A keyboard works as soon as Scarlett starts. Its keys did nothing until you pressed Tab or clicked something.
+  - The last game's time played and achievements no longer stay under Home's title when you move on to the Library tile.
+  - The hints at the bottom follow at once when you suspend or resume a game with Y.
+  - Renaming a game you added yourself, or an emulated one, shows the art for its new name right away.
+  - Leaving the Wi-Fi page while it looks for networks no longer opens a password box over the page you went to.
+  - A few words that were always in English are translated: Open, Resume, and the message when artwork can't be loaded.
+
+  Not tried on a handheld yet.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it

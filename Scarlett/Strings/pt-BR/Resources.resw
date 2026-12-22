@@ -5357,6 +5357,10 @@ Menu · M    Exibir · V</value>
     <value>Nenhuma arte encontrada. Tente buscar por outro nome do jogo.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="CouldntLoadArtworkSearchAgain" xml:space="preserve">
+    <value>Não foi possível carregar as artes. Busque de novo para tentar outra vez.</value>
+    <comment>GameOptionsPanels.Artwork.cs — the picker, when the search failed</comment>
+  </data>
   <data name="Ready" xml:space="preserve">
     <value>Pronto</value>
     <comment>LaunchMonitor.cs</comment>
