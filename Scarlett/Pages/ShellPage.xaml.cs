@@ -817,8 +817,21 @@ namespace Scarlett.Pages
             _surfaces.Route(b);
         }
 
+        /// <summary>A press waiting for its key's character to go by (<see cref="PadKeyboard.TypesIntoWhatItOpens"/>).</summary>
+        private PadButton? _heldPress;
+
+        private void RunHeldPress()
+        {
+            if (_heldPress is not { } button) return;
+            _heldPress = null;
+            // On its own turn of the UI thread an exception would end Scarlett; from a key it is logged and survived.
+            try { OnPad(button); }
+            catch (Exception ex) { DebugLogger.Log($"[Shell] {button} from the keyboard failed: {ex}"); }
+        }
+
         private void OnKeyDown(object sender, KeyRoutedEventArgs e)
         {
+            RunHeldPress(); // before the next key, so quick presses keep their order
             if (e.Key == VirtualKey.F9 && DevPreview.ThemeSwitching)
             {
                 // Development only, with a dev-theme file: F9 switches Home's theme.
@@ -849,7 +862,11 @@ namespace Scarlett.Pages
                 if (e.OriginalSource is TextBox or PasswordBox)
                 {
                     if (SearchEditing) LeaveSearch(false);
-                    else Focus(FocusState.Programmatic);
+                    else
+                    {
+                        OnScreenKeyboard.Hide();
+                        Focus(FocusState.Programmatic);
+                    }
                 }
                 // A store's own sign-in page takes the keyboard with it: nothing else gives it the keys.
                 else if ((ActiveSettings?.ActivePage ?? (_panels.Count > 0 ? _panels[^1] : null))?.Extra is WebView2 web) web.Focus(FocusState.Keyboard);
@@ -861,9 +878,12 @@ namespace Scarlett.Pages
             if (b != null)
             {
                 // The key's character is already waiting behind it and goes to whatever has the keyboard by then.
-                if (!PadKeyboard.TypesIntoWhatItOpens(e.Key)
-                    || !DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => OnPad(b.Value)))
-                    OnPad(b.Value);
+                if (PadKeyboard.TypesIntoWhatItOpens(e.Key))
+                {
+                    _heldPress = b;
+                    if (!DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, RunHeldPress)) RunHeldPress();
+                }
+                else OnPad(b.Value);
                 e.Handled = true;
             }
         }
