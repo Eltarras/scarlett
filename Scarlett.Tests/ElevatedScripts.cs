@@ -114,10 +114,11 @@ namespace Scarlett.Tests
 
         /// <summary>
         /// What removes something: PowerShell's cmdlets with their aliases, .NET's Delete calls, reg delete, a mirroring
-        /// robocopy, a driver package's deletion, and the scripts' own RemoveEmptyKey.
+        /// robocopy, a driver package's deletion, and the scripts' own RemoveEmptyKey. A cmdlet right after a line end written
+        /// as \n in the C# counts too.
         /// </summary>
         internal static readonly Regex Removal = new(
-            @"\bRemove-Item(Property)?\b|(?<!function )\bRemoveEmptyKey\b|\bClear-(Item|ItemProperty|Content)\b|(?<![\w.$/'-])(ri|rm|rd|rp|rmdir|del|erase)(\.exe)?\s+\S"
+            @"(\b|(?<=\\n))Remove-Item(Property)?\b|(?<!function )\bRemoveEmptyKey\b|\bClear-(Item|ItemProperty|Content)\b|(?<![\w.$/'-])(ri|rm|rd|rp|rmdir|del|erase)(\.exe)?\s+\S"
             + @"|(\[[\w.]+\]::|\$\w+\.)Delete\w*\(|\breg(\.exe)?['""]?\s+delete\b|'delete'|/(mir|purge)\b|'?/delete-driver",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 

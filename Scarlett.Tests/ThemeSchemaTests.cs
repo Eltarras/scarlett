@@ -67,7 +67,7 @@ namespace Scarlett.Tests
             foreach (string folder in folders)
             {
                 string id = Path.GetFileName(folder);
-                Assert.True(project.Contains($@"Include=""Themes\{id}\**\*.json"" LogicalName=""Scarlett.Themes.{id}/", StringComparison.Ordinal),
+                Assert.True(project.Contains($@"<EmbeddedResource Include=""Themes\{id}\**\*.json"" LogicalName=""Scarlett.Themes.{id}/", StringComparison.Ordinal),
                     $"{id} is in Scarlett/Themes but Scarlett.csproj doesn't embed it, so it is missing from the app.");
             }
             foreach (string folder in ThemeFolders().SelectMany(Directory.GetDirectories))
