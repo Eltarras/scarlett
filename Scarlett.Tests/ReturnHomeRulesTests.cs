@@ -1,4 +1,5 @@
 using Scarlett.Services;
+using Scarlett.Surfaces;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -71,6 +72,16 @@ namespace Scarlett.Tests
         public void BackInTheGameItCountsAgain()
         {
             Assert.True(In((TitleFront.Scarlett, true), (TitleFront.OtherGame, true), (TitleFront.Title, true)));
+        }
+
+        // ── The Quick Resume screen ──────────────────────────────────────
+
+        [Fact]
+        public void PressesAreIgnoredWhileAGameWakesButNeverForGood()
+        {
+            Assert.False(ResumeScreenRules.PressCloses(0));
+            Assert.False(ResumeScreenRules.PressCloses(30_000)); // as long as the game's window is waited for
+            Assert.True(ResumeScreenRules.PressCloses(ResumeScreenRules.StuckAfterMs));
         }
     }
 }

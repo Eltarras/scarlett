@@ -764,6 +764,8 @@ namespace Scarlett.Pages
             // driven. Otherwise the welcome tour, while it runs, is the stack's guide: it has each press first and holds back
             // what it doesn't allow.
             if (_surfaces.Intercept(b)) return;
+            // The page under the Quick Resume screen can't be seen. A menu over the game, already in front, still works.
+            if (!GameMenuOverGame && !QuickMenuOpen && _resume.TakesPress()) return;
             // The panels, the game page, its media viewer and the game menu are on the surface stack, over the tab: the panels
             // have the controller while one is open, otherwise the screen on top (the menu, while it is open: nothing opens
             // over it but panels).

@@ -112,6 +112,7 @@ namespace Scarlett.Surfaces
 
             Root.Children.Add(grid);
             _resumeTransition = grid;
+            _shownAt = Environment.TickCount64;
             grid.Opacity = 1;
         }
 
@@ -142,6 +143,23 @@ namespace Scarlett.Surfaces
             Root.Children.Remove(grid);
         }
 
+        private long _shownAt; // Environment.TickCount64
+
+        /// <summary>
+        /// A press while the screen is up does nothing to the page it covers; if the resume is stuck it takes the screen
+        /// away (<see cref="ResumeScreenRules"/>). False when the screen isn't up.
+        /// </summary>
+        public bool TakesPress()
+        {
+            if (_resumeTransition == null) return false;
+            if (ResumeScreenRules.PressCloses(Environment.TickCount64 - _shownAt))
+            {
+                DebugLogger.Log("[QuickResume] the resume screen has been up too long: closed by a press");
+                Hide();
+            }
+            return true;
+        }
+
         /// <summary>
         /// A game in Quick Resume, woken behind the resume screen (from Home, its page or Library). A game running behind
         /// Scarlett is suspended first when Settings say so (Suspend when switching games): every caller gets that here,
@@ -162,7 +180,9 @@ namespace Scarlett.Surfaces
             _homeFeed.SuspendRunningOtherThan(g);
             _gamePage.Close();
             Show(g);
-            var ms = await QuickResume.ResumeAsync(g.Key, Time);
+            long? ms = null;
+            try { ms = await QuickResume.ResumeAsync(g.Key, Time); }
+            catch (Exception ex) { DebugLogger.Log($"[QuickResume] resuming {g.Name} failed: {ex}"); } // the screen must not stay up
             Hide(delayMs: ms == null ? 0 : 600);
             if (ms == null) _host.ShowToast(L10n.Format("CouldntBring0Back", g.Name), NoticeKind.Error);
         }
