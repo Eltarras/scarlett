@@ -477,8 +477,8 @@ namespace Scarlett.Services
             var now = DateTime.UtcNow;
             // A gap in the upkeep is a wake: the chip may have come up again in its own mode (AllyChipWrites).
             if (HardwareRemappingAvailable && now - _lastTick > TimeSpan.FromSeconds(5)) AllyController.ForgetMode();
-            // The rewrite every two minutes waits while a mapped key is held: writing the chip ends a paddle's hold.
-            if (TriggerRangesAvailable && (now - _lastTick > TimeSpan.FromSeconds(5) || (now - _chipAt > TimeSpan.FromMinutes(2) && _held.Count == 0)))
+            // The rewrite every two minutes waits while a mapped key or a paddle is held: writing the chip ends a paddle's hold.
+            if (TriggerRangesAvailable && (now - _lastTick > TimeSpan.FromSeconds(5) || (now - _chipAt > TimeSpan.FromMinutes(2) && _held.Count == 0 && !BackButtons.Any(BackDown))))
                 RefreshContext(force: true);
             else if (_chipGame == null && _pid > 4 && _pid != Environment.ProcessId)
                 RefreshContext(); // the foreground game may have appeared in the library since the last lookup

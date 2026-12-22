@@ -35,13 +35,18 @@ namespace Scarlett.Services
                 _ = Task.Run(Suspend);
                 return;
             }
-            // Never a plain broadcast from here: a game frozen by Quick Resume doesn't answer one, and Scarlett waited for it
-            // with everything on screen stuck. With games frozen only Scarlett's own windows are asked (see SleepFrom).
-            if (QuickResume.HasSuspendedGames)
-            {
-                bool main = SleepFrom(App.MainHwnd), overlay = SleepFrom(OverlayService.Window);
-                if (main || overlay) return;
-            }
+            ScreenOff();
+        }
+
+        /// <summary>
+        /// Through one of Scarlett's own windows, not broadcast to every window as it was: a frozen game (Quick Resume, or
+        /// held behind Scarlett or its menu) doesn't answer a broadcast, and Scarlett waited for it with everything on screen
+        /// stuck. The overlay's window first, a plain one on its own thread, where Windows' default handling turns the
+        /// screen off. Only one: a second could act after the wake and turn the screen off again.
+        /// </summary>
+        private static void ScreenOff()
+        {
+            if (SleepFrom(OverlayService.Window) || SleepFrom(App.MainHwnd)) return;
             _ = Task.Run(() => SleepBounded(TimeSpan.FromMilliseconds(2500)));
         }
 
@@ -113,7 +118,7 @@ namespace Scarlett.Services
                 DebugLogger.Log($"[Power] suspending failed ({Marshal.GetLastWin32Error()}); turning the screen off instead");
             }
             catch (Exception ex) { DebugLogger.Log($"[Power] suspending failed: {ex.Message}; turning the screen off instead"); }
-            SleepBounded(TimeSpan.FromMilliseconds(2500));
+            ScreenOff();
         }
 
         /// <summary>SetSuspendState needs the shutdown privilege switched on in Scarlett's own token (users have it, off).</summary>
