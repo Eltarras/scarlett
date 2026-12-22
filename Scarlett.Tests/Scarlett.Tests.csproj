@@ -190,6 +190,7 @@
     <Compile Include="../Scarlett/Services/Downloads/LegendarySignIn.cs" Link="Downloads/LegendarySignIn.cs" />
     <Compile Include="../Scarlett/Services/Downloads/LegendaryOwned.cs" Link="Downloads/LegendaryOwned.cs" />
     <Compile Include="../Scarlett/Services/Downloads/SteamGameFolder.cs" Link="Downloads/SteamGameFolder.cs" />
+    <Compile Include="../Scarlett/Services/Downloads/SteamManifestPoll.cs" Link="Downloads/SteamManifestPoll.cs" />
     <Compile Include="../Scarlett/Services/FullScreenRules.cs" Link="Services/FullScreenRules.cs" />
     <Compile Include="../Scarlett/Services/PointerRules.cs" Link="Services/PointerRules.cs" />
     <Compile Include="../Scarlett/Services/LosslessScalingRules.cs" Link="Services/LosslessScalingRules.cs" />
