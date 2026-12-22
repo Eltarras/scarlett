@@ -34,6 +34,28 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheToggleActsOnTheAppInFrontWhileTheyAreOffInSettings()
+        {
+            var off = new DesktopControlsSettings { Enabled = false };
+            var chrome = Edge with { ProgramPath = @"C:\Program Files\Google\Chrome\Application\chrome.exe" };
+            DesktopTarget? After(DesktopFacts facts, DesktopTarget? last) => DesktopControls.ToggleTarget(Decide(facts, off), facts, last);
+
+            // Off since the start, and an app seen before they were switched off: either way what is in front now.
+            var target = After(chrome, null);
+            Assert.Equal("chrome.exe", target?.App);
+            Assert.Equal("chrome.exe", After(chrome, After(Edge, null))?.App);
+            // The toggle then turns them on for it.
+            Assert.False(DesktopControls.OnFor(off, target!.Value.App, target.Value.CountsAsGame));
+
+            // Scarlett or Game Bar in front: the one before. A game that can't be kept: nothing.
+            Assert.Equal(target, After(Edge with { ScarlettInFront = true }, target));
+            Assert.Equal(target, After(Edge with { ProgramPath = @"C:\Apps\GameBar.exe" }, target));
+            Assert.Null(After(Edge with { KnownGame = "Hades" }, target));
+            var game = After(Edge with { KnownGame = "Hades", KnownGameKey = "steam:1145360" }, target);
+            Assert.Equal(("steam:1145360", "Hades"), (game?.GameKey, game?.GameName));
+        }
+
+        [Fact]
         public void SleepSetupAndAnotherAppWithTheControllerTurnItOff()
         {
             Assert.Equal("sleep", Decide(Edge with { Sleeping = true }).Reason);
