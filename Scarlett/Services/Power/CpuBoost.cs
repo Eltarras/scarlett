@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace Scarlett.Services.Power
@@ -47,19 +46,12 @@ namespace Scarlett.Services.Power
                     if (on)
                     {
                         d.CpuBoostOff = false;
-                        var before = d.CpuBoostBefore.TryGetValue(Key(plan), out var text) ? BoostIndex.Decode(text) : null;
-                        PutBack(asked: true);
-                        // A plan Scarlett never changed, with boost off in Windows already: on means on.
-                        if (before == null && Read(plan) is { } now && (!BoostIndex.IsOn(now.Ac) || !BoostIndex.IsOn(now.Dc)))
-                        {
-                            var (ac, dc) = BoostIndex.Restored(now);
-                            Write(plan, ac, dc);
-                        }
+                        Plans.TurnOn(plan);
                     }
                     else
                     {
                         d.CpuBoostOff = true;
-                        HoldOff(plan);
+                        Plans.HoldOff(plan);
                     }
                     SettingsStore.Save();
                     // Windows applies a plan's changed values when the plan is made active again.
@@ -83,7 +75,7 @@ namespace Scarlett.Services.Power
                 lock (Gate)
                 {
                     if (!SettingsStore.Data.CpuBoostOff) return;
-                    HoldOff(plan);
+                    Plans.HoldOff(plan);
                     SettingsStore.Save();
                 }
             }
@@ -115,7 +107,7 @@ namespace Scarlett.Services.Power
                     var d = SettingsStore.Data;
                     if (!d.CpuBoostOff && d.CpuBoostBefore.Count == 0) return;
                     d.CpuBoostOff = false;
-                    PutBack(asked: false);
+                    Plans.PutBack(asked: false);
                     SettingsStore.Save();
                     if (ActivePlan() is Guid plan) Activate(plan);
                 }
@@ -124,36 +116,8 @@ namespace Scarlett.Services.Power
             catch (Exception ex) { DebugLogger.Log($"[Boost] restoring the plans failed: {ex.Message}"); }
         }
 
-        /// <summary>Remember a plan's values (the first time only), then write boost off for both power sources.</summary>
-        private static void HoldOff(Guid plan)
-        {
-            var before = SettingsStore.Data.CpuBoostBefore;
-            if (!before.ContainsKey(Key(plan)) && Read(plan) is { } v)
-                before[Key(plan)] = BoostIndex.Encode(v.Ac, v.Dc);
-            Write(plan, BoostIndex.Disabled, BoostIndex.Disabled);
-        }
-
-        /// <summary>
-        /// Write back each remembered plan's values. <paramref name="asked"/>: the user turned boost on, so a plan that
-        /// had it off before gets it on (Aggressive); otherwise exactly what was there.
-        /// </summary>
-        private static void PutBack(bool asked)
-        {
-            var before = SettingsStore.Data.CpuBoostBefore;
-            foreach (var (key, text) in before.ToList())
-            {
-                var saved = BoostIndex.Decode(text);
-                if (Guid.TryParse(key, out var plan))
-                {
-                    var (ac, dc) = asked ? BoostIndex.Restored(saved) : saved ?? BoostIndex.Restored(null);
-                    // A plan removed since (Armoury Crate reinstalled) can't be written: forget it all the same.
-                    Write(plan, ac, dc);
-                }
-                before.Remove(key);
-            }
-        }
-
-        private static string Key(Guid plan) => plan.ToString("D");
+        /// <summary>What to write and to remember (<see cref="BoostPlans"/>): under <see cref="Gate"/>.</summary>
+        private static BoostPlans Plans => new(SettingsStore.Data.CpuBoostBefore, Read, Write);
 
         private static (uint Ac, uint Dc)? Read(Guid plan)
         {
