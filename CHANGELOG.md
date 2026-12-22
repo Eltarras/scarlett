@@ -31,6 +31,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   and words that don't fit on a focused row wrap instead of scrolling. If you had Windows' Animation effects off to
   keep Scarlett still, turn Reduce motion on. Reported by kirk062717 on Discord.
 
+- **Fixed: Steam's questions couldn't be answered while a game was starting.** Offline, Steam asks whether to play
+  without syncing before it starts the game. Going to Steam with Task View or Alt+Tab once the loading screen offered
+  it put the loading screen straight back over it. Steam now stays in front when you go to it, and Y goes back to the
+  loading screen. Y also shows the question itself rather than Steam's main window, and a question Steam asks while its
+  window is shown is no longer hidden behind it. The same goes for the other launchers. Not tried on a handheld yet.
+  Reported by [kyleconrad](https://github.com/kyleconrad) in [#387](https://github.com/Eltarras/scarlett/issues/387).
+
 - **Themes: Home's carousel can keep the focused tile in one place and show its title.** A layout can set
   `"focusAnchor"` on the Home carousel (a column from 0 to 10, counted from the left) so the row scrolls under a
   focused tile that stays put, and `"showFocusTitle": true` to show the focused game's name beside its tile, as on a

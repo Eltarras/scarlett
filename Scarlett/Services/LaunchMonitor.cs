@@ -633,8 +633,8 @@ namespace Scarlett.Services
             IntPtr game = IntPtr.Zero;
             LaunchPrompt? prompt = null;   // needs the player
             LaunchPrompt? offer = null;    // can be shown (Y), but is just progress or the launcher's normal UI
-            LaunchPrompt? launcherWindow = null; // a launcher's own window that has been up a while (the newest)
-            DateTime launcherWindowSeen = default;
+            // The launchers' own windows, and how each would be offered (LauncherWindows.ToOffer picks one).
+            var launcherWindows = new Dictionary<LauncherWindow, LaunchPrompt>();
             var adoptionCandidates = new List<(IntPtr Hwnd, uint Pid)>();
             _progressDialog = null;
             _xboxScreen = false;
@@ -769,12 +769,9 @@ namespace Scarlett.Services
                 // "play offline?", a cloud save conflict, updates). It can't be read; the loading screen offers to show
                 // it (Y). The newest one is offered: a question a client opens during the launch, not the client's own
                 // window that was already up behind it. The game's own launcher waits for Play, so it is offered sooner.
-                if (fromLauncher && now - _seenWindows[hwnd] > TimeSpan.FromSeconds(fromFolderLauncher ? 3 : 15) && !IsHidden(hwnd)
-                    && (launcherWindow == null || _seenWindows[hwnd] > launcherWindowSeen))
-                {
-                    launcherWindow = new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>(), FolderLauncher: fromFolderLauncher);
-                    launcherWindowSeen = _seenWindows[hwnd];
-                }
+                if (fromLauncher && !IsHidden(hwnd))
+                    launcherWindows[new LauncherWindow(hwnd, pid, _seenWindows[hwnd], TimeSpan.FromSeconds(fromFolderLauncher ? 3 : 15))] =
+                        new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>(), FolderLauncher: fromFolderLauncher);
                 return true;
             }, IntPtr.Zero);
             if (game == IntPtr.Zero && adoptionCandidates.Count > 0)
@@ -790,7 +787,8 @@ namespace Scarlett.Services
                 if (_loggedProcesses.Add(adoptedPid))
                     DebugLogger.Log($"[Launch] {_game.Name}: a window from {_paths.GetValueOrDefault(adoptedPid) ?? "an unknown program"} is up; taking that process for the game");
             }
-            offer ??= launcherWindow;
+            if (offer == null && LauncherWindows.ToOffer(launcherWindows.Keys, now) is IntPtr offered)
+                offer = launcherWindows.First(w => w.Key.Hwnd == offered).Value;
             prompt ??= offer;
             OtherWindows = others;
 
