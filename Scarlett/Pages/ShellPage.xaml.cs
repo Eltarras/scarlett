@@ -841,6 +841,14 @@ namespace Scarlett.Pages
                 e.Handled = true;
                 return;
             }
+            if (e.Key == VirtualKey.Tab)
+            {
+                // Scarlett has a cursor of its own: Tab would only move the keyboard off the page, and every key was lost
+                // after it. From a text field it still goes on to the next one, and back to the page when there is none.
+                if (e.OriginalSource is TextBox or PasswordBox) DispatcherQueue.TryEnqueue(KeepKeyboardFocus);
+                else e.Handled = true;
+                return;
+            }
             if (e.OriginalSource is TextBox or PasswordBox) return; // typing in a text field
             if (e.Handled) return;
             var b = PadKeyboard.ButtonFor(e.Key);
