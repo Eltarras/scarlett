@@ -92,7 +92,8 @@ namespace Scarlett.Surfaces
                     d.Report = ProblemReport.Build(category, null, facts, log, scrubber, DateTime.UtcNow);
                     return d;
                 });
-                OpenReportPreview(draft);
+                // Left meanwhile, or a second press while the first one's preview came up: not another one.
+                if (Settings.Active?.ActivePage == categories) OpenReportPreview(draft);
             }
             catch (Exception ex)
             {
@@ -235,17 +236,21 @@ namespace Scarlett.Surfaces
             draft.Sending = false;
             preview.List.RefreshValues();
 
+            // Left while it was going: the answer is said where the player is now, not opened as a page over it.
+            bool left = Settings.Active?.ActivePage != preview;
             if (answer.Sent)
             {
                 d.ProblemReportsSent = ReportLimit.Record(d.ProblemReportsSent, DateTime.UtcNow);
                 SettingsStore.Save();
                 DebugLogger.Log($"[Report] sent as {answer.Id} ({ProblemReport.WireId(draft.Category)}, {draft.Report.LogLines} log lines)");
-                OpenReportSent(draft, preview, answer.Id!);
+                if (left) Host.ShowToast($"{L10n.Get("ReportSentTitle")}  ·  {answer.Id}");
+                else OpenReportSent(draft, preview, answer.Id!);
             }
             else
             {
                 DebugLogger.Log($"[Report] not sent: {answer.Refusal}");
-                OpenReportNotSent(draft, preview, answer.Refusal);
+                if (left) Host.ShowToast(L10n.Get("ReportNotSentTitle"), NoticeKind.Error);
+                else OpenReportNotSent(draft, preview, answer.Refusal);
             }
         }
 
