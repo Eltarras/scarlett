@@ -105,6 +105,7 @@ namespace Scarlett.Tests
                 ("$home = Join-Path $folder 'a'\nRemove-Item -LiteralPath $home -Recurse", "$home can't be set"),
                 ("foreach ($pshome in @($folder)) { Remove-Item -LiteralPath $pshome }", "$pshome can't be set"),
                 ("$PSDefaultParameterValues = @{ 'Remove-Item:Recurse' = $true }", "$PSDefaultParameterValues can't be set"),
+                (@"$PSDefaultParameterValues['New-Item:Name'] = '..\..\out'", "parameters for commands, also for the ones the test's functions call"),
                 (@"$env:ProgramFiles = 'C:\Program Files'", "ProgramFiles is the test's to set"),
                 (@"${C:\a.txt} = 'x'", "a variable that is a drive's"),
                 ("${function:Remove-Item} = { }", "a variable that is a drive's"),

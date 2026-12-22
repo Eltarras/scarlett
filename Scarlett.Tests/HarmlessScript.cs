@@ -14,6 +14,9 @@ namespace Scarlett.Tests
     {
         internal static readonly TimeSpan Limit = TimeSpan.FromMinutes(2);
 
+        /// <summary>For the check: asking for a command PowerShell doesn't have makes it look through every module, which is slow the first time.</summary>
+        internal static readonly TimeSpan CheckLimit = TimeSpan.FromMinutes(5);
+
         internal static readonly string Program = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
 
         /// <summary>Runs a script file, with the test's own folder as the current one: a relative path can't lead to anybody's files.</summary>
@@ -99,7 +102,7 @@ namespace Scarlett.Tests
             for (int i = 0; i < scripts.Length; i++) File.WriteAllText(Path.Combine(toRead, $"{i:000}.ps1"), guards + (ActsWhenRead(scripts[i]) ? "" : Checked(scripts[i], stubs)), new UTF8Encoding(true));
             string checker = Path.Combine(folder, "check.ps1");
             File.WriteAllText(checker, Checker, new UTF8Encoding(true));
-            var (code, output, errors) = TestPowerShell.Run(checker, root, TestPowerShell.Limit, "-Folder", toRead, "-Skip", $"{guards.Length}", "-StandIns", string.Join(",", StandIns(stubs).DefaultIfEmpty("none")));
+            var (code, output, errors) = TestPowerShell.Run(checker, root, TestPowerShell.CheckLimit, "-Folder", toRead, "-Skip", $"{guards.Length}", "-StandIns", string.Join(",", StandIns(stubs).DefaultIfEmpty("none")));
             var lines = output.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.Length > 0).ToList();
             // Only a check that came to its end counts.
             Assert.True(code == 0 && lines.Count > 0 && lines[^1] == $"checked {scripts.Length}", $"The scripts could not be checked, so none was run (exit code {code}):\n{output}{errors}");
@@ -348,6 +351,7 @@ namespace Scarlett.Tests
                         'FileRedirectionAst' { if ($a.Location.Extent.Text -ne '$null') { Refuse $a 'output sent to a file' } }
                         'VariableExpressionAst' {
                             if ($a.Splatted) { Refuse $a 'parameters only known when it runs' }
+                            if ((Plain $a) -eq 'PSDefaultParameterValues') { Refuse $a 'parameters for commands, also for the ones the test''s functions call' }
                             if ($a.VariablePath.IsDriveQualified -and $a.VariablePath.UserPath -ne 'env:ProgramFiles') { Refuse $a 'a variable that is a drive''s' }
                         }
                         'AssignmentStatementAst' {
