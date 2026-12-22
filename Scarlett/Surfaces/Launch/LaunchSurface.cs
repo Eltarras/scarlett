@@ -668,9 +668,10 @@ namespace Scarlett.Surfaces
         {
             if (_surfaced == IntPtr.Zero) return;
             LaunchMonitor.Unsurface(_surfaced);
-            foreach (var window in _raised) LaunchMonitor.Unsurface(window);
-            _raised.Clear();
             _leftSurfaced.Add(_surfaced);
+            foreach (var window in _raised) LaunchMonitor.Unsurface(window);
+            _leftSurfaced.UnionWith(_raised);
+            _raised.Clear();
             _surfaced = IntPtr.Zero;
             _surfacedInFront = false;
             GpHint.Visibility = Visibility.Collapsed;

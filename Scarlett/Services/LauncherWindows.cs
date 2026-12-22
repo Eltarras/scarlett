@@ -44,9 +44,9 @@ namespace Scarlett.Services
 
     /// <summary>
     /// Tells the player going to a launcher themselves from a launcher that took the front: the loading screen
-    /// covers the launcher again after the second, never after the first. The player comes from one of Windows' switchers;
+    /// covers the launcher again after the second, not after the first. The player comes from one of Windows' switchers;
     /// a launcher takes the front straight from Scarlett or from another program. An Alt+Tab over before the next look (350
-    /// ms) isn't seen, and a switcher closed again over a launcher that had the front counts as going to it.
+    /// ms) isn't seen, and a launcher that takes the front straight from a switcher counts as gone to.
     /// </summary>
     internal sealed class LauncherSwitch
     {
