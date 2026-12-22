@@ -807,7 +807,8 @@ namespace Scarlett.Surfaces
                     if (await closing) { ShowToast(L10n.Format("0Closed", g.Name)); return; }
                     ShowToast(L10n.Format("WindowsDidntLetScarlettClose0", g.Name), NoticeKind.Error);
                     _quickClosed.Remove(g.Key);
-                    if (_menuOpen && _menuCard) FillMenuBody();
+                    // Seconds later: another tab may be showing, which has nothing to draw again.
+                    if (_menuOpen && _menuCard && _model.Tab == MenuTab.Game) FillMenuBody();
                 }, Palette.Danger);
 
         /// <summary>

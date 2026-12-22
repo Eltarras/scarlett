@@ -114,7 +114,12 @@ namespace Scarlett.Surfaces
                     break;
                 case LivingRoomViewModel.ForceClose when argument is Game game:
                     _host.Confirm(PanelSide.Left, L10n.Format("Close0ImmediatelyUnsavedProgressLost", game.Name), L10n.Get("ForceClose"),
-                        () => { GameSession.ForceClose(game); _host.CloseAllPanels(); });
+                        async () =>
+                        {
+                            var closing = GameSession.ForceClose(game);
+                            _host.CloseAllPanels();
+                            if (!await closing) _host.ShowToast(L10n.Format("WindowsDidntLetScarlettClose0", game.Name), NoticeKind.Error);
+                        });
                     break;
                 case LivingRoomViewModel.OpenCheckout when argument is string checkout: ShowPhoneCheckout(checkout); break;
             }

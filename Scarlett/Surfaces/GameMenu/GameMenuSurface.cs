@@ -1451,9 +1451,11 @@ namespace Scarlett.Surfaces
             var name = target.Name;
             var closing = GameSession.ForceClose(target);
             _menuClose = "";
+            if (_menuPaused) _homeFeed.PausedKey = target.Key; // should Windows refuse, Return to game presses Esc again
             ReturnHomeFromGameMenu();
             // Said once it is known: Windows can refuse (a game running as administrator, or a protected one).
             bool closed = await closing;
+            if (closed && _homeFeed.PausedKey == target.Key) _homeFeed.PausedKey = null;
             ShowToast(L10n.Format(closed ? "0Closed" : "WindowsDidntLetScarlettClose0", name), closed ? NoticeKind.Info : NoticeKind.Error);
         }
 
