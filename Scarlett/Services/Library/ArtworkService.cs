@@ -972,7 +972,8 @@ namespace Scarlett.Services.Library
             string? steam = null;
             using (var doc = await GetJsonAsync($"https://www.steamgriddb.com/api/v2/games/id/{gid}?platformdata=steam"))
             {
-                if (doc != null && doc.RootElement.TryGetProperty("data", out var d)
+                if (doc == null) return null; // no answer (offline, too many requests): asked again next time
+                if (doc.RootElement.TryGetProperty("data", out var d)
                     && d.TryGetProperty("external_platform_data", out var ext) && ext.TryGetProperty("steam", out var s)
                     && s.ValueKind == JsonValueKind.Array && s.GetArrayLength() > 0 && s[0].TryGetProperty("id", out var sid))
                     steam = sid.ValueKind == JsonValueKind.String ? sid.GetString() : sid.GetRawText();
