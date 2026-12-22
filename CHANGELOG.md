@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Text that still showed in English is now translated.** Settings, plugins, driver updates, game presets, the update
+  channel and other newer parts had English text left in Arabic, Spanish, Indonesian, Italian, Brazilian Portuguese and
+  Simplified Chinese; every text now has a translation in each of them. Misspelled, wrong or outdated text was
+  corrected too, most of it in Italian. The new text was translated by machine, so corrections are welcome. A few
+  texts, in English as well, that sent you to a place in Settings that has moved now name the right one.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it

@@ -179,12 +179,14 @@
   <data name="GetTheTool" xml:space="preserve"><value>Obtener la herramienta</value></data>
   <data name="GettingASignInCode" xml:space="preserve"><value>Obteniendo un código de inicio de sesión…</value></data>
   <data name="GoToLibrary" xml:space="preserve"><value>Ir a la biblioteca</value></data>
+  <data name="GogGalaxyNotInstalled" xml:space="preserve"><value>GOG Galaxy no está instalado en este PC.</value></data>
   <data name="Graphics" xml:space="preserve"><value>Gráficos</value></data>
   <data name="HardwareDetected" xml:space="preserve"><value>Hardware detectado</value></data>
   <data name="Hidden" xml:space="preserve"><value>Ocultos</value></data>
   <data name="HoldActionGameBar" xml:space="preserve"><value>Game Bar</value></data>
   <data name="HoldActionKeyboard" xml:space="preserve"><value>Teclado en pantalla</value></data>
   <data name="HoldActionNothing" xml:space="preserve"><value>Nada</value></data>
+  <data name="HoldActionQuickMenu" xml:space="preserve"><value>Quick access</value></data>
   <data name="HoldActionRecord" xml:space="preserve"><value>Grabar lo que ha pasado</value></data>
   <data name="HoldActionScreenshot" xml:space="preserve"><value>Captura de pantalla</value></data>
   <data name="HoldActionTaskManager" xml:space="preserve"><value>Administrador de tareas</value></data>
@@ -584,6 +586,8 @@
   <data name="LaunchOptionsDescription" xml:space="preserve"><value>Añade argumentos de línea de comandos que se usan cuando Scarlett inicia este título. Borra el campo para usar las opciones de inicio predeterminadas.</value></data>
   <data name="LaunchOptionsHint" xml:space="preserve"><value>Escribe los argumentos, con comillas donde haga falta</value></data>
   <data name="LaunchOptionsUnavailable" xml:space="preserve"><value>El launcher actual no puede pasar estas opciones. Bórralas en Opciones del juego para usar su inicio predeterminado.</value></data>
+  <data name="LaunchViaGOG" xml:space="preserve"><value>Iniciar mediante GOG</value></data>
+  <data name="LaunchViaGOGDescription" xml:space="preserve"><value>Inicia los juegos de GOG a través de GOG Galaxy, para que se sincronicen sus partidas en la nube y se busquen antes sus actualizaciones. Si Galaxy no está instalado, los juegos se inician con su propio programa. Las opciones de Opciones del juego no se aplican cuando un juego se inicia a través de Galaxy.</value></data>
   <data name="LegendaryLaunchOptionsFailed" xml:space="preserve"><value>Legendary no pudo iniciar este juego con sus opciones guardadas.</value></data>
   <data name="MinimalUi" xml:space="preserve"><value>Interfaz mínima</value></data>
   <data name="MinimalUiDescription" xml:space="preserve"><value>Oculta la etiqueta de origen y el encabezado independiente Sigue jugando en Inicio.</value></data>
@@ -1016,6 +1020,7 @@
   <data name="BuiltIn" xml:space="preserve"><value>Integrado</value></data>
   <data name="PreviewAuto" xml:space="preserve"><value>Auto</value></data>
   <data name="PreviewGamepad" xml:space="preserve"><value>Mando</value></data>
+  <data name="InGamesDiffersSuffix" xml:space="preserve"><value>  ·  En juegos: {0}</value></data>
   <data name="DefaultSuffixMid" xml:space="preserve"><value>  ·  predeterminado</value></data>
   <data name="AssignThisButtonInYourDeviceControllerSoftware" xml:space="preserve"><value>Asigna este botón en el software de mando de tu dispositivo.</value></data>
   <data name="OnTheBackOfTheGripItCanSend" xml:space="preserve"><value>En la parte trasera del agarre. Puede enviar un botón del mando o una tecla del teclado.</value></data>
@@ -1357,6 +1362,7 @@
   <data name="UpdateFailed" xml:space="preserve"><value>Falló la actualización</value></data>
   <data name="0CouldnTUpdate1" xml:space="preserve"><value>{0} no se pudo actualizar. {1}</value></data>
   <data name="0ClosedBeforeItFinishedStarting" xml:space="preserve"><value>{0} se cerró antes de terminar de iniciarse</value></data>
+  <data name="NothingStartedFor0" xml:space="preserve"><value>No se inició nada para {0}: prueba a iniciarlo de nuevo</value></data>
   <data name="Updating0" xml:space="preserve"><value>Actualizando {0}…</value></data>
   <data name="Loading0" xml:space="preserve"><value>Cargando {0}…</value></data>
   <data name="WaitingFor0" xml:space="preserve"><value>Esperando a {0}…</value></data>
@@ -1460,6 +1466,8 @@
   <data name="TriggersSummary" xml:space="preserve"><value>LT {0} · RT {1}</value></data>
   <data name="StickLighting" xml:space="preserve"><value>Iluminación de los sticks</value></data>
   <data name="StickLightingDescription" xml:space="preserve"><value>Los anillos de luz alrededor de los sticks.</value></data>
+  <data name="XboxButtonLight" xml:space="preserve"><value>Luz del botón Xbox</value></data>
+  <data name="XboxButtonLightDescription" xml:space="preserve"><value>La luz del botón Xbox. Scarlett la vuelve a encender cuando el portátil se inicia o se despierta.</value></data>
   <data name="StickLightingNotSetYet" xml:space="preserve"><value>Se queda como está hasta que cambies algo aquí</value></data>
   <data name="StickLightingNeedsControl0" xml:space="preserve"><value>Definido por {0}. Necesita el control de rendimiento de Scarlett</value></data>
   <data name="StickLightingAppRunning0" xml:space="preserve"><value>Definido por {0}, que se ejecuta junto a Scarlett</value></data>
@@ -1503,6 +1511,8 @@
   <data name="StickColourPurple" xml:space="preserve"><value>Morado</value></data>
   <data name="StickColourPink" xml:space="preserve"><value>Rosa</value></data>
   <data name="StickColourWhite" xml:space="preserve"><value>Blanco</value></data>
+  <data name="StickColourCustom" xml:space="preserve"><value>Personalizado</value></data>
+  <data name="StickColourCustomDescription" xml:space="preserve"><value>Elige un color exacto para las luces de los sticks con los controles deslizantes de cada canal.</value></data>
   <data name="ChangeMap" xml:space="preserve"><value>Cambiar mapa</value></data>
   <data name="Reset0" xml:space="preserve"><value>¿Restablecer {0}?</value></data>
   <data name="ResetThisButton" xml:space="preserve"><value>Restablecer este botón</value></data>
@@ -1927,6 +1937,9 @@
   <data name="UseThisProgram" xml:space="preserve"><value>Usar este programa</value></data>
   <data name="OpenUse" xml:space="preserve"><value>Abrir / usar</value></data>
   <data name="Program0NowStartsWith1" xml:space="preserve"><value>{0} ahora se inicia con {1}</value></data>
+  <data name="QuickMenuFullMenu" xml:space="preserve"><value>Menú completo</value></data>
+  <data name="CommandCenter" xml:space="preserve"><value>Command Center</value></data>
+  <data name="QuickAccessNoGame" xml:space="preserve"><value>No es un juego de tu biblioteca</value></data>
   <data name="QuickAccessRecent" xml:space="preserve">
     <value>Recientes</value>
   </data>
@@ -2491,6 +2504,10 @@
     <value>Metadatos de LaunchBox actualizados · {0} juegos</value>
     <comment>LibrarySettingsRows.cs — success toast; {0} is the number of indexed games</comment>
   </data>
+  <data name="Metadata" xml:space="preserve">
+    <value>Metadatos</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library section for optional game metadata sources</comment>
+  </data>
   <data name="UpdateLaunchBoxMetadata" xml:space="preserve">
     <value>Actualizar base de datos de LaunchBox</value>
     <comment>LibrarySettingsRows.cs — Settings → Library action to download and index Metadata.zip</comment>
@@ -2616,6 +2633,82 @@
   <data name="Plugins" xml:space="preserve">
     <value>Plugins</value>
     <comment>ExtensionsSettingsRows.Plugins.cs — Settings category name, and the title of a plugin's page</comment>
+  </data>
+  <data name="ImportAPlugin" xml:space="preserve">
+    <value>Importar un plugin</value>
+    <comment>Settings → Extensions → Plugins: the import row, and the file browser's title</comment>
+  </data>
+  <data name="ImportAPluginDescription" xml:space="preserve">
+    <value>Desde un archivo .scarlett-plugin. Los plugins llegan desactivados</value>
+    <comment>Settings → Extensions → Plugins: Import a plugin row</comment>
+  </data>
+  <data name="ChooseAPluginFile" xml:space="preserve">
+    <value>Elige un archivo de plugin</value>
+    <comment>The file browser's prompt when importing a plugin</comment>
+  </data>
+  <data name="PluginOn" xml:space="preserve">
+    <value>Activado</value>
+    <comment>A plugin's state: it is turned on</comment>
+  </data>
+  <data name="PluginOff" xml:space="preserve">
+    <value>Desactivado</value>
+    <comment>A plugin's state: it is turned off</comment>
+  </data>
+  <data name="PluginTurnedOffLimits" xml:space="preserve">
+    <value>Desactivado: superó sus límites tres veces</value>
+    <comment>A plugin Scarlett turned off because it ran too long or used too much three times</comment>
+  </data>
+  <data name="PluginOffInSafeMode" xml:space="preserve">
+    <value>Los plugins no se ejecutan en modo seguro</value>
+    <comment>A plugin that is on, while Scarlett runs in safe mode</comment>
+  </data>
+  <data name="PluginWaitingForApproval" xml:space="preserve">
+    <value>Esperando tu aprobación</value>
+    <comment>A plugin that is on, whose new version the player hasn't approved yet</comment>
+  </data>
+  <data name="PluginNotRunning" xml:space="preserve">
+    <value>Activado, pero no se está ejecutando: mira su último error</value>
+    <comment>A plugin that is on but couldn't start</comment>
+  </data>
+  <data name="PluginCantBeRead" xml:space="preserve">
+    <value>No se pueden leer sus archivos. Impórtalo de nuevo</value>
+    <comment>Why a plugin can't be turned on</comment>
+  </data>
+  <data name="PluginTurnOn" xml:space="preserve">
+    <value>Activar</value>
+    <comment>A plugin's page: the row that turns it on</comment>
+  </data>
+  <data name="PluginTurnOnDetail" xml:space="preserve">
+    <value>Muestra qué puede hacer y a qué sitios se conecta, para que lo apruebes</value>
+    <comment>A plugin's page: under Turn on</comment>
+  </data>
+  <data name="PluginTurnOff" xml:space="preserve">
+    <value>Desactivar</value>
+    <comment>A plugin's page: the row that turns it off</comment>
+  </data>
+  <data name="PluginPermissions" xml:space="preserve">
+    <value>Qué puede hacer</value>
+    <comment>A plugin's page and its approval page: heading over its permissions</comment>
+  </data>
+  <data name="PluginNoPermissions" xml:space="preserve">
+    <value>Nada más que sus propios datos guardados, su registro y sus mensajes</value>
+    <comment>A plugin that asks for no permission</comment>
+  </data>
+  <data name="PluginNetwork" xml:space="preserve">
+    <value>Sitios a los que se conecta</value>
+    <comment>A plugin's page and its approval page: heading over the sites in its manifest</comment>
+  </data>
+  <data name="PluginNoNetwork" xml:space="preserve">
+    <value>Sin acceso a la red</value>
+    <comment>A plugin that lists no site</comment>
+  </data>
+  <data name="PluginSiteDetail" xml:space="preserve">
+    <value>Solo por https</value>
+    <comment>Under a site a plugin reaches</comment>
+  </data>
+  <data name="PluginSiteAndBelow" xml:space="preserve">
+    <value>Todos los sitios bajo este nombre, solo por https</value>
+    <comment>Under a site a plugin reaches written as *.example.com</comment>
   </data>
   <data name="ThemeInUse0" xml:space="preserve"><value>Tema: {0}</value></data>
   <data name="Themes" xml:space="preserve"><value>Temas</value></data>
@@ -2799,6 +2892,18 @@
     <value>Xbox no inició el juego por sí mismo y abrió su página en la aplicación Xbox. Muéstrala para iniciar el juego desde ahí.</value>
     <comment>LaunchMonitor.cs</comment>
   </data>
+  <data name="NoAchievementsForThisGame" xml:space="preserve">
+    <value>Este juego no tiene logros que mostrar.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the card's Achievements tab: shown when the game in front has none, or no game is in front</comment>
+  </data>
+  <data name="OnBatteryLower" xml:space="preserve">
+    <value>con batería</value>
+    <comment>PowerService.SourceName — short suffix after a wattage, e.g. "17 W on battery"</comment>
+  </data>
+  <data name="PluggedInLower" xml:space="preserve">
+    <value>enchufado</value>
+    <comment>PowerService.SourceName — short suffix after a wattage, e.g. "25 W plugged in"</comment>
+  </data>
   <data name="SecondaryHideOwnPress" xml:space="preserve">
     <value>Ocultar al juego la pulsación propia de los botones (experimental)</value>
   </data>
@@ -2876,6 +2981,262 @@
     <value>{0} se cierran sin guardar. Se pierde todo lo hecho desde tu último guardado.</value>
     <comment>Added to a device restart question when several games run or are frozen; {0} is their names, comma separated</comment>
   </data>
+  <data name="Drivers" xml:space="preserve">
+    <value>Controladores</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the row in Settings → Updates and about, and its page title</comment>
+  </data>
+  <data name="DriversDescription" xml:space="preserve">
+    <value>Controladores de gráficos, chipset, Wi-Fi, Bluetooth y audio del fabricante del portátil, y el resto desde Windows Update</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriversSourcesAsus" xml:space="preserve">
+    <value>Se comprueban una vez al día con la lista de controladores de ASUS y Windows Update. Tú eliges qué instalar; Scarlett nunca reinicia por su cuenta.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under the page title on a ROG Ally</comment>
+  </data>
+  <data name="DriversSourcesLenovo" xml:space="preserve">
+    <value>Se comprueban una vez al día con la lista de controladores de Lenovo y Windows Update. Tú eliges qué instalar; Scarlett nunca reinicia por su cuenta.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under the page title on a Legion Go</comment>
+  </data>
+  <data name="CheckingForDriverUpdates" xml:space="preserve">
+    <value>Buscando…</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverUpdatesCount0" xml:space="preserve">
+    <value>Disponibles: {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a number of driver updates</comment>
+  </data>
+  <data name="CheckForDriverUpdates" xml:space="preserve">
+    <value>Buscar actualizaciones de controladores</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriversLastChecked0" xml:space="preserve">
+    <value>Última comprobación: {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a date and time</comment>
+  </data>
+  <data name="DriverUpdatesSection" xml:space="preserve">
+    <value>Controladores más recientes</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: section heading</comment>
+  </data>
+  <data name="Bios" xml:space="preserve">
+    <value>BIOS</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: section heading</comment>
+  </data>
+  <data name="BiosAvailable0" xml:space="preserve">
+    <value>La BIOS {0} está disponible</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a BIOS version</comment>
+  </data>
+  <data name="BiosLinkOnlyAsus0" xml:space="preserve">
+    <value>Tienes la {0}. Scarlett no instala BIOS: descárgala del sitio de ASUS e instálala con el cargador conectado.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="BiosLinkOnlyLenovo0" xml:space="preserve">
+    <value>Tienes la {0}. Scarlett no instala BIOS: descárgala del sitio de Lenovo e instálala con el cargador conectado.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="OpenWebsite" xml:space="preserve">
+    <value>Abrir el sitio web</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="KeptDrivers" xml:space="preserve">
+    <value>Controladores guardados</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: section heading for drivers saved before an update, which can be put back</comment>
+  </data>
+  <data name="KeptDriverDetail01" xml:space="preserve">
+    <value>{0}, guardado antes de instalar {1}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} and {1} are driver versions</comment>
+  </data>
+  <data name="PutBack" xml:space="preserve">
+    <value>Restaurar</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: reinstall a kept (older) driver</comment>
+  </data>
+  <data name="DriversNote" xml:space="preserve">
+    <value>Las instalaciones continúan mientras usas Scarlett. Antes de cada una, Scarlett crea un punto de restauración y guarda el controlador que reemplaza, para poder restaurarlo desde aquí.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="SourceAsus" xml:space="preserve">
+    <value>ASUS</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: where a driver comes from</comment>
+  </data>
+  <data name="SourceLenovo" xml:space="preserve">
+    <value>Lenovo</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="SourceWindowsUpdate" xml:space="preserve">
+    <value>Windows Update</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RestartNeeded" xml:space="preserve">
+    <value>requiere reiniciar</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverBlockedGameRunning" xml:space="preserve">
+    <value>Cierra antes el juego</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverBlockedQuickResume" xml:space="preserve">
+    <value>Cierra antes los juegos en Quick Resume: instalar un controlador los cerraría</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverBlockedOnBattery" xml:space="preserve">
+    <value>Conecta antes el cargador</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverBlockedBatteryLow0" xml:space="preserve">
+    <value>Carga antes hasta el {0} %</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a percentage</comment>
+  </data>
+  <data name="DriverBlockedDownloading" xml:space="preserve">
+    <value>Espera a que termine la descarga</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverBlockedBusy" xml:space="preserve">
+    <value>Se está instalando un controlador</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="PutBackDriverQuestion01" xml:space="preserve">
+    <value>¿Restaurar {0} {1}? Windows pide aprobación de administrador.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a device name, {1} a driver version</comment>
+  </data>
+  <data name="DriverInstalled0" xml:space="preserve">
+    <value>{0} instalado</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a driver name and version</comment>
+  </data>
+  <data name="RestartToFinishDriver" xml:space="preserve">
+    <value>¿Reiniciar ahora para terminar la actualización del controlador? También puedes reiniciar más tarde.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverDeclined" xml:space="preserve">
+    <value>Controlador no instalado: se rechazó la aprobación de administrador</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverDownloadFailed" xml:space="preserve">
+    <value>No se pudo descargar el controlador, o no coincidía con la lista del fabricante. No se instaló nada.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverNotTrusted" xml:space="preserve">
+    <value>La firma del controlador no es válida, así que no se instaló</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverNoLongerOffered" xml:space="preserve">
+    <value>Windows Update ya no ofrece este controlador</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="KeptDriverMissing" xml:space="preserve">
+    <value>No se encontró el controlador guardado</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverInstallFailed" xml:space="preserve">
+    <value>El controlador no se instaló. Ajustes → Actualizaciones y acerca de → Registro reciente explica por qué.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriversInstalling" xml:space="preserve">
+    <value>Instalando controladores…</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="InstallAll" xml:space="preserve">
+    <value>Instalar todo</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="InstallAllDetail0" xml:space="preserve">
+    <value>{0} controladores, uno tras otro. Windows pide aprobación de administrador una vez.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateWaiting" xml:space="preserve">
+    <value>En espera</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateDownloading0" xml:space="preserve">
+    <value>Descargando {0} %</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateDownloading" xml:space="preserve">
+    <value>Descargando</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateChecking" xml:space="preserve">
+    <value>Comprobando</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateApprove" xml:space="preserve">
+    <value>Aprueba el aviso</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateInstalling" xml:space="preserve">
+    <value>Instalando</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateInstalled" xml:space="preserve">
+    <value>Instalado</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateRestart" xml:space="preserve">
+    <value>Requiere reiniciar</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateTryAgain" xml:space="preserve">
+    <value>Reintentar</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="ScreenMayBlink" xml:space="preserve">
+    <value>la pantalla puede quedarse en negro un momento durante la instalación</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RestartToFinishDrivers" xml:space="preserve">
+    <value>Reinicia para terminar las actualizaciones de controladores</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverGraphicsInstalling" xml:space="preserve">
+    <value>Instalando el controlador gráfico. La pantalla puede quedarse en negro un momento.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriverPutBack0" xml:space="preserve">
+    <value>{0} restaurado</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversInstalled0" xml:space="preserve">
+    <value>{0} controladores instalados</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversPartlyInstalled01" xml:space="preserve">
+    <value>{0} de {1} controladores instalados. Ajustes → Actualizaciones y acerca de → Controladores explica por qué no se instalaron los demás.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversHeldGame0" xml:space="preserve">
+    <value>Pendientes: {0}, porque se inició un juego. Instálalos después desde Ajustes → Actualizaciones y acerca de → Controladores.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversHeldPower01" xml:space="preserve">
+    <value>Pendientes: {0}. Los controladores solo se instalan con el cargador y al {1} % o más.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversHeld0" xml:space="preserve">
+    <value>Pendientes: {0}. Instálalos más tarde desde Ajustes → Actualizaciones y acerca de → Controladores.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversRestartLater" xml:space="preserve">
+    <value>Reinicia para terminar: Ajustes → Actualizaciones y acerca de → Controladores.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriverUpdateAvailable0" xml:space="preserve">
+    <value>Hay un controlador más reciente: {0} · Ajustes → Actualizaciones y acerca de → Controladores</value>
+    <comment>ShellPage.AnnounceDriversAsync: {0} is a driver name</comment>
+  </data>
+  <data name="DriverUpdatesAvailable0" xml:space="preserve">
+    <value>Hay {0} controladores más recientes · Ajustes → Actualizaciones y acerca de → Controladores</value>
+    <comment>ShellPage.AnnounceDriversAsync: {0} is a number</comment>
+  </data>
+  <data name="GraphicsDriver" xml:space="preserve">
+    <value>Controlador gráfico</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the installed graphics driver version, shown when no newer one is offered</comment>
+  </data>
+  <data name="GraphicsDriverNewestLenovo" xml:space="preserve">
+    <value>No hay nada más reciente de Lenovo ni de Windows Update. Los controladores propios de AMD no se ofrecen: AMD no los admite en portátiles de juego.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="GraphicsDriverNewestAsus" xml:space="preserve">
+    <value>No hay nada más reciente de ASUS ni de Windows Update. Los controladores propios de AMD no se ofrecen: AMD no los admite en portátiles de juego.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
   <data name="Limit0Device1" xml:space="preserve">
     <value>Límite {0} W · dispositivo {1} W</value>
   </data>
@@ -2916,6 +3277,10 @@
     <value>Ver tus juegos y su tiempo de juego, y qué juego se inicia, termina, se suspende o se reanuda</value>
     <comment>The library.read permission in words</comment>
   </data>
+  <data name="PermissionQuickAccessTab" xml:space="preserve">
+    <value>Añadir pestañas a Quick access</value>
+    <comment>The quickaccess.tab permission in words</comment>
+  </data>
   <data name="PermissionSettingsPage" xml:space="preserve">
     <value>Añadir una página propia a Ajustes</value>
     <comment>The settings.page permission in words</comment>
@@ -2935,6 +3300,126 @@
   <data name="PluginOpenSettings" xml:space="preserve">
     <value>Abrir ajustes</value>
     <comment>Settings → Plugins → a plugin: opens the page the plugin added to Settings</comment>
+  </data>
+  <data name="PluginThisSession" xml:space="preserve">
+    <value>Desde que se inició Scarlett</value>
+    <comment>A plugin's page: heading over its last error and the time it used</comment>
+  </data>
+  <data name="PluginLastError" xml:space="preserve">
+    <value>Último error</value>
+    <comment>A plugin's page</comment>
+  </data>
+  <data name="PluginNoErrors" xml:space="preserve">
+    <value>Ninguno</value>
+    <comment>A plugin's page: no error so far</comment>
+  </data>
+  <data name="PluginTimeUsed" xml:space="preserve">
+    <value>Tiempo usado</value>
+    <comment>A plugin's page: how long its code ran since Scarlett started</comment>
+  </data>
+  <data name="PluginSeconds0" xml:space="preserve">
+    <value>{0} s</value>
+    <comment>A time in seconds; {0} is the number</comment>
+  </data>
+  <data name="PluginApproveTitle0" xml:space="preserve">
+    <value>¿Activar {0}?</value>
+    <comment>The approval page's title; {0} is the plugin's name</comment>
+  </data>
+  <data name="PluginApproveDetail0" xml:space="preserve">
+    <value>{0} se ejecuta en un entorno aislado: no puede acceder a tus archivos, a otras apps ni a tus cuentas. Pide lo que aparece abajo</value>
+    <comment>The approval page's first line; {0} is the plugin's name</comment>
+  </data>
+  <data name="PluginApproveNote" xml:space="preserve">
+    <value>Apruebas esta versión. Una versión nueva volverá a preguntar</value>
+    <comment>Under the approval page's title</comment>
+  </data>
+  <data name="PluginApprove" xml:space="preserve">
+    <value>Aprobar y activar</value>
+    <comment>The approval page's button</comment>
+  </data>
+  <data name="PluginsChangedTryAgain" xml:space="preserve">
+    <value>El plugin cambió mientras tanto. Inténtalo de nuevo</value>
+    <comment>A toast</comment>
+  </data>
+  <data name="PluginNotChanged" xml:space="preserve">
+    <value>No se pudo cambiar el plugin</value>
+    <comment>A toast</comment>
+  </data>
+  <data name="GoBackToPluginVersion0Of1" xml:space="preserve">
+    <value>¿Volver a la versión {0} de {1}? Se ejecuta con la aprobación que diste a esa versión</value>
+    <comment>A question; {0} is a version, {1} the plugin's name</comment>
+  </data>
+  <data name="RemovePlugin0" xml:space="preserve">
+    <value>¿Quitar {0}? Sus datos guardados se borran con él. No se puede deshacer</value>
+    <comment>A question; {0} is the plugin's name</comment>
+  </data>
+  <data name="CheckingThePlugin" xml:space="preserve">
+    <value>Comprobando el plugin…</value>
+    <comment>A toast while a plugin file is checked</comment>
+  </data>
+  <data name="PluginFileUnreadable" xml:space="preserve">
+    <value>No se pudo leer el archivo del plugin</value>
+    <comment>A toast</comment>
+  </data>
+  <data name="PluginNeedsNewerScarlett" xml:space="preserve">
+    <value>Este plugin necesita un Scarlett más reciente</value>
+    <comment>The import page's headline</comment>
+  </data>
+  <data name="PluginCantBeImported" xml:space="preserve">
+    <value>Este plugin no se puede importar</value>
+    <comment>The import page's headline, and a toast</comment>
+  </data>
+  <data name="PluginAlreadyInstalled" xml:space="preserve">
+    <value>Esta versión ya está instalada</value>
+    <comment>The import page's headline, and a toast</comment>
+  </data>
+  <data name="PluginOlderVersion" xml:space="preserve">
+    <value>Una versión más antigua que la instalada</value>
+    <comment>The import page's headline</comment>
+  </data>
+  <data name="PluginOtherVersion" xml:space="preserve">
+    <value>Otra versión de un plugin instalado</value>
+    <comment>The import page's headline</comment>
+  </data>
+  <data name="PluginReadyToInstall" xml:space="preserve">
+    <value>Listo para instalar</value>
+    <comment>The import page's headline</comment>
+  </data>
+  <data name="PluginAsksForMore0" xml:space="preserve">
+    <value>Pide más que la versión instalada: {0}</value>
+    <comment>The import page, for an update; {0} lists what is new</comment>
+  </data>
+  <data name="InstallPlugin" xml:space="preserve">
+    <value>Instalar</value>
+    <comment>The import page's install row</comment>
+  </data>
+  <data name="PluginComesInOff" xml:space="preserve">
+    <value>Llega desactivado</value>
+    <comment>Under the install row</comment>
+  </data>
+  <data name="PluginUpdateNeedsApproval" xml:space="preserve">
+    <value>La versión nueva necesita tu aprobación antes de ejecutarse</value>
+    <comment>Under the install row, for an update of a plugin that is on</comment>
+  </data>
+  <data name="PluginInstalled0" xml:space="preserve">
+    <value>{0} instalado</value>
+    <comment>A toast and a line; {0} is the plugin's name</comment>
+  </data>
+  <data name="PluginNotInstalled" xml:space="preserve">
+    <value>No se pudo instalar el plugin</value>
+    <comment>A toast</comment>
+  </data>
+  <data name="PluginTurnedOff0" xml:space="preserve">
+    <value>{0} se desactivó: superó sus límites tres veces. Vuelve a activarlo en Ajustes → Plugins</value>
+    <comment>A toast; {0} is the plugin's name</comment>
+  </data>
+  <data name="PluginTabLoading" xml:space="preserve">
+    <value>Cargando…</value>
+    <comment>Quick access: a plugin's tab before its first rows come</comment>
+  </data>
+  <data name="PluginTabEmpty" xml:space="preserve">
+    <value>Aún no hay nada aquí</value>
+    <comment>Quick access: a plugin's tab with no rows</comment>
   </data>
   <data name="GameDetailsAndArt" xml:space="preserve">
     <value>Detalles e imágenes de los juegos</value>
@@ -3015,6 +3500,14 @@
   <data name="Show" xml:space="preserve">
     <value>Mostrar</value>
     <comment>Settings → In game → Arrange tabs — X hint on a hidden tab (Hide on a shown one)</comment>
+  </data>
+  <data name="AmdSoftwareStarting0" xml:space="preserve">
+    <value>Iniciando AMD Software en segundo plano para cambiar {0}…</value>
+    <comment>ShellPage.xaml.cs: toast when the graphics driver turned a change down and Scarlett starts AMD Software (no window) to try again; {0} is the setting, such as "frame generation"</comment>
+  </data>
+  <data name="AmdSoftwareChanged0" xml:space="preserve">
+    <value>{0}: cambiado mediante AMD Software.</value>
+    <comment>ShellPage.xaml.cs: toast when the change took on the second try, with AMD Software running; {0} is the setting, such as "frame generation"</comment>
   </data>
   <data name="Microphone" xml:space="preserve">
     <value>Micrófono</value>
@@ -3598,6 +4091,66 @@
   <data name="OverlayBatteryLifeTarget" xml:space="preserve">
     <value>Objetivo de Duración de batería</value>
     <comment>OverlayService.cs: Full overlay, the row naming the way's target (its value is "60 fps" or "3 h 30 left")</comment>
+  </data>
+  <data name="UpdateChannel" xml:space="preserve">
+    <value>Canal de actualizaciones</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about: which releases Scarlett updates to</comment>
+  </data>
+  <data name="UpdateChannelStable" xml:space="preserve">
+    <value>Estable</value>
+    <comment>UpdatesSettingsRows.cs — Update channel option</comment>
+  </data>
+  <data name="UpdateChannelExperimental" xml:space="preserve">
+    <value>Experimental</value>
+    <comment>UpdatesSettingsRows.cs — Update channel option</comment>
+  </data>
+  <data name="UpdateChannelStableDescription" xml:space="preserve">
+    <value>Estable: las novedades, una vez probadas.</value>
+    <comment>UpdatesSettingsRows.cs — Update channel, one line for the Stable option</comment>
+  </data>
+  <data name="UpdateChannelExperimentalDescription" xml:space="preserve">
+    <value>Experimental: las novedades antes, aunque pueden fallar.</value>
+    <comment>UpdatesSettingsRows.cs — Update channel, one line for the Experimental option</comment>
+  </data>
+  <data name="UpdateChannelKeepsBuild" xml:space="preserve">
+    <value>Al volver a Estable se conserva la versión que tienes hasta que salga una versión estable más reciente.</value>
+    <comment>UpdatesSettingsRows.cs — Update channel: an experimental build can't be replaced by an older stable one (Windows can't install an older version)</comment>
+  </data>
+  <data name="LegionFanModeFullSpeedOnlySupportedDescription" xml:space="preserve">
+    <value>Automático deja el ventilador al firmware de Lenovo; Velocidad máxima mantiene el ventilador al máximo. Las curvas de ventilador aún no se ofrecen en este modelo: no se sabe cómo las lee su firmware.</value>
+    <comment>LegionThermal.cs — Fan mode row detail on a Legion Go 2 (fully supported, so not marked experimental)</comment>
+  </data>
+  <data name="LegionChargeLimitSupportedDescription" xml:space="preserve">
+    <value>80 % activa el cuidado de batería de Lenovo, que deja de cargar al 80 %; 100 % carga por completo.</value>
+    <comment>LegionChargeLimit.cs — Charge limit row detail on a Legion Go 2 (fully supported)</comment>
+  </data>
+  <data name="LegionPowerLevelsSupportedDescription" xml:space="preserve">
+    <value>Lo que usan Silencioso, Rendimiento y Turbo. Lenovo: los vatios de los modos propios de Lenovo Silencioso, Equilibrado y Rendimiento. ASUS: 13, 17 y 25 W, como en la ROG Ally. Cada nivel se mantiene exactamente en sus vatios, sin picos por encima, en el modo Personalizado de Lenovo con tu modo de ventilador. Cambia un nivel abajo para elegir sus vatios. El botón de encendido se ilumina en morado.</value>
+    <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go 2 (fully supported); Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
+  </data>
+  <data name="LegionControlSupportedBody" xml:space="preserve">
+    <value>Legion Space sigue al mando de tu Legion Go. Con Scarlett al mando, la energía, el ventilador y el límite de carga se ajustan desde el menú en juego de Scarlett, Command Center y Ajustes.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go 2 (fully supported)</comment>
+  </data>
+  <data name="LegionPowerLevelsSupportedBody" xml:space="preserve">
+    <value>Qué usan Silencioso, Rendimiento y Turbo en el menú en juego, en Command Center y con LT / RT.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go 2 (fully supported)</comment>
+  </data>
+  <data name="ControllerReconnectLegionSupportedNote" xml:space="preserve">
+    <value>Aquí solo Solo gamepad vuelve a conectar el mando. Con Mando completo no se apaga ni se enciende nada, así que un juego que estaba congelado durante el reposo puede no responder al mando.</value>
+    <comment>SleepSettingsRows.cs — under Controller reconnect after sleep on a Legion Go 2 (fully supported); "Gamepad only" and "Whole controller" are its choices</comment>
+  </data>
+  <data name="BackButtonsControllerSupportedNote" xml:space="preserve">
+    <value>Y1, Y2, Y3, M2 y M3 también pueden actuar como un botón del mando. Eso se configura dentro del propio mando y se aplica mientras Scarlett controla el dispositivo.</value>
+    <comment>Controller page — added to the description of the Back buttons list on a Legion Go 2 (fully supported)</comment>
+  </data>
+  <data name="LegionGo2Description" xml:space="preserve">
+    <value>El control de Scarlett está listo en la Legion Go 2: gestiona la energía, el ventilador y el límite de carga, y usa los botones Legion L, Legion R y los traseros. Legion Space sigue al mando salvo que elijas el control de Scarlett.</value>
+    <comment>OnboardingPage.xaml.cs — setup, the recognized handheld is a Legion Go 2 (fully supported)</comment>
+  </data>
+  <data name="LegionGo2Detail" xml:space="preserve">
+    <value>OLED · Mandos desmontables</value>
+    <comment>DeviceProfile.cs — setup's device list, the line under Lenovo Legion Go 2</comment>
   </data>
   <data name="GamePresetRowDetail0" xml:space="preserve">
     <value>Energía, FPS, pantalla y gráficos de {0}</value>
