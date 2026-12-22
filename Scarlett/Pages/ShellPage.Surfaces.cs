@@ -481,7 +481,7 @@ namespace Scarlett.Pages
 
         FrameworkElement? IShellHost.TopPanel => _panels.Count > 0 ? _panels[^1] : null;
 
-        bool IShellHost.IsPanelOpen(PadPanel panel) => _panels.Contains(panel);
+        bool IShellHost.IsPanelOpen(PadPanel panel) => _panels.Contains(panel) || _settings.Active?.ActivePage == panel;
 
         ISurface IShellHost.ShowingTab => ShowingTab;
 
