@@ -151,6 +151,21 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AGameWaitsForItsLoadingScreenToGo()
+        {
+            var settings = new DesktopControlsSettings();
+            settings.OnGames.Add("steam:255710");
+            var game = Edge with { KnownGame = "Cities: Skylines", KnownGameKey = "steam:255710" };
+            Assert.True(Decide(game, settings).On);
+            var loading = Decide(game with { LoadingScreen = true }, settings);
+            Assert.False(loading.On);
+            Assert.Equal("the loading screen is up", loading.Reason);
+            Assert.Equal("steam:255710", loading.GameKey);
+            // Only the game waits: an app in front meanwhile keeps its pointer.
+            Assert.True(Decide(Edge with { LoadingScreen = true }).On);
+        }
+
+        [Fact]
         public void TurningThemOnInAGameLeavesTheSwitchInSettingsAlone()
         {
             var off = new DesktopControlsSettings { Enabled = false };

@@ -20,6 +20,8 @@ namespace Scarlett.Services
         public bool ScarlettInFront { get; init; }
         /// <summary>Scarlett's in-game menu is open (it leaves the game's window in front).</summary>
         public bool MenuOpen { get; init; }
+        /// <summary>Scarlett's loading screen is showing for a game that is starting (not a launcher's window in its place): its buttons are the loading screen's, even with the game's window in front under it.</summary>
+        public bool LoadingScreen { get; init; }
         /// <summary>
         /// Game Bar is on screen over what is in front (CommandCenterBridge.GameBarOnScreen). In Xbox mode it never
         /// becomes the window in front, so the program in front says nothing about it.
@@ -272,6 +274,7 @@ namespace Scarlett.Services
             if (facts.KnownGame != null)
                 return !gameOn ? Off($"{facts.KnownGame} is a game")
                     : facts.KnownGameRefused is { } refused ? Off(refused)
+                    : facts.LoadingScreen ? Off("the loading screen is up")
                     : new(true, $"turned on in {facts.KnownGame}", app, true, true, game);
             if (facts.ProcessId <= 4 || app == null) return Off("nothing readable in front");
             if (app == LockScreen) return Off("lock screen");

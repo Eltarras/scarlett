@@ -97,6 +97,9 @@ namespace Scarlett.Surfaces
         /// <summary>The loading screen is kept on top while a game starts.</summary>
         public bool GameStarting => _loadingWindow != IntPtr.Zero;
 
+        /// <summary>The loading screen can be seen: no launcher's window is shown in its place.</summary>
+        public bool LoadingScreenShown => GameStarting && _surfaced == IntPtr.Zero;
+
         /// <summary>
         /// The loading screen is up in its own window while something else (the game, Xbox's launch screen, a launcher) has
         /// the focus: only the controller's raw reports reach Scarlett then.
@@ -424,6 +427,7 @@ namespace Scarlett.Surfaces
                 App.KeepOnTop = false;
             }
             _loadingWindow = IntPtr.Zero;
+            DesktopControlsService.LoadingScreenChanged();
         }
 
         /// <summary>The loading screen's own window goes for good (Scarlett is closing).</summary>
@@ -570,6 +574,7 @@ namespace Scarlett.Surfaces
             _surfacedInFront = LaunchMonitor.Surface(w.Hwnd);
             GpHint.Text = L10n.Format("Message0UseTouchControllerYReturns", w.Owner);
             GpHint.Visibility = Visibility.Visible;
+            DesktopControlsService.LoadingScreenChanged(); // a launcher in the game's folder counts as the game, and may need the pointer
             DebugLogger.Log($"[Launch] showing {w.Owner} window \"{w.Title}\" (in front: {_surfacedInFront})");
         }
 
@@ -718,6 +723,7 @@ namespace Scarlett.Surfaces
             _surfaced = IntPtr.Zero;
             _surfacedInFront = false;
             GpHint.Visibility = Visibility.Collapsed;
+            DesktopControlsService.LoadingScreenChanged();
         }
     }
 }

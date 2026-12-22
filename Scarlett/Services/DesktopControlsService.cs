@@ -84,6 +84,7 @@ namespace Scarlett.Services
         /// <summary>Desktop controls were on in what was in front before one of Windows' own surfaces (DesktopFacts.OnBehind). UI thread.</summary>
         private bool _onBehind;
         private readonly Func<bool> _menuOpen;
+        private readonly Func<bool> _loadingScreen;
         private bool _disposed;
         private string _state = "";
         private IntPtr _candidate;
@@ -107,10 +108,11 @@ namespace Scarlett.Services
         private volatile bool _menu, _cardOpen, _cardIntro;
         private int _sendFailures, _errors;
 
-        public DesktopControlsService(DispatcherQueue dispatcher, Func<bool> menuOpen)
+        public DesktopControlsService(DispatcherQueue dispatcher, Func<bool> menuOpen, Func<bool> loadingScreen)
         {
             _dispatcher = dispatcher;
             _menuOpen = menuOpen;
+            _loadingScreen = loadingScreen;
             _instance = this;
             _maintenance = dispatcher.CreateTimer();
             _maintenance.Interval = TimeSpan.FromSeconds(2);
@@ -136,6 +138,9 @@ namespace Scarlett.Services
 
         /// <summary>The in-game menu opened or closed: everything held goes up the moment it opens.</summary>
         internal static void MenuContextChanged() => _instance?.Refresh();
+
+        /// <summary>The loading screen went, or a launcher's window is shown in its place or no longer: a game's Mouse controls wait for it. UI thread.</summary>
+        internal static void LoadingScreenChanged() => _instance?.Refresh();
 
         private void OnSettingsChanged()
         {
@@ -567,6 +572,7 @@ namespace Scarlett.Services
                 ControllerHolder = GyroAimService.ControllerHolder,
                 ScarlettInFront = scarlett,
                 MenuOpen = menu,
+                LoadingScreen = _loadingScreen(),
                 GameBarOnScreen = CommandCenterBridge.GameBarOnScreen,
                 KnownGame = game?.Name,
                 KnownGameKey = game?.Key,

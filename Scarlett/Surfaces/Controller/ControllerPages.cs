@@ -88,7 +88,8 @@ namespace Scarlett.Surfaces
                 else if (ControllerMap.EditingDesktop) OpenDesktopControls();
                 else OpenTriggersAndReset();
             };
-            if (!mouseGame) editor.MapRequested += OpenMapChooser;
+            if (mouseGame) editor.KeepMap();
+            else editor.MapRequested += OpenMapChooser;
             editor.ResetRequested += ResetLabel;
             editor.FocusMoved += () => PictureHints(panel, editor, inSettings, mouseGame);
             PictureHints(panel, editor, inSettings, mouseGame);
@@ -1002,11 +1003,11 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>On a panel of its own (the in-game menu, or opened from a game's options: no preview pane): the focused row's picture beside the list.</summary>
-        private void AddMenuPreview(PadPanel panel, Func<UIElement?> preview)
+        private void AddMenuPreview(PadPanel panel, Func<UIElement?> preview, double list = 1.15)
         {
             if (!_host.GameMenuOpen && _settings.Active != null) return;
             var host = new ContentControl { VerticalAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Stretch };
-            panel.SetListPreview(host);
+            panel.SetListPreview(host, list);
             void Update() => host.Content = preview();
             panel.List.Updated += Update;
             Update();

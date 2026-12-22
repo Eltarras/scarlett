@@ -1,3 +1,5 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
@@ -41,7 +43,7 @@ namespace Scarlett.Surfaces
         {
             string title = L10n.Get("GameControls");
             var under = _host.TopPanel as PadPanel;
-            var panel = NewMappingPage(title);
+            var panel = NewMappingPage(title, game.Name);
             // The row it was opened from says the choice.
             panel.Closed += () => under?.List.RefreshValues();
             var shape = new List<string>();
@@ -62,7 +64,29 @@ namespace Scarlett.Surfaces
                 _ = GameControlsService.Check(game);
             };
             panel.Unloaded += (_, _) => GameControlsService.Checked -= Checked;
+            AddRowText(panel);
             PushMappingPage(panel, title, game.Name);
+        }
+
+        /// <summary>
+        /// On a panel of its own (from the game's options or in Scarlett's menu) what the focused row says stands beside the
+        /// list, as Settings' preview pane says it.
+        /// </summary>
+        private void AddRowText(PadPanel panel, double list = 1.15)
+        {
+            static TextBlock Text(string text, double size, double opacity) => new()
+            {
+                Text = text, FontSize = size, Opacity = opacity, TextWrapping = TextWrapping.WrapWholeWords,
+            };
+            AddMenuPreview(panel, () =>
+            {
+                if (panel.List.Current is not { } row) return null;
+                var says = new StackPanel { Spacing = 10, Margin = new Thickness(16, 8, 0, 0) };
+                says.Children.Add(Text(row.Label, TypeRamp.Title, 1));
+                if ((row.PreviewDetail ?? row.Detail) is { Length: > 0 } detail) says.Children.Add(Text(detail, TypeRamp.Subtitle, 0.7));
+                if (row.Note?.Invoke() is { } note) says.Children.Add(Text(note, TypeRamp.Body, 0.7));
+                return says;
+            }, list);
         }
 
         private List<PadRow> GameControlsRows(Game game)
@@ -197,12 +221,13 @@ namespace Scarlett.Surfaces
         {
             ControllerMap.EditingMouseGame = game;
             string title = L10n.Get("PointerAndSticks");
-            var panel = NewMappingPage(title);
+            var panel = NewMappingPage(title, L10n.Format("MouseControlsIn0", game.Name));
             var shape = new List<string>();
             void Build() => SetRowsKeepingFocus(panel, shape, MousePointerRows(game), L10n.Get("DesktopLeftStick"));
             Build();
             RebuildOnChange(panel, Build);
             if (!fromPicture) panel.Closed += StopEditingMouseGame;
+            AddRowText(panel, list: 2.2);
             PushMappingPage(panel, title, L10n.Format("MouseControlsIn0", game.Name));
         }
 

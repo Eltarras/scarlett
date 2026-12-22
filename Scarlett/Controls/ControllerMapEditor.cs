@@ -180,6 +180,11 @@ namespace Scarlett.Controls
         public event Action? BottomInvoked;
         /// <summary>Y pressed (or the map chip tapped): choose the map to edit.</summary>
         public event Action? MapRequested;
+
+        private readonly FrameworkElement _chooseGlyph, _chooseArrow;
+
+        /// <summary>Opened on one map (a game's Mouse controls): there is no other to choose, so the head only names it.</summary>
+        public void KeepMap() => _chooseGlyph.Visibility = _chooseArrow.Visibility = Visibility.Collapsed;
         /// <summary>X pressed on a label: reset its button(s) to default.</summary>
         public event Action<Label>? ResetRequested;
         /// <summary>The focus moved (the page updates its hints).</summary>
@@ -225,6 +230,8 @@ namespace Scarlett.Controls
             var head = new Grid { ColumnSpacing = 16 };
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            _chooseGlyph = PadPanel.Glyph("Y");
+            _chooseArrow = new FontIcon { Glyph = "", FontSize = TypeRamp.Caption, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
             var chip = new Border
             {
                 CornerRadius = Theming.Shape.CornerXXL, BorderThickness = new Thickness(1), BorderBrush = ChipBorder, Background = ChipBrush,
@@ -234,10 +241,10 @@ namespace Scarlett.Controls
                     Orientation = Orientation.Horizontal, Spacing = 8,
                     Children =
                     {
-                        PadPanel.Glyph("Y"),
+                        _chooseGlyph,
                         new TextBlock { Text = L10n.Get("Editing"), FontSize = TypeRamp.BodySmall, Opacity = 0.65, VerticalAlignment = VerticalAlignment.Center },
                         _mapTitle,
-                        new FontIcon { Glyph = "", FontSize = TypeRamp.Caption, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center },
+                        _chooseArrow,
                     },
                 },
             };
@@ -467,6 +474,7 @@ namespace Scarlett.Controls
                     if (Current is { } reset) ResetRequested?.Invoke(reset);
                     return true;
                 case PadButton.Y:
+                    if (MapRequested == null) return true;
                     UiSound.Play(ElementSoundKind.Invoke);
                     MapRequested?.Invoke();
                     return true;
@@ -698,7 +706,7 @@ namespace Scarlett.Controls
             var changed = label.Buttons.Where(ControllerMap.DesktopIsChanged).ToList();
             return changed.Count switch
             {
-                0 => (L10n.Get("Default"), false),
+                0 => (L10n.Get(ControllerMap.EditingMouseGame != null ? "MouseLayout" : "Default"), false),
                 1 => (L10n.Format("Button0Does1", DesktopMapNames.Button(changed[0]), ControllerMap.DesktopText(changed[0])), true),
                 _ => (L10n.Format("0Changed", changed.Count), true),
             };

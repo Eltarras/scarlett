@@ -97,10 +97,11 @@ namespace Scarlett.Controls
         /// <summary>A body of its own was touched: ask the host (Settings) to move the controller focus to this page.</summary>
         public void RequestFocus() => FocusRequested?.Invoke();
 
-        public void SetListPreview(FrameworkElement preview)
+        /// <param name="list">The list's width against the preview's 1: more for rows with a slider.</param>
+        public void SetListPreview(FrameworkElement preview, double list = 1.15)
         {
             var columns = new Grid { ColumnSpacing = 24 };
-            columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.15, GridUnitType.Star) });
+            columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(list, GridUnitType.Star) });
             columns.ColumnDefinitions.Add(new ColumnDefinition());
             SetBody(columns);
             columns.Children.Add(List);
