@@ -236,11 +236,11 @@ namespace Scarlett.Pages
         {
             if (FpsService.SetupRunning) return;
             ShowToast(L10n.Get("ApproveAdminPromptFrameCounter"), NoticeKind.Working);
-            FpsSetupResult? result;
+            FpsSetupOutcome? result;
             try { result = await FpsService.SetupAsync(); }
-            catch (Exception ex) { DebugLogger.Log("[FPS] setup crashed: " + ex.Message); result = FpsSetupResult.Failed; }
-            if (result is not FpsSetupResult r) { _notice.Hide(); return; }
-            ShowToast(CommandCenterBridge.FpsSetupMessage(r) ?? L10n.Get("FrameCounterSetUpSignOutOrRestart"), r == FpsSetupResult.Failed ? NoticeKind.Error : NoticeKind.Info);
+            catch (Exception ex) { DebugLogger.Log("[FPS] setup crashed: " + ex.Message); result = new(FpsSetupResult.Failed, FpsSetupProblem.Other); }
+            if (result is not FpsSetupOutcome r) { _notice.Hide(); return; }
+            ShowToast(CommandCenterBridge.FpsSetupMessage(r) ?? L10n.Get("FrameCounterSetUpSignOutOrRestart"), r.Result == FpsSetupResult.Failed ? NoticeKind.Error : NoticeKind.Info);
             ActiveSettings?.Rebuild();
             RefreshGameMenuPerformance();
         }

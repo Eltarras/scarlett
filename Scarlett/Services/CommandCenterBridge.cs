@@ -312,7 +312,7 @@ namespace Scarlett.Services
                     {
                         var result = await FpsService.SetupAsync();
                         // Working now shows as the setup row going away, not in the widget's error line.
-                        if (result is FpsSetupResult r && r != FpsSetupResult.Ready && FpsSetupMessage(r) is { } message) _lastError = message;
+                        if (result is FpsSetupOutcome r && r.Result != FpsSetupResult.Ready && FpsSetupMessage(r) is { } message) _lastError = message;
                         WriteState();
                     });
                     break;
@@ -382,11 +382,18 @@ namespace Scarlett.Services
         }
 
         /// <summary>What the player is told after the frame counter's setup (null when it waits for a sign-out: the caller says that its own way).</summary>
-        internal static string? FpsSetupMessage(FpsSetupResult result) => result switch
+        internal static string? FpsSetupMessage(FpsSetupOutcome outcome) => outcome.Result switch
         {
             FpsSetupResult.Ready => L10n.Get("FrameCounterOn"),
             FpsSetupResult.Declined => L10n.Get("FrameCounterSetupDeclined"),
-            FpsSetupResult.Failed => L10n.Get("FrameCounterSetupNoAccess"),
+            FpsSetupResult.Failed => outcome.Problem switch
+            {
+                FpsSetupProblem.Stopped => L10n.Get("FrameCounterSetupStopped"),
+                FpsSetupProblem.Refused => L10n.Get("FrameCounterSetupRefused"),
+                FpsSetupProblem.StillRefused => L10n.Get("FrameCounterSetupStillRefused"),
+                FpsSetupProblem.Busy => L10n.Get("FrameCounterSetupBusy"),
+                _ => L10n.Format("FrameCounterSetupOther0", outcome.Error),
+            },
             _ => null,
         };
 

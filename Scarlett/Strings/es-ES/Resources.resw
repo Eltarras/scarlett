@@ -1693,7 +1693,26 @@
   <data name="ApproveAdminPromptFrameCounter" xml:space="preserve"><value>Aprueba el aviso de administrador para configurar el contador de fotogramas…</value></data>
   <data name="FrameCounterOn" xml:space="preserve"><value>El contador de fotogramas está activado.</value></data>
   <data name="FrameCounterSetupDeclined" xml:space="preserve"><value>Contador de fotogramas sin configurar: se rechazó el aviso de administrador.</value></data>
-  <data name="FrameCounterSetupNoAccess" xml:space="preserve"><value>Contador de fotogramas sin configurar: Windows no dio a tu cuenta acceso a los eventos gráficos.</value></data>
+  <data name="FrameCounterSetupStopped" xml:space="preserve">
+    <value>Contador de fotogramas sin configurar: algo en este dispositivo detuvo la configuración, seguramente un programa de seguridad o una restricción de PowerShell. Permítela ahí e inténtalo de nuevo.</value>
+    <comment>ShellPage.OverlaySettings.cs — the approved setup command was stopped before it was done</comment>
+  </data>
+  <data name="FrameCounterSetupRefused" xml:space="preserve">
+    <value>Contador de fotogramas sin configurar: Windows no permitió cambiar sus permisos, ni siquiera con tu aprobación. Puede que un programa de seguridad o una directiva los proteja.</value>
+    <comment>ShellPage.OverlaySettings.cs — the command ran, and Windows refused the change</comment>
+  </data>
+  <data name="FrameCounterSetupStillRefused" xml:space="preserve">
+    <value>La configuración se completó, pero Windows sigue sin dejar que Scarlett lea los fotogramas. Reinicia el dispositivo e inténtalo de nuevo.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupBusy" xml:space="preserve">
+    <value>Contador de fotogramas no disponible por ahora: Windows no puede iniciar otra grabación de sus eventos. Cierra otras superposiciones y aplicaciones de supervisión, o reinicia, e inténtalo de nuevo.</value>
+    <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
+  </data>
+  <data name="FrameCounterSetupOther0" xml:space="preserve">
+    <value>Contador de fotogramas sin configurar (error {0}). Envíanos los detalles con Informar de un problema en Ajustes → Actualizaciones y acerca de.</value>
+    <comment>ShellPage.OverlaySettings.cs — {0}: Windows' error number. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
+  </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve"><value>Configurar el Reposo mejorado</value></data>
   <data name="SetUpEnhancedSleepDescription" xml:space="preserve"><value>En esta ROG Ally, Scarlett solo puede seguir el botón de encendido después de que Windows pida aprobación de administrador una vez. Hasta entonces el botón de encendido funciona como en Windows. La misma aprobación configura el contador de fotogramas.</value></data>
   <data name="PowerButton" xml:space="preserve"><value>Botón de encendido</value></data>

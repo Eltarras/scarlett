@@ -26,6 +26,9 @@ namespace Scarlett.Services
         private static bool _closed;
         // Whether this account may trace now, as last observed; null until first asked.
         private static bool? _mayTrace;
+        // A probe that failed for another reason than access says nothing about access: asked again after this.
+        private static DateTime _probeAgainAt;
+        private static int? _lastProbe;
         // What MayTrace last answered, for readers that must not wait on Gate (0 not asked yet, 1 yes, 2 no).
         private static int _mayTraceSeen;
         private static readonly Dictionary<int, string> Names = new();
@@ -76,7 +79,7 @@ namespace Scarlett.Services
         {
             lock (Gate)
             {
-                bool may = _trace?.Running == true || (_mayTrace ?? ProbeLocked());
+                bool may = _trace?.Running == true || (_mayTrace ?? (DateTime.UtcNow >= _probeAgainAt && ProbeLocked().Outcome == FrameTraceOutcome.Running));
                 Volatile.Write(ref _mayTraceSeen, may ? 1 : 2);
                 return may;
             }
@@ -97,18 +100,23 @@ namespace Scarlett.Services
             return _trace;
         }
 
-        /// <summary>Start, turn on and stop the trace once, and remember what Windows said. Under <see cref="Gate"/>.</summary>
-        private static bool ProbeLocked()
+        /// <summary>
+        /// Start, turn on and stop the trace once, and remember what Windows said about access. Another failure (no room for
+        /// one more trace, say) isn't remembered as a no: it is asked again 10 seconds later. Under <see cref="Gate"/>.
+        /// </summary>
+        private static (FrameTraceOutcome Outcome, int Error) ProbeLocked()
         {
             var (outcome, error) = Trace().Probe();
-            _mayTrace = outcome == FrameTraceOutcome.Running;
-            DebugLogger.Log(outcome switch
+            _mayTrace = outcome switch { FrameTraceOutcome.Running => true, FrameTraceOutcome.NoAccess => false, _ => null };
+            if (_mayTrace == null) _probeAgainAt = DateTime.UtcNow.AddSeconds(10);
+            if (_lastProbe != error) DebugLogger.Log(outcome switch
             {
                 FrameTraceOutcome.Running => "[FPS] this account may read the graphics events",
                 FrameTraceOutcome.NoAccess => "[FPS] this account may not read the graphics events yet (5)",
                 _ => $"[FPS] couldn't try the graphics events ({error})",
             });
-            return _mayTrace.Value;
+            _lastProbe = error;
+            return (outcome, error);
         }
 
         /// <summary>Whether the account is in "Performance Log Users" now (read once, and again after a setup); null when unknown.</summary>
@@ -131,7 +139,7 @@ namespace Scarlett.Services
             lock (Gate)
             {
                 if (_trace?.Running != true) _mayTrace = null;
-                _retryAt = DateTime.MinValue;
+                _retryAt = _probeAgainAt = DateTime.MinValue;
             }
         }
 
@@ -146,30 +154,79 @@ namespace Scarlett.Services
         /// here unelevated: whoever approves the prompt, it is the player who is let in. On the ROG Allys whose power
         /// button only Windows' power events show, the same prompt also lets Enhanced sleep follow the button
         /// (PowerButtonAccess); that part failing is logged, and is not the frame counter's failure. Null when a setup
-        /// is already running.
+        /// is already running. The trace is tried first: when it works already, or fails for a reason no setup would change
+        /// (<see cref="FpsSetup.Untraceable"/>), nobody is asked to approve anything.
         /// </summary>
-        public static async Task<FpsSetupResult?> SetupAsync()
+        public static async Task<FpsSetupOutcome?> SetupAsync()
         {
+            if (SetupRunning) return null;
+            var before = await Task.Run(ProbeNow);
+            if (before.Outcome == FrameTraceOutcome.Running)
+            {
+                DebugLogger.Log("[FPS] setup: nothing to do, this account may read the graphics events already");
+                return new(FpsSetupResult.Ready);
+            }
+            if (before.Outcome == FrameTraceOutcome.Failed)
+            {
+                var untraceable = FpsSetup.Untraceable(before.Error);
+                DebugLogger.Log($"[FPS] setup: not asked for, it wouldn't help ({untraceable.Problem}, {before.Error})");
+                return untraceable;
+            }
             bool grant = Sleep.PowerButtonAccessService.GrantWanted;
             if (await RunAccessSetupAsync(grant) is not { } run) return null;
-            var (startError, exitCode) = run;
-            bool mayTrace = startError != FpsSetup.PromptDeclined && await Task.Run(() => { lock (Gate) return ProbeLocked(); });
-            var result = FpsSetup.Result(startError, exitCode, mayTrace, MemberNow);
+            var (startError, exitCode, report) = run;
+            var after = startError == FpsSetup.PromptDeclined ? before : await Task.Run(ProbeNow);
+            var result = FpsSetup.Result(startError, exitCode, after.Outcome == FrameTraceOutcome.Running, MemberNow);
+            var outcome = result == FpsSetupResult.Failed ? FpsSetup.Failure(startError, exitCode, report, after.Error) : new FpsSetupOutcome(result);
             if (exitCode == FpsSetup.GrantFailedExit) DebugLogger.Log("[FPS] setup: the account is in the group, but the power button permission for Enhanced sleep couldn't be given");
-            DebugLogger.Log($"[FPS] setup: {result}{(grant ? " (with the power button permission)" : "")}");
+            DebugLogger.Log($"[FPS] setup: {result}{(outcome.Problem == FpsSetupProblem.None ? "" : $", {outcome.Problem} ({outcome.Error})")}{(grant ? " (with the power button permission)" : "")}");
+            if (result == FpsSetupResult.Failed) DebugLogger.Log("[FPS] setup: " + Surroundings());
             if (grant && startError == null && exitCode == FpsSetup.MemberExit)
                 Sleep.PowerButtonAccessService.AccessChanged("the frame counter's setup let this sign-in follow the power button");
-            return result;
+            return outcome;
+        }
+
+        private static (FrameTraceOutcome Outcome, int Error) ProbeNow() { lock (Gate) return ProbeLocked(); }
+
+        /// <summary>
+        /// What could be behind a setup that failed, for the log: the kind of account and whether Windows restricts scripts.
+        /// Nothing that says who it is.
+        /// </summary>
+        private static string Surroundings()
+        {
+            try
+            {
+                using var me = System.Security.Principal.WindowsIdentity.GetCurrent();
+                string account = me.User?.Value.StartsWith("S-1-12-1-", StringComparison.Ordinal) == true ? "a work or school account" : "a local or Microsoft account";
+                // Also when it only counts after approval (a claim "for denying only").
+                bool admin = me.Claims.Any(c => c.Value == "S-1-5-32-544");
+                object? smart = Machine(@"SYSTEM\CurrentControlSet\Control\CI\Policy", "VerifiedAndReputablePolicyState");
+                object? scripts = Machine(@"SOFTWARE\Policies\Microsoft\Windows\PowerShell", "EnableScripts");
+                return $"{account}, {(admin ? "an administrator" : "not an administrator")}; Smart App Control {smart ?? "not there"} (0 off, 1 on, 2 trying); PowerShell policy {scripts ?? "none"}; in the group: {MemberNow?.ToString() ?? "unknown"}";
+            }
+            catch (Exception ex) { return "couldn't look around: " + ex.GetType().Name; }
+        }
+
+        private static object? Machine(string path, string name)
+        {
+            try
+            {
+                using var machine = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64);
+                using var key = machine.OpenSubKey(path);
+                return key?.GetValue(name);
+            }
+            catch (Exception ex) { return ex.GetType().Name; }
         }
 
         /// <summary>
         /// The one elevated script behind both the frame counter's setup and Enhanced sleep's (PowerButtonAccess.SetupScript):
         /// the group, the trace's rights, and the power button permission when <paramref name="grant"/>. Returns the
         /// Windows error when it couldn't start (1223: the prompt was declined) or its exit code; null when a setup is
-        /// already running. Afterwards the group is read again, a setup that put the account there is remembered, and
-        /// whether this account may trace is asked again (the next <see cref="Status"/> or <see cref="Ensure"/> finds out).
+        /// already running. With it comes what the script said about itself (null when it never came to that). Afterwards the
+        /// group is read again, a setup that put the account there is remembered, and whether this account may trace is asked
+        /// again (the next <see cref="Status"/> or <see cref="Ensure"/> finds out).
         /// </summary>
-        internal static async Task<(int? StartError, int? ExitCode)?> RunAccessSetupAsync(bool grant)
+        internal static async Task<(int? StartError, int? ExitCode, FpsSetupReport? Report)?> RunAccessSetupAsync(bool grant)
         {
             if (Interlocked.Exchange(ref _setupRunning, 1) != 0) return null;
             try
@@ -186,37 +243,43 @@ namespace Scarlett.Services
                 lock (Gate)
                 {
                     if (_trace?.Running != true) _mayTrace = null;
-                    _retryAt = DateTime.MinValue;
+                    _retryAt = _probeAgainAt = DateTime.MinValue;
                 }
                 return outcome;
             }
             finally { Volatile.Write(ref _setupRunning, 0); }
         }
 
-        private static async Task<(int? StartError, int? ExitCode)> RunScriptAsync(bool grant)
+        private static async Task<(int? StartError, int? ExitCode, FpsSetupReport? Report)> RunScriptAsync(bool grant)
         {
             string? sid;
             try { sid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value; }
-            catch (Exception ex) { DebugLogger.Log("[FPS] couldn't read this account: " + ex.Message); return (-1, null); }
-            if (!FpsSetup.IsSid(sid)) { DebugLogger.Log("[FPS] couldn't read this account's identifier"); return (-1, null); }
+            catch (Exception ex) { DebugLogger.Log("[FPS] couldn't read this account: " + ex.Message); return (-1, null, null); }
+            if (!FpsSetup.IsSid(sid)) { DebugLogger.Log("[FPS] couldn't read this account's identifier"); return (-1, null, null); }
+            string run = Guid.NewGuid().ToString("N")[..8];
             // Enhanced sleep's prompt also sets up download mode's screen-off where it's wanted: one prompt, not two.
             string part = grant ? Sleep.PanelOffSetup.RideAlongScript() : "";
             try
             {
-                string script = Sleep.PowerButtonAccess.SetupScript(sid!, grant, part);
-                string? arguments = ElevatedCommand.Arguments(script);
+                // As text where it fits, which security software and script policies are less likely to stop.
+                string script = Sleep.PowerButtonAccess.SetupScript(sid!, grant, part, run);
+                string? arguments = ElevatedCommand.Readable(script) ?? ElevatedCommand.Arguments(script);
                 if (arguments == null && part.Length > 0)
                 {
                     DebugLogger.Log($"[FPS] the setup script with the screen-off set-up ({script.Length} characters) is too long for Windows to start; asking without it");
-                    script = Sleep.PowerButtonAccess.SetupScript(sid!, grant);
-                    arguments = ElevatedCommand.Arguments(script);
+                    script = Sleep.PowerButtonAccess.SetupScript(sid!, grant, run: run);
+                    arguments = ElevatedCommand.Readable(script) ?? ElevatedCommand.Arguments(script);
                 }
                 if (arguments == null)
                 {
                     DebugLogger.Log($"[FPS] the setup script ({script.Length} characters) is too long for Windows to start, even compressed");
-                    return (-1, null);
+                    return (-1, null, null);
                 }
-                return await RunElevatedAsync(arguments, grant);
+                var (startError, exitCode) = await RunElevatedAsync(arguments, grant);
+                if (startError != null) return (startError, exitCode, null);
+                var report = FpsSetupReport.Read(Machine(FpsSetup.ReportKey, FpsSetup.ReportValue) as string, run);
+                DebugLogger.Log(report != null ? $"[FPS] setup script: {report.Text}" : "[FPS] setup script: it left no report, so it was stopped before its end or couldn't write one");
+                return (startError, exitCode, report);
             }
             finally { if (part.Length > 0) Sleep.PanelOffSetup.RodeAlong(); }
         }
@@ -227,7 +290,7 @@ namespace Scarlett.Services
             try
             {
                 // Off the UI thread (the widget's command arrives there): Process.Start waits for the admin prompt.
-                using var p = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", arguments)
+                using var p = await Task.Run(() => Process.Start(new ProcessStartInfo(ElevatedCommand.PowerShell, arguments)
                 {
                     UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
                 }));

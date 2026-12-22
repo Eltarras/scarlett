@@ -51,6 +51,42 @@ namespace Scarlett.Services
             return arguments.Length <= MaxArguments ? arguments : null;
         }
 
+        /// <summary>
+        /// The arguments that run <paramref name="script"/> as it is, readable on the command line, or null when it is too
+        /// long for that. For a script short enough this is the better way: a compressed command that unpacks itself is what
+        /// malware does, so security software may stop it, and PowerShell's constrained language mode (an App Control or
+        /// AppLocker policy) refuses the unpacking even to an administrator. The script goes in one pair of double quotes,
+        /// written the way Windows programs take an argument apart (<see cref="Quote"/>); it keeps its line breaks.
+        /// </summary>
+        internal static string? Readable(string script)
+        {
+            string arguments = Switches + Quote(script);
+            return arguments.Length <= MaxArguments ? arguments : null;
+        }
+
+        /// <summary>
+        /// One argument in double quotes: a double quote inside gets a backslash, and backslashes right before a double quote
+        /// (or the end) are doubled; every other character stands for itself.
+        /// </summary>
+        internal static string Quote(string argument)
+        {
+            var quoted = new StringBuilder("\"");
+            int backslashes = 0;
+            foreach (char c in argument)
+            {
+                if (c == '\\') { backslashes++; continue; }
+                quoted.Append('\\', c == '"' ? 2 * backslashes + 1 : backslashes).Append(c);
+                backslashes = 0;
+            }
+            return quoted.Append('\\', 2 * backslashes).Append('"').ToString();
+        }
+
+        /// <summary>
+        /// Windows PowerShell by its full path: a bare name could be answered by another program of that name, and this one
+        /// runs as administrator.
+        /// </summary>
+        internal static string PowerShell => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe");
+
         /// <summary>The script as UTF-8, GZip-compressed, in Base64.</summary>
         internal static string Pack(string script)
         {

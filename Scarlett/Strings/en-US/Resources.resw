@@ -6683,9 +6683,25 @@
     <value>Frame counter not set up: the admin prompt was declined.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FrameCounterSetupNoAccess" xml:space="preserve">
-    <value>Frame counter not set up: Windows didn't give your account access to the graphics events.</value>
+  <data name="FrameCounterSetupStopped" xml:space="preserve">
+    <value>Frame counter not set up: something on this device stopped the setup, most likely security software or a PowerShell restriction. Allow it there, then try again.</value>
+    <comment>ShellPage.OverlaySettings.cs — the approved setup command was stopped before it was done</comment>
+  </data>
+  <data name="FrameCounterSetupRefused" xml:space="preserve">
+    <value>Frame counter not set up: Windows refused to change its permissions, even with your approval. Security software or a policy may be protecting them.</value>
+    <comment>ShellPage.OverlaySettings.cs — the command ran, and Windows refused the change</comment>
+  </data>
+  <data name="FrameCounterSetupStillRefused" xml:space="preserve">
+    <value>The setup went through, but Windows still doesn't let Scarlett read frames. Restart the device, then try again.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupBusy" xml:space="preserve">
+    <value>Frame counter not available right now: Windows can't start another recording of its events. Close other overlays and monitoring apps, or restart, then try again.</value>
+    <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
+  </data>
+  <data name="FrameCounterSetupOther0" xml:space="preserve">
+    <value>Frame counter not set up (error {0}). Send us the details with Report a problem in Settings → Updates and about.</value>
+    <comment>ShellPage.OverlaySettings.cs — {0}: Windows' error number. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>Set up Enhanced sleep</value>

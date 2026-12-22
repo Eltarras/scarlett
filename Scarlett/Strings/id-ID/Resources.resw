@@ -7323,9 +7323,25 @@
     <value>Penghitung frame tidak disiapkan: izin administrator ditolak.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FrameCounterSetupNoAccess" xml:space="preserve">
-    <value>Penghitung frame tidak disiapkan: Windows tidak memberi akun Anda akses ke peristiwa grafis.</value>
+  <data name="FrameCounterSetupStopped" xml:space="preserve">
+    <value>Penghitung frame tidak disiapkan: sesuatu di perangkat ini menghentikan penyiapan, kemungkinan besar perangkat lunak keamanan atau pembatasan PowerShell. Izinkan di sana, lalu coba lagi.</value>
+    <comment>ShellPage.OverlaySettings.cs — the approved setup command was stopped before it was done</comment>
+  </data>
+  <data name="FrameCounterSetupRefused" xml:space="preserve">
+    <value>Penghitung frame tidak disiapkan: Windows menolak mengubah izinnya, meski sudah Anda setujui. Perangkat lunak keamanan atau kebijakan mungkin melindunginya.</value>
+    <comment>ShellPage.OverlaySettings.cs — the command ran, and Windows refused the change</comment>
+  </data>
+  <data name="FrameCounterSetupStillRefused" xml:space="preserve">
+    <value>Penyiapan berhasil, tetapi Windows masih belum mengizinkan Scarlett membaca frame. Mulai ulang perangkat, lalu coba lagi.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupBusy" xml:space="preserve">
+    <value>Penghitung frame tidak tersedia saat ini: Windows tidak dapat memulai perekaman peristiwa lain. Tutup overlay dan aplikasi pemantauan lain, atau mulai ulang, lalu coba lagi.</value>
+    <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
+  </data>
+  <data name="FrameCounterSetupOther0" xml:space="preserve">
+    <value>Penghitung frame tidak disiapkan (kesalahan {0}). Kirimkan detailnya kepada kami dengan Laporkan masalah di Pengaturan → Pembaruan dan Tentang.</value>
+    <comment>ShellPage.OverlaySettings.cs — {0}: Windows' error number. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>Siapkan Tidur Lanjutan</value>

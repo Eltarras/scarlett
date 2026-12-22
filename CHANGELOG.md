@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Frame counter: the setup works where Windows restricts PowerShell, and says why when it fails.** Set up frame counter
+  could ask for administrator approval and then fail with "Windows didn't give your account access to the graphics
+  events", whatever had really gone wrong. Scarlett sent the approved command compressed, which a PowerShell restriction
+  refuses to unpack and security software may take for malware. It now goes as plain text and works under that
+  restriction. When the setup still fails, the message gives the likely reason and what to do: something on the device
+  stopped it, Windows refused the change, a restart is needed, or too many programs are recording Windows' events. In that
+  last case Scarlett no longer asks for an approval that wouldn't help. The log, and so Report a problem, now says which
+  step failed. Not tried on a handheld yet. Reported by Sami on Discord.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it

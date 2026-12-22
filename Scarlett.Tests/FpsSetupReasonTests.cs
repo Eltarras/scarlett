@@ -1,0 +1,208 @@
+using Scarlett.Services;
+using Scarlett.Services.Reports;
+using Scarlett.Services.Sleep;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using Xunit;
+
+namespace Scarlett.Tests
+{
+    /// <summary>
+    /// A frame counter setup that was approved and still failed: the script runs where PowerShell is restricted, says which
+    /// step failed, and the player is told the reason that fits. Until 0.2.8 every failure read as "Windows didn't give your
+    /// account access", and neither the log nor a report said more.
+    /// </summary>
+    public sealed class FpsSetupReasonTests
+    {
+        private const string Player = "S-1-5-21-1004336348-1177238915-682003330-1001";
+        private const string Entra = "S-1-12-1-1234567890-1234567891-1234567892-1234567893";
+        private const string Key = @"HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Security";
+
+        private static FpsSetupReport Report(string trace) => FpsSetupReport.Read($"run=abc12345;mode=FullLanguage;group=ok;trace={trace};power=True", "abc12345")!;
+
+        // ── The reason ────────────────────────────────────────────────────
+
+        [Fact]
+        public void ACommandThatNeverRanWasStopped()
+        {
+            // Constrained language mode, or security software ending it: PowerShell exits 1 and there is no report.
+            Assert.Equal(new(FpsSetupResult.Failed, FpsSetupProblem.Stopped, 1), FpsSetup.Failure(null, 1, null, 5));
+            // Windows wouldn't start it: a virus was found (225), a policy (1260), App Control (4551).
+            foreach (int error in new[] { 225, 1260, 4551 })
+                Assert.Equal(new(FpsSetupResult.Failed, FpsSetupProblem.Stopped, error), FpsSetup.Failure(error, null, null, 5));
+            // Scarlett's own trouble before anything was started isn't blamed on the device.
+            Assert.Equal(FpsSetupProblem.Other, FpsSetup.Failure(-1, null, null, 5).Problem);
+        }
+
+        [Fact]
+        public void ARefusedChangeAndARefusalAfterItAreToldApart()
+        {
+            const string refused = "write System.Security.SecurityException 80070005";
+            Assert.Equal(FpsSetupProblem.Refused, FpsSetup.Failure(null, 3, Report($"{refused},{refused},{refused},{refused}"), 5).Problem);
+            Assert.Equal(FpsSetupProblem.Refused, FpsSetup.Failure(null, 3, Report($"ok,ok,ok,{refused}"), 5).Problem);
+            Assert.Equal(FpsSetupProblem.Refused, FpsSetup.Failure(null, 3, Report("start PathNotFound 80131501"), 5).Problem);
+            Assert.Equal(FpsSetupProblem.StillRefused, FpsSetup.Failure(null, 3, Report("ok,ok,ok,ok"), 5).Problem);
+            // It ran to its end, but couldn't write its report either.
+            Assert.Equal(FpsSetupProblem.Refused, FpsSetup.Failure(null, 3, null, 5).Problem);
+        }
+
+        [Fact]
+        public void AFailureThatIsNotAboutAccessIsNeverCalledOne()
+        {
+            Assert.Equal(new(FpsSetupResult.Failed, FpsSetupProblem.Busy, 1450), FpsSetup.Untraceable(1450));
+            Assert.Equal(FpsSetupProblem.Busy, FpsSetup.Untraceable(183).Problem);
+            Assert.Equal(new(FpsSetupResult.Failed, FpsSetupProblem.Other, 87), FpsSetup.Untraceable(87));
+            Assert.Equal(FpsSetupProblem.Busy, FpsSetup.Failure(null, 0, Report("ok,ok,ok,ok"), 1450).Problem);
+        }
+
+        [Fact]
+        public void OnlyThisRunsReportCounts()
+        {
+            Assert.Null(FpsSetupReport.Read(null, "abc12345"));
+            Assert.Null(FpsSetupReport.Read("run=zzz;trace=ok,ok,ok,ok", "abc12345"));
+            Assert.Null(FpsSetupReport.Read("run=;trace=ok,ok,ok,ok", ""));
+            Assert.True(Report("ok,ok,ok,ok").RulesInPlace);
+            Assert.False(Report("ok,ok,ok").RulesInPlace);
+            Assert.False(Report("").RulesInPlace);
+        }
+
+        [Fact]
+        public void TheReportCarriesNoNamesAndSurvivesAProblemReport()
+        {
+            string script = PowerButtonAccess.SetupScript(Player, grant: true, run: "abc12345");
+            string why = script[script.IndexOf("function Get-ScarlettWhy", StringComparison.Ordinal)..script.IndexOf("$memberOk = $false", StringComparison.Ordinal)];
+            Assert.DoesNotContain("Message", why);
+            Assert.DoesNotContain(".Name", why);
+            string line = "[FPS] setup script: mode=ConstrainedLanguage;group=MethodInvocationNotSupportedInConstrainedLanguage 80131501;trace=write System.UnauthorizedAccessException 80070005,ok,ok,ok;power=True";
+            Assert.Equal(line, new ReportScrubber(Array.Empty<ReportScrubber.Personal>()).Scrub(line));
+            Assert.Throws<ArgumentException>(() => FpsSetup.ReportFragment("a'; exit; '"));
+            Assert.DoesNotContain(FpsSetup.ReportValue, PowerButtonAccess.SetupScript(Player, grant: true));
+            Assert.DoesNotContain(FpsSetup.ReportValue, PowerButtonAccess.HandoffScript(Player, grant: true));
+        }
+
+        // ── The command ───────────────────────────────────────────────────
+
+        [Theory]
+        [InlineData("a b", "\"a b\"")]
+        [InlineData("say \"hi\"", "\"say \\\"hi\\\"\"")]
+        [InlineData(@"C:\a\b", @"""C:\a\b""")]
+        [InlineData(@"C:\a\", @"""C:\a\\""")]
+        [InlineData("x\\\"y", "\"x\\\\\\\"y\"")]
+        [InlineData("one\ntwo", "\"one\ntwo\"")]
+        public void AnArgumentIsQuotedAsWindowsProgramsReadIt(string argument, string expected) =>
+            Assert.Equal(expected, ElevatedCommand.Quote(argument));
+
+        [Fact]
+        public void TheSetupGoesAsReadableText()
+        {
+            foreach (bool grant in new[] { false, true })
+            {
+                string? arguments = ElevatedCommand.Readable(PowerButtonAccess.SetupScript(Player, grant, run: "abc12345"));
+                Assert.NotNull(arguments);
+                Assert.Contains("Add-LocalGroupMember", arguments);
+                Assert.DoesNotContain("FromBase64String", arguments);
+                Assert.DoesNotContain("GZipStream", arguments);
+            }
+            Assert.Null(ElevatedCommand.Readable(new string('x', ElevatedCommand.MaxArguments)));
+        }
+
+        // ── The rules, by the script itself on a scratch key ──────────────
+
+        [Fact]
+        public void AnIdentifierBecomesTheBytesWindowsKeeps()
+        {
+            Assert.Equal("1,2,0,0,0,0,0,5,32,0,0,0,47,2,0,0", FpsSetup.SidBytes("S-1-5-32-559"));
+            Assert.Equal("1,1,0,0,0,0,0,18,1,0,0,0", FpsSetup.SidBytes("S-1-18-1"));
+            if (!OperatingSystem.IsWindows()) return;
+            foreach (string text in new[] { Player, Entra, "S-1-5-32-559" })
+            {
+                var sid = new SecurityIdentifier(text);
+                var bytes = new byte[sid.BinaryLength];
+                sid.GetBinaryForm(bytes, 0);
+                Assert.Equal(string.Join(",", bytes), FpsSetup.SidBytes(text));
+            }
+        }
+
+        /// <summary>
+        /// The trace part, run (not elevated) against a key of the test's own under HKCU, in PowerShell's full and constrained
+        /// language modes: the rules it leaves are the ones .NET builds, and it says how each went.
+        /// </summary>
+        [Theory]
+        [InlineData("FullLanguage")]
+        [InlineData("ConstrainedLanguage")]
+        public void TheScriptExtendsRulesAsWindowsWouldInEitherLanguageMode(string mode)
+        {
+            if (!OperatingSystem.IsWindows()) return;
+            string name = "ScarlettTest-" + Guid.NewGuid().ToString("N");
+            byte[] shipped = Convert.FromHexString(FpsSetup.ShippedDefaultRule);
+            // An owner and group behind the list, a denial, an entry for the player that isn't enough.
+            byte[] own = Bytes($"O:BAG:SYD:(D;;0x80;;;AN)(A;;0x1;;;{Player})(A;;0x120fff;;;BA)");
+            byte[] allowed = Bytes($"O:BAG:BAD:(A;;0x120fff;;;BA)(A;;0x80;;;{Player})");
+            using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\" + name))
+            {
+                try
+                {
+                    key.SetValue(FrameEvents.DxgiGuid, own, Microsoft.Win32.RegistryValueKind.Binary);
+                    key.SetValue(FrameEvents.D3D9Guid, allowed, Microsoft.Win32.RegistryValueKind.Binary);
+                    key.SetValue(FrameEvents.DxgKrnlGuid, "not a rule");
+                    // No default rule either: the one Windows ships stands in for it.
+                    string script = $"$ErrorActionPreference = 'Stop'\n$ExecutionContext.SessionState.LanguageMode = '{mode}'\n"
+                        + FpsSetup.MemberFragment(Player)[..FpsSetup.MemberFragment(Player).IndexOf("$memberOk", StringComparison.Ordinal)]
+                        + FpsSetup.TraceFragment(Player).Replace(Key, @"HKCU:\Software\" + name)
+                        + "\n$traceWhy -join ','\n[string]$traceOk";
+                    string output = Run(script);
+                    Assert.Equal("ok,ok,ok,read the rule is not binary 80131501|False", output);
+                    Assert.Equal(Extended(shipped, FrameEvents.SessionRights), (byte[])key.GetValue(FrameEvents.SessionGuid)!);
+                    Assert.Equal(Extended(own, FrameEvents.ProviderRights), (byte[])key.GetValue(FrameEvents.DxgiGuid)!);
+                    Assert.Equal(allowed, (byte[])key.GetValue(FrameEvents.D3D9Guid)!);
+                    Assert.Equal("not a rule", key.GetValue(FrameEvents.DxgKrnlGuid));
+                    Assert.Null(key.GetValue(FrameEvents.DefaultRuleGuid));
+                }
+                finally { Microsoft.Win32.Registry.CurrentUser.DeleteSubKey(@"Software\" + name); }
+            }
+        }
+
+        private static byte[] Bytes(string sddl) => Bytes(new RawSecurityDescriptor(sddl));
+
+        private static byte[] Bytes(RawSecurityDescriptor rule)
+        {
+            var bytes = new byte[rule.BinaryLength];
+            rule.GetBinaryForm(bytes, 0);
+            return bytes;
+        }
+
+        /// <summary>The rule with an allow entry for the player at the end, as .NET builds it.</summary>
+        private static byte[] Extended(byte[] rule, int rights)
+        {
+            var sd = new RawSecurityDescriptor(rule, 0);
+            sd.DiscretionaryAcl!.InsertAce(sd.DiscretionaryAcl.Count, new CommonAce(AceFlags.None, AceQualifier.AccessAllowed, rights, new SecurityIdentifier(Player), false, null));
+            return Canonical(Bytes(sd));
+        }
+
+        /// <summary>.NET may lay the parts of a rule out in another order; both sides are compared as Windows reads them.</summary>
+        private static byte[] Canonical(byte[] rule) => Bytes(new RawSecurityDescriptor(rule, 0));
+
+        private static string Run(string script)
+        {
+            string file = Path.Combine(Path.GetTempPath(), "scarlett-rules-" + Guid.NewGuid().ToString("N") + ".ps1");
+            File.WriteAllText(file, script, new System.Text.UTF8Encoding(true));
+            try
+            {
+                var start = new ProcessStartInfo(ElevatedCommand.PowerShell, "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + file + "\"")
+                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
+                // The build runs from PowerShell 7, whose module folders Windows PowerShell can't load from.
+                start.Environment.Remove("PSModulePath");
+                using var process = Process.Start(start)!;
+                string output = process.StandardOutput.ReadToEnd();
+                process.WaitForExit();
+                return string.Join("|", output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            }
+            finally { File.Delete(file); }
+        }
+    }
+}

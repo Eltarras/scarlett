@@ -179,13 +179,14 @@ namespace Scarlett.Services.Sleep
         /// code: the app probes the trace afterwards, which is the frame counter's answer.
         /// <paramref name="part"/> runs after all of that and before the exit: another set-up riding along in the same
         /// prompt (download mode's screen-off, PanelOffSetupScript.RideAlongScript), which never exits and never throws.
-        /// Empty, the script is exactly what it was without it.
+        /// Empty, the script is exactly what it was without it. With <paramref name="run"/> the script also leaves its account
+        /// of itself (<see cref="FpsSetup.ReportFragment"/>).
         /// </summary>
-        internal static string SetupScript(string playerSid, bool grant, string part = "") => $$"""
+        internal static string SetupScript(string playerSid, bool grant, string part = "", string run = "") => $$"""
             $ErrorActionPreference = 'Stop'
             {{FpsSetup.MemberFragment(playerSid)}}
             {{FpsSetup.TraceFragment(playerSid)}}
-            {{(grant ? GrantFragment() : "$grantOk = $true")}}{{(part.Length > 0 ? "\n" + part : "")}}
+            {{(grant ? GrantFragment() : "$grantOk = $true")}}{{(run.Length > 0 ? "\n" + FpsSetup.ReportFragment(run) : "")}}{{(part.Length > 0 ? "\n" + part : "")}}
             if ($memberOk -and $grantOk) { exit {{FpsSetup.MemberExit}} }
             if ($memberOk) { exit {{FpsSetup.GrantFailedExit}} }
             if ($grantOk) { exit {{FpsSetup.NotMemberExit}} }
