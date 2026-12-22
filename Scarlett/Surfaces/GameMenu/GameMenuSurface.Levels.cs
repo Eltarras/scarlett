@@ -292,9 +292,8 @@ namespace Scarlett.Surfaces
             else UiSound.Play(ElementSoundKind.Focus);
         }
 
-        // Off the UI thread, as the widget's commands run (CommandCenterBridge), the last one set always the last one out.
-        private readonly LevelSends _levelSends = new((slider, level) =>
-            CommandCenterBridge.Run(new JsonObject { ["t"] = slider == LevelSlider.Brightness ? "brightness" : "volume", ["v"] = level }));
+        // Off the UI thread, the last one set always the last one out.
+        private readonly LevelSends _levelSends = new((slider, level) => CommandCenterBridge.SetLevel(slider == LevelSlider.Brightness, level));
         /// <summary>How long Scarlett's closing waits for a level still on its way.</summary>
         private const int LevelsFinishMs = 250;
 
@@ -395,6 +394,8 @@ namespace Scarlett.Surfaces
         // The hints while a slider is held: on the card a line of their own for as long as it is (not kept with the card's
         // frame), in the in-game menu's footer one beside the others.
         private FrameworkElement? _cardHintsLevels, _menuHintsLevels;
+        // The foot the card's line is in: asked for its Parent once the card is out of its window, the line may have none.
+        private Panel? _cardHintsLevelsHost;
 
         /// <summary>The hints that say how to adjust a held slider and let go, in the usual ones' place. True while they show.</summary>
         private bool ShowLevelHints()
@@ -404,12 +405,14 @@ namespace Scarlett.Surfaces
             if (held && _cardHintsLevels == null && _cardHintsHost != null)
             {
                 _cardHintsLevels = CardHintsLine(new[] { ("↑↓", MenuText("Adjust")), ("A/B", MenuText("Done")) });
-                _cardHintsHost.Children.Add(_cardHintsLevels);
+                _cardHintsLevelsHost = _cardHintsHost;
+                _cardHintsLevelsHost.Children.Add(_cardHintsLevels);
             }
             else if (!held && _cardHintsLevels != null)
             {
-                (_cardHintsLevels.Parent as Panel)?.Children.Remove(_cardHintsLevels);
+                _cardHintsLevelsHost?.Children.Remove(_cardHintsLevels);
                 _cardHintsLevels = null;
+                _cardHintsLevelsHost = null;
             }
             return held;
         }

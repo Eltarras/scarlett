@@ -37,7 +37,9 @@ namespace Scarlett.Services
         private static int _chargeLimit = 100;
         private static int? _brightness;
         private static DateTime _brightnessRead;
-        private static int _brightnessSet; // counts the widget's changes, so a slow read doesn't put back the value from before one
+        private static int _brightnessSet; // counts the changes, so a slow read doesn't put back the value from before one
+        private static int _brightnessSent; // the change last sent to the screen (SendBrightness)
+        private static readonly object BrightnessGate = new();
 
         private static volatile WidgetTheme? _theme;
 
@@ -256,9 +258,8 @@ namespace Scarlett.Services
                     break;
                 case "brightness":
                     if (DeviceProfile.IsLivingRoom || _brightness == null) break;
-                    _brightness = Math.Clamp((int?)c["v"] ?? 50, 0, 100);
-                    Interlocked.Increment(ref _brightnessSet);
-                    _ = Task.Run(() => ScreenBrightness.Set(_brightness.Value));
+                    ChooseBrightness((int?)c["v"] ?? 50);
+                    _ = Task.Run(SendBrightness);
                     break;
                 case "volume":
                     Audio.SetVolume(Math.Clamp((int?)c["v"] ?? 50, 0, 100) / 100f);
@@ -594,6 +595,47 @@ namespace Scarlett.Services
         // ── State for the widget ────────────────────────────────────────
 
         private static readonly object WriteGate = new();
+
+        private static void ChooseBrightness(int percent)
+        {
+            _brightness = Math.Clamp(percent, 0, 100);
+            Interlocked.Increment(ref _brightnessSet);
+        }
+
+        /// <summary>
+        /// The brightness chosen last, to the screen: one write at a time, so an older one never lands after it. Nothing to
+        /// do when an earlier write took it already.
+        /// </summary>
+        private static void SendBrightness()
+        {
+            lock (BrightnessGate)
+            {
+                int change = Volatile.Read(ref _brightnessSet); // before the value: that is at least as new
+                if (change == _brightnessSent || _brightness is not int percent) return;
+                _brightnessSent = change;
+                ScreenBrightness.Set(percent);
+            }
+        }
+
+        /// <summary>
+        /// A level from the menu's sliders, on their own worker (LevelSends): returns once it is at the screen or Windows.
+        /// Apart from <see cref="Run"/>, whose error is that of the command on the UI thread.
+        /// </summary>
+        internal static void SetLevel(bool brightness, int level)
+        {
+            DebugLogger.Log($"[Widget] slider: {(brightness ? "brightness" : "volume")} {level}");
+            try
+            {
+                if (!brightness) Audio.SetVolume(Math.Clamp(level, 0, 100) / 100f);
+                else if (!DeviceProfile.IsLivingRoom && _brightness != null)
+                {
+                    ChooseBrightness(level);
+                    SendBrightness();
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Widget] slider failed: {ex.Message}"); }
+            _ = Task.Run(WriteState);
+        }
 
         /// <summary>Run a Command Center command from inside Scarlett (the in-game menu uses the same commands as the widget).</summary>
         public static string? Run(JsonObject cmd)

@@ -198,9 +198,9 @@ namespace Scarlett.Surfaces
             // Still the content of the menu's own window from the last time over a game (it leaves it once the card is
             // shown): the frame isn't taken into that window, a new one is built as before.
             if (GameMenuOverlay.XamlRoot is { } overlayRoot && overlayRoot != Root.XamlRoot) return false;
-            if (!FrameIsCurrent(ref _homeCard, HomeCardWidth, opacity: 1)) return false;
+            if (_homeCard is not { } card || !FrameIsCurrent(ref _homeCard, HomeCardWidth, opacity: 1)) return false;
             _menuRoom = Root.ActualWidth;
-            return PutBackFrame(ref _homeCard, visuals);
+            return PutBackFrame(card, ref _homeCard, visuals);
         }
 
         /// <summary>
@@ -212,7 +212,7 @@ namespace Scarlett.Surfaces
         {
             if (_quickCard is not { } card || _quickLeaving != null) return false;
             if (card.Sidebar.XamlRoot is { } its && GameMenuOverlay.XamlRoot is { } overlays && its != overlays) return false;
-            return FrameIsCurrent(ref _quickCard, _menuSidebarWidth, opacity: 0) && PutBackFrame(ref _quickCard, visuals);
+            return FrameIsCurrent(ref _quickCard, _menuSidebarWidth, opacity: 0) && PutBackFrame(card, ref _quickCard, visuals);
         }
 
         /// <summary>
@@ -233,12 +233,13 @@ namespace Scarlett.Surfaces
         /// icons undimmed, the indicator out of sight until it is placed. False when WinUI refused one of its parts: the
         /// menu's fields are as before it then, and frames aren't kept any more (<see cref="_cardFrameFailed"/>).
         /// </summary>
-        private bool PutBackFrame(ref CardFrame? kept, Grid visuals)
+        /// <param name="card">The frame as checked: what is kept can be dropped from any thread meanwhile.</param>
+        private bool PutBackFrame(CardFrame card, ref CardFrame? kept, Grid visuals)
         {
             try
             {
                 long lap = FrameProbe.Stamp();
-                TakeFrame(kept!, visuals);
+                TakeFrame(card, visuals);
                 MenuLap("menu:frame-reused", lap);
                 return true;
             }
