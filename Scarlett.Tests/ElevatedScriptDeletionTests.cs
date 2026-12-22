@@ -1,3 +1,4 @@
+using Scarlett.Services.Devices;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,26 +18,42 @@ namespace Scarlett.Tests
         /// <param name="Statement">The removal as the script has it, with the pipeline that feeds it.</param>
         /// <param name="Takes">What goes, and why that is Scarlett's to take.</param>
         /// <param name="Source">For a removal of "$_": the variable whose contents it goes through.</param>
-        private sealed record Reviewed(string Builder, string Statement, string Takes, string? Source = null);
+        /// <param name="When">For a removal that is only right on a condition: what must be before it on its line.</param>
+        private sealed record Reviewed(string Builder, string Statement, string Takes, string? Source = null, string? When = null)
+        {
+            public bool Is((string Statement, string Before, string Line) removal) =>
+                ElevatedScripts.Normal(Statement) == removal.Statement && (When == null || removal.Before.Contains(When, StringComparison.Ordinal));
+        }
 
-        private const string Drivers = "DriverScripts.cs", PanelOff = "PanelOffSetupScript.cs", HidHide = "HidHideSetupScript.cs";
+        private const string Drivers = "DriverScripts.cs", PanelOff = "PanelOffSetupScript.cs", HidHide = "HidHideSetupScript.cs", PowerButton = "PowerButtonAccess.cs";
         private const string GameBarSlot = @"Remove-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\GamingConfiguration' OEMGameBarWidget -ErrorAction SilentlyContinue";
+
+        private const string Empty = "@(Get-ChildItem -LiteralPath $parent -Force).Count -eq 0) {";
 
         private static readonly Reviewed[] List =
         {
             new("ArmouryCrateScripts.cs", GameBarSlot, "Game Bar's device slot, one value, where the maker has no widget to put back"),
             new("LegionScripts.cs", GameBarSlot, "the same value on a Legion Go"),
             new("LegionScripts.cs", "Remove-Item -LiteralPath $helper -Force -ErrorAction SilentlyContinue", "Scarlett's own helper script, one file"),
+            new("LegionScripts.cs", "Unregister-ScheduledTask -TaskName 'ScarlettLegionPower' -Confirm:$false", "the helper's own task"),
+            new("GamepadRestartScript.cs", "Unregister-ScheduledTask -TaskName $t -Confirm:$false", "the three tasks that switch the gamepad"),
             new("FpsSetup.cs", "Remove-ItemProperty -LiteralPath $ftKey -Name $ftName", "a trace rule this run wrote where there was none"),
-            new("PowerButtonAccess.cs", "Remove-ItemProperty -LiteralPath $ftKey -Name $ftName", "the same, inside the set-up"),
+            new(PowerButton, "Remove-ItemProperty -LiteralPath $ftKey -Name $ftName", "the same, inside the set-up"),
+            new(PowerButton, "$kpSd.DiscretionaryAcl.RemoveAce($kpI)", "Scarlett's own entry (the group, exactly that right) in the power button's rule",
+                When: "if (Test-ScarlettPowerAce ($kpSd.DiscretionaryAcl[$kpI]) $true) {"),
 
             new(Drivers, "Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue", "the checked copy of one driver's installer, in a folder named after this run"),
             new(Drivers, "Get-ChildItem -LiteralPath $results -Filter *.txt -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-14) } | Remove-Item -Force -ErrorAction SilentlyContinue",
                 "result files of runs over two weeks old"),
-            new(Drivers, "Remove-Item -LiteralPath $_.FullName -Recurse -Force", "the kept driver of the same device, before the new one is kept", Source: "backups"),
-            new(Drivers, "Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue", "the backup folder this run just made, when Windows couldn't fill it"),
+            new(Drivers, "Remove-Item -LiteralPath $_.FullName -Recurse -Force", "the kept driver of the same device, before the new one is kept", Source: "backups", When: ".instanceId -eq $device) {"),
+            new(Drivers, "Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue", "the backup folder this run just made, when Windows couldn't fill it", When: "if ($LASTEXITCODE -ne 0) {"),
 
             new(PanelOff, "'/delete-driver', $package, '/uninstall'", "the virtual display's own driver package"),
+            new(PanelOff, "Retire $did.Device", "the virtual display this run made"),
+            new(PanelOff, "Retire $d.InstanceId", "the virtual display, once the record or the tasks say it is Scarlett's"),
+            new(PanelOff, "'/remove-device', $id", "the device Retire is given"),
+            new(PanelOff, @"Unregister-ScheduledTask -TaskName $name -TaskPath '\' -Confirm:$false", "the two tasks this run made"),
+            new(PanelOff, "Unregister-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath -Confirm:$false", "tasks of the same two names"),
             new(PanelOff, @"Remove-Item -LiteralPath ""Cert:\LocalMachine\TrustedPublisher\$thumbprint"" -ErrorAction SilentlyContinue", "the pinned signer, when this run added it"),
             new(PanelOff, "Remove-Item -LiteralPath $certPath", "the pinned signer, when the set-up recorded adding it"),
             new(PanelOff, "Remove-ItemProperty -LiteralPath $markerKey -Name 'CertificateAdded' -ErrorAction SilentlyContinue", "a value of Scarlett's record"),
@@ -45,19 +62,20 @@ namespace Scarlett.Tests
             new(PanelOff, "Remove-ItemProperty -LiteralPath $vendorKey -Name 'VDDPATH'", "the driver's settings path, when it is Scarlett's folder"),
             new(PanelOff, "RemoveEmptyKey $vendorKey", "the driver's key, only when nothing is in it"),
             new(PanelOff, "RemoveEmptyKey (Split-Path $vendorKey)", "the key above it, only when nothing is in it"),
-            new(PanelOff, "Remove-Item -LiteralPath $path", "an empty registry key, without -Recurse (RemoveEmptyKey)"),
+            new(PanelOff, "Remove-Item -LiteralPath $path", "an empty registry key, without -Recurse (RemoveEmptyKey)", When: "if ($key.ValueCount -eq 0 -and $key.SubKeyCount -eq 0) {"),
             new(PanelOff, "Get-ChildItem -LiteralPath $folder -Force | Where-Object { $_.Name -notlike 'setup*.log' } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue",
                 "what a failed set-up put in its own folder, but not its log"),
             new(PanelOff, "Remove-Item -LiteralPath $folder -Recurse -Force", "the set-up's own folder"),
-            new(PanelOff, "Remove-Item -LiteralPath $parent -Force", @"Program Files\Scarlett, only when it is empty"),
+            new(PanelOff, "Remove-Item -LiteralPath $parent -Force", @"Program Files\Scarlett, only when it is empty", When: Empty),
             new(PanelOff, "Remove-Item -LiteralPath $markerKey -Recurse -Force", "Scarlett's record of the set-up"),
 
             new(HidHide, "Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue", "the checked copy of HidHide's installer, one file"),
-            new(HidHide, "Remove-Item -LiteralPath (Join-Path $folder 'HidHide_1.5.230_x64.exe') -Force -ErrorAction SilentlyContinue", "the same copy, left by an earlier run"),
+            new(HidHide, $"Remove-Item -LiteralPath (Join-Path $folder '{HidHideSetupScript.InstallerName}') -Force -ErrorAction SilentlyContinue", "the same copy, left by an earlier run"),
             new(HidHide, @"Remove-Item -LiteralPath 'HKLM:\SOFTWARE\Scarlett\HidHide' -Recurse -Force -ErrorAction SilentlyContinue", "Scarlett's record of the set-up"),
+            new(HidHide, @"Unregister-ScheduledTask -TaskName 'ScarlettHidHideCleanup' -TaskPath '\' -Confirm:$false", "the clean-up's own task"),
             new(HidHide, "Remove-Item -LiteralPath $logFile -Force", "the clean-up's own log, once it is long"),
             new(HidHide, "Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue", "the folder the clean-up script itself is in"),
-            new(HidHide, "Remove-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue", @"Program Files\Scarlett, only when it is empty"),
+            new(HidHide, "Remove-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue", @"Program Files\Scarlett, only when it is empty", When: Empty),
             new(HidHide, "$key.DeleteValue('InstalledAt', $false)", "a value of Scarlett's record"),
             new(HidHide, "$key.DeleteValue('InstalledVersion', $false)", "a value of Scarlett's record"),
             new(HidHide, "$key.DeleteValue('WasInEffect', $false)", "a value of Scarlett's record"),
@@ -67,8 +85,17 @@ namespace Scarlett.Tests
         private static readonly Dictionary<string, Dictionary<string, string[]>> Values = new()
         {
             ["LegionScripts.cs"] = new() { ["helper"] = new[] { @"'C:\Program Files\Scarlett\legion-power.ps1'" } },
+            ["GamepadRestartScript.cs"] = new() { ["t"] = new[] { "in 'ScarlettRestartController', 'ScarlettControllerOff', 'ScarlettControllerOn'" } },
             ["FpsSetup.cs"] = TraceRule,
-            ["PowerButtonAccess.cs"] = TraceRule,
+            [PowerButton] = new(TraceRule)
+            {
+                ["kpKey"] = new[] { @"'HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Security'" },
+                ["kpName"] = new[] { "'331c3b3a-2005-44c2-ac5e-77220c37d6b4'" },
+                ["kpItem"] = new[] { "Get-Item -LiteralPath $kpKey" },
+                ["kpOld"] = new[] { "$kpItem.GetValue($kpName)", "[byte[]]$kpOld" },
+                ["kpSd"] = new[] { "[System.Security.AccessControl.RawSecurityDescriptor]::new($kpOld, 0)" },
+                ["kpI"] = new[] { "$kpSd.DiscretionaryAcl.Count - 1" },
+            },
             [Drivers] = new()
             {
                 ["root"] = new[] { "Join-Path $env:ProgramFiles 'Scarlett'" },
@@ -90,6 +117,16 @@ namespace Scarlett.Tests
                 ["thumbprint"] = new[] { "'3CF8CF26D8BA266C3A483AB7D26D4A818E317D76'" },
                 ["certPath"] = new[] { @"""Cert:\LocalMachine\TrustedPublisher\$thumbprint""" },
                 ["package"] = new[] { "in $did.Packages", "in @(MttPackages)" },
+                ["taskNames"] = new[] { "@('ScarlettVirtualDisplayOn', 'ScarlettVirtualDisplayOff')" },
+                // The set-up also goes through the earlier tasks it puts back and the files it copies as $name.
+                ["name"] = new[] { "in $taskNames", "in @($did.Tasks.Keys)", "in @($pinned.Keys)" },
+                ["task"] = new[] { "in @(TasksThere)", "in $tasks" },
+                ["tasks"] = new[] { "@(TasksThere)" },
+                ["vddId"] = new[] { @"'Root\MttVDD'" },
+                ["devices"] = new[] { "@(Vdd)" },
+                ["d"] = new[] { "in $devices", "VddById $id", "parameter" },
+                ["id"] = new[] { "parameter", "$device.InstanceId" },
+                ["device"] = new[] { "@(Vdd)", "@(Get-PnpDevice | Where-Object { $_.HardwareID -contains $vddId })" },
                 // The removal also reads VDDPATH into a $path of its own, which RemoveEmptyKey's parameter hides.
                 ["path"] = new[] { "parameter", "(Get-Item -LiteralPath $vendorKey).GetValue('VDDPATH')" },
             },
@@ -97,10 +134,18 @@ namespace Scarlett.Tests
             {
                 ["folder"] = new[] { @"Join-Path $env:ProgramFiles 'Scarlett\HidHide'", "$PSScriptRoot" },
                 ["parent"] = new[] { "Split-Path $folder" },
-                ["copy"] = new[] { "$null", "Join-Path $folder 'HidHide_1.5.230_x64.exe'" },
+                ["copy"] = new[] { "$null", $"Join-Path $folder '{HidHideSetupScript.InstallerName}'" },
                 ["logFile"] = new[] { "Join-Path $folder 'cleanup.log'" },
                 ["key"] = new[] { @"[Microsoft.Win32.Registry]::LocalMachine.CreateSubKey('SOFTWARE\Scarlett\HidHide')" },
             },
+        };
+
+        /// <summary>The scripts' functions that find what is removed, which the values above call.</summary>
+        private static readonly Dictionary<string, string> Finders = new()
+        {
+            ["TasksThere"] = "function TasksThere { @(foreach ($name in $taskNames) { Get-ScheduledTask -TaskName $name }) }",
+            ["Vdd"] = "function Vdd { @(Get-PnpDevice -Class Display | Where-Object { $_.HardwareID -contains $vddId }) }",
+            ["MttPackages"] = "function MttPackages { @(Get-WindowsDriver -Online | Where-Object { (Split-Path $_.OriginalFileName -Leaf) -ieq 'MttVDD.inf' } | ForEach-Object { $_.Driver }) }",
         };
 
         private static Dictionary<string, string[]> TraceRule => new()
@@ -109,8 +154,8 @@ namespace Scarlett.Tests
             ["ftName"] = new[] { "[string]$ftRule.Key" },
         };
 
-        // PowerShell's own, and the record of what a run added (which is what its undo takes back).
-        private static readonly string[] Given = { "_", "null", "false", "true", "PSScriptRoot", "did", "ftRule" };
+        // PowerShell's own, the record of what a run added (which is what its undo takes back), and the files the set-up copies.
+        private static readonly string[] Given = { "_", "null", "false", "true", "PSScriptRoot", "did", "ftRule", "pinned" };
 
         private const string WhatToDo = "\nIf it is meant, check that it can only take what Scarlett put there, then add it to the list in ElevatedScriptDeletionTests"
             + " with what it takes, and run it beside other files in ElevatedScriptRunTests when it deletes a folder.";
@@ -120,14 +165,15 @@ namespace Scarlett.Tests
         {
             var problems = new List<string>();
             foreach (var script in ElevatedScripts.All)
-                foreach (var (statement, line) in ElevatedScripts.Removals(script.Text))
+                foreach (var removal in ElevatedScripts.Removals(script.Text))
                 {
-                    if (List.Any(r => r.Builder == script.Builder && r.Statement == statement)) continue;
-                    problems.Add($"{script.Builder}, {script.Name}: a removal nobody reviewed: {statement}\n    in: {line}");
+                    if (List.Any(r => r.Builder == script.Builder && r.Is(removal))) continue;
+                    problems.Add($"{script.Builder}, {script.Name}: a removal nobody reviewed{(List.Any(r => r.Builder == script.Builder && ElevatedScripts.Normal(r.Statement) == removal.Statement) ? " without its condition" : "")}: "
+                        + $"{removal.Statement}\n    in: {removal.Line}");
                 }
             Assert.True(problems.Count == 0, string.Join("\n", problems.Distinct()) + WhatToDo);
 
-            var gone = List.Where(r => !ElevatedScripts.All.Any(s => r.Builder == s.Builder && ElevatedScripts.Removals(s.Text).Any(x => x.Statement == r.Statement))).ToList();
+            var gone = List.Where(r => !ElevatedScripts.All.Any(s => r.Builder == s.Builder && ElevatedScripts.Removals(s.Text).Any(r.Is))).ToList();
             Assert.True(gone.Count == 0, "No script has these removals any more; take them off the list in ElevatedScriptDeletionTests:\n"
                 + string.Join("\n", gone.Select(r => $"{r.Builder}: {r.Statement}")));
         }
@@ -137,13 +183,14 @@ namespace Scarlett.Tests
         {
             var problems = new List<string>();
             foreach (var script in ElevatedScripts.All)
-                foreach (var (statement, line) in ElevatedScripts.Removals(script.Text))
+                foreach (var removal in ElevatedScripts.Removals(script.Text))
                 {
+                    string statement = removal.Statement;
                     string at = $"{script.Builder}, {script.Name}: \"{statement}\"";
                     // Without -LiteralPath a [ or * in a path is a pattern. A registry value's constant key has neither.
                     if (Regex.IsMatch(statement, @"^(Remove-Item|Get-ChildItem)\b") && !statement.Contains(" -LiteralPath ", StringComparison.Ordinal))
                         problems.Add($"{at} doesn't use -LiteralPath, so a path with [ ] or * in it takes other files too");
-                    var reviewed = List.FirstOrDefault(r => r.Builder == script.Builder && r.Statement == statement);
+                    var reviewed = List.FirstOrDefault(r => r.Builder == script.Builder && r.Is(removal));
                     var next = new Queue<string>(VariablesIn(statement));
                     if (reviewed?.Source is { } source) next.Enqueue(source);
                     var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -157,10 +204,18 @@ namespace Scarlett.Tests
                         {
                             if (!allowed.Contains(value)) problems.Add($"{at}: ${variable} can be {value}, which nobody reviewed");
                             foreach (var inside in VariablesIn(value)) next.Enqueue(inside);
+                            foreach (var (finder, reviewedText) in Finders.Where(f => Regex.IsMatch(value, $@"(?<![$\w.]){f.Key}\b")))
+                            {
+                                var written = script.Text.Split('\n').Select(ElevatedScripts.Normal).Where(l => l.StartsWith($"function {finder} ", StringComparison.Ordinal)).ToList();
+                                if (written.Count != 1 || written[0] != reviewedText) problems.Add($"{at}: {finder} finds something nobody reviewed: {string.Join(" / ", written)}");
+                                foreach (var inside in VariablesIn(reviewedText)) next.Enqueue(inside);
+                            }
                         }
                     }
                 }
             Assert.True(problems.Count == 0, string.Join("\n", problems.Distinct()) + WhatToDo);
+            // The two lists take HidHide's version from the code, so they hold for the next one; the name stays one file's.
+            Assert.Matches(@"^HidHide_[0-9.]+_x64\.exe$", HidHideSetupScript.InstallerName);
         }
 
         private static IEnumerable<string> VariablesIn(string text) =>
@@ -178,7 +233,6 @@ namespace Scarlett.Tests
             ["Scarlett/Services/ElevatedCommand.cs"] = true,
             ["Scarlett/Services/FpsService.cs"] = false,
             ["Scarlett/Services/FpsSetup.cs"] = true,
-            ["Scarlett/Services/GamepadRestart.cs"] = false,
             ["Scarlett/Services/GamepadRestartScript.cs"] = true,
             ["Scarlett/Services/Power/ArmouryCrateScripts.cs"] = true,
             ["Scarlett/Services/Power/ArmouryCrateServices.cs"] = false,
@@ -192,7 +246,7 @@ namespace Scarlett.Tests
         };
 
         private static readonly Regex PowerShell = new(
-            @"\$ErrorActionPreference|-LiteralPath|Out-Null|ElevatedCommand\.|(powershell|pwsh|cmd)\.exe""|Verb\s*=\s*""runas"""
+            @"\$ErrorActionPreference|-LiteralPath|Out-Null|New-Object |ElevatedCommand\.|(powershell|pwsh|cmd)\.exe""|Verb\s*=\s*""runas"""
             + @"|\b(Get|Set|New|Remove|Start|Stop|Copy|Move|Clear|Register|Unregister|Enable|Disable)-(Item|ItemProperty|ChildItem|Content|Process|Service|ScheduledTask|CimInstance|WmiObject|AppxPackage|PnpDevice)\b",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
@@ -210,6 +264,8 @@ namespace Scarlett.Tests
             }
         }
 
+        private const string Filled = "a value only known when it runs";
+
         /// <summary>
         /// A removal written in a builder that none of the listed scripts has (a variant nobody added to ElevatedScripts)
         /// would pass the tests above unseen, and so would one in a file that isn't a builder.
@@ -217,21 +273,62 @@ namespace Scarlett.Tests
         [Fact]
         public void EveryRemovalInTheSourceIsInAScriptTheTestsRead()
         {
-            var problems = new List<string>();
-            foreach (var (path, lines) in ElevatedScripts.Sources().Where(f => PowerShellFiles.ContainsKey(f.Path)))
-            {
-                var scripts = ElevatedScripts.All.Where(s => path.EndsWith("/" + s.Builder, StringComparison.Ordinal)).ToList();
-                foreach (string line in lines.Where(l => !l.StartsWith('#')))
-                    foreach (Match m in ElevatedScripts.Removal.Matches(line))
-                    {
-                        if (Regex.IsMatch(m.Value, @"^\[|^\$\w+\.") && !PowerShellFiles[path]) continue;
-                        // Up to the first value the C# puts in, which the script has filled in.
-                        string start = line[m.Index..].Split('{')[0];
-                        if (!scripts.Any(s => s.Text.Contains(start, StringComparison.Ordinal))) problems.Add($"{path}: {line}");
-                    }
-            }
+            var sources = ElevatedScripts.Sources().ToList();
+            var problems = sources.Where(f => PowerShellFiles.ContainsKey(f.Path)).SelectMany(f => Unread(f.Path, f.Lines, sources)).ToList();
             Assert.True(problems.Count == 0, "No script in ElevatedScripts has these removals, so nothing checks what they take:\n" + string.Join("\n", problems)
-                + "\nAdd the script (or the variant) that has them to ElevatedScripts.");
+                + "\nAdd the script (or the variant) that has them to ElevatedScripts. A path the C# puts into the removal itself can't be checked: give it to a variable of the script, and review its values.");
+        }
+
+        /// <summary>The same path in a listed script and one the code fills in look alike up to the value, and only one of them was reviewed.</summary>
+        [Fact]
+        public void ARemovalOfWhatTheCodeFillsInIsNotTakenForAReviewedOne()
+        {
+            const string path = "Scarlett/Services/Sleep/PanelOffSetupScript.cs";
+            var sources = ElevatedScripts.Sources().ToList();
+            foreach (string line in new[]
+            {
+                "Remove-Item -LiteralPath {{path}}", "Remove-Item -LiteralPath '{{path}}' -Recurse -Force", "Remove-Item -LiteralPath {{Quoted(path)}} -Recurse -Force", "Remove-Item {{path}}",
+                @"script += $""Remove-Item -LiteralPath {path} -Recurse -Force"";", @"script += $""if ($gone) {{ Remove-Item -LiteralPath '{path}' }}"";",
+                "Get-ChildItem -LiteralPath '{{path}}' | Remove-Item -Recurse -Force", "Unregister-ScheduledTask -TaskName '{{name}}' -Confirm:$false", "Native 'pnputil.exe' @('/delete-driver', '{{package}}', '/uninstall')",
+            })
+                Assert.Contains(Filled, Assert.Single(Unread(path, new[] { line }, sources)));
+            Assert.Single(Unread(path, new[] { "Remove-Item -LiteralPath $elsewhere -Recurse -Force" }, sources));
+            // The builder's own constants are filled in, so these are the reviewed ones.
+            Assert.Empty(Unread(path, new[] { "Remove-ItemProperty -LiteralPath $markerKey -Name '{{CertificateAddedValue}}' -ErrorAction SilentlyContinue" }, sources));
+        }
+
+        /// <summary>The removals in a file's lines that no listed script of that file has, word for word with the constants filled in.</summary>
+        private static IEnumerable<string> Unread(string path, IEnumerable<string> lines, IReadOnlyList<(string Path, string[] Lines)> sources)
+        {
+            var read = ElevatedScripts.All.Where(s => path.EndsWith("/" + s.Builder, StringComparison.Ordinal)).SelectMany(s => ElevatedScripts.Removals(s.Text)).Select(r => r.Statement).ToHashSet(StringComparer.Ordinal);
+            foreach (string line in lines)
+                foreach (var (statement, _, _) in ElevatedScripts.Removals(WithConstants(line, path, sources)))
+                {
+                    // The C#'s own File.Delete and the like, where the file builds no script.
+                    if (statement.StartsWith('[') && !PowerShellFiles[path]) continue;
+                    if (!read.Contains(statement)) yield return $"{path}: {statement}\n    in: {line}";
+                }
+        }
+
+        /// <summary>A line of the C# with the constants it fills in as the script has them; anything else it fills in as <see cref="Filled"/>.</summary>
+        private static string WithConstants(string line, string path, IReadOnlyList<(string Path, string[] Lines)> sources)
+        {
+            // In $"…" a value is {value} and a bracket {{; in the $$ raw strings a value is {{value}} and a bracket {.
+            if (!Regex.IsMatch(line, @"\$@?""(?!"")")) return Regex.Replace(line, @"\{\{([^{}]+)\}\}", m => Constant(m.Groups[1].Value));
+            line = line.Replace("{{", "\u0001").Replace("}}", "\u0002");
+            return Regex.Replace(line, @"\{([^{}]+)\}", m => Constant(m.Groups[1].Value)).Replace('\u0001', '{').Replace('\u0002', '}');
+
+            string Constant(string name)
+            {
+                if (!Regex.IsMatch(name, @"^(\w+\.)?\w+$")) return $"«{name}: {Filled}»";
+                string own = name.Split('.')[^1];
+                var files = name.Contains('.', StringComparison.Ordinal)
+                    ? sources.Where(f => f.Lines.Any(l => Regex.IsMatch(l, $@"\b(class|record|struct) {name.Split('.')[0]}\b")))
+                    : sources.Where(f => f.Path == path);
+                var values = files.SelectMany(f => f.Lines).Where(l => l.Contains("const string ", StringComparison.Ordinal))
+                    .SelectMany(l => Regex.Matches(l, $@"\b{own} = (@""[^""]*""|""[^""\\]*"")")).Select(m => m.Groups[1].Value.TrimStart('@').Trim('"')).Distinct().ToList();
+                return values.Count == 1 ? values[0] : $"«{name}: {Filled}»";
+            }
         }
     }
 }

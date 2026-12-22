@@ -63,6 +63,8 @@ namespace Scarlett.Tests
             yield return new("GamepadRestartScript.cs", "the Ally's gamepad tasks", GamepadRestartScript.Setup(User, GamepadInterfaceIds.Ally, "A", "B", "C"));
             yield return new("GamepadRestartScript.cs", "a gamepad behind xusb22", GamepadRestartScript.Setup(User, GamepadInterfaceIds.Ally with { ThroughXusb = true, KeepInterfaces = new[] { 2 } }, "A", "B", "C"));
 
+            yield return new("GamepadRestartScript.cs", "the gamepad tasks removed", GamepadRestartScript.Remove);
+
             yield return new("DriverScripts.cs", "a maker's driver", DriverInstall(@"C:\Drivers\a.exe", new string('A', 64)));
             yield return new("DriverScripts.cs", "Windows Update's driver", DriverScripts.InstallBatch(new[] { new DriverBatchItem(
                 Offer(DriverSource.WindowsUpdate, null) with { Package = Offer(DriverSource.WindowsUpdate, null).Package with { UpdateId = Run.ToString() } }, null) }, Run, null)!);
@@ -113,28 +115,53 @@ namespace Scarlett.Tests
         // ── Reading a script ─────────────────────────────────────────────
 
         /// <summary>
-        /// What removes something: PowerShell's cmdlets with their aliases, .NET's Delete calls, reg delete, a mirroring
-        /// robocopy, a driver package's deletion, and the scripts' own RemoveEmptyKey. A cmdlet right after a line end written
-        /// as \n in the C# counts too.
+        /// What removes something: PowerShell's Remove-, Uninstall- and Unregister- cmdlets with the aliases, .NET's Delete calls,
+        /// an entry taken out of a permission, reg delete, a mirroring robocopy, a device's or driver package's removal, and the
+        /// scripts' own functions that remove (RemoveEmptyKey, Retire). A cmdlet right after a line end written as \n in the C#
+        /// counts too. A variable and an event aren't anybody's to lose.
         /// </summary>
         internal static readonly Regex Removal = new(
-            @"(\b|(?<=\\n))Remove-Item(Property)?\b|(?<!function )\bRemoveEmptyKey\b|\bClear-(Item|ItemProperty|Content)\b|(?<![\w.$/'-])(ri|rm|rd|rp|rmdir|del|erase)(\.exe)?\s+\S"
-            + @"|(\[[\w.]+\]::|\$\w+\.)Delete\w*\(|\breg(\.exe)?['""]?\s+delete\b|'delete'|/(mir|purge)\b|'?/delete-driver",
+            @"(\b|(?<=\\n))(Remove-(?!(Variable|Event)\b)|Uninstall-|Unregister-(?!Event\b)|Clear-(?=(Item|ItemProperty|Content)\b))[A-Za-z]+|(?<!function )\b(RemoveEmptyKey|Retire)\b"
+            + @"|(?<![\w.$/'-])(ri|rm|rd|rp|rmdir|del|erase)(\.exe)?\s+\S"
+            + @"|(\[[\w.]+\]::|\$[\w.:]+\.)(Delete\w*|RemoveAce\w*|RemoveAccessRule\w*|PurgeAccessRules)\(|\breg(\.exe)?['""]?\s+delete\b|'delete'|/(mir|purge)\b|'?/(delete-driver|remove-device)",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-        /// <summary>Each removal in a script as its whole statement (with the pipeline that feeds it), and its line.</summary>
-        internal static IEnumerable<(string Statement, string Line)> Removals(string script)
+        /// <summary>
+        /// Each removal in a script as its whole statement (with the pipeline that feeds it), what is before it on its line, and
+        /// the line; all as <see cref="Normal"/> has them.
+        /// </summary>
+        internal static IEnumerable<(string Statement, string Before, string Line)> Removals(string script)
         {
             foreach (string raw in script.Split('\n'))
             {
-                string line = raw.Trim();
-                if (line.StartsWith('#')) continue;
+                string line = Uncommented(raw);
                 foreach (Match m in Removal.Matches(line))
                 {
                     int start = line[..m.Index].TrimEnd().EndsWith('|') ? 0 : m.Index;
-                    yield return (line[start..End(line, m.Index)].Trim(), line);
+                    yield return (Normal(line[start..End(line, m.Index)]), Normal(line[..start]), Normal(line));
                 }
             }
+        }
+
+        /// <summary>Without what doesn't change what a statement does to whom: how it takes an error, and its spacing.</summary>
+        internal static string Normal(string statement) =>
+            Regex.Replace(Regex.Replace(statement, @"\s-ErrorAction\s+\w+", "", RegexOptions.IgnoreCase), @"\s+", " ").Trim();
+
+        /// <summary>A script's line without its comment.</summary>
+        private static string Uncommented(string line) => Before(line, "#");
+
+        /// <summary>The line up to where a comment starts outside quotes, at the start or after a space.</summary>
+        private static string Before(string line, string comment)
+        {
+            char quote = '\0';
+            for (int i = 0; i < line.Length; i++)
+            {
+                char c = line[i];
+                if (quote != '\0') { if (c == quote) quote = '\0'; }
+                else if (c is '\'' or '"') quote = c;
+                else if ((i == 0 || char.IsWhiteSpace(line[i - 1])) && string.CompareOrdinal(line, i, comment, 0, comment.Length) == 0) return line[..i].Trim();
+            }
+            return line.Trim();
         }
 
         /// <summary>The values a variable is given in a script (a foreach's list as "in …"), "parameter" for a function's own.</summary>
@@ -142,12 +169,11 @@ namespace Scarlett.Tests
         {
             foreach (string raw in script.Split('\n'))
             {
-                string line = raw.Trim();
-                if (line.StartsWith('#')) continue;
+                string line = Uncommented(raw);
                 foreach (Match m in Regex.Matches(line, @"(?<!"")\$(script:|global:)?" + variable + @"\s*(\+?=(?!=)|in\b)\s*", RegexOptions.IgnoreCase))
                 {
                     int from = m.Index + m.Length;
-                    yield return (m.Groups[2].Value is var how && how != "=" ? how + " " : "") + line[from..End(line, from)].Trim();
+                    yield return (m.Groups[2].Value is var how && how != "=" ? how + " " : "") + Normal(line[from..End(line, from)]);
                 }
                 if (Regex.IsMatch(line, @"^function [^{]*\([^{]*\$" + variable + @"\b[^{]*\)\s*\{", RegexOptions.IgnoreCase)) yield return "parameter";
             }
@@ -181,7 +207,7 @@ namespace Scarlett.Tests
                 {
                     string path = Path.GetRelativePath(root, file).Replace(Path.DirectorySeparatorChar, '/');
                     if (path.Contains("/obj/", StringComparison.Ordinal) || path.Contains("/bin/", StringComparison.Ordinal)) continue;
-                    yield return (path, File.ReadAllLines(file).Select(l => l.Trim()).Where(l => !l.StartsWith("//", StringComparison.Ordinal)).ToArray());
+                    yield return (path, File.ReadAllLines(file).Select(l => Before(l, "//")).Where(l => l.Length > 0).ToArray());
                 }
         }
     }
