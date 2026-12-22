@@ -105,6 +105,7 @@ namespace Scarlett.Surfaces
             _sortText = sortText;
             _grid = grid;
             _grid.LogName = "library";
+            _grid.SelectedByTap += () => _host.UpdateFooter();
             _downloadsScroll = downloadsScroll;
             _downloadsList = downloadsList;
             // Before the collections, whose lists follow it: raised on whichever thread changed the numbers.
@@ -754,6 +755,8 @@ namespace Scarlett.Surfaces
             // X Sort and filter shows where X opens it.
             _sortHint.Visibility = _model.HasSort ? Visibility.Visible : Visibility.Collapsed;
             SetText(_sortText, SortName(_model.Sort) + (_model.StoreFilter is GameSource sfx && section != LibraryViewModel.Emulated ? "  ·  " + StoreName(sfx) : ""));
+            // The head's own call came before these tiles, and what A does depends on the one under the cursor.
+            if (_host.IsShowing(this)) _host.UpdateFooter();
         }
 
         private static void SetText(TextBlock block, string text)

@@ -253,6 +253,9 @@ namespace Scarlett.Controls
         /// <summary>A pressed (or a focused tile tapped).</summary>
         public event Action<CoverItem>? Activated;
 
+        /// <summary>A tap moved the cursor to another tile (a press is told by <see cref="Handle"/>'s answer).</summary>
+        public event Action? SelectedByTap;
+
         public CoverGrid()
         {
             InitializeComponent();
@@ -594,7 +597,7 @@ namespace Scarlett.Controls
         {
             int i = _items.IndexOf(item);
             if (i == Index) Activated?.Invoke(item);
-            else SetIndex(i);
+            else if (SetIndex(i)) SelectedByTap?.Invoke();
         }
 
         public bool Handle(PadButton b)

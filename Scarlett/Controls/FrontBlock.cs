@@ -481,6 +481,12 @@ namespace Scarlett.Controls
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             At(row, text, 1);
             At(row, accent, 2);
+            // In a narrowed column (FrontNavigation.SideWidthIn) the picture is a square, which leaves the name its room.
+            row.SizeChanged += (_, e) =>
+            {
+                double picture = e.NewSize.Width < 220 ? 50 : 88;
+                if (wide.Width != picture) wide.Width = picture;
+            };
             var border = Ring(row, Theming.Shape.RadiusMedium);
             border.Height = FrontNavigation.RowHeight;
             return self = new Target(border, card, next =>
