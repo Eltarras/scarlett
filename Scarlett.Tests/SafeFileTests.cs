@@ -168,8 +168,72 @@ namespace Scarlett.Tests
             Save(2);
             using (new FileStream(File_, FileMode.Open, FileAccess.Read, FileShare.None)) Assert.Equal(1, Read());
             Assert.False(File.Exists(Damaged));
-            Save(3);
-            Assert.Equal(3, Read());
+            // Still held when the first save comes: not saved, and the newer file stays.
+            using (new FileStream(File_, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) Save(3);
+            Assert.Equal(Json(2), File.ReadAllText(File_));
+            Save(4);
+            Assert.Equal(Json(2), File.ReadAllText(File_ + SafeFile.UnreadSuffix));
+            Assert.Equal(Json(1), File.ReadAllText(Backup));
+            Assert.Equal(4, Read());
+        }
+
+        [Fact]
+        public void NothingIsWrittenInPlaceWithoutACopy()
+        {
+            if (!OperatingSystem.IsWindows()) return;
+            Save(1);
+            Save(2);
+            using (new FileStream(File_, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            using (new FileStream(Backup, FileMode.Open, FileAccess.Read, FileShare.None))
+                Save(3);
+            Assert.Equal(Json(2), File.ReadAllText(File_));
+            Assert.Equal(Json(1), File.ReadAllText(Backup));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void ADamagedFileThatCannotBeMovedNeverBecomesTheBackup(bool heldAtTheSaveToo)
+        {
+            if (!OperatingSystem.IsWindows()) return;
+            Save(1);
+            Save(2);
+            File.WriteAllText(File_, "[2");
+            using (new FileStream(File_, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            {
+                Assert.Equal(1, Read());
+                if (heldAtTheSaveToo) Save(3);
+            }
+            if (!heldAtTheSaveToo) Save(3);
+            Assert.Equal(Json(3), File.ReadAllText(File_));
+            Assert.Equal(Json(1), File.ReadAllText(Backup));
+            Assert.Equal(!heldAtTheSaveToo, File.Exists(Damaged));
+            Save(4); // whole again: it is the backup from now on
+            Assert.Equal(Json(3), File.ReadAllText(Backup));
+        }
+
+        [Theory]
+        [InlineData(0x80070020, true)]  // sharing violation
+        [InlineData(0x80070021, true)]  // lock violation
+        [InlineData(0x80070497, true)]  // File.Replace: the old file is held
+        [InlineData(0x80070070, false)] // disk full
+        [InlineData(0x80070027, false)] // disk full, as older drivers say it
+        [InlineData(0x80070002, false)] // no such file
+        public void OnlyAHeldFileIsTriedAgain(uint result, bool again) =>
+            Assert.Equal(again, SafeFile.IsHeld(new IOException("", unchecked((int)result))));
+
+        [Fact]
+        public void AccessDeniedIsTriedAgain() => Assert.True(SafeFile.IsHeld(new UnauthorizedAccessException()));
+
+        [Fact]
+        public void ASaveWithItsBackupLeavesNothingOfTheVersionBefore()
+        {
+            Save(1);
+            Save(2);
+            SafeFile.WriteWithBackup(File_, Json(3));
+            Assert.Equal(Json(3), File.ReadAllText(File_));
+            Assert.Equal(Json(3), File.ReadAllText(Backup));
+            Assert.Equal(2, Directory.GetFiles(_root).Length);
         }
 
         [Fact]

@@ -119,7 +119,12 @@ namespace Scarlett.Services
             // A key leaves the file only once the Credential Locker holds it, so a failure never loses it.
             if (Move(d.LegacySteamGridDbApiKey, "SteamGridDB")) d.LegacySteamGridDbApiKey = null;
             if (Move(d.LegacyIsThereAnyDealKey, "IsThereAnyDeal")) d.LegacyIsThereAnyDealKey = null;
-            Write(d);
+            // The version before holds the keys as plain text: it isn't kept as the backup.
+            lock (WriteGate)
+            {
+                try { SafeFile.WriteWithBackup(PathOnDisk, JsonSerializer.Serialize(d, ScarlettJsonContext.Default.ScarlettSettingsData)); }
+                catch (Exception ex) { DebugLogger.Log($"[Settings] save failed: {ex.Message}"); }
+            }
             DebugLogger.Log("[Settings] moved API keys to the Credential Locker");
 
             static bool Move(string? legacy, string name) =>
