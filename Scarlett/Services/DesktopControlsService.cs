@@ -79,9 +79,9 @@ namespace Scarlett.Services
         private long _offSince = long.MinValue, _pillQuietUntil = long.MinValue;
         /// <summary>
         /// What the toggle acts on: the app or library game in front, or the last one before Scarlett or Game Bar came up.
-        /// Followed while desktop controls are switched off in Settings too. UI thread.
+        /// GameKey and GameName are set for a game, which is turned on or off by its key. UI thread.
         /// </summary>
-        private DesktopTarget? _last;
+        private (string App, string? Path, bool CountsAsGame, string? GameKey, string? GameName)? _last;
         private int _resolvedPid = -1;
         private Game? _resolvedGame;
         /// <summary>Programs' names for people, by path (or file name), as <see cref="FriendlyName"/> found them: read once each.</summary>
@@ -161,10 +161,6 @@ namespace Scarlett.Services
             var settings = SettingsStore.Data.DesktopControls ?? new DesktopControlsSettings();
             bool menu = _menuOpen();
             _menu = menu;
-            // Looked at while they are switched off in Settings too: the toggle switches them on there, for what is in front.
-            var (window, foregroundPid, facts) = Gather(menu);
-            var decision = DesktopControls.Decide(settings, facts);
-            _last = DesktopControls.ToggleTarget(decision, facts, _last);
             if (!settings.Enabled)
             {
                 _maintenance.Stop();
@@ -175,6 +171,7 @@ namespace Scarlett.Services
             }
             if (!_maintenance.IsRunning) _maintenance.Start();
 
+            var (window, foregroundPid, facts) = Gather(menu);
             if (facts.GameBarOnScreen)
             {
                 if (!_gameBar.IsRunning) _gameBar.Start();
@@ -182,6 +179,13 @@ namespace Scarlett.Services
                 _pillQuietUntil = Math.Max(_pillQuietUntil, Environment.TickCount64 + 2500);
             }
             else _gameBar.Stop();
+            var decision = DesktopControls.Decide(settings, facts);
+            // What the toggle acts on: the app or game in front (a game also while the in-game menu is open over it);
+            // nothing for a game that can't be kept; the one before otherwise (Scarlett, Game Bar, the lock screen or
+            // nothing in front).
+            if (decision.CanToggle && decision.App != null)
+                _last = (decision.App, facts.ProgramPath, decision.CountsAsGame, decision.GameKey, decision.GameKey != null ? facts.KnownGame : null);
+            else if (facts.KnownGame != null) _last = null;
             PublishAppState(settings);
 
             if (!decision.On || decision.App == null)
@@ -290,7 +294,7 @@ namespace Scarlett.Services
         }
 
         /// <summary>Whether desktop controls are set to be on for what the toggle acts on: a game by its key, an app by the lists.</summary>
-        private static bool OnFor(DesktopControlsSettings settings, DesktopTarget target) =>
+        private static bool OnFor(DesktopControlsSettings settings, (string App, string? Path, bool CountsAsGame, string? GameKey, string? GameName) target) =>
             target.GameKey is { } key ? DesktopControls.OnInGame(settings, key) : DesktopControls.OnFor(settings, target.App, target.CountsAsGame);
 
         /// <summary>
@@ -313,8 +317,6 @@ namespace Scarlett.Services
         private void ToggleNow()
         {
             if (_disposed) return;
-            // The library may have learned the program in front since the last look (nothing looks again while switched off).
-            if (_resolvedGame == null) _resolvedPid = -1;
             Refresh();
             if (_last is not { } target)
             {

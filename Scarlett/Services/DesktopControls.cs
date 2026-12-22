@@ -93,12 +93,6 @@ namespace Scarlett.Services
     internal readonly record struct DesktopDecision(bool On, string Reason, string? App, bool CountsAsGame, bool CanToggle, string? GameKey = null,
         bool PointerOnly = false);
 
-    /// <summary>
-    /// What the desktop controls toggle acts on: an app by its name, or a library game by its key (<see cref="GameKey"/> and
-    /// <see cref="GameName"/> are set only for a game). See <see cref="DesktopControls.ToggleTarget"/>.
-    /// </summary>
-    internal readonly record struct DesktopTarget(string App, string? Path, bool CountsAsGame, string? GameKey, string? GameName);
-
     /// <summary>Which arrow keys a stick in arrow-keys mode holds.</summary>
     [Flags]
     internal enum StickArrows { None = 0, Up = 1, Down = 2, Left = 4, Right = 8 }
@@ -242,19 +236,6 @@ namespace Scarlett.Services
             if (ControllerNative(app, facts)) return Off($"{app} takes the controller itself");
             if (LikelyGame(app, facts)) return Off($"{app} is full screen, probably a game");
             return new(true, app, app, countsAsGame, true);
-        }
-
-        /// <summary>
-        /// What the toggle acts on now: the app or game in front (a game also while the in-game menu is open over it);
-        /// nothing for a game that can't be kept; <paramref name="last"/>, the one before, otherwise (Scarlett, Game Bar,
-        /// the lock screen or nothing in front). The same while desktop controls are switched off in Settings, since the
-        /// toggle can switch them on there.
-        /// </summary>
-        public static DesktopTarget? ToggleTarget(DesktopDecision decision, DesktopFacts facts, DesktopTarget? last)
-        {
-            if (decision.CanToggle && decision.App != null)
-                return new DesktopTarget(decision.App, facts.ProgramPath, decision.CountsAsGame, decision.GameKey, decision.GameKey != null ? facts.KnownGame : null);
-            return facts.KnownGame != null ? null : last;
         }
 
         /// <summary>
