@@ -5,6 +5,23 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Your Epic games, play times and store prices no longer go missing or read wrong after a bad connection or an
+  unlucky moment.**
+  - Epic games you own but haven't installed stay in the Library when Scarlett starts before the network is up.
+  - Steam play times stay when Steam is still writing its file as a game closes.
+  - A source turned on, or a download that finishes, while the Library is being scanned now shows up when the scan ends.
+  - Store prices from 1,000 up are read right, so games priced in yen, won or rupees show their discount and the
+    cheapest store is the right one. A game that is free soon no longer says it was 0 before.
+  - A Steam download is no longer reported as failed because Steam was busy with its file for a moment.
+  - Uninstalling a Steam game never deletes anything but that game's own folder. If Steam's record doesn't say which
+    folder that is, Scarlett leaves everything in place and asks you to uninstall it from Steam.
+  - A game's prices, details and artwork that couldn't be fetched without a connection are fetched later, without a
+    restart.
+  - A plugin keeps running when its update fails, the glow around a card follows new artwork, and setting the clock back
+    no longer takes play time away.
+
+  Not tried on a handheld yet.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it
