@@ -333,8 +333,11 @@ namespace Scarlett.Surfaces
                     {
                         // Gave up or cancelled: return to the game page.
                         _gamePage.ShowPageAgain();
-                        if (failure != null) _host.ShowToast(failure, NoticeKind.Error);
-                        if (showSteam) SteamAccountSwitch.ShowSteam();
+                        if (failure != null)
+                        {
+                            _host.ShowToast(failure, NoticeKind.Error);
+                            if (showSteam) SteamAccountSwitch.ShowSteam();
+                        }
                         else if (wasLaunching)
                         {
                             DebugLogger.Log($"[Launch] {g.Name}: no game window after {monitor?.Elapsed.TotalSeconds:0} s; back to the game page");
