@@ -87,15 +87,15 @@ namespace Scarlett.Surfaces
             foreach (var a in DriverUpdates.AfterRestart)
             {
                 if (a.Verdict == DriverVerdict.Unchanged)
-                    rows.Add(new() { Label = a.Title, Glyph = "", Fact = true, Detail = L10n.Format("DriverUnchanged0", a.Now) });
+                    rows.Add(new() { Label = a.Title, Glyph = "\uE7BA", Fact = true, Detail = L10n.Format("DriverUnchanged0", a.Now) });
                 else if (a.Verdict == DriverVerdict.Running)
-                    rows.Add(new() { Label = a.Title, Glyph = "", Fact = true, Value = () => L10n.Format("DriverNowRunning0", a.Now) });
+                    rows.Add(new() { Label = a.Title, Glyph = "\uE73E", Fact = true, Value = () => L10n.Format("DriverNowRunning0", a.Now) });
                 else if (a.Kept is { } earlier)
                 {
                     string key = DriverUpdates.KeptKey(earlier);
                     rows.Add(new()
                     {
-                        Label = a.Title, Glyph = "", Detail = L10n.Format(a.Verdict == DriverVerdict.Missing ? "DriverMissingPutBack0" : "DriverProblemPutBack0", earlier.Version),
+                        Label = a.Title, Glyph = "\uE7BA", Detail = L10n.Format(a.Verdict == DriverVerdict.Missing ? "DriverMissingPutBack0" : "DriverProblemPutBack0", earlier.Version),
                         Value = () => StepText(DriverUpdates.StateOf(key), L10n.Get("PutBack")),
                         Busy = () => Spinning(DriverUpdates.StateOf(key)),
                         Note = () => FailedText(DriverUpdates.StateOf(key)),
@@ -103,7 +103,7 @@ namespace Scarlett.Surfaces
                         Invoke = () => { if (!Running(DriverUpdates.StateOf(key))) ConfirmRollBack(earlier); },
                     });
                 }
-                else rows.Add(new() { Label = a.Title, Glyph = "", Fact = true, Detail = L10n.Get(a.Verdict == DriverVerdict.Missing ? "DriverMissing" : "DriverProblem") });
+                else rows.Add(new() { Label = a.Title, Glyph = "\uE7BA", Fact = true, Detail = L10n.Get(a.Verdict == DriverVerdict.Missing ? "DriverMissing" : "DriverProblem") });
             }
 
             var offers = DriverUpdates.Offers;
@@ -116,7 +116,7 @@ namespace Scarlett.Surfaces
                     Detail = GraphicsDetail(),
                 });
             if (DriverUpdates.AmdSoftwareVersion is { } adrenalin)
-                rows.Add(new() { Label = "AMD Software", Glyph = "", Fact = true, Value = () => adrenalin, Detail = L10n.Get("AmdSoftwareComesWithDriver") });
+                rows.Add(new() { Label = "AMD Software", Glyph = "\uE71D", Fact = true, Value = () => adrenalin, Detail = L10n.Get("AmdSoftwareComesWithDriver") });
             if (offers.Count + done.Count > 0)
             {
                 rows.Add(PadRow.Section(L10n.Get("DriverUpdatesSection")));
