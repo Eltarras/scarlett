@@ -7607,6 +7607,22 @@
     <value>Kontroler berfungsi sebagai mouse dan keyboard di aplikasi selain game. Fitur ini nonaktif secara otomatis di dalam game (kecuali diaktifkan untuk game tertentu di opsinya), di Scarlett, serta di aplikasi yang mengambil alih kontroler sendiri.</value>
     <comment>ShellPage.DesktopControls.cs</comment>
   </data>
+  <data name="DesktopSwitchAutomatically" xml:space="preserve">
+    <value>Nyalakan otomatis</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopSwitchAutomaticallyDetail" xml:space="preserve">
+    <value>Kontrol desktop menyala sendiri di desktop dan di aplikasi yang tidak memakai kontroler. Jika nonaktif, kontrol desktop hanya berjalan setelah kamu menyalakannya, lewat Kontrol desktop di Command Center atau tombol yang diatur untuk itu, dan tetap aktif sampai kamu mematikannya dengan cara yang sama atau Scarlett ditutup. Game yang sudah kamu atur untuk memakainya tetap memakainya.</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopPillOnUntilOff" xml:space="preserve">
+    <value>Aktif sampai kamu matikan · tahan Menu untuk tata letak</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopCardTurnOff" xml:space="preserve">
+    <value>Matikan</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
   <data name="DesktopPointerSpeed" xml:space="preserve">
     <value>Kecepatan penunjuk</value>
     <comment>ShellPage.DesktopControls.cs</comment>

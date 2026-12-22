@@ -6967,6 +6967,22 @@
     <value>The controller works as mouse and keyboard in apps that aren't games. It switches off by itself in games (unless turned on for one in its options), in Scarlett and in apps that take the controller themselves.</value>
     <comment>ShellPage.DesktopControls.cs</comment>
   </data>
+  <data name="DesktopSwitchAutomatically" xml:space="preserve">
+    <value>Switch on automatically</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopSwitchAutomaticallyDetail" xml:space="preserve">
+    <value>Desktop controls switch on by themselves on the desktop and in apps that don't take the controller. Off: they run only after you turn them on, with Desktop controls in the Command Center or a button set to it, and stay on until you turn them off the same way or Scarlett closes. Games you turned them on for keep them.</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopPillOnUntilOff" xml:space="preserve">
+    <value>On until you turn them off · hold Menu for the layout</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopCardTurnOff" xml:space="preserve">
+    <value>Turn off</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
   <data name="DesktopPointerSpeed" xml:space="preserve">
     <value>Pointer speed</value>
     <comment>ShellPage.DesktopControls.cs</comment>

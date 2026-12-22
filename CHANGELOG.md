@@ -5,6 +5,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Desktop controls stay out of Task View, and switching automatically is a choice.** Task View opened by Scarlett in
+  Xbox mode turned desktop controls on, so a mouse pointer took over, X opened the keyboard instead of closing an app
+  and the left stick didn't move. It is now a controller screen: the left stick and D-pad move between windows, A opens
+  one, X closes it and B leaves. Desktop controls also no longer switch on for Start, Search, the notification centre,
+  Quick settings and Windows' other Xbox mode screens, which Windows drives with the controller. When you open one from
+  the desktop, the pointer and the mouse buttons keep working over it. New in **Settings → Desktop controls**: **Switch
+  on automatically**, on by default. Turn it off and the controller stays a controller until you turn desktop controls
+  on yourself, in the Command Center or with a button set to it. They then stay on until you turn them off the same way
+  or Scarlett closes. With desktop controls off in Settings, the button or tile that turns them on now acts on the app
+  in front, where it did nothing or changed an app used earlier. Your per-app and per-game choices are kept. Task View's keys in Xbox mode aren't tried on a
+  handheld yet.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it
