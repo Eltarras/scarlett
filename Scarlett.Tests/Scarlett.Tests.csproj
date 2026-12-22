@@ -130,6 +130,11 @@
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionPowerButton.cs" Link="Devices/Legion/LegionPowerButton.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyPowerButton.cs" Link="Devices/Ally/AllyPowerButton.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyControllerReturnRules.cs" Link="Devices/Ally/AllyControllerReturnRules.cs" />
+    <!-- Controller mapping and input: the bytes for the Ally's chip, the maps' edits, pads told apart, raw reports read. -->
+    <Compile Include="../Scarlett/Services/Devices/Ally/AllyChipReports.cs" Link="Devices/Ally/AllyChipReports.cs" />
+    <Compile Include="../Scarlett/Services/ButtonMaps.cs" Link="Services/ButtonMaps.cs" />
+    <Compile Include="../Scarlett/Services/PadButtonNumbers.cs" Link="Services/PadButtonNumbers.cs" />
+    <Compile Include="../Scarlett/Services/RawReportsStandIn.cs" Link="Services/RawReportsStandIn.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyChipWrites.cs" Link="Devices/Ally/AllyChipWrites.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionControllerReports.cs" Link="Devices/Legion/LegionControllerReports.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionGyroReports.cs" Link="Devices/Legion/LegionGyroReports.cs" />
@@ -340,12 +345,5 @@
   <!-- The theme preview's gate (docs/theme-packages.md, section 4): PluginRuntime asks it before a plugin's handlers run. -->
   <ItemGroup>
     <Compile Include="../Scarlett/Surfaces/Themes/ThemePreview.cs" Link="Surfaces/ThemePreview.cs" />
-  </ItemGroup>
-  <!-- Controller mapping and input: the bytes for the Ally's chip, the maps' edits, pads told apart, raw reports read. -->
-  <ItemGroup>
-    <Compile Include="../Scarlett/Services/Devices/Ally/AllyChipReports.cs" Link="Devices/Ally/AllyChipReports.cs" />
-    <Compile Include="../Scarlett/Services/ButtonMaps.cs" Link="Services/ButtonMaps.cs" />
-    <Compile Include="../Scarlett/Services/PadButtonNumbers.cs" Link="Services/PadButtonNumbers.cs" />
-    <Compile Include="../Scarlett/Services/RawReportsStandIn.cs" Link="Services/RawReportsStandIn.cs" />
   </ItemGroup>
 </Project>
