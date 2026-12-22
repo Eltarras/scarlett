@@ -381,7 +381,7 @@ namespace Scarlett.Tests
             next.Games.Add(Game("Zelda", lastPlayed: 30));
             next.Games.Add(Game("Abzu", lastPlayed: 10));
             next.Show(LibraryViewModel.Installed);
-            Assert.Equal(new[] { "Abzu", "Zelda" }, next.Tiles());
+            Assert.Equal(new[] { "Abzu", "Zelda", "add:game" }, next.Tiles());
             Assert.Empty(next.Picked);
         }
 
