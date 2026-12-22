@@ -341,4 +341,8 @@
   <ItemGroup>
     <Compile Include="../Scarlett/Surfaces/Themes/ThemePreview.cs" Link="Surfaces/ThemePreview.cs" />
   </ItemGroup>
+  <!-- Controller mapping and input: the bytes for the Ally's chip, the maps' edits, pads told apart, raw reports read. -->
+  <ItemGroup>
+    <Compile Include="../Scarlett/Services/Devices/Ally/AllyChipReports.cs" Link="Devices/Ally/AllyChipReports.cs" />
+  </ItemGroup>
 </Project>
