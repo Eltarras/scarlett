@@ -435,12 +435,38 @@ namespace Scarlett.Surfaces
 
         private int _launchId;
 
+        /// <summary>The titles <see cref="ReturnHomeWhenClosed"/> watches, with the launch each watch belongs to: it ends with the next one.</summary>
+        private readonly Dictionary<string, int> _watched = new();
+
+        /// <summary>
+        /// A game woken from Quick Resume has the screen: it is watched as one started here is, unless its watch from then
+        /// still runs. The watch on another game goes on beside it: only the one the player is in returns to Home.
+        /// </summary>
+        public async void WatchResumed(Game g, Func<bool> alive)
+        {
+            int launchId = _launchId;
+            if (_watched.TryGetValue(g.Key, out int watching) && watching == launchId) return;
+            _watched[g.Key] = launchId;
+            try
+            {
+                var monitor = await Task.Run(() => new LaunchMonitor(g));
+                ReturnHomeWhenClosed(monitor, g, launchId, alive);
+            }
+            catch (Exception ex)
+            {
+                _watched.Remove(g.Key);
+                DebugLogger.Log($"[Launch] {g.Name} can't be watched after its resume: {ex.Message}");
+            }
+        }
+
         /// <summary>
         /// When the game closes, come back to the Home screen (not the page you launched from), if it is what the player
         /// was in (<see cref="ReturnHomeRules"/>): another game may be played by then, or Scarlett used with it behind.
         /// </summary>
-        private async void ReturnHomeWhenClosed(LaunchMonitor monitor, Game g, int launchId)
+        /// <param name="alive">For a game woken from Quick Resume: the process it was frozen with is still running.</param>
+        private async void ReturnHomeWhenClosed(LaunchMonitor monitor, Game g, int launchId, Func<bool>? alive = null)
         {
+            _watched[g.Key] = launchId;
             bool playerIn = true;
             long lastInFront = Environment.TickCount64;
             await Task.Delay(TimeSpan.FromSeconds(10));
@@ -454,9 +480,17 @@ namespace Scarlett.Surfaces
                 {
                     (running, front, held) = await Task.Run(() =>
                     {
-                        bool alive = monitor.GameRunning();
-                        var (inFront, there) = monitor.InFront(menuOverGame);
-                        return (alive, inFront, there);
+                        bool still = alive?.Invoke() == true || monitor.GameRunning();
+                        try
+                        {
+                            var (inFront, there) = monitor.InFront(menuOverGame);
+                            return (still, inFront, there);
+                        }
+                        catch (Exception ex)
+                        {
+                            DebugLogger.Log($"[Launch] {g.Name}: what is in front can't be read: {ex.Message}");
+                            return (still, TitleFront.Unclear, false);
+                        }
                     });
                 }
                 catch { running = true; }
@@ -467,6 +501,7 @@ namespace Scarlett.Surfaces
                 notRunning = running ? 0 : notRunning + 1;
                 if (notRunning < 2) continue; // gone for ~4 s (not just restarting into another process)
                 if (launchId != _launchId) return;
+                _watched.Remove(g.Key);
                 if (!ReturnHomeRules.GoHome(playerIn, front, _host.UsedSince(lastInFront)))
                 {
                     DebugLogger.Log($"[Launch] {g.Name} closed; the player wasn't in it (in front: {front}): staying there");

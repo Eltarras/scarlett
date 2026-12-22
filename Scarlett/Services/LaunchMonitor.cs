@@ -445,9 +445,12 @@ namespace Scarlett.Services
                 if (!_gamePids.Contains(pid) && HostedAppProcess(front) is uint hosted) pid = hosted;
                 if (_gamePids.Contains(pid)) return TitleFront.Title;
                 // A store client or launcher a game leaves behind it, even one added to the library as a game.
-                if (Describe(pid).Path is string path && Launchers.Any(l =>
-                    System.IO.Path.GetFileNameWithoutExtension(path).Equals(l.Process, StringComparison.OrdinalIgnoreCase)
-                    && (l.PathHint == null || path.Contains(l.PathHint, StringComparison.OrdinalIgnoreCase)))) return TitleFront.Unclear;
+                if (Describe(pid).Path is string path)
+                {
+                    var name = Path.GetFileNameWithoutExtension(path);
+                    if (ReturnHomeRules.IsLauncher(name) || Launchers.Any(l => name.Equals(l.Process, StringComparison.OrdinalIgnoreCase)
+                            && (l.PathHint == null || path.Contains(l.PathHint, StringComparison.OrdinalIgnoreCase)))) return TitleFront.Unclear;
+                }
                 if (PowerService.GameOrAppForForegroundProcess((int)pid) is not { } entry) return TitleFront.Unclear;
                 return entry.Key == _game.Key ? TitleFront.Title : entry.IsApp ? TitleFront.OtherApp : TitleFront.OtherGame;
             }

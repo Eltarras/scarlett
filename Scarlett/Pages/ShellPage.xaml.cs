@@ -255,6 +255,7 @@ namespace Scarlett.Pages
                 GpPromptText = GpPromptText, GpPromptButtons = GpPromptButtons, GpHint = GpHint,
             });
             _resume = new ResumeTransition(this, _gamePage, _homeFeed, Root);
+            Lifetime.On(() => QuickResume.HandedOver += OnResumedGameInFront, () => QuickResume.HandedOver -= OnResumedGameInFront, "QuickResume.HandedOver");
             Action ownedChanged = () => _gamePage.Refresh();
             Lifetime.On(() => _libraryFeed.OwnedChanged += ownedChanged, () => _libraryFeed.OwnedChanged -= ownedChanged, "LibraryFeed.OwnedChanged");
             _livingRoom = new LivingRoomPanels(this, _homeFeed, _libraryFeed);
@@ -750,6 +751,13 @@ namespace Scarlett.Pages
         }
 
         // ── Input ───────────────────────────────────────────────────────
+
+        /// <summary>A game woken from Quick Resume has the screen; its controller may still be reconnecting.</summary>
+        private void OnResumedGameInFront(Game game, Func<bool> alive)
+        {
+            _resume.Hide(delayMs: 600);
+            _launch.WatchResumed(game, alive);
+        }
 
         private void OnPad(PadButton b)
         {

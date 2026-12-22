@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace Scarlett.Services
 {
     /// <summary>Whose window is in front, as far as going Home after a title started from Scarlett ends.</summary>
@@ -24,6 +27,19 @@ namespace Scarlett.Services
     /// </summary>
     internal static class ReturnHomeRules
     {
+        // Launchers a player may have in the library that don't have "launcher" in their program's name (HYP is HoYoPlay).
+        private static readonly HashSet<string> Launchers = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "HYP", "HoYoPlay", "Heroic", "Playnite.DesktopApp", "Playnite.FullscreenApp", "itch",
+        };
+
+        /// <summary>
+        /// A launcher by its program's name, without ".exe": what a game leaves on screen as it ends, not another game being
+        /// played, also when it is in the library (<see cref="TitleFront.Unclear"/>).
+        /// </summary>
+        internal static bool IsLauncher(string process) =>
+            process.Contains("Launcher", StringComparison.OrdinalIgnoreCase) || Launchers.Contains(process);
+
         /// <summary>Whether the player is still in the title, after another look at what is in front.</summary>
         /// <param name="was">What the look before said; a title just handed over is what the player is in.</param>
         /// <param name="held">

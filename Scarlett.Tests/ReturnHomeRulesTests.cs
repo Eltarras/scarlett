@@ -26,6 +26,33 @@ namespace Scarlett.Tests
             Assert.True(ReturnHomeRules.GoHome(wasIn, front, usedScarlett: false));
         }
 
+        [Theory]
+        [InlineData("HYP", true)] // HoYoPlay
+        [InlineData("heroic", true)]
+        [InlineData("Playnite.FullscreenApp", true)]
+        [InlineData("itch", true)]
+        [InlineData("REDprelauncher", true)]
+        [InlineData("Witcher3", false)]
+        [InlineData("GlitchHero", false)]
+        public void ALauncherInTheLibraryIsNotAnotherGame(string process, bool launcher)
+        {
+            Assert.Equal(launcher, ReturnHomeRules.IsLauncher(process));
+            // What the monitor makes of it, once the game it started is gone.
+            var front = ReturnHomeRules.IsLauncher(process) ? TitleFront.Unclear : TitleFront.OtherGame;
+            bool wasIn = In((TitleFront.Title, true), (front, false));
+            Assert.Equal(launcher, ReturnHomeRules.GoHome(wasIn, front, usedScarlett: false));
+        }
+
+        [Fact]
+        public void OfTwoWatchedGamesOnlyTheOneThePlayerWasInReturnsHome()
+        {
+            // A started here and suspended, B resumed and then closed: each has its own watch.
+            bool inA = In((TitleFront.Title, true), (TitleFront.OtherGame, true), (TitleFront.Scarlett, true));
+            bool inB = In((TitleFront.Title, true), (TitleFront.Scarlett, false));
+            Assert.False(ReturnHomeRules.GoHome(inA, TitleFront.Scarlett, usedScarlett: false));
+            Assert.True(ReturnHomeRules.GoHome(inB, TitleFront.Scarlett, usedScarlett: false));
+        }
+
         [Fact]
         public void AnotherGameBeingPlayedKeepsTheScreen()
         {
