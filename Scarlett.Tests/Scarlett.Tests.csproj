@@ -211,6 +211,7 @@
     <Compile Include="../Scarlett/Services/Library/GogInstalls.cs" Link="Library/GogInstalls.cs" />
     <Compile Include="../Scarlett/Services/Library/PlaytimeRules.cs" Link="Library/PlaytimeRules.cs" />
     <Compile Include="../Scarlett/Services/Library/ScanTurns.cs" Link="Library/ScanTurns.cs" />
+    <Compile Include="../Scarlett/Services/Library/StorePrice.cs" Link="Library/StorePrice.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamAccounts.cs" Link="Library/SteamAccounts.cs" />
     <Compile Include="../Scarlett/Surfaces/Store/StoreViewModel.cs" Link="Surfaces/StoreViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Store/StoreReload.cs" Link="Surfaces/StoreReload.cs" />
