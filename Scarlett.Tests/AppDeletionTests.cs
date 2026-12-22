@@ -21,7 +21,8 @@ namespace Scarlett.Tests
     {
         private readonly string _root = Path.Combine(Path.GetTempPath(), "scarlett-deletion-" + Guid.NewGuid().ToString("N"));
 
-        // Three folders down, so a name that climbs out of the store still stays in this test's own folder.
+        // Three folders down, so a name that climbs a few folders out of the store still ends in this test's own folder. One that
+        // starts at a drive, or climbs further, doesn't: Path.Combine drops the store for it. Those are only ever looked up.
         private string Store => Path.Combine(_root, "player", "app", "store");
 
         public void Dispose()
@@ -47,13 +48,32 @@ namespace Scarlett.Tests
 
         private const string Outside = "<an absolute path>";
 
+        /// <summary>Names that end inside this test's folder, whatever a store does with them, so removing them can be tried.</summary>
         public static TheoryData<string> NamesThatLeadElsewhere() => new()
         {
             "", " ", ".", "..", @"..\..\outside", "../../outside", @"..\outside", @"a\..\..\outside", @"a\..\..\..\outside", "a/../../outside", @"..\..\..\outside",
             // Windows drops trailing dots and spaces and ignores case, so these are the good package's folder.
             "example.good.", "example.good ", "EXAMPLE.GOOD", @"example.good\", @".\example.good", "example.good::$INDEX_ALLOCATION",
-            "C:", @"\", "staging", "data", Outside,
+            "staging", "data", Outside,
         };
+
+        /// <summary>Names that end outside it: a drive's root or current folder, another computer, or too many folders up.</summary>
+        public static TheoryData<string> NamesThatLeadOutOfTheTest() => new()
+        {
+            @"\", "/", "C:", @"C:\", "C:outside", "C:/outside", @"C:\Users", @"\outside", @"\\server\share\outside", @"\\?\C:\outside", @"..\..\..\..\..\outside", "../../../../../../../../../../../..",
+        };
+
+        /// <summary>
+        /// Asked before anything is removed: a store that took the name at its word would still delete only in this test's folder.
+        /// Where that isn't certain the test ends here, so a mistake in the app can't cost whoever runs the tests their files.
+        /// </summary>
+        private void OnlyIfItStaysInTheTest(string name, params string[] paths)
+        {
+            foreach (string path in paths) Assert.True(StaysInTheTest(path), $"\"{name}\" leads to {path}, outside this test's folder, so removing it isn't tried; list it in NamesThatLeadOutOfTheTest.");
+        }
+
+        private bool StaysInTheTest(string path) =>
+            Path.IsPathFullyQualified(path) && Path.GetFullPath(path).StartsWith(Path.GetFullPath(_root) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 
         [Theory]
         [MemberData(nameof(NamesThatLeadElsewhere))]
@@ -61,6 +81,7 @@ namespace Scarlett.Tests
         {
             var (name, stay) = Surround(id, ThemeStore.ThemesFolder);
             File.WriteAllText(Path.Combine(Store, "index.json"), Index("themes", name));
+            OnlyIfItStaysInTheTest(name, Path.Combine(Store, ThemeStore.ThemesFolder, name));
             var store = new ThemeStore(Store, PackageArchiveTests.Official);
             Assert.Equal(new[] { "example.good" }, store.Index.Themes.Keys);
             Assert.Equal(StoreResult.NotInstalled, store.Remove(name));
@@ -75,12 +96,27 @@ namespace Scarlett.Tests
         {
             var (name, stay) = Surround(id, "");
             File.WriteAllText(Path.Combine(Store, "index.json"), Index("plugins", name));
+            OnlyIfItStaysInTheTest(name, Path.Combine(Store, name), Path.Combine(Store, "data", name + ".json"));
             var store = new PluginStore(Store);
             Assert.Equal(new[] { "example.good" }, store.Index.Plugins.Keys);
             Assert.Equal(StoreResult.NotInstalled, store.Remove(name));
             AllThere(stay, $"Removing the plugin \"{name}\"");
             store.CleanUp();
             AllThere(stay, $"The plugins' clean-up with \"{name}\" in the index");
+        }
+
+        /// <summary>
+        /// Only the index is read here, never a store: were one of these let through, removing it would delete a drive or the
+        /// folder the tests run in. A store only removes what its index has.
+        /// </summary>
+        [Theory]
+        [MemberData(nameof(NamesThatLeadOutOfTheTest))]
+        public void AnIdThatLeadsToADriveOrAnotherComputerIsNeverInTheIndex(string id)
+        {
+            Assert.False(StaysInTheTest(Path.Combine(Store, id)), $"\"{id}\" stays in the test's folder; it belongs in NamesThatLeadElsewhere, where removing it is tried.");
+            Assert.False(Scarlett.Layout.ThemeLoader.IsPackageId(id));
+            Assert.Equal(new[] { "example.good" }, ThemeIndex.Parse(System.Text.Encoding.UTF8.GetBytes(Index("themes", id)))!.Themes.Keys);
+            Assert.Equal(new[] { "example.good" }, PluginIndex.Parse(System.Text.Encoding.UTF8.GetBytes(Index("plugins", id)))!.Plugins.Keys);
         }
 
         [Theory]
@@ -159,27 +195,47 @@ namespace Scarlett.Tests
 
         // ── Whole folders ────────────────────────────────────────────────
 
-        /// <summary>The files that delete a folder with everything in it, and what proves they take the right one.</summary>
-        private static readonly Dictionary<string, string> WholeFolders = new(StringComparer.Ordinal)
+        /// <summary>
+        /// Every deletion of a folder with everything in it, as the code has it, by file; the same one twice is listed twice. What
+        /// proves that it takes the right folder is said beside it.
+        /// </summary>
+        private static readonly Dictionary<string, string[]> WholeFolders = new(StringComparer.Ordinal)
         {
-            ["Scarlett/Extensions/PackageFolders.cs"] = "the stores' folders: this file, ThemeStoreTests, PluginStoreTests",
-            ["Scarlett/Extensions/ThemeStore.cs"] = "a version folder an install left: this file, ThemeStoreTests",
-            ["Scarlett/Plugins/PluginStore.cs"] = "a version folder an install left: this file, PluginStoreTests",
-            ["Scarlett/Services/ClipRecorder.cs"] = "one clip in the cache folder, its name kept to letters, digits and _",
-            ["Scarlett/Services/Downloads/Uninstaller.cs"] = "a Steam game's own folder",
-            ["Scarlett/Services/Downloads/SteamGameFolder.cs"] = "a Steam game's own folder: SteamGameFolderTests",
-            ["Installer/Setup.cs"] = "the installer's own temporary folder, made by that run",
+            // The stores' folders: this file, ThemeStoreTests, PluginStoreTests.
+            ["Scarlett/Extensions/PackageFolders.cs"] = new[] { "Directory.Delete(path, recursive: true)" },
+            // A version folder an install left: this file, ThemeStoreTests, PluginStoreTests.
+            ["Scarlett/Extensions/ThemeStore.cs"] = new[] { "Directory.Delete(target, recursive: true)" },
+            ["Scarlett/Plugins/PluginStore.cs"] = new[] { "Directory.Delete(target, recursive: true)" },
+            // One clip in the cache folder, its name kept to letters, digits and _. Read only, no test.
+            ["Scarlett/Services/ClipRecorder.cs"] = new[] { "Directory.Delete(dir, recursive: true)" },
+            // A Steam game's own folder; it moves to SteamGameFolder, with SteamGameFolderTests.
+            ["Scarlett/Services/Downloads/Uninstaller.cs"] = new[] { "Directory.Delete(g.InstallDir, recursive: true)" },
+            ["Scarlett/Services/Downloads/SteamGameFolder.cs"] = new[] { "root.Delete(recursive: true)" },
+            // The installer's own temporary folder, made by that run. Read only, no test.
+            ["Installer/Setup.cs"] = new[] { "Directory.Delete(_work, true)" },
         };
 
         [Fact]
-        public void AFolderIsDeletedWithEverythingInItOnlyWhereATestSaysWhatGoes()
+        public void AFolderIsDeletedWithEverythingInItOnlyWhereItWasReviewed()
         {
-            var whole = new Regex(@"\bDelete\(\s*(true|recursive:\s*true|[^;]*,\s*(recursive:\s*)?true)\s*\)", RegexOptions.CultureInvariant);
-            var found = ElevatedScripts.Sources().Where(f => whole.IsMatch(string.Join("\n", f.Lines))).ToList();
-            Assert.Contains(found, f => f.Path == "Scarlett/Extensions/PackageFolders.cs"); // the search itself works
-            var unknown = found.Where(f => !WholeFolders.ContainsKey(f.Path)).SelectMany(f => f.Lines.Where(l => whole.IsMatch(l)).DefaultIfEmpty("").Select(l => $"{f.Path}: {l}")).ToList();
+            var found = ElevatedScripts.Sources().SelectMany(f => WholeFolderDeletions(string.Join("\n", f.Lines)).Select(d => (f.Path, Deletion: d))).ToList();
+            Assert.Contains(("Scarlett/Extensions/PackageFolders.cs", "Directory.Delete(path, recursive: true)"), found); // the search itself works
+            var unknown = found.GroupBy(d => d).Where(g => g.Count() > WholeFolders.GetValueOrDefault(g.Key.Path, Array.Empty<string>()).Count(d => d == g.Key.Deletion))
+                .Select(g => $"{g.Key.Path}: {g.Key.Deletion}" + (g.Count() > 1 ? $" ({g.Count()} times)" : "")).ToList();
             Assert.True(unknown.Count == 0, "A folder is deleted here with everything in it, and a wrong path would take a player's files:\n" + string.Join("\n", unknown)
-                + "\nAdd a test that proves what it can delete (also for an empty name, \"..\" and an absolute path), then add the file to WholeFolders in AppDeletionTests.");
+                + "\nAdd a test that proves what it can delete (also for an empty name, \"..\" and an absolute path), then add it to WholeFolders in AppDeletionTests.");
         }
+
+        [Fact]
+        public void EveryWayToDeleteAWholeFolderIsFound()
+        {
+            Assert.Equal(new[] { "Directory.Delete(a, true)", "Directory.Delete(Path.Combine(a, \"b\"), recursive: true)", "folder.Delete(true)", "new DirectoryInfo(a).Delete(recursive: true)", "Directory.Delete( a, true)" },
+                WholeFolderDeletions("Directory.Delete(a, true); File.Delete(a); Directory.Delete(Path.Combine(a, \"b\"), recursive: true);\nfolder.Delete(true); new DirectoryInfo(a).Delete(recursive: true);\n"
+                    + "Directory.Delete(a); Directory.Delete(a, false); Directory.Delete(\n    a,\n    true);"));
+        }
+
+        private static IEnumerable<string> WholeFolderDeletions(string code) =>
+            Regex.Matches(code, @"(new \w+\([^()]*\)|[\w.?!]*)\.Delete\(\s*(true|recursive:\s*true|((?!\bDelete\()[^;])*?,\s*(recursive:\s*)?true)\s*\)", RegexOptions.CultureInvariant)
+                .Select(m => Regex.Replace(m.Value, @"\s+", " "));
     }
 }
