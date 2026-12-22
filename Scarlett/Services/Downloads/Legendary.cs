@@ -136,18 +136,14 @@ namespace Scarlett.Services.Downloads
         }
 
         /// <summary>True when signed in to Epic.</summary>
-        public static async Task<bool> IsSignedInAsync()
+        public static async Task<bool> IsSignedInAsync() => await SignedInAsync() == true;
+
+        /// <summary>Whether Epic is signed in; null when it couldn't be checked (<see cref="LegendarySignIn"/>).</summary>
+        internal static async Task<bool?> SignedInAsync()
         {
             if (!IsInstalled) return false;
             var (code, output) = await RunAsync("status --json");
-            if (code != 0) return false;
-            try
-            {
-                using var doc = JsonDocument.Parse(output);
-                var account = doc.RootElement.GetProperty("account").GetString();
-                return !string.IsNullOrEmpty(account) && !account.Contains("not logged in", StringComparison.OrdinalIgnoreCase);
-            }
-            catch { return false; }
+            return LegendarySignIn.Read(code, output, File.Exists(Path.Combine(ConfigDir, "user.json")));
         }
 
         /// <summary>Try reusing the Epic Games Launcher's sign-in; returns true on success.</summary>

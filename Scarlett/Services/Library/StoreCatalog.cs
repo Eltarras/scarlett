@@ -270,7 +270,11 @@ namespace Scarlett.Services.Library
         // "epic-library2": the list kept before had no art addresses for a signed-in account, so it is read again.
         public static Task<List<StoreItem>> EpicOwnedAsync(bool force = false) => Cached("epic-library2", force, async () =>
         {
-            if (await Legendary.IsSignedInAsync())
+            bool? signedIn = await Legendary.SignedInAsync();
+            // Started without a connection: the list kept before stands (CachedCore), rather than an empty one, or the Epic
+            // launcher's older one, being saved over it.
+            if (signedIn == null) throw new InvalidOperationException("the Epic sign-in couldn't be checked");
+            if (signedIn == true)
                 return (await Legendary.OwnedAsync()).Select(game => new StoreItem
                 {
                     Id = game.AppName,
