@@ -322,25 +322,37 @@ namespace Scarlett.Services.Library
 
         // ── Search ──────────────────────────────────────────────────────
 
+        /// <summary>Searches every store. Throws when none of them answered; while one does, its games are the results.</summary>
         public static async Task<List<StoreGame>> SearchAsync(string query)
         {
+            int failed = 0;
+            async Task<List<T>> Answer<T>(Task<List<T>> search)
+            {
+                try { return await search; }
+                catch (Exception ex)
+                {
+                    DebugLogger.Log($"[Store] a store's search failed: {ex.Message}");
+                    failed++;
+                    return new();
+                }
+            }
             var steam = Task.Run(() => StoreBrowse.SteamSearchAsync(query));
             var xbox = Task.Run(() => StoreBrowse.XboxSearchAsync(query));
             var epic = EpicStoreSearchAsync(query);
             var map = new Dictionary<string, StoreGame>();
-            foreach (var i in await Safe(steam, new List<StoreItem>()))
+            foreach (var i in await Answer(steam))
             {
                 var g = FromSteam(i.Id, i.Title, ParsePrice(i.Price), i.Price, i.OriginalPrice);
                 if (!g.IsHardware) map.TryAdd(g.Key, g);
             }
-            foreach (var i in await Safe(xbox, new List<StoreItem>()))
+            foreach (var i in await Answer(xbox))
             {
                 var key = XboxTitleKey(i.Title);
                 if (!map.TryGetValue(key, out var g))
                     map[key] = g = new StoreGame { Key = key, Title = i.Title, WideUrl = i.WideUrl, HeroUrl = i.HeroUrl, CoverUrl = i.CoverUrl, Description = i.Description };
                 ApplyXbox(g, i);
             }
-            foreach (var item in await Safe(epic, new List<StoreGame>()))
+            foreach (var item in await Answer(epic))
             {
                 if (!map.TryGetValue(item.Key, out var game)) map[item.Key] = item;
                 else
@@ -349,6 +361,7 @@ namespace Scarlett.Services.Library
                     game.WideUrl ??= item.WideUrl;
                 }
             }
+            if (failed == 3) throw new InvalidOperationException("no store answered the search");
             return map.Values.ToList();
         }
 
@@ -366,7 +379,7 @@ namespace Scarlett.Services.Library
             }
             finally { CheapSharkGate.Release(); }
             var games = new Dictionary<string, StoreGame>();
-            if (json == null) return new();
+            if (json == null) throw new InvalidOperationException("CheapShark is rate-limiting");
             using var doc = JsonDocument.Parse(json);
             foreach (var row in doc.RootElement.EnumerateArray())
             {
