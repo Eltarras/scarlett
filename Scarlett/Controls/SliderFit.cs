@@ -11,7 +11,7 @@ namespace Scarlett.Controls
     {
         internal const double Full = 140, Shortest = 60;
         /// <summary>From this list width on the bar has its full length.</summary>
-        internal const double RoomyList = 540;
+        internal const double RoomyList = 530;
 
         /// <summary>The bar's length in a list this wide; 0: no bar.</summary>
         internal static double Bar(double listWidth)
