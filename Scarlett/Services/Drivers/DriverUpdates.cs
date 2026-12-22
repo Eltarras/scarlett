@@ -151,7 +151,11 @@ namespace Scarlett.Services.Drivers
         /// Why a driver can't be installed now (read on the UI thread). <paramref name="ignoreBusy"/>: for the install
         /// running, which asks whether it may go on.
         /// </summary>
-        public static DriverInstallBlock Block(bool ignoreBusy = false) => DriverMatching.Block(
+        public static DriverInstallBlock Block(bool ignoreBusy = false) =>
+#if DEBUG
+            _pretend != null ? DriverInstallBlock.None :
+#endif
+            DriverMatching.Block(
             gameRunning: PowerService.ForegroundGame != null,
             gameFrozen: QuickResume.HasSuspendedGames,
             pluggedIn: PowerService.Source == PowerSource.Plugged,

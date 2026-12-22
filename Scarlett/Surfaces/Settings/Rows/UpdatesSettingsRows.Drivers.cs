@@ -92,14 +92,14 @@ namespace Scarlett.Surfaces
                     rows.Add(new() { Label = a.Title, Glyph = "\uE73E", Fact = true, Value = () => L10n.Format("DriverNowRunning0", a.Now) });
                 else if (a.Kept is { } earlier)
                 {
-                    string key = DriverUpdates.KeptKey(earlier);
+                    string key = DriverUpdates.KeptKey(earlier), problem = L10n.Format(a.Verdict == DriverVerdict.Missing ? "DriverMissingPutBack0" : "DriverProblemPutBack0", earlier.Version);
                     rows.Add(new()
                     {
-                        Label = a.Title, Glyph = "\uE7BA", Detail = L10n.Format(a.Verdict == DriverVerdict.Missing ? "DriverMissingPutBack0" : "DriverProblemPutBack0", earlier.Version),
+                        Label = a.Title, Glyph = "\uE7BA", Detail = problem,
                         Value = () => StepText(DriverUpdates.StateOf(key), L10n.Get("PutBack")),
                         Busy = () => Spinning(DriverUpdates.StateOf(key)),
                         Note = () => FailedText(DriverUpdates.StateOf(key)),
-                        Blocked = () => Running(DriverUpdates.StateOf(key)) ? null : BlockText(DriverUpdates.Block()),
+                        Blocked = () => Running(DriverUpdates.StateOf(key)) ? null : Reason(FailedText(DriverUpdates.StateOf(key)) ?? problem, BlockText(DriverUpdates.Block())),
                         Invoke = () => { if (!Running(DriverUpdates.StateOf(key))) ConfirmRollBack(earlier); },
                     });
                 }
@@ -172,7 +172,7 @@ namespace Scarlett.Surfaces
                         Value = () => StepText(DriverUpdates.StateOf(key), L10n.Get("PutBack")),
                         Busy = () => Spinning(DriverUpdates.StateOf(key)),
                         Note = () => FailedText(DriverUpdates.StateOf(key)),
-                        Blocked = () => Running(DriverUpdates.StateOf(key)) ? null : BlockText(DriverUpdates.Block()),
+                        Blocked = () => Running(DriverUpdates.StateOf(key)) ? null : Reason(FailedText(DriverUpdates.StateOf(key)), BlockText(DriverUpdates.Block())),
                         Invoke = () => { if (!Running(DriverUpdates.StateOf(key))) ConfirmRollBack(k); },
                     });
                 }
@@ -196,7 +196,8 @@ namespace Scarlett.Surfaces
                     ?? (SettingsStore.Data.DriversWithoutEffect.Contains(key) ? L10n.Get("DriverInstalledWithoutEffect")
                     : offer.Package.Kind == DriverKind.Graphics ? L10n.Get("GraphicsInstallWarning") : null),
                 // A row whose driver is in the install running stays focusable, to read its step.
-                Blocked = () => Running(DriverUpdates.StateOf(key)) ? null : BlockText(DriverUpdates.Block()),
+                Blocked = () => Running(DriverUpdates.StateOf(key)) ? null : Reason(FailedText(DriverUpdates.StateOf(key))
+                    ?? (SettingsStore.Data.DriversWithoutEffect.Contains(key) ? L10n.Get("DriverInstalledWithoutEffect") : null), BlockText(DriverUpdates.Block())),
                 Invoke = () => { if (!Running(DriverUpdates.StateOf(key))) StartInstall(new[] { offer }); },
             };
         }
@@ -230,6 +231,10 @@ namespace Scarlett.Surfaces
 
         private static string? FailedText(InstallState? state) =>
             state is { Step: InstallStep.Failed, Result: { } result } ? DriverResultText(result, state.Now) : null;
+
+        /// <summary>A blocked row shows its reason in place of the rest: what went wrong with the driver stays in front of it.</summary>
+        private static string? Reason(string? wrong, string? blocked) =>
+            blocked == null || wrong == null ? blocked : wrong.TrimEnd('.') + ". " + blocked;
 
         /// <summary>What an installed driver's device has now, while a restart is still due or once it is done.</summary>
         private static string? RunningText(InstallState? state, DriverOffer offer) => state switch
