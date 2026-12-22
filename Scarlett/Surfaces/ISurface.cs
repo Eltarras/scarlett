@@ -332,6 +332,12 @@ namespace Scarlett.Surfaces
         /// <summary>The panel on top, while one is open.</summary>
         FrameworkElement? TopPanel { get; }
 
+        /// <summary>
+        /// What the player is looking at: the screen that has the controller, the panel on top and the game page's game.
+        /// Only for comparing with itself (Equals) after a wait, so that nothing opens over a screen they went on to.
+        /// </summary>
+        object Place { get; }
+
         /// <summary>The panel is on the panel stack, on top or under another.</summary>
         bool IsPanelOpen(PadPanel panel);
 
