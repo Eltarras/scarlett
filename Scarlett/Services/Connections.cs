@@ -70,6 +70,7 @@ namespace Scarlett.Services
         private static volatile bool _stale;
         // The radios airplane mode turned off, by ConnectionRules' key, to bring back when it is turned off.
         private static readonly HashSet<string> BeforeAirplane = new(StringComparer.Ordinal);
+        private static bool _airplaneSwitching;
         private static WiFiAdapter? _adapter;
         private static string? _adapterId;
         private static WifiNetworks? _lastScan;
@@ -219,8 +220,18 @@ namespace Scarlett.Services
         /// <summary>
         /// Airplane mode on (every radio that is on turned off, and remembered) or off (the radios it turned off back on,
         /// or every radio when it remembers none: ConnectionRules.ToRestore). False when a radio couldn't be switched.
+        /// A press while an earlier one is still switching does nothing: the status it went by is not true any more, and
+        /// turning on again halfway would remember only the radios not off yet, so the others never came back.
         /// </summary>
         public static async Task<bool> SetAirplaneModeAsync(bool on)
+        {
+            if (_airplaneSwitching) return true;
+            _airplaneSwitching = true;
+            try { return await SwitchAirplaneModeAsync(on); }
+            finally { _airplaneSwitching = false; }
+        }
+
+        private static async Task<bool> SwitchAirplaneModeAsync(bool on)
         {
             bool ok;
             try
