@@ -128,6 +128,9 @@ namespace Scarlett.Surfaces
                     MaxLength = Math.Min(ChatText.MaxLength, service.Can.MaxLength), PlaceholderText = placeholder, AcceptsReturn = false, TextWrapping = TextWrapping.NoWrap,
                     FontSize = TypeRamp.Body, VerticalAlignment = VerticalAlignment.Center, Background = new SolidColorBrush(Colors.Transparent), BorderThickness = new Thickness(0),
                 };
+                SearchBoxChrome.Apply(_box); // the frame around it is the box
+                // These are words, unlike the names searched for.
+                _box.IsSpellCheckEnabled = _box.IsTextPredictionEnabled = true;
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_box, placeholder);
                 _box.TextChanged += (_, _) => { if (_model.Run(ChatViewModel.SetDraft, _box.Text)) RefreshRow(); };
                 _box.KeyDown += OnBoxKey;

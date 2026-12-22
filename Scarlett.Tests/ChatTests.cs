@@ -167,6 +167,9 @@ namespace Scarlett.Tests
             Assert.Equal("{messageId: string, conversationId: string, nudgeUser: false, error: {code: 12, description: string}}", XboxMessageData.Shape(taken));
             foreach (string? other in new[] { null, "", "{}", "[]", "<html>secret words</html>" }) Assert.Null(XboxMessageData.SentId(other));
             Assert.Equal("empty", XboxMessageData.Shape(""));
+            // A list by its first entry's fields; a field named by somebody's id isn't named.
+            Assert.Equal("{response: {message_sessions: [2 of {accountid_friend: number, last_message: number}], ?: {name: string}}}",
+                XboxMessageData.Shape("""{"response":{"message_sessions":[{"accountid_friend":1,"last_message":2},{}],"0a1b2c3d4e5f":{"name":"secret"}}}"""));
             Assert.DoesNotContain("secret", XboxMessageData.Shape("<html>secret words</html>"));
         }
 

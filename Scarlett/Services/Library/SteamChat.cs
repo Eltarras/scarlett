@@ -15,7 +15,9 @@ namespace Scarlett.Services.Library
     /// </summary>
     internal sealed class SteamChat : IChatService
     {
-        private const string Base = "https://api.steampowered.com/IFriendMessagesService/";
+        internal const string Base = "https://api.steampowered.com/IFriendMessagesService/";
+        /// <summary>The conversations, newest first: the inbox.</summary>
+        internal const string SessionsQuery = "GetActiveMessageSessions/v1/?lastmessage_since=0&only_sessions_with_messages=true";
         private const int PageSize = 30;
 
         public FriendService Service => FriendService.Steam;
@@ -35,7 +37,7 @@ namespace Scarlett.Services.Library
         {
             // Without a usable token at hand the call would renew the sign-in by loading pages: not for a background read.
             if (Me is not string me || !SteamCommunity.HasUsableToken(me)) return null;
-            var body = await GetAsync(me, "GetActiveMessageSessions/v1/?lastmessage_since=0&only_sessions_with_messages=true", "sessions");
+            var body = await GetAsync(me, SessionsQuery, "sessions");
             return body == null ? null : SteamChatData.ParseSessions(body, me) ?? throw new InvalidDataException("Steam's message sessions couldn't be read");
         }
 

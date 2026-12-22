@@ -146,8 +146,8 @@ Feeds:
 
 | ID | Gives |
 | --- | --- |
-| `friends.people` | Everyone in the list, in order: playing, online, then offline (those with a known last game first). Friends. |
-| `friends.playing`, `friends.online`, `friends.offline` | The three groups. Friends. |
+| `friends.people` | Everyone in the list, in order: those with new messages, playing, online, offline (those with a known last game first), then those whose service doesn't say who is online. Friends. |
+| `friends.playing`, `friends.online`, `friends.offline` | The three groups, whole: a friend with new messages is in theirs too. Friends. |
 | `friends.filters` | The services the filter offers. |
 | `friends.filter` | The service the list is filtered to, or none. |
 | `friends.selected` | The friend picked. One friend. |
@@ -160,6 +160,7 @@ Actions:
 | `friends.select.previous`, `friends.select.next` | | Move through the list. | Yes |
 | `friends.select` | place (int) | Pick a friend. | No |
 | `friends.play` | | Open the game the friend plays or played last. | Yes |
+| `friends.chat` | | Open the messages with the friend. | No |
 | `friends.profile` | | Open the friend's profile. | No |
 | `friends.filter.previous`, `friends.filter.next` | | Step the filter. | No |
 | `friends.filter.set` | service, or none | Set the filter. | No |

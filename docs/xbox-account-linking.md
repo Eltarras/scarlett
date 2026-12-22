@@ -1,8 +1,9 @@
 # Xbox account linking
 
 Scarlett signs in to Xbox the way community tools do, not through an integration approved by Microsoft. It reads the
-player's Xbox friends and Xbox achievements; it never writes anything to Xbox Live. Microsoft can stop this working at
-any time. Xbox games themselves still use the Xbox app's account.
+player's Xbox friends, Xbox achievements and Xbox messages. The only thing it writes to Xbox Live is a message the
+player writes to a friend, sent when they press send; it never marks messages read or changes anything else. Microsoft
+can stop this working at any time. Xbox games themselves still use the Xbox app's account.
 
 ## Why not the official route
 
@@ -27,8 +28,27 @@ in other games or the achievements of other games, which is what a launcher need
    achievements are read from `achievements.xboxlive.com`. Unlocks go into the same record as Steam's and Epic's, under
    the account `xbox:<XUID>`. While an Xbox game runs it is checked every minute. Xbox Game Bar shows its own unlock
    notification, so Scarlett's pop-up only shows for Xbox games when Achievement pop-ups is set to Always.
+6. **Messages.** `xblmessaging.xboxlive.com`, contract version 1, with the same XSTS token (`XboxChat`):
+   - `GET /network/Xbox/users/me/inbox/primary?maxItems=20`: the newest conversations. The Secondary folder (requests
+     from people who aren't friends) isn't read, and only one-to-one conversations are shown.
+   - `GET /network/Xbox/users/me/conversations/users/xuid(<XUID>)?maxItems=20`: a conversation's messages, newest first,
+     with a `continuationToken` for the page before. Parts that aren't text show as a short note.
+   - `POST` to the same address with `{"parts":[{"contentType":"text","version":0,"text":"…"}]}`: sends a message of at
+     most 256 characters, only on the player's press (a quick reply, Send or Enter), and never again by itself.
+
+   A 200 has meant nothing here: in December 2026 real sends got one while the friend received nothing. So a message
+   counts as sent only once the answer gives it an id and the conversation, read again, lists it; otherwise it shows
+   as "Not sent". The log gets the status and the names of the answer's fields, never the text or a name.
+
+   The inbox is read every 30 seconds while Scarlett is in front, and not at all behind a game or another app, asleep
+   or with the screen off (`ChatFeed`, `MessagePopupRule`). After a failure it is read less often, up to every five
+   minutes. The first read after Scarlett starts is a baseline, so older messages aren't announced. "Unread" is
+   Scarlett's own: a message from the friend newer than when the conversation was last opened in Scarlett, or Xbox's
+   `isRead` before that. Messages stay in memory; `chat-opened.json` holds only when each conversation was last opened.
 
 ## Not verified yet
 
+- That a message sent from Scarlett arrives, and why the ones in December 2026 didn't.
+- Loading older messages with `continuationToken` as a query parameter.
 - That a new app registration is still allowed to request `XboxLive.signin` and get an Xbox Live user token.
 - The friends and achievements answers against the real service, and Game Bar's notification on the Ally.

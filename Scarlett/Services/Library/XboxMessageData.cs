@@ -138,7 +138,8 @@ namespace Scarlett.Services.Library
 
         /// <summary>
         /// An answer for the log: its fields' names and kinds, with the value only of yes/no ones and of a number that is a
-        /// code ("{messageId: string, nudgeUser: false}"). Never a text: it could be the message or a name.
+        /// code ("{messageId: string, nudgeUser: false}"), and a list by its length and its first entry's fields. Never a
+        /// text: it could be the message or a name. Nor a field's name that could be an id (an answer keyed by account).
         /// </summary>
         public static string Shape(string? json)
         {
@@ -149,7 +150,8 @@ namespace Scarlett.Services.Library
 
         private static string Shape(JsonElement e, string name, int depth) => e.ValueKind switch
         {
-            JsonValueKind.Object when depth < 3 => "{" + string.Join(", ", e.EnumerateObject().Take(20).Select(p => $"{p.Name}: {Shape(p.Value, p.Name, depth + 1)}")) + "}",
+            JsonValueKind.Object when depth < 3 => "{" + string.Join(", ", e.EnumerateObject().Take(20).Select(p => $"{FieldName(p.Name)}: {Shape(p.Value, p.Name, depth + 1)}")) + "}",
+            JsonValueKind.Array when depth < 3 && e.GetArrayLength() > 0 && e[0].ValueKind == JsonValueKind.Object => $"[{e.GetArrayLength()} of {Shape(e[0], "", depth + 1)}]",
             JsonValueKind.Array => $"[{e.GetArrayLength()}]",
             JsonValueKind.True => "true",
             JsonValueKind.False => "false",
@@ -159,6 +161,10 @@ namespace Scarlett.Services.Library
             JsonValueKind.String => "string",
             _ => "object",
         };
+
+        /// <summary>A field's name as services write them ("last_message", "steamid1"); "?" for anything longer or with more digits.</summary>
+        private static string FieldName(string name) =>
+            name.Length is > 0 and <= 30 && name.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '$') && name.Count(char.IsAsciiDigit) <= 2 ? name : "?";
 
         /// <summary>An Xbox user id as a URL path part takes it: digits only.</summary>
         public static bool IsXuid(string? id) => !string.IsNullOrEmpty(id) && id.Length <= 20 && id.All(char.IsAsciiDigit);

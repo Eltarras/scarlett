@@ -126,7 +126,7 @@ namespace Scarlett.Surfaces
             row.Children.Add(new Viewbox { Child = Avatar(p, 72), Width = 72, Height = 72, VerticalAlignment = VerticalAlignment.Center });
             var who = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             who.Children.Add(new TextBlock { Text = p.Name, FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
-            _status = new TextBlock { FontSize = TypeRamp.Body, TextTrimming = TextTrimming.CharacterEllipsis };
+            _status = new TextBlock { FontSize = TypeRamp.Body, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis };
             _statusText = null;
             who.Children.Add(_status);
             Grid.SetColumn(who, 1);
@@ -206,7 +206,9 @@ namespace Scarlett.Surfaces
         /// <summary>The game's art into the banner and the wash behind the page. A game without any leaves the friend's colour.</summary>
         private void LoadBannerArt(Person p)
         {
-            if (p.ShownGame is not string game || _artFor == game || _bannerArt is not { } image) return;
+            if (_bannerArt is not { } image) return;
+            if (p.ShownGame is not string game) { Wash(null); return; }
+            if (_artFor == game) return;
             _artFor = game;
             var dispatcher = _view.DispatcherQueue;
             _ = Task.Run(async () =>
@@ -216,13 +218,20 @@ namespace Scarlett.Surfaces
                 catch (Exception ex) { DebugLogger.Log($"[Friends] a game's art didn't load: {ex.GetType().Name}"); }
                 dispatcher.TryEnqueue(() =>
                 {
-                    if (path == null || image != _bannerArt || _artFor != game) return;
+                    if (image != _bannerArt || _artFor != game) return;
                     _artPath = path;
-                    ShowBannerArt(image, path);
-                    AmbientArt = path;
-                    if (_host.IsShowing(this)) _host.UpdateAmbient();
+                    if (path != null) ShowBannerArt(image, path);
+                    Wash(path);
                 });
             });
+        }
+
+        /// <summary>The art behind the page: the picked friend's game, or none, never the friend's before.</summary>
+        private void Wash(string? path)
+        {
+            if (AmbientArt == path) return;
+            AmbientArt = path;
+            if (_host.IsShowing(this)) _host.UpdateAmbient();
         }
 
         private static void ShowBannerArt(Image image, string path)
