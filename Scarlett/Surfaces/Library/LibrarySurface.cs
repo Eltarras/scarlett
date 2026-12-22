@@ -118,7 +118,9 @@ namespace Scarlett.Surfaces
                 L10n.Get, () => (feed.Entries, LibraryService.Apps, LibraryService.Hidden, System.Threading.Interlocked.Read(ref _playVersion)));
             _model = new LibraryViewModel(registry, ShellContributions.LibraryCollections, () => feed.Entries, () => LibraryService.Hidden,
                 () => SettingsStore.Data.HidePlayStats ? null : AchievementGamesInLibrary(), () => DownloadManager.Jobs.Count,
-                host.OpenEntry, host.OpenGame, host.OpenAchievements, host.OpenRecentUnlocks, host.OpenAddProgram, host.OpenAddEmulated);
+                host.OpenEntry, host.OpenGame, host.OpenAchievements, host.OpenRecentUnlocks, host.OpenAddProgram, host.OpenAddEmulated,
+                LibraryViewModel.SortNamed(SettingsStore.Data.LibrarySort),
+                sort => { SettingsStore.Data.LibrarySort = sort.ToString(); SettingsStore.Save(); });
             var drawn = arrange(_model);
             var layout = drawn?.Plan ?? LibraryLayout.LastResort();
             _drawn = DrawnRegions.Of(drawn);
