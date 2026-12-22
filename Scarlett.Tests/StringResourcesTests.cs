@@ -60,7 +60,7 @@ namespace Scarlett.Tests
 
         private static int ValuesNeeded(string text) => Placeholder.Matches(text).Select(m => int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) + 1).DefaultIfEmpty(0).Max();
 
-        /// <summary>Every text that takes values is filled in as L10n.Format does it, in its own language's culture, and every value shows as often as in English.</summary>
+        /// <summary>Every text that takes values is filled in as L10n.Format does it, in its own language's culture, and shows every value English does.</summary>
         [Fact]
         public void Every_text_with_values_can_be_filled_in_in_every_language()
         {
@@ -80,13 +80,36 @@ namespace Scarlett.Tests
                     }
                     try { _ = string.Format(culture, value, Enumerable.Range(1, needed).Cast<object>().ToArray()); }
                     catch (FormatException e) { problems.Add($"{language}: {name} can't be filled in and throws when it is shown ({e.Message}): {value}"); continue; }
-                    if (!Used(value).SequenceEqual(Used(original))) problems.Add($"{language}: {name} doesn't show the same values as English: \"{value}\", English \"{original}\"");
+                    if (!SameValues(value, original)) problems.Add($"{language}: {name} doesn't show the same values as English: \"{value}\", English \"{original}\"");
                 }
             }
             Assert.True(problems.Count == 0, string.Join("\n", problems));
-
-            static IEnumerable<string> Used(string text) => Placeholder.Matches(text).Select(m => m.Groups[1].Value).OrderBy(n => n, StringComparer.Ordinal);
         }
+
+        /// <summary>Whether two texts show the same values, in any order. A language may need to say one of them twice.</summary>
+        private static bool SameValues(string a, string b)
+        {
+            return Used(a).SetEquals(Used(b));
+
+            static HashSet<string> Used(string text) => Placeholder.Matches(text).Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
+        }
+
+        [Theory]
+        [InlineData("{1} de {0}", true)]
+        [InlineData("{0}: {1} ({0})", true)]
+        [InlineData("{0}", false)]
+        [InlineData("{0} {1} {2}", false)]
+        public void ATranslationMayRepeatOrMoveAValueButNotLoseOne(string translation, bool same) => Assert.Equal(same, SameValues(translation, "{0} of {1}"));
+
+        [Theory]
+        [InlineData("\"X\", a, b)", 3)]
+        [InlineData("\"X\", list.OfType<Game, Store>().Count())", 2)]
+        [InlineData("\"X\", new Dictionary<string, List<int>>(a, b).Count, c)", 3)]
+        [InlineData("\"X\", F<A>.X, G<B>.Y)", 3)]
+        [InlineData("\"X\", a < b, c > d)", 3)]
+        [InlineData("\"X\", a<b ? 1 : 2, c>d ? 1 : 2)", 3)]
+        [InlineData("\"X, Y\", new[] { 1, 2 }, ',')", 3)]
+        public void ACallsValuesAreCountedAsCSharpReadsThem(string call, int arguments) => Assert.Equal(arguments, Arguments(call, 0).Count);
 
         /// <summary>
         /// The code's calls against the texts: L10n.Format with fewer values than the text has throws when it is shown, one with
@@ -142,10 +165,23 @@ namespace Scarlett.Tests
                 }
                 else if (c is '(' or '[' or '{') depth++;
                 else if (c is ')' or ']' or '}') depth--;
+                else if (c == '<' && i > from && (char.IsLetterOrDigit(code[i - 1]) || code[i - 1] == '_')) i = TypesEnd(code, i);
                 else if (c == ',' && depth == 0) { arguments.Add(code[start..i].Trim()); start = i + 1; }
                 if (depth < 0) { arguments.Add(code[start..i].Trim()); break; }
             }
             return arguments;
+        }
+
+        /// <summary>Where a generic's types from the &lt; at <paramref name="open"/> end, or the &lt; itself when it is a comparison: C# tells them apart by what follows.</summary>
+        private static int TypesEnd(string code, int open)
+        {
+            int depth = 0;
+            for (int i = open; i < code.Length && (char.IsLetterOrDigit(code[i]) || "_.,?[]<> \n".Contains(code[i])); i++)
+            {
+                if (code[i] == '<') depth++;
+                else if (code[i] == '>' && --depth == 0) return i + 1 < code.Length && "().,;:]}?[{".Contains(code[i + 1]) ? i : open;
+            }
+            return open;
         }
     }
 }
