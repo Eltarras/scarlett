@@ -119,7 +119,7 @@ namespace Scarlett.Services.Drivers
                     return Status;
                 }
                 // One installed since Scarlett started may still read as the old version until the handheld restarts.
-                var done = Done.Select(o => o.Key).ToHashSet();
+                var done = Done.Select(o => o.Key).Concat(SettingsStore.Data.DriversAwaitingRestart.Where(a => a.Boot == BootNow()).Select(a => a.Key)).ToHashSet();
                 if (MakerAnswered) (_makerListed, Bios) = (maker, bios);
                 else (maker, bios) = (_makerListed, Bios);
                 Offers = DriverMatching.Match(maker.Concat(windows ?? Array.Empty<DriverPackage>()), devices).Where(o => !done.Contains(o.Key)).ToList();
@@ -784,8 +784,12 @@ namespace Scarlett.Services.Drivers
                     int read;
                     if (goesOn)
                         while ((read = await output.ReadAsync(buffer, token).ConfigureAwait(false)) > 0) sha256.AppendData(buffer, 0, read);
-                    while ((read = await input.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
+                    // HttpClient's own time limit ends with the headers: a connection that went quiet would be waited for without end.
+                    using var quiet = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    while (true)
                     {
+                        quiet.CancelAfter(TimeSpan.FromSeconds(90));
+                        if ((read = await input.ReadAsync(buffer, quiet.Token).ConfigureAwait(false)) <= 0) break;
                         await output.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false);
                         sha256.AppendData(buffer, 0, read);
                         done += read;
@@ -797,12 +801,13 @@ namespace Scarlett.Services.Drivers
                 {
                     DebugLogger.Log($"[Drivers] {package.Title} {package.Version}: SHA-256 {got} is not the catalog's {sha}");
                     TryDelete(part);
-                    return (null, true);
+                    // One gone on from an earlier part may be that part's fault: fetched whole the next time.
+                    return (null, !goesOn);
                 }
                 File.Move(part, path, overwrite: true);
                 return (path, false);
             }
-            catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException or TaskCanceledException)
+            catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException or OperationCanceledException)
             {
                 // What has come is kept: the next try goes on from it.
                 if (!token.IsCancellationRequested) DebugLogger.Log($"[Drivers] downloading {package.Title} {package.Version}: {ex.GetType().Name} {ex.Message}");

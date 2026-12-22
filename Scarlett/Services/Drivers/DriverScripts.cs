@@ -344,7 +344,7 @@ namespace Scarlett.Services.Drivers
                 if (-not $present -or $present.InfName -notlike 'oem*.inf') { Result 'backup=none'; return }
                 # The present driver doesn't work: what is kept already is the one worth keeping, not this one.
                 if ($null -eq $script:before -or $script:before.problem -notin 0, 22, 45) {
-                    foreach ($d in @(Get-ChildItem -LiteralPath $backups -Directory -ErrorAction SilentlyContinue)) {
+                    foreach ($d in @(Get-ChildItem -LiteralPath $backups -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending)) {
                         try { $m = Get-Content -LiteralPath (Join-Path $d.FullName '{{BackupManifest}}') -Raw | ConvertFrom-Json } catch { continue }
                         if ($m.instanceId -ne $device -or -not $m.infFile) { continue }
                         $f = Join-Path $d.FullName ([IO.Path]::GetFileName([string]$m.infFile))
@@ -355,10 +355,6 @@ namespace Scarlett.Services.Drivers
                     }
                 }
                 $hardware = @((Get-CimInstance Win32_PnPEntity -Filter $filter).HardwareID)
-                # One kept per device: the one before this update.
-                Get-ChildItem -LiteralPath $backups -Directory -ErrorAction SilentlyContinue | ForEach-Object {
-                    try { if ((Get-Content -LiteralPath (Join-Path $_.FullName '{{BackupManifest}}') -Raw | ConvertFrom-Json).instanceId -eq $device) { Remove-Item -LiteralPath $_.FullName -Recurse -Force } } catch { }
-                }
                 $dir = Join-Path $backups ((Get-Date).ToString('yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
                 New-Item -ItemType Directory -Path $dir -Force | Out-Null
                 & pnputil.exe /export-driver $present.InfName $dir | Out-Null
@@ -375,7 +371,13 @@ namespace Scarlett.Services.Drivers
                     instanceId = $device; hardwareId = $exact; infFile = $(if ($inf) { $inf.Name } else { '' })
                     made = (Get-Date).ToString('o')
                 } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir '{{BackupManifest}}') -Encoding UTF8
-                if ($inf) { $script:kept = [pscustomobject]@{ hardwareId = [string]$exact; inf = $inf.FullName } }
+                if ($inf) {
+                    $script:kept = [pscustomobject]@{ hardwareId = [string]$exact; inf = $inf.FullName; dir = $dir }
+                    # One kept per device, the one before this update: the others go only now that it is there.
+                    Get-ChildItem -LiteralPath $backups -Directory -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ne $script:kept.dir } | ForEach-Object {
+                        try { if ((Get-Content -LiteralPath (Join-Path $_.FullName '{{BackupManifest}}') -Raw | ConvertFrom-Json).instanceId -eq $device) { Remove-Item -LiteralPath $_.FullName -Recurse -Force } } catch { }
+                    }
+                }
                 Result "backup=$dir"
             }
             # The device doesn't work and did before: a problem, or Windows' own basic driver where the maker's was.
@@ -396,8 +398,8 @@ namespace Scarlett.Services.Drivers
                 $now = Settled
                 if ($code -eq 0 -and $now.problem -eq 14) { $code = 3010 }
                 if (-not (Broken $now)) { return $code }
-                # Away (-1), going (21) or still loaded (38) until the restart this driver needs: told after it.
-                if (($code -eq 3010 -or ($code -eq 0 -and $restartDue)) -and $now.problem -in -1, 21, 38) { return 3010 }
+                # Away (-1), going (21), still loaded (38) or on Windows' basic driver until the restart this driver needs: told after it.
+                if (($code -eq 3010 -or ($code -eq 0 -and $restartDue)) -and ($now.problem -in -1, 21, 38 -or ($now.problem -in 0, 28 -and $now.inf -notlike 'oem*.inf'))) { return 3010 }
                 if (-not $script:kept) { Result 'putback=nothing kept'; return 22 }
                 $back = InstallKept $script:kept.hardwareId $script:kept.inf
                 Result "putback=$back"

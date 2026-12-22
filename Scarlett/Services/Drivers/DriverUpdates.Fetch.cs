@@ -232,16 +232,23 @@ namespace Scarlett.Services.Drivers
             if (due.Count == 0 || _readingAfterRestart) return none;
             _readingAfterRestart = true;
             IReadOnlyList<InstalledDevice> devices;
-            try { devices = await Task.Run(ReadDevices); }
+            try
+            {
+                // Windows can still be putting a driver on when Scarlett opens at sign-in: a problem is only one that stays.
+                var watch = Stopwatch.StartNew();
+                devices = await Task.Run(ReadDevices);
+                while (watch.Elapsed < SettleTime && due.Any(a => After(a, devices).Verdict is null or DriverVerdict.Problem or DriverVerdict.Missing))
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(15));
+                    devices = await Task.Run(ReadDevices);
+                }
+            }
             finally { _readingAfterRestart = false; }
             if (devices.Count == 0) return none; // read again the next time
             var found = new List<DriverAfterRestart>();
             foreach (var a in due)
             {
-                var device = devices.FirstOrDefault(x => x.InstanceId.Equals(a.InstanceId, StringComparison.OrdinalIgnoreCase));
-                var verdict = device == null ? DriverVerdict.Missing
-                    : a.HadMakersDriver && !DriverChecks.Makers(device.InfName) ? DriverVerdict.Problem
-                    : DriverChecks.Judge(a.Before, device.Version, a.Offered, device.Problem, restartDue: false);
+                var (device, verdict) = After(a, devices);
                 DebugLogger.Log($"[Drivers] after the restart: {a.Title} {a.Before} → {a.Offered}, the device has {device?.Version ?? "no driver"} ({device?.InfName}, problem {device?.Problem}): {verdict?.ToString() ?? "couldn't be read"}");
                 // A part that leaves its device's version alone: only a problem can be told.
                 bool wrong = verdict is DriverVerdict.Problem or DriverVerdict.Missing;
@@ -255,6 +262,16 @@ namespace Scarlett.Services.Drivers
             AfterRestart = found;
             Changed?.Invoke();
             return found;
+        }
+
+        private static readonly TimeSpan SettleTime = TimeSpan.FromMinutes(2);
+
+        private static (InstalledDevice? Device, DriverVerdict? Verdict) After(DriverInstallRecord a, IReadOnlyList<InstalledDevice> devices)
+        {
+            var device = devices.FirstOrDefault(x => Same(x.InstanceId, a.InstanceId));
+            return (device, device == null ? DriverVerdict.Missing
+                : a.HadMakersDriver && !DriverChecks.Makers(device.InfName) ? DriverVerdict.Problem
+                : DriverChecks.Judge(a.Before, device.Version, a.Offered, device.Problem, restartDue: false));
         }
 
         /// <summary>
