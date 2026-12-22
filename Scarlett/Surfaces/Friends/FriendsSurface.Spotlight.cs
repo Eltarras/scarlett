@@ -35,8 +35,11 @@ namespace Scarlett.Surfaces
         private readonly Dictionary<string, ChatView> _kept = new(StringComparer.Ordinal);
         /// <summary>The friend and service answer the place under the banner is filled for.</summary>
         private string? _bodyFor;
-        /// <summary>The words on the banner's play button, in full and short, for a panel too narrow for the game's name.</summary>
-        private (TextBlock View, string Full, string Short)? _playLabel;
+        /// <summary>The words on the banner's buttons, in full and short (SpotlightFit).</summary>
+        private (TextBlock View, string Full, string Short)? _playLabel, _chatLabel;
+        private bool _shortHints;
+        /// <summary>The banner's shade, and whether it is the one for words across the whole width.</summary>
+        private (Border View, bool Wide)? _shade;
         private DispatcherQueueTimer? _settle;
 
         private Grid MakeSpotlight()
@@ -49,7 +52,14 @@ namespace Scarlett.Surfaces
             Grid.SetRow(_body, 1);
             panel.Children.Add(_banner);
             panel.Children.Add(_body);
-            panel.SizeChanged += (_, _) => SizeBanner();
+            panel.SizeChanged += (_, _) =>
+            {
+                SizeBanner();
+                bool shorter = SpotlightFit.ShortHints(_view.ActualWidth);
+                if (shorter == _shortHints) return;
+                _shortHints = shorter;
+                if (_host.IsShowing(this)) _host.UpdateFooter();
+            };
             return panel;
         }
 
@@ -124,14 +134,17 @@ namespace Scarlett.Surfaces
             _bannerArt.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             banner.Children.Add(_bannerArt);
             // Dark at the left and the foot, for the words over it.
-            banner.Children.Add(new Border { Background = Gradient(horizontal: true, Palette.ShadeAt(0xC0), Palette.ShadeAt(0x10)) });
+            _shade = (new Border { Background = Shade(wide: false) }, false);
+            banner.Children.Add(_shade.Value.View);
             banner.Children.Add(new Border { Background = Gradient(horizontal: false, Palette.ShadeAt(0), Palette.ShadeAt(0x70)) });
             _artFor = null;
 
-            var row = new Grid { ColumnSpacing = 14, Padding = new Thickness(20, 12, 20, 14), VerticalAlignment = VerticalAlignment.Bottom };
+            var row = new Grid { ColumnSpacing = SpotlightFit.Gap, Padding = new Thickness(SpotlightFit.Side, 12, SpotlightFit.Side, 14), VerticalAlignment = VerticalAlignment.Bottom };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition());
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             row.Children.Add(new Viewbox { Child = Avatar(p, 72), Width = 72, Height = 72, VerticalAlignment = VerticalAlignment.Center });
             var who = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             who.Children.Add(new TextBlock { Text = p.Name, FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
@@ -141,8 +154,8 @@ namespace Scarlett.Surfaces
             Grid.SetColumn(who, 1);
             row.Children.Add(who);
 
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Bottom };
-            _playLabel = null;
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SpotlightFit.ButtonGap, VerticalAlignment = VerticalAlignment.Bottom };
+            _playLabel = _chatLabel = null;
             if (p.ShownGame is string game)
             {
                 string full = GameLabel(game);
@@ -150,7 +163,12 @@ namespace Scarlett.Surfaces
                 if (play.Child is StackPanel { Children: [.., TextBlock words] }) _playLabel = (words, full, GameVerb(game));
                 buttons.Children.Add(play);
             }
-            if (ChatLabel(p) is string chat) buttons.Children.Add(BannerButton("X", chat, primary: false, () => _model.Run(FriendsViewModel.Chat)));
+            if (ChatLabel(p) is string chat)
+            {
+                var open = BannerButton("X", chat, primary: false, () => _model.Run(FriendsViewModel.Chat));
+                if (open.Child is StackPanel { Children: [.., TextBlock words] }) _chatLabel = (words, chat, L10n.Get("Chat"));
+                buttons.Children.Add(open);
+            }
             Grid.SetColumn(buttons, 2);
             row.Children.Add(buttons);
             banner.Children.Add(row);
@@ -172,7 +190,7 @@ namespace Scarlett.Surfaces
             // A long game name gives way before the friend's own.
             content.Children.Add(new TextBlock
             {
-                Text = label, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, Foreground = ink, MaxWidth = 170, TextTrimming = TextTrimming.CharacterEllipsis,
+                Text = label, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, Foreground = ink, MaxWidth = SpotlightFit.ButtonWords, TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center,
             });
             var button = new Border
@@ -195,19 +213,36 @@ namespace Scarlett.Surfaces
             bool person = _model.Selected != null && !_onMore;
             banner.Visibility = person && !typing ? Visibility.Visible : Visibility.Collapsed;
             double height = panel.ActualHeight;
-            banner.Height = Math.Floor(Chatting ? Math.Clamp(height * 0.2, 76, 108) : Math.Clamp(height * 0.38, 116, 210));
+            var fit = SpotlightFit.For(panel.ActualWidth, height, Chatting);
+            banner.Height = fit.Height;
             // Above the keyboard: this panel ends near the foot of the screen, so what it covers is cut off the panel.
             body.Margin = new Thickness(0, 0, 0, typing ? Math.Max(0, height - 230) : 0);
             if (banner.Children.Count == 0 || banner.Children[^1] is not Grid row) return;
-            double face = banner.Height < 150 ? 48 : 72;
-            // The friend's name comes before the game's, which is under it as well.
-            if (_playLabel is { } label)
+            if (_shade is var (shade, wide) && wide != fit.Stacked)
             {
-                string words = panel.ActualWidth < 640 ? label.Short : label.Full;
-                if (label.View.Text != words) label.View.Text = words;
+                shade.Background = Shade(fit.Stacked);
+                _shade = (shade, fit.Stacked);
             }
-            if (row.Children[0] is Viewbox avatar) avatar.Width = avatar.Height = face;
-            row.Children[2].Visibility = Chatting ? Visibility.Collapsed : Visibility.Visible;
+            if (_status is { } line && line.MaxLines != fit.StatusLines) line.MaxLines = fit.StatusLines;
+            Say(_playLabel, fit.ShortGame);
+            Say(_chatLabel, fit.ShortChat);
+            if (row.Children[0] is Viewbox avatar) avatar.Width = avatar.Height = fit.Face;
+            if (row.Children[2] is not StackPanel buttons) return;
+            buttons.Visibility = Chatting ? Visibility.Collapsed : Visibility.Visible;
+            Grid.SetRow(buttons, fit.Stacked ? 1 : 0);
+            Grid.SetColumn(buttons, fit.Stacked ? 0 : 2);
+            Grid.SetColumnSpan(buttons, fit.Stacked ? 3 : 1);
+            buttons.Margin = new Thickness(0, fit.Stacked ? 10 : 0, 0, 0);
+        }
+
+        /// <summary>Dark behind the friend's name and status; in a narrow panel they reach across to the other side.</summary>
+        private static Brush Shade(bool wide) => Gradient(horizontal: true, Palette.ShadeAt(0xC0), Palette.ShadeAt(wide ? (byte)0x80 : (byte)0x10));
+
+        private static void Say((TextBlock View, string Full, string Short)? label, bool shorter)
+        {
+            if (label is not var (view, full, brief)) return;
+            string words = shorter ? brief : full;
+            if (view.Text != words) view.Text = words;
         }
 
         /// <summary>"Playing Hades · Steam", what they do in green while they are online; set in place when only a time changed.</summary>

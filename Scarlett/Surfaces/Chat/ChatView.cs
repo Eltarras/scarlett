@@ -278,7 +278,8 @@ namespace Scarlett.Surfaces
             return true;
         }
 
-        public void AddHints(List<(string Glyph, string Label)> hints)
+        /// <param name="brief">The page is too narrow for every word: B is only "Back".</param>
+        public void AddHints(List<(string Glyph, string Label)> hints, bool brief = false)
         {
             if (Typing)
             {
@@ -290,7 +291,7 @@ namespace Scarlett.Surfaces
             hints.Add(("A", L10n.Get(kind switch { ChatRowKind.Open => "ChatSteamReply", ChatRowKind.Type => "ChatType", _ => "ChatSend" })));
             if (kind is ChatRowKind.Reply or ChatRowKind.Send) hints.Add(("Y", L10n.Get("ChatType")));
             hints.Add(("↑↓", L10n.Get("ChatScroll")));
-            hints.Add(("B", L10n.Get("ChatBack")));
+            hints.Add(("B", L10n.Get(brief ? "Back" : "ChatBack")));
         }
 
         /// <summary>The ring on the place the cursor is on, while the conversation has the controller.</summary>

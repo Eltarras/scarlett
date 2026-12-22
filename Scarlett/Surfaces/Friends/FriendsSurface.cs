@@ -350,12 +350,12 @@ namespace Scarlett.Surfaces
 
         public void AddHints(List<(string Glyph, string Label)> hints)
         {
-            if (_chat is { Active: true } chat) { chat.AddHints(hints); return; }
+            if (_chat is { Active: true } chat) { chat.AddHints(hints, _shortHints); return; }
             if (_nobodyButton != null) hints.Add(("A", L10n.Get("Select")));
             else if (_onMore) hints.Add(("A", L10n.Get("FriendsOpenAccounts")));
             else if (_model.Selected is Person p)
             {
-                if (p.ShownGame is string game) hints.Add(("A", GameLabel(game)));
+                if (p.ShownGame is string game) hints.Add(("A", _shortHints ? GameVerb(game) : GameLabel(game)));
                 if (ChatLabel(p) is string label) hints.Add(("X", label));
                 hints.Add(("Y", L10n.Get("Profile")));
             }
