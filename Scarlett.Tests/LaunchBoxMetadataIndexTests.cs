@@ -413,7 +413,8 @@ namespace Scarlett.Tests
             using var stop = new CancellationTokenSource();
             var errors = new List<string>();
             int lookups = 0;
-            var readers = Enumerable.Range(0, 3).Select(_ => Task.Run(() =>
+            // Threads of their own: these never let go until the rebuild is done, and the thread pool is every other test's too.
+            var readers = Enumerable.Range(0, 3).Select(_ => Task.Factory.StartNew(() =>
             {
                 while (!stop.IsCancellationRequested)
                 {
@@ -424,7 +425,7 @@ namespace Scarlett.Tests
                     if (!old && !fresh) lock (errors) errors.Add($"{title} / {description}");
                     Interlocked.Increment(ref lookups);
                 }
-            })).ToArray();
+            }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();
 
             Assert.Equal(19_999, LaunchBoxMetadataIndex.BuildFromArchive(archive, Folder));
             await Task.Delay(50);
