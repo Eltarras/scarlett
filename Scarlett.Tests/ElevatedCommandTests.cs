@@ -133,18 +133,10 @@ namespace Scarlett.Tests
                 if ($ErrorActionPreference -ne 'Stop') { exit 9 }
                 exit 7
                 """;
-            using var process = Process.Start(new ProcessStartInfo("powershell.exe", ElevatedCommand.Arguments(script)!)
-            {
-                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            })!;
-            // Both streams at once: reading one to the end first could leave PowerShell stuck writing the other.
-            var error = process.StandardError.ReadToEndAsync();
-            string output = process.StandardOutput.ReadToEnd();
-            process.WaitForExit();
-            string errors = error.Result;
+            var (code, output, errors) = Run(script);
             Assert.True(!errors.Contains("S=\"Error\"", StringComparison.Ordinal), "PowerShell reported an error:\n" + errors);
             Assert.Equal("step one;step caught;", output.Trim());
-            Assert.True(process.ExitCode == 7, $"exit code {process.ExitCode}, stderr:\n{errors}");
+            Assert.True(code == 7, $"exit code {code}, stderr:\n{errors}");
         }
 
         /// <summary>
@@ -162,18 +154,18 @@ namespace Scarlett.Tests
                 [Console]::Out.Write(($name, $literal, $both, 'Ünïcödé → ✓') -join '|')
                 exit 7
                 """;
-            using var process = Process.Start(new ProcessStartInfo("powershell.exe", ElevatedCommand.Arguments(script)!)
-            {
-                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
-                StandardOutputEncoding = new System.Text.UTF8Encoding(false),
-            })!;
-            var error = process.StandardError.ReadToEndAsync();
-            string output = process.StandardOutput.ReadToEnd();
-            process.WaitForExit();
-            string errors = error.Result;
+            var (code, output, errors) = Run(script);
             Assert.True(!errors.Contains("S=\"Error\"", StringComparison.Ordinal), "PowerShell reported an error:\n" + errors);
             Assert.Equal("Zoë \"quoted\" \\\" end|$notExpanded|it's Zoë \"quoted\" \\\" end; $escaped|Ünïcödé → ✓", output.Trim());
-            Assert.True(process.ExitCode == 7, $"exit code {process.ExitCode}, stderr:\n{errors}");
+            Assert.True(code == 7, $"exit code {code}, stderr:\n{errors}");
         }
+
+        /// <summary>
+        /// By the command line the app builds, not from a file, so <see cref="HarmlessScript"/> can't go in front: only for the two
+        /// scripts written out above, which print and end, never for one of the app's.
+        /// </summary>
+        private static (int Code, string Output, string Errors) Run(string script) => TestPowerShell.Run(
+            new ProcessStartInfo(TestPowerShell.Program, ElevatedCommand.Arguments(script)!) { StandardOutputEncoding = new System.Text.UTF8Encoding(false), WorkingDirectory = AppContext.BaseDirectory },
+            "The command line", TestPowerShell.Limit);
     }
 }

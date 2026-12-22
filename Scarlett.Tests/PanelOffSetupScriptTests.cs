@@ -205,23 +205,16 @@ namespace Scarlett.Tests
         [FactOnWindows]
         public void PowerShellCompilesTheWindowsCalls()
         {
-            string file = Path.Combine(Path.GetTempPath(), "scarlett-" + Guid.NewGuid().ToString("N") + ".cs");
-            File.WriteAllText(file, S.Native, new System.Text.UTF8Encoding(true));
+            string folder = Directory.CreateTempSubdirectory("scarlett-compile-").FullName, script = Path.Combine(folder, "compile.ps1");
             try
             {
-                string command = "try { Add-Type -Path '" + file + "'; [ScarlettVdd].GetMethods().Count -gt 0 } catch { $_.Exception.Message; $_.Exception.InnerException }";
-                string encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(command));
-                using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -EncodedCommand " + encoded)
-                {
-                    RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true,
-                })!;
-                // PowerShell writes its progress records to the error stream: read (so it can't fill up), not judged.
-                var errors = process.StandardError.ReadToEndAsync();
-                string output = process.StandardOutput.ReadToEnd();
-                process.WaitForExit();
-                Assert.True(output.Trim() == "True", output + errors.Result);
+                File.WriteAllText(Path.Combine(folder, "calls.cs"), S.Native, new System.Text.UTF8Encoding(true));
+                File.WriteAllText(script, "try { Add-Type -Path (Join-Path $PSScriptRoot 'calls.cs'); [ScarlettVdd].GetMethods().Count -gt 0 } catch { $_.Exception.Message; $_.Exception.InnerException }");
+                // PowerShell can write its progress to the error stream: shown, not judged.
+                var (_, output, errors) = TestPowerShell.Run(script, folder, TestPowerShell.Limit);
+                Assert.True(output.Trim() == "True", output + errors);
             }
-            finally { File.Delete(file); }
+            finally { Directory.Delete(folder, recursive: true); }
         }
     }
 }

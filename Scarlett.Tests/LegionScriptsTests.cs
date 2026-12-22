@@ -1,6 +1,5 @@
 using Scarlett.Services.Power;
 using System;
-using System.Diagnostics;
 using System.IO;
 using Xunit;
 
@@ -280,53 +279,24 @@ namespace Scarlett.Tests
         [FactOnWindows]
         public void TheInstalledHelperIsTheHelperScript()
         {
-            // Run only the part of the handoff that writes the helper file, pointed at a temporary folder.
-            string folder = Path.Combine(Path.GetTempPath(), "scarlett-legion-" + Guid.NewGuid().ToString("N"));
-            string target = Path.Combine(folder, "legion-power.ps1");
+            // Run only the part of the handoff that writes the helper file, pointed at a temporary folder, which it can't leave.
+            string root = Path.GetFullPath(Directory.CreateTempSubdirectory("scarlett-legion-").FullName), target = Path.Combine(root, "Program Files", "Scarlett", "legion-power.ps1");
             try
             {
                 string script = LegionScripts.ChangeScript(false, "user", target, Helper, Slot);
                 int from = script.IndexOf("New-Item -ItemType Directory", StringComparison.Ordinal);
                 int to = script.IndexOf("# conhost --headless", StringComparison.Ordinal);
                 Assert.True(from > 0 && to > from);
-                Run("$helper = '" + target + "'\n" + script[from..to]);
+                var (code, output) = HarmlessScript.Run(root, "$helper = '" + target.Replace("'", "''") + "'\n" + script[from..to]);
+                Assert.True(code == 0 && File.Exists(target), $"exit code {code}: {output}");
                 Assert.Equal(Normalize(Helper), Normalize(File.ReadAllText(target)));
                 Assert.Equal("", ParseErrors(File.ReadAllText(target)));
             }
-            finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+            finally { Directory.Delete(root, recursive: true); }
         }
 
         private static string Normalize(string text) => text.Replace("\r\n", "\n").Trim('\uFEFF', '\n', ' ');
 
-        internal static string ParseErrors(string script)
-        {
-            string file = Path.Combine(Path.GetTempPath(), "scarlett-" + Guid.NewGuid().ToString("N") + ".ps1");
-            File.WriteAllText(file, script, new System.Text.UTF8Encoding(true));
-            try
-            {
-                return Run("$errors = $null; [void][System.Management.Automation.Language.Parser]::ParseFile('" + file
-                    + "', [ref]$null, [ref]$errors); $errors | ForEach-Object { \"$($_.Extent.StartLineNumber): $($_.Message)\" }");
-            }
-            finally { File.Delete(file); }
-        }
-
-        private static string Run(string command)
-        {
-            // From a file: the helper script has outgrown a command line (32,767 characters, -EncodedCommand doubles it).
-            string file = Path.Combine(Path.GetTempPath(), "scarlett-run-" + Guid.NewGuid().ToString("N") + ".ps1");
-            File.WriteAllText(file, command, new System.Text.UTF8Encoding(true));
-            try
-            {
-                using var process = Process.Start(new ProcessStartInfo("powershell.exe",
-                    "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + file + "\"")
-                {
-                    UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
-                })!;
-                string output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
-                process.WaitForExit();
-                return output.Trim();
-            }
-            finally { File.Delete(file); }
-        }
+        internal static string ParseErrors(string script) => HarmlessScript.ParseErrors(script);
     }
 }
