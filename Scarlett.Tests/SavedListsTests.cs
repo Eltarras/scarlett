@@ -51,8 +51,11 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void WhatFriendsPlayedSurvives() =>
+        public void WhatFriendsPlayedSurvives()
+        {
             AssertSurvives(ScarlettJsonContext.Default.ListFriendPlay, new List<FriendPlay> { SavedValues.Changed<FriendPlay>() });
+            Assert.Empty(SavedValues.LeftOut(typeof(FriendPlay)));
+        }
 
         [Fact]
         public void AchievementsFirstSeenSurvive()
@@ -61,6 +64,7 @@ namespace Scarlett.Tests
             Assert.Empty(SavedValues.LeftOut(typeof(AchievementLedgerData)));
             AssertSurvives(ScarlettJsonContext.Default.DictionaryStringXboxTitleLookup,
                 new Dictionary<string, XboxTitleLookup> { ["Example.Racer_8wekyb3d8bbwe"] = SavedValues.Changed<XboxTitleLookup>() });
+            Assert.Empty(SavedValues.LeftOut(typeof(XboxTitleLookup)));
         }
 
         [Fact]
