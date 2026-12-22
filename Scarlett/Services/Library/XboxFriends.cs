@@ -15,16 +15,13 @@ namespace Scarlett.Services.Library
     /// achievements (XboxAchievements.cs) use the same sign-in. This isn't an Xbox services integration approved by Microsoft (see docs/xbox-account-linking.md), and
     /// Microsoft can stop it working at any time.
     /// </summary>
-    internal static class XboxFriends
+    internal static partial class XboxFriends
     {
         /// <summary>
         /// The Application (client) ID of Scarlett's app registration in Microsoft Entra: personal Microsoft
         /// accounts only, with "Allow public client flows" turned on. Client IDs aren't secret.
         /// </summary>
         internal const string ClientId = "3c222714-dac0-4015-a657-7a9a9d90abbb";
-
-        internal sealed record Friend(string Xuid, string Gamertag, string? Picture, bool Online, string? Playing,
-            string? LastGame, DateTimeOffset? LastSeen);
 
         internal sealed record DeviceCode(string UserCode, string VerificationUri, string Code, int Interval, DateTimeOffset Expires);
 
@@ -133,7 +130,7 @@ namespace Scarlett.Services.Library
                         return;
                     }
                     string? error = doc != null ? Str(doc.RootElement, "error") : null;
-                    if ((int)response.StatusCode >= 500 || (error == null && doc == null))
+                    if (XboxSignInAnswers.SaysNothing((int)response.StatusCode, error, doc != null))
                     {
                         // Microsoft's own trouble (or a page from something between): as a dropped connection.
                         unreachable++;
@@ -157,12 +154,7 @@ namespace Scarlett.Services.Library
                     }
                     string said = XboxSignInAnswers.OAuthError(body) ?? $"HTTP {(int)response.StatusCode}";
                     DebugLogger.Log($"[Xbox] sign-in: ended by Microsoft at check {polls} ({(int)response.StatusCode}): {XboxSignInAnswers.Trim(body)}");
-                    throw new XboxSignInException(error switch
-                    {
-                        "authorization_declined" => XboxSignInProblem.Declined,
-                        "expired_token" => XboxSignInProblem.Expired,
-                        _ => XboxSignInProblem.Refused,
-                    }, said);
+                    throw new XboxSignInException(XboxSignInAnswers.EndProblem(error), said);
                 }
             }
             DebugLogger.Log($"[Xbox] sign-in: the code expired unused after {polls} checks (last answer: {lastAnswer ?? "none"})");
@@ -214,49 +206,7 @@ namespace Scarlett.Services.Library
             using var response = await Http.SendAsync(request);
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized) { _xsts = null; return null; }
             using var doc = await ReadAsync(response);
-            var friends = new List<Friend>();
-            foreach (var p in doc.RootElement.GetProperty("people").EnumerateArray())
-            {
-                if (p.TryGetProperty("isFollowedByCaller", out var followed) && followed.ValueKind == JsonValueKind.False) continue;
-                string xuid = Str(p, "xuid") ?? "";
-                string name = Str(p, "modernGamertag") ?? Str(p, "gamertag") ?? Str(p, "displayName") ?? "Xbox player";
-                bool online = Str(p, "presenceState") == "Online";
-                string? playing = null, lastGame = null;
-                DateTimeOffset? lastSeen = null;
-                if (p.TryGetProperty("presenceDetails", out var details) && details.ValueKind == JsonValueKind.Array)
-                    foreach (var d in details.EnumerateArray())
-                    {
-                        string? title = Str(d, "TitleName");
-                        if (title == null || IsShell(title)) continue;
-                        if (online && d.TryGetProperty("IsGame", out var game) && game.ValueKind == JsonValueKind.True
-                            && Str(d, "State") == "Active") playing ??= title;
-                        lastGame ??= title;
-                    }
-                // "Last seen 3h ago: Forza Horizon 6" when they're offline.
-                if (Str(p, "presenceText") is string text2 && text2.StartsWith("Last seen", StringComparison.OrdinalIgnoreCase))
-                {
-                    int colon = text2.IndexOf(':');
-                    if (colon > 0 && text2[(colon + 1)..].Trim() is { Length: > 0 } t && !IsShell(t)) lastGame ??= t;
-                    lastSeen = ParseAgo(colon > 0 ? text2[..colon] : text2);
-                }
-                if (p.TryGetProperty("lastSeenDateTimeUtc", out var ls) && ls.ValueKind == JsonValueKind.String
-                    && DateTimeOffset.TryParse(ls.GetString(), out var seen)) lastSeen = seen;
-                friends.Add(new Friend(xuid, name, Str(p, "displayPicRaw"), online, playing, lastGame ?? playing, lastSeen));
-            }
-            return friends;
-        }
-
-        /// <summary>The dashboard and Xbox app, not games.</summary>
-        private static bool IsShell(string title) =>
-            title is "Home" or "Online" or "Away" or "Xbox App" or "Xbox" or "Xbox 360 Dashboard" || title.StartsWith("Last seen", StringComparison.OrdinalIgnoreCase);
-
-        private static DateTimeOffset? ParseAgo(string text)
-        {
-            // "Last seen 5m ago", "Last seen 3h ago", "Last seen 2d ago"
-            var m = System.Text.RegularExpressions.Regex.Match(text, @"(\d+)\s*([mhd])");
-            if (!m.Success) return null;
-            int n = int.Parse(m.Groups[1].Value);
-            return DateTimeOffset.UtcNow - (m.Groups[2].Value switch { "m" => TimeSpan.FromMinutes(n), "h" => TimeSpan.FromHours(n), _ => TimeSpan.FromDays(n) });
+            return ParseFriends(doc.RootElement, DateTimeOffset.UtcNow);
         }
 
         // ── Tokens: Microsoft account → Xbox Live user token → XSTS token for xboxlive.com ──
@@ -274,7 +224,7 @@ namespace Scarlett.Services.Library
                 if (!response.IsSuccessStatusCode)
                 {
                     DebugLogger.Log($"[Xbox] token refresh refused ({(int)response.StatusCode}: {XboxSignInAnswers.OAuthError(await response.Content.ReadAsStringAsync()) ?? "no reason given"}); sign in again");
-                    if (response.StatusCode == System.Net.HttpStatusCode.BadRequest) SignOut();
+                    if (XboxSignInAnswers.EndsSignIn((int)response.StatusCode)) SignOut();
                     return null;
                 }
                 using var doc = await ReadAsync(response);
@@ -390,8 +340,5 @@ namespace Scarlett.Services.Library
 
         private static FormUrlEncodedContent Form(params (string Key, string Value)[] fields) =>
             new(fields.Select(f => new KeyValuePair<string, string>(f.Key, f.Value)));
-
-        private static string? Str(JsonElement e, string name) =>
-            e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } s ? s : null;
     }
 }
