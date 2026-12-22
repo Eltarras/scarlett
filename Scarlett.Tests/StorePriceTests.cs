@@ -27,6 +27,10 @@ namespace Scarlett.Tests
         [InlineData("1\u00A0299,00\u00A0kr", "1299.00")]
         [InlineData("1\u202F299,00\u00A0€", "1299.00")]
         [InlineData("S/.12.90", "12.90")]
+        [InlineData("1\u066C299\u066B50 ر.س", "1299.50")]
+        [InlineData("١\u066C٢٩٩\u066B٥٠ ر.س", "1299.50")]
+        [InlineData("٥\u066B٥٠٠ د.ك", "5.500")]
+        [InlineData("٧\u066C٧٠٠", "7700")]
         [InlineData("Free", "0")]
         [InlineData("Free now", "0")]
         public void ReadsWhatTheStoresWrite(string text, string amount) =>

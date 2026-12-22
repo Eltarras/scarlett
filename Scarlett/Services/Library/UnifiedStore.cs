@@ -330,7 +330,7 @@ namespace Scarlett.Services.Library
             var map = new Dictionary<string, StoreGame>();
             foreach (var i in await Safe(steam, new List<StoreItem>()))
             {
-                var g = FromSteam(i.Id, i.Title, ParsePrice(i.Price), i.Price, i.OriginalPrice);
+                var g = FromSteam(i.Id, i.Title, i.PriceAmount ?? ParsePrice(i.Price), i.Price, i.OriginalPrice);
                 if (!g.IsHardware) map.TryAdd(g.Key, g);
             }
             foreach (var i in await Safe(xbox, new List<StoreItem>()))
