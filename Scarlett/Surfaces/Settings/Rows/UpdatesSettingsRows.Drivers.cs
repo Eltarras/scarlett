@@ -95,10 +95,10 @@ namespace Scarlett.Surfaces
                     string key = DriverUpdates.KeptKey(earlier), problem = L10n.Format(a.Verdict == DriverVerdict.Missing ? "DriverMissingPutBack0" : "DriverProblemPutBack0", earlier.Version);
                     rows.Add(new()
                     {
-                        Label = a.Title, Glyph = "\uE7BA", Detail = problem,
+                        Label = a.Title, Glyph = "\uE7BA",
                         Value = () => StepText(DriverUpdates.StateOf(key), L10n.Get("PutBack")),
                         Busy = () => Spinning(DriverUpdates.StateOf(key)),
-                        Note = () => FailedText(DriverUpdates.StateOf(key)),
+                        Note = () => FailedText(DriverUpdates.StateOf(key)) ?? problem,
                         Blocked = () => Running(DriverUpdates.StateOf(key)) ? null : Reason(FailedText(DriverUpdates.StateOf(key)) ?? problem, BlockText(DriverUpdates.Block())),
                         Invoke = () => { if (!Running(DriverUpdates.StateOf(key))) ConfirmRollBack(earlier); },
                     });
