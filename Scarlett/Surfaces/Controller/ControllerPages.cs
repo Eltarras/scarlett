@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Services.MouseControls;
 using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
@@ -62,7 +63,8 @@ namespace Scarlett.Surfaces
             PushMappingPage(panel, L10n.Get("ControllerMapping"), null);
         }
 
-        private PadPanel NewPicturePage(bool inSettings)
+        /// <param name="mouseGame">A game's Mouse controls, opened from its Controls page: no other map is chosen from here.</param>
+        private PadPanel NewPicturePage(bool inSettings, bool mouseGame = false)
         {
             var panel = new PadPanel(PanelSide.Full, L10n.Get("Controller"), L10n.Get("ControllerMapping"), settingsRows: true);
             // The entry below the picture: triggers, sticks and vibration for a game map or the default; the Desktop map
@@ -82,18 +84,19 @@ namespace Scarlett.Surfaces
             editor.Invoked += OpenLabelMenu;
             editor.BottomInvoked += () =>
             {
-                if (ControllerMap.EditingDesktop) OpenDesktopControls();
+                if (ControllerMap.EditingMouseGame is { } game) OpenMousePointer(game, fromPicture: true);
+                else if (ControllerMap.EditingDesktop) OpenDesktopControls();
                 else OpenTriggersAndReset();
             };
-            editor.MapRequested += OpenMapChooser;
+            if (!mouseGame) editor.MapRequested += OpenMapChooser;
             editor.ResetRequested += ResetLabel;
-            editor.FocusMoved += () => PictureHints(panel, editor, inSettings);
-            PictureHints(panel, editor, inSettings);
+            editor.FocusMoved += () => PictureHints(panel, editor, inSettings, mouseGame);
+            PictureHints(panel, editor, inSettings, mouseGame);
             return panel;
         }
 
         /// <summary>The hints follow the focus (a label or the triggers entry) and where the page is shown.</summary>
-        private static void PictureHints(PadPanel panel, ControllerMapEditor editor, bool inSettings)
+        private static void PictureHints(PadPanel panel, ControllerMapEditor editor, bool inSettings, bool mouseGame)
         {
             var hints = new List<(string, string)>();
             bool onFoot = editor.OnBottom || editor.Current?.DeviceGroup != null;
@@ -101,7 +104,7 @@ namespace Scarlett.Surfaces
             else hints.Add(("↑↓←→", L10n.Get("Move")));
             hints.Add(("A", L10n.Get(editor.OnBottom ? "Select" : "Change")));
             if (!editor.OnBottom) hints.Add(("X", L10n.Get("Reset")));
-            hints.Add(("Y", L10n.Get("ChangeMap")));
+            if (!mouseGame) hints.Add(("Y", L10n.Get("ChangeMap")));
             if (!inSettings) hints.Add(("B", L10n.Get("Back")));
             else
             {
@@ -840,7 +843,7 @@ namespace Scarlett.Surfaces
             var rows = new List<PadRow> { PadRow.Section(L10n.Get("BaseMaps")) };
             rows.AddRange(maps.Where(entry => entry.Game == null).Select(MapRow));
             // The Desktop map, for apps that aren't games. Not in the in-game menu: there the maps are for the game.
-            bool desktop = ControllerMap.EditingDesktop;
+            bool desktop = ControllerMap.EditingDesktop && ControllerMap.EditingMouseGame == null;
             if (!_host.GameMenuOpen)
             {
                 rows.Add(new PadRow
@@ -890,7 +893,7 @@ namespace Scarlett.Surfaces
                 Value = () => string.Join("  ·  ", new[]
                 {
                     entry.IsRunning ? L10n.Get("Running") : null,
-                    entry.Game is { IsApp: false } game && ControllerMap.DesktopInGame(game) ? L10n.Get("DesktopControls") : null,
+                    entry.Game is { IsApp: false } game && GameControlsService.InUse(game) == GameControls.Mouse ? L10n.Get("MouseControls") : null,
                     entry.Changes > 0 ? L10n.Format("0Changed", entry.Changes) : null,
                 }.Where(part => part != null)),
                 Invoke = () =>
@@ -921,11 +924,11 @@ namespace Scarlett.Surfaces
                 // while another controller is connected.
                 rows.AddRange(TouchpadRows());
                 rows.AddRange(OtherControllerRows());
-                // A game's map: desktop controls may stand in for it (the same switch as in the game's options).
+                // A game's map: Mouse controls or a Steam layout may stand in for it (the same row as in the game's options).
                 if (map != null)
                 {
-                    rows.Add(PadRow.Section(L10n.Get("DesktopControls")));
-                    rows.Add(DesktopInGameRow(map));
+                    rows.Add(PadRow.Section(L10n.Get("GameControls")));
+                    rows.Add(GameControlsRow(map, OpenGameControls));
                 }
                 rows.Add(PadRow.Section(L10n.Get("Reset")));
                 rows.Add(new PadRow
@@ -998,10 +1001,10 @@ namespace Scarlett.Surfaces
             element.Unloaded += (_, _) => ControllerMap.Changed -= Changed;
         }
 
-        /// <summary>In the in-game menu (no preview pane): the focused row's picture beside the list.</summary>
+        /// <summary>On a panel of its own (the in-game menu, or opened from a game's options: no preview pane): the focused row's picture beside the list.</summary>
         private void AddMenuPreview(PadPanel panel, Func<UIElement?> preview)
         {
-            if (!_host.GameMenuOpen) return;
+            if (!_host.GameMenuOpen && _settings.Active != null) return;
             var host = new ContentControl { VerticalAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Stretch };
             panel.SetListPreview(host);
             void Update() => host.Content = preview();

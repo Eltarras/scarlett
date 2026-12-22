@@ -311,6 +311,9 @@ namespace Scarlett.Surfaces
         /// </summary>
         void OpenControllerMap(Game? game, bool inGames = false);
 
+        /// <summary>A game's Controls page: its own controls, Mouse controls or a Steam layout.</summary>
+        void OpenGameControls(Game game);
+
         /// <summary>Scarlett's menu is open, over a game or over Home.</summary>
         bool GameMenuOpen { get; }
 

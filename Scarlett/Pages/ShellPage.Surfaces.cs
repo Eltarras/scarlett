@@ -460,6 +460,8 @@ namespace Scarlett.Pages
         void IShellHost.OpenSettings() => OpenSettings();
         void IShellHost.OpenQuickTabsSettings() => OpenQuickTabsSettings();
 
+        void IShellHost.OpenGameControls(Game game) => _controllerPages.OpenGameControls(game);
+
         void IShellHost.OpenControllerMap(Game? game, bool inGames) => _controllerPages.OpenControllerMap(game, inGames);
 
         bool IShellHost.GameMenuOpen => _gameMenu.IsOpen;

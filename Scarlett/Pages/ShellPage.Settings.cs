@@ -281,8 +281,18 @@ namespace Scarlett.Pages
         /// <summary>The place <see cref="GoTo"/> takes for Settings → Controller on the Desktop map.</summary>
         private const string DesktopMapPlace = "desktopControls";
 
-        /// <summary>"Change the layout" on the layout card (raised on the UI thread): Scarlett to the front on the Desktop map.</summary>
-        private void OnDesktopLayoutRequested() => App.ShowTabFromRedirect(DesktopMapPlace);
+        /// <summary>The game whose Mouse controls <see cref="DesktopMapPlace"/> opens on; null for the Desktop map. Taken once.</summary>
+        private string? _layoutGame;
+
+        /// <summary>
+        /// "Change the layout" on the layout card (raised on the UI thread): Scarlett to the front on the Desktop map, or on
+        /// the Mouse controls of the game the card was open over.
+        /// </summary>
+        private void OnDesktopLayoutRequested(string? gameKey)
+        {
+            _layoutGame = gameKey;
+            App.ShowTabFromRedirect(DesktopMapPlace);
+        }
 
         /// <summary>
         /// Settings → Controller with the Desktop map on the picture page. Called by <see cref="GoTo"/> after it closed
@@ -290,7 +300,10 @@ namespace Scarlett.Pages
         /// </summary>
         private void OpenDesktopMapSettings()
         {
-            ControllerMap.EditingDesktop = true;
+            var game = _layoutGame is { } key ? LibraryService.Games.FirstOrDefault(g => g.Key == key) : null;
+            _layoutGame = null;
+            if (game != null) ControllerMap.EditingMouseGame = game;
+            else ControllerMap.EditingDesktop = true;
             OpenSettingsAt(new SettingsView.Position(SettingsViewModel.ControllerId, null, true, new Dictionary<string, string>()));
         }
 

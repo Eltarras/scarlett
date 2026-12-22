@@ -50,6 +50,17 @@ namespace Scarlett.Services
                     Write(_data);
                     DebugLogger.Log("[Settings] moved button shortcuts to the device buttons' maps");
                 }
+                // The desktop controls switch no longer counts for games: those it kept off stay off.
+                if (!_data.MouseControlsCarried)
+                {
+                    if (MouseControls.GameControlsRules.CarryOver(_data.DesktopControls) is { } carried)
+                    {
+                        DebugLogger.Log($"[Settings] desktop controls were off, so {_data.DesktopControls.OnGames.Count} games keep their own controls");
+                        _data.DesktopControls = carried;
+                    }
+                    _data.MouseControlsCarried = true;
+                    if (hasSettings) Write(_data);
+                }
                 // The highlight from before each theme kept its own colours: Scarlett Default's pick. The accent from then
                 // is still the one accent pick, and stays as it is.
                 _data.ThemeColors ??= new();

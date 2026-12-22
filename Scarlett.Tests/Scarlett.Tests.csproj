@@ -236,6 +236,11 @@
     <Compile Include="../Scarlett/Services/DesktopMap.cs" Link="Services/DesktopMap.cs" />
     <Compile Include="../Scarlett/Services/DesktopControls.cs" Link="Services/DesktopControls.cs" />
     <Compile Include="../Scarlett/Services/DesktopPointer.cs" Link="Services/DesktopPointer.cs" />
+    <Compile Include="../Scarlett/Models/GameMouseControls.cs" Link="Models/GameMouseControls.cs" />
+    <Compile Include="../Scarlett/Services/MouseControls/MouseLayouts.cs" Link="MouseControls/MouseLayouts.cs" />
+    <Compile Include="../Scarlett/Services/MouseControls/StickAim.cs" Link="MouseControls/StickAim.cs" />
+    <Compile Include="../Scarlett/Services/MouseControls/SteamControls.cs" Link="MouseControls/SteamControls.cs" />
+    <Compile Include="../Scarlett/Services/MouseControls/GameControlsRules.cs" Link="MouseControls/GameControlsRules.cs" />
     <Compile Include="../Scarlett/Services/DesktopAimAssist.cs" Link="Services/DesktopAimAssist.cs" />
     <Compile Include="../Scarlett/Services/Library/AchievementRules.cs" Link="Library/AchievementRules.cs" />
     <Compile Include="../Scarlett/HostApi/HostEvent.cs" Link="HostApi/HostEvent.cs" />

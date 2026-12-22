@@ -165,5 +165,19 @@ namespace Scarlett.Tests
             Assert.Equal(0, MouseLayouts.WasdScanCode(StickArrows.None));
             Assert.Equal(0, MouseLayouts.WasdScanCode(StickArrows.Up | StickArrows.Left));
         }
+
+        [Fact]
+        public void TheDesktopMapRunsAGamesFunctionsButDoesNotOfferThem()
+        {
+            Assert.Equal(DesktopFunctionKind.Mouse, DesktopMap.KindOf(DesktopMap.Mouse(MouseLayouts.WheelUp)));
+            Assert.Equal(DesktopFunctionKind.Nothing, DesktopMap.KindOf(DesktopMap.Mouse("sideways")));
+            var settings = new DesktopControlsSettings { LeftStick = MouseLayouts.StickWasd, RightStick = MouseLayouts.StickAimMode };
+            Assert.Equal(MouseLayouts.StickWasd, DesktopMap.StickMode(settings, left: true));
+            Assert.Equal(MouseLayouts.StickAimMode, DesktopMap.StickMode(settings, left: false));
+            Assert.DoesNotContain(MouseLayouts.WheelUp, DesktopMap.MouseFunctions);
+            Assert.DoesNotContain(MouseLayouts.StickWasd, DesktopMap.StickModes);
+            foreach (var function in MouseLayouts.MouseFunctions) Assert.Equal(DesktopFunctionKind.Mouse, DesktopMap.KindOf(DesktopMap.Mouse(function)));
+            foreach (var mode in MouseLayouts.StickModes) Assert.True(MouseLayouts.IsStickMode(mode));
+        }
     }
 }

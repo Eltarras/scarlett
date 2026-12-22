@@ -1,3 +1,4 @@
+using Scarlett.Models;
 using System;
 
 namespace Scarlett.Services.MouseControls
@@ -5,10 +6,26 @@ namespace Scarlett.Services.MouseControls
     /// <summary>The part of the screen the game draws in (its window without borders), in screen pixels.</summary>
     internal readonly record struct AimArea(int Left, int Top, int Width, int Height);
 
+    /// <summary>A game's aim settings (GameMouseControls), in range.</summary>
+    internal readonly record struct AimSettings(int Reach, int CenterX, int CenterY, bool Returns)
+    {
+        /// <summary>The steps of the reach and of the centre's place, and how far the centre goes to either side, in percent.</summary>
+        public const int ReachStep = 5, CenterStep = 2, CenterLimit = 30;
+
+        public static AimSettings Of(GameMouseControls? game)
+        {
+            game ??= new GameMouseControls();
+            return new(Math.Clamp(game.AimReach, StickAim.MinReach, StickAim.MaxReach), Math.Clamp(game.AimCenterX, -CenterLimit, CenterLimit),
+                Math.Clamp(game.AimCenterY, -CenterLimit, CenterLimit), game.AimReturns);
+        }
+    }
+
     /// <summary>
     /// A stick that aims around the character: the pointer sits on a ring around the middle of the game's window, on the
     /// side the stick points to. Only the direction counts, so a light push aims as well as a full one. It gives way to a
-    /// real mouse or the trackpad for a moment after either moves, so menus can be used without changing anything.
+    /// real mouse or the trackpad for a moment after either moves, so menus can be used without changing anything. Who
+    /// moved the pointer is told by where it is (<see cref="Saw"/>): raw mouse input doesn't tell, since Windows gives a
+    /// precision touchpad's movement no device either.
     /// Stick values are XInput's direction (up and right positive), -1 to 1. Not thread-safe: one thread owns it.
     /// </summary>
     internal sealed class StickAim
@@ -19,11 +36,14 @@ namespace Scarlett.Services.MouseControls
         /// <summary>Seconds the stick gives way after the mouse or the trackpad moved.</summary>
         public const double GiveWay = 0.6;
 
+        /// <summary>Pixels the pointer may be off without anything having moved it (rounding on the way through Windows).</summary>
+        public const int Slack = 3;
+
         /// <summary>The smallest and largest reach, in percent.</summary>
         public const int MinReach = 10, MaxReach = 100;
 
         private bool _aiming;
-        private (int X, int Y)? _sent;
+        private (int X, int Y)? _sent, _seen;
         private double _otherMovedAt = double.NegativeInfinity;
 
         /// <summary>The stick is pushed far enough to aim.</summary>
@@ -32,9 +52,25 @@ namespace Scarlett.Services.MouseControls
         public void Reset()
         {
             _aiming = false;
-            _sent = null;
+            _sent = _seen = null;
             _otherMovedAt = double.NegativeInfinity;
         }
+
+        /// <summary>
+        /// Where the pointer is now, before each <see cref="Step"/>. While the stick aims, a pointer that is neither where it
+        /// was nor where it was sent was moved by something else. Slow movement counts once it adds up.
+        /// </summary>
+        public void Saw(int x, int y, double now)
+        {
+            var at = (x, y);
+            if (!_aiming || _seen is not { } before) { _seen = at; return; }
+            if (Near(at, before)) return;
+            _seen = at;
+            if (_sent is { } sent && Near(at, sent)) return;
+            OtherMoved(now);
+        }
+
+        private static bool Near((int X, int Y) a, (int X, int Y) b) => Math.Abs(a.X - b.X) <= Slack && Math.Abs(a.Y - b.Y) <= Slack;
 
         /// <summary>The pointer was moved by something other than this stick (seconds, on <see cref="Step"/>'s clock).</summary>
         public void OtherMoved(double now) => _otherMovedAt = now;

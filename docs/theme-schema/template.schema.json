@@ -1112,6 +1112,7 @@
         "launch.prompt.answer",
         "launch.window.show",
         "launch.window.back",
+        "launch.mouse-controls",
         "settings.category.previous",
         "settings.category.next",
         "settings.category.select",

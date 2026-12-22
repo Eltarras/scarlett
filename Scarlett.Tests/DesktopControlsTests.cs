@@ -121,8 +121,41 @@ namespace Scarlett.Tests
             Assert.Equal("sleep", Decide(chrome with { Sleeping = true }, settings).Reason);
             Assert.True(DesktopControls.OnInGame(settings, "manual:chrome"));
             Assert.False(DesktopControls.OnInGame(settings, "steam:1145360"));
-            settings.Enabled = false;
-            Assert.False(DesktopControls.OnInGame(settings, "manual:chrome"));
+        }
+
+        [Fact]
+        public void AGameKeepsItsMouseControlsWithDesktopControlsOffInSettings()
+        {
+            var game = Edge with { KnownGame = "Cities: Skylines", KnownGameKey = "steam:255710" };
+            var settings = new DesktopControlsSettings { Enabled = false };
+            settings.OnGames.Add("steam:255710");
+            Assert.True(DesktopControls.OnInGame(settings, "steam:255710"));
+            Assert.True(Decide(game, settings).On);
+            // Everything else stays off, another game included.
+            Assert.False(Decide(Edge, settings).On);
+            Assert.False(Decide(game with { KnownGameKey = "steam:1145360" }, settings).On);
+        }
+
+        [Fact]
+        public void AGameThatMayNotHaveThemStaysOff()
+        {
+            var settings = new DesktopControlsSettings();
+            settings.OnGames.Add("steam:570");
+            var refused = Decide(Edge with { KnownGame = "Dota 2", KnownGameKey = "steam:570", KnownGameRefused = "Dota 2 has anti-cheat" }, settings);
+            Assert.False(refused.On);
+            Assert.Equal("Dota 2 has anti-cheat", refused.Reason);
+            Assert.Equal("steam:570", refused.GameKey);
+        }
+
+        [Fact]
+        public void TurningThemOnInAGameLeavesTheSwitchInSettingsAlone()
+        {
+            var off = new DesktopControlsSettings { Enabled = false };
+            var game = DesktopControls.Toggle(off, "game.exe", "steam:255710", countsAsGame: true, byHand: false)!.Value;
+            Assert.True(game.On);
+            Assert.False(game.Settings.Enabled);
+            Assert.Contains("steam:255710", game.Settings.OnGames);
+            Assert.True(DesktopControls.Toggle(off, "msedge.exe", null, countsAsGame: false, byHand: false)!.Value.Settings.Enabled);
         }
 
         [Fact]

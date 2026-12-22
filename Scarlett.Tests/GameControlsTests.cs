@@ -138,5 +138,35 @@ namespace Scarlett.Tests
             Assert.False(GameControlsRules.MayActTwice(ControllerSupport.NotListed));
             Assert.False(GameControlsRules.MayActTwice(ControllerSupport.Unknown));
         }
+
+        [Fact]
+        public void GamesOnTheListWhileTheSwitchWasOffStayOff()
+        {
+            Assert.Null(GameControlsRules.CarryOver(null));
+            Assert.Null(GameControlsRules.CarryOver(new DesktopControlsSettings { Enabled = false }));
+            var on = new DesktopControlsSettings { Enabled = true };
+            on.OnGames.Add("manual:chrome");
+            Assert.Null(GameControlsRules.CarryOver(on));
+
+            var off = new DesktopControlsSettings { Enabled = false, PointerSpeed = 150 };
+            off.OnGames.Add("manual:chrome");
+            off.OnApps.Add("vlc.exe");
+            var carried = GameControlsRules.CarryOver(off)!;
+            Assert.Empty(carried.OnGames);
+            Assert.Equal(new[] { "vlc.exe" }, carried.OnApps);
+            Assert.False(carried.Enabled);
+            Assert.Equal(150, carried.PointerSpeed);
+            Assert.Single(off.OnGames); // settings in use are never changed in place
+        }
+
+        [Fact]
+        public void OnlyTheDesktopMapKeepsEscBack()
+        {
+            Assert.True(GameControlsRules.KeepsEscBack(GameControls.Mouse, null));
+            Assert.True(GameControlsRules.KeepsEscBack(GameControls.Mouse, MouseLayouts.SameAsDesktop));
+            Assert.False(GameControlsRules.KeepsEscBack(GameControls.Mouse, MouseLayouts.CityBuilder));
+            Assert.False(GameControlsRules.KeepsEscBack(GameControls.Own, null));
+            Assert.False(GameControlsRules.KeepsEscBack(GameControls.SteamLayout, MouseLayouts.SameAsDesktop));
+        }
     }
 }

@@ -108,5 +108,45 @@ namespace Scarlett.Tests
         [Fact]
         public void AWindowWithoutASizeIsLeftAlone() =>
             Assert.Null(new StickAim().Step(1, 0, 0, new AimArea(0, 0, 0, 0), 50, 0, 0, false));
+
+        [Fact]
+        public void APointerMovedByTheTrackpadIsLeftAloneForAMoment()
+        {
+            var aim = new StickAim();
+            aim.Saw(0, 0, 0);
+            var sent = Step(aim, 1, 0)!.Value;
+            // Where it was sent, a pixel off, or not moved yet: nothing else moved it.
+            aim.Saw(sent.X + 1, sent.Y, 0.01);
+            Assert.NotNull(Step(aim, 0, 1, now: 0.01));
+            aim.Saw(sent.X + 1, sent.Y, 0.02);
+            Assert.NotNull(Step(aim, -1, 0, now: 0.02));
+
+            aim.Saw(sent.X + 40, sent.Y + 90, 0.03);
+            Assert.Null(Step(aim, 0, 1, now: 0.04));
+            Assert.Null(Step(aim, 0, 1, now: 0.03 + StickAim.GiveWay - 0.01));
+            Assert.NotNull(Step(aim, 0, 1, now: 0.03 + StickAim.GiveWay + 0.01));
+        }
+
+        [Fact]
+        public void SlowMovementCountsOnceItAddsUp()
+        {
+            var aim = new StickAim();
+            aim.Saw(0, 0, 0);
+            var sent = Step(aim, 1, 0)!.Value;
+            aim.Saw(sent.X, sent.Y, 0.01);
+            aim.Saw(sent.X + 2, sent.Y, 0.02);
+            Assert.NotNull(Step(aim, 0, 1, now: 0.02));
+            aim.Saw(sent.X + 4, sent.Y, 0.03);
+            aim.Saw(sent.X + 8, sent.Y, 0.04);
+            Assert.Null(Step(aim, -1, 0, now: 0.05));
+        }
+
+        [Fact]
+        public void AimSettingsStayInRange()
+        {
+            Assert.Equal(new AimSettings(100, -30, 30, true),
+                AimSettings.Of(new Scarlett.Models.GameMouseControls { AimReach = 400, AimCenterX = -80, AimCenterY = 80, AimReturns = true }));
+            Assert.Equal(StickAim.MinReach, AimSettings.Of(new Scarlett.Models.GameMouseControls { AimReach = 0 }).Reach);
+        }
     }
 }

@@ -117,8 +117,11 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   Settings, rows to a game's Options, a shelf to Home and collections to the Library. Nothing runs until you
   approve what it asks for. Import one from a `.scarlett-plugin` file under **Settings → Plugins**; there is no
   plugin browser yet. See the [plugin guide](https://eltarras.github.io/scarlett/make/plugins/).
-- **Desktop controls.** Outside games the controller works the mouse and keyboard, and a game or app can use them
-  too, so a browser added to the Library can be frozen and resumed like any game.
+- **Desktop controls.** Outside games the controller works the mouse and keyboard. A browser added to the Library can
+  use them too, and be frozen and resumed like any game.
+- **Mouse controls.** For games made for a mouse: the controller works as mouse and keyboard in that game, with a layout
+  for city builders and one for top-down games to start from. Off until you choose them for a game, and never in games
+  with anti-cheat. For games Steam starts, a Steam layout is the other choice.
 - **Controllers.** Xbox-compatible controllers, and initial support for the DualSense and DualSense Edge over USB
   or Bluetooth with their own button prompts (button remapping and desktop controls still read Xbox-compatible
   controllers only). With another controller connected, Scarlett can switch the built-in controls off so the other

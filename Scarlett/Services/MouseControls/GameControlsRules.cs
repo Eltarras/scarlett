@@ -1,3 +1,4 @@
+using Scarlett.Models;
 using Scarlett.Services.FrameLimiter;
 
 namespace Scarlett.Services.MouseControls
@@ -66,6 +67,27 @@ namespace Scarlett.Services.MouseControls
         /// Mouse controls would act twice: the game takes the controller itself (fully or partly), so it needs a warning.
         /// </summary>
         public static bool MayActTwice(ControllerSupport support) => support is ControllerSupport.Partial or ControllerSupport.Full;
+
+        /// <summary>
+        /// Once, on the first start with Mouse controls: games that had desktop controls on while the switch in Settings was
+        /// off had their own controls until now, since that switch counted for games too. They are taken off the list, so
+        /// nothing comes on by itself. Null when there is nothing to change.
+        /// </summary>
+        public static DesktopControlsSettings? CarryOver(DesktopControlsSettings? settings)
+        {
+            if (settings == null || settings.Enabled || settings.OnGames is not { Count: > 0 }) return null;
+            var copy = settings.Copy();
+            copy.OnGames.Clear();
+            return copy;
+        }
+
+        /// <summary>
+        /// Esc is no pause in this game, so the in-game menu and Quick Resume don't press it: Mouse controls with the Desktop
+        /// map, which is how a browser in the Games tab runs (Esc leaves its full screen or stops a page loading). In a game
+        /// with a layout made for games Esc pauses, as in any other.
+        /// </summary>
+        public static bool KeepsEscBack(GameControls inUse, string? layout) =>
+            inUse == GameControls.Mouse && MouseLayouts.Get(layout).Id == MouseLayouts.SameAsDesktop;
 
         /// <summary>
         /// The choice in use. Mouse controls that may no longer run (an update brought anti-cheat) and a Steam layout for a

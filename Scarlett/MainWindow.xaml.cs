@@ -2122,8 +2122,8 @@ namespace Scarlett
                         copy = MenuBackdrop.Capture(hwnd);
                     }
                     if (!pause || freeze) return (false, freeze, copy, shown);
-                    // A game played with desktop controls (a browser) has no pause: Esc would leave full screen.
-                    if (DesktopControlsService.OnInGame(game.Key)) return (false, false, copy, shown);
+                    // A browser played with the Desktop map has no pause: Esc would leave full screen.
+                    if (Services.MouseControls.GameControlsService.KeepsEscBack(game.Key)) return (false, false, copy, shown);
                     GameSession.TapKey(GameSession.VkEscape);
                     return (true, false, copy, shown);
                 });

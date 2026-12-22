@@ -3185,15 +3185,6 @@ Menu · M    View · V</value>
   </data>  <data name="IdleSleepNoticeHint" xml:space="preserve">
     <value>Premi un tasto qualsiasi per restare attivo</value>
     <comment>IdleSleepNotice.cs — under the countdown</comment>
-  </data>  <data name="DesktopInGame" xml:space="preserve">
-    <value>Controlli desktop in questo gioco</value>
-    <comment>ShellPage.DesktopControls.cs</comment>
-  </data>  <data name="DesktopInGameDetail" xml:space="preserve">
-    <value>Il controller funziona come mouse e tastiera mentre questo gioco è in primo piano, al posto dei suoi controlli. Per un browser o un'altra app aggiunta alla scheda Giochi.</value>
-    <comment>ShellPage.DesktopControls.cs</comment>
-  </data>  <data name="DesktopOnGameDetail" xml:space="preserve">
-    <value>I controlli desktop sono attivi in questo gioco al posto dei suoi controlli. Rimuovilo per restituire al gioco i suoi controlli.</value>
-    <comment>ShellPage.DesktopControls.cs</comment>
   </data>  <data name="DesktopCardOffInGame" xml:space="preserve">
     <value>Disattivati in questo gioco</value>
     <comment>DesktopControlsOverlay.cs</comment>
@@ -8355,5 +8346,177 @@ Menu · M    View · V</value>
   <data name="ReduceMotionDescription" xml:space="preserve">
     <value>Disattiva le animazioni di Scarlett: l'evidenziazione e la riga della Home si spostano subito invece di scivolare, e il testo che non entra nella riga selezionata va a capo invece di scorrere. È un'impostazione di Scarlett; gli Effetti animazione di Windows non la cambiano.</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
+  </data>
+  <data name="GameControls" xml:space="preserve">
+    <value>Controlli</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsDetail" xml:space="preserve">
+    <value>Chi usa il controller in questo gioco: il gioco stesso, Scarlett come mouse e tastiera, o un layout di Steam.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwn" xml:space="preserve">
+    <value>Del gioco</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwnDetail" xml:space="preserve">
+    <value>Il gioco riceve il controller così com'è. Le modifiche alla sua mappatura restano valide.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControls" xml:space="preserve">
+    <value>Controlli mouse</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsDetail" xml:space="preserve">
+    <value>Il controller funziona come mouse e tastiera in questo gioco. Per i giochi pensati per il mouse, come i gestionali di città, e per un browser aggiunto alla scheda Giochi.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsIn0" xml:space="preserve">
+    <value>Controlli mouse in {0}</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsPillOn0" xml:space="preserve">
+    <value>Layout {0} · tieni premuto Menu per vederlo</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsPillAntiCheat0" xml:space="preserve">
+    <value>Disattivati: {0} ha un anti-cheat</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsAntiCheat" xml:space="preserve">
+    <value>Questo gioco ha un anti-cheat, che può scambiare per un trucco gli input di mouse e tastiera inviati da un programma.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsAntiCheatSteam" xml:space="preserve">
+    <value>Questo gioco ha un anti-cheat, che può scambiare per un trucco gli input di mouse e tastiera inviati da un programma. Un layout di Steam è la strada più sicura, se le regole del gioco lo permettono.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsActTwice" xml:space="preserve">
+    <value>Steam indica che questo gioco supporta il controller, quindi un pulsante può agire due volte: nel gioco e come mouse o tastiera.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsUnchecked" xml:space="preserve">
+    <value>Scarlett non ha potuto verificare se questo gioco ha un anti-cheat. Lascialo disattivato nei giochi online.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="SteamLayout" xml:space="preserve">
+    <value>Layout di Steam</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="SteamLayoutDetail" xml:space="preserve">
+    <value>Apre i layout del gioco in Steam, dove ne scegli uno della comunità o ne crei uno tuo. In questo gioco Scarlett lascia il controller a Steam.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayout" xml:space="preserve">
+    <value>Layout</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilder" xml:space="preserve">
+    <value>Gestionale di città</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilderDetail" xml:space="preserve">
+    <value>Lo stick destro muove il puntatore, il sinistro la mappa (W A S D). RT fa clic, LT è il clic destro, A è Spazio, B è Esc, LB e RB fanno zoom con la rotellina e il D-pad ha i tasti da 1 a 4.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDown" xml:space="preserve">
+    <value>Vista dall'alto</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDownDetail" xml:space="preserve">
+    <value>Lo stick sinistro cammina (W A S D) e il destro mira attorno al personaggio. RT fa clic, LT è il clic destro, A è Spazio, X è R, Y è F, LB e RB sono Q ed E.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktop" xml:space="preserve">
+    <value>Come sul desktop</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktopDetail" xml:space="preserve">
+    <value>La mappatura desktop, come nelle app che non sono giochi. Per un browser o un lettore aggiunto alla scheda Giochi.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChangeTo0" xml:space="preserve">
+    <value>Passare a {0}? I pulsanti e gli stick che hai modificato tornano a quelli del layout.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutUse" xml:space="preserve">
+    <value>Cambia</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChanges" xml:space="preserve">
+    <value>Le tue modifiche</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtons" xml:space="preserve">
+    <value>Pulsanti</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtonsDetail" xml:space="preserve">
+    <value>Imposta cosa fa ogni pulsante in questo gioco, sull'immagine del controller.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseStickAim" xml:space="preserve">
+    <value>Mira attorno al personaggio</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseAimReach" xml:space="preserve">
+    <value>Distanza dal personaggio</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReachDetail" xml:space="preserve">
+    <value>Quanto dista il puntatore dal personaggio. Al 100% arriva al bordo più vicino dello schermo.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterX" xml:space="preserve">
+    <value>Personaggio, sinistra o destra</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterY" xml:space="preserve">
+    <value>Personaggio, su o giù</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterDetail" xml:space="preserve">
+    <value>Dove si trova il personaggio rispetto al centro dello schermo. Cambialo se la mira è spostata da un lato.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReturns" xml:space="preserve">
+    <value>Il puntatore torna al personaggio al rilascio</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutReset" xml:space="preserve">
+    <value>Torna al layout</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutResetDetail" xml:space="preserve">
+    <value>Ogni pulsante e stick torna a quello del layout. Velocità e mira restano.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseFunctionLayout0" xml:space="preserve">
+    <value>{0} (layout)</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseWheelUp" xml:space="preserve">
+    <value>Rotellina su</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseWheelDown" xml:space="preserve">
+    <value>Rotellina giù</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseControlsGames" xml:space="preserve">
+    <value>Giochi con i controlli mouse</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsOffer" xml:space="preserve">
+    <value>Steam non indica il supporto al controller per questo gioco  ·  premi X per i controlli mouse</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOn0" xml:space="preserve">
+    <value>Controlli mouse attivi: {0}  ·  premi X per cambiare</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOff" xml:space="preserve">
+    <value>Controlli mouse disattivati  ·  premi X per attivarli</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
   </data>
 </root>
