@@ -810,7 +810,7 @@ namespace Scarlett.Surfaces
         {
             try
             {
-                var path = await ArtworkService.GetUrlAsync(thumb, "media_" + thumb.GetHashCode().ToString("X8")).ConfigureAwait(false);
+                var path = await ArtworkService.GetUrlAsync(thumb, ArtCacheNames.ForUrl(thumb)).ConfigureAwait(false);
                 if (path == null) return;
                 if (!ArtPixelSizes.TryGet(path, out _)) await ArtPixelSizes.LoadAsync(path).ConfigureAwait(false);
                 DispatcherQueue.TryEnqueue(() =>

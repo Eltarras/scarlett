@@ -120,7 +120,7 @@ namespace Scarlett.Surfaces
                         {
                             Tag = choice,
                             Badge = choice.Label,
-                            Artwork = () => ArtworkService.GetUrlAsync(choice.ThumbUrl, "thumb_" + choice.ThumbUrl.GetHashCode().ToString("X8")),
+                            Artwork = () => ArtworkService.GetUrlAsync(choice.ThumbUrl, ArtCacheNames.ForUrl(choice.ThumbUrl)),
                             DecodeWidth = kind == ArtKind.Cover ? 300 : 600,
                             ArtStretch = kind == ArtKind.Landscape || choice.CropToFill ? Stretch.UniformToFill : Stretch.Uniform,
                         };
