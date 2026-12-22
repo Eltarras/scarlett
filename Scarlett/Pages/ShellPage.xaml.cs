@@ -844,9 +844,15 @@ namespace Scarlett.Pages
             if (e.Key == VirtualKey.Tab)
             {
                 // Scarlett has a cursor of its own: Tab would only move the keyboard off the page, and every key was lost
-                // after it. From a text field it still goes on to the next one, and back to the page when there is none.
-                if (e.OriginalSource is TextBox or PasswordBox) DispatcherQueue.TryEnqueue(KeepKeyboardFocus);
-                else e.Handled = true;
+                // after it. No screen has two text fields, and the tabs behind keep theirs: from one, back to the page.
+                e.Handled = true;
+                if (e.OriginalSource is TextBox or PasswordBox)
+                {
+                    if (SearchEditing) LeaveSearch(false);
+                    else Focus(FocusState.Programmatic);
+                }
+                // A store's own sign-in page takes the keyboard with it: nothing else gives it the keys.
+                else if ((ActiveSettings?.ActivePage ?? (_panels.Count > 0 ? _panels[^1] : null))?.Extra is WebView2 web) web.Focus(FocusState.Keyboard);
                 return;
             }
             if (e.OriginalSource is TextBox or PasswordBox) return; // typing in a text field
