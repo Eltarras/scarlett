@@ -691,7 +691,7 @@ namespace Scarlett.Controls
             bar.Children.Add(fill);
             bar.Children.Add(thumb);
             _bars[_items.Count - 1] = (fill, thumb);
-            value.MinWidth = 110;
+            value.MinWidth = 64; // wide enough to keep the bars of rows under each other in line; more cut the row's name
             value.TextAlignment = TextAlignment.Right;
             return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, VerticalAlignment = VerticalAlignment.Center, Children = { bar, value } };
         }
