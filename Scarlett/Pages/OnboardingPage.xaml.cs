@@ -561,15 +561,18 @@ namespace Scarlett.Pages
             // under them instead. The row's width doesn't depend on where the control is, so this settles in one step.
             row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            row.SizeChanged += (_, e) =>
+            // Both are asked: a choice stepped through can become longer than the one before it.
+            void Place()
             {
-                if (e.NewSize.Width == e.PreviousSize.Width) return;
-                bool under = e.NewSize.Width - right.DesiredSize.Width < NarrowRowText;
+                bool under = row.ActualWidth - right.DesiredSize.Width < NarrowRowText;
+                if (under == (Grid.GetRow(right) == 1)) return;
                 Grid.SetRow(right, under ? 1 : 0);
                 Grid.SetColumn(right, under ? 1 : 2);
                 Grid.SetColumnSpan(right, under ? 2 : 1);
                 right.Margin = new Thickness(0, under ? 6 : 0, 0, 0);
-            };
+            }
+            row.SizeChanged += (_, _) => Place();
+            right.SizeChanged += (_, _) => Place();
             return new Border { Background = SurfaceBrush, Child = row, Padding = new Thickness(15, 7, 12, 7), CornerRadius = Shape.CornerLarge };
         }
 
