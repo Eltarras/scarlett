@@ -88,26 +88,31 @@ namespace Scarlett.Services.Library
         private static async Task RefreshAsync()
         {
             var fresh = new Dictionary<string, long>();
-            try { await Task.Run(() => ReadSteamPlaytime(fresh)); }
+            bool steamOk = false;
+            try { steamOk = await Task.Run(() => ReadSteamPlaytime(fresh)); }
             catch (Exception ex) { DebugLogger.Log($"[Playtime] Steam read failed: {ex.Message}"); }
             bool epicOk = false;
             try { epicOk = await ReadEpicPlaytimeAsync(fresh); }
             catch (Exception ex) { DebugLogger.Log($"[Playtime] Epic read failed: {ex.GetType().Name} {ex.Message}"); }
-            // Keep Epic's last known numbers when its service can't be reached (offline, signed out).
-            if (!epicOk) foreach (var (k, v) in _launcher) if (k.StartsWith("epic:", StringComparison.Ordinal)) fresh.TryAdd(k, v);
+            // Keep Steam's last known numbers when its file can't be read (Steam writes it as a game closes, which is when this
+            // runs), and Epic's when its service can't be reached (offline, signed out).
+            if (!steamOk) PlaytimeRules.Keep(fresh, _launcher, "steam:");
+            if (!epicOk) PlaytimeRules.Keep(fresh, _launcher, "epic:");
             _launcher = new ConcurrentDictionary<string, long>(fresh);
             Store(LauncherPath, fresh);
-            DebugLogger.Log($"[Playtime] launcher totals: {fresh.Count(k => k.Key.StartsWith("steam:"))} Steam, {fresh.Count(k => k.Key.StartsWith("epic:"))} Epic{(epicOk ? "" : " (cached)")}");
+            DebugLogger.Log($"[Playtime] launcher totals: {fresh.Count(k => k.Key.StartsWith("steam:"))} Steam{(steamOk ? "" : " (cached)")}, {fresh.Count(k => k.Key.StartsWith("epic:"))} Epic{(epicOk ? "" : " (cached)")}");
             Changed?.Invoke();
         }
 
-        private static void ReadSteamPlaytime(Dictionary<string, long> into)
+        /// <summary>False when the file isn't there, or has no games in it (it is being written).</summary>
+        private static bool ReadSteamPlaytime(Dictionary<string, long> into)
         {
-            if (SteamConfig() is not string config) return;
+            if (SteamConfig() is not string config) return false;
             var apps = VdfNode.Parse(File.ReadAllText(config)).Child("UserLocalConfigStore")?.Child("Software")?.Child("Valve")?.Child("Steam")?.Child("apps");
-            if (apps == null) return;
+            if (apps == null) return false;
             foreach (var (id, app) in apps.Children)
                 if (long.TryParse(app.Get("Playtime"), out var minutes) && minutes > 0) into["steam:" + id] = minutes * 60;
+            return true;
         }
 
         private static async Task<bool> ReadEpicPlaytimeAsync(Dictionary<string, long> into)
@@ -170,7 +175,7 @@ namespace Scarlett.Services.Library
             {
                 bool running = PowerService.IsGameRunning(s.Game);
                 // Sleep or a long stall: count at most one tick and a half, so a night asleep isn't playtime.
-                var elapsed = TimeSpan.FromTicks(Math.Min((now - s.LastTick).Ticks, Tick.Ticks * 3 / 2));
+                var elapsed = PlaytimeRules.Elapsed(now - s.LastTick, Tick);
                 s.LastTick = now;
                 if (running)
                 {
