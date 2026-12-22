@@ -10,7 +10,7 @@ namespace Scarlett.Tests
         /// then fail now and then on a machine with few processors.
         /// </summary>
         [Fact]
-        public void BlockedTestsLeaveThreadsForTheOthers()
+        public void ThePoolStartsWithThreadsToSpare()
         {
             ThreadPool.GetMinThreads(out int workers, out _);
             Assert.True(workers >= 64, $"The pool starts with {workers} threads: ThreadPoolMinThreads in Scarlett.Tests.csproj isn't in effect.");

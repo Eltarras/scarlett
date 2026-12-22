@@ -427,10 +427,17 @@ namespace Scarlett.Tests
                 }
             }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();
 
-            Assert.Equal(19_999, LaunchBoxMetadataIndex.BuildFromArchive(archive, Folder));
-            await Task.Delay(50);
-            stop.Cancel();
-            await Task.WhenAll(readers);
+            try
+            {
+                Assert.Equal(19_999, LaunchBoxMetadataIndex.BuildFromArchive(archive, Folder));
+                await Task.Delay(50);
+            }
+            finally
+            {
+                // Also when the rebuild failed: the readers would go on for the rest of the run.
+                stop.Cancel();
+                await Task.WhenAll(readers);
+            }
 
             Assert.Empty(errors);
             Assert.True(lookups > 0);

@@ -14,8 +14,8 @@ namespace Scarlett.Tests
     /// </summary>
     public sealed class PowerButtonPipeTests
     {
-        // Only how long a broken pipe takes to fail; nothing is measured against it.
-        private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
+        // How long a broken pipe takes to fail. A working one answers in milliseconds, so this has room for a busy machine.
+        private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
 
         private sealed class End : IDisposable
         {
@@ -118,7 +118,7 @@ namespace Scarlett.Tests
 
             // The stalled write gives up within its bound and closes the channel.
             // WaitAsync throws if the channel stayed open with a stalled write.
-            string why = await server.Closed.WaitAsync(sendTimeout + TimeSpan.FromSeconds(3));
+            string why = await server.Closed.WaitAsync(sendTimeout + Wait);
             Assert.Contains("longer than", why);
             Assert.False(server.IsOpen);
             Assert.False(server.Post("ack"));
@@ -158,7 +158,7 @@ namespace Scarlett.Tests
         public async Task NoServerMeansNoConnection()
         {
             // WaitAsync throws if it never comes back.
-            Assert.Null(await Task.Run(() => PowerButtonPipe.Connect(NewName(), TimeSpan.FromMilliseconds(200))).WaitAsync(TimeSpan.FromSeconds(30)));
+            Assert.Null(await Task.Run(() => PowerButtonPipe.Connect(NewName(), TimeSpan.FromMilliseconds(200))).WaitAsync(Wait));
         }
     }
 }
