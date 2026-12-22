@@ -15,8 +15,11 @@ namespace Scarlett.Services.Sleep
     /// </summary>
     internal sealed class OwnSleepTimeout
     {
-        /// <summary>What <see cref="FlowOver"/> found: no sleep was under way, its timeout can go now, or it stays until someone is back.</summary>
-        internal enum Over { NotUnderWay, Released, Held }
+        /// <summary>
+        /// What <see cref="FlowOver"/> found: nothing to do (no sleep was under way, or its end was seen elsewhere), its
+        /// timeout goes now because it never slept, or because someone is back already, or it stays until someone is.
+        /// </summary>
+        internal enum Over { Nothing, NeverSlept, UserBack, Held }
 
         private const int None = 0, UnderWay = 1, Held = 2;
 
@@ -43,22 +46,24 @@ namespace Scarlett.Services.Sleep
 
         /// <summary>
         /// The sleep flow is over. <paramref name="sleptAt"/>: when the device went to sleep, 0 when it never did: then, or
-        /// with the setting not in use (<paramref name="enabled"/>), the timeout goes at once.
+        /// with the setting not in use (<paramref name="enabled"/>), the timeout goes at once. After a real sleep it goes when
+        /// there was input since (<paramref name="inputSince"/>: the press that woke it).
         /// </summary>
-        public Over FlowOver(long sleptAt, Func<bool> enabled)
+        public Over FlowOver(long sleptAt, Func<bool> enabled, Func<long, bool> inputSince)
         {
             lock (_gate)
             {
-                if (Volatile.Read(ref _state) != UnderWay) return Over.NotUnderWay;
+                if (Volatile.Read(ref _state) != UnderWay) return Over.Nothing;
                 if (sleptAt == 0 || !enabled())
                 {
                     Volatile.Write(ref _state, None);
-                    return Over.Released;
+                    return Over.NeverSlept;
                 }
                 Volatile.Write(ref _state, Held);
                 Interlocked.Exchange(ref _heldSince, sleptAt);
-                return Over.Held;
             }
+            if (!inputSince(sleptAt)) return Over.Held;
+            return UserBack() ? Over.UserBack : Over.Nothing;
         }
 
         /// <summary>Someone is using the device again: true when a held sleep ended with it.</summary>
@@ -73,11 +78,11 @@ namespace Scarlett.Services.Sleep
             }
         }
 
-        /// <summary>A sleep is held and there was input since the device went to sleep (<paramref name="inputSince"/>).</summary>
-        public bool UsedSince(Func<long, bool> inputSince)
+        /// <summary>A held sleep ends with the first input after the device went to sleep: true when it did now.</summary>
+        public bool CheckHeld(Func<long, bool> inputSince)
         {
             long since = Interlocked.Read(ref _heldSince);
-            return since != 0 && inputSince(since);
+            return since != 0 && inputSince(since) && UserBack();
         }
 
         /// <summary>The setting is off: nothing of a sleep Scarlett started is kept.</summary>
@@ -91,22 +96,24 @@ namespace Scarlett.Services.Sleep
         }
 
         /// <summary>
-        /// A beat that gets through while the device sleeps (<paramref name="why"/> null), or the look back after a wake
-        /// ("wake") while the sleep is held, must not touch that sleep's timeout: Windows may sleep again with it.
+        /// One look at the plans (Hibernation.Refresh): what they should hold now, and from which plan. Null in
+        /// <c>Want</c>: nothing is to be written, because a sleep's own timeout must stay as it is (<c>LeaveAlone</c>), or
+        /// because there is no plan. The order counts: whether the plans are left alone is settled first, then "sleep"
+        /// (<paramref name="why"/>, the moment it begins) remembers <paramref name="onBattery"/> for that sleep, then
+        /// <paramref name="plan"/> is asked.
         /// </summary>
-        public static bool LeaveAlone(bool own, string? why) => own && why is null or "wake";
-
-        /// <summary>
-        /// What the plans should hold for <paramref name="plan"/>: the sleep's own timeout (<paramref name="own"/>), plugged
-        /// in too when it began on battery, else the everyday one. "sleep" (<paramref name="why"/>) is the moment it
-        /// begins, when <paramref name="onBattery"/> is remembered for it.
-        /// </summary>
-        public HibernateTimes Want(HibernatePlan plan, bool own, string? why, bool onBattery)
+        public (bool LeaveAlone, HibernatePlan Plan, HibernateTimes? Want) Look(string? why, bool onBattery, Func<HibernatePlan?> plan)
         {
+            bool own = InForce;
+            // A beat that gets through while the device sleeps, or the look back after a wake while the sleep is
+            // held, must not touch that sleep's timeout: Windows may sleep again with it.
+            if (own && why is null or "wake") return (true, default, null);
+            // Whether the sleep began on battery: then its timeout counts plugged in too, should the charger come.
             if (why == "sleep") Volatile.Write(ref _onBattery, onBattery ? 1 : 0);
-            return own
-                ? new HibernateTimes(plan.OwnSleepSeconds, HibernatePlanner.OwnSleepPluggedInSeconds(plan, Volatile.Read(ref _onBattery) == 1))
-                : new HibernateTimes(plan.TimeoutSeconds, null);
+            if (plan() is not { } p) return (false, default, null);
+            return (false, p, own
+                ? new HibernateTimes(p.OwnSleepSeconds, HibernatePlanner.OwnSleepPluggedInSeconds(p, Volatile.Read(ref _onBattery) == 1))
+                : new HibernateTimes(p.TimeoutSeconds, null));
         }
     }
 }

@@ -129,24 +129,26 @@ namespace Scarlett.Services.Sleep
             if (_stateFolder == null) return;
             // A screen-on notice that never came: the sleep is remembered all the same.
             OnWake();
-            var over = Own.FlowOver(sleptAt, () => Enabled);
-            if (over == OwnSleepTimeout.Over.NotUnderWay) return;
-            if (over == OwnSleepTimeout.Over.Released)
+            switch (Own.FlowOver(sleptAt, () => Enabled, UserActivity.InputSince))
             {
-                Task.Run(() => Refresh("awake"));
-                return;
+                case OwnSleepTimeout.Over.NeverSlept:
+                    Task.Run(() => Refresh("awake"));
+                    break;
+                case OwnSleepTimeout.Over.UserBack:
+                    UserBack();
+                    break;
+                case OwnSleepTimeout.Over.Held:
+                    DebugLogger.Log("[Sleep] hibernate: woke without anyone using the device; the sleep's own timeout stays in the plans");
+                    break;
             }
-            if (UserActivity.InputSince(sleptAt)) UserBack();
-            else DebugLogger.Log("[Sleep] hibernate: woke without anyone using the device; the sleep's own timeout stays in the plans");
         }
 
         /// <summary>
-        /// Someone is using the device again: a sleep Scarlett started, held since the flow ended, gives its timeout
-        /// back to the everyday one. Does nothing otherwise. Any thread.
+        /// Someone is using the device again: a sleep Scarlett started, held since the flow ended, gave its timeout
+        /// back to the everyday one, which goes into the plans. Any thread.
         /// </summary>
-        public static void UserBack()
+        private static void UserBack()
         {
-            if (!Own.UserBack()) return;
             DebugLogger.Log("[Sleep] hibernate: the device is in use again; the sleep's own timeout leaves the plans");
             if (_stateFolder != null) Task.Run(() => Refresh("awake"));
         }
@@ -154,7 +156,7 @@ namespace Scarlett.Services.Sleep
         /// <summary>A held sleep ends with the first input after the device went to sleep (UserActivity's input, the beat, a wake).</summary>
         private static void CheckHeld()
         {
-            if (Own.UsedSince(UserActivity.InputSince)) UserBack();
+            if (Own.CheckHeld(UserActivity.InputSince)) UserBack();
         }
 
         /// <summary>The screen turned off or on (OverlayService's power notifications, the notice's own thread).</summary>
@@ -250,11 +252,10 @@ namespace Scarlett.Services.Sleep
                     _applied = null;
                     return null;
                 }
-                bool own = Own.InForce;
-                if (OwnSleepTimeout.LeaveAlone(own, why)) return _plan;
-                var plan = HibernatePlanner.Plan(Mode, DateTime.Now, battery.OnBattery, battery.Percent, _history, SettingsStore.Data.HibernateBudget);
-                if (plan is not { } p) return null;
-                var want = Own.Want(p, own, why, battery.OnBattery);
+                var (leaveAlone, p, look) = Own.Look(why, battery.OnBattery, () =>
+                    HibernatePlanner.Plan(Mode, DateTime.Now, battery.OnBattery, battery.Percent, _history, SettingsStore.Data.HibernateBudget));
+                if (leaveAlone) return _plan;
+                if (look is not { } want) return null;
                 bool changed = want != _applied;
                 bool due = Stopwatch.GetElapsedTime(_appliedAt) > Recheck;
                 if (changed || due || why == "sleep")
