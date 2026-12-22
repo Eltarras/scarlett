@@ -4227,7 +4227,7 @@
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsDetail" xml:space="preserve">
-    <value>Quién usa el mando en este juego: el propio juego, Scarlett como ratón y teclado, o una disposición de Steam.</value>
+    <value>Los suyos, de ratón o disposición de Steam</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsOwn" xml:space="preserve">

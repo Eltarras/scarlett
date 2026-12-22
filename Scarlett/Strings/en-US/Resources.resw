@@ -10803,7 +10803,7 @@
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsDetail" xml:space="preserve">
-    <value>Who has the controller in this game: the game itself, Scarlett as mouse and keyboard, or a layout from Steam.</value>
+    <value>Its own, mouse controls or a Steam layout</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsOwn" xml:space="preserve">

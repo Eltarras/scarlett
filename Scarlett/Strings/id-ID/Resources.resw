@@ -10427,7 +10427,7 @@
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsDetail" xml:space="preserve">
-    <value>Siapa yang memakai kontroler di game ini: game itu sendiri, Scarlett sebagai mouse dan keyboard, atau tata letak dari Steam.</value>
+    <value>Bawaan, Kontrol mouse, atau tata letak Steam</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsOwn" xml:space="preserve">

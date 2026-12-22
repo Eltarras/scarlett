@@ -8352,7 +8352,7 @@ Menu · M    View · V</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsDetail" xml:space="preserve">
-    <value>Chi usa il controller in questo gioco: il gioco stesso, Scarlett come mouse e tastiera, o un layout di Steam.</value>
+    <value>I suoi, controlli mouse o layout di Steam</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsOwn" xml:space="preserve">
