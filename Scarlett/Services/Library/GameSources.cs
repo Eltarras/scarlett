@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
@@ -54,24 +53,12 @@ namespace Scarlett.Services.Library
             var vdfPath = Path.Combine(steam, "steamapps", "libraryfolders.vdf");
             if (File.Exists(vdfPath))
             {
-                var root = VdfNode.Parse(File.ReadAllText(vdfPath)).Child("libraryfolders");
-                foreach (var lib in root?.Children.Values ?? Enumerable.Empty<VdfNode>())
-                {
-                    var path = lib.Get("path");
-                    if (string.IsNullOrEmpty(path)) continue;
-                    var apps = Path.Combine(path.Replace("\\\\", "\\"), "steamapps");
+                foreach (var apps in SteamManifest.LibraryFolders(File.ReadAllText(vdfPath)))
                     if (Directory.Exists(apps) && !result.Contains(apps, StringComparer.OrdinalIgnoreCase))
                         result.Add(apps);
-                }
             }
             return result;
         }
-
-        // Tools and runtimes that Steam installs alongside games.
-        private static readonly HashSet<string> SteamToolIds = new()
-        {
-            "228980", "1070560", "1391110", "1628350", "1493710", "2180100", "961940", "1826330", "250820", "1887720", "2805730", "3658110",
-        };
 
         private static IEnumerable<Game> ScanSteam()
         {
@@ -84,38 +71,26 @@ namespace Scarlett.Services.Library
             {
                 foreach (var acf in Directory.EnumerateFiles(appsDir, "appmanifest_*.acf"))
                 {
-                    VdfNode? st;
-                    try { st = VdfNode.Parse(File.ReadAllText(acf)).Child("AppState"); }
+                    SteamManifest.Installed? app;
+                    try { app = SteamManifest.Read(File.ReadAllText(acf), info); }
                     catch { continue; }
-                    if (st == null) continue;
+                    if (app == null) continue;
 
-                    var id = st.Get("appid");
-                    var name = st.Get("name");
-                    if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(name)) continue;
-                    if (SteamToolIds.Contains(id) || name.StartsWith("Proton", StringComparison.OrdinalIgnoreCase)
-                        || name.StartsWith("Steam Linux Runtime", StringComparison.OrdinalIgnoreCase)
-                        || name.Contains("Redistributable", StringComparison.OrdinalIgnoreCase)) continue;
-                    // Steam's type for the app: software goes to Apps; tools, DLC and the rest aren't listed.
-                    var kind = info.GetValueOrDefault(id);
-                    if (kind is { IsGame: false, IsSoftware: false }) continue;
-                    // StateFlags bit 4 = fully installed
-                    if (!int.TryParse(st.Get("StateFlags"), out var flags) || (flags & 4) == 0) continue;
-
-                    var installDir = Path.Combine(appsDir, "common", st.Get("installdir") ?? "");
-                    long.TryParse(st.Get("LastPlayed"), out var lastPlayed);
+                    var id = app.AppId;
+                    var installDir = Path.Combine(appsDir, "common", app.Folder);
                     var artDir = Path.Combine(cache, id);
 
                     yield return new Game
                     {
                         Key = "steam:" + id,
                         Source = GameSource.Steam,
-                        IsApp = kind?.IsSoftware == true,
+                        IsApp = app.IsSoftware,
                         SourceId = id,
-                        Name = Clean(name),
+                        Name = Clean(app.Name),
                         InstallDir = installDir,
                         LaunchKind = LaunchKind.Uri,
                         LaunchTarget = "steam://rungameid/" + id,
-                        LastPlayed = lastPlayed,
+                        LastPlayed = app.LastPlayed,
                         Added = Directory.Exists(installDir) ? ToUnix(Directory.GetCreationTimeUtc(installDir)) : 0,
                         LocalCover = FindArt(artDir, "library_600x900", ".jpg") ?? FindArt(artDir, "library_capsule", ".jpg"),
                         LocalLandscape = FindArt(artDir, "header", ".jpg") ?? FindArt(artDir, "library_header", ".jpg"),
@@ -234,30 +209,17 @@ namespace Scarlett.Services.Library
                 Game? game = null;
                 try
                 {
-                    using var doc = JsonDocument.Parse(File.ReadAllText(file));
-                    var r = doc.RootElement;
-                    string S(string p) => r.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
-                    bool B(string p) => r.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.True;
-
-                    if (B("bIsIncompleteInstall")) continue;
-                    var appName = S("AppName");
-                    var main = S("MainGameAppName");
-                    if (!string.IsNullOrEmpty(main) && !main.Equals(appName, StringComparison.OrdinalIgnoreCase)) continue; // DLC
-                    var isGame = r.TryGetProperty("AppCategories", out var cats) && cats.ValueKind == JsonValueKind.Array
-                                 && cats.EnumerateArray().Any(c => c.GetString() == "games");
-                    if (!isGame) continue;
-
-                    var install = S("InstallLocation");
+                    if (EpicManifest.Read(File.ReadAllText(file)) is not { } found) continue;
                     game = new Game
                     {
-                        Key = "epic:" + appName,
+                        Key = "epic:" + found.AppName,
                         Source = GameSource.Epic,
-                        SourceId = appName,
-                        Name = Clean(S("DisplayName")),
-                        InstallDir = install,
+                        SourceId = found.AppName,
+                        Name = Clean(found.Name),
+                        InstallDir = found.Dir,
                         LaunchKind = LaunchKind.Uri,
-                        LaunchTarget = $"com.epicgames.launcher://apps/{S("CatalogNamespace")}%3A{S("CatalogItemId")}%3A{appName}?action=launch&silent=true",
-                        Added = Directory.Exists(install) ? ToUnix(Directory.GetCreationTimeUtc(install)) : 0,
+                        LaunchTarget = found.LaunchTarget,
+                        Added = Directory.Exists(found.Dir) ? ToUnix(Directory.GetCreationTimeUtc(found.Dir)) : 0,
                     };
                 }
                 catch (Exception ex)
@@ -283,7 +245,7 @@ namespace Scarlett.Services.Library
                     Name = Clean(found.Name),
                     InstallDir = found.Dir,
                     LaunchKind = LaunchKind.Uri,
-                    LaunchTarget = $"com.epicgames.launcher://apps/{found.Namespace}%3A{found.ItemId}%3A{found.AppName}?action=launch&silent=true",
+                    LaunchTarget = EpicManifest.LaunchTarget(found.Namespace, found.ItemId, found.AppName),
                     Added = Directory.Exists(found.Dir) ? ToUnix(Directory.GetCreationTimeUtc(found.Dir)) : 0,
                 };
             }
