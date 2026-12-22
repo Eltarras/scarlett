@@ -45,19 +45,25 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void EveryLevelOfEveryModelIsInsideItsRangeAndInOrder()
+        public void EveryModelsOwnLevelsAreInsideItsRangeAndRise()
         {
-            foreach (var m in AllyModel.Models)
-            {
-                var levels = PowerLevelRules.Watts(new[] { m.SilentWatts, m.PerformanceWatts, m.TurboWatts }, null, m.MinWatts, m.MaxWatts);
-                Assert.True(levels[0] < levels[1] && levels[1] < levels[2], $"{m.Name}: two levels are the same: {string.Join(" / ", levels)}");
-                Assert.All(levels, watts => Assert.Equal((watts, watts, watts), m.PowerLimits(watts)));
-            }
-            foreach (var m in LegionModel.Models)
-            {
-                var levels = m.Presets.Select(p => p.Watts).ToArray();
-                Assert.True(levels[0] < levels[1] && levels[1] < levels[2], $"{m.Name}: two levels are the same: {string.Join(" / ", levels)}");
-            }
+            // As the models' tables have them, before anything is clamped.
+            var levels = AllyModel.Models.Select(m => (m.Name, Min: m.MinWatts, Max: m.MaxWatts, Watts: m.Presets.Select(p => p.Watts).ToArray()))
+                .Concat(LegionModel.Models.Select(m => (m.Name, Min: LegionModel.MinWatts, Max: m.MaxWatts, Watts: m.Presets.Select(p => p.Watts).ToArray()))).ToList();
+            Assert.Equal(8, levels.Count);
+            Assert.All(levels, m => Assert.True(m.Watts.Length == 3 && m.Watts[0] < m.Watts[1] && m.Watts[1] < m.Watts[2],
+                $"{m.Name}: the levels don't rise: {string.Join(" / ", m.Watts)}"));
+            var outside = levels.SelectMany(m => m.Watts.Where(w => w < m.Min || w > m.Max).Select(w => $"{m.Name}: {w} W, its range is {m.Min}-{m.Max} W"));
+            // The one exception, meant that way (AllyPowerLevels): it has the other Allys' 25 W, and is held to its 20 W wherever it is used.
+            Assert.Equal(new[] { "ROG Xbox Ally: 25 W, its range is 7-20 W" }, outside);
+        }
+
+        [Fact]
+        public void TheXboxAllysLevelsStayApartOnceItsTurboIsHeldToItsRange()
+        {
+            var ally = AllyModel.Match("ASUSTeK COMPUTER INC.", "", "", "RC73YA")!;
+            var own = new[] { ally.SilentWatts, ally.PerformanceWatts, ally.TurboWatts };
+            Assert.Equal(new[] { 13, 17, 20 }, PowerLevelRules.Watts(own, null, ally.MinWatts, ally.MaxWatts));
         }
 
         [Fact]

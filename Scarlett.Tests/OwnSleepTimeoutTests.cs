@@ -19,12 +19,13 @@ namespace Scarlett.Tests
         private HibernateTimes? _windows;
         private long _lastInput;
 
-        /// <summary>As Hibernation.Refresh: the beat (null), "sleep", "wake", "awake" or "setting" looks at the plans.</summary>
+        // Hibernation decides nothing of this itself, but it does pass the results on (looking again as "awake" when a sleep
+        // is over or someone is back, writing what it is told to): that part is played here, and not tested.
+
+        /// <summary>The beat (null), "sleep", "wake", "awake" or "setting" looks at the plans.</summary>
         private void Look(string? why, HibernatePlan plan, bool onBattery = true)
         {
-            bool own = _own.InForce;
-            if (OwnSleepTimeout.LeaveAlone(own, why)) return;
-            _windows = _own.Want(plan, own, why, onBattery);
+            if (_own.Look(why, onBattery, () => plan).Want is { } want) _windows = want;
         }
 
         private void Sleep(HibernatePlan plan, bool onBattery = true)
@@ -33,16 +34,17 @@ namespace Scarlett.Tests
             Look("sleep", plan, onBattery);
         }
 
-        /// <summary>The flow ended; as Hibernation.FlowOver and CheckHeld go on from there.</summary>
+        private bool InputSince(long at) => _lastInput > at;
+
         private void Over(long sleptAt, HibernatePlan plan, bool onBattery = true)
         {
-            if (_own.FlowOver(sleptAt, enabled: () => true) == OwnSleepTimeout.Over.Released) Look("awake", plan, onBattery);
-            Used(plan, onBattery);
+            if (_own.FlowOver(sleptAt, enabled: () => true, InputSince) is OwnSleepTimeout.Over.NeverSlept or OwnSleepTimeout.Over.UserBack)
+                Look("awake", plan, onBattery);
         }
 
         private void Used(HibernatePlan plan, bool onBattery = true)
         {
-            if (_own.UsedSince(at => _lastInput > at) && _own.UserBack()) Look("awake", plan, onBattery);
+            if (_own.CheckHeld(InputSince)) Look("awake", plan, onBattery);
         }
 
         [Fact]
@@ -133,17 +135,34 @@ namespace Scarlett.Tests
         [Fact]
         public void TheFlowEndingTwiceOrWithTheSettingOffHoldsNothing()
         {
-            Assert.Equal(OwnSleepTimeout.Over.NotUnderWay, _own.FlowOver(1000, enabled: () => true)); // no sleep of Scarlett's
+            Assert.Equal(OwnSleepTimeout.Over.Nothing, _own.FlowOver(1000, enabled: () => true, InputSince)); // no sleep of Scarlett's
             _own.Begin();
-            Assert.Equal(OwnSleepTimeout.Over.Held, _own.FlowOver(1000, enabled: () => true));
-            Assert.Equal(OwnSleepTimeout.Over.NotUnderWay, _own.FlowOver(0, enabled: () => true));
+            Assert.Equal(OwnSleepTimeout.Over.Held, _own.FlowOver(1000, enabled: () => true, InputSince));
+            Assert.Equal(OwnSleepTimeout.Over.Nothing, _own.FlowOver(0, enabled: () => true, InputSince));
             Assert.True(_own.InForce, "the second end let the held sleep go");
             _own.Clear(); // Hibernate switched off
             Assert.False(_own.InForce);
-            Assert.False(_own.UsedSince(_ => true));
+            Assert.False(_own.CheckHeld(_ => true));
             _own.Begin();
-            Assert.Equal(OwnSleepTimeout.Over.Released, _own.FlowOver(1000, enabled: () => false));
+            Assert.Equal(OwnSleepTimeout.Over.NeverSlept, _own.FlowOver(1000, enabled: () => false, InputSince));
             Assert.False(_own.InForce);
+        }
+
+        [Fact]
+        public void WithoutAPlanNothingIsWrittenAndDuringASleepNoneIsMade()
+        {
+            Assert.Equal((false, null), Asked(_own.Look(null, onBattery: true, () => null)));
+            _own.Begin();
+            Assert.Equal((true, null), Asked(_own.Look(null, onBattery: true, () => throw new InvalidOperationException("planned during the sleep"))));
+            static (bool, HibernateTimes?) Asked((bool LeaveAlone, HibernatePlan Plan, HibernateTimes? Want) look) => (look.LeaveAlone, look.Want);
+        }
+
+        [Fact]
+        public void TheSettingIsOnlyAskedForASleepThatHappened()
+        {
+            Assert.Equal(OwnSleepTimeout.Over.Nothing, _own.FlowOver(1000, () => throw new InvalidOperationException("asked"), InputSince));
+            _own.Begin();
+            Assert.Equal(OwnSleepTimeout.Over.NeverSlept, _own.FlowOver(0, () => throw new InvalidOperationException("asked"), InputSince));
         }
 
         // ── What a finished sleep is remembered as ──────────────────

@@ -115,6 +115,17 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AListThatCannotBeWrittenStillNamesTheGameAndHoldsNothingBack()
+        {
+            Start(Silksong);
+            Directory.CreateDirectory(List); // a folder in its place: writing the file fails
+            var record = Record;
+            Assert.ThrowsAny<Exception>(() => record.Begin(4242, "0.2.8.0", () => _now, () => (Silksong, 3100), Own, Windows));
+            Assert.Equal((Silksong, 3100, Silksong.ToLowerInvariant()), (record.Found.Program, record.Found.Pid, record.Found.Game));
+            Assert.False(record.Found.Decision.On);
+        }
+
+        [Fact]
         public void ARunThatDiesLookingAtTheGameIsStillCaught()
         {
             Start(Silksong);

@@ -10,23 +10,33 @@ namespace Scarlett.Tests
 {
     /// <summary>
     /// The player's own screen, graphics, boost and fan settings survive a game preset, wherever Scarlett is ended: the
-    /// device, the settings file and the runs are played here, each switch in GamePresets' order (save, write, save).
+    /// device, the settings file and the runs are played here, each switch by PresetSwitch.Run, whose order GamePresets uses.
+    /// Not tested: GamePresets' own reading, writing and locking behind it.
     /// </summary>
     public sealed class PresetSwitchTests
     {
         private static PresetValues Own() => new()
         {
-            Width = 1920, Height = 1080, RefreshRate = 120, Rsr = false, RsrSharpness = 40, Fsr4 = false, FrameGen = false, CpuBoost = true, FanMode = "auto",
+            Width = 1920, Height = 1080, RefreshRate = 120, Rsr = true, RsrSharpness = 40, Fsr4 = false, FrameGen = false, CpuBoost = true, FanMode = "auto",
         };
 
         private static PresetValues Silksong() => new()
         {
-            Width = 1280, Height = 720, RefreshRate = 60, Rsr = true, RsrSharpness = 40, Fsr4 = true, FrameGen = true, CpuBoost = false, FanMode = "quiet",
+            Width = 1280, Height = 720, RefreshRate = 60, Rsr = false, RsrSharpness = 80, Fsr4 = true, FrameGen = true, CpuBoost = false, FanMode = "quiet",
         };
 
-        // Everything differs from the normal settings, so a crash can fall between any two of these writes.
-        private const string OwnText = "1920×1080 120 Hz RSR off (40) FSR 4 off AFMF off boost on fans auto";
-        private const string SilksongText = "1280×720 60 Hz RSR on (40) FSR 4 on AFMF on boost off fans quiet";
+        /// <summary>As Silksong's, with RSR on: its sharpness is only written then.</summary>
+        private static PresetValues Hades()
+        {
+            var values = Silksong();
+            values.Rsr = true;
+            return values;
+        }
+
+        // On the device. With RSR off its sharpness isn't written, so the driver keeps the player's 40.
+        private const string OwnText = "1920×1080 120 Hz RSR on (40) FSR 4 off AFMF off boost on fans auto";
+        private const string SilksongText = "1280×720 60 Hz RSR off (40) FSR 4 on AFMF on boost off fans quiet";
+        private const string HadesText = "1280×720 60 Hz RSR on (80) FSR 4 on AFMF on boost off fans quiet";
 
         private static readonly PresetChoices Everything = new(
             new[] { (1920, 1080, 120), (1920, 1080, 60), (1280, 720, 120), (1280, 720, 60) }, true, true, true, true, new[] { "auto", "quiet", "turbo" });
@@ -35,14 +45,20 @@ namespace Scarlett.Tests
         private sealed class Device
         {
             public PresetValues Live = Own();
+            /// <summary>What is on disk, and what Scarlett has in memory: only a save takes the second to the first.</summary>
             public PresetSwitch.State File;
+            private PresetSwitch.State _settings;
             public PresetChoices Choices = Everything;
             private PresetWriteQueue<PresetValues?>? _queue;
 
             public string Text => GamePresetRules.Describe(Live);
 
             /// <summary>Scarlett starts again: only what is on the device and in the file is left.</summary>
-            public void Restart() => _queue = null;
+            public void Restart()
+            {
+                _queue = null;
+                _settings = File;
+            }
 
             /// <summary>
             /// The game in front changed (null: none). <paramref name="diesAfter"/>: Scarlett is ended once that many
@@ -54,12 +70,17 @@ namespace Scarlett.Tests
                 if (!_queue.Request(game, preset)) return;
                 while (_queue.TakeNext(out var want, out var values))
                 {
-                    var (begun, target) = PresetSwitch.Begin(File, want, values, Choices, Live.Copy());
-                    File = begun;
-                    var writes = Writes(GamePresetRules.Changes(target, Live));
-                    foreach (var write in writes.Take(diesAfter)) write();
-                    if (diesAfter <= writes.Count) return;
-                    File = PresetSwitch.Finish(File, want);
+                    try
+                    {
+                        PresetSwitch.Run(want, values, Choices, Live.Copy(), change: step => _settings = step(_settings), save: () => File = _settings,
+                            write: target =>
+                            {
+                                var writes = Writes(GamePresetRules.Changes(target, Live));
+                                foreach (var write in writes.Take(diesAfter)) write();
+                                if (diesAfter <= writes.Count) throw new OperationCanceledException("Scarlett was ended here");
+                            });
+                    }
+                    catch (OperationCanceledException) { return; }
                 }
             }
 
@@ -79,41 +100,73 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheGamesHereDifferFromTheOwnSettingsInEverything()
+        {
+            // So a crash can fall between any two writes. RSR is on in both for Hades: its sharpness is written then.
+            foreach (var p in typeof(PresetValues).GetProperties())
+            {
+                Assert.False(Equals(p.GetValue(Own()), p.GetValue(Silksong())), $"{p.Name} is the same in both: these tests would miss it");
+                if (p.Name != nameof(PresetValues.Rsr)) Assert.False(Equals(p.GetValue(Own()), p.GetValue(Hades())), $"{p.Name} is the same in Hades");
+            }
+        }
+
+        [Fact]
+        public void EachStepIsSavedBeforeTheNext()
+        {
+            var steps = new List<string>();
+            var state = default(PresetSwitch.State);
+            PresetSwitch.Run("silksong", Silksong(), Everything, Own(),
+                change: step => { state = step(state); steps.Add(state.Unfinished ? "started" : "finished"); },
+                save: () => steps.Add("saved"), write: _ => steps.Add("written"));
+            Assert.Equal(new[] { "started", "saved", "written", "finished", "saved" }, steps);
+        }
+
+        [Fact]
         public void AGamesPresetGoesInForceAndTheOwnSettingsComeBackAfterIt()
         {
-            var device = new Device();
-            device.Front("silksong", Silksong());
-            Assert.Equal(SilksongText, device.Text);
-            Assert.False(device.File.Unfinished, "the switch is done, yet the next start would write it again");
-            device.Front(null, null);
-            Assert.Equal(OwnText, device.Text);
-            Assert.Equal(default, device.File);
+            foreach (var (game, text) in new[] { (Silksong(), SilksongText), (Hades(), HadesText) })
+            {
+                var device = new Device();
+                device.Front("game", game);
+                Assert.Equal(text, device.Text);
+                Assert.False(device.File.Unfinished, "the switch is done, yet the next start would write it again");
+                device.Front(null, null);
+                Assert.Equal(OwnText, device.Text);
+                Assert.Equal(default, device.File);
+            }
         }
 
         [Theory]
         [InlineData(0)] [InlineData(1)] [InlineData(2)] [InlineData(3)] [InlineData(4)] [InlineData(5)] [InlineData(6)] [InlineData(7)]
         public void EndedWhileAPresetGoesInForceTheOwnSettingsStillComeBack(int written)
         {
-            var device = new Device();
-            device.Front("silksong", Silksong(), diesAfter: written);
-            Assert.True(device.File.Unfinished, "ended in the middle of a switch, and the file says it finished");
-            device.Restart();
-            device.Front(null, null); // the game is gone by then
-            Assert.Equal(OwnText, device.Text);
-            Assert.Equal(default, device.File);
+            foreach (var game in new[] { Silksong(), Hades() })
+            {
+                var device = new Device();
+                device.Front("game", game, diesAfter: written);
+                Assert.True(device.File.Unfinished, "ended in the middle of a switch, and the file says it finished");
+                device.Restart();
+                device.Front(null, null); // the game is gone by then
+                Assert.Equal(OwnText, device.Text);
+                Assert.Equal(default, device.File);
+            }
         }
 
         [Theory]
         [InlineData(0)] [InlineData(1)] [InlineData(2)] [InlineData(3)] [InlineData(4)] [InlineData(5)] [InlineData(6)] [InlineData(7)]
         public void EndedWhileTheOwnSettingsComeBackTheNextStartFinishesIt(int written)
         {
-            var device = new Device();
-            device.Front("silksong", Silksong());
-            device.Front(null, null, diesAfter: written);
-            device.Restart();
-            device.Front(null, null);
-            Assert.Equal(OwnText, device.Text);
-            Assert.Equal(default, device.File);
+            foreach (var game in new[] { Silksong(), Hades() })
+            {
+                var device = new Device();
+                device.Front("game", game);
+                device.Front(null, null, diesAfter: written);
+                Assert.True(device.File.Unfinished, "ended in the middle of a switch, and the file says it finished");
+                device.Restart();
+                device.Front(null, null);
+                Assert.Equal(OwnText, device.Text);
+                Assert.Equal(default, device.File);
+            }
         }
 
         [Fact]
@@ -140,7 +193,7 @@ namespace Scarlett.Tests
             device.Front("silksong", Silksong());
             // Holds only a refresh rate: the rest is the player's own, not what the game before it had.
             device.Front("hades", new PresetValues { RefreshRate = 60 });
-            Assert.Equal("1920×1080 60 Hz RSR off (40) FSR 4 off AFMF off boost on fans auto", device.Text);
+            Assert.Equal("1920×1080 60 Hz RSR on (40) FSR 4 off AFMF off boost on fans auto", device.Text);
             device.Front(null, null);
             Assert.Equal(OwnText, device.Text);
         }
@@ -162,7 +215,7 @@ namespace Scarlett.Tests
             // The preset was made on a docked screen; the handheld's own has neither its resolution nor its rate.
             var device = new Device();
             device.Front("silksong", new PresetValues { Width = 3840, Height = 2160, RefreshRate = 165, FanMode = "loud", Fsr4 = true });
-            Assert.Equal("1920×1080 120 Hz RSR off (40) FSR 4 on AFMF off boost on fans auto", device.Text);
+            Assert.Equal("1920×1080 120 Hz RSR on (40) FSR 4 on AFMF off boost on fans auto", device.Text);
             device.Front(null, null);
             Assert.Equal(OwnText, device.Text);
         }
@@ -208,7 +261,6 @@ namespace Scarlett.Tests
         {
             var property = typeof(PresetValues).GetProperty(name)!;
             var game = Silksong();
-            game.RsrSharpness = 80;
             // RSR's sharpness counts while RSR is on; it is on in both here.
             var own = Own();
             own.Rsr = game.Rsr = name == nameof(PresetValues.Rsr) ? null : true;
@@ -237,7 +289,7 @@ namespace Scarlett.Tests
                 Assert.False(Equals(p.GetValue(source), p.GetValue(fresh)), $"{p.Name}: new in GamePreset, give it a value in this test");
                 Assert.True(Equals(p.GetValue(source), p.GetValue(copy)), $"{p.Name} is lost when a preset is copied to another game");
             }
-            Assert.Equal(SilksongText, GamePresetRules.Describe(copy.Values));
+            Assert.Equal(GamePresetRules.Describe(Silksong()), GamePresetRules.Describe(copy.Values));
         }
 
         // ── Which power applies ─────────────────────────────────────
