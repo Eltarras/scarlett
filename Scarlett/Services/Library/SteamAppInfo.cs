@@ -29,8 +29,8 @@ namespace Scarlett.Services.Library
         private static readonly object Gate = new();
 
         /// <summary>
-        /// Every app in the file, read once per change of the file (both library scans use it). When it can't be opened (Steam
-        /// has it), what it said before, and the next call tries again; what can't be made out in it is as it said before.
+        /// Every app in the file, read once per change of the file (both library scans use it). When it isn't there or can't be
+        /// opened (Steam is replacing it), what it said before, and the next call tries again; what can't be made out in it is as it said before.
         /// </summary>
         public static Dictionary<string, App> All(string steamPath)
         {
@@ -53,11 +53,11 @@ namespace Scarlett.Services.Library
         /// <summary>Name and type of each wanted app found in the file (all apps when <paramref name="wanted"/> is null).</summary>
         public static Dictionary<string, App> Read(string steamPath, ICollection<string>? wanted) => Read(steamPath, wanted, out _, out _);
 
-        /// <param name="opened">False when the file is there and Windows wouldn't let it be read.</param>
+        /// <param name="opened">False when the file isn't there or Windows wouldn't let it be read.</param>
         /// <param name="whole">False when it couldn't be made out to its end.</param>
         private static Dictionary<string, App> Read(string steamPath, ICollection<string>? wanted, out bool opened, out bool whole)
         {
-            opened = whole = true;
+            opened = whole = false;
             var result = new Dictionary<string, App>();
             var file = Path.Combine(steamPath, "appcache", "appinfo.vdf");
             if (!File.Exists(file)) return result;
@@ -65,10 +65,10 @@ namespace Scarlett.Services.Library
             try { b = File.ReadAllBytes(file); }
             catch (Exception ex)
             {
-                opened = whole = false;
                 DebugLogger.Log($"[Steam] appinfo.vdf can't be opened: {ex.Message}");
                 return result;
             }
+            opened = true;
             try
             {
                 int i = 0;
@@ -86,7 +86,7 @@ namespace Scarlett.Services.Library
                 while (i + 8 <= b.Length)
                 {
                     uint appId = U32(b, ref i);
-                    if (appId == 0) break;
+                    if (appId == 0) { whole = true; break; }
                     int size = (int)U32(b, ref i);
                     int next = i + size;
                     var id = appId.ToString();
@@ -103,7 +103,6 @@ namespace Scarlett.Services.Library
             }
             catch (Exception ex)
             {
-                whole = false;
                 DebugLogger.Log($"[Steam] appinfo.vdf unreadable: {ex.Message}");
             }
             return result;

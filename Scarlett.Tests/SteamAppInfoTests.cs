@@ -69,6 +69,20 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AFileCutBetweenTwoAppsOrNotThereOrEmptyKeepsWhatItSaidBefore()
+        {
+            Write(0, (993090, "Lossless Scaling", "Application"));
+            Assert.True(SteamAppInfo.All(_steam)["993090"].IsSoftware);
+
+            Write(4, (1030300, "Silksong", "Game")); // the end mark is missing
+            Assert.True(SteamAppInfo.All(_steam)["993090"].IsSoftware);
+            File.Delete(Info);
+            Assert.True(SteamAppInfo.All(_steam)["993090"].IsSoftware);
+            File.WriteAllBytes(Info, new byte[64]); // made, not written yet
+            Assert.True(SteamAppInfo.All(_steam)["993090"].IsSoftware);
+        }
+
+        [Fact]
         public void AFileSteamHasOpenIsTriedAgainAtTheNextCall()
         {
             Write(0, (993090, "Lossless Scaling", "Application"));
