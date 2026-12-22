@@ -112,10 +112,12 @@ namespace Scarlett.Services.Downloads
                 await Task.Delay(1500, ct);
                 // Steam may be writing the file just now: then the next look tells.
                 string? text = null;
+                Exception? failed = null;
                 bool there = File.Exists(manifest);
                 try { if (there) text = File.ReadAllText(manifest); }
                 catch (FileNotFoundException) { there = false; }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { failed = ex; }
+                if (poll.Unreadable(failed != null)) throw failed!;
                 if (poll.Removed(there)) throw new InvalidOperationException(L10n.Get("SteamRemovedTheInstall"));
                 if (text == null) continue;
                 var st = VdfNode.Parse(text).Child("AppState");

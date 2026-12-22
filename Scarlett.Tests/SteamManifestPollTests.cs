@@ -27,5 +27,15 @@ namespace Scarlett.Tests
             Assert.False(poll.Removed(there: false));
             Assert.True(poll.Removed(there: false));
         }
+
+        [Fact]
+        public void AFileThatStaysUnreadableEndsTheWait()
+        {
+            var poll = new SteamManifestPoll();
+            for (int i = 1; i < SteamManifestPoll.UnreadableLooks; i++) Assert.False(poll.Unreadable(failed: true));
+            Assert.False(poll.Unreadable(failed: false)); // read once: the count starts again
+            for (int i = 1; i < SteamManifestPoll.UnreadableLooks; i++) Assert.False(poll.Unreadable(failed: true));
+            Assert.True(poll.Unreadable(failed: true));
+        }
     }
 }
