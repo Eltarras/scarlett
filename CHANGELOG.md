@@ -23,6 +23,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   low limit the fans are quieter, at a high one they can run faster than before. Not tried on a device yet. Reported
   by Cryptosporidium96 on Discord.
 
+- **Software from Steam stays under Apps.** Lossless Scaling, Wallpaper Engine and other software could move to the
+  games when Steam's list of apps couldn't be read for a moment, and stay there, also after a restart. Scarlett now
+  remembers what a title was, and moves one that is in the wrong place back. A game moved to another folder is noticed
+  as well. Reported by [kyleconrad](https://github.com/kyleconrad) in
+  [#334](https://github.com/Eltarras/scarlett/issues/334).
+
 - **Fixed: no animations after updating to 0.2.8.** 0.2.8 made Scarlett follow Windows' Animation effects (Settings →
   Accessibility → Visual effects) and turn its own motion off while that was off. It is off on many devices whose
   owners never meant Scarlett to stop moving, so the highlight and Home's row jumped from game to game instead of

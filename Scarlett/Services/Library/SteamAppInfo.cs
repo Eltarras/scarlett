@@ -28,7 +28,10 @@ namespace Scarlett.Services.Library
         private static (DateTime Written, Dictionary<string, App> Apps)? _all;
         private static readonly object Gate = new();
 
-        /// <summary>Every app in the file, read once per change of the file (both library scans use it).</summary>
+        /// <summary>
+        /// Every app in the file, read once per change of the file (both library scans use it). When it can't be read to its
+        /// end (Steam is writing it), what it said before, or as much as could be read; the next call reads it again.
+        /// </summary>
         public static Dictionary<string, App> All(string steamPath)
         {
             var file = Path.Combine(steamPath, "appcache", "appinfo.vdf");
@@ -36,15 +39,20 @@ namespace Scarlett.Services.Library
             lock (Gate)
             {
                 if (_all is { } cached && cached.Written == written) return cached.Apps;
-                var apps = Read(steamPath, null);
-                _all = (written, apps);
+                var apps = Read(steamPath, null, out bool whole);
+                if (whole) _all = (written, apps);
+                else if (_all is { } last) return last.Apps;
                 return apps;
             }
         }
 
         /// <summary>Name and type of each wanted app found in the file (all apps when <paramref name="wanted"/> is null).</summary>
-        public static Dictionary<string, App> Read(string steamPath, ICollection<string>? wanted)
+        public static Dictionary<string, App> Read(string steamPath, ICollection<string>? wanted) => Read(steamPath, wanted, out _);
+
+        /// <param name="whole">False when the file is there and couldn't be read to its end.</param>
+        private static Dictionary<string, App> Read(string steamPath, ICollection<string>? wanted, out bool whole)
         {
+            whole = true;
             var result = new Dictionary<string, App>();
             var file = Path.Combine(steamPath, "appcache", "appinfo.vdf");
             if (!File.Exists(file)) return result;
@@ -81,7 +89,11 @@ namespace Scarlett.Services.Library
                     i = next;
                 }
             }
-            catch (Exception ex) { DebugLogger.Log($"[Steam] appinfo.vdf unreadable: {ex.Message}"); }
+            catch (Exception ex)
+            {
+                whole = false;
+                DebugLogger.Log($"[Steam] appinfo.vdf unreadable: {ex.Message}");
+            }
             return result;
         }
 

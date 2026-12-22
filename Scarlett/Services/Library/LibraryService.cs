@@ -39,6 +39,9 @@ namespace Scarlett.Services.Library
         /// <summary>Apps (Library → Apps): software installed through Steam, plus apps added by hand.</summary>
         public static IReadOnlyList<Game> Apps => Current().Apps;
 
+        /// <summary>What the last scan (or the cache) found in the stores.</summary>
+        internal static IReadOnlyList<Game> Scanned => _games;
+
         public static bool IsHidden(Game g) => SettingsStore.Data.HiddenGames.Contains(g.Key);
 
         /// <summary>Games and apps you hid, by name.</summary>
@@ -207,7 +210,7 @@ namespace Scarlett.Services.Library
                 foreach (var g in scanned)
                     if (_played.TryGetValue(g.Key, out var ours) && ours > g.LastPlayed) g.LastPlayed = ours;
 
-                bool changed = !SameLibrary(_games, scanned);
+                bool changed = !LibraryCatalog.SameScan(_games, scanned);
                 _games = scanned;
                 Interlocked.Increment(ref _generation); // new objects even when nothing changed: the lists hand these out
                 DebugLogger.Log($"[Library] scan done in {sw.ElapsedMilliseconds} ms: {scanned.Count} games, changed={changed}");
@@ -411,11 +414,6 @@ namespace Scarlett.Services.Library
                 DebugLogger.Log($"[Library] save failed: {ex.Message}");
             }
         }
-
-        private static bool SameLibrary(List<Game> a, List<Game> b) =>
-            a.Count == b.Count &&
-            a.Select(g => g.Key + "|" + g.Name + "|" + g.StoreName + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s)
-             .SequenceEqual(b.Select(g => g.Key + "|" + g.Name + "|" + g.StoreName + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s));
 
         /// <summary>Watch store folders so installs/uninstalls show up without a restart.</summary>
         private static void EnsureWatchers()

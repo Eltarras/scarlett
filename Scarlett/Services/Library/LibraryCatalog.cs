@@ -113,6 +113,28 @@ namespace Scarlett.Services.Library
             return entries.Values.ToList();
         }
 
+        /// <summary>
+        /// Whether a Steam title goes under Apps: as Steam's app cache says, or as it was listed before when the cache
+        /// can't say (Steam is writing the file, or doesn't have the app in it yet). Without that, software moved to the
+        /// games whenever the file couldn't be read.
+        /// </summary>
+        public static bool IsApp(bool? software, string key, IEnumerable<Game> before) =>
+            software ?? before.Any(g => g.Key == key && g.IsApp);
+
+        /// <summary>
+        /// Whether a scan found what the library already has, so nothing is saved or shown again. Everything a scan can
+        /// find changed counts, also whether a title is an app and where it is installed.
+        /// </summary>
+        public static bool SameScan(IReadOnlyCollection<Game> before, IReadOnlyCollection<Game> found)
+        {
+            return before.Count == found.Count && Lines(before).SequenceEqual(Lines(found));
+
+            static IEnumerable<string> Lines(IEnumerable<Game> games) => games
+                .Select(g => string.Join('|', g.Key, g.Name, g.StoreName, g.IsApp, g.LastPlayed, g.InstallDir, g.LaunchTarget, g.LaunchArgs,
+                    g.LocalCover, g.LocalLandscape, g.LocalHero, g.LocalLogo))
+                .OrderBy(line => line, StringComparer.Ordinal);
+        }
+
         public static LibraryEntry? FindByTitle(IEnumerable<LibraryEntry> entries, string title)
         {
             var key = TitleKey(title);
