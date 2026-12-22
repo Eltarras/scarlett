@@ -501,7 +501,7 @@ namespace Scarlett.Services.Drivers
             if (put || restart)
             {
                 // What was said of the driver it replaces no longer holds.
-                if (restart) AwaitRestart(new() { Title = name, InstanceId = kept.InstanceId, Before = now, Offered = kept.Version, Judged = true });
+                if (restart) AwaitRestart(new() { Title = name, InstanceId = kept.InstanceId, Before = now, Offered = kept.Version, Judged = true, HadMakersDriver = true });
                 else Forget(kept.InstanceId);
                 SettingsStore.Save();
                 if (Graphics is { } gpu && Same(gpu.InstanceId, kept.InstanceId) && now != null) Graphics = gpu with { Version = now, Made = now == gpu.Version ? gpu.Made : null };

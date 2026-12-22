@@ -12,6 +12,8 @@ namespace Scarlett.Models
         public string Offered { get; set; } = "";
         /// <summary>Its version says whether the driver was installed (DriverChecks.Judged).</summary>
         public bool Judged { get; set; }
+        /// <summary>It had a driver from outside Windows: back on Windows' own basic one means it has lost it.</summary>
+        public bool HadMakersDriver { get; set; }
         /// <summary>The run of Windows it was installed in (DriverUpdates.BootNow).</summary>
         public string Boot { get; set; } = "";
     }

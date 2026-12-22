@@ -64,6 +64,9 @@ namespace Scarlett.Services.Drivers
             k.InstanceId.Equals(offer.Device.InstanceId, StringComparison.OrdinalIgnoreCase)
             && k.Version == offer.Device.Version && k.ReplacedBy == DriverScripts.Plain(offer.Package.Version));
 
+        /// <summary>A driver from outside Windows; Windows' own basic ones keep their file name ("display.inf").</summary>
+        internal static bool Makers(string? inf) => inf != null && inf.StartsWith("oem", StringComparison.OrdinalIgnoreCase);
+
         /// <summary>
         /// Whether a device's version tells if the driver was installed. Windows Update also offers parts beside a device's
         /// driver, which leave its version as it was: only its graphics drivers are judged by it.

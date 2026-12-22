@@ -200,14 +200,14 @@ namespace Scarlett.Services.Drivers
                     AwaitRestart(new()
                     {
                         Key = o.Key, Title = o.Package.Title, InstanceId = o.Device.InstanceId, Before = o.Device.Version,
-                        Offered = DriverMatching.ShownVersion(o.Package), Judged = DriverChecks.Judged(o.Package),
+                        Offered = DriverMatching.ShownVersion(o.Package), Judged = DriverChecks.Judged(o.Package), HadMakersDriver = DriverChecks.Makers(o.Device.InfName),
                     });
                     changed = true;
                 }
                 // The earlier driver is what should be running then.
                 else if (r.Result is DriverScriptResult.EarlierPutBackNeedsRestart or DriverScriptResult.LeftBroken)
                 {
-                    AwaitRestart(new() { Title = o.Package.Title, InstanceId = o.Device.InstanceId, Before = o.Device.Version, Offered = o.Device.Version ?? "", Judged = true });
+                    AwaitRestart(new() { Title = o.Package.Title, InstanceId = o.Device.InstanceId, Before = o.Device.Version, Offered = o.Device.Version ?? "", Judged = true, HadMakersDriver = DriverChecks.Makers(o.Device.InfName) });
                     changed = true;
                 }
                 else if (r.Result is DriverScriptResult.Installed or DriverScriptResult.EarlierPutBack) { Forget(o.Device.InstanceId); changed = true; }
@@ -239,7 +239,9 @@ namespace Scarlett.Services.Drivers
             foreach (var a in due)
             {
                 var device = devices.FirstOrDefault(x => x.InstanceId.Equals(a.InstanceId, StringComparison.OrdinalIgnoreCase));
-                var verdict = device == null ? DriverVerdict.Missing : DriverChecks.Judge(a.Before, device.Version, a.Offered, device.Problem, restartDue: false);
+                var verdict = device == null ? DriverVerdict.Missing
+                    : a.HadMakersDriver && !DriverChecks.Makers(device.InfName) ? DriverVerdict.Problem
+                    : DriverChecks.Judge(a.Before, device.Version, a.Offered, device.Problem, restartDue: false);
                 DebugLogger.Log($"[Drivers] after the restart: {a.Title} {a.Before} → {a.Offered}, the device has {device?.Version ?? "no driver"} ({device?.InfName}, problem {device?.Problem}): {verdict?.ToString() ?? "couldn't be read"}");
                 // A part that leaves its device's version alone: only a problem can be told.
                 bool wrong = verdict is DriverVerdict.Problem or DriverVerdict.Missing;
