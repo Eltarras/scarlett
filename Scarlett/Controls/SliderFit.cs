@@ -21,6 +21,13 @@ namespace Scarlett.Controls
             return bar >= Shortest ? bar : 0;
         }
 
+        /// <summary>
+        /// The most room the chosen words of a row take, in a list this wide: they wrap where the list is narrow, as "When
+        /// the store doesn't show one" left its row's name two letters.
+        /// </summary>
+        internal static double Words(double listWidth) =>
+            listWidth <= 0 || listWidth >= RoomyList ? double.PositiveInfinity : Math.Floor(listWidth * 0.4);
+
         /// <summary>The least room its value gets: beside a bar, enough that the bars of rows under each other line up.</summary>
         internal static double Value(double bar) => bar > 0 ? 84 : 44;
     }

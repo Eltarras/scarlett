@@ -219,6 +219,9 @@ namespace Scarlett.Controls
         private readonly Dictionary<int, (Border Fill, Border Knob, Grid Bar, TextBlock Value)> _bars = new();
         /// <summary>The length of the bars now (<see cref="SliderFit"/>); plain lists keep the full one.</summary>
         private double _barLength = SliderFit.Full;
+        /// <summary>The values of the rows with a choice of words, and the most room one takes (see <see cref="SliderFit.Words"/>).</summary>
+        private readonly List<TextBlock> _choiceValues = new();
+        private double _wordsWidth = double.PositiveInfinity;
         private readonly List<FrameworkElement> _rowElements = new();
         /// <summary>Rows of a plain list that have a description line: the row (its height follows the line) and the line.</summary>
         private readonly List<(Grid Row, TextBlock Text)?> _plainDetails = new();
@@ -358,7 +361,7 @@ namespace Scarlett.Controls
             _scroll.Content = _content;
             Children.Add(_scroll);
             _rows.SizeChanged += (_, _) => PlaceHighlight(false);
-            if (settingsRows) SizeChanged += (_, e) => FitBars(e.NewSize.Width);
+            if (settingsRows) SizeChanged += (_, e) => FitValues(e.NewSize.Width);
         }
 
         public void SetHighlight(bool focused, bool rail = false)
@@ -398,6 +401,7 @@ namespace Scarlett.Controls
         {
             _items.Clear();
             _values.Clear();
+            _choiceValues.Clear();
             _parts.Clear();
             _bars.Clear();
             _rowElements.Clear();
@@ -703,9 +707,15 @@ namespace Scarlett.Controls
             return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, VerticalAlignment = VerticalAlignment.Center, Children = { bar, value } };
         }
 
-        /// <summary>The bars as long as a list this wide has room for, so that they never take the rows' names.</summary>
-        private void FitBars(double width)
+        /// <summary>The bars and the chosen words as long as a list this wide has room for, so that they never take the rows' names.</summary>
+        private void FitValues(double width)
         {
+            double words = SliderFit.Words(width);
+            if (words != _wordsWidth)
+            {
+                _wordsWidth = words;
+                foreach (var v in _choiceValues) v.MaxWidth = words;
+            }
             double length = SliderFit.Bar(width);
             if (length == _barLength) return;
             _barLength = length;
@@ -918,7 +928,12 @@ namespace Scarlett.Controls
             }
             else if (r.IsPicker && r.Invoke == null)
             {
-                value = new TextBlock { FontSize = TypeRamp.BodyLarge, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+                value = new TextBlock
+                {
+                    FontSize = TypeRamp.BodyLarge, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center,
+                    TextAlignment = TextAlignment.Right, TextWrapping = TextWrapping.Wrap, MaxWidth = _wordsWidth,
+                };
+                _choiceValues.Add(value);
                 right = new StackPanel
                 {
                     Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center,

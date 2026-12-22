@@ -15,6 +15,13 @@ namespace Scarlett.Tests
         [InlineData(387, 0)]   // Interface size 125 %: the row's name had no room at all
         public void TheBarGivesWayToTheRowsName(double list, double bar) => Assert.Equal(bar, SliderFit.Bar(list));
 
+        [Theory]
+        [InlineData(0, double.PositiveInfinity)]
+        [InlineData(530, double.PositiveInfinity)]
+        [InlineData(460, 184)]
+        [InlineData(387, 154)]
+        public void ChosenWordsLeaveTheNameMostOfTheRow(double list, double width) => Assert.Equal(width, SliderFit.Words(list));
+
         [Fact]
         public void AValueWithoutABarTakesLessRoom() => Assert.True(SliderFit.Value(0) < SliderFit.Value(140));
     }
