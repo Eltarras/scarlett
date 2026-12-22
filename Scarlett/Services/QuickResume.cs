@@ -695,35 +695,36 @@ namespace Scarlett.Services
             if (reconnect && steamApp == null) DebugLogger.Log($"[QuickResume] {entry.Name} isn't a Steam game: no controller reconnect for it");
             long? responsive = null;
             IntPtr hwnd = IntPtr.Zero;
-            if (game != null)
+            // A game that left the library while it was frozen is found by the processes that were.
+            var pids = new HashSet<int>(entry.Pids.Where((p, i) => SameProcess(p, entry.Starts.ElementAtOrDefault(i))));
+            IntPtr Window(bool includeHidden = false) =>
+                game != null ? GameSession.MainWindow(game, includeHidden) : GameSession.MainWindow(pids, includeHidden);
+            // A game frozen for more than a few seconds has its window hidden by Windows behind a
+            // "Not responding" placeholder. Wait for the game to answer again (its memory comes back
+            // from the SSD first), then for Windows to show the real window, and bring that to the front.
+            // No SMTO_ABORTIFHUNG: right after unfreezing the window still counts as hung until it reads its
+            // messages, so that flag gave up at once and the game was never seen answering.
+            await Task.Run(async () =>
             {
-                // A game frozen for more than a few seconds has its window hidden by Windows behind a
-                // "Not responding" placeholder. Wait for the game to answer again (its memory comes back
-                // from the SSD first), then for Windows to show the real window, and bring that to the front.
-                // No SMTO_ABORTIFHUNG: right after unfreezing the window still counts as hung until it reads its
-                // messages, so that flag gave up at once and the game was never seen answering.
-                await Task.Run(async () =>
+                var deadline = DateTime.UtcNow.AddSeconds(30);
+                var any = Window(includeHidden: true);
+                if (any != IntPtr.Zero &&
+                    SendMessageTimeout(any, 0 /*WM_NULL*/, IntPtr.Zero, IntPtr.Zero, 0x0000 /*SMTO_NORMAL*/, (uint)RespondTimeout.TotalMilliseconds, out _) != IntPtr.Zero)
+                    responsive = sw.ElapsedMilliseconds;
+                while (DateTime.UtcNow < deadline)
                 {
-                    var deadline = DateTime.UtcNow.AddSeconds(30);
-                    var any = GameSession.MainWindow(game, includeHidden: true);
-                    if (any != IntPtr.Zero &&
-                        SendMessageTimeout(any, 0 /*WM_NULL*/, IntPtr.Zero, IntPtr.Zero, 0x0000 /*SMTO_NORMAL*/, (uint)RespondTimeout.TotalMilliseconds, out _) != IntPtr.Zero)
-                        responsive = sw.ElapsedMilliseconds;
-                    while (DateTime.UtcNow < deadline)
+                    hwnd = Window();
+                    if (hwnd != IntPtr.Zero) break;
+                    // It ended as it woke (or only a helper of it was left): no window is coming.
+                    if (!GameAlive(entry))
                     {
-                        hwnd = GameSession.MainWindow(game);
-                        if (hwnd != IntPtr.Zero) break;
-                        // It ended as it woke (or only a helper of it was left): no window is coming.
-                        if (!GameAlive(entry))
-                        {
-                            DebugLogger.Log($"[QuickResume] {entry.Name} ended while being resumed: not waiting for its window");
-                            break;
-                        }
-                        await Task.Delay(200);
+                        DebugLogger.Log($"[QuickResume] {entry.Name} ended while being resumed: not waiting for its window");
+                        break;
                     }
-                    if (hwnd == IntPtr.Zero) hwnd = any; // last resort: show it ourselves
-                });
-            }
+                    await Task.Delay(200);
+                }
+                if (hwnd == IntPtr.Zero) hwnd = any; // last resort: show it ourselves
+            });
 
             // Steam Input needs the game running with focus. Keep Scarlett's transition above it while the
             // controller comes back, and let that work overlap the transition's minimum display time.
@@ -859,8 +860,16 @@ namespace Scarlett.Services
             {
                 if (!SameProcess(entry.Pids[i], entry.Starts.ElementAtOrDefault(i))) continue;
                 var h = OpenProcess(PROCESS_SUSPEND_RESUME, false, (uint)entry.Pids[i]);
-                if (h == IntPtr.Zero) continue;
-                try { NtResumeProcess(h); }
+                if (h == IntPtr.Zero)
+                {
+                    DebugLogger.Log($"[QuickResume] couldn't open {entry.Name}'s process {entry.Pids[i]} to unfreeze it (error {Marshal.GetLastWin32Error()})");
+                    continue;
+                }
+                try
+                {
+                    int status = NtResumeProcess(h);
+                    if (status < 0) DebugLogger.Log($"[QuickResume] couldn't unfreeze {entry.Name}'s process {entry.Pids[i]} (0x{status:X8})");
+                }
                 finally { CloseHandle(h); }
             }
         }
