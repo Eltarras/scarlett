@@ -320,9 +320,10 @@ namespace Scarlett.Services.Library
         /// <summary>Whether Epic answers the definitions with icons: null until it has been asked.</summary>
         private static bool? _epicIcons;
 
-        /// <summary>What's known now; fetches in the background (and raises Changed) when it's missing or old.</summary>
+        /// <summary>What's known now; fetches in the background (and raises Changed) when it's missing or old. Nothing while signed out.</summary>
         private static List<Achievement>? EpicAchievements(Game g)
         {
+            if (!EpicLinked) return null; // asked now, "none" would be kept and still said after signing in
             string key = g.SourceId;
             _epic.TryGetValue(key, out var hit);
             if ((hit.Fetched == default || DateTime.UtcNow - hit.Fetched > AchievementListRules.KeepFor(_listFailed.ContainsKey(g.Key))) && _epicLoading.TryAdd(key, 0))
@@ -333,7 +334,7 @@ namespace Scarlett.Services.Library
                     catch (Exception ex) { _listFailed[g.Key] = 0; DebugLogger.Log($"[Achievements] Epic {g.Name}: {ex.GetType().Name} {ex.Message}"); }
                     finally
                     {
-                        _epic[key] = (DateTime.UtcNow, list);
+                        if (list != null || EpicLinked) _epic[key] = (DateTime.UtcNow, list); // signed out meanwhile: no answer to keep
                         _epicLoading.TryRemove(key, out _);
                     }
                     if (list != null) Changed?.Invoke(); else NoAchievementList?.Invoke();
