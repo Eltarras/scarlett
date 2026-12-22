@@ -8356,4 +8356,32 @@ Menu · M    View · V</value>
     <value>L'accesso a Steam è scaduto. Accedi di nuovo in Impostazioni → Account.</value>
     <comment>SignInPanels.Steam.cs — a notice once after start; Settings → Accounts as those pages are named</comment>
   </data>
+  <data name="SteamStartsWhen" xml:space="preserve">
+    <value>Si avvia alla chiusura di {0}</value>
+    <comment>SteamWait.cs — a Steam download that waits for a running game; {0} is the game</comment>
+  </data>
+  <data name="SteamStartsWhenUnknown" xml:space="preserve">
+    <value>Si avvia alla chiusura del gioco</value>
+    <comment>SteamWait.cs — as SteamStartsWhen, the game's name not known</comment>
+  </data>
+  <data name="SteamStartsWhenSuspended" xml:space="preserve">
+    <value>Si avvia alla chiusura di {0} (è sospeso)</value>
+    <comment>SteamWait.cs — as SteamStartsWhen, for a game suspended by Quick Resume</comment>
+  </data>
+  <data name="SteamHolds" xml:space="preserve">
+    <value>Steam lo tiene in attesa fino alla chiusura di {0}</value>
+    <comment>SteamWait.cs — Steam has the download but doesn't download while a game runs; {0} is the game</comment>
+  </data>
+  <data name="SteamHoldsUnknown" xml:space="preserve">
+    <value>Steam lo tiene in attesa fino alla chiusura del gioco</value>
+    <comment>SteamWait.cs — as SteamHolds, the game's name not known</comment>
+  </data>
+  <data name="SteamSignInExpiredShort" xml:space="preserve">
+    <value>Accesso a Steam scaduto</value>
+    <comment>SteamWait.cs — before SteamStartsWhen: signing in again would start the download now</comment>
+  </data>
+  <data name="SteamNotSignedInShort" xml:space="preserve">
+    <value>Accesso a Steam non effettuato</value>
+    <comment>SteamWait.cs — before SteamStartsWhen: signing in to Steam in Scarlett would start the download now</comment>
+  </data>
 </root>

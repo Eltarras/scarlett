@@ -10456,4 +10456,32 @@ X / Y · X / Y
     <value>您的 Steam 登录已过期。请在“设置 → 账户”中重新登录。</value>
     <comment>SignInPanels.Steam.cs — a notice once after start; Settings → Accounts as those pages are named</comment>
   </data>
+  <data name="SteamStartsWhen" xml:space="preserve">
+    <value>{0} 关闭后开始</value>
+    <comment>SteamWait.cs — a Steam download that waits for a running game; {0} is the game</comment>
+  </data>
+  <data name="SteamStartsWhenUnknown" xml:space="preserve">
+    <value>游戏关闭后开始</value>
+    <comment>SteamWait.cs — as SteamStartsWhen, the game's name not known</comment>
+  </data>
+  <data name="SteamStartsWhenSuspended" xml:space="preserve">
+    <value>{0} 关闭后开始（已挂起）</value>
+    <comment>SteamWait.cs — as SteamStartsWhen, for a game suspended by Quick Resume</comment>
+  </data>
+  <data name="SteamHolds" xml:space="preserve">
+    <value>Steam 会等到 {0} 关闭后再下载</value>
+    <comment>SteamWait.cs — Steam has the download but doesn't download while a game runs; {0} is the game</comment>
+  </data>
+  <data name="SteamHoldsUnknown" xml:space="preserve">
+    <value>Steam 会等到游戏关闭后再下载</value>
+    <comment>SteamWait.cs — as SteamHolds, the game's name not known</comment>
+  </data>
+  <data name="SteamSignInExpiredShort" xml:space="preserve">
+    <value>Steam 登录已过期</value>
+    <comment>SteamWait.cs — before SteamStartsWhen: signing in again would start the download now</comment>
+  </data>
+  <data name="SteamNotSignedInShort" xml:space="preserve">
+    <value>未登录 Steam</value>
+    <comment>SteamWait.cs — before SteamStartsWhen: signing in to Steam in Scarlett would start the download now</comment>
+  </data>
 </root>

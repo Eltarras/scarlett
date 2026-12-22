@@ -40,6 +40,11 @@ namespace Scarlett.Services.Downloads
         /// <summary>While waiting for a game: its name (null when unknown), and whether Quick Resume has it suspended.</summary>
         internal string? WaitingFor { get; set; }
         internal bool WaitingForSuspended { get; set; }
+        internal SteamWaitReason WaitReason { get; set; }
+        /// <summary>It would start now, with the game left open, if the player signed in to Steam in Scarlett.</summary>
+        internal bool NeedsSteamSignIn => State == DownloadState.WaitingForGame && SteamWait.NeedsSignIn(WaitReason);
+        /// <summary>The button for that: "Sign in again" when the sign-in has expired, else "Sign in".</summary>
+        internal string SteamSignInLabel => L10n.Get(WaitReason == SteamWaitReason.SignInExpired ? "SignInAgain" : "SignIn");
         internal bool Started { get; set; }
 
         /// <summary>Time left at the current speed, or null when unknown.</summary>
@@ -60,7 +65,7 @@ namespace Scarlett.Services.Downloads
         public string Status => State switch
         {
             DownloadState.Queued => L10n.Get("Queued"),
-            DownloadState.WaitingForGame => SteamWait.Status(WaitingFor, WaitingForSuspended),
+            DownloadState.WaitingForGame => SteamWait.Status(WaitingFor, WaitingForSuspended, WaitReason, L10n.Get),
             DownloadState.Starting => Message ?? L10n.Get("StartingEllipsis"),
             DownloadState.Downloading => $"{Progress:P0}" + (BytesPerSecond > 0 ? L10n.Format("PerSecond", Size(BytesPerSecond)) : "") + (BytesTotal > 0 ? L10n.Format("OfTotals", Size(BytesDone), Size(BytesTotal)) : ""),
             DownloadState.Installing => L10n.Get("InstallingEllipsis"),
@@ -123,12 +128,34 @@ namespace Scarlett.Services.Downloads
         public static DownloadJob Start(StoreItem item)
         {
             if (Find(item) is DownloadJob existing && existing.Active) return existing;
-            IInstaller installer = item.Source switch
+            return Add(item, item.Source switch
             {
                 GameSource.Steam => new SteamInstaller(),
                 GameSource.Epic => new EpicInstaller(),
                 _ => new XboxInstaller(),
-            };
+            });
+        }
+
+        /// <summary>
+        /// Steam downloads that were still waiting for a game to close when Scarlett last closed: back in the list, and
+        /// asked for again. Their manifests on the disk are the record (<see cref="SteamInstaller.WaitingInstalls"/>).
+        /// </summary>
+        internal static async void RestoreSteamWaits()
+        {
+            try
+            {
+                foreach (var item in await Task.Run(SteamInstaller.WaitingInstalls))
+                {
+                    if (Find(item) is { Active: true }) continue;
+                    DebugLogger.Log($"[Downloads] {item.Title} was still waiting when Scarlett closed");
+                    Add(item, new SteamInstaller(restored: true));
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Downloads] looking for waiting Steam downloads failed: {ex.Message}"); }
+        }
+
+        private static DownloadJob Add(StoreItem item, IInstaller installer)
+        {
             var job = new DownloadJob { Item = item, Installer = installer };
             _jobs.Add(job);
             DebugLogger.Log($"[Downloads] queued {item.Source} {item.Id} ({item.Title})");
@@ -257,7 +284,14 @@ namespace Scarlett.Services.Downloads
         public static void Cancel(DownloadJob job)
         {
             if (!job.Active) return;
-            if (!job.Started) { _jobs.Remove(job); Raise(); return; }
+            if (!job.Started)
+            {
+                // One restored after a restart has its manifest on the disk already.
+                if (job.Source == GameSource.Steam) SteamInstaller.RemoveOurUntouchedStub(job.Item.Id);
+                _jobs.Remove(job);
+                Raise();
+                return;
+            }
             job.Installer.Cancel(job);
             job.Cancel.Cancel();
             job.State = DownloadState.Canceled;

@@ -370,7 +370,7 @@ namespace Scarlett.Surfaces
         {
             if (InDownloads)
             {
-                hints.Add(("A", L10n.Get("PauseResume"))); hints.Add(("X", L10n.Get("Cancel")));
+                hints.Add(("A", _dlCol == 0 && FocusedJob is { NeedsSteamSignIn: true } waiting ? waiting.SteamSignInLabel : L10n.Get("PauseResume"))); hints.Add(("X", L10n.Get("Cancel")));
                 hints.Add(("Y", FocusedJob is { } focusedJob && NeedsSpace(focusedJob) ? L10n.Get("FreeUpSpace") : L10n.Get("MoveUp")));
                 hints.Add(("B", L10n.Get("Home")));
                 return;
@@ -1159,9 +1159,9 @@ namespace Scarlett.Surfaces
                 bar.Opacity = job.State == DownloadState.Queued ? 0.4 : 1;
 
                 bool paused = job.State == DownloadState.Paused, failed = job.State == DownloadState.Failed, queued = !job.Started && job.State == DownloadState.Queued;
-                pauseText.Text = failed ? L10n.Get("Retry") : queued ? L10n.Get("DownloadNow") : paused ? L10n.Get("Resume") : L10n.Get("Pause");
-                pauseIcon.Glyph = failed ? "" : queued ? "" : paused ? "" : "";
-                pause.Opacity = job.CanPause || failed || paused || queued ? 1 : 0.35;
+                pauseText.Text = job.NeedsSteamSignIn ? job.SteamSignInLabel : failed ? L10n.Get("Retry") : queued ? L10n.Get("DownloadNow") : paused ? L10n.Get("Resume") : L10n.Get("Pause");
+                pauseIcon.Glyph = job.NeedsSteamSignIn ? "\uE77B" : failed ? "" : queued ? "" : paused ? "" : "";
+                pause.Opacity = job.CanPause || job.NeedsSteamSignIn || failed || paused || queued ? 1 : 0.35;
                 freeSpace.Visibility = NeedsSpace(job) ? Visibility.Visible : Visibility.Collapsed;
 
                 frame.BorderBrush = content && i == _dlRow ? new SolidColorBrush(Palette.LightAt(Theming.Opacity.FocusDim)) : NoRing;
@@ -1204,7 +1204,8 @@ namespace Scarlett.Surfaces
                         _host.Confirm(PanelSide.Right, L10n.Get("CancelAllDownloads"), L10n.Get("CancelAll"), () => { foreach (var j in DownloadManager.Jobs.ToList()) DownloadManager.Cancel(j); });
                     return true;
                 case PadButton.A when job != null && _dlCol == 0:
-                    if (!job.Started && job.State == DownloadState.Queued) DownloadManager.StartNow(job);
+                    if (job.NeedsSteamSignIn) _host.OpenSteamAccount();
+                    else if (!job.Started && job.State == DownloadState.Queued) DownloadManager.StartNow(job);
                     else if (job.State == DownloadState.Paused) DownloadManager.Resume(job);
                     else if (job.State == DownloadState.Failed) DownloadManager.Retry(job);
                     else if (job.CanPause) DownloadManager.Pause(job);

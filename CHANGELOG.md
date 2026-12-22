@@ -5,6 +5,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Steam games download while another Steam game is open or suspended.** Scarlett asks the running Steam to start a
+  download, which needs no restart. If that failed once, for example just after waking, before the network was back, the
+  download waited until every Steam game had closed. It now asks again as soon as the network or your Steam sign-in is
+  back, and every few minutes otherwise, renewing the sign-in first. When it is the sign-in that is missing or has
+  expired, the download says so and has a **Sign in** button. Steam itself doesn't download while a game runs unless its
+  own Allow downloads during gameplay setting is on: a download it holds back now says so and lets the rest of the queue
+  go on, and for a suspended game Scarlett asks Steam once to go on with it. A download that was waiting for a game
+  to close when Scarlett closed is back in Downloads after a restart, and canceling one never removes a game that is
+  installed with an update due. Steam is still never restarted while a Steam game runs or is suspended, and now also not
+  while Scarlett is starting a game. Not tried on a handheld yet.
+
 - **Your Steam games stay in the Library when Steam's sign-in isn't there.** Steam only gives the full list of games
   you own to a signed-in session. At start, before Scarlett had read that sign-in, and for good once it had expired,
   the list was replaced by the few games Steam keeps pictures for on the device, while Accounts still said Linked.

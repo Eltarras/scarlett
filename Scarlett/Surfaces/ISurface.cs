@@ -178,6 +178,9 @@ namespace Scarlett.Surfaces
         /// <summary>Settings → Storage, biggest games first, to make room for a download.</summary>
         void OpenStorageToFreeSpace();
 
+        /// <summary>Steam's sign-in page, over Settings → Accounts, for a download that waits for it.</summary>
+        void OpenSteamAccount();
+
         /// <summary>Shows the Library tab.</summary>
         void OpenLibrary();
 

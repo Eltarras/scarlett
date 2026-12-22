@@ -370,6 +370,7 @@ namespace Scarlett.Pages
         void IShellHost.HideToast() => _notice.Hide();
 
         void IShellHost.OpenStorageToFreeSpace() => OpenStorageToFreeSpace();
+        void IShellHost.OpenSteamAccount() => OpenSteamAccount();
 
         void IShellHost.OpenLibrary() => ShowTab(_librarySurface);
 

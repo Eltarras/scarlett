@@ -77,6 +77,7 @@ namespace Scarlett.Surfaces
         {
             string? chatToken = null;
             bool? signedIn = null;
+            int signIns = SteamCommunity.SignInCount;
             var web = new WebView2 { Width = 1, Height = 1, Opacity = 0, IsHitTestVisible = false };
             _busy++;
             try
@@ -87,7 +88,7 @@ namespace Scarlett.Surfaces
                 var cookies = await web.CoreWebView2.CookieManager.GetCookiesAsync("https://steamcommunity.com");
                 SteamCommunity.UseSession(cookies.Select(c => new System.Net.Cookie(c.Name, c.Value, c.Path, c.Domain) { Secure = c.IsSecure, HttpOnly = c.IsHttpOnly }));
                 DebugLogger.Log($"[Friends] Steam session: {cookies.Count} cookies, signed in: {SteamCommunity.HasSession}");
-                if (SteamCommunity.NoteSignIn(signedIn)) _settings.Refresh();
+                if (signIns == SteamCommunity.SignInCount && SteamCommunity.NoteSignIn(signedIn)) _settings.Refresh();
                 _ = _libraryFeed.RefreshSteamOwnedWithSessionAsync();
                 if (!renew) Services.Downloads.SteamRemoteProbe.RunIfAsked();
             }
