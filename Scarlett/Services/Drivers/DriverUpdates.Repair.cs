@@ -1,4 +1,6 @@
+using Scarlett.Models;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -38,64 +40,122 @@ namespace Scarlett.Services.Drivers
 
         private static async Task RepairAsync(DriverPackage package, InstalledDevice gpu)
         {
-            var run = Guid.NewGuid();
+            var record = new DriverRepairRecord { Run = Guid.NewGuid(), InstanceId = gpu.InstanceId, Title = package.Title, Offered = DriverMatching.ShownVersion(package), Boot = BootNow() };
             var result = DriverScriptResult.Failed;
-            string? now = null;
-            bool restorePoint = true;
+            IReadOnlyDictionary<string, string> lines = new Dictionary<string, string>();
             using var awake = Sleep.StayAwakeRequest.Create("Scarlett is repairing the graphics driver");
-            string holdFile = Path.Combine(Windows.Storage.ApplicationData.Current.TemporaryFolder.Path, "Drivers", $"hold-{run:N}.txt");
+            string holdFile = Path.Combine(Windows.Storage.ApplicationData.Current.TemporaryFolder.Path, "Drivers", $"hold-{record.Run:N}.txt");
             SetState(RepairKey, new(InstallStep.Waiting));
             Changed?.Invoke();
             try
             {
                 await StopFetchAsync();
                 DebugLogger.Log($"[Drivers] repairing the graphics driver: {gpu.Version} ({gpu.InfName}, problem {gpu.Problem}), with {package.Source} {package.Title} {package.Version}");
-                result = await PrepareRepairAsync(package) is { } early ? early : await RunRepairAsync();
+                if (await PrepareRepairAsync(package) is { } early) result = early;
+                else if (DriverScripts.Repair(package, gpu, DownloadPath(package.Sha256!), record.Run, holdFile) is not { } script) result = DriverScriptResult.CouldNotStart;
+                else
+                {
+                    SettingsStore.Data.DriverRepair = record;
+                    SettingsStore.Save();
+                    SetState(RepairKey, new(InstallStep.Approve));
+                    (result, lines) = await RunAsync(script, record.Run, "repair the graphics driver", () => SetState(RepairKey, new(InstallStep.Checking)), () => FollowRepair(record.Run, holdFile));
+                }
             }
             catch (Exception ex) { DebugLogger.Log($"[Drivers] repair: {ex}"); }
             finally { TryDelete(holdFile); }
+            EndRepair(record, result, lines);
+        }
 
+        /// <summary>Each second of a repair: its step, and until something is removed, a game or the charger still stops it.</summary>
+        private static void FollowRepair(Guid run, string? holdFile)
+        {
+            if (StateOf(RepairKey)?.Step == InstallStep.Installing) return;
+            if (ReadResultFile(run).ContainsKey("installing"))
+            {
+                SetState(RepairKey, new(InstallStep.Installing));
+                GraphicsInstalling?.Invoke();
+            }
+            else if (holdFile != null && Block(ignoreBusy: true) is var block and not DriverInstallBlock.None && !File.Exists(holdFile))
+                try { File.WriteAllText(holdFile, block.ToString()); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DebugLogger.Log($"[Drivers] hold file: {ex.Message}"); }
+        }
+
+        private static void EndRepair(DriverRepairRecord record, DriverScriptResult ended, IReadOnlyDictionary<string, string> lines)
+        {
+            // Ended in the middle by something else: the device may have no driver.
+            var result = DriverChecks.RepairResult(ended, lines.ContainsKey("installing"));
+            string? now = lines.TryGetValue("now", out var read) && read.Length > 0 ? read : null;
+            int? problem = lines.TryGetValue("problem", out var p) && int.TryParse(p, out int code) ? code : null;
+            bool restorePoint = !lines.TryGetValue("restore", out var made) || made == "made";
             bool put = result is DriverScriptResult.Installed or DriverScriptResult.InstalledNeedsRestart or DriverScriptResult.EarlierPutBack or DriverScriptResult.EarlierPutBackNeedsRestart;
-            bool restart = result is DriverScriptResult.InstalledNeedsRestart or DriverScriptResult.EarlierPutBackNeedsRestart or DriverScriptResult.LeftBroken;
-            if (restart) AwaitRestart(new() { Title = package.Title, InstanceId = gpu.InstanceId, Offered = DriverMatching.ShownVersion(package), Judged = true, HadMakersDriver = true });
-            else if (put) Forget(gpu.InstanceId);
-            if (put || restart) SettingsStore.Save();
-            if (put && now != null) Graphics = gpu with { Version = now, Made = now == gpu.Version ? gpu.Made : null };
+            // Windows has restarted since (Scarlett was closed): read again now rather than after another restart.
+            bool restarted = record.Boot != BootNow();
+            bool restart = result is DriverScriptResult.InstalledNeedsRestart or DriverScriptResult.FinishesAtRestart or DriverScriptResult.EarlierPutBackNeedsRestart or DriverScriptResult.LeftBroken;
+            if (restart || (put && restarted))
+                AwaitRestart(new() { Title = record.Title, InstanceId = record.InstanceId, Offered = record.Offered, Judged = true, HadMakersDriver = true, Boot = record.Boot });
+            else if (put) Forget(record.InstanceId);
+            restart &= !restarted;
+            SettingsStore.Data.DriverRepair = null;
+            SettingsStore.Save();
+            if ((put || result == DriverScriptResult.LeftBroken) && Graphics is { } gpu && Same(gpu.InstanceId, record.InstanceId))
+                Graphics = gpu with { Version = now, Made = now == gpu.Version ? gpu.Made : null };
             lock (Gate)
             {
-                if (result is DriverScriptResult.Installed or DriverScriptResult.Declined) States.Remove(RepairKey);
-                else States[RepairKey] = new(result == DriverScriptResult.InstalledNeedsRestart ? InstallStep.NeedsRestart : InstallStep.Failed, Result: result, Now: now);
+                if (restarted || result is DriverScriptResult.Installed or DriverScriptResult.Declined) States.Remove(RepairKey);
+                else States[RepairKey] = new(result is DriverScriptResult.InstalledNeedsRestart or DriverScriptResult.FinishesAtRestart ? InstallStep.NeedsRestart : InstallStep.Failed, Result: result, Now: now, Problem: problem);
             }
-            RestartPending |= restart;
+            RestartPending = _restartPending || restart;
             Volatile.Write(ref _installing, 0);
             Changed?.Invoke();
             Progress?.Invoke();
-            InstallEnded?.Invoke(new DriverBatchOutcome(new[] { (package.Title, result, now) }, 0, DriverInstallBlock.None, restart, PutBack: false, Repair: true, RestorePoint: restorePoint));
+            if (restarted) return; // the check after the restart says it
+            InstallEnded?.Invoke(new DriverBatchOutcome(new[] { (record.Title, result, now) }, 0, DriverInstallBlock.None, restart, PutBack: false, Repair: true, RestorePoint: restorePoint, Problem: problem));
             if (put && !restart) _ = CheckAsync(force: true);
+        }
 
-            async Task<DriverScriptResult> RunRepairAsync()
+        /// <summary>
+        /// A repair an earlier Scarlett started and didn't see the end of (it closed while the screen was black): waited for
+        /// while its script still runs, then ended as usual. Does nothing when there is none.
+        /// </summary>
+        private static async Task TakeUpRepairAsync()
+        {
+            if (SettingsStore.Data.DriverRepair is not { } record || Interlocked.Exchange(ref _installing, 1) == 1) return;
+            DebugLogger.Log($"[Drivers] taking up the repair {record.Run:D} from before Scarlett closed");
+            try
             {
-                if (DriverScripts.Repair(package, gpu, DownloadPath(package.Sha256!), run, holdFile) is not { } script) return DriverScriptResult.CouldNotStart;
-                SetState(RepairKey, new(InstallStep.Approve));
-                bool removing = false;
-                var (ended, lines) = await RunAsync(script, run, "repair the graphics driver", () => SetState(RepairKey, new(InstallStep.Checking)), () =>
+                if (ScriptRunning())
                 {
-                    if (removing) return;
-                    if (removing = ReadResultFile(run).ContainsKey("installing"))
-                    {
-                        SetState(RepairKey, new(InstallStep.Installing));
-                        GraphicsInstalling?.Invoke();
-                    }
-                    // Until something is removed, a game or the charger can still stop it.
-                    else if (Block(ignoreBusy: true) is var block and not DriverInstallBlock.None && !File.Exists(holdFile))
-                        try { File.WriteAllText(holdFile, block.ToString()); }
-                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DebugLogger.Log($"[Drivers] hold file: {ex.Message}"); }
-                });
-                now = lines.TryGetValue("now", out var read) && read.Length > 0 ? read : null;
-                restorePoint = !lines.TryGetValue("restore", out var made) || made == "made";
-                // Ended in the middle by something else: the device may have no driver.
-                return DriverChecks.RepairResult(ended, lines.ContainsKey("installing"));
+                    SetState(RepairKey, new(InstallStep.Checking));
+                    Changed?.Invoke();
+                    while (ScriptRunning()) { FollowRepair(record.Run, null); await Task.Delay(2000); }
+                }
             }
+            catch (Exception ex) { DebugLogger.Log($"[Drivers] taking up the repair: {ex.GetType().Name} {ex.Message}"); }
+            var lines = ReadResultFile(record.Run);
+            if (lines.Count == 0)
+            {
+                // The admin prompt was never answered, or declined: nothing happened, and there is nothing to say.
+                SettingsStore.Data.DriverRepair = null;
+                SettingsStore.Save();
+                lock (Gate) States.Remove(RepairKey);
+                Volatile.Write(ref _installing, 0);
+                Changed?.Invoke();
+                return;
+            }
+            int? code = lines.TryGetValue("end", out var end) && int.TryParse(end, out int c) ? c : null;
+            EndRepair(record, code == null ? DriverScriptResult.Failed : DriverScripts.ResultOf(null, code), lines);
+        }
+
+        /// <summary>An elevated driver script runs, whoever started it: it holds a name in Windows until it ends.</summary>
+        private static bool ScriptRunning()
+        {
+            try
+            {
+                if (!Mutex.TryOpenExisting(DriverScripts.ScriptMutex, out var held)) return false;
+                held.Dispose();
+                return true;
+            }
+            catch (UnauthorizedAccessException) { return true; } // an administrator's, which can't be opened from here
         }
 
         /// <summary>The maker's package here and checked, before the admin prompt; what went wrong otherwise.</summary>

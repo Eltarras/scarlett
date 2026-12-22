@@ -366,7 +366,7 @@ namespace Scarlett.Tests
             foreach (var first in new[]
             {
                 "-ne $hash", "Get-AuthenticodeSignature -LiteralPath $file", "'Advanced Micro Devices'", // the package and its signer
-                "/EXTRACT=YES", "$found.Count -ne 1", "$catalogs.Count -eq 0", // unpacked, with a signed driver for this device
+                "/EXTRACT=YES", "$unpack.ExitCode -ne 0", "$missing.Count -gt 0", "$found.Count -ne 1", "$catalogs.Count -eq 0", // unpacked, with a signed driver for this device
                 "$script:copy = KeepCopy", "if (-not $script:copy) { Stop-Repair 52", // the driver in use
                 "RestorePoint \"", "Test-Path -LiteralPath $hold", "Stop-Repair 51", "Stop-Repair 53",
             })
@@ -398,11 +398,45 @@ namespace Scarlett.Tests
             var after = script.Substring(used);
             Assert.Equal(1, after.Split("Stop-Repair").Length - 1);
             Assert.Equal(1, after.Split("exit ").Length - 1);
+            // Installed is said only when this attempt took and the device has its version: the old driver still running,
+            // or a problem 14 the deleting left, isn't it.
+            Assert.Contains("if (-not $script:placed -or", script);
+            Assert.Contains("$state.version -eq $want", script);
+            Assert.Contains("function Put([string]$inf, [string]$id, [string]$want) {\n    $script:placed = $false", script.Replace("\r", ""));
+            Assert.Contains("if (Fits $now $want) { $code = 0 }", after);
+            Assert.Contains("if (Fits $now ([string]$present.DriverVersion)) { $code = 21 }", after);
+            Assert.Contains("Result \"end=$code\"", after);
             // The copy only goes once the new driver works, and Windows is never restarted.
             Assert.Contains("if ($code -eq 0) { Remove-Item -LiteralPath $script:copy.dir", after);
             Assert.DoesNotContain("Restart-Computer", script);
             Assert.DoesNotContain("shutdown", script);
             Assert.DoesNotContain("/reboot", script);
+        }
+
+        [Fact]
+        public void ARepairLeavesTheMakersExtensionPackageAlone()
+        {
+            var script = RepairScript();
+            // Lenovo's screen tuning is of the Extension class: neither named nor reachable by the display class filter.
+            Assert.DoesNotContain("e2f84ce7", script, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("$stored = @(Get-WindowsDriver -Online", script);
+            foreach (var part in script.Split("/delete-driver").Skip(1))
+                Assert.Matches(@"^ (\$o\.Driver|\$present\.InfName) ", part);
+            Assert.Contains("$old = @($stored | Where-Object", script);
+        }
+
+        [Fact]
+        public void ARestartAskedForHalfwayStillInstallsTheNewDriver()
+        {
+            var script = RepairScript();
+            int due = script.IndexOf("if ($gone -eq 3010) { $script:due = $true }", StringComparison.Ordinal);
+            int put = script.IndexOf("$now = Put $new.FullName $exact $want", StringComparison.Ordinal);
+            Assert.InRange(due, 1, put);
+            Assert.DoesNotContain("exit", script.Substring(due, put - due)); // only Stop-Repair, for a driver Windows didn't remove
+            // Refused until the restart: added to Windows' store, told apart from a driver that fails.
+            Assert.InRange(script.IndexOf("elseif (Waits $now) { $code = 56 }", StringComparison.Ordinal), put, script.IndexOf("Result 'putback=1'", StringComparison.Ordinal));
+            Assert.Contains("$script:due -and $script:added", script);
+            Assert.Equal(DriverScriptResult.FinishesAtRestart, DriverScripts.ResultOf(null, 56));
         }
 
         [Fact]

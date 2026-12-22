@@ -175,7 +175,7 @@ namespace Scarlett.Services.Drivers
         private static void AwaitRestart(DriverInstallRecord record)
         {
             Forget(record.InstanceId);
-            record.Boot = BootNow();
+            if (record.Boot.Length == 0) record.Boot = BootNow();
             SettingsStore.Data.DriversAwaitingRestart = SettingsStore.Data.DriversAwaitingRestart.Append(record).ToList();
         }
 
@@ -227,6 +227,7 @@ namespace Scarlett.Services.Drivers
         {
             var none = Array.Empty<DriverAfterRestart>();
             var d = SettingsStore.Data;
+            await TakeUpRepairAsync();
             string boot = BootNow();
             var due = d.DriversAwaitingRestart.Where(a => a.Boot != boot).ToList();
             if (due.Count == 0 || _readingAfterRestart) return none;

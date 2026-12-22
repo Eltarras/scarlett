@@ -242,6 +242,8 @@ namespace Scarlett.Models
         public List<DriverInstallRecord> DriversAwaitingRestart { get; set; } = new();
         /// <summary>Drivers whose installer finished and left the earlier driver running (DriverPackage.Key): not downloaded again by themselves; the latest 20.</summary>
         public List<string> DriversWithoutEffect { get; set; } = new();
+        /// <summary>A repair of the graphics driver that was started: taken up by the next Scarlett when this one closes meanwhile.</summary>
+        public DriverRepairRecord? DriverRepair { get; set; }
         /// <summary>The catalog's SHA-256 of installers that came with another hash or signer: not downloaded ahead again.</summary>
         public List<string> DriversNotTrusted { get; set; } = new();
         /// <summary>

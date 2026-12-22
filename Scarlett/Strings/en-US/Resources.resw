@@ -9468,7 +9468,7 @@
     <comment>UpdatesSettingsRows.Drivers.cs: the Drivers page: the row, and the title of its question</comment>
   </data>
   <data name="RepairGraphicsDetail0" xml:space="preserve">
-    <value>Deletes the graphics driver and installs {0}'s again. For a damaged or misbehaving one. It doesn't bring a newer driver.</value>
+    <value>Deletes the graphics driver and installs {0}'s again. For a damaged or misbehaving one, not for getting a newer one.</value>
     <comment>UpdatesSettingsRows.Drivers.cs: under it. {0}: Lenovo</comment>
   </data>
   <data name="Repair" xml:space="preserve">
@@ -9500,7 +9500,7 @@
     <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
   </data>
   <data name="RepairNoPictureDetail" xml:space="preserve">
-    <value>Wait 15 minutes. Then hold the power button until the handheld turns off, and turn it on again. If the driver still doesn't work, use Put back on this page.</value>
+    <value>Wait 20 minutes. Then hold the power button until the handheld turns off, and turn it on again. If the driver still doesn't work, use Put back on this page.</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
   <data name="RepairAmdSoftware" xml:space="preserve">
@@ -9531,6 +9531,10 @@
     <value>Graphics driver installed again. Restart to finish.</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
+  <data name="RepairFinishesAtRestart" xml:space="preserve">
+    <value>The fresh driver is in place, but Windows only starts using it after a restart. Scarlett checks it then, and offers Put back if it doesn't work.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
   <data name="RepairEarlierPutBack" xml:space="preserve">
     <value>The fresh driver didn't work, so Scarlett put the one you had back</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
@@ -9539,12 +9543,24 @@
     <value>The fresh driver didn't work, so Scarlett put the one you had back. Restart to finish.</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
+  <data name="RepairMakersIsNewer0" xml:space="preserve">
+    <value>{0}'s is newer than yours.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairMakersIsOlder0" xml:space="preserve">
+    <value>{0}'s is older than yours.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairLeftBroken0" xml:space="preserve">
+    <value>The graphics driver doesn't work now (Windows' problem code {0}). Restart, then use Put back on this page.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
   <data name="RepairLeftBroken" xml:space="preserve">
     <value>The graphics driver doesn't work now. Restart, then use Put back on this page.</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
   <data name="RepairNotUnpacked0" xml:space="preserve">
-    <value>Nothing was changed: {0}'s package couldn't be unpacked and checked</value>
+    <value>Nothing was removed: {0}'s package couldn't be unpacked and checked</value>
     <comment>UpdatesSettingsRows.Drivers.cs: {0}: Lenovo</comment>
   </data>
   <data name="RepairNoRoom" xml:space="preserve">
@@ -9572,7 +9588,7 @@
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
   <data name="NoRestorePoint" xml:space="preserve">
-    <value>Windows didn't make a restore point (it makes at most one a day).</value>
+    <value>There is no new restore point: Windows makes at most one a day, and none with System Protection off.</value>
     <comment>UpdatesSettingsRows.Drivers.cs: after a repair</comment>
   </data>
   <data name="Limit0Device1" xml:space="preserve">

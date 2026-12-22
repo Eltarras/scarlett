@@ -20,6 +20,10 @@ namespace Scarlett.Services.Drivers
         LeftBroken,
         // A repair that ended before anything was removed (DriverScripts.Repair.cs).
         NotUnpacked, NoRoom, NoCopy, SharedDriver, NotRemoved, HeldBack,
+        /// <summary>Its driver is added, and Windows puts it on the device at the restart.</summary>
+        FinishesAtRestart,
+        /// <summary>Another of these scripts is running.</summary>
+        Busy,
     }
 
     /// <summary>One driver of a batch: a maker's package the app downloaded and checked (<see cref="Downloaded"/>), or one Windows Update offers.</summary>
@@ -48,6 +52,7 @@ namespace Scarlett.Services.Drivers
         internal const string BackupsFolder = "DriverBackups";
         internal const string ResultsFolder = "DriverResults";
         internal const string StagingFolder = "Drivers";
+        internal const string ScriptMutex = @"Global\ScarlettDrivers";
         internal const string BackupManifest = "backup.json";
 
         private static readonly Regex InstanceIdChars = new(@"^[A-Za-z0-9\\&_.#{}\-]{1,200}$", RegexOptions.CultureInvariant);
@@ -106,6 +111,8 @@ namespace Scarlett.Services.Drivers
             (_, 53) => DriverScriptResult.SharedDriver,
             (_, 54) => DriverScriptResult.NotRemoved,
             (_, 55) => DriverScriptResult.HeldBack,
+            (_, 56) => DriverScriptResult.FinishesAtRestart,
+            (_, 57) => DriverScriptResult.Busy,
             _ => DriverScriptResult.Failed,
         };
 
@@ -276,6 +283,11 @@ namespace Scarlett.Services.Drivers
                 if (Test-Path -LiteralPath $d) { if ((Get-Item -LiteralPath $d -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { exit 10 } }
                 else { New-Item -ItemType Directory -Path $d -Force | Out-Null }
             }
+            # One at a time on this PC, also when Scarlett was closed and opened again while one ran. Windows drops it with the script.
+            $only = New-Object Threading.Mutex($false, '{{ScriptMutex}}')
+            try { if (-not $only.WaitOne(0)) { exit 57 } } catch [Threading.AbandonedMutexException] { }
+            # Left by a script that was ended.
+            Get-ChildItem -LiteralPath $staging -Directory -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-1) } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
             Get-ChildItem -LiteralPath $results -Filter *.txt -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-14) } | Remove-Item -Force -ErrorAction SilentlyContinue
             # Tried again: the app reads the file while this writes it.
             function Note([string]$line) {
