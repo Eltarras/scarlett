@@ -186,8 +186,13 @@ namespace Scarlett.Services.Drivers
             get { lock (Gate) return _finished.ToList(); }
         }
 
-        /// <summary>A driver installed since Scarlett started needs a restart to finish.</summary>
-        public static bool RestartPending { get; private set; }
+        /// <summary>A driver installed since Windows started needs a restart to finish, also when Scarlett has restarted since.</summary>
+        public static bool RestartPending
+        {
+            get => _restartPending || SettingsStore.Data.DriversAwaitingRestart.Any(a => a.Boot == BootNow());
+            private set => _restartPending = value;
+        }
+        private static bool _restartPending;
 
         /// <summary>A row's step changed (raised on any thread): the rows are redrawn, not rebuilt.</summary>
         public static event Action? Progress;
