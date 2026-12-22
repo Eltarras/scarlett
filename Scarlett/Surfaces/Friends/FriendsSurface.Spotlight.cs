@@ -218,14 +218,14 @@ namespace Scarlett.Surfaces
             // Above the keyboard: this panel ends near the foot of the screen, so what it covers is cut off the panel.
             body.Margin = new Thickness(0, 0, 0, typing ? Math.Max(0, height - 230) : 0);
             if (banner.Children.Count == 0 || banner.Children[^1] is not Grid row) return;
-            if (_shade is var (shade, wide) && wide != fit.Stacked)
+            if (_shade is var (shade, wide) && wide != fit.WideShade)
             {
-                shade.Background = Shade(fit.Stacked);
-                _shade = (shade, fit.Stacked);
+                shade.Background = Shade(fit.WideShade);
+                _shade = (shade, fit.WideShade);
             }
             if (_status is { } line && line.MaxLines != fit.StatusLines) line.MaxLines = fit.StatusLines;
-            Say(_playLabel, fit.ShortGame);
-            Say(_chatLabel, fit.ShortChat);
+            Say(_playLabel, fit.ShortWords);
+            Say(_chatLabel, fit.ShortWords);
             if (row.Children[0] is Viewbox avatar) avatar.Width = avatar.Height = fit.Face;
             if (row.Children[2] is not StackPanel buttons) return;
             buttons.Visibility = Chatting ? Visibility.Collapsed : Visibility.Visible;

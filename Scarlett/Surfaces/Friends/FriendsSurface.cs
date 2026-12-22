@@ -356,7 +356,7 @@ namespace Scarlett.Surfaces
             else if (_model.Selected is Person p)
             {
                 if (p.ShownGame is string game) hints.Add(("A", _shortHints ? GameVerb(game) : GameLabel(game)));
-                if (ChatLabel(p) is string label) hints.Add(("X", label));
+                if (ChatLabel(p) is string label) hints.Add(("X", _shortHints ? L10n.Get("Chat") : label));
                 hints.Add(("Y", L10n.Get("Profile")));
             }
             if (_model.FilterOptions().Count > 1) hints.Add(("LT RT", L10n.Get("Filter")));

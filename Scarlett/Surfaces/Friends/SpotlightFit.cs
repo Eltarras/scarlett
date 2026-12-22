@@ -8,18 +8,18 @@ namespace Scarlett.Surfaces
     /// buttons go under it, and their words get shorter, before it does. XAML-free, so the tests can hold it.
     /// </summary>
     /// <param name="Stacked">The buttons are on a line of their own, under the friend.</param>
-    /// <param name="ShortGame">The play button says "Play", without the game (which is under the friend's name as well).</param>
-    /// <param name="ShortChat">"Chat" for Steam's too.</param>
+    /// <param name="ShortWords">The play button says "Play", without the game (which is under the friend's name as well), and the other "Chat" for Steam's too.</param>
+    /// <param name="WideShade">The words reach across to the bright side of the game's art: the shade does too.</param>
     /// <param name="StatusLines">How many lines what the friend is doing may take: the strip has room for one.</param>
     /// <param name="Face">The size of the friend's picture.</param>
-    internal readonly record struct SpotlightFit(bool Stacked, bool ShortGame, bool ShortChat, int StatusLines, double Face, double Height)
+    internal readonly record struct SpotlightFit(bool Stacked, bool ShortWords, bool WideShade, int StatusLines, double Face, double Height)
     {
         /// <summary>The space beside the banner's words, on each side; between the picture, the name and the buttons; and between the buttons.</summary>
         public const double Side = 20, Gap = 14, ButtonGap = 8;
         /// <summary>The longest words on a button; more is cut with "…".</summary>
         public const double ButtonWords = 170;
 
-        private const double StackBelow = 500, ShortGameBelow = 640, ShortHintsBelow = 900;
+        private const double StackBelow = 500, ShortWordsBelow = 640, ShortHintsBelow = 900;
 
         /// <param name="chatting">The conversation has the controller: the banner is a strip without buttons.</param>
         public static SpotlightFit For(double width, double height, bool chatting)
@@ -28,7 +28,7 @@ namespace Scarlett.Surfaces
             double banner = Math.Floor(chatting ? Math.Clamp(height * 0.2, 76, 108) : Math.Clamp(height * 0.38, stacked ? 150 : 116, 210));
             // Under the friend there is the line of buttons as well: 40 and the space over it.
             double face = banner < (stacked ? 190 : 150) ? 48 : 72;
-            return new(stacked, width < ShortGameBelow, stacked, chatting ? 1 : 2, face, banner);
+            return new(stacked, width < ShortWordsBelow, width < StackBelow, chatting ? 1 : 2, face, banner);
         }
 
         /// <summary>The width left for the friend's name beside <paramref name="buttons"/>, their width together.</summary>

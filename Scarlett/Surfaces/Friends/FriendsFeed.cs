@@ -40,7 +40,7 @@ namespace Scarlett.Surfaces
 
         public IReadOnlyList<Person> People => _people;
 
-        /// <summary>A refresh has finished at least once.</summary>
+        /// <summary>The services have answered at least once.</summary>
         public bool Loaded { get; private set; }
 
         /// <summary>At least one service answered with a friends list.</summary>
@@ -59,7 +59,10 @@ namespace Scarlett.Surfaces
             return null;
         }
 
-        /// <summary>A refresh finished (or failed): the list may have changed.</summary>
+        /// <summary>
+        /// The list may have changed: the services answered, or the refresh failed. Once more in the same refresh when Steam
+        /// friends' last games came in after them.
+        /// </summary>
         public event Action? Changed;
 
         /// <summary>The next <see cref="RefreshAsync"/> asks the services even if the last was under 2 minutes ago.</summary>
@@ -82,6 +85,7 @@ namespace Scarlett.Surfaces
 #endif
             _refreshing = true;
             _nextRefresh = now.AddMinutes(2);
+            bool told = false;
             try
             {
                 LoadHistory();
@@ -148,13 +152,14 @@ namespace Scarlett.Surfaces
                         return p with { LastSeen = seen, LastGame = last };
                     }).ToList();
                     Loaded = true;
+                    told = true;
                     Changed?.Invoke();
                 }
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Friends] refresh failed: {ex.GetType().Name}");
-                Changed?.Invoke();
+                if (!told) Changed?.Invoke();
             }
             finally { _refreshing = false; }
         }

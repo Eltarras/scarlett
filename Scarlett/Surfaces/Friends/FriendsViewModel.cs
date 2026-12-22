@@ -97,7 +97,12 @@ namespace Scarlett.Surfaces
                 _openProfile(p.ProfileUrl);
                 return true;
             });
-            AddAction(Chat, _ => Selected is Person p && _chat(p));
+            AddAction(Chat, _ =>
+            {
+                if (Selected is not Person p || !_chat(p)) return false;
+                _picked = true;
+                return true;
+            });
         }
 
         /// <summary>The service shown, or null for everyone.</summary>
@@ -132,6 +137,9 @@ namespace Scarlett.Surfaces
         /// <summary>The friend last shown, so a refresh keeps them selected wherever the list puts them.</summary>
         public string? SelectedKey { get; private set; }
 
+        /// <summary>The player moved to the friend selected, or opened their messages; false while it is only the first one.</summary>
+        private bool _picked;
+
         /// <summary>Regroups from the friends as they are now, keeping the same friend selected.</summary>
         public void Refresh()
         {
@@ -148,7 +156,9 @@ namespace Scarlett.Surfaces
             Sections = Sectioned(Playing, Online, Offline);
             List = Sections.SelectMany(s => s.People).ToList();
 
-            var key = SelectedKey;
+            // Steam friends' last games come after the friends themselves: until the player picks somebody, a first friend
+            // without a game gives way to the one the games put on top, or the page would open partway down the list.
+            var key = !_picked && Index == 0 && Selected?.ShownGame == null ? null : SelectedKey;
             int kept = key == null ? -1 : List.ToList().FindIndex(p => p.Key == key);
             Index = kept >= 0 ? kept : Math.Clamp(Index, 0, Math.Max(0, List.Count - 1));
             Remember();
@@ -228,6 +238,7 @@ namespace Scarlett.Surfaces
             Filter = filter;
             Index = 0;
             SelectedKey = null;
+            _picked = false;
             Regroup();
             Tell(before);
             return true;
@@ -246,6 +257,7 @@ namespace Scarlett.Surfaces
             if (index < 0 || index >= List.Count) return false;
             var before = Note();
             Index = index;
+            _picked = true;
             Remember();
             Tell(before);
             return true;

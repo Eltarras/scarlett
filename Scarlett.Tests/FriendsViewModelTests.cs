@@ -167,6 +167,33 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ThePageOpensOnAGameEvenWhenTheGamesComeAfterTheFriends()
+        {
+            var h = new Harness(Steam("Ann"), Steam("Bo"), Steam("Cy"));
+            Assert.Equal("Ann", h.Model.Selected?.Name);
+            h.People[2] = Steam("Cy", last: "Celeste", hoursAgo: 3);
+            h.Model.Refresh();
+            Assert.Equal(0, h.Model.Index);
+            Assert.Equal("Cy", h.Model.Selected?.Name);
+            // One with a game stays, or A could start another friend's game than the one just read.
+            h.People[1] = Steam("Bo", online: true, game: "Hades");
+            h.Model.Refresh();
+            Assert.Equal("Cy", h.Model.Selected?.Name);
+        }
+
+        [Fact]
+        public void AFriendThePlayerWentBackToStaysWhenTheGamesCome()
+        {
+            var h = new Harness(Steam("Ann"), Steam("Bo"), Steam("Cy"));
+            Assert.True(h.Model.Run(FriendsViewModel.SelectNext));
+            Assert.True(h.Model.Run(FriendsViewModel.SelectPrevious));
+            h.People[2] = Steam("Cy", last: "Celeste", hoursAgo: 3);
+            h.Model.Refresh();
+            Assert.Equal("Ann", h.Model.Selected?.Name);
+            Assert.Equal(1, h.Model.Index);
+        }
+
+        [Fact]
         public void SelectionStopsAtTheEnds()
         {
             var h = new Harness(Steam("Ann", online: true), Steam("Bo", online: true));
