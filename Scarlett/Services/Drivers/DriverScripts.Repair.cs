@@ -55,6 +55,8 @@ namespace Scarlett.Services.Drivers
                 foreach ($id in $ids) { if ($text -match ('(?im),[ \t]*' + [regex]::Escape($id) + '[ \t]*(;.*)?\r?$')) { return $true } }
                 return $false
             }
+            # A driver package of the display class, as its INF says.
+            function Shows([string]$inf) { [IO.File]::ReadAllText($inf) -match "(?im)^[ \t]*ClassGUID[ \t]*=[ \t]*\{$display\}" }
             # On a driver of the maker's, without a problem.
             function Works($state) { $null -ne $state -and $state.problem -eq 0 -and $state.inf -like 'oem*.inf' }
             # The new driver is in Windows' store and only the restart is missing. Not for a driver that is on and fails.
@@ -124,7 +126,7 @@ namespace Scarlett.Services.Drivers
 
             # AMD's display drivers in Windows' store that name this device.
             $stored = @(Get-WindowsDriver -Online | Where-Object {
-                ([string]$_.ClassGuid).Trim('{', '}') -eq $display -and $_.ProviderName -like 'Advanced Micro Devices*' -and (Names $_.OriginalFileName) })
+                $_.ProviderName -like 'Advanced Micro Devices*' -and (Shows $_.OriginalFileName) -and (Names $_.OriginalFileName) })
             if (@($stored | Where-Object { $_.Driver -eq $present.InfName }).Count -ne 1) { Stop-Repair 52 "$($present.InfName) isn't AMD's display driver for this device" }
             # Other graphics devices, connected or not (an external one): their driver stays.
             $chip = ($device.Split('&') | Select-Object -First 2) -join '&'
@@ -142,7 +144,7 @@ namespace Scarlett.Services.Drivers
             if (-not $unpack.WaitForExit(600000)) { & taskkill.exe /PID $unpack.Id /T /F | Out-Null; Stop-Repair 50 'unpacking took too long' }
             if ($unpack.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $open)) { Stop-Repair 50 "not unpacked ($($unpack.ExitCode))" }
             $found = @(Get-ChildItem -LiteralPath $open -Recurse -Filter *.inf -File | Where-Object {
-                [IO.File]::ReadAllText($_.FullName) -match "(?im)^[ \t]*ClassGUID[ \t]*=[ \t]*\{$display\}" -and (Names $_.FullName) })
+                (Shows $_.FullName) -and (Names $_.FullName) })
             if ($found.Count -ne 1) { Stop-Repair 50 "$($found.Count) display drivers for this device in the package" }
             $new = $found[0]
             $text = [IO.File]::ReadAllText($new.FullName)

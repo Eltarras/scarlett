@@ -333,7 +333,7 @@ namespace Scarlett.Tests
             Assert.Contains("$restartDue = $false", Script(offer with { Package = offer.Package with { NeedsRestart = false } }));
             // The backup of a driver that works is looked for before the present, broken one could replace it.
             int stays = script.IndexOf("(the earlier one stays)", StringComparison.Ordinal);
-            Assert.InRange(stays, 1, script.IndexOf("/export-driver", StringComparison.Ordinal));
+            Assert.InRange(stays, 1, script.IndexOf("$script:kept = KeepCopy", StringComparison.Ordinal));
             Assert.InRange(stays, 1, script.IndexOf("Remove-Item -LiteralPath $_.FullName -Recurse", StringComparison.Ordinal));
             // An older copy goes only once the new one is there: an export that fails leaves it.
             Assert.InRange(script.IndexOf("/export-driver", StringComparison.Ordinal), 1, script.IndexOf("Remove-Item -LiteralPath $_.FullName -Recurse", StringComparison.Ordinal));
@@ -380,7 +380,7 @@ namespace Scarlett.Tests
         {
             var script = RepairScript();
             Assert.Contains("$display = '4d36e968-e325-11ce-bfc1-08002be10318'", script);
-            Assert.Contains("-eq $display -and $_.ProviderName -like 'Advanced Micro Devices*' -and (Names $_.OriginalFileName)", script);
+            Assert.Contains("$_.ProviderName -like 'Advanced Micro Devices*' -and (Shows $_.OriginalFileName) -and (Names $_.OriginalFileName)", script);
             Assert.Contains("$others -notcontains $_.Driver", script);
             int old = script.IndexOf("/delete-driver $o.Driver |", StringComparison.Ordinal), used = script.IndexOf("/delete-driver $present.InfName /uninstall /force", StringComparison.Ordinal);
             Assert.InRange(old, 1, used);
