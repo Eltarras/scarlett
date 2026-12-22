@@ -42,21 +42,12 @@ namespace Scarlett.Services
                 try
                 {
                     var vault = new PasswordVault();
-                    string? before = null;
-                    try
+                    // Adding replaces the value stored under this name, so the old one stays when the new one is refused.
+                    if (value != null) vault.Add(new PasswordCredential(Resource, name, value));
+                    else
                     {
-                        var stored = vault.Retrieve(Resource, name);
-                        try { stored.RetrievePassword(); before = stored.Password; }
-                        catch (Exception ex) { DebugLogger.Log($"[Secrets] {name} couldn't be read before it was replaced: {ex.Message}"); }
-                        vault.Remove(stored);
-                    }
-                    catch (Exception ex) when (ex.HResult == unchecked((int)0x80070490)) { /* nothing stored yet */ }
-                    try { if (value != null) vault.Add(new PasswordCredential(Resource, name, value)); }
-                    catch when (!string.IsNullOrEmpty(before))
-                    {
-                        // The new one was refused with the old one already out: the old one goes back.
-                        vault.Add(new PasswordCredential(Resource, name, before));
-                        throw;
+                        try { vault.Remove(vault.Retrieve(Resource, name)); }
+                        catch (Exception ex) when (ex.HResult == unchecked((int)0x80070490)) { /* nothing stored */ }
                     }
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Secrets] write {name} failed: {ex.Message}"); return false; }

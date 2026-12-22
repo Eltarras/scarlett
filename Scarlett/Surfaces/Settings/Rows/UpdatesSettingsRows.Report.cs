@@ -50,6 +50,8 @@ namespace Scarlett.Surfaces
             public FrameworkElement? Drawn { get; set; }
             public ProblemReport? DrawnFor { get; set; }
             public bool Sending { get; set; }
+            /// <summary>The report's ID once it went, for a page still open under the one the player was on then.</summary>
+            public string? SentId { get; set; }
             public PadPanel? CategoryPage { get; set; }
         }
 
@@ -199,6 +201,7 @@ namespace Scarlett.Surfaces
         private async Task SendReportAsync(ReportDraft draft, PadPanel preview)
         {
             if (draft.Sending || draft.Report == null) return;
+            if (draft.SentId is string sentId) { OpenReportSent(draft, preview, sentId); return; } // not a second time
 #if DEBUG
             if (DevPreview.ReportAnswer is { } fake)
             {
@@ -243,6 +246,7 @@ namespace Scarlett.Surfaces
                 d.ProblemReportsSent = ReportLimit.Record(d.ProblemReportsSent, DateTime.UtcNow);
                 SettingsStore.Save();
                 DebugLogger.Log($"[Report] sent as {answer.Id} ({ProblemReport.WireId(draft.Category)}, {draft.Report.LogLines} log lines)");
+                draft.SentId = answer.Id;
                 if (left) Host.ShowToast($"{L10n.Get("ReportSentTitle")}  ·  {answer.Id}");
                 else OpenReportSent(draft, preview, answer.Id!);
             }

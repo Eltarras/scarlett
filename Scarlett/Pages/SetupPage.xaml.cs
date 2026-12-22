@@ -106,18 +106,24 @@ namespace Scarlett.Pages
         {
             ProblemText.Visibility = Visibility.Collapsed;
             // async void: an error escaping here could end the app, and declining the tool's administrator prompt is one.
+            bool opened = true;
             try
             {
                 if (_problem == XboxModeProblem.NotHomeApp)
-                    await Windows.System.Launcher.LaunchUriAsync(new Uri(XboxModeSettings));
+                    opened = await Windows.System.Launcher.LaunchUriAsync(new Uri(XboxModeSettings));
                 else if (File.Exists(XfsetExe))
                     Process.Start(new ProcessStartInfo(XfsetExe) { UseShellExecute = true })?.Dispose();
                 else
-                    await Windows.System.Launcher.LaunchUriAsync(new Uri(XfsetPage));
+                    opened = await Windows.System.Launcher.LaunchUriAsync(new Uri(XfsetPage));
+                if (!opened) DebugLogger.Log("[Setup] Xbox mode step: Windows didn't open it");
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Setup] Xbox mode step couldn't start: {ex.GetType().Name} {ex.Message}");
+                opened = false;
+            }
+            if (!opened)
+            {
                 ProblemText.Text = L10n.Format("CouldnTOpen0", _problem == XboxModeProblem.NotHomeApp
                     ? L10n.Get("Settings") : "Xbox Full Screen Experience Tool");
                 ProblemText.Visibility = Visibility.Visible;
