@@ -188,6 +188,8 @@ namespace Scarlett
             DesktopMode.Init(DispatcherQueue, this);
             // A game left running behind Scarlett: the focus is made sure of, and the game held while Scarlett is in front.
             HomeGameHold.Start(DispatcherQueue, () => ShellPageControl.GameMenuOverGame, () => ShellPageControl.LaunchUnderWay);
+            // Where the graphics driver needs it (the Legion Go 2), AMD Software's background is up before it's asked for.
+            AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay);
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;
             AppWindow.Closing += (_, args) =>
@@ -243,7 +245,7 @@ namespace Scarlett
         /// <summary>
         /// A safe start was lifted (Services.SafeStart; UI thread, once): what it held back starts, in the order the start
         /// runs it: game presets (PowerService.Start, from the first ShellPage), the controller's chip, the lighting, the
-        /// back buttons and the external controller switch. The overlay and frame counter, the AMD driver features and the
+        /// back buttons, the external controller switch and AMD Software's service (AmdSoftwareStart). The overlay and frame counter, the AMD driver features and the
         /// live achievement checks need nothing: they read SafeStart.Active each time (the next tick, the next read, the
         /// next game).
         /// </summary>
@@ -261,6 +263,7 @@ namespace Scarlett
             Run("the lighting", AllyLighting.Start);
             Run("the back buttons", () => BackButtonRemapApplier.Start(DispatcherQueue, DeviceButtonContext));
             Run("the external controller switch", ExternalControllerSwitch.StartHeld);
+            Run("AMD Software's service", () => AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay));
         }
 
         /// <summary>Safe mode's page over the launcher (a second launch asked for safe mode while Scarlett is in it).</summary>

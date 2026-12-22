@@ -2125,7 +2125,10 @@ namespace Scarlett.Surfaces
             ApplyMenuState();
         }
 
-        private void MenuToggleRsr() => MenuGfxResult(AmdGraphics.SetRsr(!AmdGraphics.Read().Rsr.On, null), PresetPart.Rsr);
+        private void MenuToggleRsr() => MenuGfxResult(AmdGraphics.SetRsr(!AmdGraphics.Read().Rsr.Wanted, null), PresetPart.Rsr);
+        /// <summary>RSR on or off, or that it was asked for and AMD Software is being started for it (AmdGraphics.Feature.Pending).</summary>
+        private static string MenuRsrValue() =>
+            AmdGraphics.Shown().Rsr is var f && f.Pending ? L10n.Get("StartingEllipsis") : L10n.Get(f.On ? "On" : "Off");
         private void MenuToggleFsr4() => MenuGfxResult(AmdGraphics.SetFsr4(!AmdGraphics.Read().Fsr4.On), PresetPart.Fsr4);
         private void MenuToggleFrameGen() => MenuGfxResult(AmdGraphics.SetFrameGen(!AmdGraphics.Read().FrameGen.On), PresetPart.FrameGen);
 
@@ -2204,7 +2207,7 @@ namespace Scarlett.Surfaces
         {
             var amd = DeviceProfile.IsLivingRoom ? null : AmdGraphics.Shown();
             return StateTileDevice(new GameMenuDevice(PowerService.Supported, DeviceProfile.IsLivingRoom, Brightness: true,
-                amd?.Rsr.Supported == true, amd?.Fsr4.Supported == true, amd?.FrameGen.Supported == true,
+                amd?.Rsr is { Supported: true } or { Waiting: true }, amd?.Fsr4.Supported == true, amd?.FrameGen.Supported == true,
                 FanMode: Services.Devices.Handheld.Current.Thermal?.Available == true, Lossless: LosslessScaling.Installed,
                 Capture: _model.ReadsCapture && GameCapture.Available, Discord: ExperimentalFeatures.IsOn(ExperimentalFeature.DiscordTiles)
                     && _model.ReadsDiscord && DiscordClient.Installed), st);
@@ -4859,9 +4862,9 @@ namespace Scarlett.Surfaces
                         if (amd.Fsr4.Supported)
                             Row(body, RowKind.Switch, L10n.Get("Fsr4Upscaling"), _ => OnOff(AmdGraphics.Shown().Fsr4.On), null,
                                 _ => MenuToggleFsr4(), L10n.Get("Fsr4UpscalingDescription"), on: _ => AmdGraphics.Shown().Fsr4.On);
-                        if (amd.Rsr.Supported)
+                        if (amd.Rsr.Supported || amd.Rsr.Waiting)
                         {
-                            Row(body, RowKind.Switch, L10n.Get("RSRRadeonSuperResolution"), _ => OnOff(AmdGraphics.Shown().Rsr.On), null,
+                            Row(body, RowKind.Switch, L10n.Get("RSRRadeonSuperResolution"), _ => MenuRsrValue(), null,
                                 _ => MenuToggleRsr(), L10n.Get("RSRRadeonSuperResolutionDescription"), on: _ => AmdGraphics.Shown().Rsr.On);
                             Row(body, RowKind.Slider, L10n.Get("RSRSharpness"), _ => MenuRsrSharpnessLabel(), null, MenuStepRsrSharpness,
                                 enabled: _ => AmdGraphics.Shown().Rsr.On, fraction: _ => MenuRsrSharpness() ?? 0);
