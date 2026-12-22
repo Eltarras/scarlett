@@ -341,4 +341,16 @@
   <ItemGroup>
     <Compile Include="../Scarlett/Surfaces/Themes/ThemePreview.cs" Link="Surfaces/ThemePreview.cs" />
   </ItemGroup>
+  <!-- What the stores' own files and answers say is installed, owned and played, and a downloaded update. -->
+  <ItemGroup>
+    <Compile Include="../Scarlett/Services/Library/Vdf.cs" Link="Library/Vdf.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamAppInfo.cs" Link="Library/SteamAppInfo.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamManifest.cs" Link="Library/SteamManifest.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamCommunity.Pages.cs" Link="Library/SteamCommunity.Pages.cs" />
+    <Compile Include="../Scarlett/Services/Library/EpicManifest.cs" Link="Library/EpicManifest.cs" />
+    <Compile Include="../Scarlett/Services/Library/XboxPackageNames.cs" Link="Library/XboxPackageNames.cs" />
+    <Compile Include="../Scarlett/Services/Library/XboxFriends.Answers.cs" Link="Library/XboxFriends.Answers.cs" />
+    <Compile Include="../Scarlett/Services/Library/GameLaunchOptions.Programs.cs" Link="Library/GameLaunchOptions.Programs.cs" />
+    <Compile Include="../Scarlett/Services/UpdateCheck.Download.cs" Link="Services/UpdateCheck.Download.cs" />
+  </ItemGroup>
 </Project>
