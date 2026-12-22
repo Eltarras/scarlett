@@ -178,9 +178,7 @@ namespace Scarlett.Services
                 for (uint slot = 0; slot < 4; slot++)
                 {
                     if (XInputGetState(slot, out var state) != 0) continue;
-                    var b = (GamepadButtons)(((state.Buttons & 0x000F) << 6)
-                        | ((state.Buttons & 0x0030) >> 4) | ((state.Buttons & 0x0300) << 2)
-                        | ((state.Buttons & 0xF000) >> 10));
+                    var b = PadButtonNumbers.FromXInput(state.Buttons);
                     used |= InUse(b, state.LeftX / 32768.0, state.LeftY / 32768.0, state.RightX / 32768.0, state.RightY / 32768.0,
                         state.LeftTrigger / 255.0, state.RightTrigger / 255.0);
                     AddReading(b, state.LeftX / 32768.0, state.LeftY / 32768.0, state.LeftTrigger / 255.0, state.RightTrigger / 255.0);
