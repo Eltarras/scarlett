@@ -5,7 +5,6 @@ using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -187,20 +186,13 @@ namespace Scarlett.Services
             using var response = await client.GetAsync(release.InstallerUrl, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             using var download = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
-            var buffer = new byte[81920];
-            long total = 0;
-            int count;
-            while ((count = await download.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
-            {
-                total += count;
-                if (total > release.Size) throw new InvalidDataException(L10n.Get("ScarlettSetupIsLargerThanExpected"));
-                await file.WriteAsync(buffer.AsMemory(0, count), token).ConfigureAwait(false);
-            }
+            if (!await SaveAsync(download, file, release.Size, token).ConfigureAwait(false))
+                throw new InvalidDataException(L10n.Get("ScarlettSetupIsLargerThanExpected"));
         }
 
         internal static async Task VerifyAsync(Release release, Stream file, CancellationToken token)
         {
-            if (file.Length != release.Size || !(await SHA256.HashDataAsync(file, token)).AsSpan().SequenceEqual(release.Sha256))
+            if (!await IsSetupAsync(release, file, token))
                 throw new InvalidDataException(L10n.Get("SetupDownloadCouldNotBeVerified"));
         }
 
