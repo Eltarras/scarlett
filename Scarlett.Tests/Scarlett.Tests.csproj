@@ -54,6 +54,7 @@
     <Compile Include="../Scarlett/Services/ProcessFamily.cs" Link="Services/ProcessFamily.cs" />
     <Compile Include="../Scarlett/Services/Library/Emulation/*.cs" LinkBase="Library/Emulation" />
     <Compile Include="../Scarlett/Services/DebugLogger.cs" Link="Services/DebugLogger.cs" />
+    <Compile Include="../Scarlett/Services/SafeFile.cs" Link="Services/SafeFile.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverCatalog.cs" Link="Services/Drivers/DriverCatalog.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverMatching.cs" Link="Services/Drivers/DriverMatching.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverScripts.cs" Link="Services/Drivers/DriverScripts.cs" />

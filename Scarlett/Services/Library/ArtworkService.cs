@@ -1288,21 +1288,12 @@ namespace Scarlett.Services.Library
 
         private static ConcurrentDictionary<string, string> Overrides => ArtOverrides.Value;
 
-        private static ConcurrentDictionary<string, string> LoadOverrides()
-        {
-            try
-            {
-                if (File.Exists(OverridesPath)
-                    && JsonSerializer.Deserialize(File.ReadAllText(OverridesPath), ScarlettJsonContext.Default.DictionaryStringString) is { } saved)
-                    return new ConcurrentDictionary<string, string>(saved);
-            }
-            catch (Exception ex) { DebugLogger.Log($"[Art] read overrides failed: {ex.Message}"); }
-            return new();
-        }
+        private static ConcurrentDictionary<string, string> LoadOverrides() =>
+            new(SafeFile.Read(OverridesPath, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.DictionaryStringString)) ?? new());
 
         private static void SaveOverrides()
         {
-            try { File.WriteAllText(OverridesPath, JsonSerializer.Serialize(new Dictionary<string, string>(Overrides), ScarlettJsonContext.Default.DictionaryStringString)); }
+            try { SafeFile.Write(OverridesPath, JsonSerializer.Serialize(new Dictionary<string, string>(Overrides), ScarlettJsonContext.Default.DictionaryStringString)); }
             catch (Exception ex) { DebugLogger.Log($"[Art] save overrides failed: {ex.Message}"); }
         }
 

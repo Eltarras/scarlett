@@ -163,24 +163,16 @@ namespace Scarlett.Surfaces
         private void LoadHistory()
         {
             if (_played != null) return;
-            _played = new();
-            _seen = new();
-            try
-            {
-                if (File.Exists(PlayedFile))
-                    _played = JsonSerializer.Deserialize(File.ReadAllText(PlayedFile), ScarlettJsonContext.Default.ListFriendPlay) ?? new();
-                if (File.Exists(SeenFile))
-                    _seen = JsonSerializer.Deserialize(File.ReadAllText(SeenFile), ScarlettJsonContext.Default.DictionaryStringInt64) ?? new();
-            }
-            catch (Exception ex) { DebugLogger.Log($"[Friends] history unreadable: {ex.GetType().Name}"); }
+            _played = SafeFile.Read(PlayedFile, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.ListFriendPlay)) ?? new();
+            _seen = SafeFile.Read(SeenFile, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.DictionaryStringInt64)) ?? new();
         }
 
         private void SaveHistory()
         {
             try
             {
-                File.WriteAllText(PlayedFile, JsonSerializer.Serialize(_played!, ScarlettJsonContext.Default.ListFriendPlay));
-                File.WriteAllText(SeenFile, JsonSerializer.Serialize(_seen!, ScarlettJsonContext.Default.DictionaryStringInt64));
+                SafeFile.Write(PlayedFile, JsonSerializer.Serialize(_played!, ScarlettJsonContext.Default.ListFriendPlay));
+                SafeFile.Write(SeenFile, JsonSerializer.Serialize(_seen!, ScarlettJsonContext.Default.DictionaryStringInt64));
             }
             catch (Exception ex) { DebugLogger.Log($"[Friends] history not saved: {ex.GetType().Name}"); }
         }
