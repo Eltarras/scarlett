@@ -58,6 +58,14 @@ namespace Scarlett.Surfaces
             ];
         }
 
+        /// <summary>Keeps an API key in the Credential Locker; false when Windows refused it.</summary>
+        private static bool SaveKey(string name, string? key, string setting)
+        {
+            if (!SecretStore.Set(name, key)) return false;
+            Saved(setting);
+            return true;
+        }
+
         /// <summary>The keys for artwork and prices (accounts.apiKeys). Library → Game details and art points here for the SteamGridDB key.</summary>
         private PadRow[] ApiKeyRows()
         {
@@ -68,11 +76,11 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("SteamGridDBAPIKey"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("SteamGridDBAPIKeyDescription"),
                     Value = () => KeyState(d.SteamGridDbApiKey),
-                    Invoke = () => _textEntry.Edit(L10n.Get("SteamGridDBAPIKey"), "steamgriddb.com → Preferences → API", d.SteamGridDbApiKey, v => { d.SteamGridDbApiKey = v; Saved(nameof(d.SteamGridDbApiKey)); }) },
+                    Invoke = () => _textEntry.EditKey(L10n.Get("SteamGridDBAPIKey"), "steamgriddb.com → Preferences → API", d.SteamGridDbApiKey, v => SaveKey("SteamGridDB", v, nameof(d.SteamGridDbApiKey))) },
                 new() { Label = L10n.Get("IsThereAnyDealAPIKey"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("LookUpEpicAndGOGPricesInYourCurrency"),
                     Value = () => KeyState(d.IsThereAnyDealKey),
-                    Invoke = () => _textEntry.Edit(L10n.Get("IsThereAnyDealAPIKey"), "isthereanydeal.com → Apps → API key", d.IsThereAnyDealKey, v => { d.IsThereAnyDealKey = v; Saved(nameof(d.IsThereAnyDealKey)); }) },
+                    Invoke = () => _textEntry.EditKey(L10n.Get("IsThereAnyDealAPIKey"), "isthereanydeal.com → Apps → API key", d.IsThereAnyDealKey, v => SaveKey("IsThereAnyDeal", v, nameof(d.IsThereAnyDealKey))) },
             ];
         }
 

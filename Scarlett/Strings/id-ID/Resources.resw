@@ -2155,6 +2155,9 @@
     <value>Windows tidak dapat menyimpan kunci. Silakan coba lagi, atau pilih "Lewati Dulu".</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
+  <data name="WindowsCouldntSaveTheKey" xml:space="preserve">
+    <value>Windows tidak dapat menyimpan kunci. Silakan coba lagi.</value>
+  </data>
   <data name="WindowsFullScreenExperienceSetting" xml:space="preserve">
     <value>Pengaturan Pengalaman Layar Penuh Windows.</value>
     <comment>ShellPage.Settings.cs</comment>

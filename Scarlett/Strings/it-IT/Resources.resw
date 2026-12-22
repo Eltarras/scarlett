@@ -2110,7 +2110,10 @@
   </data>  <data name="WindowsCouldnSaveKeyTryAgain" xml:space="preserve">
     <value>Windows non ha potuto salvare la chiave. Riprova oppure salta per ora.</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>  <data name="WindowsMayAskAdministratorApprovalChange" xml:space="preserve">
+  </data>  <data name="WindowsCouldntSaveTheKey" xml:space="preserve">
+    <value>Windows non ha potuto salvare la chiave. Riprova.</value>
+  </data>
+  <data name="WindowsMayAskAdministratorApprovalChange" xml:space="preserve">
     <value>Se Windows richiede di autorizzare PowerShell ad apportare modifiche al dispositivo, seleziona Sì. Potrai cambiare scelta in Impostazioni → Prestazioni.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>  <data name="YouCanChangeThisLaterInSettingsAccounts" xml:space="preserve">

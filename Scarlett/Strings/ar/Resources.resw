@@ -2201,6 +2201,9 @@
     <value>تعذّر على Windows حفظ المفتاح. حاول مرة أخرى، أو حدد «التخطي الآن».</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
+  <data name="WindowsCouldntSaveTheKey" xml:space="preserve">
+    <value>تعذّر على Windows حفظ المفتاح. حاول مرة أخرى.</value>
+  </data>
   <data name="WindowsFullScreenExperienceSetting" xml:space="preserve">
     <value>إعداد تجربة ملء الشاشة في Windows.</value>
     <comment>ShellPage.Settings.cs</comment>

@@ -94,8 +94,8 @@ namespace Scarlett.Models
         public string? AchievementPopupStyle { get; set; } = "capsule";
         /// <summary>Where it shows over the game: "top-left", "top", "top-right", "bottom-left", "bottom" or "bottom-right".</summary>
         public string? AchievementPopupPosition { get; set; } = "bottom";
-        /// <summary>Kept in the Credential Locker (SecretStore), not in the settings file.</summary>
-        [JsonIgnore] public string? SteamGridDbApiKey { get => Scarlett.Services.SecretStore.Get("SteamGridDB"); set => Scarlett.Services.SecretStore.Set("SteamGridDB", value); }
+        /// <summary>Kept in the Credential Locker, not in the settings file. Saved with SecretStore.Set, which says when Windows refuses it.</summary>
+        [JsonIgnore] public string? SteamGridDbApiKey => Scarlett.Services.SecretStore.Get("SteamGridDB");
         public string? LinkedSteamId { get; set; }
         public Dictionary<GamepadInputId, int> DefaultControllerMap { get; set; } = new();
         public Dictionary<string, Dictionary<GamepadInputId, int>> GameControllerMaps { get; set; } = new();
@@ -193,8 +193,8 @@ namespace Scarlett.Models
         /// that isn't a game is in front. Replaced, never changed in place: the output thread reads it.
         /// </summary>
         public DesktopControlsSettings DesktopControls { get; set; } = new();
-        /// <summary>Optional: local-currency prices for Epic / GOG in the unified store.</summary>
-        [JsonIgnore] public string? IsThereAnyDealKey { get => Scarlett.Services.SecretStore.Get("IsThereAnyDeal"); set => Scarlett.Services.SecretStore.Set("IsThereAnyDeal", value); }
+        /// <summary>Optional: local-currency prices for Epic / GOG in the unified store. Kept and saved as the SteamGridDB key.</summary>
+        [JsonIgnore] public string? IsThereAnyDealKey => Scarlett.Services.SecretStore.Get("IsThereAnyDeal");
         /// <summary>Keys saved in plain text by older versions; moved to the Credential Locker on load.</summary>
         [JsonPropertyName("SteamGridDbApiKey"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? LegacySteamGridDbApiKey { get; set; }

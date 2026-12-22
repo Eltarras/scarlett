@@ -2197,6 +2197,9 @@
     <value>O Windows não conseguiu salvar a chave. Tente de novo ou selecione Pular por enquanto.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
+  <data name="WindowsCouldntSaveTheKey" xml:space="preserve">
+    <value>O Windows não conseguiu salvar a chave. Tente de novo.</value>
+  </data>
   <data name="WindowsFullScreenExperienceSetting" xml:space="preserve">
     <value>Configuração de experiência em tela cheia do Windows.</value>
     <comment>ShellPage.Settings.cs</comment>
