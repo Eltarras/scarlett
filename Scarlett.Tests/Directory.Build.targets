@@ -1,0 +1,11 @@
+<Project>
+  <!-- Mouse controls (step 1 not built yet): links its sources here so Scarlett.Tests.csproj stays untouched while other
+       branches change it. When step 1 is built these lines move into the project file and this file goes. -->
+  <ItemGroup>
+    <Compile Include="../Scarlett/Models/GameMouseControls.cs" Link="Models/GameMouseControls.cs" />
+    <Compile Include="../Scarlett/Services/MouseControls/MouseLayouts.cs" Link="MouseControls/MouseLayouts.cs" />
+    <Compile Include="../Scarlett/Services/MouseControls/StickAim.cs" Link="MouseControls/StickAim.cs" />
+    <Compile Include="../Scarlett/Services/MouseControls/SteamControls.cs" Link="MouseControls/SteamControls.cs" />
+    <Compile Include="../Scarlett/Services/MouseControls/GameControlsRules.cs" Link="MouseControls/GameControlsRules.cs" />
+  </ItemGroup>
+</Project>
