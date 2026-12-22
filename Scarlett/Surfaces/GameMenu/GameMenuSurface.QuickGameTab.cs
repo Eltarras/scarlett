@@ -794,15 +794,19 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// X on a running row of the Resume list: Close game's question (Close &lt;name&gt;?, it closes at once and unsaved work is
         /// lost), then the game or app is force closed as Close game closes the one in front (GameSession.ForceClose,
-        /// every process of it), the list is drawn again without it, and the card stays open.
+        /// every process of it), the list is drawn again without it, and the card stays open. When Windows refused, the row
+        /// comes back with the reason.
         /// </summary>
         private void AskCloseRunning(Game g) =>
             AskInMenu(L10n.Format("Close0", g.Name), L10n.Get(g.IsApp ? "QuickAccessAppClosesRightAway" : "TheGameClosesRightAwayAnythingSince"),
-                L10n.Get(g.IsApp ? "Close" : "CloseGame"), () =>
+                L10n.Get(g.IsApp ? "Close" : "CloseGame"), async () =>
                 {
-                    GameSession.ForceClose(g);
+                    var closing = GameSession.ForceClose(g);
                     _quickClosed.Add(g.Key); // the scan sees it gone only later
-                    ShowToast(L10n.Format("0Closed", g.Name));
+                    if (_menuOpen && _menuCard) FillMenuBody();
+                    if (await closing) { ShowToast(L10n.Format("0Closed", g.Name)); return; }
+                    ShowToast(L10n.Format("WindowsDidntLetScarlettClose0", g.Name), NoticeKind.Error);
+                    _quickClosed.Remove(g.Key);
                     if (_menuOpen && _menuCard) FillMenuBody();
                 }, Palette.Danger);
 

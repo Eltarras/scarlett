@@ -2216,7 +2216,7 @@ namespace Scarlett.Surfaces
                 {
                     if (!await QuickResume.ForceCloseSuspendedAsync(entry)) { _host.ShowToast(L10n.Format("WindowsDidntLetScarlettClose0", g.Name), NoticeKind.Error); return; }
                 }
-                else GameSession.ForceClose(g);
+                else if (!await GameSession.ForceClose(g)) { _host.ShowToast(L10n.Format("WindowsDidntLetScarlettClose0", g.Name), NoticeKind.Error); return; }
                 _host.ShowToast(L10n.Format("0Closed", g.Name));
                 _ = Task.Delay(800).ContinueWith(_ => DispatcherQueue.TryEnqueue(RefreshQuickResumeUi));
             });

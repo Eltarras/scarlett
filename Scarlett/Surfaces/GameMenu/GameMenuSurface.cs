@@ -1445,14 +1445,16 @@ namespace Scarlett.Surfaces
             ShowMenuDialog();
         }
 
-        private void MenuForceClose()
+        private async void MenuForceClose()
         {
             if (MenuCloseTarget is not { } target) return;
             var name = target.Name;
-            GameSession.ForceClose(target);
+            var closing = GameSession.ForceClose(target);
             _menuClose = "";
             ReturnHomeFromGameMenu();
-            ShowToast(L10n.Format("0Closed", name));
+            // Said once it is known: Windows can refuse (a game running as administrator, or a protected one).
+            bool closed = await closing;
+            ShowToast(L10n.Format(closed ? "0Closed" : "WindowsDidntLetScarlettClose0", name), closed ? NoticeKind.Info : NoticeKind.Error);
         }
 
         /// <summary>The game may be showing its own "quit?" question: show it.</summary>
