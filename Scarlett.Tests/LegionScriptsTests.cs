@@ -266,10 +266,9 @@ namespace Scarlett.Tests
             Assert.Contains("exit 1", on[catchAt..]);
         }
 
-        [Fact]
+        [FactOnWindows]
         public void PowerShellAcceptsEveryScript()
         {
-            if (!OperatingSystem.IsWindows()) return;
             foreach (var script in new[] { Helper, GoSHelper, Change(enabled: false), Change(enabled: true),
                 LegionScripts.ChangeScript(true, "user", HelperPath, "", Slot, fullFanOff: true),
                 // Taking the device with the frame counter's access (PowerService.SwitchAsync passes it as the others).
@@ -278,10 +277,9 @@ namespace Scarlett.Tests
                 Assert.Equal("", ParseErrors(script));
         }
 
-        [Fact]
+        [FactOnWindows]
         public void TheInstalledHelperIsTheHelperScript()
         {
-            if (!OperatingSystem.IsWindows()) return;
             // Run only the part of the handoff that writes the helper file, pointed at a temporary folder.
             string folder = Path.Combine(Path.GetTempPath(), "scarlett-legion-" + Guid.NewGuid().ToString("N"));
             string target = Path.Combine(folder, "legion-power.ps1");

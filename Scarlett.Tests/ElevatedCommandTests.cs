@@ -110,10 +110,9 @@ namespace Scarlett.Tests
             Assert.Null(ElevatedCommand.Arguments(Convert.ToBase64String(bytes)));
         }
 
-        [Fact]
+        [FactOnWindows]
         public void TheBootstrapParses()
         {
-            if (!OperatingSystem.IsWindows()) return;
             Assert.Equal("", LegionScriptsTests.ParseErrors(ElevatedCommand.Bootstrap(ElevatedCommand.Pack("exit 0"))));
         }
 
@@ -123,10 +122,9 @@ namespace Scarlett.Tests
         /// anything besides output (such as progress while it prepares modules on a fresh machine) to stderr as CLIXML:
         /// only error records there fail the test.
         /// </summary>
-        [Fact]
+        [FactOnWindows]
         public void PowerShellRunsTheScriptAndKeepsItsExitCode()
         {
-            if (!OperatingSystem.IsWindows()) return;
             const string script = """
                 $ErrorActionPreference = 'Stop'
                 function Step($s) { [Console]::Out.Write("step $s;") }
@@ -153,10 +151,9 @@ namespace Scarlett.Tests
         /// Run (not elevated): a script with both kinds of quote, a backslash before a quote, <c>$</c> that must not be
         /// expanded early, and text outside ASCII comes through as written, and its <c>exit 7</c> is PowerShell's code.
         /// </summary>
-        [Fact]
+        [FactOnWindows]
         public void QuotesDollarsAndNonAsciiSurviveAndTheExitCodeReturns()
         {
-            if (!OperatingSystem.IsWindows()) return;
             const string script = """
                 $name = 'Zoë "quoted" \" end'
                 $literal = '$notExpanded'

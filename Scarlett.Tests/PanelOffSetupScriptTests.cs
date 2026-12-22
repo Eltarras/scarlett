@@ -37,8 +37,7 @@ namespace Scarlett.Tests
         [Fact]
         public void ThePinnedHashesAreTheBundledFiles()
         {
-            string? folder = AssetsFolder();
-            if (folder == null) return; // run outside the repository
+            string folder = Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett", "Assets", "VirtualDisplay");
             foreach (var (name, sha256) in S.Files)
             {
                 using var stream = File.OpenRead(Path.Combine(folder, name));
@@ -191,10 +190,9 @@ namespace Scarlett.Tests
                 Assert.True(script.All(c => c < 128), "PowerShell 5.1 reads a file without a byte order mark as the system code page: ASCII only");
         }
 
-        [Fact]
+        [FactOnWindows]
         public void PowerShellAcceptsEveryScript()
         {
-            if (!OperatingSystem.IsWindows()) return;
             foreach (var script in new[] { Body(), S.SwitchScript, S.RemoveScript(), Standalone, RideAlong,
                 PowerButtonAccess.SetupScript(Player, grant: true, RideAlong) })
                 Assert.Equal("", LegionScriptsTests.ParseErrors(script));
@@ -204,10 +202,9 @@ namespace Scarlett.Tests
         /// The Windows calls are C# that PowerShell 5.1 compiles when the set-up runs (Add-Type), which a parse of the
         /// script doesn't look into: compiled here the same way, and nothing in them is called.
         /// </summary>
-        [Fact]
+        [FactOnWindows]
         public void PowerShellCompilesTheWindowsCalls()
         {
-            if (!OperatingSystem.IsWindows()) return;
             string file = Path.Combine(Path.GetTempPath(), "scarlett-" + Guid.NewGuid().ToString("N") + ".cs");
             File.WriteAllText(file, S.Native, new System.Text.UTF8Encoding(true));
             try
@@ -225,16 +222,6 @@ namespace Scarlett.Tests
                 Assert.True(output.Trim() == "True", output + errors.Result);
             }
             finally { File.Delete(file); }
-        }
-
-        private static string? AssetsFolder()
-        {
-            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-            {
-                string candidate = Path.Combine(dir.FullName, "Scarlett", "Assets", "VirtualDisplay");
-                if (Directory.Exists(candidate)) return candidate;
-            }
-            return null;
         }
     }
 }
