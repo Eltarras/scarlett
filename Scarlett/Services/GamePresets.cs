@@ -363,13 +363,19 @@ namespace Scarlett.Services
         }
 
         /// <summary>What the settings say about the last switch: under <see cref="StateGate"/> where the worker may be changing it.</summary>
-        private static PresetSwitch.State SwitchState(ScarlettSettingsData d) => new(d.GamePresetApplied, d.GamePresetNormal, d.GamePresetUnfinished);
+        private static PresetSwitch.State SwitchState(ScarlettSettingsData d) =>
+            new(Applied: d.GamePresetApplied, Unfinished: d.GamePresetUnfinished, Normal: d.GamePresetNormal);
 
+        /// <summary>
+        /// The other way round. Another save of the settings can fall in between: it must never find a switch unfinished
+        /// without the normal settings, so "unfinished" comes last when a switch starts, and goes first when it ends.
+        /// </summary>
         private static void SaveSwitch(ScarlettSettingsData d, PresetSwitch.State state)
         {
+            if (!state.Unfinished) d.GamePresetUnfinished = false;
             d.GamePresetApplied = state.Applied;
             d.GamePresetNormal = state.Normal;
-            d.GamePresetUnfinished = state.Unfinished;
+            if (state.Unfinished) d.GamePresetUnfinished = true;
         }
 
         /// <summary>

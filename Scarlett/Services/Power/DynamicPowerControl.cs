@@ -103,8 +103,9 @@ namespace Scarlett.Services.Power
 
         private static string? SavedId(Game? game, PowerSource source)
         {
+            var preset = Preset(game);
             var d = SettingsStore.Data;
-            return GamePresetRules.Way(Preset(game), source == PowerSource.Plugged, d.DefaultPowerWayBattery, d.DefaultPowerWayPlugged);
+            return GamePresetRules.Way(preset, source == PowerSource.Plugged, d.DefaultPowerWayBattery, d.DefaultPowerWayPlugged);
         }
 
         /// <summary>The saved way of a profile, resolved (an end time that passed makes Battery life Dynamic). Any thread.</summary>
@@ -169,8 +170,9 @@ namespace Scarlett.Services.Power
         /// <summary>Dynamic's frame rate target for a profile: the one saved, inside what makes sense now (DynamicTarget). Any thread.</summary>
         internal static int FpsTarget(Game? game, PowerSource source)
         {
+            var preset = Preset(game);
             var d = SettingsStore.Data;
-            int saved = GamePresetRules.DynamicFps(Preset(game), source == PowerSource.Plugged, d.DefaultDynamicFpsBattery, d.DefaultDynamicFpsPlugged);
+            int saved = GamePresetRules.DynamicFps(preset, source == PowerSource.Plugged, d.DefaultDynamicFpsBattery, d.DefaultDynamicFpsPlugged);
             return DynamicTarget.Effective(saved, FrameLimitNow(game), RefreshHz());
         }
 

@@ -50,7 +50,6 @@ namespace Scarlett.Services.Sleep
 
         private sealed class Arrival : IGamepadArrival
         {
-            // Not disposed: a notice already on its way may still set it after Dispose.
             private readonly ManualResetEventSlim _arrived = new();
 
             public Arrival() => Gamepad.GamepadAdded += Added;
@@ -59,7 +58,11 @@ namespace Scarlett.Services.Sleep
 
             public void Wait() => _arrived.Wait(TimeSpan.FromSeconds(1));
 
-            public void Dispose() => Gamepad.GamepadAdded -= Added;
+            public void Dispose()
+            {
+                Gamepad.GamepadAdded -= Added;
+                _arrived.Dispose();
+            }
         }
 
         private static string StateFile => Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, FileName);

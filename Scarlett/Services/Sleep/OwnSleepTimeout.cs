@@ -45,12 +45,12 @@ namespace Scarlett.Services.Sleep
         /// The sleep flow is over. <paramref name="sleptAt"/>: when the device went to sleep, 0 when it never did: then, or
         /// with the setting not in use (<paramref name="enabled"/>), the timeout goes at once.
         /// </summary>
-        public Over FlowOver(long sleptAt, bool enabled)
+        public Over FlowOver(long sleptAt, Func<bool> enabled)
         {
             lock (_gate)
             {
                 if (Volatile.Read(ref _state) != UnderWay) return Over.NotUnderWay;
-                if (sleptAt == 0 || !enabled)
+                if (sleptAt == 0 || !enabled())
                 {
                     Volatile.Write(ref _state, None);
                     return Over.Released;

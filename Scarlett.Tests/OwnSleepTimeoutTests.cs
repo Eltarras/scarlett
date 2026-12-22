@@ -36,7 +36,7 @@ namespace Scarlett.Tests
         /// <summary>The flow ended; as Hibernation.FlowOver and CheckHeld go on from there.</summary>
         private void Over(long sleptAt, HibernatePlan plan, bool onBattery = true)
         {
-            if (_own.FlowOver(sleptAt, enabled: true) == OwnSleepTimeout.Over.Released) Look("awake", plan, onBattery);
+            if (_own.FlowOver(sleptAt, enabled: () => true) == OwnSleepTimeout.Over.Released) Look("awake", plan, onBattery);
             Used(plan, onBattery);
         }
 
@@ -133,16 +133,16 @@ namespace Scarlett.Tests
         [Fact]
         public void TheFlowEndingTwiceOrWithTheSettingOffHoldsNothing()
         {
-            Assert.Equal(OwnSleepTimeout.Over.NotUnderWay, _own.FlowOver(1000, enabled: true)); // no sleep of Scarlett's
+            Assert.Equal(OwnSleepTimeout.Over.NotUnderWay, _own.FlowOver(1000, enabled: () => true)); // no sleep of Scarlett's
             _own.Begin();
-            Assert.Equal(OwnSleepTimeout.Over.Held, _own.FlowOver(1000, enabled: true));
-            Assert.Equal(OwnSleepTimeout.Over.NotUnderWay, _own.FlowOver(0, enabled: true));
+            Assert.Equal(OwnSleepTimeout.Over.Held, _own.FlowOver(1000, enabled: () => true));
+            Assert.Equal(OwnSleepTimeout.Over.NotUnderWay, _own.FlowOver(0, enabled: () => true));
             Assert.True(_own.InForce, "the second end let the held sleep go");
             _own.Clear(); // Hibernate switched off
             Assert.False(_own.InForce);
             Assert.False(_own.UsedSince(_ => true));
             _own.Begin();
-            Assert.Equal(OwnSleepTimeout.Over.Released, _own.FlowOver(1000, enabled: false));
+            Assert.Equal(OwnSleepTimeout.Over.Released, _own.FlowOver(1000, enabled: () => false));
             Assert.False(_own.InForce);
         }
 

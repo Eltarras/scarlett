@@ -76,12 +76,19 @@ namespace Scarlett.Services
         {
             try
             {
-                var found = new SafeStartRecord(Folder).Begin(Environment.ProcessId, Version(), () => DateTime.UtcNow, ProgramInFront,
-                    Environment.ProcessPath ?? "", Environment.GetFolderPath(Environment.SpecialFolder.Windows));
-                _program = found.Program;
-                _frontPid = found.Pid;
-                Game = found.Game;
-                _decision = found.Decision;
+                var record = new SafeStartRecord(Folder);
+                try
+                {
+                    record.Begin(Environment.ProcessId, Version(), () => DateTime.UtcNow, ProgramInFront,
+                        Environment.ProcessPath ?? "", Environment.GetFolderPath(Environment.SpecialFolder.Windows));
+                }
+                finally
+                {
+                    _program = record.Found.Program;
+                    _frontPid = record.Found.Pid;
+                    Game = record.Found.Game;
+                    _decision = record.Found.Decision;
+                }
                 _active = _decision.On;
                 // Waited on for the lift (WatchForClose). Null where Windows won't give one: looked for every PollEvery then.
                 if (_active) _process = OpenProcess(Synchronize | QueryLimited, false, (uint)_frontPid);

@@ -129,7 +129,7 @@ namespace Scarlett.Services.Sleep
             if (_stateFolder == null) return;
             // A screen-on notice that never came: the sleep is remembered all the same.
             OnWake();
-            var over = Own.FlowOver(sleptAt, Enabled);
+            var over = Own.FlowOver(sleptAt, () => Enabled);
             if (over == OwnSleepTimeout.Over.NotUnderWay) return;
             if (over == OwnSleepTimeout.Over.Released)
             {

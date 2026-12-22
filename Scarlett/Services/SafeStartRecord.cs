@@ -26,6 +26,9 @@ namespace Scarlett.Services
 
         public SafeStartRecord(string folder) => _folder = folder;
 
+        /// <summary>What <see cref="Begin"/> found so far: still the program in front when the list then couldn't be written (nothing decided).</summary>
+        public SafeStartFound Found { get; private set; } = SafeStartFound.Nothing;
+
         /// <summary>
         /// A run starts: its marker goes down first (so a run ended from here on is caught), then the run before is looked
         /// at. <paramref name="inFront"/> is only asked after an unclean exit. File errors are the caller's.
@@ -48,15 +51,17 @@ namespace Scarlett.Services
 
             var (program, front) = inFront();
             string game = SafeStartRules.GameKey(program, ownProgram, windowsFolder);
+            Found = new SafeStartFound(program, front, game, default);
             var now = utcNow();
             var starts = SafeStartRules.Add(SafeStartRules.ReadList(ReadText(list)), new UncleanStart(now, game));
             File.WriteAllText(list, SafeStartRules.WriteList(starts));
             var decision = SafeStartRules.Decide(starts, now, game);
+            Found = Found with { Decision = decision };
             // A safe start says what it holds once the device is known (SafeStart.LogHeld); anything less is said here.
             if (!decision.On)
                 DebugLogger.Log($"[SafeStart] last run ended uncleanly (game in front: {(game.Length > 0 ? game : "none")}); "
                     + $"{SafeStartRules.Recent(starts, now)} in the last {SafeStartRules.Window.TotalMinutes:0} min");
-            return new SafeStartFound(program, front, game, decision);
+            return Found;
         }
 
         /// <summary>A clean exit: the marker goes, and with it the list of unclean starts. File errors are the caller's.</summary>
