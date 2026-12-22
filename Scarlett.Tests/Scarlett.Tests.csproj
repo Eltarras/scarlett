@@ -346,5 +346,6 @@
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyChipReports.cs" Link="Devices/Ally/AllyChipReports.cs" />
     <Compile Include="../Scarlett/Services/ButtonMaps.cs" Link="Services/ButtonMaps.cs" />
     <Compile Include="../Scarlett/Services/PadButtonNumbers.cs" Link="Services/PadButtonNumbers.cs" />
+    <Compile Include="../Scarlett/Services/RawReportsStandIn.cs" Link="Services/RawReportsStandIn.cs" />
   </ItemGroup>
 </Project>
