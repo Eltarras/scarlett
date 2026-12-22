@@ -40,7 +40,10 @@ namespace Scarlett.Surfaces
         internal void OpenGameControls(Game game)
         {
             string title = L10n.Get("GameControls");
+            var under = _host.TopPanel as PadPanel;
             var panel = NewMappingPage(title);
+            // The row it was opened from says the choice.
+            panel.Closed += () => under?.List.RefreshValues();
             var shape = new List<string>();
             void Build() => SetRowsKeepingFocus(panel, shape, GameControlsRows(game), null);
             Build();

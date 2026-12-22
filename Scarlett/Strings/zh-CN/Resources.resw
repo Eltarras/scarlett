@@ -10501,7 +10501,7 @@ X / Y · X / Y
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="SteamLayoutDetail" xml:space="preserve">
-    <value>在 Steam 中打开此游戏的布局，可选择社区布局或自己制作。在此游戏中，Scarlett 会把控制器交给 Steam。</value>
+    <value>在 Steam 中打开此游戏的布局，可选择社区布局或自己制作。您在 Scarlett 中对此游戏控制器映射所做的更改仍会叠加生效。</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayout" xml:space="preserve">

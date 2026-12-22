@@ -131,6 +131,9 @@ namespace Scarlett.Tests
             settings.OnGames.Add("steam:255710");
             Assert.True(DesktopControls.OnInGame(settings, "steam:255710"));
             Assert.True(Decide(game, settings).On);
+            // Start opened over it keeps the pointer; without the game behind it, it is off as before.
+            Assert.True(Decide(Start with { OnBehind = true }, settings).PointerOnly);
+            Assert.False(Decide(Start, settings).On);
             // Everything else stays off, another game included.
             Assert.False(Decide(Edge, settings).On);
             Assert.False(Decide(game with { KnownGameKey = "steam:1145360" }, settings).On);

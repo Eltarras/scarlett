@@ -27,6 +27,7 @@ namespace Scarlett.Services
                         _data = JsonSerializer.Deserialize(File.ReadAllText(PathOnDisk), ScarlettJsonContext.Default.ScarlettSettingsData);
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Settings] read failed: {ex.Message}"); }
+                bool read = _data != null;
                 _data ??= new ScarlettSettingsData();
                 // Older settings without a clip preference still use the original default.
                 if (!hasSettings) _data.QuickResumeClipsWhere = "off";
@@ -59,7 +60,8 @@ namespace Scarlett.Services
                         _data.DesktopControls = carried;
                     }
                     _data.MouseControlsCarried = true;
-                    if (hasSettings) Write(_data);
+                    // Not over a file that couldn't be read.
+                    if (read) Write(_data);
                 }
                 // The highlight from before each theme kept its own colours: Scarlett Default's pick. The accent from then
                 // is still the one accent pick, and stays as it is.

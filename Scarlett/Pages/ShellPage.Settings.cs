@@ -296,14 +296,15 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// Settings → Controller with the Desktop map on the picture page. Called by <see cref="GoTo"/> after it closed
-        /// every panel, so Settings opens fresh (and its closing puts the map underneath back, as always).
+        /// every panel, so Settings opens fresh (and its closing puts the map underneath back, as always). For a game the
+        /// layout card was open over: its Controls page instead, as from its options.
         /// </summary>
         private void OpenDesktopMapSettings()
         {
             var game = _layoutGame is { } key ? LibraryService.Games.FirstOrDefault(g => g.Key == key) : null;
             _layoutGame = null;
-            if (game != null) ControllerMap.EditingMouseGame = game;
-            else ControllerMap.EditingDesktop = true;
+            if (game != null) { _controllerPages.OpenGameControls(game); return; }
+            ControllerMap.EditingDesktop = true;
             OpenSettingsAt(new SettingsView.Position(SettingsViewModel.ControllerId, null, true, new Dictionary<string, string>()));
         }
 

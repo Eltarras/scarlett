@@ -8404,7 +8404,7 @@ Menu · M    View · V</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="SteamLayoutDetail" xml:space="preserve">
-    <value>Apre i layout del gioco in Steam, dove ne scegli uno della comunità o ne crei uno tuo. In questo gioco Scarlett lascia il controller a Steam.</value>
+    <value>Apre i layout del gioco in Steam, dove ne scegli uno della comunità o ne crei uno tuo. Le modifiche alla mappatura del gioco in Scarlett si aggiungono al layout.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayout" xml:space="preserve">

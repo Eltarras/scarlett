@@ -10855,7 +10855,7 @@
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="SteamLayoutDetail" xml:space="preserve">
-    <value>Opens the game's layouts in Steam, where you pick one from the community or make your own. Scarlett leaves the controller to Steam in this game.</value>
+    <value>Opens the game's layouts in Steam, where you pick one from the community or make your own. Changes in the game's controller map in Scarlett still apply on top.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayout" xml:space="preserve">

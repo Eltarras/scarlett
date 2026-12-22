@@ -10375,7 +10375,7 @@ X / Y · X / Y
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="SteamLayoutDetail" xml:space="preserve">
-    <value>يفتح تخطيطات اللعبة في Steam، حيث تختار تخطيطًا من المجتمع أو تنشئ تخطيطك. ويترك Scarlett وحدة التحكم لـ Steam في هذه اللعبة.</value>
+    <value>يفتح تخطيطات اللعبة في Steam، حيث تختار تخطيطًا من المجتمع أو تنشئ تخطيطك. وتبقى التغييرات في تخطيط وحدة التحكم الخاص باللعبة في Scarlett سارية معه.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayout" xml:space="preserve">

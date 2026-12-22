@@ -10479,7 +10479,7 @@
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="SteamLayoutDetail" xml:space="preserve">
-    <value>Membuka tata letak game di Steam, tempat kamu memilih dari komunitas atau membuat sendiri. Di game ini Scarlett menyerahkan kontroler kepada Steam.</value>
+    <value>Membuka tata letak game di Steam, tempat kamu memilih dari komunitas atau membuat sendiri. Perubahan di mapping kontroler game ini di Scarlett tetap berlaku bersamanya.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayout" xml:space="preserve">

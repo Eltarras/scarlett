@@ -10083,7 +10083,7 @@ Menu · M    Exibir · V</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="SteamLayoutDetail" xml:space="preserve">
-    <value>Abre os layouts do jogo na Steam, onde você escolhe um da comunidade ou cria o seu. Neste jogo o Scarlett deixa o controle com a Steam.</value>
+    <value>Abre os layouts do jogo na Steam, onde você escolhe um da comunidade ou cria o seu. As mudanças no mapa do controle do jogo no Scarlett continuam valendo por cima.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayout" xml:space="preserve">

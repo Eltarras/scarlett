@@ -257,7 +257,8 @@ namespace Scarlett.Services
 
             // The switch in Settings is about apps and the desktop: a game has its own choice (its Controls page).
             bool gameOn = game != null && OnInGame(settings, game);
-            if (!settings.Enabled && !gameOn) return Off("turned off in Settings");
+            // Start or another of Windows' surfaces over a game that has them keeps the pointer all the same.
+            if (!settings.Enabled && !gameOn && !(app != null && facts.OnBehind && WindowsSurface(app, facts))) return Off("turned off in Settings");
             if (facts.Sleeping) return Off("sleep");
             if (!facts.OnboardingDone) return Off("setup isn't finished");
             if (facts.ControllerHolder != null) return Off($"{facts.ControllerHolder} has the controller");

@@ -168,7 +168,9 @@ namespace Scarlett.Services.MouseControls
                 var facts = new AntiCheatFacts
                 {
                     Source = game.Source == GameSource.Manual && StartedBySteam(game) ? GameSource.Steam : game.Source,
-                    SourceId = SteamApp(game) ?? game.SourceId, Folder = folder, Files = AntiCheatCheck.ScanFolder(folder),
+                    SourceId = SteamApp(game) ?? game.SourceId, Folder = folder, 
+                    // As it starts, afresh: the usual look is kept for the run, and Scarlett can run for days through an update.
+                    Files = pid > 0 && !string.IsNullOrWhiteSpace(folder) ? AntiCheatCheck.ScanUncached(folder) : AntiCheatCheck.ScanFolder(folder),
                     // Only while it runs: another game's anti-cheat says nothing about this one.
                     Processes = pid <= 0 ? Array.Empty<string>()
                         : LaunchMonitor.RunningProcesses().Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),

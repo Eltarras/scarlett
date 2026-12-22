@@ -4279,7 +4279,7 @@
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="SteamLayoutDetail" xml:space="preserve">
-    <value>Abre las disposiciones del juego en Steam, donde eliges una de la comunidad o creas la tuya. En este juego Scarlett deja el mando a Steam.</value>
+    <value>Abre las disposiciones del juego en Steam, donde eliges una de la comunidad o creas la tuya. Los cambios en el mapa del mando del juego en Scarlett se suman a ella.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayout" xml:space="preserve">
