@@ -49,6 +49,28 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AfterResumeAllThePausedOnesGoOnOneAtATimeInTheirOrder()
+        {
+            var turn = Started(DownloadState.Paused) with { InTurn = true };
+            // Two paused (Download now paused the first): only the first goes on, the queue behind them waits.
+            Assert.Equal(0, DownloadQueue.Next(new[] { turn, turn, Queued() }));
+            Assert.Equal(-1, DownloadQueue.Next(new[] { Started(DownloadState.Downloading), turn, Queued() }));
+            Assert.Equal(0, DownloadQueue.Next(new[] { turn, Queued() }));
+            // One the player paused by itself afterwards is passed over.
+            Assert.Equal(1, DownloadQueue.Next(new[] { Started(DownloadState.Paused), turn }));
+            // Waiting its turn is something Pause all can pause, and work to stay awake for.
+            Assert.False(DownloadQueue.ResumesAll(new[] { Started(DownloadState.Downloading, canPause: false), turn }));
+            Assert.Equal(DownloadState.Queued, DownloadQueue.WorkState(turn));
+        }
+
+        [Fact]
+        public void PauseAllHasNothingToPauseWithOnlySteam()
+        {
+            Assert.False(DownloadQueue.PausesAny(new[] { Started(DownloadState.Downloading, canPause: false), Started(DownloadState.WaitingForGame, canPause: false) }));
+            Assert.True(DownloadQueue.PausesAny(new[] { Started(DownloadState.Downloading, canPause: false), Queued() }));
+        }
+
+        [Fact]
         public void AHeldQueueDoesNotKeepTheDeviceAwakeInDownloadMode()
         {
             static bool Awake(params QueueEntry[] jobs) => SleepModeDecision.IsDownloadMode(jobs.Select(job => DownloadQueue.WorkState(job).ToString()));

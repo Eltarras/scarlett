@@ -41,7 +41,9 @@ namespace Scarlett.Services.Downloads
         internal bool Started { get; set; }
         /// <summary>Pause all found it waiting its turn: it doesn't start until the player sets the queue going again.</summary>
         internal bool Held { get; set; }
-        internal QueueEntry Entry => new(State, Started, Held, CanPause);
+        /// <summary>Paused when the player chose Resume all: it goes on when its turn comes.</summary>
+        internal bool InTurn { get; set; }
+        internal QueueEntry Entry => new(State, Started, Held, CanPause, InTurn);
 
         /// <summary>Time left at the current speed, or null when unknown.</summary>
         public TimeSpan? Remaining => BytesPerSecond > 1024 && BytesTotal > BytesDone
@@ -67,6 +69,7 @@ namespace Scarlett.Services.Downloads
             DownloadState.Starting => Message ?? L10n.Get("StartingEllipsis"),
             DownloadState.Downloading => $"{Progress:P0}" + (BytesPerSecond > 0 ? L10n.Format("PerSecond", Size(BytesPerSecond)) : "") + (BytesTotal > 0 ? L10n.Format("OfTotals", Size(BytesDone), Size(BytesTotal)) : ""),
             DownloadState.Installing => L10n.Get("InstallingEllipsis"),
+            DownloadState.Paused when InTurn => L10n.Get("Queued"),
             DownloadState.Paused => L10n.Format("PausedProgress", $"{Progress:P0}"),
             DownloadState.Done => L10n.Get("Installed"),
             DownloadState.Failed => L10n.Get("Failed") + (Message != null ? ": " + Message : ""),
@@ -152,13 +155,19 @@ namespace Scarlett.Services.Downloads
             if (!held) Raise();
         }
 
-        /// <summary>Start the next queued job if nothing is downloading.</summary>
+        /// <summary>Start the next queued job, or go on with one paused before Resume all, if nothing is downloading.</summary>
         private static void Pump()
         {
             if (_held) return;
             int turn = DownloadQueue.Next(_jobs.Select(j => j.Entry).ToList());
             if (turn < 0) return;
             var next = _jobs[turn];
+            if (next.State == DownloadState.Paused)
+            {
+                DebugLogger.Log($"[Downloads] resume {next.Source} {next.Item.Id} ({next.Title})");
+                GoOn(next);
+                return;
+            }
             next.Started = true;
             DebugLogger.Log($"[Downloads] start {next.Source} {next.Item.Id} ({next.Title})");
             _ = RunAsync(next);
@@ -173,20 +182,28 @@ namespace Scarlett.Services.Downloads
         /// <summary>
         /// Pause every download that can be paused, and hold the queued ones, so that pausing the current one doesn't
         /// start the next. Kept on each download rather than as sleep's hold (<see cref="HoldQueue"/>): waking lets go of
-        /// that one, and a game the player installs afterwards still starts.
+        /// that one, and a game the player installs afterwards still starts. Steam's downloads go on: Scarlett can't pause
+        /// them. False when that left nothing to pause.
         /// </summary>
-        public static void PauseAll()
+        public static bool PauseAll()
         {
-            foreach (var job in _jobs.Where(j => !j.Started)) job.Held = true;
+            bool steamOnly = !DownloadQueue.PausesAny(_jobs.Select(j => j.Entry).ToList()) && _jobs.Any(j => j.Active && !j.CanPause);
+            foreach (var job in _jobs)
+            {
+                job.InTurn = false;
+                if (!job.Started) job.Held = true;
+            }
             foreach (var job in _jobs.ToList()) Pause(job);
             Raise();
+            return !steamOnly;
         }
 
-        /// <summary>Resume every paused download and let the queue move again.</summary>
+        /// <summary>Let the queue move again: the paused downloads go on and the held ones start, one at a time, in their order.</summary>
         public static void ResumeAll()
         {
             LetGo();
-            foreach (var job in _jobs.ToList()) Resume(job);
+            foreach (var job in _jobs) job.InTurn = job.State == DownloadState.Paused;
+            Pump();
             Raise();
         }
 
@@ -200,7 +217,7 @@ namespace Scarlett.Services.Downloads
         public static void MoveToFront(DownloadJob job)
         {
             if (job.Started || !_jobs.Remove(job)) return;
-            int firstQueued = _jobs.FindIndex(j => !j.Started);
+            int firstQueued = _jobs.FindIndex(j => !j.Started || j.State == DownloadState.Paused && j.InTurn);
             _jobs.Insert(firstQueued < 0 ? _jobs.Count : firstQueued, job);
             Raise();
         }
@@ -277,6 +294,7 @@ namespace Scarlett.Services.Downloads
         {
             if (!job.Installer.CanPause || job.State is not (DownloadState.Downloading or DownloadState.Starting)) return;
             job.Installer.Pause(job);
+            job.InTurn = false;
             job.State = DownloadState.Paused;
             Raise();
         }
@@ -286,9 +304,15 @@ namespace Scarlett.Services.Downloads
         {
             if (job.State != DownloadState.Paused) return;
             if (byPlayer) LetGo();
+            GoOn(job);
+            Raise();
+        }
+
+        private static void GoOn(DownloadJob job)
+        {
+            job.InTurn = false;
             job.Installer.Resume(job);
             job.State = DownloadState.Downloading;
-            Raise();
         }
 
         public static void Cancel(DownloadJob job)

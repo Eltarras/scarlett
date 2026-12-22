@@ -1198,7 +1198,8 @@ namespace Scarlett.Surfaces
                 case PadButton.A when _dlRow == -1:
                     if (_dlCol == 0)
                     {
-                        if (DownloadManager.ResumesAll) DownloadManager.ResumeAll(); else DownloadManager.PauseAll();
+                        if (DownloadManager.ResumesAll) DownloadManager.ResumeAll();
+                        else if (!DownloadManager.PauseAll()) _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));
                     }
                     else if (DownloadManager.Jobs.Any(j => j.Active))
                         _host.Confirm(PanelSide.Right, L10n.Get("CancelAllDownloads"), L10n.Get("CancelAll"), () => { foreach (var j in DownloadManager.Jobs.ToList()) DownloadManager.Cancel(j); });

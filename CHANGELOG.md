@@ -8,7 +8,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Pause all pauses the whole download queue, and the Store and Game Pass get over a lost connection.** Pause all
   stopped the current download but the next one in the queue started at once. Now nothing in the queue starts until you
   choose Resume all, resume one of the downloads, or choose Download now; a game you install afterwards still
-  downloads. A queue paused this way no longer keeps the device awake in download mode, and it stays paused after sleep.
+  downloads. Steam downloads already under way or waiting for a game to close are not paused: Scarlett can't pause those.
+  Resume all goes on with one download at a time, in order. Pausing an Xbox or Epic download while it is still starting
+  now works too. A queue paused this way no longer keeps the device awake in download mode, and it stays paused after
+  sleep.
   Move up and Download now show the new order straight away, with the highlight staying on the download you moved. Game
   Pass opened without a connection stayed empty until a restart: it now tries again when you come back to it, and so
   does the Store's Game Pass shelf. A Store search says that it failed when no store could be reached, instead of that
