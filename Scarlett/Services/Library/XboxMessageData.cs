@@ -150,8 +150,8 @@ namespace Scarlett.Services.Library
 
         private static string Shape(JsonElement e, string name, int depth) => e.ValueKind switch
         {
-            JsonValueKind.Object when depth < 3 => "{" + string.Join(", ", e.EnumerateObject().Take(20).Select(p => $"{FieldName(p.Name)}: {Shape(p.Value, p.Name, depth + 1)}")) + "}",
-            JsonValueKind.Array when depth < 3 && e.GetArrayLength() > 0 && e[0].ValueKind == JsonValueKind.Object => $"[{e.GetArrayLength()} of {Shape(e[0], "", depth + 1)}]",
+            JsonValueKind.Object when depth < 4 => "{" + string.Join(", ", e.EnumerateObject().Take(20).Select(p => $"{FieldName(p.Name)}: {Shape(p.Value, p.Name, depth + 1)}")) + "}",
+            JsonValueKind.Array when depth < 4 && e.GetArrayLength() > 0 && e[0].ValueKind == JsonValueKind.Object => $"[{e.GetArrayLength()} of {Shape(e[0], "", depth + 1)}]",
             JsonValueKind.Array => $"[{e.GetArrayLength()}]",
             JsonValueKind.True => "true",
             JsonValueKind.False => "false",
