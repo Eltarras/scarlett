@@ -5,6 +5,22 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixes in Settings, the sign-ins and first-run setup.** Not tried on a handheld yet.
+  - Closing Settings with the Xbox sign-in's code on screen now ends that sign-in. It went on unseen until the code
+    ran out, and themes couldn't be changed meanwhile.
+  - A plugin's own Settings page is up to date when you open it again after closing Settings from it.
+  - Download on an Epic game while signed out no longer opens the Epic sign-in twice, or over a screen you went on to.
+  - After Clear this map, the list of controller maps shows the new number of changes.
+  - Achievement pop-ups: Style and Position come and go as soon as the pop-ups are turned on or off.
+  - Declining Windows' administrator prompt on the Legion Go's control page, or an Epic sign-in that didn't work in
+    setup, leaves the highlight on the button you pressed, so A tries again.
+  - The Xbox mode setup screen says so when a step couldn't be opened, and declining the tool's prompt there can't
+    close Scarlett.
+  - An API key that Windows refuses to store is no longer reported as saved: Scarlett says so, keeps the page open with
+    the key you typed, and keeps the key you had before.
+  - Report a problem: pressing A twice no longer opens the report twice, and leaving while it is being sent shows the
+    answer, with the report's ID, as a notification instead of opening a page over where you are.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it
