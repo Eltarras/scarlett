@@ -1978,6 +1978,18 @@
     <value>Questo gioco usa di nuovo la mappatura Nei giochi per questo tasto, anche per la funzione secondaria.</value>
     <comment>Controller panel — label menu, a game's map</comment>
   </data>
+  <data name="DownloadBadgeWaiting" xml:space="preserve">
+    <value>In attesa</value>
+    <comment>DownloadManager.cs — a download's badge on its tile and in the header: waiting for a game to close. Short</comment>
+  </data>
+  <data name="DownloadBadgeInstalling" xml:space="preserve">
+    <value>Installazione</value>
+    <comment>DownloadManager.cs — a download's badge on its tile and in the header. Short, no ellipsis</comment>
+  </data>
+  <data name="LessThanAMinuteLeft" xml:space="preserve">
+    <value>meno di un minuto rimanente</value>
+    <comment>DownloadManager.cs — Library → Downloads, after the download's progress and a dot</comment>
+  </data>
   <data name="ResetThisButtonInGamesMapDescription" xml:space="preserve">
     <value>La mappatura Nei giochi segue di nuovo quella Globale per questo tasto, anche per la funzione secondaria.</value>
   

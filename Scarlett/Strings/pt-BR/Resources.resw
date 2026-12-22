@@ -4977,6 +4977,18 @@ Menu · M    Exibir · V</value>
     <value>Na fila</value>
     <comment>DownloadManager.cs</comment>
   </data>
+  <data name="DownloadBadgeWaiting" xml:space="preserve">
+    <value>Aguardando</value>
+    <comment>DownloadManager.cs — a download's badge on its tile and in the header: waiting for a game to close. Short</comment>
+  </data>
+  <data name="DownloadBadgeInstalling" xml:space="preserve">
+    <value>Instalando</value>
+    <comment>DownloadManager.cs — a download's badge on its tile and in the header. Short, no ellipsis</comment>
+  </data>
+  <data name="LessThanAMinuteLeft" xml:space="preserve">
+    <value>resta menos de um minuto</value>
+    <comment>DownloadManager.cs — Library → Downloads, after the download's progress and a dot</comment>
+  </data>
   <data name="StartsWhenYourGameCloses" xml:space="preserve">
     <value>Começa quando você fechar o jogo</value>
     <comment>DownloadManager.cs</comment>

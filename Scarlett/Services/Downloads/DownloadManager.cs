@@ -47,8 +47,10 @@ namespace Scarlett.Services.Downloads
         public TimeSpan? Remaining => BytesPerSecond > 1024 && BytesTotal > BytesDone
             ? TimeSpan.FromSeconds((BytesTotal - BytesDone) / BytesPerSecond) : null;
 
-        public static string Eta(TimeSpan t) => t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes} min left"
-            : t.TotalMinutes >= 1 ? $"{(int)t.TotalMinutes} min left" : "less than a minute left";
+        public static string Eta(TimeSpan t) =>
+            t.TotalHours >= 1 ? L10n.Format("PowerWayLeft0", L10n.Format("PlaytimeHoursMinutes", (int)t.TotalHours, t.Minutes))
+            : t.TotalMinutes >= 1 ? L10n.Format("PowerWayLeft0", L10n.Format("PlaytimeMinutes", (int)t.TotalMinutes))
+            : L10n.Get("LessThanAMinuteLeft");
         internal CancellationTokenSource Cancel { get; } = new();
         internal IInstaller Installer { get; init; } = null!;
 
@@ -75,10 +77,10 @@ namespace Scarlett.Services.Downloads
         public string Badge => State switch
         {
             DownloadState.Downloading or DownloadState.Paused => $"{Progress:P0}",
-            DownloadState.WaitingForGame => "Waiting",
+            DownloadState.WaitingForGame => L10n.Get("DownloadBadgeWaiting"),
             DownloadState.Done => L10n.Get("Installed"),
-            DownloadState.Failed => "Failed",
-            _ => State == DownloadState.Installing ? "Installing" : "Queued",
+            DownloadState.Failed => L10n.Get("Failed"),
+            _ => State == DownloadState.Installing ? L10n.Get("DownloadBadgeInstalling") : L10n.Get("Queued"),
         };
 
         public static string Size(double bytes) => DownloadFailures.Size(bytes);
