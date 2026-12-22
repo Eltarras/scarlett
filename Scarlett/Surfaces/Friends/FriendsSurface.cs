@@ -178,6 +178,7 @@ namespace Scarlett.Surfaces
                 case WarmPiece.Frame:
                 {
                     _model.Refresh();
+                    _warmKey = BuiltKey(); // the refresh may have dropped a filter whose service is gone
                     _builtKey = null; // partway: showing the tab now builds it in one go
                     _warmList = NewFrame();
                     _warmLines = Lines();
@@ -588,8 +589,9 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void FitArtTile()
         {
-            if (_artTile is not { } tile || _spotlight is not { ActualWidth: > 0, ActualHeight: > 0 } panel) return;
-            double size = Math.Floor(Math.Clamp(Math.Min(panel.ActualWidth * 0.42, panel.ActualHeight - 200), 140, 300));
+            if (_artTile is not { } tile || _spotlight is not { ActualWidth: > 0 } panel || _view.ActualHeight <= 0) return;
+            // The page's height, not the panel's: a theme may size the panel by what is in it, this art included.
+            double size = Math.Floor(Math.Clamp(Math.Min(panel.ActualWidth * 0.42, _view.ActualHeight - 200), 140, 300));
             if (tile.Width != size) tile.Width = tile.Height = size;
         }
 

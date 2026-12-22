@@ -88,7 +88,7 @@ namespace Scarlett.Surfaces
 
                 // Xbox and Epic say "no list" for a sign-in that couldn't be renewed too: signed out only once it is gone.
                 xboxFailed |= xbox == null && XboxFriends.SignedIn;
-                epicFailed |= epic == null && File.Exists(Path.Combine(Legendary.ConfigDir, "user.json"));
+                epicFailed |= epic == null && Legendary.IsInstalled && File.Exists(Path.Combine(Legendary.ConfigDir, "user.json"));
                 Unreachable = !AnyLinked && (steamFailed || epicFailed || xboxFailed);
 
                 var steamPeople = steam?.Select(f => _steamRecent.TryGetValue(f.Id, out var recent)
