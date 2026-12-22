@@ -227,6 +227,11 @@ namespace Scarlett.Tests
             var stale = last.Take(FriendService.Steam, "1", null, linked: true, Now.AddHours(1));
             Assert.Equal(new[] { ada with { Online = false, Game = null, LastGame = "Hades", LastSeen = Now }, bo }, stale);
 
+            // Online without a game: the last game was played when it was, not when the service last answered.
+            var cy = Steam("Cy", online: true, last: "Tunic", hoursAgo: 300);
+            last.Take(FriendService.Steam, "1", new[] { cy }, linked: true, Now);
+            Assert.Equal(new[] { cy with { Online = false } }, last.Take(FriendService.Steam, "1", null, linked: true, Now.AddHours(1)));
+
             // An answer with nobody is an answer.
             Assert.Empty(last.Take(FriendService.Steam, "1", Array.Empty<Person>(), linked: true, Now.AddHours(2)));
             Assert.Empty(last.Take(FriendService.Steam, "1", null, linked: true, Now.AddHours(2)));

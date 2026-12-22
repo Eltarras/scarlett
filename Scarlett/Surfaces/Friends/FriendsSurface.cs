@@ -212,6 +212,7 @@ namespace Scarlett.Surfaces
                 case WarmPiece.Frame:
                 {
                     _model.Refresh();
+                    _warmKey = BuiltKey(); // the refresh may have dropped a filter whose service is gone
                     _builtKey = null; // partway: showing the tab now builds it in one go
                     _warmList = NewFrame();
                     _warmLines = Lines();

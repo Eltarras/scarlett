@@ -34,7 +34,10 @@ namespace Scarlett.Surfaces
                 return Array.Empty<Person>();
             }
             if (now - last.At < StatusLasts) return last.People;
-            return last.People.Select(p => p.Online ? p with { Online = false, Game = null, LastGame = p.Game ?? p.LastGame, LastSeen = last.At } : p).ToList();
+            // Their last game keeps its own time: only what they were playing then, or being online with no game known, was as of that answer.
+            return last.People.Select(p => p.Online
+                ? p with { Online = false, Game = null, LastGame = p.Game ?? p.LastGame, LastSeen = p.Game != null || p.LastGame == null ? last.At : p.LastSeen ?? last.At }
+                : p).ToList();
         }
     }
 }
