@@ -1,5 +1,4 @@
 using Scarlett.Models;
-using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -39,8 +38,6 @@ namespace Scarlett.Services.Library
         public List<MetadataMedia> Screenshots { get; } = new();
         public List<MetadataVideo> Videos { get; } = new();
         public bool Enriched { get; set; }
-        /// <summary>When a store last couldn't be reached for the details, which leaves the game un-enriched so that it is asked again.</summary>
-        public DateTime? NoAnswerAt { get; set; }
         /// <summary>
         /// The description and media came from the player's pick (another store's record, or none at all), so Steam's
         /// record must not replace them; prices still come from every store.

@@ -413,28 +413,21 @@ namespace Scarlett.Services.Library
             await Gate.WaitAsync();
             try
             {
-                var tasks = new List<Task<bool>>
+                var tasks = new List<Task>
                 {
                     Try(() => SteamDetailsAsync(g)),
                     Try(() => XboxOfferAsync(g)),
                     Try(() => OtherStoresAsync(g)),
                 };
-                bool answered = (await Task.WhenAll(tasks)).All(ok => ok);
-                g.NoAnswerAt = answered ? null : DateTime.UtcNow;
-                g.Enriched = answered && !BlockedUntil.Values.Any(u => DateTime.UtcNow < u);
+                await Task.WhenAll(tasks);
+                g.Enriched = !BlockedUntil.Values.Any(u => DateTime.UtcNow < u);
             }
             finally { Gate.Release(); }
         }
 
-        /// <summary>False when the store couldn't be reached, so its part is still to be had.</summary>
-        private static async Task<bool> Try(Func<Task> f)
+        private static async Task Try(Func<Task> f)
         {
-            try { await f(); return true; }
-            catch (Exception ex)
-            {
-                DebugLogger.Log($"[Store] details failed: {ex.Message}");
-                return !StoreAnswers.None(ex);
-            }
+            try { await f(); } catch (Exception ex) { DebugLogger.Log($"[Store] details failed: {ex.Message}"); }
         }
 
         private static async Task SteamDetailsAsync(StoreGame g)

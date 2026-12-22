@@ -324,9 +324,7 @@ namespace Scarlett.Surfaces
             while (true)
             {
                 var shelves = _feed.Shelves;
-                // A store that can't be reached is left alone for a moment, as a short load is, not asked on every visit.
-                var visible = _model.Previewed(shelves).Where(game => !game.Enriched
-                    && !(DateTime.UtcNow - game.NoAnswerAt < StoreReload.RetryShortLoad) && attempted.Add(game)).ToList();
+                var visible = _model.Previewed(shelves).Where(game => !game.Enriched && attempted.Add(game)).ToList();
                 foreach (var batch in visible.Chunk(2))
                 {
                     await Task.WhenAll(batch.Select(UnifiedStore.EnrichAsync));
