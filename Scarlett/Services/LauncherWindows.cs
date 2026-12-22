@@ -14,15 +14,15 @@ namespace Scarlett.Services
         internal static readonly TimeSpan Settled = TimeSpan.FromSeconds(3);
 
         /// <summary>
-        /// The window to offer, null for none yet. A program is offered once a window of its has been up long enough (the
-        /// newest such window's); what is shown is that program's newest window: a question it asks in a window of its own
-        /// (Steam's "Play anyway" when it can't sync) opens after its main window, and Y must not show the main window over it.
+        /// The window to offer, null for none yet. A program is offered once a window of its has been up long enough; what
+        /// is shown is the newest window of those programs: a question one asks in a window of its own (Steam's "Play
+        /// anyway" when it can't sync) opens after the main windows, and Y must not show a main window over it.
         /// </summary>
         public static IntPtr? ToOffer(IReadOnlyCollection<LauncherWindow> windows, DateTime now)
         {
-            var waited = windows.Where(w => now - w.Seen > w.Wait).OrderByDescending(w => w.Seen).ToList();
-            if (waited.Count == 0) return null;
-            return windows.Where(w => w.Pid == waited[0].Pid && now - w.Seen > Settled)
+            var programs = windows.Where(w => now - w.Seen > w.Wait).Select(w => w.Pid).ToHashSet();
+            if (programs.Count == 0) return null;
+            return windows.Where(w => programs.Contains(w.Pid) && now - w.Seen > Settled)
                 .OrderByDescending(w => w.Seen).First().Hwnd;
         }
     }
@@ -34,16 +34,17 @@ namespace Scarlett.Services
         Nothing,
         /// <summary>Windows' own way to go to another window: Task View, Alt+Tab, the taskbar, Task Manager.</summary>
         Switcher,
-        /// <summary>The launcher whose window the loading screen offers.</summary>
+        /// <summary>A launcher's window, or the window the loading screen offers.</summary>
         Launcher,
-        /// <summary>Anything else: Scarlett, the game, another launcher.</summary>
+        /// <summary>Anything else: Scarlett, the game, another program.</summary>
         Other,
     }
 
     /// <summary>
-    /// Tells the player going to the offered launcher themselves from a launcher that took the front: the loading screen
+    /// Tells the player going to a launcher themselves from a launcher that took the front: the loading screen
     /// covers the launcher again after the second, never after the first. The player comes from one of Windows' switchers;
-    /// a launcher takes the front straight from Scarlett or from another program.
+    /// a launcher takes the front straight from Scarlett or from another program. An Alt+Tab over before the next look (350
+    /// ms) isn't seen, and a switcher closed again over a launcher that had the front counts as going to it.
     /// </summary>
     internal sealed class LauncherSwitch
     {

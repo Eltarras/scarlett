@@ -42,6 +42,8 @@ namespace Scarlett.Tests
         public void AnotherProgramsNewerWindowStillHasToWaitItsOwnTime()
         {
             Assert.Equal(Main, At(16, Window(Main, 0), Window(Other, 6, pid: 11)));
+            // Two store clients were up from the start: the one that asks is offered, whichever was counted last.
+            Assert.Equal(Question, At(15.1, Window(Main, 0), Window(Other, 0.01, pid: 11), Window(Question, 6)));
             Assert.Equal(Other, At(21.1, Window(Main, 0), Window(Other, 6, pid: 11)));
             // The game's own launcher is offered sooner than a store client.
             Assert.Equal(Other, At(5, Window(Main, 0), Window(Other, 1, pid: 11, wait: 3)));

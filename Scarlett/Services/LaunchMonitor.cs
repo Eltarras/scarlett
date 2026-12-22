@@ -789,6 +789,7 @@ namespace Scarlett.Services
             }
             if (offer == null && LauncherWindows.ToOffer(launcherWindows.Keys, now) is IntPtr offered)
                 offer = launcherWindows.First(w => w.Key.Hwnd == offered).Value;
+            ShownLaunchers = launcherWindows.Values.ToList();
             prompt ??= offer;
             OtherWindows = others;
 
@@ -869,6 +870,9 @@ namespace Scarlett.Services
 
         /// <summary>Launcher / splash windows seen in the last poll (everything that isn't the game's own window).</summary>
         public IReadOnlyList<IntPtr> OtherWindows { get; private set; } = Array.Empty<IntPtr>();
+
+        /// <summary>The launchers' own windows on screen in the last poll, as each would be offered.</summary>
+        public IReadOnlyList<LaunchPrompt> ShownLaunchers { get; private set; } = Array.Empty<LaunchPrompt>();
 
         private IntPtr _minimizedGameWindow;
 
@@ -1036,7 +1040,7 @@ namespace Scarlett.Services
         public static bool Surface(IntPtr hwnd)
         {
             SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, 0x0001 | 0x0002);
-            ShowWindow(hwnd, 9 /* SW_RESTORE */);
+            if (IsIconic(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */); // restoring a maximised window would shrink it
             GetWindowThreadProcessId(hwnd, out uint pid);
             if (pid != 0) AllowSetForegroundWindow(pid);
             if (SetForegroundWindow(hwnd) && SameProcess(GetForegroundWindow(), hwnd)) return true;
@@ -1069,10 +1073,11 @@ namespace Scarlett.Services
 
         public static IntPtr Foreground => GetForegroundWindow();
 
-        /// <summary>What <paramref name="front"/> is to a launcher's window the loading screen offers (zero for none).</summary>
-        internal static LaunchFront FrontFor(IntPtr front, IntPtr offered) =>
+        /// <summary>What <paramref name="front"/> is while a game starts.</summary>
+        /// <param name="launcher">It is a launcher's window, or the one on offer.</param>
+        internal static LaunchFront FrontFor(IntPtr front, bool launcher) =>
             front == IntPtr.Zero ? LaunchFront.Nothing
-            : SameProcess(front, offered) ? LaunchFront.Launcher
+            : launcher ? LaunchFront.Launcher
             : LauncherSwitch.IsSwitcher(ClassName(front)) ? LaunchFront.Switcher
             : LaunchFront.Other;
 
