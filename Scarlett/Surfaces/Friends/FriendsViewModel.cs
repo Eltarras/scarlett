@@ -152,13 +152,12 @@ namespace Scarlett.Surfaces
         {
             // The service filtered to has no friends left (signed out of): its chip is gone, so everyone shows again.
             if (Filter is FriendService only && !_people().Any(p => p.Service == only)) Filter = null;
-            (Playing, Online, Offline) = Arrange();
-            Sections = Sectioned(Playing, Online, Offline);
-            List = Sections.SelectMany(s => s.People).ToList();
-
             // Steam friends' last games come after the friends themselves: until the player picks somebody, a first friend
             // without a game gives way to the one the games put on top, or the page would open partway down the list.
             var key = !_picked && Index == 0 && Selected?.ShownGame == null ? null : SelectedKey;
+            (Playing, Online, Offline) = Arrange();
+            Sections = Sectioned(Playing, Online, Offline);
+            List = Sections.SelectMany(s => s.People).ToList();
             int kept = key == null ? -1 : List.ToList().FindIndex(p => p.Key == key);
             Index = kept >= 0 ? kept : Math.Clamp(Index, 0, Math.Max(0, List.Count - 1));
             Remember();

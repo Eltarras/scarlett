@@ -18,8 +18,8 @@ namespace Scarlett.Tests
         {
             var fit = SpotlightFit.For(width, height, chatting: false);
             Assert.Equal(stacked, fit.Stacked);
-            // A button: its padding, its letter and the space after it, and its words. The longest short pair is Portuguese "Jogar" and "Conversar".
-            double play = 60 + (fit.ShortWords ? 45 : SpotlightFit.ButtonWords), chat = 60 + (fit.ShortWords ? 72 : 95);
+            // A button: its padding, its letter and the space after it, and its words. The short ones as Portuguese draws them: "Jogar" and "Conversar".
+            double play = 60 + (fit.ShortWords ? 36 : SpotlightFit.ButtonWords), chat = 60 + (fit.ShortWords ? 64 : 95);
             double buttons = play + SpotlightFit.ButtonGap + chat;
             Assert.True(fit.NameRoom(width, buttons) >= 120, $"{fit.NameRoom(width, buttons)} for the name");
             if (stacked) Assert.True(buttons <= width - 2 * SpotlightFit.Side, $"{buttons} of buttons in {width}");
