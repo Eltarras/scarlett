@@ -7,8 +7,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 - **Names and featured games are no longer cut short on narrow screens.** With a large Interface size and the Blades
   theme, the featured game in Game Pass and the Store was squeezed into a strip with two letters of its title: the lists
-  beside it now give way first. In Settings, the names of rows with a slider ("Performance", "Aim assist
-  (experimental)") have more room. In the Library, the name on a game without a cover no longer runs under its store
+  beside it now give way first. In Settings, rows with a slider (the power levels, the pointer's speed, a
+  drive) had no room left for their name at 125 %, and their value and right arrow ran out of the row: the bar is now
+  shorter there, or left out. In the Library, the name on a game without a cover no longer runs under its store
   icon, and the buttons at the bottom say Select, not Play, on the tile that adds a game. Not tried on a handheld yet.
 
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
