@@ -7303,6 +7303,14 @@ X / Y · X / Y
     <value>تظهر هنا الإنجازات التي تفتحها في ألعاب Steam وEpic وXbox.</value>
     <comment>ShellPage.Achievements.cs</comment>
   </data>
+  <data name="SignInToXboxForAchievements" xml:space="preserve">
+    <value>سجّل الدخول إلى Xbox في الإعدادات لعرض إنجازات هذه اللعبة.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the Achievements tab for an Xbox game while signed out of Xbox</comment>
+  </data>
+  <data name="AchievementsCouldntLoad" xml:space="preserve">
+    <value>تعذر تحميل الإنجازات. تحقق من اتصالك وحاول مجددًا بعد دقيقة.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the Achievements tab when Epic or Xbox couldn't be reached</comment>
+  </data>
   <data name="AchievementsNotReady" xml:space="preserve">
     <value>الإنجازات ليست جاهزة بعد. حاول مجددًا بعد قليل.</value>
     <comment>ShellPage.Achievements.cs — toast when a game's list is still being fetched</comment>

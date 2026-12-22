@@ -7323,6 +7323,14 @@ X / Y · X / Y
     <value>您在 Steam、Epic 和 Xbox 游戏中解锁的成就会显示在这里。</value>
     <comment>ShellPage.Achievements.cs</comment>
   </data>
+  <data name="SignInToXboxForAchievements" xml:space="preserve">
+    <value>请在设置中登录 Xbox，以查看此游戏的成就。</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the Achievements tab for an Xbox game while signed out of Xbox</comment>
+  </data>
+  <data name="AchievementsCouldntLoad" xml:space="preserve">
+    <value>无法加载成就。请检查网络连接，一分钟后再试。</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the Achievements tab when Epic or Xbox couldn't be reached</comment>
+  </data>
   <data name="AchievementsNotReady" xml:space="preserve">
     <value>成就还没准备好，请稍后再试。</value>
     <comment>ShellPage.Achievements.cs — toast when a game's list is still being fetched</comment>

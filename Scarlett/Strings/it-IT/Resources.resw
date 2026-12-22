@@ -5401,6 +5401,18 @@ Menu · M    View · V</value>
     <value>Uscita del giroscopio</value>
     <comment>Controller panel — Gyro aiming: what gyro moves in the game (the two choices below)</comment>
   </data>
+  <data name="SignInToXboxForAchievements" xml:space="preserve">
+    <value>Accedi a Xbox nelle impostazioni per vedere gli obiettivi di questo gioco.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the Achievements tab for an Xbox game while signed out of Xbox</comment>
+  </data>
+  <data name="AchievementsCouldntLoad" xml:space="preserve">
+    <value>Impossibile caricare gli obiettivi. Controlla la connessione e riprova tra un minuto.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the Achievements tab when Epic or Xbox couldn't be reached</comment>
+  </data>
+  <data name="NoAchievementsForThisGame" xml:space="preserve">
+    <value>Questo gioco non ha obiettivi da mostrare.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs</comment>
+  </data>
   <data name="GyroAsRightStick" xml:space="preserve">
     <value>Usa il giroscopio come stick destro</value>
     <comment>Controller panel — Gyro aiming: the controller adds gyro to the right stick (default where the controller can)</comment>

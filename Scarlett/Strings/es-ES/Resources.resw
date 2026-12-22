@@ -1859,6 +1859,18 @@
   <data name="AchievementGameAndDate" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="NoUnlocksYet" xml:space="preserve"><value>Aún no hay desbloqueos</value></data>
   <data name="NoUnlocksYetDescription" xml:space="preserve"><value>Aquí aparecen los logros que desbloquees en juegos de Steam, Epic y Xbox.</value></data>
+  <data name="SignInToXboxForAchievements" xml:space="preserve">
+    <value>Inicia sesión en Xbox en Ajustes para ver los logros de este juego.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the Achievements tab for an Xbox game while signed out of Xbox</comment>
+  </data>
+  <data name="AchievementsCouldntLoad" xml:space="preserve">
+    <value>No se pudieron cargar los logros. Comprueba tu conexión e inténtalo de nuevo en un minuto.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the Achievements tab when Epic or Xbox couldn't be reached</comment>
+  </data>
+  <data name="NoAchievementsForThisGame" xml:space="preserve">
+    <value>Este juego no tiene logros que mostrar.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs</comment>
+  </data>
   <data name="AchievementsNotReady" xml:space="preserve"><value>Los logros aún no están listos. Inténtalo de nuevo en un momento.</value></data>
   <data name="AchievementPopups" xml:space="preserve"><value>Avisos de logros</value></data>
   <data name="AchievementPopupsDescription" xml:space="preserve"><value>Una breve nota sobre el juego cuando desbloqueas un logro. Por defecto, solo donde la tienda no muestra la suya: juegos de Epic iniciados sin el launcher de Epic.</value></data>

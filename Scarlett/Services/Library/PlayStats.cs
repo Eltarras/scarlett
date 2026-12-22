@@ -39,6 +39,11 @@ namespace Scarlett.Services.Library
         private static readonly object _lock = new();
 
         public static event Action? Changed;
+        /// <summary>
+        /// Epic or Xbox answered with no list for a game, or couldn't be asked: nothing new to show, but a page waiting for
+        /// the list has its answer (<see cref="AchievementsState"/>).
+        /// </summary>
+        public static event Action? NoAchievementList;
 
         // ── Playtime ───────────────────────────────────────────────────
 
@@ -250,6 +255,22 @@ namespace Scarlett.Services.Library
             return list;
         }
 
+        /// <summary>The games (by key) whose last read of Epic's or Xbox's list failed.</summary>
+        private static readonly ConcurrentDictionary<string, byte> _listFailed = new();
+
+        /// <summary>Why <see cref="Achievements"/> has nothing for a game: still on its way, signed out, couldn't be read, or there are none.</summary>
+        public static AchievementListState AchievementsState(Game g) => g.Source switch
+        {
+            GameSource.Epic => AchievementListRules.StateOf(EpicLinked, _epicLoading.ContainsKey(g.SourceId), _listFailed.ContainsKey(g.Key)),
+            // Signed in, but the account's id not known yet: Xbox can't be asked until the sign-in is renewed.
+            GameSource.Xbox => AchievementListRules.StateOf(XboxFriends.SignedIn, _xboxLoading.ContainsKey(g.SourceId),
+                _listFailed.ContainsKey(g.Key) || XboxFriends.Xuid == null),
+            _ => AchievementListState.None,
+        };
+
+        /// <summary>Scarlett has an Epic sign-in (Legendary's), valid or not.</summary>
+        private static bool EpicLinked => File.Exists(Path.Combine(Downloads.Legendary.ConfigDir, "user.json"));
+
         /// <summary>How many achievements are unlocked out of how many, or null.</summary>
         public static (int Unlocked, int Total)? AchievementSummary(Game g) =>
             Achievements(g) is { Count: > 0 } a ? (a.Count(x => x.Unlocked), a.Count) : null;
@@ -296,7 +317,6 @@ namespace Scarlett.Services.Library
         /// <summary>Each game's definitions, by AppName: they don't change while it's played, so the live check asks only for unlocks.</summary>
         private static readonly ConcurrentDictionary<string, List<EpicDefinition>> _epicDefinitions = new();
         private static readonly ConcurrentDictionary<string, byte> _epicLoading = new();
-        private static readonly TimeSpan EpicFresh = TimeSpan.FromMinutes(10);
         /// <summary>Whether Epic answers the definitions with icons: null until it has been asked.</summary>
         private static bool? _epicIcons;
 
@@ -305,18 +325,18 @@ namespace Scarlett.Services.Library
         {
             string key = g.SourceId;
             _epic.TryGetValue(key, out var hit);
-            if ((hit.Fetched == default || DateTime.UtcNow - hit.Fetched > EpicFresh) && _epicLoading.TryAdd(key, 0))
+            if ((hit.Fetched == default || DateTime.UtcNow - hit.Fetched > AchievementListRules.KeepFor(_listFailed.ContainsKey(g.Key))) && _epicLoading.TryAdd(key, 0))
                 _ = Task.Run(async () =>
                 {
                     List<Achievement>? list = hit.List;
-                    try { list = await FetchEpicAchievementsAsync(g); }
-                    catch (Exception ex) { DebugLogger.Log($"[Achievements] Epic {g.Name}: {ex.GetType().Name} {ex.Message}"); }
+                    try { list = await FetchEpicAchievementsAsync(g); _listFailed.TryRemove(g.Key, out _); }
+                    catch (Exception ex) { _listFailed[g.Key] = 0; DebugLogger.Log($"[Achievements] Epic {g.Name}: {ex.GetType().Name} {ex.Message}"); }
                     finally
                     {
                         _epic[key] = (DateTime.UtcNow, list);
                         _epicLoading.TryRemove(key, out _);
                     }
-                    if (list != null) Changed?.Invoke();
+                    if (list != null) Changed?.Invoke(); else NoAchievementList?.Invoke();
                 });
             return hit.List;
         }
@@ -328,7 +348,11 @@ namespace Scarlett.Services.Library
         private static async Task<List<Achievement>?> FetchEpicAchievementsAsync(Game g, bool definitionsKnown = false, string how = "Epic list")
         {
             if (EpicNamespace(g) is not string sandbox) return null;
-            if (await EpicFriends.SessionAsync() is not { } session) return null;
+            if (await EpicFriends.SessionAsync() is not { } session)
+            {
+                if (EpicLinked) throw new InvalidOperationException("the Epic sign-in couldn't be renewed"); // offline, or refused
+                return null;
+            }
             var (token, account) = session;
             if (!definitionsKnown || !_epicDefinitions.TryGetValue(g.SourceId, out var definitions))
             {
@@ -432,7 +456,6 @@ namespace Scarlett.Services.Library
         // that read it, so a different Xbox account never sees the last one's list.
         private static readonly ConcurrentDictionary<string, (string Xuid, DateTime Fetched, List<Achievement>? List)> _xbox = new();
         private static readonly ConcurrentDictionary<string, byte> _xboxLoading = new();
-        private static readonly TimeSpan XboxFresh = TimeSpan.FromMinutes(10);
 
         /// <summary>What's known now; fetches in the background (and raises Changed) when it's missing or old. Nothing while signed out.</summary>
         private static List<Achievement>? XboxAchievementList(Game g)
@@ -441,18 +464,18 @@ namespace Scarlett.Services.Library
             string key = g.SourceId;
             _xbox.TryGetValue(key, out var hit);
             if (hit.Xuid != xuid) hit = default;
-            if ((hit.Fetched == default || DateTime.UtcNow - hit.Fetched > XboxFresh) && _xboxLoading.TryAdd(key, 0))
+            if ((hit.Fetched == default || DateTime.UtcNow - hit.Fetched > AchievementListRules.KeepFor(_listFailed.ContainsKey(g.Key))) && _xboxLoading.TryAdd(key, 0))
                 _ = Task.Run(async () =>
                 {
                     List<Achievement>? list = hit.List;
-                    try { list = await FetchXboxAchievementsAsync(g, xuid); }
-                    catch (Exception ex) { DebugLogger.Log($"[Achievements] Xbox {g.Name}: {ex.GetType().Name} {ex.Message}"); }
+                    try { list = await FetchXboxAchievementsAsync(g, xuid); _listFailed.TryRemove(g.Key, out _); }
+                    catch (Exception ex) { _listFailed[g.Key] = 0; DebugLogger.Log($"[Achievements] Xbox {g.Name}: {ex.GetType().Name} {ex.Message}"); }
                     finally
                     {
                         _xbox[key] = (xuid, DateTime.UtcNow, list);
                         _xboxLoading.TryRemove(key, out _);
                     }
-                    if (list != null) Changed?.Invoke();
+                    if (list != null) Changed?.Invoke(); else NoAchievementList?.Invoke();
                 });
             return hit.List;
         }
