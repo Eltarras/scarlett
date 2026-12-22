@@ -5,13 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
-- **The Desktop controls shortcut works while Desktop controls are off in Settings.** It did nothing, or acted on the
-  app you used before they were switched off. It now turns them on for the app or game in front, and the Command Center
-  tile shows then too. Three more fixes: removing the Xbox button's HidHide set-up no longer says it is done when
-  HidHide didn't answer (nothing is changed, and you can try again); on the Legion Go, temperature and fan speed no
-  longer stand still after Windows sets its clock back; and in a theme that draws its own lists, the cursor no longer
-  disappears into an empty list, and A, X, Y or ≡ brings it back when the list it was on goes away. Not tried on a
-  handheld yet.
+- **Removing the Xbox button's HidHide set-up no longer says it is done when it isn't.** If HidHide didn't answer, its
+  settings kept Scarlett's entries while Scarlett forgot them. Now nothing is changed, and you can try again. Two more
+  fixes: on the Legion Go, temperature and fan speed no longer stand still after Windows sets its clock back; and in a
+  theme that draws its own lists, moving no longer puts the cursor on an empty list where you can't see it, and A, X, Y
+  or ≡ brings it back when the list it was on goes away. Not tried on a handheld yet.
 
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
