@@ -177,6 +177,7 @@ namespace Scarlett.Services.Downloads
             Directory.CreateDirectory(InstallBase);
             var (code, stdout, stderr) = await RunFullAsync($"-y install {appName} --base-path \"{InstallBase}\" --skip-sdl", ct, line =>
             {
+                if (ct.IsCancellationRequested) return; // paused: its last lines mustn't show it downloading again
                 Match m;
                 if ((m = ProgressLine.Match(line)).Success)
                 {
@@ -298,7 +299,7 @@ namespace Scarlett.Services.Downloads
     {
         public bool CanPause => true;
         private CancellationTokenSource? _run;
-        private volatile bool _paused;
+        private readonly PauseGate _pause = new();
 
         public async Task RunAsync(DownloadJob job, Action report, CancellationToken ct)
         {
@@ -311,22 +312,20 @@ namespace Scarlett.Services.Downloads
 
             while (true)
             {
+                // Paused, perhaps before legendary was first started: it resumes where it left off when started (again).
+                await _pause.WaitAsync(() => job.State = DownloadState.Paused, ct);
                 _run = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 try
                 {
                     await Legendary.InstallAsync(job.Item.Id, job, report, _run.Token);
                     return;
                 }
-                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-                {
-                    // Paused: legendary resumes where it left off when started again.
-                    while (_paused) await Task.Delay(500, ct);
-                }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested) { } // paused
             }
         }
 
-        public void Pause(DownloadJob job) { _paused = true; _run?.Cancel(); }
-        public void Resume(DownloadJob job) => _paused = false; // the RunAsync loop restarts legendary
+        public void Pause(DownloadJob job) { _pause.Pause(); _run?.Cancel(); }
+        public void Resume(DownloadJob job) => _pause.Resume(); // the RunAsync loop restarts legendary
         public void Cancel(DownloadJob job) => _run?.Cancel();
     }
 }
