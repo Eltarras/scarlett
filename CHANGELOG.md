@@ -9,11 +9,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   question on screen, touching another kind of controller (Xbox or PlayStation) redrew the menu without the question,
   and the next A still closed the game with unsaved progress lost. The question, or a list of options, now closes when
   the menu is redrawn. A game Windows won't let Scarlett close (one running as administrator, or protected by its
-  anti-cheat) is no longer announced as closed: the menu, Quick access and Home say that Windows refused. Pressing
-  Airplane mode twice quickly no longer leaves Wi-Fi or Bluetooth off afterwards. The Achievements tab says when a game
-  has no achievements, when you need to sign in and when the list couldn't be loaded, in place of "aren't ready yet"
-  each time. A charge limit the device refuses is now reported, in the menu and in Settings. Not tried on a handheld
-  yet.
+  anti-cheat) is no longer announced as closed: the menu, Quick access, Home and the living-room menu say that Windows
+  refused. Pressing Airplane mode twice, quickly or because a radio didn't switch, no longer leaves Wi-Fi or Bluetooth
+  off afterwards. The Achievements tab says when a game has no achievements, when you need to sign in and when the list
+  couldn't be loaded, in place of "aren't ready yet" each time. A charge limit the device refuses is now reported and
+  put back, in the menu and in Settings, on a Legion Go too. Not tried on a handheld yet.
 
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
