@@ -232,6 +232,7 @@ namespace Scarlett.Surfaces
             if (p.ShownGame is not string game) { Wash(null); return; }
             if (_artFor == game) return;
             _artFor = game;
+            _artPath = null; // the friend's before
             var dispatcher = _view.DispatcherQueue;
             _ = Task.Run(async () =>
             {
@@ -324,6 +325,7 @@ namespace Scarlett.Surfaces
             _chat = null;
             _bodyFor = null;
             _body?.Children.Clear();
+            chat.Compact(false); // typing may have ended with it, too late for SizeForTyping to tell it
             if (chat.HasUnsent) _kept[chat.Friend.Key] = chat;
         }
 

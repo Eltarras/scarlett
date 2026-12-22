@@ -67,6 +67,7 @@ namespace Scarlett.Services.Library
         public async Task<ChatSend> SendAsync(string xuid, string text)
         {
             if (!XboxMessageData.IsXuid(xuid) || text.Length == 0) return ChatSend.Failed;
+            bool asked = false;
             try
             {
                 if (!XboxFriends.SignedIn || await XboxFriends.AuthorizationAsync() is not string auth)
@@ -82,18 +83,20 @@ namespace Scarlett.Services.Library
                 }
                 using var request = Request(HttpMethod.Post, $"{Base}/conversations/users/xuid({xuid})", auth);
                 request.Content = new StringContent(XboxMessageData.SendBody(text), Encoding.UTF8, "application/json");
+                asked = true;
                 using var response = await Http.SendAsync(request);
                 var body = await response.Content.ReadAsStringAsync();
                 if (response.StatusCode == HttpStatusCode.Unauthorized) XboxFriends.ForgetToken();
                 bool accepted = response.IsSuccessStatusCode && XboxMessageData.SentId(body) != null;
                 // Which fields the answer has, never their values: they could echo the message or name people.
                 DebugLogger.Log($"[Chat] Xbox send: {(int)response.StatusCode}, {(accepted ? "message id given" : "no message id")}, answer {XboxMessageData.Shape(body)}");
-                return accepted ? ChatSend.Accepted : ChatSend.Failed;
+                return accepted ? ChatSend.Accepted : response.IsSuccessStatusCode ? ChatSend.Unanswered : ChatSend.Failed;
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Chat] Xbox send failed: {ex.GetType().Name}");
-                return ChatSend.Failed;
+                // It may have reached Xbox before the connection dropped: not called unsent until the conversation says so.
+                return asked ? ChatSend.Unanswered : ChatSend.Failed;
             }
         }
 

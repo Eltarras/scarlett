@@ -40,6 +40,9 @@ namespace Scarlett.Surfaces
         private readonly List<Line> _lines;
         private readonly DispatcherQueueTimer _timer;
         private readonly Dictionary<string, (ChatPage Page, DateTimeOffset? Newest)> _pages = new(StringComparer.Ordinal);
+        /// <summary>By friend: which read the page kept is from (they can overlap, and a slow one mustn't replace a later one's).</summary>
+        private readonly Dictionary<string, int> _pageRead = new(StringComparer.Ordinal);
+        private int _reads;
         /// <summary>By friend: when the newest message the inbox knew of, as the page kept was asked for, was sent.</summary>
         private readonly Dictionary<string, DateTimeOffset?> _covered = new(StringComparer.Ordinal);
         private readonly object _saving = new();
@@ -137,14 +140,16 @@ namespace Scarlett.Surfaces
         {
             if (!_inFront || LineOf(p.Service)?.Service is not { Can.Read: true } service) return null;
             var listed = Peek(p)?.At;
+            int number = ++_reads;
             try
             {
                 var page = await service.ConversationAsync(p.Id, continuation);
-                if (page != null && continuation == null)
+                if (page != null && continuation == null && number > _pageRead.GetValueOrDefault(p.Key))
                 {
                     if (_pages.Count >= MaxPages && !_pages.ContainsKey(p.Key)) _pages.Remove(_pages.Keys.First());
                     _pages[p.Key] = (page, page.Messages.Count > 0 ? page.Messages[^1].At : null);
                     _covered[p.Key] = listed;
+                    _pageRead[p.Key] = number;
                 }
                 return page;
             }
@@ -155,9 +160,9 @@ namespace Scarlett.Surfaces
             }
         }
 
-        /// <summary>Sends a text message, on the player's press only. True when the service took it.</summary>
+        /// <summary>Sends a text message, on the player's press only. True when the service took it or may have: the conversation says then.</summary>
         public async Task<bool> SendAsync(Person p, string text) =>
-            LineOf(p.Service)?.Service is { Can.Send: true } service && await service.SendAsync(p.Id, text) == ChatSend.Accepted;
+            LineOf(p.Service)?.Service is { Can.Send: true } service && await service.SendAsync(p.Id, text) != ChatSend.Failed;
 
         /// <summary>The conversation open here was read and ends on <paramref name="last"/>: up to there it's seen.</summary>
         public void Saw(Person p, ChatMessage? last)

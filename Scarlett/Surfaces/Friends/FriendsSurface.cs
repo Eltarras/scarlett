@@ -102,7 +102,12 @@ namespace Scarlett.Surfaces
             host.Lifetime.On(() => feed.Changed += changed, () => feed.Changed -= changed, "FriendsFeed.Changed");
             // Messages: a friend moves to New messages, and the conversation on screen reads itself again.
             host.Lifetime.On(() => chatFeed.Changed += changed, () => chatFeed.Changed -= changed, "ChatFeed.Changed (friends)");
-            Action<FriendService> read = service => { if (_chat is { } chat && chat.Friend.Service == service && _host.IsShowing(this)) chat.InboxRead(); };
+            Action<FriendService> read = service =>
+            {
+                if (_chat is { } chat && chat.Friend.Service == service && (_host.IsShowing(this) || chat.HasUnconfirmed)) chat.InboxRead();
+                // Put aside before it was known whether a message arrived: found out now, and said if it didn't.
+                foreach (var aside in _kept.Values.Where(k => k.Friend.Service == service && k.HasUnconfirmed).ToList()) aside.InboxRead();
+            };
             host.Lifetime.On(() => chatFeed.Read += read, () => chatFeed.Read -= read, "ChatFeed.Read (friends)");
             host.Lifetime.Defer(() => { _settle?.Stop(); EndChat(); }, "the Friends page's conversation");
         }
@@ -607,7 +612,9 @@ namespace Scarlett.Surfaces
             {
                 EndChat();
                 _onMore = false;
-                _model.Run(FriendsViewModel.SelectAt, index);
+                // Leaving the conversation may have moved the rows (a message that came in it unread).
+                int now = _model.List.ToList().FindIndex(f => f.Key == p.Key);
+                if (now >= 0) _model.Run(FriendsViewModel.SelectAt, now);
                 ShowSpotlight();
                 RefreshFocus();
             };

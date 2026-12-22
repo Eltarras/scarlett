@@ -65,6 +65,10 @@ namespace Scarlett.Surfaces
             public required int Number;
             public required string Text;
             public required DateTimeOffset At;
+            /// <summary>The service's copy is no older than this, by the service's own clock where it is known: the device's may be wrong.</summary>
+            public required DateTimeOffset NotBefore;
+            /// <summary>The last read already under way when it was sent: it and those before say nothing about it.</summary>
+            public int ReadsBefore;
             /// <summary>The player's messages with the same words that were there before this one: none of them is it.</summary>
             public required HashSet<string> Before;
             /// <summary>Typed, not a quick reply: its words go back in the box when it isn't sent.</summary>
@@ -76,6 +80,8 @@ namespace Scarlett.Surfaces
         private int _sent;
         private string? _continuation;
         private bool _loadingOlder;
+        /// <summary>Reads of the newest page: how many were started, and the latest one that answered. They can overlap.</summary>
+        private int _reads, _readShown;
 
         /// <param name="me">The player's id on the service, as of now: their messages go on the right.</param>
         /// <param name="quickReplies">"Want to play?", "Give me 5 min", … in the player's language.</param>
@@ -208,6 +214,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         public async Task<bool> RefreshAsync()
         {
+            int number = ++_reads;
             ChatPage? page;
             try { page = await _read(null); }
             catch { page = null; }
@@ -217,12 +224,22 @@ namespace Scarlett.Surfaces
                 Changed?.Invoke();
                 return false;
             }
+            // A later read answered first: this one would take away what came in between.
+            if (number < _readShown) return false;
+            _readShown = number;
             bool first = Status != ChatStatus.Ready;
+            // More than a page since the last read: what is shown and this page don't meet. Only this page then, with the
+            // older ones to be read again, rather than a gap nobody sees.
+            if (!first && page.Continuation != null && _received.Count > 0 && !page.Messages.Any(m => _received.Any(r => r.Id == m.Id)))
+            {
+                _received = new();
+                first = true;
+            }
             Merge(page.Messages, newest: true);
             if (first) _continuation = page.Continuation;
             Status = ChatStatus.Ready;
             // Not checked when they were sent, and this page doesn't have them either.
-            foreach (var o in _outgoing.Where(o => o.State == ChatLineState.Unconfirmed).ToList()) MarkNotDelivered(o);
+            foreach (var o in _outgoing.Where(o => o.State == ChatLineState.Unconfirmed && number > o.ReadsBefore).ToList()) MarkNotDelivered(o);
             Changed?.Invoke();
             NewestRead?.Invoke();
             return true;
@@ -236,7 +253,7 @@ namespace Scarlett.Surfaces
             try { page = await _read(asked); }
             catch { page = null; }
             _loadingOlder = false;
-            if (page != null)
+            if (page != null && _continuation == asked)
             {
                 Merge(page.Messages, newest: false);
                 // The same token again would ask for the same page forever.
@@ -274,7 +291,7 @@ namespace Scarlett.Surfaces
         private ChatMessage? Listed(Outgoing o)
         {
             string? me = _whoAmI();
-            return _received.FirstOrDefault(m => me != null && m.SenderId == me && m.Text == o.Text && m.At >= o.At - ClockSlack && !o.Before.Contains(m.Id));
+            return _received.FirstOrDefault(m => me != null && m.SenderId == me && m.Text == o.Text && m.At >= o.NotBefore && !o.Before.Contains(m.Id));
         }
 
         private bool PressFocused()
@@ -309,6 +326,7 @@ namespace Scarlett.Surfaces
             var sending = new Outgoing
             {
                 Number = ++_sent, Text = text, At = _now(), Typed = fromDraft,
+                NotBefore = Status != ChatStatus.Ready ? _now() - ClockSlack : Newest?.At ?? DateTimeOffset.MinValue,
                 Before = _received.Where(m => m.SenderId == me && m.Text == text).Select(m => m.Id).ToHashSet(StringComparer.Ordinal),
             };
             _outgoing.Add(sending);
@@ -333,6 +351,7 @@ namespace Scarlett.Surfaces
                 Changed?.Invoke();
                 return;
             }
+            o.ReadsBefore = _reads;
             // Still shown as sending until the conversation lists it (Merge takes it out then): only then has it really gone.
             bool read = false;
             foreach (var wait in ConfirmWaits)

@@ -597,6 +597,47 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public async Task AClockFarAheadOfTheServicesDoesntMakeAnArrivedMessageUnsent()
+        {
+            var h = new Harness(Page(null, Msg("m1", Kai, 0)), Page(null, Msg("m1", Kai, 0), Msg("m2", Me, 1, "GG")));
+            h.Now = Noon.AddHours(3);
+            await h.Model.LoadAsync();
+            h.Model.Run(ChatViewModel.FocusAt, 2);
+            h.Model.Run(ChatViewModel.Press);
+            h.Send!.SetResult(true);
+            await h.Model.LastSend;
+            Assert.Equal(new[] { "m1", "m2" }, h.Model.Lines.Select(l => l.Id));
+        }
+
+        [Fact]
+        public async Task MoreThanAPageOfNewMessagesLeavesNoGap()
+        {
+            var h = new Harness(Page("t1", Msg("m1", Kai, 1)), Page("t9", Msg("m8", Kai, 8), Msg("m9", Kai, 9)), Page(null, Msg("m5", Kai, 5)));
+            await h.Model.LoadAsync();
+            await h.Model.RefreshAsync();
+            Assert.Equal(new[] { "m8", "m9" }, h.Model.Lines.Select(l => l.Id));
+            h.Model.Run(ChatViewModel.Older);
+            await h.Model.LastOlder;
+            Assert.Equal(new[] { "m5", "m8", "m9" }, h.Model.Lines.Select(l => l.Id));
+            Assert.Equal(new string?[] { null, null, "t9" }, h.Asked);
+        }
+
+        [Fact]
+        public async Task ASlowEarlierReadDoesntTakeAwayWhatALaterOneShowed()
+        {
+            var answers = new List<TaskCompletionSource<ChatPage?>>();
+            var model = new ChatViewModel(new Person(FriendService.Xbox, Kai, "Kai", null, true, null, null, null), () => Me, new[] { "GG" },
+                _ => { answers.Add(new()); return answers[^1].Task; }, _ => Task.FromResult(true), () => { }, () => { }, () => Noon);
+            var slow = model.RefreshAsync();
+            var later = model.RefreshAsync();
+            answers[1].SetResult(Page(null, Msg("m1", Kai, 0), Msg("m2", Kai, 1)));
+            Assert.True(await later);
+            answers[0].SetResult(Page(null, Msg("m1", Kai, 0)));
+            Assert.False(await slow);
+            Assert.Equal(new[] { "m1", "m2" }, model.Lines.Select(l => l.Id));
+        }
+
+        [Fact]
         public async Task ARefusedMessageIsMarkedGoesBackInTheBoxAndIsNeverRetriedByItself()
         {
             var h = new Harness(Page(null));

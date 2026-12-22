@@ -184,6 +184,9 @@ namespace Scarlett.Surfaces
         /// </summary>
         void ShowToast(string text, NoticeKind kind = NoticeKind.Info);
 
+        /// <summary>A notification that names a friend: its words stay out of the log.</summary>
+        void ShowFriendToast(string text, NoticeKind kind = NoticeKind.Info);
+
         /// <summary>The notification goes at once (a check that showed one is over and a page follows).</summary>
         void HideToast();
 

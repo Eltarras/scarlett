@@ -14,10 +14,12 @@ namespace Scarlett.Surfaces
     /// <summary>How a send ended, as far as the service said.</summary>
     internal enum ChatSend
     {
-        /// <summary>Not taken, or no answer: the player decides whether to try again. Never retried by itself.</summary>
+        /// <summary>Not taken: the player decides whether to try again. Never retried by itself.</summary>
         Failed,
         /// <summary>The service gave the message an id. It counts as delivered once the conversation lists it.</summary>
         Accepted,
+        /// <summary>It went out and no clear answer came back (the connection dropped, or a success without an id): it may have arrived, so only the conversation says.</summary>
+        Unanswered,
     }
 
     /// <summary>

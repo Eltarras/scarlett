@@ -44,7 +44,7 @@ namespace Scarlett.Pages
             if (friendsShowing || !MessagePopupRule.Announces(SettingsStore.Data.MessagePopups, LauncherIsActive, _chatFeed.OpenKey == conversation.Key)) return;
             string text = conversation.Last?.Text is { Length: > 0 } said ? ChatText.Preview(said) : L10n.Get("ChatNewMessage");
             string name = _friendsFeed.NameOf(conversation.Key) ?? conversation.Service.ToString(); // friends only (IsFriend)
-            ShowToast(L10n.Format("ChatToast", name, text));
+            _notice.Show(L10n.Format("ChatToast", name, text), names: true);
         }
 
         /// <summary>The Friends tab's icon with its badge; every other tab's icon as it is.</summary>
@@ -114,6 +114,8 @@ namespace Scarlett.Pages
             if (_typing is { } t && t.Box.FocusState != FocusState.Unfocused) return;
             StartTyping();
         }
+
+        void IShellHost.ShowFriendToast(string text, NoticeKind kind) => _notice.Show(text, kind, names: true);
 
         void IShellHost.TypingEnded(string why) => EndTyping(why);
 

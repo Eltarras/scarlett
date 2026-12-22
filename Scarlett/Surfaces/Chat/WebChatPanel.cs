@@ -14,6 +14,12 @@ namespace Scarlett.Surfaces
     /// </summary>
     internal static class WebChatPanel
     {
+        /// <summary>
+        /// The page while it is open. The shell closes it when Scarlett leaves the front: it keeps a connection to Steam,
+        /// which mustn't run behind a game.
+        /// </summary>
+        public static PadPanel? Showing { get; private set; }
+
         public static void Open(IShellHost host, string? url, Person friend)
         {
             if (url == null || Themes.ThemePreview.Holds(Themes.PreviewGate.SignIn)) return;
@@ -34,7 +40,11 @@ namespace Scarlett.Surfaces
             var panel = new PadPanel(PanelSide.Full, "Steam", friend.Name);
             panel.SetBody(page);
             panel.SetHints(("A", L10n.Get("ChatType")), ("B", L10n.Get("ChatBack")));
-            panel.Closed += () => OnScreenKeyboard.Hide();
+            panel.Closed += () =>
+            {
+                if (Showing == panel) Showing = null;
+                OnScreenKeyboard.Hide();
+            };
             panel.ExtraInput = button =>
             {
                 switch (button)
@@ -60,6 +70,7 @@ namespace Scarlett.Surfaces
                 }
             };
             web.Source = new Uri(url);
+            Showing = panel;
             host.OpenPanel(panel);
         }
 

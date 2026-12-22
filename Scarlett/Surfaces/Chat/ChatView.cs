@@ -66,8 +66,8 @@ namespace Scarlett.Surfaces
                 text => feed.SendAsync(friend, text), closed, BeginTyping, openService: openService);
             _model.NewestRead += () => { if (_active) MarkSeen(); };
             // The player may have gone on to another friend, or another tab: a message that didn't go must not go unnoticed.
-            _model.NotSent += () => { if (!_active) host.ShowToast(L10n.Format("ChatNotSentTo0", friend.Name), NoticeKind.Error); };
-            _model.NotDelivered += () => DebugLogger.Log($"[Chat] {friend.ServiceName} took the message but the conversation never listed it: shown as not sent");
+            _model.NotSent += () => { if (!_active) host.ShowFriendToast(L10n.Format("ChatNotSentTo0", friend.Name), NoticeKind.Error); };
+            _model.NotDelivered += () => DebugLogger.Log($"[Chat] {friend.ServiceName}: the conversation never listed a message sent from here, shown as not sent");
 
             _root.RowDefinitions.Add(new RowDefinition());
             _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -185,6 +185,9 @@ namespace Scarlett.Surfaces
 
         /// <summary>Kept while another friend is picked: a message on its way or not sent, or words in the box, would be lost with it.</summary>
         public bool HasUnsent => _model.HasUnsent;
+
+        /// <summary>A message the next read settles: <see cref="InboxRead"/> is for this one too while it is put aside.</summary>
+        public bool HasUnconfirmed => _model.HasUnconfirmed;
 
         /// <summary>The message box has the keyboard.</summary>
         public bool Typing => _box is { } box && box.FocusState != FocusState.Unfocused;
