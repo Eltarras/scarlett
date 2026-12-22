@@ -22,5 +22,11 @@ namespace Scarlett.Services
             VirtualKey.V => PadButton.View,
             _ => null,
         };
+
+        /// <summary>
+        /// A key that also types a character and whose button can open a text box (Y for search, Space as A on "Type with
+        /// the keyboard"). Its press has to wait until its character has gone by, or the box starts with it ("y").
+        /// </summary>
+        internal static bool TypesIntoWhatItOpens(VirtualKey key) => key is VirtualKey.Y or VirtualKey.Space;
     }
 }

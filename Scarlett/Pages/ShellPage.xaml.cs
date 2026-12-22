@@ -860,7 +860,10 @@ namespace Scarlett.Pages
             var b = PadKeyboard.ButtonFor(e.Key);
             if (b != null)
             {
-                OnPad(b.Value);
+                // The key's character is already waiting behind it and goes to whatever has the keyboard by then.
+                if (!PadKeyboard.TypesIntoWhatItOpens(e.Key)
+                    || !DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => OnPad(b.Value)))
+                    OnPad(b.Value);
                 e.Handled = true;
             }
         }
