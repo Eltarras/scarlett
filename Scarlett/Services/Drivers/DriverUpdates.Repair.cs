@@ -61,7 +61,14 @@ namespace Scarlett.Services.Drivers
                     (result, lines) = await RunAsync(script, record.Run, "repair the graphics driver", () => SetState(RepairKey, new(InstallStep.Checking)), () => FollowRepair(record.Run, holdFile));
                 }
             }
-            catch (Exception ex) { DebugLogger.Log($"[Drivers] repair: {ex}"); }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Drivers] repair: {ex}");
+                // The script goes on without this: its own end is what is said.
+                while (ScriptRunning()) await Task.Delay(2000);
+                lines = ReadResultFile(record.Run);
+                result = EndOf(lines);
+            }
             finally { TryDelete(holdFile); }
             EndRepair(record, result, lines);
         }
@@ -142,9 +149,12 @@ namespace Scarlett.Services.Drivers
                 Changed?.Invoke();
                 return;
             }
-            int? code = lines.TryGetValue("end", out var end) && int.TryParse(end, out int c) ? c : null;
-            EndRepair(record, code == null ? DriverScriptResult.Failed : DriverScripts.ResultOf(null, code), lines);
+            EndRepair(record, EndOf(lines), lines);
         }
+
+        /// <summary>How a repair's script says it ended; Failed when it didn't get to say it.</summary>
+        private static DriverScriptResult EndOf(IReadOnlyDictionary<string, string> lines) =>
+            lines.TryGetValue("end", out var end) && int.TryParse(end, out int code) ? DriverScripts.ResultOf(null, code) : DriverScriptResult.Failed;
 
         /// <summary>An elevated driver script runs, whoever started it: it holds a name in Windows until it ends.</summary>
         private static bool ScriptRunning()

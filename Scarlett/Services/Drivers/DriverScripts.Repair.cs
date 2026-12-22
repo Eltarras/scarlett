@@ -86,7 +86,6 @@ namespace Scarlett.Services.Drivers
                     if ($LASTEXITCODE -in 0, 259, 3010) { $script:added = $true }
                     if ($LASTEXITCODE -in 0, 3010) { $script:placed = $true }
                     if ($LASTEXITCODE -eq 3010) { $script:due = $true }
-                    if ($LASTEXITCODE -notin 0, 259, 3010) { throw "pnputil add $LASTEXITCODE" }
                     & pnputil.exe /scan-devices | Out-Null
                     if ($script:placed) {
                         $now = Wait-Fits $want
@@ -94,7 +93,7 @@ namespace Scarlett.Services.Drivers
                     }
                     $forced = InstallKept $id $inf
                     Result "force=$forced"
-                    if ($forced -isnot [string]) { $script:placed = $true }
+                    if ($forced -isnot [string]) { $script:placed = $true; $script:added = $true }
                     if ($forced -eq 3010) { $script:due = $true }
                     return (Wait-Fits $want)
                 } catch { Result "error=$($_.Exception.Message)"; return (Look $device) }
@@ -162,6 +161,15 @@ namespace Scarlett.Services.Drivers
 
             $script:copy = KeepCopy $device $present @($entity.HardwareID) $title $version
             if (-not $script:copy) { Stop-Repair 52 'no copy of the driver in use' }
+            # Copies earlier repairs left (a restart finished them) of this same driver: one is enough while it works.
+            if ($present -and (Look $device).problem -eq 0) {
+                foreach ($d in @(Get-ChildItem -LiteralPath $backups -Directory -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ne $script:copy.dir })) {
+                    try {
+                        $m = Get-Content -LiteralPath (Join-Path $d.FullName 'backup.json') -Raw | ConvertFrom-Json
+                        if ($m.instanceId -eq $device -and $m.version -eq $present.DriverVersion) { Remove-Item -LiteralPath $d.FullName -Recurse -Force }
+                    } catch { }
+                }
+            }
             RestorePoint "Scarlett: before repairing the graphics driver"
             if (Test-Path -LiteralPath $hold) { Stop-Repair 55 'held' }
             } catch { Stop-Repair 1 "$($_.Exception.Message)" }

@@ -336,7 +336,7 @@ namespace Scarlett.Tests
             Assert.InRange(stays, 1, script.IndexOf("$script:kept = KeepCopy", StringComparison.Ordinal));
             Assert.InRange(stays, 1, script.IndexOf("Remove-Item -LiteralPath $_.FullName -Recurse", StringComparison.Ordinal));
             // An older copy goes only once the new one is there: an export that fails leaves it.
-            Assert.InRange(script.IndexOf("/export-driver", StringComparison.Ordinal), 1, script.IndexOf("Remove-Item -LiteralPath $_.FullName -Recurse", StringComparison.Ordinal));
+            Assert.InRange(script.IndexOf("$script:kept = KeepCopy", StringComparison.Ordinal), 1, script.IndexOf("Remove-Item -LiteralPath $_.FullName -Recurse", StringComparison.Ordinal));
             // Windows' own modules, and nothing compiled in the player's own temporary folder.
             Assert.True(script.IndexOf("$env:PSModulePath", StringComparison.Ordinal) < script.IndexOf("Test-Path", StringComparison.Ordinal));
             Assert.True(script.IndexOf("$env:TEMP = $staging", StringComparison.Ordinal) < script.IndexOf("Add-Type -TypeDefinition", StringComparison.Ordinal));
