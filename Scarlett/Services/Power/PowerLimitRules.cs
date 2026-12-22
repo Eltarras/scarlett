@@ -58,5 +58,14 @@ namespace Scarlett.Services.Power
             if (!changed && (target <= 0 || sinceApply < enforce)) return default;
             return new ApplyStep(true, changed, move, dynamic && (!appliedDynamic || !sameSource));
         }
+
+        /// <summary>
+        /// Whether power is given back to the firmware or the maker's software: no limit is wanted ("Not set"), and one
+        /// Scarlett wrote is still there (<paramref name="limitGiven"/>). Not judged by the applied watts, which are
+        /// forgotten whenever everything is to be applied again: choosing "Not set" does that too, and left the old limit
+        /// in force. False when Scarlett has written no limit, so a start without one touches nothing, and once it was
+        /// given back.
+        /// </summary>
+        internal static bool GivesBack(int target, bool limitGiven) => target <= 0 && limitGiven;
     }
 }

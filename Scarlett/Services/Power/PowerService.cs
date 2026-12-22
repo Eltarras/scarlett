@@ -193,6 +193,12 @@ namespace Scarlett.Services.Power
 
         private static DispatcherQueueTimer? _timer;
         private static int _applied = -1;
+        /// <summary>
+        /// The backend was handed a limit since Scarlett started, and it hasn't been given back. Apart from
+        /// <see cref="_applied"/>, which is also set to -1 only so that the next tick applies everything again
+        /// (<see cref="Reapply"/>, another power source): the last limit is still in the firmware then.
+        /// </summary>
+        private static bool _limitGiven;
         /// <summary>The power level the limit applied stands for (LevelFor), or null.</summary>
         private static string? _appliedLevel;
         private static PowerSource _appliedSource;
@@ -1049,7 +1055,8 @@ namespace Scarlett.Services.Power
             if (!Supported)
             {
                 // The living-room profile on a device with power control: give back what was applied and stay out.
-                if (_applied > 0) backend.Restore();
+                if (_limitGiven) backend.Restore();
+                _limitGiven = false;
                 _applied = -1;
                 _appliedDynamic = false;
                 if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(WayReason.NoControl); }
@@ -1061,6 +1068,9 @@ namespace Scarlett.Services.Power
                 // Armoury Crate is in charge. It can't be switched from outside (it ignores power-plan changes and
                 // its settings), so Scarlett doesn't touch power at all here; per-game limits need Scarlett control.
                 if (_applied > 0) { DebugLogger.Log($"[Power] {backend.OemSoftware} in charge"); backend.Restore(); }
+                // Whoever has the device now sets the power: a limit from before is no longer Scarlett's to give back,
+                // also after Scarlett takes the device again.
+                _limitGiven = false;
                 _applied = -1;
                 _appliedDynamic = false;
                 if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(WayReason.NoControl); }
@@ -1101,12 +1111,14 @@ namespace Scarlett.Services.Power
 
             if (target > 0)
             {
+                _limitGiven = true;
                 if (dynamic) backend.ApplyDynamic(target, source, step.Entering, changed, floor);
                 else backend.Apply(target, source, changed, floor, level);
             }
-            else if (_applied > 0)
+            else if (PowerApply.GivesBack(target, _limitGiven))
             {
                 DebugLogger.Log($"[Power] back to {backend.OemSoftware}");
+                _limitGiven = false;
                 backend.Restore();
             }
             _applied = target;

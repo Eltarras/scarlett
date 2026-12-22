@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Setting the power limit to Not set gives power back.** Stepping the limit down past the lowest value to Not
+  set showed Not set, but Scarlett never gave power back: the last limit, usually the lowest, stayed, and games could run
+  very slowly with no limit shown. The same happened when the charger was plugged in or out and only the other power
+  source had a limit. Scarlett now gives power back once, as it already did when a game with its own limit closed: a
+  Legion Go leaves Custom mode for the mode it had before, and a ROG Ally gets its earlier Windows power plan back, with
+  CPU boost still off if you turned it off. Not tried on a handheld yet.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it
