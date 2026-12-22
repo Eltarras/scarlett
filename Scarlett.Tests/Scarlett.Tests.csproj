@@ -160,6 +160,7 @@
     <Compile Include="../Scarlett/Services/FrameLimiter/SmartAppControl.cs" Link="FrameLimiter/SmartAppControl.cs" />
     <Compile Include="../Scarlett/Services/Downloads/LegendaryInstallCheck.cs" Link="Downloads/LegendaryInstallCheck.cs" />
     <Compile Include="../Scarlett/Services/Downloads/DownloadFailure.cs" Link="Downloads/DownloadFailure.cs" />
+    <Compile Include="../Scarlett/Services/Downloads/DownloadQueue.cs" Link="Downloads/DownloadQueue.cs" />
     <Compile Include="../Scarlett/Services/Downloads/SteamWait.cs" Link="Downloads/SteamWait.cs" />
     <Compile Include="../Scarlett/Services/Downloads/SteamRemoteData.cs" Link="Downloads/SteamRemoteData.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamWebToken.cs" Link="Library/SteamWebToken.cs" />

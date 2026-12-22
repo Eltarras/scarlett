@@ -9,8 +9,6 @@ using System.Threading.Tasks;
 
 namespace Scarlett.Services.Downloads
 {
-    public enum DownloadState { Queued, WaitingForGame, Starting, Downloading, Installing, Paused, Done, Failed, Canceled }
-
     /// <summary>One game being downloaded and installed by Scarlett.</summary>
     public sealed class DownloadJob
     {
@@ -41,6 +39,9 @@ namespace Scarlett.Services.Downloads
         internal string? WaitingFor { get; set; }
         internal bool WaitingForSuspended { get; set; }
         internal bool Started { get; set; }
+        /// <summary>Pause all found it waiting its turn: it doesn't start until the player sets the queue going again.</summary>
+        internal bool Held { get; set; }
+        internal QueueEntry Entry => new(State, Started, Held, CanPause);
 
         /// <summary>Time left at the current speed, or null when unknown.</summary>
         public TimeSpan? Remaining => BytesPerSecond > 1024 && BytesTotal > BytesDone
@@ -153,13 +154,44 @@ namespace Scarlett.Services.Downloads
         private static void Pump()
         {
             if (_held) return;
-            bool busy = _jobs.Any(j => j.Started && j.State is DownloadState.Starting or DownloadState.Downloading or DownloadState.Installing);
-            if (busy) return;
-            var next = _jobs.FirstOrDefault(j => !j.Started && j.State == DownloadState.Queued);
-            if (next == null) return;
+            int turn = DownloadQueue.Next(_jobs.Select(j => j.Entry).ToList());
+            if (turn < 0) return;
+            var next = _jobs[turn];
             next.Started = true;
             DebugLogger.Log($"[Downloads] start {next.Source} {next.Item.Id} ({next.Title})");
             _ = RunAsync(next);
+        }
+
+        /// <summary>The downloads' states as the sleep flow counts them (<see cref="DownloadQueue.WorkState"/>).</summary>
+        internal static IEnumerable<DownloadState> WorkStates => _jobs.Select(j => DownloadQueue.WorkState(j.Entry));
+
+        /// <summary>"Pause all / Resume all" resumes when pressed now.</summary>
+        public static bool ResumesAll => DownloadQueue.ResumesAll(_jobs.Select(j => j.Entry).ToList());
+
+        /// <summary>
+        /// Pause every download that can be paused, and hold the queued ones, so that pausing the current one doesn't
+        /// start the next. Kept on each download rather than as sleep's hold (<see cref="HoldQueue"/>): waking lets go of
+        /// that one, and a game the player installs afterwards still starts.
+        /// </summary>
+        public static void PauseAll()
+        {
+            foreach (var job in _jobs.Where(j => !j.Started)) job.Held = true;
+            foreach (var job in _jobs.ToList()) Pause(job);
+            Raise();
+        }
+
+        /// <summary>Resume every paused download and let the queue move again.</summary>
+        public static void ResumeAll()
+        {
+            LetGo();
+            foreach (var job in _jobs.ToList()) Resume(job);
+            Raise();
+        }
+
+        /// <summary>The player set a download going again: the ones Pause all held wait their turn as usual.</summary>
+        private static void LetGo()
+        {
+            foreach (var job in _jobs) job.Held = false;
         }
 
         /// <summary>Move a queued download to the front of the queue.</summary>
@@ -175,6 +207,7 @@ namespace Scarlett.Services.Downloads
         public static void StartNow(DownloadJob job)
         {
             if (job.Started) return;
+            LetGo();
             MoveToFront(job);
             foreach (var running in _jobs.Where(j => j.Started && j.State is DownloadState.Downloading or DownloadState.Starting).ToList())
                 if (running.CanPause) Pause(running);
@@ -246,9 +279,11 @@ namespace Scarlett.Services.Downloads
             Raise();
         }
 
-        public static void Resume(DownloadJob job)
+        /// <param name="byPlayer">False when waking resumes what sleep paused: what Pause all held then stays held.</param>
+        public static void Resume(DownloadJob job, bool byPlayer = true)
         {
             if (job.State != DownloadState.Paused) return;
+            if (byPlayer) LetGo();
             job.Installer.Resume(job);
             job.State = DownloadState.Downloading;
             Raise();
