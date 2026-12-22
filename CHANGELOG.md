@@ -9,7 +9,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   theme, the featured game in Game Pass and the Store was squeezed into a strip with two letters of its title: the lists
   beside it now give way first. In Settings, the names of rows with a slider ("Performance", "Aim assist
   (experimental)") have more room. In the Library, the name on a game without a cover no longer runs under its store
-  icon.
+  icon, and the buttons at the bottom say Select, not Play, on the tile that adds a game. Not tried on a handheld yet.
 
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
