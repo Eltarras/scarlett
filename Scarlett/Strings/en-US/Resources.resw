@@ -10794,4 +10794,8 @@
     <value>Turns off Scarlett's animations: the highlight and Home's row move at once instead of gliding, and words that don't fit on a focused row wrap instead of scrolling. This is Scarlett's own setting; Windows' Animation effects doesn't change it.</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
+  <data name="FriendsUnreachable" xml:space="preserve">
+    <value>Couldn't reach your friends. Check the internet connection and open this page again.</value>
+    <comment>FriendsSurface.cs: the Friends page when no service could be read, though at least one is signed in</comment>
+  </data>
 </root>

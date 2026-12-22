@@ -10022,4 +10022,8 @@ Menu · M    Exibir · V</value>
     <value>Desativa as animações do Scarlett: o realce e a fileira do Início se movem na hora em vez de deslizar, e o texto que não cabe na linha em foco quebra em várias linhas em vez de rolar. É uma configuração do próprio Scarlett; os Efeitos de animação do Windows não a alteram.</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
+  <data name="FriendsUnreachable" xml:space="preserve">
+    <value>Não foi possível carregar seus amigos. Verifique a conexão com a internet e abra esta página de novo.</value>
+    <comment>FriendsSurface.cs: the Friends page when no service could be read, though at least one is signed in</comment>
+  </data>
 </root>

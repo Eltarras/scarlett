@@ -8340,4 +8340,8 @@ Menu · M    View · V</value>
     <value>Disattiva le animazioni di Scarlett: l'evidenziazione e la riga della Home si spostano subito invece di scivolare, e il testo che non entra nella riga selezionata va a capo invece di scorrere. È un'impostazione di Scarlett; gli Effetti animazione di Windows non la cambiano.</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
+  <data name="FriendsUnreachable" xml:space="preserve">
+    <value>Impossibile caricare i tuoi amici. Controlla la connessione a Internet e riapri questa pagina.</value>
+    <comment>FriendsSurface.cs: the Friends page when no service could be read, though at least one is signed in</comment>
+  </data>
 </root>

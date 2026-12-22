@@ -54,6 +54,8 @@ namespace Scarlett.Surfaces
         /// <summary>The spotlight's line under the friend's name, and the words it shows.</summary>
         private TextBlock? _spotlightStatus;
         private string? _spotlightStatusText;
+        /// <summary>The spotlight's square game art, sized to the panel (<see cref="FitArtTile"/>).</summary>
+        private Grid? _artTile;
         private string? _builtKey;
 
         // The selected row's look, set on the rows that change rather than on every row each time.
@@ -224,7 +226,7 @@ namespace Scarlett.Surfaces
         /// What the page is built from: the friends and their order (FriendsViewModel.ContentKey, without times), and
         /// whether the friends have been asked for and any service answered (the spotlight's message when there are none).
         /// </summary>
-        private string BuiltKey() => $"{_feed.Loaded}|{_feed.AnyLinked}|{_model.ContentKey()}";
+        private string BuiltKey() => $"{_feed.Loaded}|{_feed.AnyLinked}|{_feed.Unreachable}|{_model.ContentKey()}";
 
         /// <summary>Set the words of the time-bearing lines that read differently now, on the page as built.</summary>
         private void UpdateTimes()
@@ -413,7 +415,9 @@ namespace Scarlett.Surfaces
         {
             _filters = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             _list = new Grid();
+            _artTile = null;
             _spotlight = new Grid { CornerRadius = Theming.Shape.CornerXXL, Background = new SolidColorBrush(Palette.Surface) };
+            _spotlight.SizeChanged += (_, _) => FitArtTile();
             var drawn = SurfaceArrangement.Draw(FriendsLayout.Surface, _layout, FriendsLayout.LastResort, _view,
                 new SurfaceBinding
                 {
@@ -482,10 +486,12 @@ namespace Scarlett.Surfaces
             host.Children.Clear();
             _spotlightStatus = null;
             _spotlightStatusText = null;
+            _artTile = null;
             if (_model.Selected is not Person p)
             {
                 string message = !_feed.Loaded ? L10n.Get("CheckingYourFriends")
                     : _feed.AnyLinked ? L10n.Get("NoFriendsToShowYet")
+                    : _feed.Unreachable ? L10n.Get("FriendsUnreachable")
                     : L10n.Get("LinkSteamEpicOrXboxInSettings");
                 host.Children.Add(new TextBlock
                 {
@@ -530,6 +536,8 @@ namespace Scarlett.Surfaces
                     Width = 300, Height = 300, CornerRadius = Theming.Shape.CornerXL,
                     Background = new SolidColorBrush(Palette.SurfaceRaised),
                 };
+                _artTile = tile;
+                FitArtTile();
                 // Home's square tiles: SteamGridDB's square art, or the game's background with its logo on top.
                 var probe = entry?.Primary ?? new Game { Name = shown, Source = GameSource.Manual, Key = "friend:" + UnifiedStore.Key(shown) };
                 _ = _host.LoadSquareArtAsync(probe, tile);
@@ -552,7 +560,9 @@ namespace Scarlett.Surfaces
                 layout.Children.Add(gameRow);
             }
 
-            var who = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, VerticalAlignment = VerticalAlignment.Bottom };
+            var who = new Grid { ColumnSpacing = 16, VerticalAlignment = VerticalAlignment.Bottom };
+            who.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            who.ColumnDefinitions.Add(new ColumnDefinition());
             var face = Avatar(p, 72);
             who.Children.Add(new Border
             {
@@ -564,11 +574,23 @@ namespace Scarlett.Surfaces
             _spotlightStatusText = SpotlightLine(p);
             _spotlightStatus = new TextBlock { Text = _spotlightStatusText, FontSize = TypeRamp.BodyLarge, Foreground = new SolidColorBrush(Palette.TextSecondary), TextWrapping = TextWrapping.Wrap };
             name.Children.Add(_spotlightStatus);
+            Grid.SetColumn(name, 1);
             who.Children.Add(name);
             Grid.SetRow(who, 1);
             layout.Children.Add(who);
             host.Children.Add(layout);
             _host.UpdateFooter();
+        }
+
+        /// <summary>
+        /// The spotlight's art at its full 300, or smaller where the panel is: at a larger Interface size it left the
+        /// game's title beside it too narrow a strip, and it could run into the friend under it.
+        /// </summary>
+        private void FitArtTile()
+        {
+            if (_artTile is not { } tile || _spotlight is not { ActualWidth: > 0, ActualHeight: > 0 } panel) return;
+            double size = Math.Floor(Math.Clamp(Math.Min(panel.ActualWidth * 0.42, panel.ActualHeight - 200), 140, 300));
+            if (tile.Width != size) tile.Width = tile.Height = size;
         }
 
         private static string SpotlightLine(Person p) => p.ServiceName + " · " + SpotlightStatus(p);
