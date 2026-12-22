@@ -387,6 +387,8 @@ namespace Scarlett.Pages
             _clock.Tick += (_, _) => { UpdateStatus(); _gameOptions.OfferArtworkRefresh(); };
             Lifetime.Defer(_clock.Stop, "the clock");
             KeyDown += OnKeyDown;
+            // A click or a touch where nothing takes the keyboard moves it off the page, and every key was lost after it.
+            AddHandler(PointerReleasedEvent, new PointerEventHandler((_, _) => DispatcherQueue.TryEnqueue(KeepKeyboardFocus)), handledEventsToo: true);
             // The theme this start draws, when it isn't Scarlett Default, draws the frame and Home; in a Debug build a
             // dev-theme file can switch them (ShellPage.DevTheme.cs).
             StartDevTheme();
@@ -487,6 +489,17 @@ namespace Scarlett.Pages
                 Again();
             }
             Loaded += OnLoaded;
+        }
+
+        /// <summary>The keyboard back to the page when it is on nothing in it. A text box, a panel or an open list keeps it.</summary>
+        private void KeepKeyboardFocus()
+        {
+            if (!_shellActive || !IsLoaded || XamlRoot is not { } root) return;
+            var at = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(root) as DependencyObject;
+            for (var e = at; e != null; e = VisualTreeHelper.GetParent(e))
+                if (ReferenceEquals(e, this)) return;
+            if (VisualTreeHelper.GetOpenPopupsForXamlRoot(root).Count > 0) return;
+            Focus(FocusState.Programmatic);
         }
 
         /// <summary>Called whenever the shell comes to the front (startup, Home button, redirects).</summary>
