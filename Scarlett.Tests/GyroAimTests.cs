@@ -643,6 +643,22 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheSpeedsSettingsStartWithAreStepsThemselves()
+        {
+            // Off the list, 100% would move to a step beside it: a slower or faster aim nobody picked.
+            var s = GyroAim.Normalized(new GyroSettings());
+            Assert.Equal(100, s.Sensitivity);
+            Assert.Equal(100, s.VerticalScale);
+        }
+
+        [Fact]
+        public void VerticalSpeedGoesUpInTens()
+        {
+            for (int percent = 50; percent < 150; percent += 10)
+                Assert.Equal(percent + 10, GyroAim.Step(GyroAim.VerticalSteps, percent, +1));
+        }
+
+        [Fact]
         public void SettingsSurviveTheSettingsFile()
         {
             var s = new GyroSettings { Enabled = true, HoldButton = GamepadInputId.Nothing, Sensitivity = 150, VerticalScale = 80, InvertVertical = true, TurnAxis = GyroTurnAxis.Roll, WithStick = GyroStickMode.Both };
