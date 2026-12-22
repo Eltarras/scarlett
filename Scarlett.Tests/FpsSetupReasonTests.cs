@@ -75,14 +75,35 @@ namespace Scarlett.Tests
         public void TheReportCarriesNoNamesAndSurvivesAProblemReport()
         {
             string script = PowerButtonAccess.SetupScript(Player, grant: true, run: "abc12345");
-            string why = script[script.IndexOf("function Get-ScarlettWhy", StringComparison.Ordinal)..script.IndexOf("$memberOk = $false", StringComparison.Ordinal)];
-            Assert.DoesNotContain("Message", why);
-            Assert.DoesNotContain(".Name", why);
+            Assert.DoesNotContain("Message", FpsSetup.WhyFragment);
+            Assert.DoesNotContain(".Name", FpsSetup.WhyFragment);
+            Assert.DoesNotContain("Exception.Message", script);
             string line = "[FPS] setup script: mode=ConstrainedLanguage;group=MethodInvocationNotSupportedInConstrainedLanguage 80131501;trace=write System.UnauthorizedAccessException 80070005,ok,ok,ok;power=True";
             Assert.Equal(line, new ReportScrubber(Array.Empty<ReportScrubber.Personal>()).Scrub(line));
             Assert.Throws<ArgumentException>(() => FpsSetup.ReportFragment("a'; exit; '"));
             Assert.DoesNotContain(FpsSetup.ReportValue, PowerButtonAccess.SetupScript(Player, grant: true));
             Assert.DoesNotContain(FpsSetup.ReportValue, PowerButtonAccess.HandoffScript(Player, grant: true));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void TheHandoffsPartReportsWithoutBecomingPartOfItsResult(bool grant)
+        {
+            string script = PowerButtonAccess.HandoffScript(Player, grant, "abc12345");
+            int trace = script.IndexOf("$traceOk = $ftAllowed", StringComparison.Ordinal), report = script.IndexOf(FpsSetup.ReportValue, StringComparison.Ordinal);
+            Assert.True(trace > 0 && trace < report, $"trace {trace}, report {report}");
+            Assert.EndsWith("} catch { }", script.Trim());
+            Assert.DoesNotMatch(@"\bexit\b", script);
+            // Without a player there is nothing to report on.
+            Assert.DoesNotContain(FpsSetup.ReportValue, PowerButtonAccess.HandoffScript(null, grant, "abc12345"));
+        }
+
+        [Fact]
+        public void TheReportSaysWhetherTheGroupWorked()
+        {
+            Assert.True(Report("ok,ok,ok,ok").GroupOk);
+            Assert.False(FpsSetupReport.Read("run=abc12345;mode=FullLanguage;group=PrincipalNotFound 80131501;trace=ok;power=True", "abc12345")!.GroupOk);
         }
 
         // ── The command ───────────────────────────────────────────────────
@@ -152,13 +173,13 @@ namespace Scarlett.Tests
                     key.SetValue(FrameEvents.DxgKrnlGuid, "not a rule");
                     // No default rule either: the one Windows ships stands in for it.
                     string script = $"$ErrorActionPreference = 'Stop'\n$ExecutionContext.SessionState.LanguageMode = '{mode}'\n"
-                        + FpsSetup.MemberFragment(Player)[..FpsSetup.MemberFragment(Player).IndexOf("$memberOk", StringComparison.Ordinal)]
+                        + FpsSetup.WhyFragment + "\n"
                         + FpsSetup.TraceFragment(Player).Replace(Key, @"HKCU:\Software\" + name)
                         + "\n$traceWhy -join ','\n[string]$traceOk";
                     string output = Run(script);
                     Assert.Equal("ok,ok,ok,read the rule is not binary 80131501|False", output);
-                    Assert.Equal(Extended(shipped, FrameEvents.SessionRights), (byte[])key.GetValue(FrameEvents.SessionGuid)!);
-                    Assert.Equal(Extended(own, FrameEvents.ProviderRights), (byte[])key.GetValue(FrameEvents.DxgiGuid)!);
+                    Assert.Equal(Extended(shipped, FrameEvents.SessionRights), Canonical((byte[])key.GetValue(FrameEvents.SessionGuid)!));
+                    Assert.Equal(Extended(own, FrameEvents.ProviderRights), Canonical((byte[])key.GetValue(FrameEvents.DxgiGuid)!));
                     Assert.Equal(allowed, (byte[])key.GetValue(FrameEvents.D3D9Guid)!);
                     Assert.Equal("not a rule", key.GetValue(FrameEvents.DxgKrnlGuid));
                     Assert.Null(key.GetValue(FrameEvents.DefaultRuleGuid));

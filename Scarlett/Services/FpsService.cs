@@ -186,6 +186,31 @@ namespace Scarlett.Services
             return outcome;
         }
 
+        /// <summary>
+        /// A device-control handoff that carried the frame counter's access (PowerButtonAccess.HandoffScript) has ended: log
+        /// what that part said and whether this account may trace now. It never fails the handoff, so without this nobody
+        /// would know. The setup row follows <see cref="Status"/> as ever: still refused, it is still offered. Returns at once.
+        /// </summary>
+        internal static void HandoffEnded(string run, bool finished) => _ = Task.Run(() =>
+        {
+            try
+            {
+                var report = ReadReport(run);
+                // A handoff that was declined or undone may not have come to this part.
+                if (report == null && !finished) return;
+                DebugLogger.Log($"[FPS] the handoff's part: {report?.Text ?? "it left no report"}");
+                if (!finished) ForgetMembership();
+                var (outcome, error) = ProbeNow();
+                int? exitCode = report == null ? null : report.GroupOk ? FpsSetup.MemberExit : FpsSetup.NotMemberExit;
+                var result = FpsSetup.Result(null, exitCode, outcome == FrameTraceOutcome.Running, MemberNow);
+                var problem = result == FpsSetupResult.Failed ? FpsSetup.Failure(null, exitCode, report, error).Problem : FpsSetupProblem.None;
+                DebugLogger.Log($"[FPS] after the handoff: {result}{(problem == FpsSetupProblem.None ? "" : $", {problem} ({error}); {Surroundings()}")}");
+            }
+            catch (Exception ex) { DebugLogger.Log("[FPS] after the handoff: " + ex.Message); }
+        });
+
+        private static FpsSetupReport? ReadReport(string run) => FpsSetupReport.Read(Machine(FpsSetup.ReportKey, FpsSetup.ReportValue) as string, run);
+
         private static (FrameTraceOutcome Outcome, int Error) ProbeNow() { lock (Gate) return ProbeLocked(); }
 
         /// <summary>
@@ -256,7 +281,7 @@ namespace Scarlett.Services
             try { sid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value; }
             catch (Exception ex) { DebugLogger.Log("[FPS] couldn't read this account: " + ex.Message); return (-1, null, null); }
             if (!FpsSetup.IsSid(sid)) { DebugLogger.Log("[FPS] couldn't read this account's identifier"); return (-1, null, null); }
-            string run = Guid.NewGuid().ToString("N")[..8];
+            string run = FpsSetup.NewRun();
             // Enhanced sleep's prompt also sets up download mode's screen-off where it's wanted: one prompt, not two.
             string part = grant ? Sleep.PanelOffSetup.RideAlongScript() : "";
             try
@@ -277,7 +302,7 @@ namespace Scarlett.Services
                 }
                 var (startError, exitCode) = await RunElevatedAsync(arguments, grant);
                 if (startError != null) return (startError, exitCode, null);
-                var report = FpsSetupReport.Read(Machine(FpsSetup.ReportKey, FpsSetup.ReportValue) as string, run);
+                var report = ReadReport(run);
                 DebugLogger.Log(report != null ? $"[FPS] setup script: {report.Text}" : "[FPS] setup script: it left no report, so it was stopped before its end or couldn't write one");
                 return (startError, exitCode, report);
             }

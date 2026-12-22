@@ -43,11 +43,14 @@ namespace Scarlett.Services
     /// that didn't, PowerShell's name for the failure and Windows' number. No names, no messages: it goes in the log.
     /// </summary>
     /// <param name="Text">All of it, for the log.</param>
-    /// <param name="Rules">How each of the four trace rules went: "ok", or the step and the failure. One "start …" when none was tried.</param>
+    /// <param name="Rules">How each of the four trace rules went: "ok", or the step and the failure. One "start …" more when Windows' key for them couldn't be made.</param>
     internal sealed record FpsSetupReport(string Text, IReadOnlyList<string> Rules)
     {
         /// <summary>All four trace rules allow the player.</summary>
         public bool RulesInPlace => Rules.Count == 1 + FrameEvents.ProviderGuids.Count && Rules.All(r => r == "ok");
+
+        /// <summary>The account is in the group, as far as the script could tell.</summary>
+        public bool GroupOk => Text.Split(';').Contains("group=ok");
 
         /// <summary>The report of the run <paramref name="run"/>, or null when the value is missing or is an earlier run's.</summary>
         public static FpsSetupReport? Read(string? value, string run)
@@ -107,10 +110,10 @@ namespace Scarlett.Services
         {
             if (!IsSid(playerSid)) throw new ArgumentException("Not a security identifier: " + playerSid, nameof(playerSid));
             return $$"""
-                {{WhyFragment}}
                 $memberOk = $false
-                $memberWhy = 'not reached'
                 try {
+                {{WhyFragment}}
+                    $memberWhy = 'not there'
                     $player = '{{playerSid}}'
                     $memberAdded = $false
                     $groupName = $null
@@ -139,8 +142,8 @@ namespace Scarlett.Services
                     }
                     $memberNow = Test-Member
                     if ($null -eq $memberNow) { $memberOk = $memberAdded } else { $memberOk = $memberNow }
-                } catch { $memberOk = $false; $memberWhy = Get-ScarlettWhy $_ }
-                if ($memberOk) { $memberWhy = 'ok' }
+                    if ($memberOk) { $memberWhy = 'ok' }
+                } catch { $memberOk = $false }
                 """;
         }
 
@@ -149,7 +152,7 @@ namespace Scarlett.Services
         /// it and Windows' number, such as <c>System.UnauthorizedAccessException 80070005</c>. Never the message: that is in the
         /// player's language and can hold an account or computer name.
         /// </summary>
-        private const string WhyFragment = """
+        internal const string WhyFragment = """
             function Get-ScarlettWhy($failure) {
                 $id = (([string]$failure.FullyQualifiedErrorId) -split ',')[0] -replace '[^A-Za-z0-9. ]', ''
                 if ($id -match '^.{61}') { $id = $id -replace '^(.{60}).*$', '$1' }
@@ -193,8 +196,8 @@ namespace Scarlett.Services
             if (!IsSid(playerSid)) throw new ArgumentException("Not a security identifier: " + playerSid, nameof(playerSid));
             return $$"""
                 $traceOk = $false
-                $traceWhy = @()
                 try {
+                    $traceWhy = @()
                     $ftKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Security'
                     $ftPlayer = [byte[]]@({{SidBytes(playerSid)}})
                     $ftDefault = '{{FrameEvents.DefaultRuleGuid}}'
@@ -263,7 +266,8 @@ namespace Scarlett.Services
                         if ($value -isnot [byte[]]) { throw 'the rule is not binary' }
                         return , $value
                     }
-                    if (-not (Test-Path -LiteralPath $ftKey)) { New-Item -Path $ftKey | Out-Null }
+                    try { if (-not (Test-Path -LiteralPath $ftKey)) { New-Item -Path $ftKey | Out-Null } }
+                    catch { $traceWhy += ('start ' + (Get-ScarlettWhy $_)) }
                     $ftRules = [ordered]@{
                         '{{FrameEvents.SessionGuid}}' = {{FrameEvents.SessionRights}}
                         '{{FrameEvents.DxgiGuid}}' = {{FrameEvents.ProviderRights}}
@@ -308,7 +312,7 @@ namespace Scarlett.Services
                         }
                     }
                     $traceOk = $ftAllowed -eq $ftRules.Count
-                } catch { $traceOk = $false; $traceWhy += ('start ' + (Get-ScarlettWhy $_)) }
+                } catch { $traceOk = $false }
                 """;
         }
 
@@ -331,6 +335,9 @@ namespace Scarlett.Services
 
         /// <summary>Under HKLM\SOFTWARE\Scarlett, which only an administrator can write: what the last setup said about itself.</summary>
         internal const string ReportKey = @"SOFTWARE\Scarlett", ReportValue = "FrameSetupReport";
+
+        /// <summary>A mark for one run of the script (<see cref="ReportFragment"/>).</summary>
+        internal static string NewRun() => Guid.NewGuid().ToString("N")[..8];
 
         /// <summary>
         /// Leaves the script's account of itself where the app reads it (<see cref="FpsSetupReport"/>): an elevated command's

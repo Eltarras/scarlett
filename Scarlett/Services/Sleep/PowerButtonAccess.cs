@@ -216,7 +216,9 @@ namespace Scarlett.Services.Sleep
         /// <paramref name="grant"/>, the power button permission. It must never fail the handoff: the fragments catch
         /// their own errors, never exit, and the whole is wrapped once more. Empty when there is nothing to add.
         /// </summary>
-        internal static string HandoffScript(string? playerSid, bool grant)
+        /// <param name="run">When given, the player's part leaves its account of itself under this mark
+        /// (<see cref="FpsSetup.ReportFragment"/>): what goes wrong here shows nowhere else.</param>
+        internal static string HandoffScript(string? playerSid, bool grant, string run = "")
         {
             bool member = FpsSetup.IsSid(playerSid);
             if (!member && !grant) return "";
@@ -226,6 +228,7 @@ namespace Scarlett.Services.Sleep
                 {{(member ? FpsSetup.MemberFragment(playerSid!) : "")}}
                 {{(member ? FpsSetup.TraceFragment(playerSid!) : "")}}
                 {{(grant ? GrantFragment() : "")}}
+                {{(member && run.Length > 0 ? (grant ? "" : "$grantOk = 'not asked'\n") + FpsSetup.ReportFragment(run) : "")}}
                 } catch { }
                 """;
         }

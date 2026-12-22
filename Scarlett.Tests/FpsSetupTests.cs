@@ -169,8 +169,8 @@ namespace Scarlett.Tests
             string trace = FpsSetup.TraceFragment(Player);
             Assert.DoesNotMatch(@"\bexit\b", trace);
             string text = trace.Replace("\r\n", "\n").Trim();
-            Assert.StartsWith("$traceOk = $false\n$traceWhy = @()\ntry {", text);
-            Assert.EndsWith("} catch { $traceOk = $false; $traceWhy += ('start ' + (Get-ScarlettWhy $_)) }", text);
+            Assert.StartsWith("$traceOk = $false\ntry {", text);
+            Assert.EndsWith("} catch { $traceOk = $false }", text);
             // The names can't meet the other fragments' in the same script.
             Assert.DoesNotContain("$kp", trace);
             Assert.DoesNotContain("Test-ScarlettPower", trace);
