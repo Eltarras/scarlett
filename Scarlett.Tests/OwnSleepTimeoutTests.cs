@@ -80,8 +80,20 @@ namespace Scarlett.Tests
         {
             Sleep(Standard);
             Over(1000, Standard);
-            Look("setting", Adaptive);
-            Assert.Equal(new HibernateTimes(60, 60), _windows);
+            Look("setting", new HibernatePlan(2400, 900, false, "")); // a bigger budget, on battery
+            Assert.Equal(new HibernateTimes(900, 900), _windows);
+        }
+
+        [Theory]
+        [InlineData("wake")]
+        [InlineData(null)]
+        public void ALookDuringASleepNeverChangesTheTimeoutWindowsIsCounting(string? why)
+        {
+            var asItBegan = new HibernatePlan(1800, 1800, false, "");
+            Sleep(asItBegan);
+            Over(1000, asItBegan);
+            Look(why, Standard); // the plan would be another one by now
+            Assert.Equal(new HibernateTimes(1800, 1800), _windows);
         }
 
         [Fact]
