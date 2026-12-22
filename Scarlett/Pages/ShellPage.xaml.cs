@@ -588,6 +588,12 @@ namespace Scarlett.Pages
             var kind = NoticeKind.Info;
             if (o.Results.Count > 0 && o.Results.All(r => r.Result == Services.Drivers.DriverScriptResult.Declined))
                 parts.Add(L10n.Get("DriverDeclined"));
+            else if (o.Repair)
+            {
+                if (failed.Count > 0) kind = NoticeKind.Error;
+                parts.Add(UpdatesSettingsRows.RepairText(o.Results[0].Result, o.Results[0].Now));
+                if (!o.RestorePoint) parts.Add(L10n.Get("NoRestorePoint"));
+            }
             else if (failed.Count > 0)
             {
                 kind = NoticeKind.Error;

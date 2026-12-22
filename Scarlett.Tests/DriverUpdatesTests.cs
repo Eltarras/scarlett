@@ -354,6 +354,83 @@ namespace Scarlett.Tests
             Assert.False(DriverChecks.RunsAlready(offer, "32.0.23033.5002"));
         }
 
+        private static string RepairScript() => DriverScripts.Repair(Package(DriverSource.Lenovo, "AMD_32.0.23033.5002"), Gpu("32.0.23033.5002"),
+            @"C:\Users\me\Drivers\a.exe", Guid.Empty, @"C:\Users\me\Drivers\hold.txt")!;
+
+        [Fact]
+        public void ARepairHasEverythingReadyBeforeItRemovesAnything()
+        {
+            var script = RepairScript();
+            int removes = script.IndexOf("pnputil.exe /delete-driver", StringComparison.Ordinal);
+            Assert.True(removes > 0);
+            foreach (var first in new[]
+            {
+                "-ne $hash", "Get-AuthenticodeSignature -LiteralPath $file", "'Advanced Micro Devices'", // the package and its signer
+                "/EXTRACT=YES", "$found.Count -ne 1", "$catalogs.Count -eq 0", // unpacked, with a signed driver for this device
+                "$script:copy = KeepCopy", "if (-not $script:copy) { Stop-Repair 52", // the driver in use
+                "RestorePoint \"", "Test-Path -LiteralPath $hold", "Stop-Repair 51", "Stop-Repair 53",
+            })
+                Assert.InRange(script.IndexOf(first, StringComparison.Ordinal), 0, removes);
+            // Only unpacked: Lenovo's installer would put its audio drivers on too.
+            Assert.Equal(script.IndexOf("Start-Process", StringComparison.Ordinal), script.LastIndexOf("Start-Process", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void ARepairRemovesOnlyThisDevicesAmdDisplayDriversTheOneInUseLast()
+        {
+            var script = RepairScript();
+            Assert.Contains("$display = '4d36e968-e325-11ce-bfc1-08002be10318'", script);
+            Assert.Contains("-eq $display -and $_.ProviderName -like 'Advanced Micro Devices*' -and (Names $_.OriginalFileName)", script);
+            Assert.Contains("$others -notcontains $_.Driver", script);
+            int old = script.IndexOf("/delete-driver $o.Driver |", StringComparison.Ordinal), used = script.IndexOf("/delete-driver $present.InfName /uninstall /force", StringComparison.Ordinal);
+            Assert.InRange(old, 1, used);
+            Assert.Equal(2, script.Split("/delete-driver").Length - 1);
+        }
+
+        [Fact]
+        public void ARepairThatFailsPutsTheKeptCopyBackInTheSameScript()
+        {
+            var script = RepairScript();
+            int used = script.IndexOf("/uninstall /force", StringComparison.Ordinal);
+            int put = script.IndexOf("Put $new.FullName", StringComparison.Ordinal), back = script.IndexOf("Put $script:copy.inf", StringComparison.Ordinal);
+            Assert.InRange(put, used, back);
+            // Once something is removed, the only early end is the one where the driver is still there and works.
+            var after = script.Substring(used);
+            Assert.Equal(1, after.Split("Stop-Repair").Length - 1);
+            Assert.Equal(1, after.Split("exit ").Length - 1);
+            // The copy only goes once the new driver works, and Windows is never restarted.
+            Assert.Contains("if ($code -eq 0) { Remove-Item -LiteralPath $script:copy.dir", after);
+            Assert.DoesNotContain("Restart-Computer", script);
+            Assert.DoesNotContain("shutdown", script);
+            Assert.DoesNotContain("/reboot", script);
+        }
+
+        [Fact]
+        public void ARepairIsOnlyForTheMakersCheckedGraphicsPackage()
+        {
+            var package = Package(DriverSource.Lenovo, "AMD_32.0.23033.5002");
+            string? Repair(DriverPackage p, string file = @"C:\a.exe") => DriverScripts.Repair(p, Gpu("1.0"), file, Guid.Empty, @"C:\hold.txt");
+            Assert.NotNull(Repair(package));
+            Assert.Null(Repair(package with { Source = DriverSource.Asus }));
+            Assert.Null(Repair(package with { Source = DriverSource.WindowsUpdate }));
+            Assert.Null(Repair(package with { Kind = DriverKind.Chipset }));
+            Assert.Null(Repair(package with { Sha256 = null }));
+            Assert.Null(Repair(package, @"C:\o'brien\a.exe"));
+            Assert.NotNull(Scarlett.Services.ElevatedCommand.Arguments(Repair(package)!));
+        }
+
+        [Fact]
+        public void ARepairSaysWhetherAnythingWasRemoved()
+        {
+            Assert.Equal(DriverScriptResult.NotUnpacked, DriverScripts.ResultOf(null, 50));
+            Assert.Equal(DriverScriptResult.NoCopy, DriverScripts.ResultOf(null, 52));
+            Assert.Equal(DriverScriptResult.HeldBack, DriverScripts.ResultOf(null, 55));
+            // Ended by something else: before the deleting nothing changed, after it the driver may be gone.
+            Assert.Equal(DriverScriptResult.Failed, DriverChecks.RepairResult(DriverScriptResult.Failed, removing: false));
+            Assert.Equal(DriverScriptResult.LeftBroken, DriverChecks.RepairResult(DriverScriptResult.Failed, removing: true));
+            Assert.Equal(DriverScriptResult.EarlierPutBack, DriverChecks.RepairResult(DriverScriptResult.EarlierPutBack, removing: true));
+        }
+
         [Fact]
         public void ExitCodesBecomeResults()
         {
