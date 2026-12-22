@@ -15,4 +15,14 @@ namespace Scarlett.Tests
             if (!OperatingSystem.IsWindows()) Skip = "Runs on Windows only.";
         }
     }
+
+    /// <summary>The same for a [Theory], such as one about names that only mean something to Windows.</summary>
+    [AttributeUsage(AttributeTargets.Method)]
+    internal sealed class TheoryOnWindowsAttribute : TheoryAttribute
+    {
+        public TheoryOnWindowsAttribute()
+        {
+            if (!OperatingSystem.IsWindows()) Skip = "Runs on Windows only.";
+        }
+    }
 }

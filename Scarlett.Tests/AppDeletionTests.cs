@@ -109,7 +109,7 @@ namespace Scarlett.Tests
         /// Only the index is read here, never a store: were one of these let through, removing it would delete a drive or the
         /// folder the tests run in. A store only removes what its index has.
         /// </summary>
-        [Theory]
+        [TheoryOnWindows] // elsewhere \ and C: are part of an ordinary name
         [MemberData(nameof(NamesThatLeadOutOfTheTest))]
         public void AnIdThatLeadsToADriveOrAnotherComputerIsNeverInTheIndex(string id)
         {
@@ -229,13 +229,26 @@ namespace Scarlett.Tests
         [Fact]
         public void EveryWayToDeleteAWholeFolderIsFound()
         {
-            Assert.Equal(new[] { "Directory.Delete(a, true)", "Directory.Delete(Path.Combine(a, \"b\"), recursive: true)", "folder.Delete(true)", "new DirectoryInfo(a).Delete(recursive: true)", "Directory.Delete( a, true)" },
+            Assert.Equal(new[] { "Directory.Delete(a, true)", "Directory.Delete(Path.Combine(a, \"b\"), recursive: true)", "folder.Delete(true)", "new DirectoryInfo(a).Delete(recursive: true)", "Directory.Delete( a, true)",
+                    "Directory.Delete(a, all)", "Directory.Delete(a, recursive: !IsLink(a))", "Directory.Delete(a, Keep(a, b) == false)", "folder.Delete(recursive: all)" },
                 WholeFolderDeletions("Directory.Delete(a, true); File.Delete(a); Directory.Delete(Path.Combine(a, \"b\"), recursive: true);\nfolder.Delete(true); new DirectoryInfo(a).Delete(recursive: true);\n"
-                    + "Directory.Delete(a); Directory.Delete(a, false); Directory.Delete(\n    a,\n    true);"));
+                    + "Directory.Delete(a); Directory.Delete(a, false); Directory.Delete(\n    a,\n    true);\nDirectory.Delete(a, all); Directory.Delete(a, recursive: !IsLink(a)); Directory.Delete(a, Keep(a, b) == false);\n"
+                    + "folder.Delete(recursive: all); folder.Delete(recursive: false); folder.Delete(); Directory.Delete(a, recursive: false); Directory.Delete(Path.Combine(a, b)); File.Delete(Path.Combine(a, Name(b, true)));"));
         }
 
-        private static IEnumerable<string> WholeFolderDeletions(string code) =>
-            Regex.Matches(code, @"(new \w+\([^()]*\)|[\w.?!]*)\.Delete\(\s*(true|recursive:\s*true|((?!\bDelete\()[^;])*?,\s*(recursive:\s*)?true)\s*\)", RegexOptions.CultureInvariant)
-                .Select(m => Regex.Replace(m.Value, @"\s+", " "));
+        /// <summary>Whatever the second argument is, unless it is plainly false.</summary>
+        private static IEnumerable<string> WholeFolderDeletions(string code)
+        {
+            // The arguments up to the bracket that closes the call.
+            foreach (Match m in Regex.Matches(code, @"(new \w+\([^()]*\)|[\w.?!]*)\.Delete\((?<arguments>([^();]|(?<open>\()|(?<-open>\)))*)(?(open)(?!))\)", RegexOptions.CultureInvariant))
+            {
+                // Without what is in brackets of its own, the commas left are the call's.
+                string flat = m.Groups["arguments"].Value, inner;
+                while ((inner = Regex.Replace(flat, @"\([^()]*\)", "")) != flat) flat = inner;
+                string[] arguments = flat.Split(',');
+                string last = arguments[^1].Trim(), value = Regex.Replace(last, @"^recursive:\s*", "");
+                if (value != "false" && (arguments.Length > 1 || value != last || value == "true")) yield return Regex.Replace(m.Value, @"\s+", " ");
+            }
+        }
     }
 }
