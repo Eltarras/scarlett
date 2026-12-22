@@ -1,11 +1,12 @@
 using Scarlett.Models;
+using System;
 
 namespace Scarlett.Services
 {
     /// <summary>
     /// What the settings file says about a switch of game presets (ScarlettSettingsData.GamePresetApplied, GamePresetNormal
-    /// and GamePresetUnfinished), and how one switch changes it, with no hardware or file behind it: GamePresets saves
-    /// the state <see cref="Begin"/> gives before the first write to the device, and the one <see cref="Finish"/> gives
+    /// and GamePresetUnfinished), and how one switch changes it, with no hardware or file behind it: <see cref="Run"/>
+    /// saves the state <see cref="Begin"/> gives before the first write to the device, and the one <see cref="Finish"/> gives
     /// after the last. So wherever Scarlett is ended in between, the player's normal settings are still in the file.
     /// Linked into the tests.
     /// </summary>
@@ -15,6 +16,28 @@ namespace Scarlett.Services
         /// <param name="Normal">The normal settings, kept while a preset is in force or a switch isn't finished; else null.</param>
         /// <param name="Unfinished">The switch to <paramref name="Applied"/> was started and hasn't finished.</param>
         internal readonly record struct State(string? Applied, PresetValues? Normal, bool Unfinished);
+
+        /// <summary>
+        /// One switch, in the order that keeps the normal settings safe: the state changed and saved, the device written,
+        /// the state changed and saved again. A write that throws leaves the switch unfinished.
+        /// </summary>
+        /// <param name="change">Puts the state the function makes of the present one in the settings, under their lock.</param>
+        /// <param name="save">Saves the settings.</param>
+        /// <param name="write">Writes the target to the device.</param>
+        public static void Run(string? want, PresetValues? values, PresetChoices? choices, PresetValues live,
+            Action<Func<State, State>> change, Action save, Action<PresetValues> write)
+        {
+            var target = live;
+            change(now =>
+            {
+                (var begun, target) = Begin(now, want, values, choices, live);
+                return begun;
+            });
+            save();
+            write(target);
+            change(now => Finish(now, want));
+            save();
+        }
 
         /// <summary>
         /// A switch to <paramref name="want"/>'s preset (<paramref name="values"/>), or to the normal settings (both null),

@@ -340,13 +340,15 @@ namespace Scarlett.Services
             var live = ReadLive();
             if (read.ElapsedMilliseconds > SlowMs) DebugLogger.Log($"[GamePreset] reading the settings in use took {read.ElapsedMilliseconds} ms");
             var choices = job.Values == null ? null : Choices(live);
-            PresetValues target;
-            lock (StateGate)
-            {
-                (var begun, target) = PresetSwitch.Begin(SwitchState(d), want, job.Values, choices, live);
-                SaveSwitch(d, begun);
-            }
-            SettingsStore.Save();
+            PresetSwitch.Run(want, job.Values, choices, live,
+                change: step => { lock (StateGate) SaveSwitch(d, step(SwitchState(d))); },
+                save: SettingsStore.Save,
+                write: target => WriteSwitch(want, job, target, live));
+        }
+
+        /// <summary>The switch's writes to the device, from <paramref name="live"/> to <paramref name="target"/>.</summary>
+        private static void WriteSwitch(string? want, Job job, PresetValues target, PresetValues live)
+        {
             DebugLogger.Log(want != null
                 ? $"[GamePreset] {job.Name ?? want}'s preset in force ({GamePresetRules.Describe(target)})"
                 : $"[GamePreset] normal settings back ({GamePresetRules.Describe(target)})");
@@ -355,11 +357,6 @@ namespace Scarlett.Services
             if (owed && !_paceResetOwed)
                 DebugLogger.Log("[GamePreset] the refresh rate changed under a game: Scarlett's window gets its frame pace back when it is next in front");
             _paceResetOwed = owed;
-            lock (StateGate)
-            {
-                SaveSwitch(d, PresetSwitch.Finish(SwitchState(d), want));
-            }
-            SettingsStore.Save();
         }
 
         /// <summary>What the settings say about the last switch: under <see cref="StateGate"/> where the worker may be changing it.</summary>
