@@ -3801,7 +3801,7 @@ Menu · M    View · V</value>
     <value>Scarlett non è riuscita a trovare Steam per avviare questo gioco con le opzioni salvate.</value>
     <comment>LibraryService.cs</comment>
   </data>  <data name="LivingRoomGameMenuShortcut" xml:space="preserve">
-    <value>Premi {0} durante il gioco per aprire il menu in gioco di Scarlett.</value>
+    <value>Premi {0} durante il gioco per aprire il menu di gioco di Scarlett.</value>
     <comment>{0} is the menu button: "View + Menu" or "the Xbox button"</comment>
   </data>  <data name="MenuButton" xml:space="preserve">
     <value>Tasto Menu</value>
@@ -3813,7 +3813,7 @@ Menu · M    View · V</value>
     <value>Tasto Xbox</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>  <data name="MenuButtonDescription" xml:space="preserve">
-    <value>Cosa apre il menu in gioco di Scarlett e ti riporta in Home: View e Menu premuti insieme, oppure il tasto Xbox. Mentre Scarlett è in esecuzione disattiva la scorciatoia di Windows su quel tasto: View + Menu come tasto Guide nelle app, oppure Game Bar sul tasto Xbox.</value>
+    <value>Cosa apre il menu di gioco di Scarlett e ti riporta in Home: View e Menu premuti insieme, oppure il tasto Xbox. Mentre Scarlett è in esecuzione disattiva la scorciatoia di Windows su quel tasto: View + Menu come tasto Guide nelle app, oppure Game Bar sul tasto Xbox.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>  <data name="PreviewInGameMenu" xml:space="preserve">
     <value>Anteprima del menu</value>
@@ -4101,7 +4101,7 @@ Menu · M    View · V</value>
     <value>Su questo dispositivo</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>  <data name="LosslessStatusDescription" xml:space="preserve">
-    <value>Un'app separata, venduta su Steam; Scarlett non la include. Quando è installata, la scheda Prestazioni del menu in gioco può avviarla e chiederle di scalare il gioco.</value>
+    <value>Un'app separata, venduta su Steam; Scarlett non la include. Quando è installata, la scheda Prestazioni del menu di gioco può avviarla e chiederle di scalare il gioco.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>  <data name="LosslessNotFound" xml:space="preserve">
     <value>Non trovato</value>
@@ -4128,7 +4128,7 @@ Menu · M    View · V</value>
     <value>Impostazioni non modificate</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>  <data name="LosslessFrameGenerationSettingsDescription" xml:space="preserve">
-    <value>Scelto per gioco nel menu in gioco o in Command Center: Scarlett chiude Lossless Scaling, cambia la generazione dei frame nel suo file di impostazioni e lo riavvia. Disattiva anche il contatore dei frame di Lossless Scaling, perché l'overlay di Scarlett mostra il frame rate del gioco e quello sullo schermo.</value>
+    <value>Scelto per gioco nel menu di gioco o in Command Center: Scarlett chiude Lossless Scaling, cambia la generazione dei frame nel suo file di impostazioni e lo riavvia. Disattiva anche il contatore dei frame di Lossless Scaling, perché l'overlay di Scarlett mostra il frame rate del gioco e quello sullo schermo.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>  <data name="LosslessFrameGenReady" xml:space="preserve">
     <value>Pronto</value>
@@ -4465,7 +4465,7 @@ Menu · M    View · V</value>
     <value>Anteprima di Home con un gioco sospeso {0}</value>
     <comment>ShellPreview.cs</comment>
   </data>  <data name="InGameMenuPreviewShowingResumeSuspend" xml:space="preserve">
-    <value>Anteprima del menu in gioco con Riprendi, Sospendi e la modalità di alimentazione attuale</value>
+    <value>Anteprima del menu di gioco con Riprendi, Sospendi e la modalità di alimentazione attuale</value>
     <comment>ShellPreview.cs</comment>
   </data>  <data name="GameRowWithASuspendedGameAtTheFront" xml:space="preserve">
     <value>Riga di giochi con un gioco sospeso in primo piano</value>
