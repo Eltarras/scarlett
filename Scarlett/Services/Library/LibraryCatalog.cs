@@ -122,15 +122,16 @@ namespace Scarlett.Services.Library
             software ?? before.Any(g => g.Key == key && g.IsApp);
 
         /// <summary>
-        /// Whether a scan found what the library already has, so nothing is saved or shown again. Everything a scan can
-        /// find changed counts, also whether a title is an app and where it is installed.
+        /// Whether a scan found what the library already has, so nothing is saved or shown again. What the screens show
+        /// and how a title starts count, also whether it is an app and where it is installed.
         /// </summary>
         public static bool SameScan(IReadOnlyCollection<Game> before, IReadOnlyCollection<Game> found)
         {
             return before.Count == found.Count && Lines(before).SequenceEqual(Lines(found));
 
             static IEnumerable<string> Lines(IEnumerable<Game> games) => games
-                .Select(g => string.Join('|', g.Key, g.Name, g.StoreName, g.IsApp, g.LastPlayed, g.InstallDir, g.LaunchTarget, g.LaunchArgs,
+                .Select(g => string.Join('|', g.Key, g.Name, g.StoreName, g.IsApp, g.LastPlayed, g.StoreId, g.InstallDir,
+                    g.LaunchKind, g.LaunchTarget, g.LaunchArgs, g.WorkingDir,
                     g.LocalCover, g.LocalLandscape, g.LocalHero, g.LocalLogo))
                 .OrderBy(line => line, StringComparer.Ordinal);
         }
