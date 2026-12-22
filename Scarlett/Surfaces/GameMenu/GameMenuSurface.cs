@@ -2515,6 +2515,10 @@ namespace Scarlett.Surfaces
         private void BuildGameMenu(Border? previewHost = null, bool shown = false)
         {
             long build = FrameProbe.Stamp();
+            // A question or a list open over the menu goes with what is taken down here: kept, it would take the next press
+            // unseen (A closes the game). A list with something to undo (Confirm display mode) is dismissed as B would.
+            ClosePicker();
+            _menuClose = ""; _menuDialog = null;
             if (previewHost == null) GameMenuOverlay.Children.Clear();
             _menuAsk = null; _menuAskEl = null;
             StopClip();
