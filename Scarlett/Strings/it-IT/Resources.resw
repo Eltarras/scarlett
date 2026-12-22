@@ -5401,6 +5401,10 @@ Menu · M    View · V</value>
     <value>Uscita del giroscopio</value>
     <comment>Controller panel — Gyro aiming: what gyro moves in the game (the two choices below)</comment>
   </data>
+  <data name="ChargeLimitNotChanged" xml:space="preserve">
+    <value>Il dispositivo non ha applicato la modifica al limite di carica.</value>
+    <comment>Toast when the device refused the charge limit (Settings and the in-game menu)</comment>
+  </data>
   <data name="SignInToXboxForAchievements" xml:space="preserve">
     <value>Accedi a Xbox nelle impostazioni per vedere gli obiettivi di questo gioco.</value>
     <comment>GameMenuSurface.QuickAchievementsTab.cs — the Achievements tab for an Xbox game while signed out of Xbox</comment>

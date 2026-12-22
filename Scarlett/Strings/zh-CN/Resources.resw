@@ -3443,6 +3443,10 @@ X / Y · X / Y
     <value>让处理器超过基础频率运行。关闭后更凉爽、更安静，也更省电。</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="ChargeLimitNotChanged" xml:space="preserve">
+    <value>设备未接受充电上限的更改。</value>
+    <comment>Toast when the device refused the charge limit (Settings and the in-game menu)</comment>
+  </data>
   <data name="CpuBoostNotChanged" xml:space="preserve">
     <value>Windows 未接受 CPU 加速的更改。</value>
     <comment>ShellPage.GameMenu.cs</comment>

@@ -3431,6 +3431,10 @@ Menu · M    Exibir · V</value>
     <value>Permite que o processador passe do clock base. Desativado esquenta menos, faz menos barulho e economiza bateria.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="ChargeLimitNotChanged" xml:space="preserve">
+    <value>O dispositivo não aceitou a mudança do limite de carga.</value>
+    <comment>Toast when the device refused the charge limit (Settings and the in-game menu)</comment>
+  </data>
   <data name="CpuBoostNotChanged" xml:space="preserve">
     <value>O Windows não aceitou a mudança do boost da CPU.</value>
     <comment>ShellPage.GameMenu.cs</comment>

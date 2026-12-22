@@ -3443,6 +3443,10 @@ X / Y · X / Y
     <value>يسمح للمعالج بالعمل فوق تردده الأساسي. الإيقاف يجعله أبرد وأهدأ ويوفر البطارية.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="ChargeLimitNotChanged" xml:space="preserve">
+    <value>لم يطبق الجهاز تغيير حد الشحن.</value>
+    <comment>Toast when the device refused the charge limit (Settings and the in-game menu)</comment>
+  </data>
   <data name="CpuBoostNotChanged" xml:space="preserve">
     <value>لم يطبق Windows تغيير تعزيز CPU.</value>
     <comment>ShellPage.GameMenu.cs</comment>

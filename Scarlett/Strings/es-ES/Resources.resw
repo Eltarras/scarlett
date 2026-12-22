@@ -869,6 +869,10 @@
   <data name="FanMode" xml:space="preserve"><value>Modo del ventilador</value></data>
   <data name="CpuBoost" xml:space="preserve"><value>Turbo de CPU</value></data>
   <data name="CpuBoostDescription" xml:space="preserve"><value>Permite que el procesador funcione por encima de su reloj base. Desactivado va más fresco y silencioso, y ahorra batería.</value></data>
+  <data name="ChargeLimitNotChanged" xml:space="preserve">
+    <value>El dispositivo no aceptó el cambio del límite de carga.</value>
+    <comment>Toast when the device refused the charge limit (Settings and the in-game menu)</comment>
+  </data>
   <data name="CpuBoostNotChanged" xml:space="preserve"><value>Windows no aceptó el cambio del turbo de CPU.</value></data>
   <data name="FanModeDescription" xml:space="preserve"><value>Automático sigue el límite de potencia. Silencioso, Equilibrado o Turbo mantienen los ventiladores en ese perfil con cualquier límite.</value></data>
   <data name="FanModeAutomatic" xml:space="preserve"><value>Automático</value></data>

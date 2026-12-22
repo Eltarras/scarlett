@@ -3438,6 +3438,10 @@
     <value>Lets the processor run above its base clock. Off runs cooler and quieter, and saves battery.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="ChargeLimitNotChanged" xml:space="preserve">
+    <value>The device didn't take the charge limit change.</value>
+    <comment>Toast when the device refused the charge limit (Settings and the in-game menu)</comment>
+  </data>
   <data name="CpuBoostNotChanged" xml:space="preserve">
     <value>Windows didn't take the CPU boost change.</value>
     <comment>ShellPage.GameMenu.cs</comment>

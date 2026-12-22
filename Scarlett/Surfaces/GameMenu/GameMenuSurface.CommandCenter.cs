@@ -1004,8 +1004,8 @@ namespace Scarlett.Surfaces
         /// <summary>The battery's charge limit (the Battery card's choices, the Charge limit tile).</summary>
         private void MenuSetChargeLimit(int percent)
         {
-            Local(s2 => Sub(s2, "sys")["charge"] = percent);
-            CommandCenterBridge.Run(new JsonObject { ["t"] = "charge", ["v"] = percent });
+            if (CommandCenterBridge.Run(new JsonObject { ["t"] = "charge", ["v"] = percent }) != null) ShowToast(L10n.Get("ChargeLimitNotChanged"), NoticeKind.Error);
+            else Local(s2 => Sub(s2, "sys")["charge"] = percent);
         }
 
         /// <summary>The Charge limit tile: the next limit the device offers, round to the first after the last.</summary>
