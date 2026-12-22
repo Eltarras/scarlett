@@ -270,6 +270,12 @@ namespace Scarlett.Surfaces
         /// <summary>Home or Library ("home", "library"), the menu on its System tab ("system"), as Game Bar's buttons go there.</summary>
         void GoTo(string where);
 
+        /// <summary>The in-game menu or Quick access is open over a game.</summary>
+        bool MenuOverGame { get; }
+
+        /// <summary>Something was pressed or touched in Scarlett itself, not in a menu over a game, after <paramref name="tick"/> (Environment.TickCount64).</summary>
+        bool UsedSince(long tick);
+
         /// <summary>The Quick Resume screen, while a suspended game wakes up behind it.</summary>
         void ShowResumeTransition(Game game);
 

@@ -1,6 +1,7 @@
 using Microsoft.Win32;
 using Scarlett.Models;
 using Scarlett.Services.Library;
+using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -422,6 +423,34 @@ namespace Scarlett.Services
             GetWindowThreadProcessId(front, out uint pid);
             if (!_gamePids.Contains(pid) && HostedAppProcess(front) is uint hosted) pid = hosted;
             return _gamePids.Contains(pid) ? _paths.GetValueOrDefault(pid) : null;
+        }
+
+        /// <summary>
+        /// What is in front as of now, for <see cref="ReturnHomeRules"/>, and whether the title is still there to go back to
+        /// (a window of its own, or in Quick Resume). Asked right after <see cref="GameRunning"/>, on the same pool thread.
+        /// </summary>
+        /// <param name="menuOverGame">The in-game menu is open over a game: Scarlett in front is that menu.</param>
+        internal (TitleFront Front, bool Held) InFront(bool menuOverGame)
+        {
+            bool held = QuickResume.IsSuspended(_game.Key)
+                || GameSession.MainWindow(_gamePids.Select(p => (int)p).ToHashSet()) != IntPtr.Zero;
+            return (Whose(GetForegroundWindow()), held);
+
+            TitleFront Whose(IntPtr front)
+            {
+                if (front == IntPtr.Zero) return TitleFront.Unclear;
+                if (front == App.MainHwnd) return menuOverGame ? TitleFront.Unclear : TitleFront.Scarlett;
+                GetWindowThreadProcessId(front, out uint pid);
+                if (pid == Environment.ProcessId) return TitleFront.Unclear;
+                if (!_gamePids.Contains(pid) && HostedAppProcess(front) is uint hosted) pid = hosted;
+                if (_gamePids.Contains(pid)) return TitleFront.Title;
+                // A store client or launcher a game leaves behind it, even one added to the library as a game.
+                if (Describe(pid).Path is string path && Launchers.Any(l =>
+                    System.IO.Path.GetFileNameWithoutExtension(path).Equals(l.Process, StringComparison.OrdinalIgnoreCase)
+                    && (l.PathHint == null || path.Contains(l.PathHint, StringComparison.OrdinalIgnoreCase)))) return TitleFront.Unclear;
+                if (PowerService.GameOrAppForForegroundProcess((int)pid) is not { } entry) return TitleFront.Unclear;
+                return entry.Key == _game.Key ? TitleFront.Title : entry.IsApp ? TitleFront.OtherApp : TitleFront.OtherGame;
+            }
         }
 
         private static string? SteamRunningAppId() =>

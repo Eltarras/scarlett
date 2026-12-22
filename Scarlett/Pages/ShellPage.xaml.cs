@@ -754,7 +754,7 @@ namespace Scarlett.Pages
         private void OnPad(PadButton b)
         {
             if (_inputHeld) return; // a rebuild is taking this page's place
-            _lastInput = Environment.TickCount64;
+            NoteInput();
             if (Services.Sleep.SleepCoordinator.Active) { Services.Sleep.SleepCoordinator.OnPadButton(b); return; }
             // The press that keeps the device awake (Sleep when idle's notice) does nothing else.
             if (Services.Sleep.IdleSleep.TakesPadPress()) return;

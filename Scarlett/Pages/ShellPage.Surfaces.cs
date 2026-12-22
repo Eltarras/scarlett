@@ -432,6 +432,10 @@ namespace Scarlett.Pages
 
         void IShellHost.GoTo(string where) => GoTo(where);
 
+        bool IShellHost.MenuOverGame => GameMenuOverGame || QuickMenuOpen;
+
+        bool IShellHost.UsedSince(long tick) => _lastUse > tick;
+
         void IShellHost.ShowResumeTransition(Game game) => _resume.Show(game);
 
         void IShellHost.HideResumeTransition(int delayMs) => _resume.Hide(delayMs);

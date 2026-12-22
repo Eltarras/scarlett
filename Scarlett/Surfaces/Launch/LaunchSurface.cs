@@ -435,22 +435,43 @@ namespace Scarlett.Surfaces
 
         private int _launchId;
 
-        /// <summary>When the game closes, come back to the Home screen (not the page you launched from).</summary>
+        /// <summary>
+        /// When the game closes, come back to the Home screen (not the page you launched from), if it is what the player
+        /// was in (<see cref="ReturnHomeRules"/>): another game may be played by then, or Scarlett used with it behind.
+        /// </summary>
         private async void ReturnHomeWhenClosed(LaunchMonitor monitor, Game g, int launchId)
         {
+            bool playerIn = true;
+            long lastInFront = Environment.TickCount64;
             await Task.Delay(TimeSpan.FromSeconds(10));
             int notRunning = 0;
             while (launchId == _launchId)
             {
                 await Task.Delay(TimeSpan.FromSeconds(2));
-                bool running;
-                try { running = await Task.Run(monitor.GameRunning); }
+                bool running, held = false, menuOverGame = _host.MenuOverGame;
+                var front = TitleFront.Unclear;
+                try
+                {
+                    (running, front, held) = await Task.Run(() =>
+                    {
+                        bool alive = monitor.GameRunning();
+                        var (inFront, there) = monitor.InFront(menuOverGame);
+                        return (alive, inFront, there);
+                    });
+                }
                 catch { running = true; }
+                playerIn = ReturnHomeRules.StillIn(playerIn, front, held);
+                if (front == TitleFront.Title) lastInFront = Environment.TickCount64;
                 // The window handed over may have been a launcher's; the game it starts is noted once it's in front.
                 if (running && launchId == _launchId) NoteProgram(g, monitor.ForegroundProgram());
                 notRunning = running ? 0 : notRunning + 1;
                 if (notRunning < 2) continue; // gone for ~4 s (not just restarting into another process)
                 if (launchId != _launchId) return;
+                if (!ReturnHomeRules.GoHome(playerIn, front, _host.UsedSince(lastInFront)))
+                {
+                    DebugLogger.Log($"[Launch] {g.Name} closed; the player wasn't in it (in front: {front}): staying there");
+                    return;
+                }
                 DebugLogger.Log($"[Launch] {g.Name} closed; returning to Home");
                 _host.GoTo("home");
                 App.ForceForeground();

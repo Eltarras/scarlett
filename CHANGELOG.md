@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **A game that ends in the background no longer pulls you out of what you are doing.** When a game you had started
+  earlier ended while you played another, Scarlett came to the front over it, and when it ended while you were in
+  Scarlett, Settings and any open panel closed and Home came up. Scarlett now goes to Home only when the game that ended
+  is the one you were in. A game that fails to start says why again, instead of always "didn't open a window". A game
+  in Quick Resume that has left the library comes to the front when you resume it from the menu, and if a game can't be
+  brought back, Scarlett says so. Buttons pressed while the Quick Resume screen is up no longer act on the page behind
+  it. Not tried on a handheld yet.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it
