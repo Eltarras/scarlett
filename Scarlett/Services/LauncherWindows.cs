@@ -17,8 +17,10 @@ namespace Scarlett.Services
         /// The window to offer, null for none yet. A program is offered once a window of its has been up long enough; what
         /// is shown is the newest window of those programs: a question one asks in a window of its own (Steam's "Play
         /// anyway" when it can't sync) opens after the main windows, and Y must not show a main window over it.
+        /// Of windows first seen together, those already open when the launch began, the topmost is taken.
         /// </summary>
-        public static IntPtr? ToOffer(IReadOnlyCollection<LauncherWindow> windows, DateTime now)
+        /// <param name="windows">In Windows' order, the topmost first.</param>
+        public static IntPtr? ToOffer(IReadOnlyList<LauncherWindow> windows, DateTime now)
         {
             var programs = windows.Where(w => now - w.Seen > w.Wait).Select(w => w.Pid).ToHashSet();
             if (programs.Count == 0) return null;

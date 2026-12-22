@@ -634,7 +634,7 @@ namespace Scarlett.Services
             LaunchPrompt? prompt = null;   // needs the player
             LaunchPrompt? offer = null;    // can be shown (Y), but is just progress or the launcher's normal UI
             // The launchers' own windows, and how each would be offered (LauncherWindows.ToOffer picks one).
-            var launcherWindows = new Dictionary<LauncherWindow, LaunchPrompt>();
+            var launcherWindows = new List<(LauncherWindow Window, LaunchPrompt Prompt)>();
             var adoptionCandidates = new List<(IntPtr Hwnd, uint Pid)>();
             _progressDialog = null;
             _xboxScreen = false;
@@ -691,7 +691,7 @@ namespace Scarlett.Services
                 {
                     // Xbox's launch screen: the game's splash, and progress while it updates (or an error it can't
                     // tell us about). It's a loading step; the player can still look at it (Y).
-                    Track(hwnd, pid, "Xbox", className, w, h);
+                    Track(hwnd, pid, "Xbox", className, w, h, now);
                     visible.Add(hwnd);
                     others.Add(hwnd);
                     if (!IsHidden(hwnd))
@@ -703,7 +703,7 @@ namespace Scarlett.Services
                     return true;
                 }
                 if (!fromGame && !fromLauncher) return true;
-                Track(hwnd, pid, fromLauncher ? launcherName! : "game", className, w, h);
+                Track(hwnd, pid, fromLauncher ? launcherName! : "game", className, w, h, now);
                 visible.Add(hwnd);
 
                 // A standard Windows dialog (message box) from the game or a launcher: relay it.
@@ -770,8 +770,8 @@ namespace Scarlett.Services
                 // it (Y). The newest one is offered: a question a client opens during the launch, not the client's own
                 // window that was already up behind it. The game's own launcher waits for Play, so it is offered sooner.
                 if (fromLauncher && !IsHidden(hwnd))
-                    launcherWindows[new LauncherWindow(hwnd, pid, _seenWindows[hwnd], TimeSpan.FromSeconds(fromFolderLauncher ? 3 : 15))] =
-                        new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>(), FolderLauncher: fromFolderLauncher);
+                    launcherWindows.Add((new LauncherWindow(hwnd, pid, _seenWindows[hwnd], TimeSpan.FromSeconds(fromFolderLauncher ? 3 : 15)),
+                        new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>(), FolderLauncher: fromFolderLauncher)));
                 return true;
             }, IntPtr.Zero);
             if (game == IntPtr.Zero && adoptionCandidates.Count > 0)
@@ -787,9 +787,9 @@ namespace Scarlett.Services
                 if (_loggedProcesses.Add(adoptedPid))
                     DebugLogger.Log($"[Launch] {_game.Name}: a window from {_paths.GetValueOrDefault(adoptedPid) ?? "an unknown program"} is up; taking that process for the game");
             }
-            if (offer == null && LauncherWindows.ToOffer(launcherWindows.Keys, now) is IntPtr offered)
-                offer = launcherWindows.First(w => w.Key.Hwnd == offered).Value;
-            ShownLaunchers = launcherWindows.Values.ToList();
+            if (offer == null && LauncherWindows.ToOffer(launcherWindows.Select(w => w.Window).ToList(), now) is IntPtr offered)
+                offer = launcherWindows.First(w => w.Window.Hwnd == offered).Prompt;
+            ShownLaunchers = launcherWindows.Select(w => w.Prompt).ToList();
             prompt ??= offer;
             OtherWindows = others;
 
@@ -830,11 +830,11 @@ namespace Scarlett.Services
         }
 
         /// <summary>Note a window seen during the launch (logged once, so a stuck launch can be understood from the log).</summary>
-        private void Track(IntPtr hwnd, uint pid, string owner, string className, int w, int h)
+        private void Track(IntPtr hwnd, uint pid, string owner, string className, int w, int h, DateTime now)
         {
             if (!_seenWindows.ContainsKey(hwnd))
             {
-                _seenWindows[hwnd] = DateTime.UtcNow;
+                _seenWindows[hwnd] = now; // the same for all of one look, so none counts as newer for being counted later
                 // A window from a program that wasn't already running when the launch began: the launch is
                 // doing something — the clock of its news starts over.
                 if (!_baseline.Contains(pid)) _lastNewsAt = DateTime.UtcNow;

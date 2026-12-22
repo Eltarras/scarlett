@@ -32,6 +32,13 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void OfWindowsOpenBeforeTheLaunchTheTopmostIsOffered()
+        {
+            Assert.Equal(Question, At(15.1, Window(Question, 0), Window(Main, 0)));
+            Assert.Equal(Main, At(15.1, Window(Main, 0), Window(Question, 0)));
+        }
+
+        [Fact]
         public void AWindowThatJustOpenedWaitsAMoment()
         {
             Assert.Equal(Main, At(16, Window(Main, 0), Window(Question, 14)));
