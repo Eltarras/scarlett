@@ -248,8 +248,7 @@ namespace Scarlett.Services.Library
             }
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             _played[game.Key] = now;
-            game.LastPlayed = now;
-            foreach (var m in ManualLibrary.Entries.Concat(EmulatedLibrary.Entries)) if (m.Key == game.Key) m.LastPlayed = now;
+            LibraryCatalog.MarkPlayed(game, _games.Concat(ManualLibrary.Entries).Concat(EmulatedLibrary.Entries), now);
             Save();
             DebugLogger.Log($"[Library] launch {game.Key} via {game.LaunchKind}: {game.LaunchTarget}");
             PlayStats.Started(game, viaLegendary: game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled);
@@ -386,6 +385,7 @@ namespace Scarlett.Services.Library
         {
             if (string.Equals(game.RunsAs, program, StringComparison.OrdinalIgnoreCase)) return;
             game.RunsAs = program;
+            foreach (var g in _games) if (g.Key == game.Key) g.RunsAs = program; // the library's copy too (see MarkPlayed)
             if (game.Source == GameSource.Manual) ManualLibrary.SetRunsAs(game.Key, program);
             else
             {

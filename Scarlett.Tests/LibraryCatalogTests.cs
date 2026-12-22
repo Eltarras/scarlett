@@ -142,7 +142,30 @@ namespace Scarlett.Tests
                 (owned ?? []).GroupBy(item => item.Source).ToDictionary(group => group.Key, group => group.ToList()));
 
         private static Game Installed(string name, GameSource source, string id, long lastPlayed = 0) =>
-            new() { Name = name, Source = source, SourceId = id, LastPlayed = lastPlayed };
+            new() { Key = $"{source}:{id}".ToLowerInvariant(), Name = name, Source = source, SourceId = id, LastPlayed = lastPlayed };
+
+        [Fact]
+        public void AGameStartedFromAPageThatHoldsAnOlderCopyLeadsRecentlyPlayed()
+        {
+            // The page's copy is from before the last scan, which found nothing new and so didn't have the page built again.
+            var onThePage = Installed("The Witcher 3", GameSource.Xbox, "witcher", lastPlayed: 10);
+            var library = new List<Game>
+            {
+                Installed("Hades II", GameSource.Steam, "hades", lastPlayed: 500),
+                Installed("The Witcher 3", GameSource.Xbox, "witcher", lastPlayed: 10),
+            };
+            var home = HomeRow(library);
+            Assert.Equal(new[] { "Hades II" }, home());
+
+            LibraryCatalog.MarkPlayed(onThePage, library, 900);
+
+            Assert.Equal(new[] { "The Witcher 3" }, home());
+            Assert.Equal((900L, 900L, 500L), (onThePage.LastPlayed, library[1].LastPlayed, library[0].LastPlayed));
+        }
+
+        /// <summary>Home's row with room for one game, over the library's own copies (LibraryService.Recent).</summary>
+        private static System.Func<string[]> HomeRow(List<Game> library) => () =>
+            library.OrderByDescending(g => g.LastPlayed).ThenByDescending(g => g.Added).Take(1).Select(g => g.Name).ToArray();
 
         private static StoreItem Owned(string title, GameSource source, string id) =>
             new() { Title = title, Source = source, Id = id };
