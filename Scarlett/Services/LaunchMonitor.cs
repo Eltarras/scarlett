@@ -1069,6 +1069,13 @@ namespace Scarlett.Services
 
         public static IntPtr Foreground => GetForegroundWindow();
 
+        /// <summary>What <paramref name="front"/> is to a launcher's window the loading screen offers (zero for none).</summary>
+        internal static LaunchFront FrontFor(IntPtr front, IntPtr offered) =>
+            front == IntPtr.Zero ? LaunchFront.Nothing
+            : SameProcess(front, offered) ? LaunchFront.Launcher
+            : LauncherSwitch.IsSwitcher(ClassName(front)) ? LaunchFront.Switcher
+            : LaunchFront.Other;
+
         /// <summary>Keep ordinary startup windows from claiming focus while the loader is active.</summary>
         public static void LockForeground(bool locked) => LockSetForegroundWindow(locked ? 1u : 2u);
 

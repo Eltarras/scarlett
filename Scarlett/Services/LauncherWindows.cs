@@ -27,27 +27,43 @@ namespace Scarlett.Services
         }
     }
 
+    /// <summary>What is in front while a game starts, as far as <see cref="LauncherSwitch"/> needs to know.</summary>
+    internal enum LaunchFront
+    {
+        /// <summary>Nothing, for a moment: Windows is between two windows.</summary>
+        Nothing,
+        /// <summary>Windows' own way to go to another window: Task View, Alt+Tab, the taskbar, Task Manager.</summary>
+        Switcher,
+        /// <summary>The launcher whose window the loading screen offers.</summary>
+        Launcher,
+        /// <summary>Anything else: Scarlett, the game, another launcher.</summary>
+        Other,
+    }
+
     /// <summary>
-    /// Tells the player going to a launcher's window themselves (Task View, Alt+Tab) from a launcher that took the front:
-    /// the loading screen covers the launcher again after the second, never after the first. The window was on offer
-    /// already ("Steam is open and may need you") with something else in front, and is in front now.
+    /// Tells the player going to the offered launcher themselves from a launcher that took the front: the loading screen
+    /// covers the launcher again after the second, never after the first. The player comes from one of Windows' switchers;
+    /// a launcher takes the front straight from Scarlett or from another program.
     /// </summary>
     internal sealed class LauncherSwitch
     {
-        private bool _offered, _inFront;
-
-        /// <summary>One look, at every poll while the loading screen covers the launchers. True when the player went to the window.</summary>
-        public bool Went(bool offered, bool inFront)
+        private static readonly string[] Switchers =
         {
-            bool went = _offered && !_inFront && offered && inFront;
-            (_offered, _inFront) = (offered, inFront);
+            "XamlExplorerHostIslandWindow", "MultitaskingViewFrame", "TaskSwitcherWnd", // Task View and Alt+Tab
+            DesktopControls.XboxTaskViewClass, "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "TaskManagerWindow",
+        };
+
+        private bool _fromSwitcher;
+
+        public static bool IsSwitcher(string windowClass) => Switchers.Contains(windowClass, StringComparer.Ordinal);
+
+        /// <summary>One look, at every poll. True when the player has just gone to the launcher from a switcher.</summary>
+        public bool Went(LaunchFront front)
+        {
+            if (front == LaunchFront.Nothing) return false;
+            bool went = _fromSwitcher && front == LaunchFront.Launcher;
+            _fromSwitcher = front == LaunchFront.Switcher;
             return went;
         }
-
-        /// <summary>
-        /// The window is shown above the loading screen now: still being in front just after the player came back from it
-        /// (Windows can be slow to give Scarlett the front) is not going there again.
-        /// </summary>
-        public void Shown() => (_offered, _inFront) = (true, true);
     }
 }

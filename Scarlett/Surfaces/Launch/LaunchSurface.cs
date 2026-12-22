@@ -78,6 +78,8 @@ namespace Scarlett.Surfaces
         private readonly List<Border> _promptButtons = new();
         private IntPtr _surfaced;
         private DateTime _surfacedAt;
+        /// <summary>The shown launcher's other windows raised above it (a question it asked meanwhile), let down again with it.</summary>
+        private readonly HashSet<IntPtr> _raised = new();
         /// <summary>
         /// The shown window the player has been back from (Y to the loading screen, or Scarlett came to the front): not
         /// surfaced by itself again — they may want to cancel instead. Reset with each launch.
@@ -232,11 +234,7 @@ namespace Scarlett.Surfaces
                     var prompting = _model.Note();
                     try
                     {
-                        if (_surfaced != IntPtr.Zero)
-                        {
-                            switched.Shown();
-                            KeepSurfacedInFront(g, hwnd);
-                        }
+                        if (_surfaced != IntPtr.Zero) KeepSurfacedInFront(g, hwnd);
 
                         HandlePrompt(stage.Prompt);
 
@@ -249,16 +247,11 @@ namespace Scarlett.Surfaces
 
                         // The player went to the launcher themselves (Task View, Alt+Tab): it stays in front, as if they had
                         // pressed Y, instead of the loading screen covering it again.
-                        if (_surfaced == IntPtr.Zero)
+                        var front = LaunchMonitor.Foreground;
+                        if (switched.Went(LaunchMonitor.FrontFor(front, _pendingWindow?.Hwnd ?? IntPtr.Zero)) && _surfaced == IntPtr.Zero)
                         {
-                            var front = LaunchMonitor.Foreground;
-                            bool there = _pendingWindow is { } offered
-                                && (offered.Alert ? front == offered.Hwnd : LaunchMonitor.SameProcess(front, offered.Hwnd));
-                            if (switched.Went(_pendingWindow is { Hint: null }, there))
-                            {
-                                DebugLogger.Log($"[Launch] {g.Name}: the player went to {_pendingWindow!.Owner}; leaving it in front");
-                                ShowPendingWindow(front);
-                            }
+                            DebugLogger.Log($"[Launch] {g.Name}: the player went to {_pendingWindow!.Owner}; leaving it in front");
+                            ShowPendingWindow(front);
                         }
                     }
                     finally { _model.Tell(prompting); }
@@ -550,7 +543,7 @@ namespace Scarlett.Surfaces
             }
             // A question the launcher asks while its window is shown opens in a window of its own: the shown one is topmost
             // and would cover it.
-            if (front != _surfaced && LaunchMonitor.SameProcess(front, _surfaced)) LaunchMonitor.SetTopmost(front, true);
+            if (front != _surfaced && LaunchMonitor.SameProcess(front, _surfaced) && _raised.Add(front)) LaunchMonitor.SetTopmost(front, true);
             if (DateTime.UtcNow - _surfacedAt <= TimeSpan.FromSeconds(1)) return;
             if (front == hwnd || (_loadingSurface != null && front == _loadingSurface.Handle))
             {
@@ -675,6 +668,8 @@ namespace Scarlett.Surfaces
         {
             if (_surfaced == IntPtr.Zero) return;
             LaunchMonitor.Unsurface(_surfaced);
+            foreach (var window in _raised) LaunchMonitor.Unsurface(window);
+            _raised.Clear();
             _leftSurfaced = _surfaced;
             _surfaced = IntPtr.Zero;
             _surfacedInFront = false;

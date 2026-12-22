@@ -47,45 +47,47 @@ namespace Scarlett.Tests
             Assert.Equal(Other, At(5, Window(Main, 0), Window(Other, 1, pid: 11, wait: 3)));
         }
 
-        [Fact]
-        public void ThePlayerGoingToAnOfferedLauncherIsTold()
+        private static bool Went(params LaunchFront[] fronts)
         {
             var at = new LauncherSwitch();
-            Assert.False(at.Went(offered: false, inFront: false));
-            Assert.False(at.Went(offered: true, inFront: false));
-            Assert.True(at.Went(offered: true, inFront: true));
-            Assert.False(at.Went(offered: true, inFront: true)); // told once
-            Assert.False(at.Went(offered: true, inFront: false));
-            Assert.True(at.Went(offered: true, inFront: true));  // back to the loading screen, then to the launcher again
+            bool went = false;
+            foreach (var front in fronts) went = at.Went(front);
+            return went;
         }
 
         [Fact]
-        public void ALauncherThatTookTheFrontItselfIsNotThePlayerGoingThere()
+        public void PickingTheLauncherInASwitcherIsThePlayerGoingThere()
         {
-            var at = new LauncherSwitch();
-            Assert.False(at.Went(offered: false, inFront: true)); // it opened in front, before it was offered
-            Assert.False(at.Went(offered: true, inFront: true));
-            Assert.False(at.Went(offered: true, inFront: false)); // Task View
-            Assert.True(at.Went(offered: true, inFront: true));   // the player picked it there
+            Assert.True(Went(LaunchFront.Other, LaunchFront.Switcher, LaunchFront.Launcher));
+            Assert.True(Went(LaunchFront.Other, LaunchFront.Switcher, LaunchFront.Nothing, LaunchFront.Launcher)); // between two windows
+            Assert.True(Went(LaunchFront.Launcher, LaunchFront.Switcher, LaunchFront.Launcher)); // behind the loading screen it had the front already
         }
 
         [Fact]
-        public void ComingBackFromAShownLauncherIsNotGoingThereAgain()
+        public void ItIsToldOnceEachTime()
         {
-            var at = new LauncherSwitch();
-            at.Went(offered: true, inFront: false);
-            at.Shown(); // Y
-            Assert.False(at.Went(offered: true, inFront: true)); // Y again: the loading screen is up, the front not back yet
-            Assert.False(at.Went(offered: true, inFront: false));
-            Assert.True(at.Went(offered: true, inFront: true));
+            Assert.False(Went(LaunchFront.Switcher, LaunchFront.Launcher, LaunchFront.Launcher));
+            Assert.True(Went(LaunchFront.Switcher, LaunchFront.Launcher, LaunchFront.Other, LaunchFront.Switcher, LaunchFront.Launcher));
         }
 
         [Fact]
-        public void ALauncherThatComesToTheFrontAsItIsOfferedIsNotThePlayerGoingThere()
+        public void ALauncherThatTakesTheFrontItselfIsStillCovered()
         {
-            var at = new LauncherSwitch();
-            Assert.False(at.Went(offered: false, inFront: false));
-            Assert.False(at.Went(offered: true, inFront: true));
+            Assert.False(Went(LaunchFront.Launcher));
+            Assert.False(Went(LaunchFront.Other, LaunchFront.Launcher));
+            Assert.False(Went(LaunchFront.Other, LaunchFront.Nothing, LaunchFront.Launcher));
+            // The switcher closed on Scarlett or another program, and the launcher opened a window later.
+            Assert.False(Went(LaunchFront.Switcher, LaunchFront.Other, LaunchFront.Launcher));
+        }
+
+        [Fact]
+        public void WindowsSwitchersAreKnownByTheirWindow()
+        {
+            Assert.True(LauncherSwitch.IsSwitcher("XamlExplorerHostIslandWindow"));
+            Assert.True(LauncherSwitch.IsSwitcher("ShellUXFrameWindowClass")); // Task View in Xbox mode
+            Assert.True(LauncherSwitch.IsSwitcher("TaskManagerWindow"));
+            foreach (var other in new[] { "", "SDL_app", "WinUIDesktopWin32WindowClass", "ScarlettGameSurface", "Progman" })
+                Assert.False(LauncherSwitch.IsSwitcher(other), other);
         }
     }
 }
