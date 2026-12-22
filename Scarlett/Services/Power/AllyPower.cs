@@ -267,15 +267,14 @@ namespace Scarlett.Services.Power
         {
             // A limit write still queued must not land after the plan that hands power back (rare, and a few ms at most).
             try { _writes.Wait(250); } catch { }
-            // CPU boost turned off stays off in the plan that comes back, as in every plan Scarlett switches to (nothing to
-            // do once control was handed over: the choice is forgotten then, CpuBoost.Release).
-            if (!_preview && _planBeforeScarlett is Guid back) CpuBoost.Follow(back);
             // Whatever takes the power back may set its own mode: the fan mode is written again next time.
             _fanStale = true;
             if (_preview) DebugLogger.Log("[Power] preview: would give power back to Armoury Crate");
             else if (_planBeforeScarlett is Guid g)
             {
-                PowerSetActiveScheme(IntPtr.Zero, ref g);
+                // CPU boost turned off stays off in the plan that comes back, as in every plan Scarlett switches to (nothing
+                // to do once control was handed over: the choice is forgotten then, CpuBoost.Release).
+                CpuBoost.FollowAndActivate(g);
                 _planBeforeScarlett = null;
             }
             else ReassertArmouryCratePlan();
