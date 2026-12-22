@@ -117,6 +117,7 @@
     <Compile Include="../Scarlett/Services/Devices/Handheld.Family.cs" Link="Devices/Handheld.Family.cs" />
     <Compile Include="../Scarlett/Services/LegionButtons.cs" Link="Services/LegionButtons.cs" />
     <Compile Include="../Scarlett/Services/Devices/Capabilities.cs" Link="Devices/Capabilities.cs" />
+    <Compile Include="../Scarlett/Services/Devices/ChargeLimitAnswers.cs" Link="Devices/ChargeLimitAnswers.cs" />
     <Compile Include="../Scarlett/Services/Devices/IControllerLights.cs" Link="Devices/IControllerLights.cs" />
     <Compile Include="../Scarlett/Services/Devices/GamepadInterfaceIds.cs" Link="Devices/GamepadInterfaceIds.cs" />
     <Compile Include="../Scarlett/Services/GamepadRestartScript.cs" Link="Services/GamepadRestartScript.cs" />

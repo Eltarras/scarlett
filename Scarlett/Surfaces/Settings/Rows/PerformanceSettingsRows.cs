@@ -218,7 +218,8 @@ namespace Scarlett.Surfaces
                 Blocked = () => charge.UnsupportedReasonKey is { } reason ? L10n.Get(reason) : null,
                 Options = limits.Select(limit => $"{limit}%").ToArray(),
                 Selected = () => Math.Max(0, Array.IndexOf(limits, Current())),
-                // The limit is only saved once the device took it, so the row keeps showing the truth if it didn't.
+                // A limit the device refused isn't kept, so the row keeps showing the truth. A Legion Go answers later: the
+                // shell says so then, and the limit goes back (CommandCenterBridge.ChargeLimitRefused).
                 Choose = i =>
                 {
                     if (CommandCenterBridge.Run(new JsonObject { ["t"] = "charge", ["v"] = limits[i] }) != null)

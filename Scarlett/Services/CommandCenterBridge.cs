@@ -35,6 +35,7 @@ namespace Scarlett.Services
 
         // Settings the hardware can't report back, remembered here
         private static int _chargeLimit = 100;
+        private static Devices.ChargeLimitAnswers _chargeAnswers = new(null);
         private static int? _brightness;
         private static DateTime _brightnessRead;
         private static int _brightnessSet; // counts the widget's changes, so a slow read doesn't put back the value from before one
@@ -51,6 +52,9 @@ namespace Scarlett.Services
             get => _theme;
             set => _theme = value;
         }
+
+        /// <summary>A charge limit shown as set was refused after all (a Legion Go answers later) and is put back. Raised on the UI thread.</summary>
+        internal static event Action? ChargeLimitRefused;
 
         /// <summary>Raised by the "menu" command: acts like a Command Center button press.</summary>
         public static event Action? MenuRequested;
@@ -80,6 +84,7 @@ namespace Scarlett.Services
             }
             _ui = ui;
             _chargeLimit = SettingsStore.Data.ChargeLimit is int c and > 0 ? c : 100;
+            _chargeAnswers = new(SettingsStore.Data.ChargeLimit);
 
             _watcher = new FileSystemWatcher(_dir, "cmd-*.json") { NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite, EnableRaisingEvents = true };
             _watcher.Created += (_, _) => ui.TryEnqueue(ProcessCommands);
@@ -167,6 +172,17 @@ namespace Scarlett.Services
                 }
             }
             _ = Task.Run(WriteState);
+        }
+
+        /// <summary>The device answered a charge limit written earlier: one it refused goes back to the last it took.</summary>
+        private static void ChargeLimitAnswered(int number, int percent, bool took)
+        {
+            if (!_chargeAnswers.GoesBack(number, percent, took)) return;
+            _chargeLimit = _chargeAnswers.Taken is int c and > 0 ? c : 100;
+            SettingsStore.Data.ChargeLimit = _chargeAnswers.Taken;
+            SettingsStore.Save();
+            _ = Task.Run(WriteState);
+            ChargeLimitRefused?.Invoke();
         }
 
         private static void Execute(JsonObject c)
@@ -273,7 +289,8 @@ namespace Scarlett.Services
                 {
                     if (!PowerService.Supported) break;
                     int v = (int?)c["v"] ?? 100;
-                    if (Handheld.Current.ChargeLimit?.Set(v) == true) { _chargeLimit = v; SettingsStore.Data.ChargeLimit = v; SettingsStore.Save(); }
+                    int number = 0; // set below, before an answer can come: it is handled on this thread
+                    if (Handheld.Current.ChargeLimit?.Set(v, took => _ui?.TryEnqueue(() => ChargeLimitAnswered(number, v, took))) == true) { number = _chargeAnswers.Send(); _chargeLimit = v; SettingsStore.Data.ChargeLimit = v; SettingsStore.Save(); }
                     else _lastError = "Couldn't set the charge limit";
                     break;
                 }
