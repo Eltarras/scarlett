@@ -134,6 +134,8 @@ namespace Scarlett.Services
             try
             {
                 var radios = Readings(await RadiosAsync());
+                // Not halfway through switching them: the radios still to go off are on then.
+                if (!_airplaneSwitching) Remember(ConnectionRules.StillOff(BeforeAirplane, radios.Select(r => r.Reading).ToList()));
                 bool? wifi = ConnectionRules.IsOn(radios.Select(r => r.Reading), ConnectionRadio.WiFi);
                 bool? bluetooth = ConnectionRules.IsOn(radios.Select(r => r.Reading), ConnectionRadio.Bluetooth);
                 string? network = wifi == true ? ConnectedNetwork() : null;
@@ -231,6 +233,12 @@ namespace Scarlett.Services
             finally { _airplaneSwitching = false; }
         }
 
+        private static void Remember(IReadOnlyList<string> keys)
+        {
+            BeforeAirplane.Clear();
+            BeforeAirplane.UnionWith(keys);
+        }
+
         private static async Task<bool> SwitchAirplaneModeAsync(bool on)
         {
             bool ok;
@@ -242,8 +250,7 @@ namespace Scarlett.Services
                 if (on)
                 {
                     targets = ConnectionRules.ToTurnOff(readings);
-                    BeforeAirplane.Clear();
-                    foreach (var radio in targets) BeforeAirplane.Add(radio.Key);
+                    Remember(ConnectionRules.ToRemember(BeforeAirplane, readings));
                 }
                 else
                 {
