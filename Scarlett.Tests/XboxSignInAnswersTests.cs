@@ -65,7 +65,7 @@ namespace Scarlett.Tests
             Assert.Equal(nothing, XboxSignInAnswers.SaysNothing(status, error, isJson));
 
         [Theory]
-        [InlineData(400, true)]   // invalid_grant: the sign-in was taken back or grew too old
+        [InlineData(400, true)]   // mostly invalid_grant: the sign-in was taken back or grew too old
         [InlineData(403, false)]
         [InlineData(429, false)]
         [InlineData(500, false)]

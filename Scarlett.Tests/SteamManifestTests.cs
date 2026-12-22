@@ -82,8 +82,9 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void AManifestCutShortAnywhereNeverStopsTheScanNorListsAHalfReadGame()
+        public void AManifestCutShortAnywhereNeverStopsTheScanNorGivesAHalfName()
         {
+            // Its folder may be missing or cut short: not checked here.
             string text = Manifest();
             for (int length = 0; length < text.Length; length++)
             {
