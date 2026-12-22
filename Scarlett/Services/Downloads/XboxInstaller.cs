@@ -214,7 +214,10 @@ namespace Scarlett.Services.Downloads
         {
             _pause.Resume();
             _resumedAt = DateTime.UtcNow;
-            _item?.Restart();
+            // The queue calls this as another download ends: Windows refusing (the item just cancelled in the Xbox app) must
+            // not end that one's own finish. The poll shows it paused again.
+            try { _item?.Restart(); }
+            catch (Exception ex) { DebugLogger.Log($"[Xbox] resume failed: 0x{ex.HResult:X8} {ex.Message}"); }
         }
 
         public void Cancel(DownloadJob job) => _item?.Cancel();
