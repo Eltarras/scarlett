@@ -87,8 +87,8 @@ namespace Scarlett.Tests
 
         // ------------------------------------------------------------------ the pads Windows lists
 
-        private static readonly ListedPad AllyPad = new(0x0B05, 0x1B4C, "ASUS ROG Ally"), LegionPad = new(0x17EF, 0x61EB, "Legion Controller"),
-            Pad360 = new(0x045E, 0x028E, "Xbox 360 Controller for Windows"), XboxPad = new(0x045E, 0x0B13, "Xbox Wireless Controller");
+        private static readonly ListedPad AllyPad = new(0x0B05, 0x1B4C, () => "ASUS ROG Ally"), LegionPad = new(0x17EF, 0x61EB, () => "Legion Controller"),
+            Pad360 = new(0x045E, 0x028E, () => "Xbox 360 Controller for Windows"), XboxPad = new(0x045E, 0x0B13, () => "Xbox Wireless Controller");
 
         private static bool IsHandhelds(ushort vendor, ushort product) => (vendor, product) is (0x0B05, 0x1B4C) or (0x17EF, 0x61EB);
 
@@ -123,6 +123,14 @@ namespace Scarlett.Tests
             Assert.Equal(0, asked);
             Assert.Single(ExternalControllerRules.Others(new[] { Pad360, Pad360, Pad360 }, Array.Empty<string>(), IsHandhelds, Count));
             Assert.Equal(1, asked);
+        }
+
+        [Fact]
+        public void APadThatDoesntCountIsNeverAskedForItsName()
+        {
+            // Windows can fail on a name, which ends the look: the controllers listed after it would be missed.
+            var unnamed = AllyPad with { Name = () => throw new InvalidOperationException("asked for the handheld's own pad's name") };
+            Assert.Equal(new[] { "Xbox Wireless Controller" }, Names(0, Array.Empty<string>(), unnamed, XboxPad));
         }
 
         [Fact]

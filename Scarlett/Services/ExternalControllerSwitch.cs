@@ -452,7 +452,7 @@ namespace Scarlett.Services
         {
             foreach (var pad in Gamepad.Gamepads)
                 if (RawGameController.FromGameController(pad) is { } raw)
-                    yield return new ListedPad(raw.HardwareVendorId, raw.HardwareProductId, raw.DisplayName ?? "");
+                    yield return new ListedPad(raw.HardwareVendorId, raw.HardwareProductId, () => raw.DisplayName ?? "");
         }
 
         /// <summary>The XInput slots (players 1 to 4) with a controller in them, for the log: "1, 2", or "none".</summary>

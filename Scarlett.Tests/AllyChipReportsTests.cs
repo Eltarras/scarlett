@@ -123,12 +123,14 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void EveryLetterAndDigitHasACodeOfItsOwn()
+        public void EveryLetterAndDigitIsTyped()
         {
-            var keys = Enumerable.Range('A', 26).Concat(Enumerable.Range('0', 10)).ToList();
-            var codes = keys.Select(key => Written((GamepadInputId.BackLeft, GamepadInputId.Nothing, key))[0x08][7]).ToList();
-            Assert.DoesNotContain((byte)0, codes);
-            Assert.Equal(36, codes.Distinct().Count());
+            // A PS/2 keyboard's codes (scan code set 2), which the chip takes.
+            const string expected = "A1C B32 C21 D23 E24 F2B G34 H33 I43 J3B K42 L4B M3A N31 O44 P4D Q15 R2D S1B T2C U3C V2A W1D X22 Y35 Z1A "
+                + "045 116 21E 326 425 52E 636 73D 83E 946";
+            string typed = string.Join(" ", expected.Split(' ')
+                .Select(key => $"{key[0]}{Written((GamepadInputId.BackLeft, GamepadInputId.Nothing, key[0]))[0x08][7]:X2}"));
+            Assert.Equal(expected, typed);
         }
 
         [Fact]

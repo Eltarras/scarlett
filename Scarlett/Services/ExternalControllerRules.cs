@@ -42,8 +42,8 @@ namespace Scarlett.Services
     internal readonly record struct ExternalControllerFacts(bool OtherConnected, bool Held, bool Wanted, bool Chosen, bool ScreenOff,
         bool SleepFlow, bool GameFrozen, TimeSpan SinceRemoved, TimeSpan SinceWake, TimeSpan SinceQuickResume, bool OffFailed, bool BuiltInBack);
 
-    /// <summary>A gamepad as Windows lists it: its USB ids and its name.</summary>
-    internal readonly record struct ListedPad(ushort VendorId, ushort ProductId, string Name);
+    /// <summary>A gamepad as Windows lists it: its USB ids and its name, which Windows is only asked for when the pad counts.</summary>
+    internal readonly record struct ListedPad(ushort VendorId, ushort ProductId, Func<string> Name);
 
     /// <summary>
     /// The decisions of ExternalControllerSwitch, free of Windows calls, so they are tested: which gamepads count as
@@ -101,7 +101,7 @@ namespace Scarlett.Services
                 if (xbox360) external360 ??= externalXbox360();
                 if (!IsOtherController(vid, pid, isBuiltIn(vid, pid), real360: external360 > 0)) continue;
                 if (xbox360 && external360-- <= 0) continue;
-                yield return (id, pad.Name);
+                yield return (id, pad.Name());
             }
         }
 
