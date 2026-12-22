@@ -35,6 +35,14 @@ namespace Scarlett.Services.Downloads
             var manifest = GameSources.SteamAppsFolders()
                 .Select(d => Path.Combine(d, $"appmanifest_{g.SourceId}.acf"))
                 .FirstOrDefault(File.Exists) ?? throw new InvalidOperationException(L10n.Get("SteamSRecordOfThisGameIsMissing"));
+            // Before anything is touched: Steam's record can name no folder, or an odd one (SteamGameFolder). Then only Steam
+            // can tell which files are the game's.
+            bool hasFiles = g.InstallDir != null && Directory.Exists(g.InstallDir);
+            if (hasFiles && !SteamGameFolder.MayDelete(g.InstallDir, GameSources.SteamAppsFolders()))
+            {
+                DebugLogger.Log($"[Uninstall] {g.Key}: {g.InstallDir} isn't a folder of its own in a Steam library; not uninstalled");
+                throw new InvalidOperationException(L10n.Get("UninstallItFromSteam"));
+            }
 
             bool steamWasRunning = Process.GetProcessesByName("steam").Length > 0;
             if (steamWasRunning)
@@ -45,7 +53,7 @@ namespace Scarlett.Services.Downloads
             await Task.Run(() =>
             {
                 File.Delete(manifest);
-                if (g.InstallDir != null && Directory.Exists(g.InstallDir)) Directory.Delete(g.InstallDir, recursive: true);
+                if (hasFiles && Directory.Exists(g.InstallDir)) Directory.Delete(g.InstallDir!, recursive: true);
             });
             if (steamWasRunning) SteamInstaller.StartSteamSilently(steam);
         }

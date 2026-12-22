@@ -5158,6 +5158,10 @@ X / Y · X / Y
     <value>يجب إلغاء تثبيتها من مشغّل Epic Games</value>
     <comment>Uninstaller.cs: after "Couldn't uninstall {game}: ". The new Epic launcher installed the game, so only it can uninstall it.</comment>
   </data>
+  <data name="UninstallItFromSteam" xml:space="preserve">
+    <value>يجب إلغاء تثبيتها من Steam</value>
+    <comment>Uninstaller.cs: after "Couldn't uninstall {game}: ". Steam's record of the game doesn't say which folder is its own, so only Steam can uninstall it.</comment>
+  </data>
   <data name="TheGameSPackageWasnTFound" xml:space="preserve">
     <value>لم يتم العثور على حزمة اللعبة</value>
     <comment>Uninstaller.cs</comment>
