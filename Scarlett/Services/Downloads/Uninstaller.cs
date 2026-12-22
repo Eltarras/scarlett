@@ -32,30 +32,39 @@ namespace Scarlett.Services.Downloads
         {
             if (SteamInstaller.RunningAppId() != 0) throw new InvalidOperationException(L10n.Get("CloseTheSteamGameYouRePlayingFirst"));
             var steam = GameSources.SteamPath() ?? throw new InvalidOperationException(L10n.Get("SteamIsnTInstalled"));
-            var manifest = GameSources.SteamAppsFolders()
+            var libraries = GameSources.SteamAppsFolders();
+            var manifest = libraries
                 .Select(d => Path.Combine(d, $"appmanifest_{g.SourceId}.acf"))
                 .FirstOrDefault(File.Exists) ?? throw new InvalidOperationException(L10n.Get("SteamSRecordOfThisGameIsMissing"));
-            // Before anything is touched: Steam's record can name no folder, or an odd one (SteamGameFolder). Then only Steam
-            // can tell which files are the game's.
-            bool hasFiles = g.InstallDir != null && Directory.Exists(g.InstallDir);
-            if (hasFiles && !SteamGameFolder.MayDelete(g.InstallDir, GameSources.SteamAppsFolders()))
+            // Before Steam is closed or anything is touched: the folder Steam's record names now must be this game's alone
+            // (SteamGameFolder). Otherwise only Steam can tell which files are the game's.
+            string why = "";
+            if (await Task.Run(() => SteamGameFolder.Own(manifest, libraries, out why)) is not string folder)
             {
-                DebugLogger.Log($"[Uninstall] {g.Key}: {g.InstallDir} isn't a folder of its own in a Steam library; not uninstalled");
+                DebugLogger.Log($"[Uninstall] {g.Key}: {why}; not uninstalled");
                 throw new InvalidOperationException(L10n.Get("UninstallItFromSteam"));
             }
 
             bool steamWasRunning = Process.GetProcessesByName("steam").Length > 0;
-            if (steamWasRunning)
+            try
             {
-                Process.Start(new ProcessStartInfo(SteamInstaller.SteamExe(steam), "-shutdown") { UseShellExecute = false, CreateNoWindow = true });
-                for (int i = 0; i < 60 && Process.GetProcessesByName("steam").Length > 0; i++) await Task.Delay(500);
+                if (steamWasRunning)
+                {
+                    Process.Start(new ProcessStartInfo(SteamInstaller.SteamExe(steam), "-shutdown") { UseShellExecute = false, CreateNoWindow = true });
+                    for (int i = 0; i < 60 && Process.GetProcessesByName("steam").Length > 0; i++) await Task.Delay(500);
+                }
+                // The manifest last: when a file is in use and the folder can't go, the game is still listed and can be tried again.
+                await Task.Run(() =>
+                {
+                    SteamGameFolder.Delete(folder);
+                    File.SetAttributes(manifest, FileAttributes.Normal);
+                    File.Delete(manifest);
+                });
             }
-            await Task.Run(() =>
+            finally
             {
-                File.Delete(manifest);
-                if (hasFiles && Directory.Exists(g.InstallDir)) Directory.Delete(g.InstallDir!, recursive: true);
-            });
-            if (steamWasRunning) SteamInstaller.StartSteamSilently(steam);
+                if (steamWasRunning) SteamInstaller.StartSteamSilently(steam);
+            }
         }
 
         private static async Task EpicAsync(Game g)
