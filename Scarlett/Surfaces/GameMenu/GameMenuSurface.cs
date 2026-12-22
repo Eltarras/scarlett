@@ -163,11 +163,11 @@ namespace Scarlett.Surfaces
             host.Lifetime.On(() => SettingsStore.Changed += DropQuickGameBuild, () => SettingsStore.Changed -= DropQuickGameBuild, "SettingsStore.Changed");
             host.Lifetime.On(() => LibraryService.Changed += DropQuickGameBuild, () => LibraryService.Changed -= DropQuickGameBuild, "LibraryService.Changed");
             host.Lifetime.On(() => QuickResume.Changed += DropQuickGameBuild, () => QuickResume.Changed -= DropQuickGameBuild, "QuickResume.Changed");
-            // The card's frame over Home as last built (HomeCard) goes the same way when its look may change; an app's
+            // The card's frames as last built (CardFrame) go the same way when their look may change; an app's
             // icon file as last found (AppIconFiles) when the library changes.
-            host.Lifetime.On(() => Palette.Changed += DropHomeCard, () => Palette.Changed -= DropHomeCard, "Palette.Changed");
-            host.Lifetime.On(() => PadFace.Changed += DropHomeCard, () => PadFace.Changed -= DropHomeCard, "PadFace.Changed");
-            host.Lifetime.On(() => SettingsStore.Changed += DropHomeCard, () => SettingsStore.Changed -= DropHomeCard, "SettingsStore.Changed");
+            host.Lifetime.On(() => Palette.Changed += DropCardFrames, () => Palette.Changed -= DropCardFrames, "Palette.Changed");
+            host.Lifetime.On(() => PadFace.Changed += DropCardFrames, () => PadFace.Changed -= DropCardFrames, "PadFace.Changed");
+            host.Lifetime.On(() => SettingsStore.Changed += DropCardFrames, () => SettingsStore.Changed -= DropCardFrames, "SettingsStore.Changed");
             host.Lifetime.On(() => LibraryService.Changed += ForgetAppIcons, () => LibraryService.Changed -= ForgetAppIcons, "LibraryService.Changed");
             // The menu draws its own prompts: they follow the pad last touched like every other one
             // (Services\PadFace.cs), so it builds itself again when the faces flip while it is open.
@@ -1013,6 +1013,7 @@ namespace Scarlett.Surfaces
             _menuFocusWindow?.Dispose();
             _menuFocusWindow = null;
             DisposeQuickWindow();
+            _levelSends.Finish(TimeSpan.FromMilliseconds(LevelsFinishMs)); // a level just set still gets there; at once when none is on its way
         }
 
         /// <summary>Builds the tab's rows again if it is the one showing (something it shows changed elsewhere).</summary>
@@ -1134,11 +1135,15 @@ namespace Scarlett.Surfaces
             _host.CloseOverlay(this);
             _menuAsk = null;
             _menuAskEl = null;
+            long lap = MenuLap("menu:hide:let-go", hide);
             GameControllerMapping.MenuContextChanged();
+            lap = MenuLap("menu:hide:context", lap);
             RefreshPresentation();
             _menuTimer?.Stop();
+            lap = MenuLap("menu:hide:shell", lap);
             // Last, once nothing else of the menu is left over it: its window hidden, or the sidebar taken out to leave.
             if (quick) HideQuickMenuWindow(atOnce);
+            MenuLap("menu:hide:window", lap);
             GameMenuOverlay.Children.Clear();
             _menuVisuals = null;
             ClearMenuItems();
@@ -1154,9 +1159,11 @@ namespace Scarlett.Surfaces
             _boardPanel = null;
             _boardPanelList = null;
             _panelKeys.Clear();
+            // The frame is kept for the next opening, not the rows of the tab it closed on (the Game tab's are kept apart).
+            if (home) _homeCard?.Body.Children.Clear();
             if (home) _host.FocusShell(); // back to Home, where the menu was opened
             // What was given up while it was open (or never built) is built ahead again once Scarlett is idle.
-            if (_homeCard == null || _quickGameBuild == null) WarmHomeCardSoon();
+            if (_homeCard == null && !_cardFrameFailed || _quickGameBuild == null) WarmHomeCardSoon();
             FrameProbe.AddWorkSince("menu:hide", hide);
         }
 
@@ -1942,6 +1949,7 @@ namespace Scarlett.Surfaces
         {
             if (!_menuOpen) return;
             var started = DateTime.UtcNow;
+            var levels = _levelSends.Mark();
             var visuals = _menuVisuals;
             var displayWindow = MenuDisplayWindow;
             bool home = _menuHome;
@@ -1971,6 +1979,7 @@ namespace Scarlett.Surfaces
                     // it stays, so the panel doesn't lose its Microphone tile until the next read.
                     if (!microphone && _model.ReadsMicrophone && Obj(_menuState, "sys") is { } had && had.ContainsKey("micMute"))
                         Sub(st, "sys")["micMute"] = had["micMute"]?.DeepClone();
+                    KeepLevelsOnTheirWay(st, levels);
                     _menuState = st;
                     // The tiles were built before the state said which of them apply (on the card the frame rate limit and desktop controls, and the Game preset switch above them), or that has changed
                     // since: again. Not while a tile is held or the board is being edited: what is under the cursor would change.
@@ -2097,24 +2106,6 @@ namespace Scarlett.Surfaces
         private static double? MenuVolume(JsonObject st) => Num(Obj(st, "sys"), "vol");
         private static string MenuOverlayStyle(JsonObject st) => Str(Obj(st, "ov"), "style") is { Length: > 0 } v ? v : "off";
         private static string MenuOverlayStyleName(JsonObject st) => L10n.Get(MenuOverlayStyles.FirstOrDefault(x => x.Id == Str(Obj(st, "ov"), "style")).Key ?? "Off");
-
-        /// <summary>Brightness 5 % up or down, shown at once and sent as the widget sends it.</summary>
-        private void MenuStepBrightness(int dir)
-        {
-            var st = _menuState; if (st == null) return;
-            int b = ScarlettMenu.StepPercent((int)(MenuBrightness(st) ?? 50), dir);
-            Local(s2 => Sub(s2, "disp")["bright"] = b);
-            CommandCenterBridge.Run(new JsonObject { ["t"] = "brightness", ["v"] = b });
-        }
-
-        /// <summary>Volume 5 up or down.</summary>
-        private void MenuStepVolume(int dir)
-        {
-            var st = _menuState; if (st == null) return;
-            int v = ScarlettMenu.StepPercent((int)(MenuVolume(st) ?? 50), dir);
-            Local(s2 => Sub(s2, "sys")["vol"] = v);
-            CommandCenterBridge.Run(new JsonObject { ["t"] = "volume", ["v"] = v });
-        }
 
         /// <summary>One of the performance overlay's settings (style, pos, size).</summary>
         private void MenuSetOverlay(string key, string value)
@@ -2558,7 +2549,9 @@ namespace Scarlett.Surfaces
             _tabDotCanvas = null;
             _tabDotEdges = null;
             _tabDotIndex = -1;
+            long started = FrameProbe.Stamp();
             _menuStartedAt = _menuGame != null && !_tourMenuShowing ? GameSession.StartedAt(_menuGame) : null;
+            MenuLap("menu:started-at", started);
 
             // Rebuilt in place (another layout chosen from the menu), it shows at once: the old one is gone already.
             var visuals = new Grid { Opacity = shown ? 1 : 0, OpacityTransition = new ScalarTransition { Duration = MenuFade } };
@@ -2568,7 +2561,9 @@ namespace Scarlett.Surfaces
             // Over Home the card's frame as last built (or built ahead) is put back when it would come out the same.
             else if (_menuHome && previewHost == null) { if (shown || !PutBackHomeCard(visuals)) BuildHomeCard(visuals); }
             else BuildFullScreenMenu(visuals, previewHost);
+            long lap = FrameProbe.Stamp();
             FillLevels(); // the brightness and volume sliders, in the column the frame has for them
+            MenuLap("menu:levels", lap);
 
             if (previewHost == null) GameMenuOverlay.Children.Add(visuals);
             else
@@ -3397,8 +3392,8 @@ namespace Scarlett.Surfaces
                     double built = System.Diagnostics.Stopwatch.GetElapsedTime(pressed).TotalMilliseconds;
                     if (_menuBody.Children.Count == 0) return;
                     var rows = _menuBody.Children[0];
-                    rows.Opacity = 0;
-                    rows.Translation = start;
+                    // At once: the Game tab's kept rows still have the last switch's transitions, and would fade out first.
+                    AtOnce(rows, () => { rows.Opacity = 0; rows.Translation = start; });
                     rows.OpacityTransition = new ScalarTransition { Duration = TabFade };
                     rows.TranslationTransition = new Vector3Transition { Duration = TabFade };
                     // Only once the rows have been drawn at their start (one frame out), or the change would skip the fade.

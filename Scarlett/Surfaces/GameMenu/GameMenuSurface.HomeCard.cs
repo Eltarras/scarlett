@@ -21,11 +21,12 @@ namespace Scarlett.Surfaces
 {
     // Opening the card over Home used to build all of it in the press: its frame (the tab strip, the foot, the dim over
     // Home), then the Game tab's lists, a few hundred elements with the code that makes them, well past a frame on the
-    // Ally. Now the frame is kept between openings (HomeCard) and put back while it would come out the same, as the Game
-    // tab already is (QuickGameBuild); and both are built ahead, hidden and out of the tree, while Scarlett is idle after
-    // start (the shell's warm-up, IWarmSurface), in small steps a few frames apart, so the first opening only has to put
-    // them back and show them. What either shows is checked again as the card opens: a part whose data changed since is
-    // built again then, as before.
+    // Ally. Now the frame is kept between openings (CardFrame) and put back while it would come out the same, as the Game
+    // tab already is (QuickGameBuild). The card in its own window beside a game keeps a frame and a Game tab of its own the
+    // same way, from its first opening on. Over Home both are built ahead too, hidden and out of the tree, while Scarlett
+    // is idle after start (the shell's warm-up, IWarmSurface), in small steps a few frames apart, so the first opening only
+    // has to put them back and show them. What either shows is checked again as the card opens: a part whose data changed
+    // since is built again then, as before.
     internal sealed partial class GameMenuSurface : IWarmSurface
     {
         private readonly DispatcherQueue _dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
@@ -88,26 +89,32 @@ namespace Scarlett.Surfaces
 
         private void ForgetAppIcons() => AppIconFiles.Clear();
 
-        // ── The card's frame over Home, kept between openings ─────────
+        // ── The card's frame, kept between openings ───────────────────
 
         /// <summary>
-        /// The card's frame over Home as last built (BuildHomeSidebar): the dim over Home and the card with its tab strip,
-        /// body and foot, and the parts the menu keeps hold of. Put back (PutBackHomeCard) while its <see cref="Key"/> (the
-        /// card's width, its tabs, and the colours, sizes, motion and pad faces it was drawn with) is what it would be now.
-        /// Dropped outright (DropHomeCard) when the accent, the pad's faces or the settings change. Each opening has a new
-        /// visuals grid of its own (late steps of an opening tell openings apart by it): only what is in it is kept.
+        /// The card's frame as last built (BuildSidebarFrame), over Home or in its own window beside a game: the card with
+        /// its tab strip, body and foot (over Home the dim too), and the parts the menu keeps hold of. Put back
+        /// (PutBackHomeCard, PutBackQuickCard) while its <see cref="Key"/> (the card's width, its tabs, and the colours,
+        /// sizes, motion and pad faces it was drawn with) is what it would be now. Dropped outright (DropCardFrames) when
+        /// the accent, the pad's faces or the settings change. One of each at most: a frame stays in the window it was
+        /// shown in. Each opening has a new visuals grid of its own (late steps of an opening tell openings apart by it):
+        /// only what is in it is kept.
         /// </summary>
-        private sealed class HomeCard
+        private sealed class CardFrame
         {
             public required string Key { get; init; }
             public required int Epoch { get; init; }
             /// <summary>The width of the card's page; the sliders' column is beside it.</summary>
             public required double Width { get; init; }
-            public required FrameworkElement Dim { get; init; }
+            /// <summary>The visuals grid of the opening it was last shown in: its parts are that one's children until taken out.</summary>
+            public required Grid Holder { get; set; }
+            /// <summary>The dim over Home; none in the card's own window.</summary>
+            public FrameworkElement? Dim { get; init; }
+            /// <summary>Where the Full menu row goes, in the card's own window; none over Home.</summary>
+            public Grid? FullMenu { get; init; }
             public required Border Sidebar { get; init; }
             public required Border LevelHost { get; init; }
             public required Grid Body { get; init; }
-            public required TextBlock Status { get; init; }
             public required List<Action<bool>> TabMarks { get; init; }
             public required List<FrameworkElement> TabIcons { get; init; }
             public required Canvas TabDotCanvas { get; init; }
@@ -118,23 +125,28 @@ namespace Scarlett.Surfaces
             public required Grid CardHintsHost { get; init; }
         }
 
-        private HomeCard? _homeCard;
+        // Over Home, and in the card's own window.
+        private CardFrame? _homeCard, _quickCard;
         // Counts the drops, so a frame something changed under while it was built isn't kept (the events can come from any thread).
         private int _homeCardEpoch;
+        // Putting a kept frame back failed once: the frames are built anew at each opening for the rest of the run, as the
+        // Game tab is after the same (_quickGameReuseFailed).
+        private bool _cardFrameFailed;
 
-        /// <summary>The card's frame is built anew next time (its look may be different now). Any thread.</summary>
-        private void DropHomeCard()
+        /// <summary>The card's frames are built anew next time (their look may be different now). Any thread.</summary>
+        private void DropCardFrames()
         {
             Interlocked.Increment(ref _homeCardEpoch);
             _homeCard = null;
+            _quickCard = null;
             WarmHomeCardSoon();
         }
 
         /// <summary>The width of the card's page over Home: the same rule as beside a game (BuildHomeSidebar).</summary>
         private double HomeCardWidth => QuickMenu.SidebarWidth(Root.ActualWidth, SidebarMinWidth, SidebarMaxWidth);
 
-        /// <summary>What the card's frame over Home <paramref name="width"/> wide would be drawn from now, as text (<see cref="HomeCard.Key"/>).</summary>
-        private string HomeCardKey(double width)
+        /// <summary>What the card's frame <paramref name="width"/> wide would be drawn from now, as text (<see cref="CardFrame.Key"/>).</summary>
+        private string CardFrameKey(double width)
         {
             var key = new StringBuilder();
             key.Append(width.ToString("R", CultureInfo.InvariantCulture)).Append(',').Append(LevelsWidth).Append('|').Append(_menuCard);
@@ -148,19 +160,27 @@ namespace Scarlett.Surfaces
             return key.ToString();
         }
 
-        /// <summary>The card's frame over Home built into <paramref name="visuals"/> (BuildHomeSidebar), and kept (<see cref="HomeCard"/>).</summary>
+        /// <summary>The card's frame over Home built into <paramref name="visuals"/> (BuildHomeSidebar), and kept (<see cref="CardFrame"/>).</summary>
         private void BuildHomeCard(Grid visuals)
         {
             int epoch = Volatile.Read(ref _homeCardEpoch);
             BuildHomeSidebar(visuals);
-            _homeCard = null;
-            if (epoch != Volatile.Read(ref _homeCardEpoch) || visuals.Children.Count < 2 || visuals.Children[0] is not FrameworkElement dim
-                || _menuSidebar is not { } sidebar || _levelHost is not { } levelHost || _menuBody is not { } body || _menuStatus is not { } status || _tabDotCanvas is not { } canvas
-                || _tabDotEdges is not { } edges || _cardHintsNormal is not { } hints || _cardHintsHost is not { } hintsHost) return;
-            _homeCard = new HomeCard
+            _homeCard = visuals.Children.Count == 2 ? KeptFrame(epoch, visuals, visuals.Children[0] as FrameworkElement, fullMenu: null) : null;
+        }
+
+        /// <summary>
+        /// The frame just built (BuildSidebarFrame) into <paramref name="visuals"/>, from the menu's fields, to keep; null
+        /// when something it shows changed since <paramref name="epoch"/> was read, before it was built.
+        /// </summary>
+        private CardFrame? KeptFrame(int epoch, Grid visuals, FrameworkElement? dim, Grid? fullMenu)
+        {
+            if (_cardFrameFailed || epoch != Volatile.Read(ref _homeCardEpoch)
+                || _menuSidebar is not { } sidebar || _levelHost is not { } levelHost || _menuBody is not { } body || _tabDotCanvas is not { } canvas
+                || _tabDotEdges is not { } edges || _cardHintsNormal is not { } hints || _cardHintsHost is not { } hintsHost) return null;
+            return new CardFrame
             {
-                Key = HomeCardKey(_menuSidebarWidth), Epoch = epoch, Width = _menuSidebarWidth,
-                Dim = dim, Sidebar = sidebar, LevelHost = levelHost, Body = body, Status = status,
+                Key = CardFrameKey(_menuSidebarWidth), Epoch = epoch, Width = _menuSidebarWidth,
+                Holder = visuals, Dim = dim, FullMenu = fullMenu, Sidebar = sidebar, LevelHost = levelHost, Body = body,
                 TabMarks = new List<Action<bool>>(_menuTabMarks), TabIcons = new List<FrameworkElement>(_tabIcons),
                 TabDotCanvas = canvas, TabDotEdges = edges, TabDotLength = _tabDotLength, TabDotVertical = _tabDotVertical,
                 CardHintsNormal = hints, CardHintsHost = hintsHost,
@@ -168,40 +188,93 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The card's frame as last built (<see cref="HomeCard"/>), put into <paramref name="visuals"/> as a new build would
-        /// leave it: the card away to the left, the tabs' icons undimmed, the indicator out of sight until it is placed, no
-        /// status yet. False (and a new build is due) when there is none, it would look different now, or it was taken
-        /// off without sliding away (a new build starts away; it isn't moved there here, where the move could be seen).
+        /// The card's frame over Home as last built, put into <paramref name="visuals"/> as a new build would leave it
+        /// (<see cref="PutBackFrame"/>). False (and a new build is due) when there is none, it would look different now, or
+        /// it was taken off without sliding away (a new build starts away; it isn't moved there here, where the move could
+        /// be seen).
         /// </summary>
         private bool PutBackHomeCard(Grid visuals)
         {
-            if (_homeCard is not { } card || card.Epoch != Volatile.Read(ref _homeCardEpoch)) return false;
             // Still the content of the menu's own window from the last time over a game (it leaves it once the card is
             // shown): the frame isn't taken into that window, a new one is built as before.
             if (GameMenuOverlay.XamlRoot is { } overlayRoot && overlayRoot != Root.XamlRoot) return false;
-            if (card.Key != HomeCardKey(HomeCardWidth))
-            {
-                _homeCard = null;
-                return false;
-            }
+            if (!FrameIsCurrent(ref _homeCard, HomeCardWidth, opacity: 1)) return false;
+            _menuRoom = Root.ActualWidth;
+            return PutBackFrame(ref _homeCard, visuals);
+        }
+
+        /// <summary>
+        /// The frame of the card in its own window, as PutBackHomeCard puts Home's back. Not while that frame is still
+        /// sliding away (Quick access opened again at once), or while the menu's overlay is elsewhere: a frame stays in the
+        /// window it was shown in.
+        /// </summary>
+        private bool PutBackQuickCard(Grid visuals)
+        {
+            if (_quickCard is not { } card || _quickLeaving != null) return false;
+            if (card.Sidebar.XamlRoot is { } its && GameMenuOverlay.XamlRoot is { } overlays && its != overlays) return false;
+            return FrameIsCurrent(ref _quickCard, _menuSidebarWidth, opacity: 0) && PutBackFrame(ref _quickCard, visuals);
+        }
+
+        /// <summary>
+        /// Whether the kept frame would come out the same now, <paramref name="width"/> wide, and waits where a new one
+        /// does: away to the left, and in its own window see-through (<paramref name="opacity"/>). It is dropped if not.
+        /// </summary>
+        private bool FrameIsCurrent(ref CardFrame? kept, double width, double opacity)
+        {
+            if (kept is not { } card || card.Epoch != Volatile.Read(ref _homeCardEpoch)) return false;
             float away = -(float)(LevelsWidth + card.Width + SidebarLeft);
-            if (card.Sidebar.Translation != new System.Numerics.Vector3(away, 0, 0) || card.Sidebar.Opacity != 1)
+            if (card.Key == CardFrameKey(width) && card.Sidebar.Translation == new System.Numerics.Vector3(away, 0, 0) && card.Sidebar.Opacity == opacity) return true;
+            kept = null;
+            return false;
+        }
+
+        /// <summary>
+        /// A kept frame into <paramref name="visuals"/>, as a new build would leave it: the card away to the left, the tabs'
+        /// icons undimmed, the indicator out of sight until it is placed. False when WinUI refused one of its parts: the
+        /// menu's fields are as before it then, and frames aren't kept any more (<see cref="_cardFrameFailed"/>).
+        /// </summary>
+        private bool PutBackFrame(ref CardFrame? kept, Grid visuals)
+        {
+            try
             {
-                _homeCard = null;
+                long lap = FrameProbe.Stamp();
+                TakeFrame(kept!, visuals);
+                MenuLap("menu:frame-reused", lap);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[GameMenu] putting the card's frame back failed (0x{ex.HResult:X8}), building it anew from now on: {ex.Message.Trim()}");
+                _cardFrameFailed = true;
+                kept = null;
+                visuals.Children.Clear();
+                _menuTabMarks.Clear();
+                _tabIcons.Clear();
                 return false;
             }
-            // Out of the visuals of the opening it was last shown in.
-            (card.Dim.Parent as Panel)?.Children.Remove(card.Dim);
-            (card.Sidebar.Parent as Panel)?.Children.Remove(card.Sidebar);
-            visuals.Children.Add(card.Dim);
+        }
+
+        private void TakeFrame(CardFrame card, Grid visuals)
+        {
+            // Out of the visuals of the opening it was last shown in, by the grid itself: once that is out of its window the
+            // parts' own Parent says nothing, while WinUI still counts them as its children and refuses them elsewhere
+            // (0x800F1000).
+            card.Holder.Children.Clear();
+            card.Holder = visuals;
+            if (card.Dim is { } dim) visuals.Children.Add(dim);
             visuals.Children.Add(card.Sidebar);
 
             _menuSidebarWidth = card.Width;
             _menuSidebar = card.Sidebar;
             _levelHost = card.LevelHost; // filled anew, as every opening's (FillLevels)
-            _menuRoom = Root.ActualWidth;
+            // Closed while Command Center's board was edited, the sliders' column may have been set aside (FitLevels).
+            card.Sidebar.Width = CardWidth;
+            card.LevelHost.Visibility = Visibility.Visible;
+            // It left by the leaving slide's times; it comes in by these, as a new one (BuildSidebarFrame).
+            SidebarMotion(card.Sidebar, SidebarSlide, fade: card.Dim == null);
             _menuBody = card.Body;
-            _menuStatus = card.Status;
+            _menuStatus = null; // the card has no clock of its own (BuildSidebarFrame)
+            if (card.FullMenu != null) _quickFullMenuHost = card.FullMenu;
             _menuTabMarks.AddRange(card.TabMarks);
             _tabIcons.AddRange(card.TabIcons);
             _tabDotCanvas = card.TabDotCanvas;
@@ -218,10 +291,8 @@ namespace Scarlett.Surfaces
             _cardHintsEdit = HintsLine(2);
             _cardHintsPanel = HintsLine(3);
 
-            // As a new build starts. The clock and battery come with the menu's state (ApplyMenuState). The tabs' icons are
-            // marked for the tab it opens on at once (FillMenuBody marks them again, then with nothing left to fade), as a
-            // new frame's are before anything of it is drawn.
-            card.Status.Text = "";
+            // As a new build starts. The tabs' icons are marked for the tab it opens on at once (FillMenuBody marks them
+            // again, then with nothing left to fade), as a new frame's are before anything of it is drawn.
             for (int i = 0; i < card.TabIcons.Count && i < card.TabMarks.Count; i++)
             {
                 bool on = _model.IsShowing(i);
@@ -232,8 +303,8 @@ namespace Scarlett.Surfaces
             card.TabDotEdges.StopAnimation("R");
             card.TabDotEdges.InsertScalar("L", -10000);
             card.TabDotEdges.InsertScalar("R", -10000 + card.TabDotLength);
+            if (card.TabIcons.Count > 0 && (card.TabIcons[0].Parent as FrameworkElement)?.Tag is TabWindow window) window.Reset();
             PlaceTabDotOnceShown(card.TabDotCanvas);
-            return true;
         }
 
         /// <summary>Sets a property of <paramref name="element"/> with no implicit transition, so it is simply there.</summary>
@@ -287,7 +358,7 @@ namespace Scarlett.Surfaces
             public StackPanel? Column;
             public int Next;
             public readonly List<MenuItem> Items = new();
-            public readonly List<Func<bool>> Pending = new();
+            public readonly List<QuickPicture> Pending = new();
             public readonly Dictionary<string, TextBlock> LineBlocks = new();
             public StackPanel? AppsPart, AppsStrip;
             public ScrollViewer? AppsScroller;
@@ -383,7 +454,8 @@ namespace Scarlett.Surfaces
         {
             WhileOverHome(() =>
             {
-                if (_homeCard is { } card && card.Epoch == Volatile.Read(ref _homeCardEpoch) && card.Key == HomeCardKey(HomeCardWidth)) return;
+                if (_cardFrameFailed) return; // none is kept any more
+                if (_homeCard is { } card && card.Epoch == Volatile.Read(ref _homeCardEpoch) && card.Key == CardFrameKey(HomeCardWidth)) return;
                 var closed = ClosedFields.Capture(this);
                 try
                 {
@@ -503,7 +575,7 @@ namespace Scarlett.Surfaces
             private StackPanel? _list;
             private FrameworkElement? _closeHint;
             private TextBlock? _closeHintLabel;
-            private List<Func<bool>>? _pending;
+            private List<QuickPicture>? _pending;
             private Dictionary<string, string>? _lines;
             private Dictionary<string, TextBlock>? _lineBlocks;
             private StackPanel? _appsPart, _appsStrip;

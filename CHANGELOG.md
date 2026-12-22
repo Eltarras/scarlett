@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Quick access opens sooner after the first time, and its volume and brightness sliders answer faster.** Quick access now keeps its card
+  and Game tab from one opening to the next, beside a game and over Home, and builds them again only when something on
+  them has changed. (Over Home it was meant to do this already, but had stopped.) A press on a slider used to wait for
+  Windows to change the sound before the slider moved. Now it moves first and the level goes to Windows in the
+  background, the last one you picked always last. Not tried on a handheld yet.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it
