@@ -19,9 +19,17 @@ namespace Scarlett.Services.Library
         private const int PageSize = 30;
 
         public FriendService Service => FriendService.Steam;
-        public ChatAbilities Can { get; } = new(Send: false, History: true, Unread: true, MaxLength: 0);
+        /// <summary>
+        /// Off until the one read-only check (ChatCheck) has shown on a real account that Steam answers it. While off, no
+        /// message is asked for and the page goes straight to Steam's own chat page.
+        /// </summary>
+        private const bool ReadingChecked = false;
+
+        public ChatAbilities Can { get; } = new(Read: ReadingChecked, Send: false, History: true, Unread: true, MaxLength: 0);
         public string? Me => SettingsStore.Data.LinkedSteamId;
         public bool SignedIn => Me is string me && SteamCommunity.HasUsableToken(me);
+
+        public string? WebChat(string friendId) => SteamChatData.Account(friendId) == null ? null : "https://steamcommunity.com/chat/friend/" + friendId;
 
         public async Task<IReadOnlyList<ChatConversation>?> InboxAsync()
         {

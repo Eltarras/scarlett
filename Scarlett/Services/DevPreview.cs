@@ -89,6 +89,9 @@ namespace Scarlett.Services
         /// </summary>
         internal static string? FriendsFile { get; private set; }
 
+        /// <summary>With dev-friends: a file dev-friends-steam-read shows Steam's conversations as if Scarlett could read them.</summary>
+        internal static bool SteamChatRead { get; private set; }
+
         private static FileSystemWatcher? _themeWatcher;
 #endif
 
@@ -140,6 +143,7 @@ namespace Scarlett.Services
                 if (File.Exists(friends))
                 {
                     FriendsFile = friends;
+                    SteamChatRead = File.Exists(friends + "-steam-read");
                     DebugLogger.Log("[Dev] Friends shows the people in dev-friends; no service is asked");
                 }
             }

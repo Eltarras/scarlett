@@ -19,12 +19,14 @@ using System.Threading.Tasks;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// The Friends tab: the list on the left (LT/RT filters by service), the selected friend's current or last game
-    /// filling the right side. The view for <see cref="FriendsViewModel"/>; the friends come from <see cref="FriendsFeed"/>.
-    /// Its three parts (the chips, the list and the panel beside it) are arranged from Scarlett Default's
-    /// <c>friends.json</c> the first time the page is built, and filled again on every build after.
+    /// The Friends tab: the friends on the left, those with new messages first (LT and RT filter by service); on the right
+    /// the picked friend under a banner of their game, with the messages between you below it (<see cref="ChatView"/>). X
+    /// gives the conversation the controller, B takes it back to the list. The view for <see cref="FriendsViewModel"/>; the
+    /// friends come from <see cref="FriendsFeed"/> and the messages from <see cref="ChatFeed"/>. Its parts are arranged from
+    /// the theme's <c>friends.json</c> the first time the page is built, and filled again on every build after. The panel on
+    /// the right is in FriendsSurface.Spotlight.cs.
     /// </summary>
-    internal sealed class FriendsSurface : ISurface, IWarmSurface, IFocusSurface, ILayoutSurface
+    internal sealed partial class FriendsSurface : IShelfSurface, ISurface, IWarmSurface, IFocusSurface, ILayoutSurface, ITypingSurface
     {
         /// <summary>The list, as the tab's layout names it: the one region, where the cursor starts.</summary>
         public FocusGraph Focus { get; }
@@ -38,6 +40,7 @@ namespace Scarlett.Surfaces
 
         private readonly IShellHost _host;
         private readonly FriendsFeed _feed;
+        private readonly ChatFeed _chatFeed;
         private readonly Grid _view;
         private readonly FriendsViewModel _model;
         private readonly SurfaceLayoutResult _layout;
@@ -49,13 +52,18 @@ namespace Scarlett.Surfaces
         // The parts, made and arranged the first time the page is built: the chips, the list's place (it holds the list's
         // scroll, which is made again on every build, as before) and the panel beside it.
         private StackPanel? _filters;
+        private Grid? _titleRow;
         private Grid? _list;
         private Grid? _spotlight;
-        /// <summary>The spotlight's line under the friend's name, and the words it shows.</summary>
-        private TextBlock? _spotlightStatus;
-        private string? _spotlightStatusText;
-        /// <summary>The spotlight's square game art, sized to the panel (<see cref="FitArtTile"/>).</summary>
-        private Grid? _artTile;
+        private TextBlock? _title;
+        /// <summary>Over the whole page while there is nobody to list: what to do about it, and its button.</summary>
+        private Grid? _nobody;
+        private (Border Button, Action Press)? _nobodyButton;
+        /// <summary>The list's last line, an offer to sign in to the services that aren't, and whether the cursor is on it.</summary>
+        private Border? _more;
+        private bool _onMore;
+        /// <summary>The rows' game pictures still to load: only near the cursor or where the list was scrolled to.</summary>
+        private readonly Dictionary<int, (Border Tile, string Game)> _thumbs = new();
         private string? _builtKey;
 
         // The selected row's look, set on the rows that change rather than on every row each time.
@@ -67,12 +75,13 @@ namespace Scarlett.Surfaces
 
         /// <param name="view">The tab's page (ShellPage.xaml), arranged from its layout when the page is first built.</param>
         /// <param name="layouts">Where the shell's screens take their layouts from at start-up (the start's theme and Scarlett Default), which the tab's layout is resolved from.</param>
-        public FriendsSurface(IShellHost host, FriendsFeed feed, Grid view, LayoutSources layouts)
+        public FriendsSurface(IShellHost host, FriendsFeed feed, ChatFeed chatFeed, Grid view, LayoutSources layouts)
         {
             _host = host;
             _feed = feed;
+            _chatFeed = chatFeed;
             _view = view;
-            _model = new FriendsViewModel(() => feed.People, host.OpenTitle, host.OpenUri);
+            _model = new FriendsViewModel(() => feed.People, host.OpenTitle, host.OpenUri, chatFeed.Peek, OpenChat);
             // Resolved now, as the cursor needs the regions before the tab is first shown; drawn when the page is first built.
             _layout = layouts.Resolve(FriendsLayout.Surface, FriendsLayout.Resolve);
             var plan = _layout.Plan ?? FriendsLayout.LastResort();
@@ -88,11 +97,16 @@ namespace Scarlett.Surfaces
             };
             // The feed outlives the page (ShellSession): the subscription goes with the page's lifetime.
             host.Lifetime.On(() => feed.Changed += changed, () => feed.Changed -= changed, "FriendsFeed.Changed");
+            // Messages: a friend moves to New messages, and the conversation on screen reads itself again.
+            host.Lifetime.On(() => chatFeed.Changed += changed, () => chatFeed.Changed -= changed, "ChatFeed.Changed (friends)");
+            Action<FriendService> read = service => { if (_chat is { } chat && chat.Friend.Service == service && _host.IsShowing(this)) chat.InboxRead(); };
+            host.Lifetime.On(() => chatFeed.Read += read, () => chatFeed.Read -= read, "ChatFeed.Read (friends)");
+            host.Lifetime.Defer(() => { _settle?.Stop(); EndChat(); }, "the Friends page's conversation");
         }
 
         public string Id => "friends";
         public FrameworkElement View => _view;
-        public string? FocusId => _model.SelectedKey;
+        public string? FocusId => _onMore ? "friends:more" : _model.SelectedKey;
 
         public void Activate()
         {
@@ -100,10 +114,30 @@ namespace Scarlett.Surfaces
             if (!_feed.Loaded) _feed.RefreshSoon();
             Show();
             _ = _feed.RefreshAsync();
+            _chatFeed.Nudge();
             FrameProbe.AddWorkSince("friends:activate", t);
         }
 
-        public void Deactivate() { }
+        public void Deactivate()
+        {
+            EndChat();
+            if (_model.Held == null) return;
+            _model.Held = null; // read: back in their own group the next time the page shows
+            _changes++;
+            _host.WarmSoon(this);
+        }
+
+        // ── The game's art ──────────────────────────────────────────────
+
+        /// <summary>The picked friend's game, for the wash behind the page.</summary>
+        public string? AmbientArt { get; private set; }
+
+        /// <summary>The banner's picture is let go once a game (or anything else) takes the screen, and read again after.</summary>
+        public void Present(bool browsing, bool launcher)
+        {
+            if (!launcher) DropBannerArt();
+            else if (browsing) RestoreBannerArt();
+        }
 
         // With the friends Scarlett already has: the lists themselves are only asked for when the tab is opened.
         // Times are left for Show, as they are out of date again by the time the tab is opened.
@@ -226,7 +260,7 @@ namespace Scarlett.Surfaces
         /// What the page is built from: the friends and their order (FriendsViewModel.ContentKey, without times), and
         /// whether the friends have been asked for and any service answered (the spotlight's message when there are none).
         /// </summary>
-        private string BuiltKey() => $"{_feed.Loaded}|{_feed.AnyLinked}|{_feed.Unreachable}|{_model.ContentKey()}";
+        private string BuiltKey() => $"{_feed.Loaded}|{_feed.AnyLinked}|{_feed.Unreachable}|{string.Join(",", _feed.SignedOut)}|{_model.ContentKey()}";
 
         /// <summary>Set the words of the time-bearing lines that read differently now, on the page as built.</summary>
         private void UpdateTimes()
@@ -234,35 +268,35 @@ namespace Scarlett.Surfaces
             var people = _model.List;
             for (int i = 0; i < _statuses.Count && i < people.Count; i++)
             {
-                string text = StatusLine(people[i]);
+                string text = RowLine(people[i]);
                 if (text == _statuses[i].Text) continue;
                 _statuses[i].View.Text = text;
                 _statuses[i] = (_statuses[i].View, text);
             }
-            if (_spotlightStatus is { } line && _model.Selected is Person p)
-            {
-                string text = SpotlightLine(p);
-                if (text != _spotlightStatusText)
-                {
-                    line.Text = text;
-                    _spotlightStatusText = text;
-                }
-            }
+            if (_model.Selected is Person p) ShowStatus(p);
         }
 
         public bool HandleInput(PadButton button)
         {
+            if (_chat is { Active: true } chat) return chat.HandleInput(button);
+            if (_nobodyButton is { } nobody && button == PadButton.A) { nobody.Press(); return true; }
             if (_drawn != null && _drawn.Input(_host, this, button)) return true;
             switch (button)
             {
                 case PadButton.LT: if (_model.Run(FriendsViewModel.FilterPrevious)) Filtered(); return true;
                 case PadButton.RT: if (_model.Run(FriendsViewModel.FilterNext)) Filtered(); return true;
                 case PadButton.B: _host.GoHome(); return true;
+                case PadButton.Up when _onMore: _onMore = false; break;
                 case PadButton.Up when _model.Run(FriendsViewModel.SelectPrevious): break;
                 case PadButton.Up: _host.Leave(button); return true;
+                case PadButton.Down when _onMore: return true;
                 case PadButton.Down when _model.Run(FriendsViewModel.SelectNext): break;
+                case PadButton.Down when _more != null && _model.List.Count > 0: _onMore = true; break;
                 case PadButton.Down: return true;
+                case PadButton.A when _onMore: _host.OpenAccounts(); return true;
+                case PadButton.X or PadButton.Y when _onMore: return true;
                 case PadButton.A: _model.Run(FriendsViewModel.Play); return true;
+                case PadButton.X: if (_model.Run(FriendsViewModel.Chat)) UiSound.Play(ElementSoundKind.Invoke); return true;
                 case PadButton.Y: _model.Run(FriendsViewModel.Profile); return true;
                 default: return false;
             }
@@ -274,14 +308,21 @@ namespace Scarlett.Surfaces
 
         public void AddHints(List<(string Glyph, string Label)> hints)
         {
-            if (_model.Selected is Person p)
+            if (_chat is { Active: true } chat) { chat.AddHints(hints); return; }
+            if (_nobodyButton != null) hints.Add(("A", L10n.Get("Select")));
+            else if (_onMore) hints.Add(("A", L10n.Get("FriendsOpenAccounts")));
+            else if (_model.Selected is Person p)
             {
-                if (p.ShownGame is string game) hints.Add(("A", L10n.Get(_host.EntryForTitle(game)?.Installed == true ? "Play" : "Open") + " " + game));
+                if (p.ShownGame is string game) hints.Add(("A", GameLabel(game)));
+                if (ChatLabel(p) is string label) hints.Add(("X", label));
                 hints.Add(("Y", L10n.Get("Profile")));
             }
             if (_model.FilterOptions().Count > 1) hints.Add(("LT RT", L10n.Get("Filter")));
             hints.Add(("B", L10n.Get("Home")));
         }
+
+        /// <summary>"Play Hades" for an installed game, "Open Hades" otherwise.</summary>
+        private string GameLabel(string game) => L10n.Get(_host.EntryForTitle(game)?.Installed == true ? "Play" : "Open") + " " + game;
 
         /// <summary>
         /// The selected row's ring (while the cursor is in the list) and fill, and the list following it. Called on every
@@ -293,8 +334,10 @@ namespace Scarlett.Surfaces
         {
             long t = FrameProbe.Stamp();
             bool showing = _host.IsShowing(this);
-            int index = _model.Index;
-            int ring = _host.HasFocus(this) ? index : -1;
+            bool focused = _host.HasFocus(this);
+            int index = _onMore ? -1 : _model.Index;
+            // While the conversation has the controller the row keeps its fill and the ring is in there.
+            int ring = focused && _chat is not { Active: true } ? index : -1;
             var fillColor = Palette.LightAt(Theming.Opacity.Fill);
             bool newFill = _fill == null || fillColor != _fillColor;
             if (newFill)
@@ -314,7 +357,14 @@ namespace Scarlett.Surfaces
                 if (Row(index) is { } now) now.Background = _fill;
                 _fillRow = index;
             }
-            if (showing && index < _rows.Count && _scroll is { } scroll)
+            if (_more is { } more)
+            {
+                more.BorderBrush = focused && _onMore ? Palette.FocusRingBrush : NoRing;
+                more.Background = _onMore ? _fill : null;
+            }
+            if (_nobodyButton is { } nobody) nobody.Button.BorderBrush = focused ? Palette.FocusRingBrush : NoRing;
+            _chat?.RefreshFocus();
+            if (showing && _rows.Count > 0 && _scroll is { } scroll)
             {
                 if (scroll.ViewportHeight > 0) Follow(scroll);
                 else if (_followOnLoad != scroll)
@@ -330,16 +380,19 @@ namespace Scarlett.Surfaces
 
         private Border? Row(int index) => index >= 0 && index < _rows.Count ? _rows[index] : null;
 
-        /// <summary>Keep the selected friend about a third of the way down the list.</summary>
+        /// <summary>Keep the selected friend about a third of the way down the list, and load the game pictures around them.</summary>
         private void Follow(ScrollViewer scroll)
         {
             if (scroll != _scroll || _model.Index >= _rows.Count || scroll.Content is not UIElement list || scroll.ViewportHeight <= 0) return;
-            double y = _rows[_model.Index].TransformToVisual(list).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+            LoadThumbs(_model.Index);
+            var row = _onMore && _more != null ? _more : _rows[_model.Index];
+            double y = row.TransformToVisual(list).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
             scroll.ChangeView(null, Math.Max(0, y - scroll.ViewportHeight * 0.35), null, false);
         }
 
         private void Filtered()
         {
+            _onMore = false;
             Build();
             UiSound.Play(ElementSoundKind.MoveNext);
         }
@@ -370,54 +423,86 @@ namespace Scarlett.Surfaces
             _filters!.Children.Clear();
             if (_feed.People.Count > 0) FilterChips(_filters);
 
+            ShowTitle();
+            ShowNobody();
+            _more = null;
+            if (_feed.SignedOut.Count == 0) _onMore = false;
+            _thumbs.Clear();
             _rows.Clear();
             _statuses.Clear();
             _ringRow = _fillRow = -1; // the new rows have neither
-            var list = new StackPanel { Spacing = 2, Padding = new Thickness(0, 0, 8, 8) };
+            var list = new StackPanel { Spacing = 2, Padding = new Thickness(8, 4, 8, 12) };
             _scroll = new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalScrollMode = ScrollMode.Enabled };
+            var scroll = _scroll;
+            scroll.ViewChanged += (_, e) =>
+            {
+                // Scrolled by touch: the pictures of the rows in view. The rows are near enough the same height for a guess.
+                if (!e.IsIntermediate && _rows.Count > 0 && scroll.ExtentHeight > 0)
+                    LoadThumbs((int)((scroll.VerticalOffset + scroll.ViewportHeight / 2) / scroll.ExtentHeight * _rows.Count));
+            };
             _list!.Children.Clear();
             _list.Children.Add(_scroll);
             return list;
         }
 
-        /// <summary>A line of the list: a group's header (its title, green for those playing) or a friend's row.</summary>
-        private readonly record struct FriendLine(string Header, bool Green, Person? Person);
+        /// <summary>A line of the list: a group's header (its title, green for new messages), a friend's row, or the offer to sign in to more services.</summary>
+        private readonly record struct FriendLine(string Header, bool Green, Person? Person, bool More = false);
 
-        /// <summary>The list's lines in order: playing, online and offline, each a header and its friends (a group with none is left out).</summary>
+        /// <summary>The list's lines in order: each group's header and its friends, then the services that aren't signed in to.</summary>
         private List<FriendLine> Lines()
         {
             var lines = new List<FriendLine>();
-            void Section(string title, IReadOnlyList<Person> group, bool green = false)
+            foreach (var (section, people) in _model.Sections)
             {
-                if (group.Count == 0) return;
-                lines.Add(new FriendLine($"{title} · {group.Count}", green, null));
-                foreach (var p in group) lines.Add(new FriendLine("", false, p));
+                string title = L10n.Get(section switch
+                {
+                    FriendSection.NewMessages => "NewMessages",
+                    FriendSection.Playing => "PlayingNow",
+                    FriendSection.Online => "Online",
+                    FriendSection.Offline => "Offline",
+                    _ => "StatusUnknown",
+                });
+                lines.Add(new FriendLine($"{title} · {people.Count}", section == FriendSection.NewMessages, null));
+                foreach (var p in people) lines.Add(new FriendLine("", false, p));
             }
-            Section(L10n.Get("PlayingNow"), _model.Playing, green: true);
-            Section(L10n.Get("Online"), _model.Online);
-            Section(L10n.Get("Offline"), _model.Offline);
+            if (lines.Count > 0 && _feed.SignedOut.Count > 0) lines.Add(new FriendLine("", false, null, More: true));
             return lines;
         }
 
-        /// <summary>A line's view: the header's words, or the friend's row (which <see cref="_rows"/> takes in).</summary>
-        private FrameworkElement Line(FriendLine line) => line.Person is { } p ? FriendRow(p) : new TextBlock
+        /// <summary>A line's view: the header's words, the friend's row (which <see cref="_rows"/> takes in), or the offer to sign in.</summary>
+        private FrameworkElement Line(FriendLine line) => line.Person is { } p ? FriendRow(p) : line.More ? MoreRow() : new TextBlock
         {
-            Text = line.Header, FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, Margin = new Thickness(12, 10, 0, 4),
+            Text = line.Header, FontSize = TypeRamp.Label, FontWeight = TypeRamp.SemiBold, Margin = new Thickness(10, 10, 0, 4),
             Foreground = line.Green ? Palette.AccentBrush : new SolidColorBrush(Palette.TextSecondary),
         };
 
+        /// <summary>"Friends", with how many are playing and online beside it.</summary>
+        private void ShowTitle()
+        {
+            int playing = _model.Playing.Count, online = _model.Online.Count;
+            var counts = new List<string>();
+            if (playing > 0) counts.Add(L10n.Format("FriendsPlayingCount", playing));
+            if (online > 0) counts.Add(L10n.Format("FriendsOnlineCount", online));
+            _title!.Text = string.Join(" · ", counts);
+        }
+
         /// <summary>
-        /// Makes the three parts and moves them where the tab's layout puts them in the view, once, the first time the page
+        /// Makes the parts and moves them where the tab's layout puts them in the view, once, the first time the page
         /// is built (nothing is made before then, as before). Logged as "[Layout] friends: … ms"; the resolve was done
         /// when the tab was made, so it shows as 0.
         /// </summary>
         private void Arrange()
         {
+            _titleRow = new Grid { ColumnSpacing = 12 };
+            _titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            _titleRow.ColumnDefinitions.Add(new ColumnDefinition());
+            _titleRow.Children.Add(new TextBlock { Text = L10n.Get("Friends"), FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, VerticalAlignment = VerticalAlignment.Center });
+            _title = new TextBlock { FontSize = TypeRamp.Body, Foreground = new SolidColorBrush(Palette.TextSecondary), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(_title, 1);
+            _titleRow.Children.Add(_title);
             _filters = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            _list = new Grid();
-            _artTile = null;
-            _spotlight = new Grid { CornerRadius = Theming.Shape.CornerXXL, Background = new SolidColorBrush(Palette.Surface) };
-            _spotlight.SizeChanged += (_, _) => FitArtTile();
+            _list = new Grid { CornerRadius = Theming.Shape.CornerXXL, Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Subtle)) };
+            _spotlight = MakeSpotlight();
             var drawn = SurfaceArrangement.Draw(FriendsLayout.Surface, _layout, FriendsLayout.LastResort, _view,
                 new SurfaceBinding
                 {
@@ -425,42 +510,63 @@ namespace Scarlett.Surfaces
                     Items = Items,
                     Parts = new Dictionary<string, FrameworkElement>
                     {
-                        [FriendsLayout.Filters] = _filters, [FriendsLayout.List] = _list, [FriendsLayout.Spotlight] = _spotlight,
+                        [FriendsLayout.Title] = _titleRow, [FriendsLayout.Filters] = _filters, [FriendsLayout.List] = _list, [FriendsLayout.Spotlight] = _spotlight,
                     },
                     Dispatcher = _view.DispatcherQueue,
                 });
             _drawn = DrawnRegions.Of(drawn);
+            // Over the page whatever its layout, in every row and column it may have.
+            _nobody = new Grid { Visibility = Visibility.Collapsed };
+            Grid.SetRowSpan(_nobody, 20);
+            Grid.SetColumnSpan(_nobody, 20);
+            _view.Children.Add(_nobody);
         }
 
         private Border FriendRow(Person p)
         {
-            var row = new Grid { ColumnSpacing = 12, Padding = new Thickness(10, 7, 10, 7) };
+            var peek = _model.Peek(p) is { Unread: true } unread ? unread : null;
+            var row = new Grid { ColumnSpacing = 10, Padding = new Thickness(8, 5, 8, 5), MinHeight = 46 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition());
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var face = Avatar(p, 40);
-            if (!p.Online) face.Opacity = 0.7;
-            row.Children.Add(face);
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.Children.Add(Avatar(p, 34));
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(new TextBlock { Text = p.Name, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-            string statusText = StatusLine(p);
-            var status = new TextBlock { Text = statusText, FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.TextSecondary), TextTrimming = TextTrimming.CharacterEllipsis };
+            text.Children.Add(new TextBlock { Text = p.Name, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            string statusText = RowLine(p);
+            var status = new TextBlock
+            {
+                Text = statusText, FontSize = TypeRamp.Label, FontWeight = peek != null ? TypeRamp.SemiBold : TypeRamp.Regular, TextTrimming = TextTrimming.CharacterEllipsis,
+                Foreground = new SolidColorBrush(peek != null ? Palette.Text : Palette.TextSecondary),
+            };
             text.Children.Add(status);
             _statuses.Add((status, statusText));
             Grid.SetColumn(text, 1);
             row.Children.Add(text);
-            var badge = new Border
-            {
-                BorderBrush = new SolidColorBrush(Palette.Border), BorderThickness = new Thickness(1),
-                CornerRadius = Theming.Shape.CornerLarge, Padding = new Thickness(8, 2, 8, 2), VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock { Text = p.ServiceName, FontSize = TypeRamp.Caption, Foreground = new SolidColorBrush(Palette.TextSecondary) },
-            };
-            Grid.SetColumn(badge, 2);
-            row.Children.Add(badge);
-            var view = new Border { CornerRadius = Theming.Shape.CornerLarge, BorderThickness = Theming.Shape.FocusRingThickness, BorderBrush = NoRing, Child = row, Tag = p };
             int index = _rows.Count;
+            if (peek == null && p.ShownGame is string game)
+            {
+                // The game's picture comes in once the row is near the cursor or in view; until then, and for a game nobody
+                // has art of, there is only the space.
+                var tile = new Border { Width = 50, Height = 28, CornerRadius = Theming.Shape.CornerSmall, VerticalAlignment = VerticalAlignment.Center };
+                Grid.SetColumn(tile, 2);
+                row.Children.Add(tile);
+                _thumbs[index] = (tile, game);
+            }
+            var end = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+            end.Children.Add(new TextBlock
+            {
+                Text = peek != null ? ChatView.When(peek.At) : p.ServiceName, FontSize = TypeRamp.Caption, Foreground = new SolidColorBrush(Palette.TextTertiary),
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            if (peek != null) end.Children.Add(new Ellipse { Width = 10, Height = 10, Fill = Palette.AccentBrush, VerticalAlignment = VerticalAlignment.Center });
+            Grid.SetColumn(end, 3);
+            row.Children.Add(end);
+            var view = new Border { CornerRadius = Theming.Shape.CornerLarge, BorderThickness = Theming.Shape.FocusRingThickness, BorderBrush = NoRing, Child = row, Tag = p };
             view.Tapped += (_, _) =>
             {
+                EndChat();
+                _onMore = false;
                 _model.Run(FriendsViewModel.SelectAt, index);
                 ShowSpotlight();
                 RefreshFocus();
@@ -468,6 +574,61 @@ namespace Scarlett.Surfaces
             _rows.Add(view);
             return view;
         }
+
+        /// <summary>The list's last line while a service isn't signed in to: "Find more friends", and which.</summary>
+        private Border MoreRow()
+        {
+            var row = new Grid { ColumnSpacing = 10, Padding = new Thickness(8, 5, 8, 5), MinHeight = 46 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition());
+            var plus = new Grid { Width = 34, Height = 34 };
+            plus.Children.Add(new Ellipse { Fill = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill)) });
+            plus.Children.Add(new FontIcon { Glyph = "\uE710", FontSize = TypeRamp.Body });
+            row.Children.Add(plus);
+            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            text.Children.Add(new TextBlock { Text = L10n.Get("FriendsMore"), FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            text.Children.Add(new TextBlock
+            {
+                Text = L10n.Format("FriendsNotSignedIn", string.Join(", ", _feed.SignedOut)), FontSize = TypeRamp.Label,
+                Foreground = new SolidColorBrush(Palette.TextSecondary), TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+            Grid.SetColumn(text, 1);
+            row.Children.Add(text);
+            _more = new Border
+            {
+                CornerRadius = Theming.Shape.CornerLarge, BorderThickness = Theming.Shape.FocusRingThickness, BorderBrush = NoRing, Child = row,
+                Background = new SolidColorBrush(Colors.Transparent), Margin = new Thickness(0, 10, 0, 0),
+            };
+            _more.Tapped += (_, _) => _host.OpenAccounts();
+            return _more;
+        }
+
+        /// <summary>The pictures of the games beside the rows from a little before <paramref name="around"/> to a screen after it.</summary>
+        private void LoadThumbs(int around)
+        {
+            if (_thumbs.Count == 0) return;
+            foreach (int index in _thumbs.Keys.Where(i => i >= around - 10 && i <= around + 12).ToList())
+            {
+                var (tile, game) = _thumbs[index];
+                _thumbs.Remove(index);
+                _ = LoadThumbAsync(tile, game);
+            }
+        }
+
+        private static async Task LoadThumbAsync(Border tile, string game)
+        {
+            try
+            {
+                var path = await Task.Run(() => ArtworkService.StoreArtAsync(null, game, ArtKind.Landscape, $"store_u_{UnifiedStore.Key(game)}_wide"));
+                if (path == null) return;
+                tile.Background = new ImageBrush { ImageSource = new BitmapImage { DecodePixelWidth = 100, UriSource = new Uri(path) }, Stretch = Stretch.UniformToFill };
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Friends] a game's picture didn't load: {ex.GetType().Name}"); }
+        }
+
+        /// <summary>A row's second line: the new message, or what they are doing.</summary>
+        private string RowLine(Person p) => _model.Peek(p) is { Unread: true } peek
+            ? peek.Text is { Length: > 0 } text ? ChatText.Preview(text) : L10n.Get("ChatNewMessage") : StatusLine(p);
 
         /// <summary>A friend's fields (<c>friends.people</c> and the groups, <c>friends.selected</c>) for a layout's templates, in the tab's own words.</summary>
         public static readonly IItemProjection Items = new FriendProjection(StatusLine);
@@ -477,131 +638,7 @@ namespace Scarlett.Surfaces
             if (p.Game != null) return L10n.Format("Playing0", p.Game);
             if (p.Online) return L10n.Get("Online");
             if (p.LastGame != null) return p.LastSeen is DateTimeOffset s ? $"{p.LastGame} · {RelativeTime.AgoLower(s)}" : L10n.Format("LastPlayed0", p.LastGame);
-            return p.LastSeen is DateTimeOffset seen ? L10n.Format("LastOnline0", RelativeTime.AgoLower(seen)) : L10n.Get("Offline");
-        }
-
-        private void ShowSpotlight()
-        {
-            if (_spotlight is not { } host) return;
-            host.Children.Clear();
-            _spotlightStatus = null;
-            _spotlightStatusText = null;
-            _artTile = null;
-            if (_model.Selected is not Person p)
-            {
-                string message = !_feed.Loaded ? L10n.Get("CheckingYourFriends")
-                    : _feed.AnyLinked ? L10n.Get("NoFriendsToShowYet")
-                    : _feed.Unreachable ? L10n.Get("FriendsUnreachable")
-                    : L10n.Get("LinkSteamEpicOrXboxInSettings");
-                host.Children.Add(new TextBlock
-                {
-                    Text = message, FontSize = TypeRamp.Subtitle, Foreground = new SolidColorBrush(Palette.TextSecondary), TextWrapping = TextWrapping.Wrap,
-                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(40),
-                });
-                return;
-            }
-
-            if (p.ShownGame is string game)
-            {
-                // A faint copy of the game's background fills the panel; the game itself is shown as square art.
-                var backdrop = new Image { Stretch = Stretch.UniformToFill, Opacity = 0 };
-                backdrop.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
-                host.Children.Add(backdrop);
-                string key = UnifiedStore.Key(game);
-                var dispatcher = _view.DispatcherQueue;
-                _ = Task.Run(async () =>
-                {
-                    var path = await ArtworkService.StoreArtAsync(null, game, ArtKind.Hero, $"store_u_{key}_hero");
-                    if (path != null) dispatcher.TryEnqueue(() =>
-                    {
-                        if (_model.SelectedKey != p.Key) return;
-                        backdrop.Source = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 960 };
-                        backdrop.Opacity = 0.18;
-                    });
-                });
-            }
-
-            var layout = new Grid { Padding = new Thickness(32), RowSpacing = 24 };
-            layout.RowDefinitions.Add(new RowDefinition());
-            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-            if (p.ShownGame is string shown)
-            {
-                var entry = _host.EntryForTitle(shown);
-                var gameRow = new Grid { ColumnSpacing = 28, VerticalAlignment = VerticalAlignment.Top };
-                gameRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                gameRow.ColumnDefinitions.Add(new ColumnDefinition());
-                var tile = new Grid
-                {
-                    Width = 300, Height = 300, CornerRadius = Theming.Shape.CornerXL,
-                    Background = new SolidColorBrush(Palette.SurfaceRaised),
-                };
-                _artTile = tile;
-                FitArtTile();
-                // Home's square tiles: SteamGridDB's square art, or the game's background with its logo on top.
-                var probe = entry?.Primary ?? new Game { Name = shown, Source = GameSource.Manual, Key = "friend:" + UnifiedStore.Key(shown) };
-                _ = _host.LoadSquareArtAsync(probe, tile);
-                gameRow.Children.Add(tile);
-
-                var about = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-                about.Children.Add(new TextBlock
-                {
-                    Text = L10n.Get(p.Game != null ? "PlayingNowUpper" : "LastPlayedUpper"), FontSize = TypeRamp.Label, FontWeight = TypeRamp.SemiBold, CharacterSpacing = TypeRamp.OverlineSpacing,
-                    Foreground = p.Game != null ? Palette.AccentBrush : new SolidColorBrush(Palette.TextSecondary),
-                });
-                about.Children.Add(new TextBlock { Text = shown, FontSize = TypeRamp.Headline, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.Wrap, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis });
-                about.Children.Add(new TextBlock
-                {
-                    Text = entry == null ? L10n.Get("NotInYourLibrary") : entry.Installed ? L10n.Get("Installed") : L10n.Get("YouOwnIt"),
-                    FontSize = TypeRamp.BodyLarge, Foreground = new SolidColorBrush(Palette.TextSecondary),
-                });
-                Grid.SetColumn(about, 1);
-                gameRow.Children.Add(about);
-                layout.Children.Add(gameRow);
-            }
-
-            var who = new Grid { ColumnSpacing = 16, VerticalAlignment = VerticalAlignment.Bottom };
-            who.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            who.ColumnDefinitions.Add(new ColumnDefinition());
-            var face = Avatar(p, 72);
-            who.Children.Add(new Border
-            {
-                CornerRadius = Theming.Shape.PillCorner(78), Padding = new Thickness(3), Child = face,
-                BorderThickness = new Thickness(3), BorderBrush = p.Online ? Palette.AccentBrush : NoRing,
-            });
-            var name = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
-            name.Children.Add(new TextBlock { Text = p.Name, FontSize = TypeRamp.Headline, FontWeight = TypeRamp.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
-            _spotlightStatusText = SpotlightLine(p);
-            _spotlightStatus = new TextBlock { Text = _spotlightStatusText, FontSize = TypeRamp.BodyLarge, Foreground = new SolidColorBrush(Palette.TextSecondary), TextWrapping = TextWrapping.Wrap };
-            name.Children.Add(_spotlightStatus);
-            Grid.SetColumn(name, 1);
-            who.Children.Add(name);
-            Grid.SetRow(who, 1);
-            layout.Children.Add(who);
-            host.Children.Add(layout);
-            _host.UpdateFooter();
-        }
-
-        /// <summary>
-        /// The spotlight's art at its full 300, or smaller where the panel is: at a larger Interface size it left the
-        /// game's title beside it too narrow a strip, and it could run into the friend under it.
-        /// </summary>
-        private void FitArtTile()
-        {
-            if (_artTile is not { } tile || _spotlight is not { ActualWidth: > 0, ActualHeight: > 0 } panel) return;
-            double size = Math.Floor(Math.Clamp(Math.Min(panel.ActualWidth * 0.42, panel.ActualHeight - 200), 140, 300));
-            if (tile.Width != size) tile.Width = tile.Height = size;
-        }
-
-        private static string SpotlightLine(Person p) => p.ServiceName + " · " + SpotlightStatus(p);
-
-        private static string SpotlightStatus(Person p)
-        {
-            if (p.Game != null) return L10n.Format("Playing0", p.Game);
-            if (p.Online) return L10n.Get("Online");
-            string when = p.LastSeen is DateTimeOffset s ? RelativeTime.AgoLower(s) : "";
-            if (p.LastGame != null) return when.Length > 0 ? L10n.Format("LastPlayed0On1", p.LastGame, when) : L10n.Format("LastPlayed0", p.LastGame);
-            return when.Length > 0 ? L10n.Format("LastOnline0", when) : L10n.Get("Offline");
+            return p.LastSeen is DateTimeOffset seen ? L10n.Format("LastOnline0", RelativeTime.AgoLower(seen)) : L10n.Get(p.StatusKnown ? "Offline" : "StatusUnknown");
         }
 
         /// <summary>LT, a chip per filter with how many friends it shows, and RT, into the chips' part.</summary>
@@ -613,7 +650,7 @@ namespace Scarlett.Surfaces
                 bool on = filter == _model.Filter;
                 var chip = new Border
                 {
-                    CornerRadius = Theming.Shape.CornerXXL, Padding = new Thickness(14, 6, 14, 6),
+                    CornerRadius = Theming.Shape.CornerXXL, Padding = new Thickness(14, 5, 14, 6),
                     Background = new SolidColorBrush(on ? Palette.Selection : Palette.LightAt(Theming.Opacity.Fill)),
                     Child = new TextBlock
                     {
@@ -628,13 +665,19 @@ namespace Scarlett.Surfaces
             chips.Children.Add(PadPanel.Glyph("RT"));
         }
 
-        /// <summary>The friend's picture over a coloured initial (shown while it loads, or when there's no picture).</summary>
+        /// <summary>The colour behind a friend's initial, always the same for them.</summary>
+        private static Windows.UI.Color ColourOf(Person p)
+        {
+            int hash = 0;
+            foreach (char c in p.Key) hash = unchecked(hash * 31 + c);
+            return Palette.Avatars[(hash & int.MaxValue) % Palette.Avatars.Length];
+        }
+
+        /// <summary>The friend's picture over a coloured initial (shown while it loads, or when there's no picture), and whether they are online where that is known.</summary>
         private static Grid Avatar(Person p, double size)
         {
             var face = new Grid { Width = size, Height = size };
-            int hash = 0;
-            foreach (char c in p.Key) hash = unchecked(hash * 31 + c);
-            face.Children.Add(new Ellipse { Fill = new SolidColorBrush(Palette.Avatars[(hash & int.MaxValue) % Palette.Avatars.Length]) });
+            face.Children.Add(new Ellipse { Fill = new SolidColorBrush(ColourOf(p)) });
             var initial = p.Name.FirstOrDefault(char.IsLetterOrDigit);
             face.Children.Add(new TextBlock
             {
@@ -646,13 +689,16 @@ namespace Scarlett.Surfaces
                 {
                     Fill = new ImageBrush { ImageSource = new BitmapImage(uri) { DecodePixelWidth = (int)(size * 2) }, Stretch = Stretch.UniformToFill },
                 });
-            if (p.Online && size < 60)
+            if (p.StatusKnown)
+            {
+                double dot = Math.Max(11, size * 0.22);
                 face.Children.Add(new Ellipse
                 {
-                    Width = 12, Height = 12, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
-                    Margin = new Thickness(0, 0, -1, -1),
-                    Fill = Palette.AccentBrush, Stroke = new SolidColorBrush(Palette.TextOnLight), StrokeThickness = 2,
+                    Width = dot, Height = dot, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
+                    Margin = new Thickness(0, 0, -1, -1), Fill = p.Online ? Palette.AccentBrush : new SolidColorBrush(Palette.TextDim),
+                    Stroke = new SolidColorBrush(Palette.TextOnLight), StrokeThickness = size < 60 ? 2 : 3,
                 });
+            }
             return face;
         }
     }

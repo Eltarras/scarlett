@@ -351,30 +351,36 @@ namespace Scarlett.Tests
         // ── Notices and polling ─────────────────────────────────────────
 
         [Fact]
-        public void MessagePopUpsSaySoAsTheSettingAsks()
+        public void ANewMessageIsAnnouncedOnlyWhileScarlettIsInFront()
         {
             Assert.Equal(MessagePopupRule.OutsideGames, MessagePopupRule.ModeFor(null));
             Assert.Equal(MessagePopupRule.OutsideGames, MessagePopupRule.ModeFor("weird"));
-            Assert.Equal(MessagePopupRule.Always, MessagePopupRule.ModeFor("always"));
+            Assert.Equal(MessagePopupRule.OutsideGames, MessagePopupRule.ModeFor("always")); // an earlier build's choice
+            Assert.Equal(MessagePopupRule.Off, MessagePopupRule.ModeFor("off"));
 
-            Assert.Equal(ChatNotice.Toast, MessagePopupRule.For(null, scarlettInFront: true, gameRunning: true, conversationOpen: false));
-            Assert.Equal(ChatNotice.None, MessagePopupRule.For(null, scarlettInFront: true, gameRunning: false, conversationOpen: true));
-            Assert.Equal(ChatNotice.None, MessagePopupRule.For(null, scarlettInFront: false, gameRunning: true, conversationOpen: false));
-            Assert.Equal(ChatNotice.PopUp, MessagePopupRule.For("always", scarlettInFront: false, gameRunning: true, conversationOpen: true));
-            Assert.Equal(ChatNotice.None, MessagePopupRule.For("always", scarlettInFront: false, gameRunning: false, conversationOpen: false));
-            Assert.Equal(ChatNotice.None, MessagePopupRule.For("off", scarlettInFront: true, gameRunning: false, conversationOpen: false));
+            Assert.True(MessagePopupRule.Announces(null, scarlettInFront: true, conversationOpen: false));
+            Assert.False(MessagePopupRule.Announces(null, scarlettInFront: true, conversationOpen: true));
+            Assert.False(MessagePopupRule.Announces(null, scarlettInFront: false, conversationOpen: false));
+            Assert.False(MessagePopupRule.Announces("always", scarlettInFront: false, conversationOpen: false));
+            Assert.False(MessagePopupRule.Announces("off", scarlettInFront: true, conversationOpen: false));
         }
 
         [Fact]
-        public void TheInboxIsReadOnlyWhenSomethingWouldShowIt()
+        public void TheInboxIsReadOnlyInFrontAndAwakeAndLessOftenAfterFailures()
         {
-            Assert.Equal(TimeSpan.FromSeconds(30), MessagePopupRule.PollEvery(null, signedIn: true, asleep: false, scarlettInFront: true, gameRunning: false));
-            Assert.Equal(TimeSpan.FromSeconds(30), MessagePopupRule.PollEvery("off", signedIn: true, asleep: false, scarlettInFront: true, gameRunning: false));
-            Assert.Null(MessagePopupRule.PollEvery(null, signedIn: true, asleep: false, scarlettInFront: false, gameRunning: true));
-            Assert.Equal(TimeSpan.FromMinutes(2), MessagePopupRule.PollEvery("always", signedIn: true, asleep: false, scarlettInFront: false, gameRunning: true));
-            Assert.Null(MessagePopupRule.PollEvery("always", signedIn: true, asleep: false, scarlettInFront: false, gameRunning: false));
-            Assert.Null(MessagePopupRule.PollEvery("always", signedIn: false, asleep: false, scarlettInFront: true, gameRunning: false));
-            Assert.Null(MessagePopupRule.PollEvery("always", signedIn: true, asleep: true, scarlettInFront: true, gameRunning: true));
+            static TimeSpan S(int seconds) => TimeSpan.FromSeconds(seconds);
+            Assert.True(MessagePopupRule.Due(inFront: true, asleep: false, S(30), failures: 0, nudged: false));
+            Assert.False(MessagePopupRule.Due(inFront: true, asleep: false, S(20), failures: 0, nudged: false));
+            Assert.True(MessagePopupRule.Due(inFront: true, asleep: false, S(20), failures: 0, nudged: true));
+            Assert.False(MessagePopupRule.Due(inFront: true, asleep: false, S(5), failures: 0, nudged: true));
+            // Behind a game or asleep: never, however long it has been.
+            Assert.False(MessagePopupRule.Due(inFront: false, asleep: false, S(9999), failures: 0, nudged: true));
+            Assert.False(MessagePopupRule.Due(inFront: true, asleep: true, S(9999), failures: 0, nudged: true));
+            // A service that is down: a minute, two, four, then every five, and coming back to Scarlett doesn't hurry it.
+            Assert.False(MessagePopupRule.Due(inFront: true, asleep: false, S(45), failures: 1, nudged: true));
+            Assert.True(MessagePopupRule.Due(inFront: true, asleep: false, S(60), failures: 1, nudged: false));
+            Assert.False(MessagePopupRule.Due(inFront: true, asleep: false, S(299), failures: 20, nudged: false));
+            Assert.True(MessagePopupRule.Due(inFront: true, asleep: false, S(300), failures: 20, nudged: false));
         }
 
         [Fact]
@@ -418,6 +424,22 @@ namespace Scarlett.Tests
         }
 
         private static ChatPage Page(string? continuation, params ChatMessage[] messages) => new(messages, continuation);
+
+        [Fact]
+        public void OnAServiceThatCanOnlyBeReadTheOnePlaceOpensItsOwnChatAndNothingIsSent()
+        {
+            int opened = 0, sent = 0, typing = 0;
+            var friend = new Person(FriendService.Steam, "76561198000000001", "Kai", null, true, null, null, null);
+            var model = new ChatViewModel(friend, Me, new[] { "GG" }, _ => Task.FromResult<ChatPage?>(null), _ => { sent++; return Task.FromResult(true); },
+                () => { }, () => typing++, () => Noon, openService: () => opened++);
+            Assert.Equal(ChatRowKind.Open, Assert.Single(model.Row).Kind);
+            Assert.False(model.Run(ChatViewModel.FocusNext));
+            Assert.True(model.Run(ChatViewModel.Press));
+            Assert.True(model.Run(ChatViewModel.Type));
+            model.Run(ChatViewModel.SetDraft, "hello");
+            Assert.False(model.Run(ChatViewModel.Send));
+            Assert.Equal((2, 0, 0), (opened, sent, typing));
+        }
 
         [Fact]
         public void TheChatContractIdsNeverChange()

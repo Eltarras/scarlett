@@ -49,6 +49,16 @@ namespace Scarlett.Surfaces
         /// <summary>No service gave a list, and at least one the player is signed in to couldn't be read (the connection, or the service).</summary>
         public bool Unreachable { get; private set; }
 
+        /// <summary>The services the player isn't signed in to here, for the page's offer to sign in. Not one that merely didn't answer.</summary>
+        public IReadOnlyList<FriendService> SignedOut { get; private set; } = Array.Empty<FriendService>();
+
+        /// <summary>A friend's name by their key, for a message's notice; null when they aren't on the list.</summary>
+        public string? NameOf(string key)
+        {
+            foreach (var p in People) if (p.Key == key) return p.Name;
+            return null;
+        }
+
         /// <summary>A refresh finished (or failed): the list may have changed.</summary>
         public event Action? Changed;
 
@@ -64,6 +74,7 @@ namespace Scarlett.Surfaces
             {
                 (var linked, _people) = FriendsPreview.Read(preview);
                 (_steamLinked, _epicLinked, _xboxLinked) = (linked.Contains(FriendService.Steam), linked.Contains(FriendService.Epic), linked.Contains(FriendService.Xbox));
+                SignedOut = Enum.GetValues<FriendService>().Where(s => !linked.Contains(s)).ToList();
                 Loaded = true;
                 Changed?.Invoke();
                 return;
@@ -88,14 +99,20 @@ namespace Scarlett.Surfaces
 
                 // Xbox and Epic say "no list" for a sign-in that couldn't be renewed too: signed out only once it is gone.
                 xboxFailed |= xbox == null && XboxFriends.SignedIn;
-                epicFailed |= epic == null && File.Exists(Path.Combine(Legendary.ConfigDir, "user.json"));
+                bool epicSignedIn = File.Exists(Path.Combine(Legendary.ConfigDir, "user.json"));
+                epicFailed |= epic == null && epicSignedIn;
+                var signedOut = new List<FriendService>();
+                if (steam == null && user == null) signedOut.Add(FriendService.Steam);
+                if (epic == null && !epicSignedIn) signedOut.Add(FriendService.Epic);
+                if (xbox == null && !XboxFriends.SignedIn) signedOut.Add(FriendService.Xbox);
+                SignedOut = signedOut;
                 Unreachable = !AnyLinked && (steamFailed || epicFailed || xboxFailed);
 
                 var steamPeople = steam?.Select(f => _steamRecent.TryGetValue(f.Id, out var recent)
                     ? new Person(FriendService.Steam, f.Id, f.Name, f.Avatar, f.Online, f.Game, recent.Game, recent.When)
                     : new Person(FriendService.Steam, f.Id, f.Name, f.Avatar, f.Online, f.Game, null, null)).ToList();
                 // Epic doesn't say who's online or what they play, only when they were last online.
-                var epicPeople = epic?.Select(f => new Person(FriendService.Epic, f.Id, f.Name, null, false, null, null, f.LastOnline)).ToList();
+                var epicPeople = epic?.Select(f => new Person(FriendService.Epic, f.Id, f.Name, null, false, null, null, f.LastOnline) { StatusKnown = false }).ToList();
                 var xboxPeople = xbox?.Select(f => new Person(FriendService.Xbox, f.Xuid, f.Gamertag, f.Picture, f.Online, f.Playing, f.LastGame, f.LastSeen)).ToList();
                 var answered = new[] { steamPeople, epicPeople, xboxPeople }.OfType<List<Person>>().SelectMany(p => p).ToList();
                 var people = new List<Person>();

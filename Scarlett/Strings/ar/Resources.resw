@@ -1550,7 +1550,7 @@
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="ScarlettUsesXboxSignOnlyShow" xml:space="preserve">
-    <value>يستخدم Scarlett تسجيل دخولك إلى Xbox فقط لعرض أصدقائك على Xbox وما يلعبونه وإنجازاتك على Xbox. تسجيل الدخول هذا غير معتمد من Microsoft، لذا قد يتوقف عن العمل.</value>
+    <value>يستخدم Scarlett تسجيل دخولك إلى Xbox لعرض أصدقائك على Xbox وما يلعبونه ورسائلك معهم وإنجازاتك على Xbox، ولإرسال الرسائل التي تكتبها. تسجيل الدخول هذا غير معتمد من Microsoft، لذا قد يتوقف عن العمل.</value>
     <comment>ShellPage.XboxSignIn.cs</comment>
   </data>
   <data name="Search" xml:space="preserve">
@@ -2250,7 +2250,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="XboxFriendsDescription" xml:space="preserve">
-    <value>سجّل الدخول إلى Xbox لعرض أصدقائك على Xbox في صفحة الأصدقاء وإنجازاتك على Xbox. تسجيل الدخول هذا غير معتمد من Microsoft وقد يتوقف عن العمل. تظل ألعاب Xbox تستخدم حساب Xbox app.</value>
+    <value>سجّل الدخول إلى Xbox لعرض أصدقائك على Xbox في صفحة الأصدقاء ومراسلتهم وعرض إنجازاتك على Xbox. تسجيل الدخول هذا غير معتمد من Microsoft وقد يتوقف عن العمل. تظل ألعاب Xbox تستخدم حساب Xbox app.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="XboxModeIsnTTurnedOn" xml:space="preserve">
@@ -3976,10 +3976,6 @@ X / Y · X / Y
   </data>
   <data name="NoFriendsToShowYet" xml:space="preserve">
     <value>لا يوجد أصدقاء لعرضهم بعد.</value>
-    <comment>ShellPage.Friends.cs</comment>
-  </data>
-  <data name="LinkSteamEpicOrXboxInSettings" xml:space="preserve">
-    <value>اربط Steam أو Epic أو Xbox من الإعدادات ← الحسابات لترى أصدقاءك هنا.</value>
     <comment>ShellPage.Friends.cs</comment>
   </data>
   <data name="Fps" xml:space="preserve">
@@ -10314,8 +10310,130 @@ X / Y · X / Y
     <value>يوقف حركات Scarlett: ينتقل إطار التحديد وصف الرئيسية فورًا بدل الانزلاق، والنص الذي لا يتسع له الصف المحدد يلتف على عدة أسطر بدل التمرير. هذا إعداد خاص بـ Scarlett، ولا تغيّره «تأثيرات الحركة» في Windows.</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
-  <data name="FriendsUnreachable" xml:space="preserve">
-    <value>تعذّر تحميل أصدقائك. تحقّق من اتصال الإنترنت ثم افتح هذه الصفحة مرة أخرى.</value>
-    <comment>FriendsSurface.cs: the Friends page when no service could be read, though at least one is signed in</comment>
+  <data name="Chat" xml:space="preserve">
+    <value>محادثة</value>
+  </data>
+  <data name="ChatBack" xml:space="preserve">
+    <value>العودة إلى الأصدقاء</value>
+  </data>
+  <data name="ChatSteam" xml:space="preserve">
+    <value>محادثة Steam</value>
+  </data>
+  <data name="ChatSteamReply" xml:space="preserve">
+    <value>الرد في محادثة Steam</value>
+  </data>
+  <data name="ChatSteamOnly" xml:space="preserve">
+    <value>الرسائل مع {0} موجودة في محادثة Steam، وتُفتح هنا داخل Scarlett.</value>
+  </data>
+  <data name="ChatNotHere" xml:space="preserve">
+    <value>لا يستطيع Scarlett عرض رسائل {0} بعد.</value>
+  </data>
+  <data name="ChatNoRecent" xml:space="preserve">
+    <value>لا توجد رسائل حديثة.</value>
+  </data>
+  <data name="ChatMessage0" xml:space="preserve">
+    <value>راسل {0}</value>
+  </data>
+  <data name="ChatNewMessage" xml:space="preserve">
+    <value>رسالة جديدة</value>
+  </data>
+  <data name="ChatQuickWantToPlay" xml:space="preserve">
+    <value>هل نلعب؟</value>
+  </data>
+  <data name="ChatQuickFiveMinutes" xml:space="preserve">
+    <value>أمهلني 5 دقائق</value>
+  </data>
+  <data name="ChatQuickGG" xml:space="preserve">
+    <value>GG</value>
+  </data>
+  <data name="ChatQuickOnMyWay" xml:space="preserve">
+    <value>أنا في الطريق</value>
+  </data>
+  <data name="ChatType" xml:space="preserve">
+    <value>كتابة</value>
+  </data>
+  <data name="ChatSend" xml:space="preserve">
+    <value>إرسال</value>
+  </data>
+  <data name="ChatScroll" xml:space="preserve">
+    <value>تمرير</value>
+  </data>
+  <data name="ChatLoading" xml:space="preserve">
+    <value>جارٍ تحميل الرسائل…</value>
+  </data>
+  <data name="ChatCouldntLoad" xml:space="preserve">
+    <value>تعذّر تحميل الرسائل. تحقق من الاتصال.</value>
+  </data>
+  <data name="ChatEmpty" xml:space="preserve">
+    <value>لا توجد رسائل مع {0} بعد.</value>
+  </data>
+  <data name="ChatLoadingOlder" xml:space="preserve">
+    <value>جارٍ تحميل الرسائل الأقدم…</value>
+  </data>
+  <data name="ChatOlderAbove" xml:space="preserve">
+    <value>اضغط لأعلى لعرض الرسائل الأقدم</value>
+  </data>
+  <data name="ChatUnsupported" xml:space="preserve">
+    <value>محتوى لا يستطيع Scarlett عرضه بعد</value>
+  </data>
+  <data name="ChatSending" xml:space="preserve">
+    <value>جارٍ الإرسال…</value>
+  </data>
+  <data name="ChatCouldntSend" xml:space="preserve">
+    <value>لم تُرسل</value>
+  </data>
+  <data name="ChatToast" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="NewMessages" xml:space="preserve">
+    <value>رسائل جديدة</value>
+  </data>
+  <data name="StatusUnknown" xml:space="preserve">
+    <value>الحالة غير معروفة</value>
+  </data>
+  <data name="FriendsPlayingCount" xml:space="preserve">
+    <value>{0} يلعبون</value>
+  </data>
+  <data name="FriendsOnlineCount" xml:space="preserve">
+    <value>{0} متصلون</value>
+  </data>
+  <data name="FriendsMore" xml:space="preserve">
+    <value>العثور على المزيد من الأصدقاء</value>
+  </data>
+  <data name="FriendsNotSignedIn" xml:space="preserve">
+    <value>لم يتم تسجيل الدخول: {0}</value>
+  </data>
+  <data name="FriendsMoreBody" xml:space="preserve">
+    <value>سجّل الدخول من الإعدادات ← الحسابات لعرض أصدقائك أيضًا على: {0}.</value>
+  </data>
+  <data name="FriendsOpenAccounts" xml:space="preserve">
+    <value>فتح الحسابات</value>
+  </data>
+  <data name="FriendsSignInTitle" xml:space="preserve">
+    <value>شاهد أصدقاءك هنا</value>
+  </data>
+  <data name="FriendsSignInBody" xml:space="preserve">
+    <value>سجّل الدخول إلى Steam أو Epic أو Xbox من الإعدادات ← الحسابات لمعرفة من المتصل وماذا يلعب.</value>
+  </data>
+  <data name="FriendsNoneBody" xml:space="preserve">
+    <value>يظهر هنا الأصدقاء الذين تضيفهم على Steam أو Epic أو Xbox.</value>
+  </data>
+  <data name="FriendsUnreachableTitle" xml:space="preserve">
+    <value>تعذّر الوصول إلى أصدقائك</value>
+  </data>
+  <data name="FriendsUnreachableBody" xml:space="preserve">
+    <value>تحقق من الاتصال بالإنترنت ثم حاول مجددًا.</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>حاول مجددًا</value>
+  </data>
+  <data name="MessagePopups" xml:space="preserve">
+    <value>إشعارات الرسائل المنبثقة</value>
+  </data>
+  <data name="MessagePopupsDescription" xml:space="preserve">
+    <value>إشعار في Scarlett عندما يرسل إليك صديق رسالة. لا يظهر فوق اللعبة أبدًا: لا يتحقق Scarlett من الرسائل أثناء اللعب.</value>
+  </data>
+  <data name="MessagePopupsOutsideGames" xml:space="preserve">
+    <value>خارج الألعاب</value>
   </data>
 </root>

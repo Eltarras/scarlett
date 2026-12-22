@@ -2,15 +2,19 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
 {
     /// <summary>
     /// Development only, Debug builds: invented friends for looking at the Friends tab, from the file dev-friends in
     /// LocalState (DevPreview.FriendsFile): <c>{ "linked": ["steam", "xbox"], "people": [{ "service": "steam", "name": "…",
-    /// "online": true, "game": "…", "lastGame": "…", "hoursAgo": 3, "avatar": "…" }] }</c>. A service in "linked" counts
-    /// as signed in; "people" may be empty. Read again at every refresh.
+    /// "online": true, "game": "…", "lastGame": "…", "hoursAgo": 3, "avatar": "…", "unread": true,
+    /// "messages": [{ "mine": false, "text": "…", "minutesAgo": 5 }] }] }</c>. A service in "linked" counts as signed in;
+    /// "people" may be empty. Read again at every refresh. Messages (<see cref="PreviewChat"/>) never leave the device: what
+    /// is sent only appears here.
     /// </summary>
     internal static class FriendsPreview
     {
@@ -29,10 +33,84 @@ namespace Scarlett.Surfaces
                     if (!Enum.TryParse<FriendService>(Text("service"), ignoreCase: true, out var service) || Text("name") is not string person) continue;
                     people.Add(new Person(service, "demo-" + people.Count, person, Text("avatar"),
                         p.TryGetProperty("online", out var on) && on.ValueKind == JsonValueKind.True, Text("game"), Text("lastGame"),
-                        p.TryGetProperty("hoursAgo", out var h) && h.TryGetDouble(out double hours) ? DateTimeOffset.UtcNow.AddHours(-hours) : null));
+                        p.TryGetProperty("hoursAgo", out var h) && h.TryGetDouble(out double hours) ? DateTimeOffset.UtcNow.AddHours(-hours) : null)
+                    { StatusKnown = service != FriendService.Epic });
                 }
             return (linked, people);
         }
+    }
+
+    /// <summary>
+    /// Debug builds: the conversations written in dev-friends, behind the same interface as a real service, for one that
+    /// Scarlett can answer on (Xbox) and one it only reads (Steam). Nothing goes out. A message with "fail" in it is
+    /// refused, and one with "lost" is taken and never listed, as Xbox Live has done.
+    /// </summary>
+    internal sealed class PreviewChat : IChatService
+    {
+        private const string Player = "demo-me";
+        private readonly string _file;
+        private readonly List<(string Friend, ChatMessage Message)> _sent = new();
+
+        public PreviewChat(string file, FriendService service, bool read)
+        {
+            _file = file;
+            Service = service;
+            Can = new ChatAbilities(Read: read, Send: service == FriendService.Xbox, History: true, Unread: true, ChatText.MaxLength);
+        }
+
+        public FriendService Service { get; }
+        public ChatAbilities Can { get; }
+        public bool SignedIn => true;
+        public string? Me => Player;
+
+        public string? WebChat(string friendId) => Service == FriendService.Steam ? "https://steamcommunity.com/chat/" : null;
+
+        public Task<IReadOnlyList<ChatConversation>?> InboxAsync()
+        {
+            IReadOnlyList<ChatConversation> list = Conversations().Where(c => c.Messages.Count > 0)
+                .Select(c => new ChatConversation(Service, c.Friend, c.Friend, ServiceRead: !c.Unread, Muted: false, c.Messages[^1])).ToList();
+            return Task.FromResult<IReadOnlyList<ChatConversation>?>(list);
+        }
+
+        public Task<ChatPage?> ConversationAsync(string friendId, string? continuation) =>
+            Task.FromResult<ChatPage?>(new ChatPage(Conversations().FirstOrDefault(c => c.Friend == friendId).Messages ?? new(), null));
+
+        public Task<ChatSend> SendAsync(string friendId, string text)
+        {
+            if (text.Contains("fail", StringComparison.OrdinalIgnoreCase)) return Task.FromResult(ChatSend.Failed);
+            if (!text.Contains("lost", StringComparison.OrdinalIgnoreCase))
+                _sent.Add((friendId, new ChatMessage("sent-" + _sent.Count, Player, DateTimeOffset.UtcNow, text, false)));
+            return Task.FromResult(ChatSend.Accepted);
+        }
+
+        private List<(string Friend, bool Unread, List<ChatMessage> Messages)> Conversations()
+        {
+            var list = new List<(string, bool, List<ChatMessage>)>();
+            using var doc = JsonDocument.Parse(File.ReadAllText(_file));
+            if (!doc.RootElement.TryGetProperty("people", out var people)) return list;
+            int number = -1;
+            foreach (var p in people.EnumerateArray())
+            {
+                number++;
+                if (!Enum.TryParse<FriendService>(p.GetProperty("service").GetString(), ignoreCase: true, out var service) || service != Service) continue;
+                string friend = "demo-" + number;
+                var messages = new List<ChatMessage>();
+                if (p.TryGetProperty("messages", out var written))
+                    foreach (var m in written.EnumerateArray())
+                    {
+                        // As of when Scarlett started, so a message doesn't move with every read.
+                        var at = Started.AddMinutes(-(m.TryGetProperty("minutesAgo", out var ago) ? ago.GetDouble() : 0));
+                        bool mine = m.TryGetProperty("mine", out var own) && own.ValueKind == JsonValueKind.True;
+                        messages.Add(new ChatMessage($"{friend}-{messages.Count}", mine ? Player : friend, at, m.TryGetProperty("text", out var t) ? t.GetString() : null,
+                            m.TryGetProperty("other", out var o) && o.ValueKind == JsonValueKind.True));
+                    }
+                messages.AddRange(_sent.Where(s => s.Friend == friend).Select(s => s.Message));
+                list.Add((friend, p.TryGetProperty("unread", out var u) && u.ValueKind == JsonValueKind.True, messages));
+            }
+            return list;
+        }
+
+        private static readonly DateTimeOffset Started = DateTimeOffset.UtcNow;
     }
 }
 #endif

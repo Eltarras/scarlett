@@ -10,6 +10,9 @@ namespace Scarlett.Surfaces
     internal sealed record Person(FriendService Service, string Id, string Name, string? Avatar, bool Online,
         string? Game, string? LastGame, DateTimeOffset? LastSeen)
     {
+        /// <summary>The service says whether they are online. Epic doesn't, so its friends aren't called offline.</summary>
+        public bool StatusKnown { get; init; } = true;
+
         public string Key => Service.ToString().ToLowerInvariant() + ":" + Id;
         public string ServiceName => Service.ToString();
         public string? ShownGame => Game ?? LastGame;
@@ -21,9 +24,15 @@ namespace Scarlett.Surfaces
         };
     }
 
+    /// <summary>The headings the page groups its friends under, in the page's order.</summary>
+    internal enum FriendSection { NewMessages, Playing, Online, Offline, Unknown }
+
+    /// <summary>The last message with a friend, for their row: which one, when, and whether it waits to be read here.</summary>
+    internal sealed record ChatPeek(string MessageId, string? Text, DateTimeOffset At, bool Unread);
+
     /// <summary>
-    /// The Friends page's model: Steam, Epic and Xbox friends in one list, grouped into playing, online and offline,
-    /// with one selected. Offline friends with a known last game come first, so the page opens on a game even when
+    /// The Friends page's model: Steam, Epic and Xbox friends in one list, those with new messages first, then playing,
+    /// online and offline, with one selected. Offline friends with a known last game come first, so the page opens on a game even when
     /// nobody is online. A filter by service narrows the list. After every action and <see cref="Refresh"/> it announces
     /// each feed that changed (<see cref="SurfaceModel.FeedChanged"/>), as Home's and the Library's models do; with nothing
     /// listening nothing is noted.
@@ -38,18 +47,25 @@ namespace Scarlett.Surfaces
         // Actions
         public const string FilterPrevious = "friends.filter.previous", FilterNext = "friends.filter.next", FilterSet = "friends.filter.set",
             SelectPrevious = "friends.select.previous", SelectNext = "friends.select.next", SelectAt = "friends.select",
-            Play = "friends.play", Profile = "friends.profile";
+            Play = "friends.play", Profile = "friends.profile", Chat = "friends.chat";
 
         private static readonly IReadOnlyList<Person> None = Array.Empty<Person>();
 
         private readonly Func<IReadOnlyList<Person>> _people;
         private readonly Action<string> _openTitle, _openProfile;
+        private readonly Func<Person, ChatPeek?> _peek;
+        private readonly Func<Person, bool> _chat;
 
         /// <param name="people">Everyone, from every linked service (FriendsFeed).</param>
         /// <param name="openTitle">Opens a game by name: its page, or its store page when it isn't in the library.</param>
         /// <param name="openProfile">Opens a friend's profile page.</param>
-        public FriendsViewModel(Func<IReadOnlyList<Person>> people, Action<string> openTitle, Action<string> openProfile)
+        /// <param name="peek">The last message with a friend; none by default.</param>
+        /// <param name="chat">Opens the conversation with a friend, or says there is none to open.</param>
+        public FriendsViewModel(Func<IReadOnlyList<Person>> people, Action<string> openTitle, Action<string> openProfile,
+            Func<Person, ChatPeek?>? peek = null, Func<Person, bool>? chat = null)
         {
+            _peek = peek ?? (_ => null);
+            _chat = chat ?? (_ => false);
             _people = people;
             _openTitle = openTitle;
             _openProfile = openProfile;
@@ -81,6 +97,7 @@ namespace Scarlett.Surfaces
                 _openProfile(p.ProfileUrl);
                 return true;
             });
+            AddAction(Chat, _ => Selected is Person p && _chat(p));
         }
 
         /// <summary>The service shown, or null for everyone.</summary>
@@ -90,8 +107,23 @@ namespace Scarlett.Surfaces
         public IReadOnlyList<Person> Online { get; private set; } = None;
         public IReadOnlyList<Person> Offline { get; private set; } = None;
 
-        /// <summary>Playing, then online, then offline: the page's order, which <see cref="Index"/> counts in.</summary>
+        /// <summary>New messages, then playing, online and offline: the page's order, which <see cref="Index"/> counts in.</summary>
         public IReadOnlyList<Person> List { get; private set; } = None;
+
+        /// <summary>
+        /// The page's groups, each friend in one of them: a friend with new messages is in that group only, though
+        /// <see cref="Playing"/>, <see cref="Online"/> and <see cref="Offline"/> still have everyone. Empty groups are left out.
+        /// </summary>
+        public IReadOnlyList<(FriendSection Section, IReadOnlyList<Person> People)> Sections { get; private set; } =
+            Array.Empty<(FriendSection, IReadOnlyList<Person>)>();
+
+        /// <summary>
+        /// The friend whose conversation was opened from New messages: they stay in that group after it is read, so the list
+        /// doesn't move under the cursor. Null once the page is left.
+        /// </summary>
+        public string? Held { get; set; }
+
+        public ChatPeek? Peek(Person p) => _peek(p);
 
         public int Index { get; private set; }
 
@@ -113,7 +145,8 @@ namespace Scarlett.Surfaces
             // The service filtered to has no friends left (signed out of): its chip is gone, so everyone shows again.
             if (Filter is FriendService only && !_people().Any(p => p.Service == only)) Filter = null;
             (Playing, Online, Offline) = Arrange();
-            List = Playing.Concat(Online).Concat(Offline).ToList();
+            Sections = Sectioned(Playing, Online, Offline);
+            List = Sections.SelectMany(s => s.People).ToList();
 
             var key = SelectedKey;
             int kept = key == null ? -1 : List.ToList().FindIndex(p => p.Key == key);
@@ -129,11 +162,33 @@ namespace Scarlett.Surfaces
             var playing = people.Where(p => p.Game != null).OrderBy(p => p.Name, byName).ToList();
             var online = people.Where(p => p.Online && p.Game == null).OrderBy(p => p.Name, byName).ToList();
             // Offline: friends with a known last game first (most recent first), then the rest by when they were last seen.
+            // Those whose service doesn't say (Epic) come last: they may well be online.
             var offline = people.Where(p => !p.Online)
-                .OrderBy(p => p.LastGame == null)
+                .OrderBy(p => !p.StatusKnown)
+                .ThenBy(p => p.LastGame == null)
                 .ThenByDescending(p => p.LastSeen ?? DateTimeOffset.MinValue)
                 .ThenBy(p => p.Name, byName).ToList();
             return (playing, online, offline);
+        }
+
+        private IReadOnlyList<(FriendSection Section, IReadOnlyList<Person> People)> Sectioned(IReadOnlyList<Person> playing, IReadOnlyList<Person> online, IReadOnlyList<Person> offline)
+        {
+            var fresh = playing.Concat(online).Concat(offline).Select(p => (Person: p, Peek: _peek(p)))
+                .Where(f => f.Peek?.Unread == true || (Held == f.Person.Key && f.Peek != null))
+                .OrderByDescending(f => f.Peek!.At).Select(f => f.Person).ToList();
+            var keys = fresh.Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
+            var sections = new List<(FriendSection, IReadOnlyList<Person>)>();
+            void Add(FriendSection section, IEnumerable<Person> people)
+            {
+                var list = people.ToList();
+                if (list.Count > 0) sections.Add((section, list));
+            }
+            Add(FriendSection.NewMessages, fresh);
+            Add(FriendSection.Playing, playing.Where(p => !keys.Contains(p.Key)));
+            Add(FriendSection.Online, online.Where(p => !keys.Contains(p.Key)));
+            Add(FriendSection.Offline, offline.Where(p => p.StatusKnown && !keys.Contains(p.Key)));
+            Add(FriendSection.Unknown, offline.Where(p => !p.StatusKnown && !keys.Contains(p.Key)));
+            return sections;
         }
 
         /// <summary>"All" first, then each service that has friends, with how many.</summary>
@@ -159,8 +214,10 @@ namespace Scarlett.Surfaces
         public string ContentKey()
         {
             var (playing, online, offline) = Arrange();
-            static string Shown(Person p) => $"{p.Key}|{p.Name}|{p.Avatar}|{p.Online}|{p.Game}|{p.LastGame}";
-            return $"{Filter}|{_people().Count}|{playing.Count}|{online.Count}\n{string.Join("\n", playing.Concat(online).Concat(offline).Select(Shown))}";
+            // A new message changes the friend's row and moves it, so the message is part of the key while it is unread.
+            string Shown(Person p) => $"{p.Key}|{p.Name}|{p.Avatar}|{p.Online}|{p.StatusKnown}|{p.Game}|{p.LastGame}|{(_peek(p) is { Unread: true } peek ? peek.MessageId : "")}";
+            var sections = Sectioned(playing, online, offline);
+            return $"{Filter}|{_people().Count}|{string.Join(",", sections.Select(s => $"{s.Section} {s.People.Count}"))}\n{string.Join("\n", sections.SelectMany(s => s.People).Select(Shown))}";
         }
 
         private bool SetFilter(FriendService? filter)

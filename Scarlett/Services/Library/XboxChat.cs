@@ -21,7 +21,7 @@ namespace Scarlett.Services.Library
     internal sealed class XboxChat : IChatService
     {
         public FriendService Service => FriendService.Xbox;
-        public ChatAbilities Can { get; } = new(Send: true, History: true, Unread: true, ChatText.MaxLength);
+        public ChatAbilities Can { get; } = new(Read: true, Send: true, History: true, Unread: true, ChatText.MaxLength);
         public bool SignedIn => XboxFriends.SignedIn;
         public string? Me => XboxFriends.Xuid;
 

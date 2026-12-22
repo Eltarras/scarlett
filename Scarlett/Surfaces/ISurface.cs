@@ -120,6 +120,18 @@ namespace Scarlett.Surfaces
         /// <summary>The cursor moves onto the search bar and typing starts (Y).</summary>
         void BeginSearch();
 
+        /// <summary>
+        /// A text box of the screen's own (<see cref="ITypingSurface"/>) has the focus and the touch keyboard was asked for:
+        /// the shell guards the typing as it does a search bar's.
+        /// </summary>
+        void TypingBegan();
+
+        /// <summary>That typing is over, before the screen hides the keyboard; <paramref name="why"/> is for the log.</summary>
+        void TypingEnded(string why);
+
+        /// <summary>Settings at Accounts, where the player signs in to Steam, Epic and Xbox.</summary>
+        void OpenAccounts();
+
         /// <summary>Off the search bar: back to the content, or on up to the header.</summary>
         void LeaveSearch(bool toHeader);
 
@@ -430,6 +442,16 @@ namespace Scarlett.Surfaces
     internal interface ILayoutSurface
     {
         Scarlett.Layout.Rendering.RenderedLayout? Drawn { get; }
+    }
+
+    /// <summary>A screen with a text box in its content (a message to a friend): while it is typed in, the shell keeps the controller for the touch keyboard.</summary>
+    internal interface ITypingSurface
+    {
+        /// <summary>The box has the keyboard focus.</summary>
+        bool Typing { get; }
+
+        /// <summary>The box lets go of it; what was typed stays.</summary>
+        void StopTyping(string why);
     }
 
     /// <summary>A screen whose picked game ≡ Options is for (Home's hero, the tile under the cursor on the Library, Game Pass and the Store).</summary>

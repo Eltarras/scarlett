@@ -4,11 +4,12 @@ using System.Threading.Tasks;
 namespace Scarlett.Surfaces
 {
     /// <summary>What Scarlett can do with a service's messages, so the page offers only that.</summary>
+    /// <param name="Read">Conversations can be read here. Otherwise nothing is asked of the service.</param>
     /// <param name="Send">Messages can be sent from Scarlett. Otherwise the page offers the service's own chat.</param>
     /// <param name="History">Messages from before Scarlett started can be read.</param>
     /// <param name="Unread">The service says what is unread.</param>
     /// <param name="MaxLength">The longest message it takes.</param>
-    internal sealed record ChatAbilities(bool Send, bool History, bool Unread, int MaxLength);
+    internal sealed record ChatAbilities(bool Read, bool Send, bool History, bool Unread, int MaxLength);
 
     /// <summary>How a send ended, as far as the service said.</summary>
     internal enum ChatSend
@@ -34,6 +35,9 @@ namespace Scarlett.Surfaces
 
         /// <summary>The player's own id on the service; null while signed out.</summary>
         string? Me { get; }
+
+        /// <summary>The service's own chat with a friend as a web page, for a service Scarlett can't send on; null when there is none.</summary>
+        string? WebChat(string friendId) => null;
 
         /// <summary>The newest conversations. Null while signed out. Throws when the service can't be reached or refuses.</summary>
         Task<IReadOnlyList<ChatConversation>?> InboxAsync();

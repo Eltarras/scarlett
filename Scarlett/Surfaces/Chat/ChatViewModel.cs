@@ -12,9 +12,9 @@ namespace Scarlett.Surfaces
     /// <param name="Mine">The player wrote it: shown on the right.</param>
     internal sealed record ChatLine(string Id, bool Mine, string? Text, bool HasOther, DateTimeOffset At, ChatLineState State);
 
-    internal enum ChatRowKind { Reply, Type, Send }
+    internal enum ChatRowKind { Reply, Type, Send, Open }
 
-    /// <summary>A place on the reply row: a quick reply, the message box, or Send (only while the box has text).</summary>
+    /// <summary>A place on the reply row: a quick reply, the message box, or Send (only while the box has text). On a service Scarlett can't send on, the one place opens the service's own chat.</summary>
     internal sealed record ChatRowItem(ChatRowKind Kind, string Text);
 
     internal enum ChatStatus { Loading, Ready, Failed }
@@ -53,6 +53,7 @@ namespace Scarlett.Surfaces
         private readonly Func<string?, Task<ChatPage?>> _read;
         private readonly Func<string, Task<bool>> _send;
         private readonly Action _close, _beginTyping;
+        private readonly Action? _openService;
         private readonly Func<DateTimeOffset> _now;
 
         /// <summary>From the service, oldest first, plus messages sent from here it doesn't list yet (ids "local:…").</summary>
@@ -68,8 +69,9 @@ namespace Scarlett.Surfaces
         /// <param name="send">Sends a text message. True when the service took it.</param>
         /// <param name="close">Back to Friends.</param>
         /// <param name="beginTyping">Focuses the message box and brings up the keyboard.</param>
+        /// <param name="openService">For a service Scarlett can only read: opens its own chat, to reply there. Nothing is sent from here then.</param>
         public ChatViewModel(Person friend, string me, IReadOnlyList<string> quickReplies, Func<string?, Task<ChatPage?>> read,
-            Func<string, Task<bool>> send, Action close, Action beginTyping, Func<DateTimeOffset>? now = null)
+            Func<string, Task<bool>> send, Action close, Action beginTyping, Func<DateTimeOffset>? now = null, Action? openService = null)
         {
             Friend = friend;
             _me = me;
@@ -79,6 +81,7 @@ namespace Scarlett.Surfaces
             _close = close;
             _beginTyping = beginTyping;
             _now = now ?? (() => DateTimeOffset.UtcNow);
+            _openService = openService;
 
             AddFeed(FriendFeed, () => Friend);
             AddFeed(LinesFeed, () => Lines);
@@ -94,7 +97,7 @@ namespace Scarlett.Surfaces
             AddAction(FocusAt, arg => arg is int i && SetFocus(i));
             AddAction(Press, _ => PressFocused());
             AddAction(Send, _ => SendText(Draft, fromDraft: true));
-            AddAction(Type, _ => { _beginTyping(); return true; });
+            AddAction(Type, _ => { if (_openService != null) return OpenService(); _beginTyping(); return true; });
             AddAction(SetDraft, arg => SetDraftText(arg as string));
             AddAction(Older, _ => { if (!CanLoadOlder) return false; LastOlder = LoadOlderAsync(); return true; });
             AddAction(Reload, _ => { LastRead = RefreshAsync(); return true; });
@@ -134,6 +137,7 @@ namespace Scarlett.Surfaces
         {
             get
             {
+                if (_openService != null) return new[] { new ChatRowItem(ChatRowKind.Open, "") };
                 var row = _quickReplies.Select(r => new ChatRowItem(ChatRowKind.Reply, r)).ToList();
                 row.Add(new ChatRowItem(ChatRowKind.Type, Draft));
                 if (Draft.Length > 0) row.Add(new ChatRowItem(ChatRowKind.Send, Draft));
@@ -141,7 +145,7 @@ namespace Scarlett.Surfaces
             }
         }
 
-        public int TypeIndex => _quickReplies.Count;
+        public int TypeIndex => _openService != null ? 0 : _quickReplies.Count;
 
         public IReadOnlyList<ChatLine> Lines
         {
@@ -156,6 +160,16 @@ namespace Scarlett.Surfaces
 
         /// <summary>The newest message from the service (not one only sent from here): what the conversation ends on.</summary>
         public ChatMessage? Newest => _received.LastOrDefault(m => !IsLocal(m));
+
+        /// <summary>Shows a page read earlier while <see cref="LoadAsync"/> asks again.</summary>
+        public void Show(ChatPage page)
+        {
+            if (Status == ChatStatus.Ready) return;
+            Merge(page.Messages, newest: true);
+            _continuation = page.Continuation;
+            Status = ChatStatus.Ready;
+            Changed?.Invoke();
+        }
 
         /// <summary>The first read: the newest page.</summary>
         public Task LoadAsync() => LastRead = RefreshAsync();
@@ -235,15 +249,22 @@ namespace Scarlett.Surfaces
             {
                 case ChatRowKind.Reply: return SendText(item.Text, fromDraft: false);
                 case ChatRowKind.Send: return SendText(Draft, fromDraft: true);
+                case ChatRowKind.Open: return OpenService();
                 default: _beginTyping(); return true;
             }
+        }
+
+        private bool OpenService()
+        {
+            _openService!();
+            return true;
         }
 
         /// <summary>Sends now, on the player's press. Empty text, or another message still on its way: nothing happens.</summary>
         private bool SendText(string? raw, bool fromDraft)
         {
             string text = ChatText.Clean(raw);
-            if (text.Length == 0 || Sending) return false;
+            if (text.Length == 0 || Sending || _openService != null) return false;
             // Sending a refused message again: the new attempt replaces it.
             int failed = _outgoing.FindIndex(o => o.State == ChatLineState.Failed && o.Text == text);
             if (failed >= 0) _outgoing.RemoveAt(failed);

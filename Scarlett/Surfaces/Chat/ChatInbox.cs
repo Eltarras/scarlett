@@ -98,6 +98,9 @@ namespace Scarlett.Surfaces
             return _opened.TryGetValue(key, out var opened) ? last.At.ToUnixTimeMilliseconds() > opened : !c.ServiceRead;
         }
 
+        /// <summary>The conversation the inbox last listed with this friend; null for none.</summary>
+        public ChatConversation? With(string key) => _conversations.GetValueOrDefault(key);
+
         public IReadOnlyCollection<string> UnreadKeys => _conversations.Keys.Where(IsUnread).ToList();
 
         public int UnreadCount => _conversations.Keys.Count(IsUnread);
@@ -112,42 +115,36 @@ namespace Scarlett.Surfaces
         }
     }
 
-    /// <summary>How a new message is announced.</summary>
-    internal enum ChatNotice { None, Toast, PopUp }
-
-    /// <summary>Settings → Home → Message pop-ups, and how often the inbox is read for it.</summary>
+    /// <summary>
+    /// Settings → Home → Message pop-ups. Off, or outside games: a notice while Scarlett is in front. There is no pop-up over
+    /// a game, as that would mean asking the services for messages behind it, and Scarlett asks for nothing while you play.
+    /// </summary>
     internal static class MessagePopupRule
     {
-        /// <summary>The setting's values, in the order Settings lists them.</summary>
-        public const string Off = "off", OutsideGames = "outside-games", Always = "always";
-        public static readonly string[] Modes = { Off, OutsideGames, Always };
+        /// <summary>The setting's values.</summary>
+        public const string Off = "off", OutsideGames = "outside-games";
 
-        public static readonly TimeSpan InFrontEvery = TimeSpan.FromSeconds(30), InGameEvery = TimeSpan.FromMinutes(2);
+        /// <summary>How often the inboxes are read while Scarlett is in front.</summary>
+        public static readonly TimeSpan InFrontEvery = TimeSpan.FromSeconds(30);
 
-        /// <summary>A saved value; anything unknown (or nothing) is the default, Outside games.</summary>
-        public static string ModeFor(string? saved) => saved is Off or Always ? saved : OutsideGames;
+        /// <summary>A saved value; anything unknown (or nothing) is the default, outside games.</summary>
+        public static string ModeFor(string? saved) => saved == Off ? Off : OutsideGames;
 
-        /// <summary>
-        /// Scarlett's toast while it's in front (except for the conversation open there); with Always, a pop-up over a
-        /// running game too. Nothing over anything else (the desktop, another app).
-        /// </summary>
-        public static ChatNotice For(string? saved, bool scarlettInFront, bool gameRunning, bool conversationOpen)
-        {
-            var mode = ModeFor(saved);
-            if (mode == Off) return ChatNotice.None;
-            if (scarlettInFront) return conversationOpen ? ChatNotice.None : ChatNotice.Toast;
-            return mode == Always && gameRunning ? ChatNotice.PopUp : ChatNotice.None;
-        }
+        /// <summary>Whether a new message is announced: only while Scarlett is in front, and not for the conversation open there.</summary>
+        public static bool Announces(string? saved, bool scarlettInFront, bool conversationOpen) =>
+            ModeFor(saved) != Off && scarlettInFront && !conversationOpen;
 
         /// <summary>
-        /// How often the inbox is read: every 30 s while Scarlett is in front; every 2 minutes during a game, and then
-        /// only when the pop-up would show (Always). Null: not at all (signed out, asleep, or nothing would show it).
+        /// Whether an inbox is due: only while Scarlett is in front and awake, <see cref="InFrontEvery"/> after the last read
+        /// (<paramref name="nudged"/>, coming back to Scarlett or opening Friends: 10 s after it), and after failures later
+        /// each time, up to 5 minutes, so a service that is down isn't hammered.
         /// </summary>
-        public static TimeSpan? PollEvery(string? saved, bool signedIn, bool asleep, bool scarlettInFront, bool gameRunning)
+        public static bool Due(bool inFront, bool asleep, TimeSpan since, int failures, bool nudged)
         {
-            if (!signedIn || asleep) return null;
-            if (scarlettInFront) return InFrontEvery;
-            return gameRunning && ModeFor(saved) == Always ? InGameEvery : null;
+            if (!inFront || asleep) return false;
+            // A little slack: the timer's 30 s and the read's 30 s shouldn't miss each other by a few milliseconds.
+            if (since < (nudged ? TimeSpan.FromSeconds(10) : InFrontEvery - TimeSpan.FromSeconds(2))) return false;
+            return failures == 0 || since >= TimeSpan.FromSeconds(Math.Min(300, 30 * (1 << Math.Min(failures, 4))));
         }
     }
 }
