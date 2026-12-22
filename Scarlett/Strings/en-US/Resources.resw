@@ -9500,7 +9500,7 @@
     <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
   </data>
   <data name="RepairNoPictureDetail" xml:space="preserve">
-    <value>Wait 20 minutes. Then hold the power button until the handheld turns off, and turn it on again. If the driver still doesn't work, use Put back on this page.</value>
+    <value>Wait 20 minutes. Then hold the power button until the handheld turns off, and turn it on again. If the driver still doesn't work, use Put back in Settings → Updates and about → Drivers.</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
   <data name="RepairAmdSoftware" xml:space="preserve">
@@ -9552,11 +9552,11 @@
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
   <data name="RepairLeftBroken0" xml:space="preserve">
-    <value>The graphics driver doesn't work now (Windows' problem code {0}). Restart, then use Put back on this page.</value>
+    <value>The graphics driver doesn't work now (Windows' problem code {0}). Restart, then use Put back in Settings → Updates and about → Drivers.</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
   <data name="RepairLeftBroken" xml:space="preserve">
-    <value>The graphics driver doesn't work now. Restart, then use Put back on this page.</value>
+    <value>The graphics driver doesn't work now. Restart, then use Put back in Settings → Updates and about → Drivers.</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
   <data name="RepairNotUnpacked0" xml:space="preserve">
