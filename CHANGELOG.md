@@ -14,7 +14,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   sleep.
   Move up and Download now show the new order straight away, with the highlight staying on the download you moved. Game
   Pass opened without a connection stayed empty until a restart: it now tries again when you come back to it, and so
-  does the Store's Game Pass shelf. A Store search says that it failed when no store could be reached, instead of that
+  does the Store's Game Pass shelf. All games no longer opens an empty page while Game Pass is loading. A Store search says that it failed when no store could be reached, instead of that
   nothing was found, and "Searching for" no longer stays up after you delete a letter. Screenshot and artwork
   thumbnails are kept between restarts instead of being downloaded again each time, and the leftover copies are deleted
   once. A download's time left and its badge now follow Scarlett's language. Not tried on a handheld yet.
