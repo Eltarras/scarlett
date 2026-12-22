@@ -159,6 +159,48 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AFilterWhoseServiceIsGoneShowsEveryoneAgain()
+        {
+            var h = new Harness(Steam("Ada"), Xbox("Cy"));
+            Assert.True(h.Model.Run(FriendsViewModel.FilterSet, FriendService.Xbox));
+            h.People.RemoveAll(p => p.Service == FriendService.Xbox); // signed out of Xbox
+            h.Model.Refresh();
+            Assert.Null(h.Model.Filter);
+            Assert.Equal(new[] { "Ada" }, h.Names);
+        }
+
+        [Fact]
+        public void AServiceThatDoesntAnswerKeepsItsFriendsForAWhile()
+        {
+            var last = new FriendsLastKnown();
+            var ada = Steam("Ada", online: true, game: "Hades");
+            var bo = Steam("Bo", last: "Celeste", hoursAgo: 4);
+            Assert.Empty(last.Take(FriendService.Steam, "1", null, linked: true, Now)); // nothing known yet
+            Assert.Equal(new[] { ada, bo }, last.Take(FriendService.Steam, "1", new[] { ada, bo }, linked: true, Now));
+            Assert.Equal(new[] { ada, bo }, last.Take(FriendService.Steam, "1", null, linked: true, Now.AddMinutes(2)));
+
+            // Later, who is playing is out of date: the game becomes their last, as of the last answer.
+            var stale = last.Take(FriendService.Steam, "1", null, linked: true, Now.AddHours(1));
+            Assert.Equal(new[] { ada with { Online = false, Game = null, LastGame = "Hades", LastSeen = Now }, bo }, stale);
+
+            // An answer with nobody is an answer.
+            Assert.Empty(last.Take(FriendService.Steam, "1", Array.Empty<Person>(), linked: true, Now.AddHours(2)));
+            Assert.Empty(last.Take(FriendService.Steam, "1", null, linked: true, Now.AddHours(2)));
+        }
+
+        [Fact]
+        public void SigningOutOrAnotherAccountForgetsTheFriends()
+        {
+            var last = new FriendsLastKnown();
+            last.Take(FriendService.Xbox, null, new[] { Xbox("Cy") }, linked: true, Now);
+            Assert.Empty(last.Take(FriendService.Xbox, null, null, linked: false, Now));
+            Assert.Empty(last.Take(FriendService.Xbox, null, null, linked: true, Now));
+
+            last.Take(FriendService.Steam, "1", new[] { Steam("Ada") }, linked: true, Now);
+            Assert.Empty(last.Take(FriendService.Steam, "2", null, linked: true, Now));
+        }
+
+        [Fact]
         public void OneServiceHasNothingToFilter()
         {
             var h = new Harness(Steam("Ann", online: true), Steam("Bo"));

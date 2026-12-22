@@ -4221,4 +4221,8 @@
     <value>Desactiva las animaciones de Scarlett: el resaltado y la fila de Inicio se mueven al instante en vez de deslizarse, y el texto que no cabe en la fila seleccionada pasa a varias líneas en vez de desplazarse. Es un ajuste propio de Scarlett; los Efectos de animación de Windows no lo cambian.</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
+  <data name="FriendsUnreachable" xml:space="preserve">
+    <value>No se ha podido cargar tu lista de amigos. Comprueba la conexión a internet y vuelve a abrir esta página.</value>
+    <comment>FriendsSurface.cs: the Friends page when no service could be read, though at least one is signed in</comment>
+  </data>
 </root>

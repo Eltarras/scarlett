@@ -110,6 +110,8 @@ namespace Scarlett.Surfaces
 
         private void Regroup()
         {
+            // The service filtered to has no friends left (signed out of): its chip is gone, so everyone shows again.
+            if (Filter is FriendService only && !_people().Any(p => p.Service == only)) Filter = null;
             (Playing, Online, Offline) = Arrange();
             List = Playing.Concat(Online).Concat(Offline).ToList();
 
