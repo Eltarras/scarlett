@@ -49,13 +49,16 @@ namespace Scarlett.Controls
         public event Action? FocusRequested;
         public event Action? Closed;
 
+        /// <summary>How solid a panel is over a screen.</summary>
+        private const byte Ground = 0xF5;
+
         private float HiddenOffset => Side switch { PanelSide.Left => -440, PanelSide.Right => 440, _ => 0 };
 
         public PadPanel(PanelSide side, string eyebrow, string title, double width = 400, bool settingsRows = false)
         {
             List = new PadList(settingsRows);
             Side = side;
-            Background = new SolidColorBrush(Palette.Alpha(Palette.Surface, 0xF5));
+            Background = new SolidColorBrush(Palette.Alpha(Palette.Surface, Ground));
             Padding = side == PanelSide.Full ? new Thickness(120, 56, 120, 32) : new Thickness(24, 40, 24, 28);
             if (side != PanelSide.Full)
             {
@@ -111,6 +114,15 @@ namespace Scarlett.Controls
 
         /// <summary>Leave the eyebrow and title out (a body that draws its own head, like Settings).</summary>
         public void HideHead() => _head.Visibility = Visibility.Collapsed;
+
+        /// <summary>
+        /// Over another panel (<paramref name="over"/>), a solid ground in place of the slightly see-through one, which let
+        /// the text of the panel under it show between the rows. Not for one drawn inside Settings, which has none.
+        /// </summary>
+        public void CoverPanelUnder(bool over)
+        {
+            if (Background is SolidColorBrush ground) ground.Color = Palette.Alpha(Palette.Surface, over ? (byte)0xFF : Ground);
+        }
 
         public void Embed()
         {
