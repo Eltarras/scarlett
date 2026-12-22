@@ -229,14 +229,14 @@ namespace Scarlett.Tests
         public void PowerShellRunsTheReadableCommandAndKeepsItsExitCode()
         {
             if (!OperatingSystem.IsWindows()) return;
-            const string script = """
+            const string script = """"
                 $ErrorActionPreference = 'Stop'
                 # a comment ends with its line
                 function Say($what) { return "<$what>" }
                 $path = 'C:\a b\'
                 Write-Output (Say "$path|é|""x""")
                 exit 7
-                """;
+                """";
             var start = new ProcessStartInfo(ElevatedCommand.PowerShell, ElevatedCommand.Readable(script)!)
             { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = System.Text.Encoding.Latin1 };
             start.Environment.Remove("PSModulePath");
