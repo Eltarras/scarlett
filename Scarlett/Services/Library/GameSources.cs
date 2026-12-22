@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace Scarlett.Services.Library
@@ -128,9 +127,6 @@ namespace Scarlett.Services.Library
 
         // ── Xbox / Microsoft Store (GDK games) ─────────────────────────────
 
-        [GeneratedRegex(@"\bDLC\d*\b|Game Stub|Launch Tracker", RegexOptions.IgnoreCase)]
-        private static partial Regex XboxAddOnPattern();
-
         private static IEnumerable<Game> ScanXbox()
         {
             var pm = new Windows.Management.Deployment.PackageManager();
@@ -156,7 +152,7 @@ namespace Scarlett.Services.Library
                         configName = pkg.DisplayName;
                     var name = Clean(configName ?? "");
                     if (name.Length == 0 || name.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase)) name = pkg.Id.Name;
-                    if (XboxAddOnPattern().IsMatch(name) || XboxAddOnPattern().IsMatch(pkg.Id.Name)) continue;
+                    if (XboxPackageNames.IsAddOn(name, pkg.Id.Name)) continue;
 
                     var entry = pkg.GetAppListEntries().FirstOrDefault();
                     if (entry == null) continue;
