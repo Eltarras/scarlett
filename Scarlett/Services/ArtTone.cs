@@ -24,11 +24,23 @@ namespace Scarlett.Services
         // A page full of cards would otherwise decode every piece of art at once.
         private static readonly SemaphoreSlim Gate = new(2);
 
+        private static int _filesChanged;
+
+        /// <summary>Everything goes when an art file is replaced or deleted: the same name may then hold another picture.</summary>
+        private static void Fresh()
+        {
+            int changed = Library.ArtworkService.FilesChanged;
+            if (Volatile.Read(ref _filesChanged) == changed) return;
+            Tones.Clear();
+            Volatile.Write(ref _filesChanged, changed);
+        }
+
         /// <summary>Sampled once per file, off the UI thread. Null when there is no file or it cannot be decoded. Never throws.</summary>
         internal static Task<ArtTone?> GetAsync(string? path)
         {
             if (string.IsNullOrEmpty(path))
                 return Task.FromResult<ArtTone?>(null);
+            Fresh();
             if (Tones.TryGetValue(path, out var known))
                 return known.Value;
             // A file that isn't there yet may still be downloading, so don't remember the miss.
@@ -43,6 +55,7 @@ namespace Scarlett.Services
         /// <summary>The tone if it has already been sampled, without starting any work.</summary>
         internal static ArtTone? Cached(string? path)
         {
+            Fresh();
             if (string.IsNullOrEmpty(path) || !Tones.TryGetValue(path, out var lazy) || !lazy.IsValueCreated)
                 return null;
             var task = lazy.Value;
