@@ -364,8 +364,8 @@ namespace Scarlett.Services
             new(Applied: d.GamePresetApplied, Unfinished: d.GamePresetUnfinished, Normal: d.GamePresetNormal);
 
         /// <summary>
-        /// The other way round. Another save of the settings can fall in between: it must never find a switch unfinished
-        /// without the normal settings, so "unfinished" comes last when a switch starts, and goes first when it ends.
+        /// The other way round. Another save of the settings can fall in between, and shouldn't find a switch unfinished
+        /// without the normal settings: so "unfinished" comes last when a switch starts, and goes first when it ends.
         /// </summary>
         private static void SaveSwitch(ScarlettSettingsData d, PresetSwitch.State state)
         {

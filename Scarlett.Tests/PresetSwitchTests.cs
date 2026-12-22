@@ -224,11 +224,15 @@ namespace Scarlett.Tests
         public void AnOwnSettingChangedDuringTheSwitchIsTheOneThatComesBack()
         {
             // Changed over Home while the preset was still being written (GamePresets.Keep saves it beside the switch).
-            var (begun, _) = PresetSwitch.Begin(default, "silksong", Silksong(), Everything, Own());
-            var changed = begun with { Normal = GamePresetRules.With(begun.Normal!, PresetPart.FanMode, new PresetValues { FanMode = "turbo" }) };
-            var finished = PresetSwitch.Finish(changed, "silksong");
-            Assert.Equal("turbo", finished.Normal?.FanMode);
-            Assert.Equal(120, finished.Normal?.RefreshRate);
+            PresetSwitch.State settings = default, file = default;
+            PresetSwitch.Run("silksong", Silksong(), Everything, Own(), change: step => settings = step(settings), save: () => file = settings,
+                write: _ => settings = settings with
+                {
+                    Normal = GamePresetRules.With(settings.Normal!, PresetPart.FanMode, new PresetValues { FanMode = "turbo" }),
+                });
+            Assert.False(file.Unfinished);
+            Assert.Equal("turbo", file.Normal?.FanMode);
+            Assert.Equal(120, file.Normal?.RefreshRate);
         }
 
         [Fact]
