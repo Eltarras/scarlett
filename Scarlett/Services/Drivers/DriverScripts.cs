@@ -12,6 +12,12 @@ namespace Scarlett.Services.Drivers
         Installed, InstalledNeedsRestart, Declined, CouldNotStart,
         UnsafeFolder, CopyFailed, HashMismatch, BadSignature, WrongSigner,
         NotOffered, DownloadFailed, InstallerFailed, NoBackup, Failed,
+        /// <summary>The installer finished and the device still has the driver it had.</summary>
+        Unchanged,
+        /// <summary>The device didn't work with the new driver, and the one before is back.</summary>
+        EarlierPutBack, EarlierPutBackNeedsRestart,
+        /// <summary>The device doesn't work, and the one before couldn't be put back.</summary>
+        LeftBroken,
     }
 
     /// <summary>One driver of a batch: a maker's package the app downloaded and checked (<see cref="Downloaded"/>), or one Windows Update offers.</summary>
@@ -88,6 +94,9 @@ namespace Scarlett.Services.Drivers
             (_, 30 or 31 or 32 or 33) => DriverScriptResult.NotOffered,
             (_, 34) => DriverScriptResult.DownloadFailed,
             (_, 20) => DriverScriptResult.InstallerFailed,
+            (_, 21) => DriverScriptResult.EarlierPutBack,
+            (_, 23) => DriverScriptResult.EarlierPutBackNeedsRestart,
+            (_, 22) => DriverScriptResult.LeftBroken,
             (_, 41) => DriverScriptResult.NoBackup,
             _ => DriverScriptResult.Failed,
         };
@@ -156,9 +165,9 @@ namespace Scarlett.Services.Drivers
                 $code = $process.ExitCode
                 Result "installer=$code"
                 Discard
-                if ($code -eq 0) { return 0 }
-                if ($code -eq 3010 -or $code -eq 1641) { return 3010 }
-                return 20
+                if ($code -eq 0) { return (Settle 0) }
+                if ($code -eq 3010 -or $code -eq 1641) { return (Settle 3010) }
+                return (Settle 20)
 
                 """;
         }
@@ -189,9 +198,9 @@ namespace Scarlett.Services.Drivers
                 $installer.Updates = $updates
                 $r = $installer.Install()
                 Result "installer=$($r.ResultCode)"
-                if ($r.ResultCode -ne 2 -and $r.ResultCode -ne 3) { Fail 20 "install $($r.ResultCode)" }
-                if ($r.RebootRequired) { return 3010 }
-                return 0
+                if ($r.ResultCode -ne 2 -and $r.ResultCode -ne 3) { return (Settle 20) }
+                if ($r.RebootRequired) { return (Settle 3010) }
+                return (Settle 0)
 
                 """;
         }
@@ -204,6 +213,7 @@ namespace Scarlett.Services.Drivers
                 $device = '{{offer.Device.InstanceId}}'
                 $title = {{Quoted(Plain(offer.Package.Title))}}
                 $version = {{Quoted(Plain(offer.Package.Version))}}
+                $restartDue = ${{(offer.Package.NeedsRestart ? "true" : "false")}}
 
                 """;
         }
@@ -222,30 +232,26 @@ namespace Scarlett.Services.Drivers
                 $inf = Join-Path $dir ([IO.Path]::GetFileName([string]$kept.infFile))
                 if (-not $kept.infFile -or -not (Test-Path -LiteralPath $inf)) { Fail 41 'no inf' }
                 RestorePoint "Scarlett: before putting back $($kept.version)"
-                Add-Type -TypeDefinition @'
-                using System;
-                using System.Runtime.InteropServices;
-                public static class ScarlettNewDev
-                {
-                    [DllImport("newdev.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-                    public static extern bool UpdateDriverForPlugAndPlayDevices(IntPtr parent, string hardwareId, string fullInfPath, uint flags, out bool restart);
-                }
-                '@
-                $restart = $false
                 Result 'installing=1'
-                # INSTALLFLAG_FORCE (1): the kept driver even though the installed one is newer.
-                if (-not [ScarlettNewDev]::UpdateDriverForPlugAndPlayDevices([IntPtr]::Zero, [string]$kept.hardwareId, $inf, 1, [ref]$restart)) {
-                    Fail 20 "win32 $([Runtime.InteropServices.Marshal]::GetLastWin32Error())"
-                }
+                & pnputil.exe /scan-devices | Out-Null
+                $code = InstallKept ([string]$kept.hardwareId) $inf
+                if ($code -is [string]) { Fail 20 $code }
                 Result "installer=0"
-                if ($restart) { exit 3010 }
-                exit 0
+                $now = Look ([string]$kept.instanceId)
+                for ($i = 0; $i -lt 15 -and (Bad $now); $i++) { Start-Sleep -Seconds 2; $now = Look ([string]$kept.instanceId) }
+                Result "now=$($now.version)"
+                Result "problem=$($now.problem)"
+                if ($code -eq 0 -and $now.problem -eq 14) { exit 3010 }
+                if ($code -eq 0 -and (Bad $now)) { exit 22 }
+                exit $code
                 """;
         }
 
         /// <summary>The folders, the result file and the restore point, shared by every script.</summary>
         private static string Folders(Guid run) => $$"""
             $ErrorActionPreference = 'Stop'
+            # Windows' own modules only: the list otherwise starts in the player's Documents.
+            $env:PSModulePath = Join-Path $PSHOME 'Modules'
             $run = '{{run:D}}'
             $root = Join-Path $env:ProgramFiles '{{ScarlettFolder}}'
             $staging = Join-Path $root '{{StagingFolder}}'
@@ -256,7 +262,11 @@ namespace Scarlett.Services.Drivers
                 else { New-Item -ItemType Directory -Path $d -Force | Out-Null }
             }
             Get-ChildItem -LiteralPath $results -Filter *.txt -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-14) } | Remove-Item -Force -ErrorAction SilentlyContinue
-            function Result([string]$line) { Add-Content -LiteralPath (Join-Path $results "$run.txt") -Value $line -Encoding UTF8 }
+            # Tried again: the app reads the file while this writes it.
+            function Note([string]$line) {
+                for ($i = 0; $i -lt 10; $i++) { try { Add-Content -LiteralPath (Join-Path $results "$run.txt") -Value $line -Encoding UTF8; return } catch { Start-Sleep -Milliseconds 100 } }
+            }
+            function Result([string]$line) { Note $line }
             function Fail([int]$code, [string]$why) { Result "failed=$why"; exit $code }
             function RestorePoint([string]$description) {
                 try {
@@ -264,12 +274,55 @@ namespace Scarlett.Services.Drivers
                     if ($skipped) { Result 'restore=skipped' } else { Result 'restore=made' }
                 } catch { Result 'restore=failed' }
             }
+            # What a device has now: its driver's version and file, and Windows' problem code (-1: the device isn't there).
+            function DeviceNow([string]$id) {
+                $filter = "DeviceID='" + $id.Replace('\', '\\') + "'"
+                $entity = Get-CimInstance Win32_PnPEntity -Filter $filter | Select-Object -First 1
+                $driver = Get-CimInstance Win32_PnPSignedDriver -Filter $filter | Select-Object -First 1
+                [pscustomobject]@{
+                    problem = $(if ($entity) { [int]$entity.ConfigManagerErrorCode } else { -1 })
+                    version = "$($driver.DriverVersion)"; inf = "$($driver.InfName)"
+                }
+            }
+            # DeviceNow, asked again when Windows doesn't answer; null when it still doesn't.
+            function Look([string]$id) {
+                for ($i = 0; $i -lt 3; $i++) { try { return (DeviceNow $id) } catch { Start-Sleep -Seconds 2 } }
+                return $null
+            }
+            # The device doesn't work: a problem code (0 fine, 14 restart due, 22 turned off, 45 not connected).
+            function Bad($state) { $null -ne $state -and $state.problem -notin 0, 14, 22, 45 }
+            # Puts a kept driver on its device: 0, 3010 when a restart finishes it, or why it couldn't as text.
+            function InstallKept([string]$hardwareId, [string]$inf) {
+                if (-not ('ScarlettNewDev' -as [type])) {
+                    # Compiled in a folder only administrators can write to.
+                    $temp = $env:TEMP, $env:TMP
+                    $env:TEMP = $staging; $env:TMP = $staging
+                    Add-Type -TypeDefinition @'
+            using System;
+            using System.Runtime.InteropServices;
+            public static class ScarlettNewDev
+            {
+                [DllImport("newdev.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+                public static extern bool UpdateDriverForPlugAndPlayDevices(IntPtr parent, string hardwareId, string fullInfPath, uint flags, out bool restart);
+            }
+            '@
+                    $env:TEMP, $env:TMP = $temp
+                }
+                $restart = $false
+                # INSTALLFLAG_FORCE (1): the kept driver even though the installed one is newer.
+                if (-not [ScarlettNewDev]::UpdateDriverForPlugAndPlayDevices([IntPtr]::Zero, $hardwareId, $inf, 1, [ref]$restart)) {
+                    return "win32 $([Runtime.InteropServices.Marshal]::GetLastWin32Error())"
+                }
+                if ($restart) { return 3010 }
+                return 0
+            }
 
             """;
 
         /// <summary>
         /// What a batch adds to <see cref="Folders"/>: Fail ends one driver (not the script), Result writes that driver's
-        /// lines ("0.signer=…"), Prepare makes the restore point (once a batch) and keeps the device's driver, and RunItem
+        /// lines ("0.signer=…"), Prepare makes the restore point (once a batch) and keeps the device's driver, Settle reads
+        /// the device after its installer and puts the kept driver back at once when the new one doesn't work, and RunItem
         /// runs one driver's block unless the app has asked to hold the rest.
         /// </summary>
         private static string BatchFunctions(string hold, string restoreName) => $$"""
@@ -277,14 +330,30 @@ namespace Scarlett.Services.Drivers
             $restoreName = {{restoreName}}
             $script:item = 0
             $script:restored = $false
-            function Mark([string]$line) { Add-Content -LiteralPath (Join-Path $results "$run.txt") -Value $line -Encoding UTF8 }
+            $script:before = $null
+            $script:kept = $null
+            function Mark([string]$line) { Note $line }
             function Result([string]$line) { Mark "$($script:item).$line" }
             function Fail([int]$code, [string]$why) { Result "failed=$why"; throw "scarlett-fail:$code" }
             function Prepare {
+                $script:kept = $null
+                $script:before = Look $device
                 if (-not $script:restored) { $script:restored = $true; RestorePoint $restoreName }
                 $filter = "DeviceID='" + $device.Replace('\', '\\') + "'"
                 $present = Get-CimInstance Win32_PnPSignedDriver -Filter $filter | Select-Object -First 1
                 if (-not $present -or $present.InfName -notlike 'oem*.inf') { Result 'backup=none'; return }
+                # The present driver doesn't work: what is kept already is the one worth keeping, not this one.
+                if ($null -eq $script:before -or $script:before.problem -notin 0, 22, 45) {
+                    foreach ($d in @(Get-ChildItem -LiteralPath $backups -Directory -ErrorAction SilentlyContinue)) {
+                        try { $m = Get-Content -LiteralPath (Join-Path $d.FullName '{{BackupManifest}}') -Raw | ConvertFrom-Json } catch { continue }
+                        if ($m.instanceId -ne $device -or -not $m.infFile) { continue }
+                        $f = Join-Path $d.FullName ([IO.Path]::GetFileName([string]$m.infFile))
+                        if (-not (Test-Path -LiteralPath $f)) { continue }
+                        $script:kept = [pscustomobject]@{ hardwareId = [string]$m.hardwareId; inf = $f }
+                        Result "backup=$($d.FullName) (the earlier one stays)"
+                        return
+                    }
+                }
                 $hardware = @((Get-CimInstance Win32_PnPEntity -Filter $filter).HardwareID)
                 # One kept per device: the one before this update.
                 Get-ChildItem -LiteralPath $backups -Directory -ErrorAction SilentlyContinue | ForEach-Object {
@@ -297,12 +366,45 @@ namespace Scarlett.Services.Drivers
                 $infs = @(Get-ChildItem -LiteralPath $dir -Filter *.inf -File)
                 $inf = $infs | Where-Object { $f = $_.FullName; @($hardware | Where-Object { $_ -and (Select-String -LiteralPath $f -SimpleMatch $_ -Quiet) }).Count -gt 0 } | Select-Object -First 1
                 if (-not $inf -and $infs.Count -eq 1) { $inf = $infs[0] }
+                # The ID it goes back by: the device's most exact one that the kept driver names.
+                $exact = $null
+                if ($inf) { $exact = $hardware | Where-Object { $_ -and (Select-String -LiteralPath $inf.FullName -SimpleMatch $_ -Quiet) } | Select-Object -First 1 }
+                if (-not $exact) { $exact = $hardware | Select-Object -First 1 }
                 [ordered]@{
                     title = $title; replacedBy = $version; device = $present.DeviceName; version = $present.DriverVersion
-                    instanceId = $device; hardwareId = ($hardware | Select-Object -First 1); infFile = $(if ($inf) { $inf.Name } else { '' })
+                    instanceId = $device; hardwareId = $exact; infFile = $(if ($inf) { $inf.Name } else { '' })
                     made = (Get-Date).ToString('o')
                 } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir '{{BackupManifest}}') -Encoding UTF8
+                if ($inf) { $script:kept = [pscustomobject]@{ hardwareId = [string]$exact; inf = $inf.FullName } }
                 Result "backup=$dir"
+            }
+            # The device doesn't work and did before: a problem, or Windows' own basic driver where the maker's was.
+            function Broken($now) {
+                if ($null -eq $now -or $null -eq $script:before) { return $false }
+                if (Bad $now) { return (-not (Bad $script:before)) }
+                return ($script:before.inf -like 'oem*.inf' -and $now.inf -notlike 'oem*.inf')
+            }
+            # Up to 30 seconds: a device is away for a moment while its driver changes.
+            function Settled {
+                $now = Look $device
+                for ($i = 0; $i -lt 15 -and (Broken $now); $i++) { Start-Sleep -Seconds 2; $now = Look $device }
+                Result "now=$($now.version)"
+                Result "problem=$($now.problem)"
+                return $now
+            }
+            function Settle([int]$code) {
+                $now = Settled
+                if ($code -eq 0 -and $now.problem -eq 14) { $code = 3010 }
+                if (-not (Broken $now)) { return $code }
+                # Away (-1), going (21) or still loaded (38) until the restart this driver needs: told after it.
+                if (($code -eq 3010 -or ($code -eq 0 -and $restartDue)) -and $now.problem -in -1, 21, 38) { return 3010 }
+                if (-not $script:kept) { Result 'putback=nothing kept'; return 22 }
+                $back = InstallKept $script:kept.hardwareId $script:kept.inf
+                Result "putback=$back"
+                if ($back -is [string]) { return 22 }
+                if ($back -eq 3010) { return 23 }
+                if (Broken (Settled)) { return 22 }
+                return 21
             }
             function RunItem([int]$n, [scriptblock]$body) {
                 $script:item = $n
@@ -346,6 +448,16 @@ namespace Scarlett.Services.Drivers
             if (value == "held") return new(false, true, null);
             if (int.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int code)) return new(true, false, ResultOf(null, code));
             return new(true, false, null);
+        }
+
+        /// <summary>What driver <paramref name="n"/>'s device had after its installer: the version, and Windows' problem code; null where it wasn't read.</summary>
+        internal static (string? Version, int? Problem) ItemDevice(IReadOnlyDictionary<string, string> lines, int n)
+        {
+            string at = n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string? version = lines.TryGetValue(at + ".now", out var now) && now.Length > 0 ? now : null;
+            int? problem = lines.TryGetValue(at + ".problem", out var p)
+                && int.TryParse(p, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int code) ? code : null;
+            return (version, problem);
         }
 
         /// <summary>The lines of a result file ("restore=made", "backup=…", "installer=0") as name and value.</summary>

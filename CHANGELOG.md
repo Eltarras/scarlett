@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Drivers: Scarlett says what is really running, and has updates ready.** In Settings → Updates and about → Drivers on
+  a ROG Ally or Legion Go, the maker's newer drivers now download by themselves while the handheld is on the charger, on
+  a connection that isn't paid by use, with no game running and nothing else downloading. Installing is still your press.
+  Afterwards, and again after the restart, Scarlett reads the driver from the device and says which one is running, or
+  that the installer finished and changed nothing. If the new driver doesn't work, the earlier one is put back at once,
+  or offered after the restart. When there is nothing newer the page says why: whose newest you have, when it was made
+  and when it was posted. When Lenovo's or ASUS's list doesn't answer it says so, in place of "nothing newer". AMD
+  Software has its own line. Not tried on a handheld yet.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it

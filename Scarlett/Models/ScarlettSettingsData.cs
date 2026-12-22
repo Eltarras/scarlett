@@ -238,6 +238,12 @@ namespace Scarlett.Models
         public System.DateTime? DriversCheckedAt { get; set; }
         /// <summary>Drivers already announced with a toast (DriverPackage.Key), so each is mentioned once.</summary>
         public List<string> DriversAnnounced { get; set; } = new();
+        /// <summary>Drivers installed that a restart finishes: read again after it.</summary>
+        public List<DriverInstallRecord> DriversAwaitingRestart { get; set; } = new();
+        /// <summary>Drivers whose installer finished and left the earlier driver running (DriverPackage.Key): not downloaded again by themselves; the latest 20.</summary>
+        public List<string> DriversWithoutEffect { get; set; } = new();
+        /// <summary>The catalog's SHA-256 of installers that came with another hash or signer: not downloaded ahead again.</summary>
+        public List<string> DriversNotTrusted { get; set; } = new();
         /// <summary>
         /// Theme catalogue notices already given ("id@version" for an update, "blocked:id" for a block of the theme in
         /// use), so each is said once; the latest 50 (CatalogueNotices.Remember).

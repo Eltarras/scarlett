@@ -9103,11 +9103,11 @@
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
   <data name="DriversSourcesAsus" xml:space="preserve">
-    <value>Checked once a day against ASUS's driver list and Windows Update. You choose what to install; Scarlett never restarts by itself.</value>
+    <value>Checked once a day against ASUS's driver list and Windows Update. The maker's drivers download by themselves on the charger; you choose what to install, and Scarlett never restarts by itself.</value>
     <comment>UpdatesSettingsRows.Drivers.cs: under the page title on a ROG Ally</comment>
   </data>
   <data name="DriversSourcesLenovo" xml:space="preserve">
-    <value>Checked once a day against Lenovo's driver list and Windows Update. You choose what to install; Scarlett never restarts by itself.</value>
+    <value>Checked once a day against Lenovo's driver list and Windows Update. The maker's drivers download by themselves on the charger; you choose what to install, and Scarlett never restarts by itself.</value>
     <comment>UpdatesSettingsRows.Drivers.cs: under the page title on a Legion Go</comment>
   </data>
   <data name="CheckingForDriverUpdates" xml:space="preserve">
@@ -9290,10 +9290,6 @@
     <value>Try again</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
-  <data name="ScreenMayBlink" xml:space="preserve">
-    <value>the screen may go dark for a moment while it installs</value>
-    <comment>UpdatesSettingsRows.Drivers.cs</comment>
-  </data>
   <data name="RestartToFinishDrivers" xml:space="preserve">
     <value>Restart to finish the driver updates</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
@@ -9342,13 +9338,130 @@
     <value>Graphics driver</value>
     <comment>UpdatesSettingsRows.Drivers.cs: the installed graphics driver version, shown when no newer one is offered</comment>
   </data>
-  <data name="GraphicsDriverNewestLenovo" xml:space="preserve">
-    <value>Nothing newer from Lenovo or Windows Update. AMD's own drivers aren't offered: AMD doesn't support them on handhelds.</value>
+  <data name="GraphicsMakersNewestMade012" xml:space="preserve">
+    <value>You have {0}'s newest driver. It was made in {1} and posted on {2}, so running {0}'s installer again changes nothing.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a month and year, {2} a date</comment>
+  </data>
+  <data name="GraphicsMakersNewest0" xml:space="preserve">
+    <value>You have {0}'s newest driver. Running {0}'s installer again changes nothing.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="GraphicsNewerThanMakers01" xml:space="preserve">
+    <value>Newer than the one {0} lists, {1}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a version</comment>
+  </data>
+  <data name="GraphicsMakerLists01" xml:space="preserve">
+    <value>{0} lists {1}, which can't be compared with yours.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a version</comment>
+  </data>
+  <data name="GraphicsMakerDidntAnswer0" xml:space="preserve">
+    <value>{0}'s driver list didn't answer, so there may be a newer one. Scarlett tries again later.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="GraphicsNotListed0" xml:space="preserve">
+    <value>{0} lists no graphics driver for this handheld right now.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="WindowsUpdateDidntAnswer" xml:space="preserve">
+    <value>Windows Update didn't answer.</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
-  <data name="GraphicsDriverNewestAsus" xml:space="preserve">
-    <value>Nothing newer from ASUS or Windows Update. AMD's own drivers aren't offered: AMD doesn't support them on handhelds.</value>
+  <data name="AmdOwnDriversNotOffered" xml:space="preserve">
+    <value>AMD's own drivers aren't offered: AMD doesn't support them on handhelds.</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="MakerListDidntAnswer0" xml:space="preserve">
+    <value>{0}'s list didn't answer</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo; the last check follows after a dot</comment>
+  </data>
+  <data name="AmdSoftwareComesWithDriver" xml:space="preserve">
+    <value>AMD's app. It comes with the graphics driver; updating the app alone doesn't update the driver.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under AMD Software's version</comment>
+  </data>
+  <data name="DriverPosted0" xml:space="preserve">
+    <value>posted {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the day the maker posted a driver, a date</comment>
+  </data>
+  <data name="DriverMade0" xml:space="preserve">
+    <value>made {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the day a driver was made, a date</comment>
+  </data>
+  <data name="DriverFetching" xml:space="preserve">
+    <value>downloading in the background</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverReady" xml:space="preserve">
+    <value>downloaded</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="GraphicsInstallWarning" xml:space="preserve">
+    <value>The screen may stay black for a minute while it installs. If it doesn't come back, hold the power button until the handheld turns off, then turn it on again.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under a graphics driver, before it is installed</comment>
+  </data>
+  <data name="DriverNowRunning0" xml:space="preserve">
+    <value>Now running {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverNowRunningRestart0" xml:space="preserve">
+    <value>Now running {0}. Restart to finish.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverStillRunningUntilRestart0" xml:space="preserve">
+    <value>Still running {0} until you restart</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverAfterRestartMissing0" xml:space="preserve">
+    <value>{0}: Windows doesn't find the device since the restart. See Settings → Updates and about → Drivers.</value>
+  </data>
+  <data name="DriverMissing" xml:space="preserve">
+    <value>Windows doesn't find this device since the restart</value>
+  </data>
+  <data name="DriverMissingPutBack0" xml:space="preserve">
+    <value>Windows doesn't find this device since the restart. Put back the earlier driver, {0}.</value>
+  </data>
+  <data name="DriverUnchanged0" xml:space="preserve">
+    <value>The installer finished, but the driver is still {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverInstalledWithoutEffect" xml:space="preserve">
+    <value>Installed before, but the driver didn't change</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverEarlierPutBack" xml:space="preserve">
+    <value>The new driver didn't work, so Scarlett put the earlier one back</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverEarlierPutBackRestart" xml:space="preserve">
+    <value>The new driver didn't work, so Scarlett put the earlier one back. Restart to finish.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverLeftBroken" xml:space="preserve">
+    <value>Windows still reports a problem with this device. Restart, then use Put back below if there is one.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverProblem" xml:space="preserve">
+    <value>Windows reports a problem with this driver</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverProblemPutBack0" xml:space="preserve">
+    <value>Windows reports a problem with this driver. Put back the earlier one, {0}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverAfterRestartRunning01" xml:space="preserve">
+    <value>{0}: now running {1}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name, {1} a version</comment>
+  </data>
+  <data name="DriverAfterRestartUnchanged01" xml:space="preserve">
+    <value>{0}: the installer finished, but the driver is still {1}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name, {1} a version</comment>
+  </data>
+  <data name="DriverAfterRestartProblem0" xml:space="preserve">
+    <value>{0}: Windows reports a problem with the new driver. Put the earlier one back in Settings → Updates and about → Drivers.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name</comment>
+  </data>
+  <data name="DriverAfterRestartProblemNoneKept0" xml:space="preserve">
+    <value>{0}: Windows reports a problem with the new driver.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name</comment>
   </data>
   <data name="Limit0Device1" xml:space="preserve">
     <value>Limit {0} W · device {1} W</value>

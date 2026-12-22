@@ -273,6 +273,85 @@ namespace Scarlett.Tests
             Assert.Equal(DriverScriptResult.WrongSigner, DriverScripts.ItemState(DriverScripts.ReadResult(new[] { "4=14" }), 4).Result);
         }
 
+        [Theory]
+        [InlineData("32.0.23033.5002", "32.0.32044.3010", 0, true, DriverVerdict.Running)]
+        [InlineData("32.0.23033.5002", "32.0.23033.5002", 0, true, DriverVerdict.RestartToFinish)]
+        [InlineData("32.0.23033.5002", "32.0.23033.5002", 14, true, DriverVerdict.RestartToFinish)]
+        [InlineData("32.0.23033.5002", "32.0.23033.5002", 0, false, DriverVerdict.Unchanged)]
+        [InlineData("32.0.23033.5002", "32.0.32044.3010", 43, false, DriverVerdict.Problem)]
+        [InlineData("32.0.23033.5002", null, 28, false, DriverVerdict.Problem)]
+        [InlineData("32.0.23033.5002", null, 0, false, null)]
+        [InlineData(null, "32.0.32044.3010", 0, false, DriverVerdict.Running)]
+        [InlineData("32.0.32044.3010", "32.0.32044.3010", 22, false, DriverVerdict.Running)]
+        public void AnInstallIsJudgedByWhatTheDeviceHas(string? before, string? now, int? problem, bool restart, object? expected) =>
+            Assert.Equal((DriverVerdict?)expected, DriverChecks.Judge(before, now, "32.0.32044.3010", problem, restart));
+
+        [Fact]
+        public void NothingNewerIsOnlySaidWhenTheMakerAnswered()
+        {
+            var gpu = Gpu("32.0.23033.5002");
+            var listed = DriverChecks.Listed(new[] { Package(DriverSource.Lenovo, "AMD_32.0.21001.9024"), Package(DriverSource.Lenovo, "AMD_32.0.23033.5002"), Package(DriverSource.WindowsUpdate, "32.0.40000.1", @"PCI\VEN_1002&DEV_150E&REV_C7") }, gpu);
+            Assert.Equal("AMD_32.0.23033.5002", listed!.Version);
+            Assert.Equal(GraphicsNews.MakersNewest, DriverChecks.News(gpu.Version, listed, makerAnswered: true));
+            Assert.Equal(GraphicsNews.MakerDidntAnswer, DriverChecks.News(gpu.Version, listed, makerAnswered: false));
+            Assert.Equal(GraphicsNews.NewerThanMakers, DriverChecks.News("32.0.32016.5", listed, makerAnswered: true));
+            Assert.Equal(GraphicsNews.MakerLists, DriverChecks.News("32.0.21001.1", listed, makerAnswered: true));
+            Assert.Equal(GraphicsNews.NotListed, DriverChecks.News(gpu.Version, null, makerAnswered: true));
+        }
+
+        [Fact]
+        public void DriversAreFetchedAheadOnlyWhenNothingIsInTheWay()
+        {
+            Assert.True(DriverChecks.MayFetch(gameRunning: false, pluggedIn: true, downloading: false, busy: false, metered: false));
+            Assert.False(DriverChecks.MayFetch(true, true, false, false, false));
+            Assert.False(DriverChecks.MayFetch(false, false, false, false, false));
+            Assert.False(DriverChecks.MayFetch(false, true, true, false, false));
+            Assert.False(DriverChecks.MayFetch(false, true, false, true, false));
+            Assert.False(DriverChecks.MayFetch(false, true, false, false, true));
+        }
+
+        [Fact]
+        public void TheDeviceIsReadAfterAnInstallAndTheKeptDriverGoesBackWhenItDoesNotWork()
+        {
+            var lines = DriverScripts.ReadResult(new[] { "0=start", "0.now=32.0.32044.3010", "0.problem=43", "0.putback=0", "0.now=32.0.23033.5002", "0.problem=0", "0=21" });
+            Assert.Equal(("32.0.23033.5002", 0), DriverScripts.ItemDevice(lines, 0));
+            Assert.Equal((null, null), DriverScripts.ItemDevice(lines, 1));
+            Assert.Equal(DriverScriptResult.EarlierPutBack, DriverScripts.ItemState(lines, 0).Result);
+            Assert.Equal(DriverScriptResult.LeftBroken, DriverScripts.ResultOf(null, 22));
+            Assert.Equal(DriverScriptResult.EarlierPutBackNeedsRestart, DriverScripts.ResultOf(null, 23));
+            Assert.Equal(new DateTime(2026, 6, 24), DriverVersion.WmiDate("20260624000000.******+***"));
+            Assert.Null(DriverVersion.WmiDate(null));
+        }
+
+        [Fact]
+        public void AnInstallScriptKeepsAWorkingBackupAndWaitsForADueRestart()
+        {
+            var offer = new DriverOffer(Package(DriverSource.Lenovo, "AMD_32.0.32044.3010") with { Arguments = "/VERYSILENT", NeedsRestart = true }, Gpu("32.0.23033.5002"));
+            string Script(DriverOffer o) => DriverScripts.InstallBatch(new[] { new DriverBatchItem(o, @"C:\a.exe") }, Guid.Empty, null)!;
+            var script = Script(offer);
+            Assert.Contains("$restartDue = $true", script);
+            Assert.Contains("$restartDue = $false", Script(offer with { Package = offer.Package with { NeedsRestart = false } }));
+            // The backup of a driver that works is looked for before the present, broken one could replace it.
+            int stays = script.IndexOf("(the earlier one stays)", StringComparison.Ordinal);
+            Assert.InRange(stays, 1, script.IndexOf("/export-driver", StringComparison.Ordinal));
+            Assert.InRange(stays, 1, script.IndexOf("Remove-Item -LiteralPath $_.FullName -Recurse", StringComparison.Ordinal));
+            // Windows' own modules, and nothing compiled in the player's own temporary folder.
+            Assert.True(script.IndexOf("$env:PSModulePath", StringComparison.Ordinal) < script.IndexOf("Test-Path", StringComparison.Ordinal));
+            Assert.True(script.IndexOf("$env:TEMP = $staging", StringComparison.Ordinal) < script.IndexOf("Add-Type -TypeDefinition", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void ADriverThePlayerPutBackIsNotDownloadedAheadAgain()
+        {
+            var offer = new DriverOffer(Package(DriverSource.Lenovo, "AMD_32.0.32044.3010"), Gpu("32.0.23033.5002"));
+            var kept = new KeptDriver("x", "AMD", "AMD Radeon", "32.0.23033.5002", "AMD_32.0.32044.3010", null, offer.Device.InstanceId);
+            Assert.True(DriverChecks.WasPutBack(offer, new[] { kept }));
+            Assert.False(DriverChecks.WasPutBack(offer, new[] { kept with { ReplacedBy = "AMD_32.0.30000.1" } }));
+            Assert.False(DriverChecks.WasPutBack(offer, Array.Empty<KeptDriver>()));
+            Assert.True(DriverChecks.RunsAlready(offer, "32.0.32044.3010"));
+            Assert.False(DriverChecks.RunsAlready(offer, "32.0.23033.5002"));
+        }
+
         [Fact]
         public void ExitCodesBecomeResults()
         {

@@ -9084,11 +9084,11 @@ X / Y · X / Y
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
   <data name="DriversSourcesAsus" xml:space="preserve">
-    <value>يتم التحقق مرة يوميًا من قائمة برامج تشغيل ASUS ومن Windows Update. أنت تختار ما تثبّته؛ ولا يعيد Scarlett تشغيل الجهاز من تلقاء نفسه.</value>
+    <value>يتم التحقق مرة يوميًا من قائمة برامج تشغيل ASUS ومن Windows Update. تُنزَّل برامج تشغيل الشركة المصنّعة تلقائيًا أثناء الشحن؛ وأنت تختار ما تثبّته؛ ولا يعيد Scarlett تشغيل الجهاز من تلقاء نفسه.</value>
     <comment>UpdatesSettingsRows.Drivers.cs: under the page title on a ROG Ally</comment>
   </data>
   <data name="DriversSourcesLenovo" xml:space="preserve">
-    <value>يتم التحقق مرة يوميًا من قائمة برامج تشغيل Lenovo ومن Windows Update. أنت تختار ما تثبّته؛ ولا يعيد Scarlett تشغيل الجهاز من تلقاء نفسه.</value>
+    <value>يتم التحقق مرة يوميًا من قائمة برامج تشغيل Lenovo ومن Windows Update. تُنزَّل برامج تشغيل الشركة المصنّعة تلقائيًا أثناء الشحن؛ وأنت تختار ما تثبّته؛ ولا يعيد Scarlett تشغيل الجهاز من تلقاء نفسه.</value>
     <comment>UpdatesSettingsRows.Drivers.cs: under the page title on a Legion Go</comment>
   </data>
   <data name="CheckingForDriverUpdates" xml:space="preserve">
@@ -9271,10 +9271,6 @@ X / Y · X / Y
     <value>إعادة المحاولة</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
-  <data name="ScreenMayBlink" xml:space="preserve">
-    <value>قد تُظلم الشاشة لحظة أثناء التثبيت</value>
-    <comment>UpdatesSettingsRows.Drivers.cs</comment>
-  </data>
   <data name="RestartToFinishDrivers" xml:space="preserve">
     <value>إعادة التشغيل لإنهاء تحديثات برامج التشغيل</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
@@ -9322,14 +9318,6 @@ X / Y · X / Y
   <data name="GraphicsDriver" xml:space="preserve">
     <value>برنامج تشغيل الرسومات</value>
     <comment>UpdatesSettingsRows.Drivers.cs: the installed graphics driver version, shown when no newer one is offered</comment>
-  </data>
-  <data name="GraphicsDriverNewestLenovo" xml:space="preserve">
-    <value>لا يوجد أحدث من Lenovo أو Windows Update. برامج تشغيل AMD الخاصة غير معروضة: لا تدعمها AMD على الأجهزة المحمولة.</value>
-    <comment>UpdatesSettingsRows.Drivers.cs</comment>
-  </data>
-  <data name="GraphicsDriverNewestAsus" xml:space="preserve">
-    <value>لا يوجد أحدث من ASUS أو Windows Update. برامج تشغيل AMD الخاصة غير معروضة: لا تدعمها AMD على الأجهزة المحمولة.</value>
-    <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
   <data name="Limit0Device1" xml:space="preserve">
     <value>الحد {0} W · الجهاز {1} W</value>

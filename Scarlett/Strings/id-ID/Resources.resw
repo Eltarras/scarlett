@@ -8813,11 +8813,11 @@
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
   <data name="DriversSourcesAsus" xml:space="preserve">
-    <value>Diperiksa sekali sehari terhadap daftar driver ASUS dan Windows Update. Anda memilih apa yang akan diinstal; Scarlett tidak pernah mulai ulang dengan sendirinya.</value>
+    <value>Diperiksa sekali sehari terhadap daftar driver ASUS dan Windows Update. Driver dari produsen diunduh otomatis saat mengisi daya; Anda memilih apa yang akan diinstal; Scarlett tidak pernah mulai ulang dengan sendirinya.</value>
     <comment>UpdatesSettingsRows.Drivers.cs: under the page title on a ROG Ally</comment>
   </data>
   <data name="DriversSourcesLenovo" xml:space="preserve">
-    <value>Diperiksa sekali sehari terhadap daftar driver Lenovo dan Windows Update. Anda memilih apa yang akan diinstal; Scarlett tidak pernah mulai ulang dengan sendirinya.</value>
+    <value>Diperiksa sekali sehari terhadap daftar driver Lenovo dan Windows Update. Driver dari produsen diunduh otomatis saat mengisi daya; Anda memilih apa yang akan diinstal; Scarlett tidak pernah mulai ulang dengan sendirinya.</value>
     <comment>UpdatesSettingsRows.Drivers.cs: under the page title on a Legion Go</comment>
   </data>
   <data name="CheckingForDriverUpdates" xml:space="preserve">
@@ -9000,10 +9000,6 @@
     <value>Coba lagi</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
-  <data name="ScreenMayBlink" xml:space="preserve">
-    <value>layar mungkin menjadi gelap sejenak saat driver diinstal</value>
-    <comment>UpdatesSettingsRows.Drivers.cs</comment>
-  </data>
   <data name="RestartToFinishDrivers" xml:space="preserve">
     <value>Mulai ulang untuk menyelesaikan pembaruan driver</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
@@ -9051,14 +9047,6 @@
   <data name="GraphicsDriver" xml:space="preserve">
     <value>Driver grafis</value>
     <comment>UpdatesSettingsRows.Drivers.cs: the installed graphics driver version, shown when no newer one is offered</comment>
-  </data>
-  <data name="GraphicsDriverNewestLenovo" xml:space="preserve">
-    <value>Tidak ada yang lebih baru dari Lenovo atau Windows Update. Driver bawaan AMD tidak ditawarkan: AMD tidak mendukungnya pada perangkat handheld.</value>
-    <comment>UpdatesSettingsRows.Drivers.cs</comment>
-  </data>
-  <data name="GraphicsDriverNewestAsus" xml:space="preserve">
-    <value>Tidak ada yang lebih baru dari ASUS atau Windows Update. Driver bawaan AMD tidak ditawarkan: AMD tidak mendukungnya pada perangkat handheld.</value>
-    <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
   <data name="Limit0Device1" xml:space="preserve">
     <value>Batas {0} W · perangkat {1} W</value>
