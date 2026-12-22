@@ -945,8 +945,9 @@ As built in step 4, part B (`Scarlett/Layout/FocusManager.cs`, free of XAML and 
   region's: Home's buttons take the cursor from the header while the hero shows a game, but from the row and the strip
   only while the row's pick is a game, and those two differ on the Full library tile once the hero shows a Quick
   Resume card. Decision 7's "a region can say when it takes the cursor" couldn't give both, so it is built this way.
-  On a tab, a list or carousel the layout draws that has no items (and no trailing node) is passed by: the next target
-  is tried, and with none left the move goes on from the list the same way. Only `back` may still land on it.
+  A list or carousel the layout draws itself that has no items (and no trailing node) is passed by: the next target is
+  tried, and with none left the move goes on from the list the same way. `back` takes the first showing target, items or
+  not.
 - **Where the cursor starts and lands.** A variant's root says where the cursor starts (`"focus": { "start": "row" }`)
   and, optionally, where it lands coming in from the frame, by move (`"enter": { "down": [...], "back": [...] }`,
   targets as a move's); a move it doesn't name lands on the start. Landing on a region by Left puts the cursor on its

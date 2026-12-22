@@ -430,6 +430,44 @@ namespace Scarlett.Tests
             if (!spatial) Assert.Equal(OnScreen("list"), focus.Find(OnScreen("end"), FocusManager.Back));
         }
 
+        private static FocusRegion Region(string id, string move, params string[] to) =>
+            new(id, null, new Dictionary<string, IReadOnlyList<MoveTarget>> { [move] = to.Select(t => new MoveTarget(t)).ToArray() });
+
+        [Fact]
+        public void BackTakesTheFirstShowingTargetEvenAnEmptyListSoItNeverBounces()
+        {
+            bool showing = true;
+            var focus = Cursor(new FocusGraph(new[]
+            {
+                new FocusRegion("main", null, LayoutNode.NoMoves), Region("a", "back", "main", "b"), Region("b", "back", "main", "a"),
+            }, "main", showing: id => id != "main" || showing, empty: id => id == "main"));
+            Assert.Equal(OnScreen("main"), focus.Find(OnScreen("a"), FocusManager.Back));
+            Assert.Equal(OnScreen("main"), focus.Find(OnScreen("b"), FocusManager.Back));
+            // One that is hidden is still passed over.
+            showing = false;
+            Assert.Equal(OnScreen("b"), focus.Find(OnScreen("a"), FocusManager.Back));
+        }
+
+        [Fact]
+        public void AMoveTriesTheWayPastEachEmptyListInOrder()
+        {
+            // The first empty list leads nowhere (it names no way down, or only one back to itself); the second leads on.
+            foreach (var first in new[] { new FocusRegion("a", null, LayoutNode.NoMoves), Region("a", "down", "a"), Region("a", "down", "b", "a") })
+            {
+                var focus = Cursor(new FocusGraph(new[]
+                {
+                    Region("top", "down", "a", "b"), first, Region("b", "down", "a", "end"), new FocusRegion("end", null, LayoutNode.NoMoves),
+                }, "top", empty: id => id is "a" or "b"));
+                Assert.Equal(OnScreen("end"), focus.Find(FocusManager.Down));
+            }
+            // A target with something in it comes before any way past an empty one.
+            var direct = Cursor(new FocusGraph(new[]
+            {
+                Region("top", "down", "a", "b"), Region("a", "down", "end"), new FocusRegion("b", null, LayoutNode.NoMoves), new FocusRegion("end", null, LayoutNode.NoMoves),
+            }, "top", empty: id => id == "a"));
+            Assert.Equal(OnScreen("b"), direct.Find(FocusManager.Down));
+        }
+
         [Fact]
         public void EmptyListsNamingEachOtherLeaveTheCursorWhereItIs()
         {

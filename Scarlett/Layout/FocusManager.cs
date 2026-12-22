@@ -232,7 +232,7 @@ namespace Scarlett.Layout
     /// <c>focus.enter</c> says for that move, otherwise on the region it starts on.</item>
     /// <item>A move that names nothing the cursor can take leaves it where it is.</item>
     /// <item>A list with no items has nothing to show the cursor on: a move passes it by for the next target, or goes on
-    /// through it the way it was going. Only <c>back</c> may still land there, so B is never stuck.</item>
+    /// through it the way it was going. Only <c>back</c> still lands there, so B always leads out.</item>
     /// </list>
     /// Landing on a region by Left puts the cursor on its last place (Options, coming to the hero's buttons from the
     /// panel), any other move on its first. Nothing here runs per frame: a press is a few dictionary lookups and the
@@ -360,24 +360,28 @@ namespace Scarlett.Layout
         };
 
         /// <summary>
-        /// The first target that takes the cursor. When none does but one is a list with no items, the move goes on from
-        /// that list the same way, so what lies past it is still reached; B lands on it instead (its own B leaves the tab).
+        /// The first target that takes the cursor. When none does, the move goes on the same way from each target that is
+        /// a list with no items, in order, so what lies past them is still reached. B takes the first target that is
+        /// showing, items or not: skipping one would send B on to another region, and two that name each other as the way
+        /// round an empty list would pass the cursor between them for ever.
         /// </summary>
-        private static string? First(FocusGraph graph, IReadOnlyList<MoveTarget> targets, string move)
+        private static string? First(FocusGraph graph, IReadOnlyList<MoveTarget> targets, string move, HashSet<string>? passed = null)
         {
-            // Each round passes one empty region, so more rounds than regions would only go in a circle.
-            for (int round = graph.Regions.Count; round > 0; round--)
+            bool empty = false;
+            for (int i = 0; i < targets.Count; i++)
             {
-                string? empty = null;
-                for (int i = 0; i < targets.Count; i++)
-                {
-                    if (graph.Takes(targets[i])) return targets[i].Id;
-                    if (empty == null && graph.TakesNothing(targets[i])) empty = targets[i].Id;
-                }
-                if (empty == null || move == Back) return empty;
-                if (!graph.Region(empty)!.Moves.TryGetValue(move, out var on)) return null;
-                targets = on;
+                if (graph.Takes(targets[i])) return targets[i].Id;
+                if (!graph.TakesNothing(targets[i])) continue;
+                if (move == Back) return targets[i].Id;
+                empty = true;
             }
+            if (!empty) return null;
+            // Only a move into an empty list gets here, so only that allocates. Each list is passed once: they may name each other.
+            passed ??= new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < targets.Count; i++)
+                if (graph.TakesNothing(targets[i]) && passed.Add(targets[i].Id)
+                    && graph.Region(targets[i].Id)!.Moves.TryGetValue(move, out var on) && First(graph, on, move, passed) is string past)
+                    return past;
             return null;
         }
 
