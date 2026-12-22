@@ -4289,6 +4289,12 @@
   <data name="ChatSending" xml:space="preserve">
     <value>Enviando…</value>
   </data>
+  <data name="ChatUnconfirmed" xml:space="preserve">
+    <value>Aún sin confirmar</value>
+  </data>
+  <data name="ChatNotSentTo0" xml:space="preserve">
+    <value>Tu mensaje para {0} no se envió</value>
+  </data>
   <data name="ChatCouldntSend" xml:space="preserve">
     <value>No enviado</value>
   </data>

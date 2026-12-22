@@ -65,6 +65,9 @@ namespace Scarlett.Surfaces
         /// <summary>The rows' game pictures still to load: only near the cursor or where the list was scrolled to.</summary>
         private readonly Dictionary<int, (Border Tile, string Game)> _thumbs = new();
         private string? _builtKey;
+        /// <summary>The build's key without the new messages, and the new message each row shows ("" for none): a message read or come in changes only its row.</summary>
+        private string? _restKey;
+        private readonly List<string> _rowMessages = new();
 
         // The selected row's look, set on the rows that change rather than on every row each time.
         private int _ringRow = -1, _fillRow = -1;
@@ -81,7 +84,7 @@ namespace Scarlett.Surfaces
             _feed = feed;
             _chatFeed = chatFeed;
             _view = view;
-            _model = new FriendsViewModel(() => feed.People, host.OpenTitle, host.OpenUri, chatFeed.Peek, OpenChat);
+            _model = new FriendsViewModel(() => feed.People, host.OpenTitle, host.OpenUri, chatFeed.Peek, p => OpenChat(p));
             // Resolved now, as the cursor needs the regions before the tab is first shown; drawn when the page is first built.
             _layout = layouts.Resolve(FriendsLayout.Surface, FriendsLayout.Resolve);
             var plan = _layout.Plan ?? FriendsLayout.LastResort();
@@ -249,10 +252,39 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void Show()
         {
-            if (!IsBuilt()) { Build(); return; }
+            if (!IsBuilt() && !SwapMessages()) { Build(); return; }
             _model.Refresh(); // the same friends in the same order (the key says so), with their latest times
             UpdateTimes();
+            _settle?.Start(); // built ahead: the picked friend's art and messages were left for now
         }
+
+        /// <summary>
+        /// Only new messages differ from what was built, with every friend still in their place (one opened and read): those
+        /// friends' rows are drawn again, not the page. False when more than that changed.
+        /// </summary>
+        private bool SwapMessages()
+        {
+            if (_builtKey == null || _spotlight == null || _restKey != RestKey()) return false;
+            _model.Refresh();
+            var people = _model.List;
+            if (people.Count != _rows.Count || people.Count != _rowMessages.Count) return false;
+            for (int i = 0; i < people.Count; i++)
+            {
+                if (MessageOf(people[i]) == _rowMessages[i]) continue;
+                if (_rows[i].Parent is not StackPanel list) return false;
+                int at = list.Children.IndexOf(_rows[i]);
+                _thumbs.Remove(i);
+                list.Children[at] = FriendRow(people[i], i);
+                if (_ringRow == i) _ringRow = -1;
+                if (_fillRow == i) _fillRow = -1;
+            }
+            _builtKey = BuiltKey();
+            LoadThumbs(_model.Index);
+            RefreshFocus();
+            return true;
+        }
+
+        private string MessageOf(Person p) => _model.Peek(p) is { Unread: true } peek ? peek.MessageId ?? "new" : "";
 
         /// <summary>Built, and from the friends as they are now (all but their times).</summary>
         private bool IsBuilt() => _builtKey == BuiltKey() && _spotlight != null;
@@ -261,7 +293,11 @@ namespace Scarlett.Surfaces
         /// What the page is built from: the friends and their order (FriendsViewModel.ContentKey, without times), and
         /// whether the friends have been asked for and any service answered (the spotlight's message when there are none).
         /// </summary>
-        private string BuiltKey() => $"{_feed.Loaded}|{_feed.AnyLinked}|{_feed.Unreachable}|{string.Join(",", _feed.SignedOut)}|{_model.ContentKey()}";
+        private string BuiltKey() => $"{FeedKey()}|{_model.ContentKey()}";
+
+        private string RestKey() => $"{FeedKey()}|{_model.ContentKey(messages: false)}";
+
+        private string FeedKey() => $"{_feed.Loaded}|{_feed.AnyLinked}|{_feed.Unreachable}|{string.Join(",", _feed.SignedOut)}";
 
         /// <summary>Set the words of the time-bearing lines that read differently now, on the page as built.</summary>
         private void UpdateTimes()
@@ -323,7 +359,9 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>"Play Hades" for an installed game, "Open Hades" otherwise.</summary>
-        private string GameLabel(string game) => L10n.Get(_host.EntryForTitle(game)?.Installed == true ? "Play" : "Open") + " " + game;
+        private string GameLabel(string game) => GameVerb(game) + " " + game;
+
+        private string GameVerb(string game) => L10n.Get(_host.EntryForTitle(game)?.Installed == true ? "Play" : "Open");
 
         /// <summary>
         /// The selected row's ring (while the cursor is in the list) and fill, and the list following it. Called on every
@@ -431,6 +469,8 @@ namespace Scarlett.Surfaces
             _thumbs.Clear();
             _rows.Clear();
             _statuses.Clear();
+            _rowMessages.Clear();
+            _restKey = RestKey();
             _ringRow = _fillRow = -1; // the new rows have neither
             var list = new StackPanel { Spacing = 2, Padding = new Thickness(8, 4, 8, 12) };
             _scroll = new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalScrollMode = ScrollMode.Enabled };
@@ -471,7 +511,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>A line's view: the header's words, the friend's row (which <see cref="_rows"/> takes in), or the offer to sign in.</summary>
-        private FrameworkElement Line(FriendLine line) => line.Person is { } p ? FriendRow(p) : line.More ? MoreRow() : new TextBlock
+        private FrameworkElement Line(FriendLine line) => line.Person is { } p ? FriendRow(p, _rows.Count) : line.More ? MoreRow() : new TextBlock
         {
             Text = line.Header, FontSize = TypeRamp.Label, FontWeight = TypeRamp.SemiBold, Margin = new Thickness(10, 10, 0, 4),
             Foreground = line.Green ? Palette.AccentBrush : new SolidColorBrush(Palette.TextSecondary),
@@ -523,7 +563,8 @@ namespace Scarlett.Surfaces
             _view.Children.Add(_nobody);
         }
 
-        private Border FriendRow(Person p)
+        /// <summary>A friend's row at a place in the list: a new one at its end, or in place of the one there.</summary>
+        private Border FriendRow(Person p, int index)
         {
             var peek = _model.Peek(p) is { Unread: true } unread ? unread : null;
             var row = new Grid { ColumnSpacing = 10, Padding = new Thickness(8, 5, 8, 5), MinHeight = 46 };
@@ -541,10 +582,8 @@ namespace Scarlett.Surfaces
                 Foreground = new SolidColorBrush(peek != null ? Palette.Text : Palette.TextSecondary),
             };
             text.Children.Add(status);
-            _statuses.Add((status, statusText));
             Grid.SetColumn(text, 1);
             row.Children.Add(text);
-            int index = _rows.Count;
             if (peek == null && p.ShownGame is string game)
             {
                 // The game's picture comes in once the row is near the cursor or in view; until then, and for a game nobody
@@ -572,7 +611,18 @@ namespace Scarlett.Surfaces
                 ShowSpotlight();
                 RefreshFocus();
             };
-            _rows.Add(view);
+            if (index < _rows.Count)
+            {
+                _rows[index] = view;
+                _statuses[index] = (status, statusText);
+                _rowMessages[index] = MessageOf(p);
+            }
+            else
+            {
+                _rows.Add(view);
+                _statuses.Add((status, statusText));
+                _rowMessages.Add(MessageOf(p));
+            }
             return view;
         }
 

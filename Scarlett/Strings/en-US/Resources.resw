@@ -10882,6 +10882,14 @@
     <value>Sending…</value>
     <comment>Under a message on its way</comment>
   </data>
+  <data name="ChatUnconfirmed" xml:space="preserve">
+    <value>Not confirmed yet</value>
+    <comment>Under a message the service took while the conversation couldn't be read, so it isn't known yet whether it arrived</comment>
+  </data>
+  <data name="ChatNotSentTo0" xml:space="preserve">
+    <value>Your message to {0} wasn't sent</value>
+    <comment>Notice when a message didn't go and the player is elsewhere by then. {0} is the friend's name</comment>
+  </data>
   <data name="ChatCouldntSend" xml:space="preserve">
     <value>Not sent</value>
     <comment>Under a message the service refused, or took and never listed</comment>

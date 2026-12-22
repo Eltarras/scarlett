@@ -39,12 +39,15 @@ namespace Scarlett.Surfaces
             {
                 switch (button)
                 {
+                    // Typing: the keyboard takes A too. Asking again would move the page with every letter.
+                    case PadButton.A when page.Margin.Bottom > 0 && OnScreenKeyboard.Up(out _):
+                        return true;
                     case PadButton.A:
                         web.Focus(FocusState.Programmatic);
                         if (web.CoreWebView2 is { } core) _ = core.ExecuteScriptAsync("(document.querySelector('textarea') || document.body).focus()");
                         OnScreenKeyboard.Show();
                         // The page's box is at its foot, where the keyboard comes up.
-                        page.Margin = new Thickness(0, 0, 0, page.ActualHeight * 0.45);
+                        if (page.Margin.Bottom == 0) page.Margin = new Thickness(0, 0, 0, page.ActualHeight * 0.45);
                         return true;
                     case PadButton.B when page.Margin.Bottom > 0:
                         // The first B closes the keyboard, the next one the page.

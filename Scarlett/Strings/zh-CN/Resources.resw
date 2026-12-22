@@ -10505,6 +10505,12 @@ X / Y · X / Y
   <data name="ChatSending" xml:space="preserve">
     <value>正在发送…</value>
   </data>
+  <data name="ChatUnconfirmed" xml:space="preserve">
+    <value>尚未确认</value>
+  </data>
+  <data name="ChatNotSentTo0" xml:space="preserve">
+    <value>给 {0} 的消息未发送</value>
+  </data>
   <data name="ChatCouldntSend" xml:space="preserve">
     <value>未发送</value>
   </data>

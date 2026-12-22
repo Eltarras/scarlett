@@ -10,6 +10,7 @@ using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Theming;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
@@ -30,6 +31,12 @@ namespace Scarlett.Surfaces
         private string? _shownPerson;
         private string? _artFor, _artPath;
         private ChatView? _chat;
+        /// <summary>Conversations put aside for another friend with something that would be lost: a message on its way or not sent, or words in the box.</summary>
+        private readonly Dictionary<string, ChatView> _kept = new(StringComparer.Ordinal);
+        /// <summary>The friend and service answer the place under the banner is filled for.</summary>
+        private string? _bodyFor;
+        /// <summary>The words on the banner's play button, in full and short, for a panel too narrow for the game's name.</summary>
+        private (TextBlock View, string Full, string Short)? _playLabel;
         private DispatcherQueueTimer? _settle;
 
         private Grid MakeSpotlight()
@@ -54,8 +61,8 @@ namespace Scarlett.Surfaces
             if (_spotlight == null || _banner == null || _body == null) return;
             if (_onMore || _model.Selected is not Person p)
             {
-                EndChat();
-                _chat = null;
+                PutChatAside();
+                _bodyFor = null;
                 _shownPerson = null;
                 _status = null;
                 _banner.Children.Clear();
@@ -74,7 +81,7 @@ namespace Scarlett.Surfaces
             }
 
             // A conversation belongs to one friend: another one picked (or this one gone) closes it.
-            if (_chat != null && _chat.Friend.Key != p.Key) { EndChat(); _chat = null; }
+            if (_chat != null && _chat.Friend.Key != p.Key) PutChatAside();
             string shown = $"{p.Key}|{p.Name}|{p.Avatar}|{p.Online}|{p.Game}|{p.LastGame}|{ChatLabel(p)}";
             if (shown != _shownPerson)
             {
@@ -97,7 +104,9 @@ namespace Scarlett.Surfaces
             {
                 if (_onMore || _model.Selected is not Person p || !_host.IsShowing(this)) return;
                 LoadBannerArt(p);
-                if (!Chatting) _chat?.Preview();
+                if (Chatting) return;
+                AttachChat(p);
+                _chat?.Preview();
             };
             return timer;
         }
@@ -133,7 +142,14 @@ namespace Scarlett.Surfaces
             row.Children.Add(who);
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Bottom };
-            if (p.ShownGame is string game) buttons.Children.Add(BannerButton("A", GameLabel(game), primary: true, () => _model.Run(FriendsViewModel.Play)));
+            _playLabel = null;
+            if (p.ShownGame is string game)
+            {
+                string full = GameLabel(game);
+                var play = BannerButton("A", full, primary: true, () => _model.Run(FriendsViewModel.Play));
+                if (play.Child is StackPanel { Children: [.., TextBlock words] }) _playLabel = (words, full, GameVerb(game));
+                buttons.Children.Add(play);
+            }
             if (ChatLabel(p) is string chat) buttons.Children.Add(BannerButton("X", chat, primary: false, () => _model.Run(FriendsViewModel.Chat)));
             Grid.SetColumn(buttons, 2);
             row.Children.Add(buttons);
@@ -184,6 +200,12 @@ namespace Scarlett.Surfaces
             body.Margin = new Thickness(0, 0, 0, typing ? Math.Max(0, height - 230) : 0);
             if (banner.Children.Count == 0 || banner.Children[^1] is not Grid row) return;
             double face = banner.Height < 150 ? 48 : 72;
+            // The friend's name comes before the game's, which is under it as well.
+            if (_playLabel is { } label)
+            {
+                string words = panel.ActualWidth < 640 ? label.Short : label.Full;
+                if (label.View.Text != words) label.View.Text = words;
+            }
             if (row.Children[0] is Viewbox avatar) avatar.Width = avatar.Height = face;
             row.Children[2].Visibility = Chatting ? Visibility.Collapsed : Visibility.Visible;
         }
@@ -263,24 +285,51 @@ namespace Scarlett.Surfaces
         private string? ChatLabel(Person p) => _chatFeed.For(p.Service) is not { } service ? null
             : service.Can.Read ? L10n.Get("Chat") : service.WebChat(p.Id) != null ? L10n.Get("ChatSteam") : null;
 
+        /// <summary>
+        /// The place under the banner. A conversation isn't built until the cursor rests on the friend (or X is pressed):
+        /// running down the list would build one for every friend passed.
+        /// </summary>
         private void ShowBody(Person p)
         {
             var body = _body!;
             if (_chat != null) return; // this friend's, as it stands (a message half typed, the place scrolled to)
+            bool readable = _chatFeed.For(p.Service)?.Can.Read == true;
+            string filled = $"{p.Key}|{readable}|{p.Name}";
+            if (_bodyFor == filled) return;
+            _bodyFor = filled;
             body.Children.Clear();
-            if (_chatFeed.For(p.Service) is { Can.Read: true } service)
-            {
-                _chat = new ChatView(_host, _chatFeed, p, service, enter: () => OpenChat(p), closed: EndChat);
-                _chat.TypingChanged += SizeForTyping;
-                body.Children.Add(_chat.View);
-                return;
-            }
+            if (readable) return;
             string text = ChatLabel(p) != null ? L10n.Format("ChatSteamOnly", p.Name) : L10n.Format("ChatNotHere", p.ServiceName);
             body.Children.Add(Message("\uE8BD", null, text, null, null).View);
         }
 
+        /// <summary>The conversation with the picked friend under the banner, as it was left if it was put aside.</summary>
+        private void AttachChat(Person p)
+        {
+            if (_chat != null || _body is not { } body || _chatFeed.For(p.Service) is not { Can.Read: true } service) return;
+            if (!_kept.Remove(p.Key, out _chat))
+            {
+                _chat = new ChatView(_host, _chatFeed, p, service, enter: typing => OpenChat(p, typing), closed: EndChat);
+                _chat.TypingChanged += SizeForTyping;
+            }
+            body.Children.Clear();
+            body.Children.Add(_chat.View);
+        }
+
+        /// <summary>Another friend picked: the conversation is let go, unless something in it would be lost.</summary>
+        private void PutChatAside()
+        {
+            EndChat();
+            if (_chat is not { } chat) return;
+            _chat = null;
+            _bodyFor = null;
+            _body?.Children.Clear();
+            if (chat.HasUnsent) _kept[chat.Friend.Key] = chat;
+        }
+
         /// <summary>The conversation with the picked friend gets the controller (X, or a touch in it).</summary>
-        private bool OpenChat(Person p)
+        /// <param name="typing">The message box was touched, or typing begins: it has the keyboard's focus, and keeps it.</param>
+        private bool OpenChat(Person p, bool typing = false)
         {
             if (_chatFeed.For(p.Service) is not { } service) return false;
             if (!service.Can.Read)
@@ -289,11 +338,14 @@ namespace Scarlett.Surfaces
                 WebChatPanel.Open(_host, url, p);
                 return true;
             }
+            if (_model.Selected?.Key == p.Key) AttachChat(p);
             if (_chat is not { } chat || chat.Friend.Key != p.Key) return false;
             if (chat.Active) return true;
             // Read now, so no longer new: the friend stays where the list has them until the page is left.
             if (_model.Peek(p)?.Unread == true) _model.Held = p.Key;
-            _host.SelectContentWithPointer(); // a touch while the cursor was on the header
+            // A touch while the cursor was on the header. It moves the focus to the page, so the box takes it back.
+            if (!typing || !_host.HasFocus(this)) _host.SelectContentWithPointer();
+            if (typing) chat.FocusBox();
             chat.Enter();
             SizeBanner();
             RefreshFocus();

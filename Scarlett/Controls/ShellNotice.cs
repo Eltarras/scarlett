@@ -136,7 +136,7 @@ namespace Scarlett.Controls
             }
             catch (Exception ex)
             {
-                DebugLogger.Log($"[Notice] couldn't show \"{_text}\": {ex.Message}");
+                DebugLogger.Log($"[Notice] couldn't show a notice ({_kind}, {_text?.Length} characters): {ex.Message}");
                 TakeDown();
             }
         }

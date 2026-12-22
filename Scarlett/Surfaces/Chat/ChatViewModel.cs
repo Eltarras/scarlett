@@ -5,8 +5,8 @@ using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
 {
-    /// <summary>How a line of the conversation stands: on the service, on its way there, or refused.</summary>
-    internal enum ChatLineState { Sent, Sending, Failed }
+    /// <summary>How a line of the conversation stands: on the service, on its way there, taken but not checked yet, or not sent.</summary>
+    internal enum ChatLineState { Sent, Sending, Unconfirmed, Failed }
 
     /// <summary>A line of the conversation as the screen shows it, oldest first.</summary>
     /// <param name="Mine">The player wrote it: shown on the right.</param>
@@ -37,7 +37,7 @@ namespace Scarlett.Surfaces
             Reload = "chat.reload", Close = "chat.close";
 
         /// <summary>A message sent from here stays shown this long while the service's answers don't list it yet.</summary>
-        private static readonly TimeSpan LocalGrace = TimeSpan.FromMinutes(2);
+        private static readonly TimeSpan ClockSlack = TimeSpan.FromMinutes(2);
 
         /// <summary>
         /// After the service says it took a message, the conversation is read again after these waits: the message only
@@ -48,7 +48,7 @@ namespace Scarlett.Surfaces
         /// <summary>How the confirming reads wait. The tests make it instant.</summary>
         internal static Func<TimeSpan, Task> Wait = Task.Delay;
 
-        private readonly string _me;
+        private readonly Func<string?> _whoAmI;
         private readonly IReadOnlyList<string> _quickReplies;
         private readonly Func<string?, Task<ChatPage?>> _read;
         private readonly Func<string, Task<bool>> _send;
@@ -56,25 +56,39 @@ namespace Scarlett.Surfaces
         private readonly Action? _openService;
         private readonly Func<DateTimeOffset> _now;
 
-        /// <summary>From the service, oldest first, plus messages sent from here it doesn't list yet (ids "local:…").</summary>
+        /// <summary>From the service, oldest first.</summary>
         private List<ChatMessage> _received = new();
-        private readonly List<(int Number, string Text, ChatLineState State)> _outgoing = new();
+
+        /// <summary>A message sent from here that the conversation doesn't list yet.</summary>
+        private sealed class Outgoing
+        {
+            public required int Number;
+            public required string Text;
+            public required DateTimeOffset At;
+            /// <summary>The player's messages with the same words that were there before this one: none of them is it.</summary>
+            public required HashSet<string> Before;
+            /// <summary>Typed, not a quick reply: its words go back in the box when it isn't sent.</summary>
+            public required bool Typed;
+            public ChatLineState State = ChatLineState.Sending;
+        }
+
+        private readonly List<Outgoing> _outgoing = new();
         private int _sent;
         private string? _continuation;
         private bool _loadingOlder;
 
-        /// <param name="me">The player's id on the service: their messages go on the right.</param>
+        /// <param name="me">The player's id on the service, as of now: their messages go on the right.</param>
         /// <param name="quickReplies">"Want to play?", "Give me 5 min", … in the player's language.</param>
         /// <param name="read">A page of the conversation: the newest (null) or the one before a continuation. Null when it couldn't be read.</param>
         /// <param name="send">Sends a text message. True when the service took it.</param>
         /// <param name="close">Back to Friends.</param>
         /// <param name="beginTyping">Focuses the message box and brings up the keyboard.</param>
         /// <param name="openService">For a service Scarlett can only read: opens its own chat, to reply there. Nothing is sent from here then.</param>
-        public ChatViewModel(Person friend, string me, IReadOnlyList<string> quickReplies, Func<string?, Task<ChatPage?>> read,
+        public ChatViewModel(Person friend, Func<string?> me, IReadOnlyList<string> quickReplies, Func<string?, Task<ChatPage?>> read,
             Func<string, Task<bool>> send, Action close, Action beginTyping, Func<DateTimeOffset>? now = null, Action? openService = null)
         {
             Friend = friend;
-            _me = me;
+            _whoAmI = me;
             _quickReplies = quickReplies;
             _read = read;
             _send = send;
@@ -117,6 +131,12 @@ namespace Scarlett.Surfaces
         /// <summary>A message is on its way: the next waits for it, so they arrive in order.</summary>
         public bool Sending => _outgoing.Any(o => o.State == ChatLineState.Sending);
 
+        /// <summary>A message the service took that no read has been able to check yet: the next one settles it.</summary>
+        public bool HasUnconfirmed => _outgoing.Any(o => o.State == ChatLineState.Unconfirmed);
+
+        /// <summary>Something here would be lost with this model: a message on its way or not sent, or words in the box.</summary>
+        public bool HasUnsent => _outgoing.Count > 0 || Draft.Length > 0;
+
         /// <summary>The service has older messages before the first one shown.</summary>
         public bool HasOlder => _continuation != null;
 
@@ -131,6 +151,12 @@ namespace Scarlett.Surfaces
 
         /// <summary>The service said it took a message, but the conversation never listed it (for the log).</summary>
         public event Action? NotDelivered;
+
+        /// <summary>A message is marked as not sent, whichever way it went wrong.</summary>
+        public event Action? NotSent;
+
+        /// <summary>The newest page came: what the friend wrote is on screen now.</summary>
+        public event Action? NewestRead;
         public Task LastOlder { get; private set; } = Task.CompletedTask;
 
         public IReadOnlyList<ChatRowItem> Row
@@ -151,15 +177,16 @@ namespace Scarlett.Surfaces
         {
             get
             {
-                var lines = _received.Select(m => new ChatLine(m.Id, m.SenderId == _me, m.Text, m.HasOther, m.At, ChatLineState.Sent)).ToList();
+                string? me = _whoAmI();
+                var lines = _received.Select(m => new ChatLine(m.Id, m.SenderId == me, m.Text, m.HasOther, m.At, ChatLineState.Sent)).ToList();
                 foreach (var o in _outgoing)
-                    lines.Add(new ChatLine("out:" + o.Number, true, o.Text, false, _now(), o.State));
+                    lines.Add(new ChatLine("out:" + o.Number, true, o.Text, false, o.At, o.State));
                 return lines;
             }
         }
 
         /// <summary>The newest message from the service (not one only sent from here): what the conversation ends on.</summary>
-        public ChatMessage? Newest => _received.LastOrDefault(m => !IsLocal(m));
+        public ChatMessage? Newest => _received.LastOrDefault();
 
         /// <summary>Shows a page read earlier while <see cref="LoadAsync"/> asks again.</summary>
         public void Show(ChatPage page)
@@ -176,9 +203,10 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Reads the newest page again (the conversation is open while the inbox is polled). Older pages already shown
-        /// stay; within the newest page's time the service's answer wins, so a message deleted meanwhile goes.
+        /// stay; within the newest page's time the service's answer wins, so a message deleted meanwhile goes. False when
+        /// it couldn't be read, which says nothing about whether a message arrived.
         /// </summary>
-        public async Task RefreshAsync()
+        public async Task<bool> RefreshAsync()
         {
             ChatPage? page;
             try { page = await _read(null); }
@@ -187,13 +215,17 @@ namespace Scarlett.Surfaces
             {
                 if (Status == ChatStatus.Loading) Status = ChatStatus.Failed;
                 Changed?.Invoke();
-                return;
+                return false;
             }
             bool first = Status != ChatStatus.Ready;
             Merge(page.Messages, newest: true);
             if (first) _continuation = page.Continuation;
             Status = ChatStatus.Ready;
+            // Not checked when they were sent, and this page doesn't have them either.
+            foreach (var o in _outgoing.Where(o => o.State == ChatLineState.Unconfirmed).ToList()) MarkNotDelivered(o);
             Changed?.Invoke();
+            NewestRead?.Invoke();
+            return true;
         }
 
         private async Task LoadOlderAsync()
@@ -215,30 +247,35 @@ namespace Scarlett.Surfaces
 
         private void Merge(IReadOnlyList<ChatMessage> page, bool newest)
         {
-            var now = _now();
             var ids = new HashSet<string>(page.Select(m => m.Id), StringComparer.Ordinal);
-            var kept = new List<ChatMessage>();
             DateTimeOffset? from = newest && page.Count > 0 ? page.Min(m => m.At) : null;
-            foreach (var m in _received)
-            {
-                if (ids.Contains(m.Id)) continue;
-                if (IsLocal(m))
-                {
-                    // Sent from here: gone once the service lists it (the player's, the same text), or after a while.
-                    bool listed = page.Any(p => p.SenderId == _me && p.Text == m.Text && p.At >= m.At - LocalGrace);
-                    if (!listed && now - m.At < LocalGrace) kept.Add(m);
-                    continue;
-                }
-                // The newest page covers its own time: what it no longer lists there was deleted.
-                if (from is DateTimeOffset start && m.At >= start) continue;
-                kept.Add(m);
-            }
+            // The newest page covers its own time: what it no longer lists there was deleted.
+            var kept = _received.Where(m => !ids.Contains(m.Id) && !(from is DateTimeOffset start && m.At >= start)).ToList();
             var added = new HashSet<string>(StringComparer.Ordinal);
             kept.AddRange(page.Where(m => added.Add(m.Id)));
             _received = kept.OrderBy(m => m.At).ToList();
+
+            // Listed, so sent, even one marked otherwise before: the service's line takes its place, one for each.
+            foreach (var o in _outgoing.ToList())
+            {
+                if (Listed(o) is not { } listed) continue;
+                _outgoing.Remove(o);
+                foreach (var other in _outgoing.Where(other => other.Text == o.Text)) other.Before.Add(listed.Id);
+                // Its words had gone back in the box to try again: they arrived after all.
+                if (o.State == ChatLineState.Failed && Draft == o.Text)
+                {
+                    Draft = "";
+                    ClampFocus();
+                }
+            }
         }
 
-        private static bool IsLocal(ChatMessage m) => m.Id.StartsWith("local:", StringComparison.Ordinal);
+        /// <summary>The service's own copy of a message sent from here: the player's, the same words, and not one from before it.</summary>
+        private ChatMessage? Listed(Outgoing o)
+        {
+            string? me = _whoAmI();
+            return _received.FirstOrDefault(m => me != null && m.SenderId == me && m.Text == o.Text && m.At >= o.At - ClockSlack && !o.Before.Contains(m.Id));
+        }
 
         private bool PressFocused()
         {
@@ -268,46 +305,65 @@ namespace Scarlett.Surfaces
             // Sending a refused message again: the new attempt replaces it.
             int failed = _outgoing.FindIndex(o => o.State == ChatLineState.Failed && o.Text == text);
             if (failed >= 0) _outgoing.RemoveAt(failed);
-            int number = ++_sent;
-            _outgoing.Add((number, text, ChatLineState.Sending));
+            string? me = _whoAmI();
+            var sending = new Outgoing
+            {
+                Number = ++_sent, Text = text, At = _now(), Typed = fromDraft,
+                Before = _received.Where(m => m.SenderId == me && m.Text == text).Select(m => m.Id).ToHashSet(StringComparer.Ordinal),
+            };
+            _outgoing.Add(sending);
             if (fromDraft) Draft = "";
             ClampFocus();
             Changed?.Invoke();
-            LastSend = SendAsync(number, text);
+            LastSend = SendAsync(sending);
             return true;
         }
 
-        private async Task SendAsync(int number, string text)
+        private async Task SendAsync(Outgoing o)
         {
-            bool ok;
-            try { ok = await _send(text); }
-            catch { ok = false; }
-            int index = _outgoing.FindIndex(o => o.Number == number);
-            if (index < 0) return;
-            if (ok)
+            bool taken;
+            try { taken = await _send(o.Text); }
+            catch { taken = false; }
+            if (!_outgoing.Contains(o)) return; // a read has listed it meanwhile
+            if (!taken)
             {
-                // Still shown as sending until the conversation lists it: only then has it really gone.
-                var sentAt = _now();
-                foreach (var wait in ConfirmWaits)
-                {
-                    await Wait(wait);
-                    await (LastRead = RefreshAsync());
-                    if (_received.Any(m => !IsLocal(m) && m.SenderId == _me && m.Text == text && m.At >= sentAt - LocalGrace))
-                    {
-                        _outgoing.RemoveAll(o => o.Number == number);
-                        Changed?.Invoke();
-                        return;
-                    }
-                }
-                NotDelivered?.Invoke();
-                index = _outgoing.FindIndex(o => o.Number == number);
-                if (index < 0) return;
+                MarkNotSent(o);
+                // Sent with the Send button and the cursor hasn't moved since: one press tries again.
+                if (o.Typed && Draft == o.Text && Focus == TypeIndex) Focus = Row.Count - 1;
+                Changed?.Invoke();
+                return;
             }
-            _outgoing[index] = (number, text, ChatLineState.Failed);
-            // Back in the box, with the cursor on Send: one press tries again.
-            if (Draft.Length == 0) Draft = text;
-            if (Draft == text) Focus = Row.Count - 1;
+            // Still shown as sending until the conversation lists it (Merge takes it out then): only then has it really gone.
+            bool read = false;
+            foreach (var wait in ConfirmWaits)
+            {
+                await Wait(wait);
+                var reading = RefreshAsync();
+                LastRead = reading;
+                read = await reading;
+                if (!_outgoing.Contains(o)) return;
+            }
+            if (read) MarkNotDelivered(o);
+            else o.State = ChatLineState.Unconfirmed; // nobody knows yet: the next read that works says
             Changed?.Invoke();
+        }
+
+        /// <summary>The service took it, and a conversation read after that doesn't have it.</summary>
+        private void MarkNotDelivered(Outgoing o)
+        {
+            MarkNotSent(o);
+            NotDelivered?.Invoke();
+        }
+
+        /// <summary>
+        /// Marked as not sent, with typed words back in the box. Never sent again by itself, and the cursor stays where it
+        /// is: it may be some seconds since the press, and the next one is meant for what the player sees there.
+        /// </summary>
+        private void MarkNotSent(Outgoing o)
+        {
+            o.State = ChatLineState.Failed;
+            if (o.Typed && Draft.Length == 0) Draft = o.Text;
+            NotSent?.Invoke();
         }
 
         private bool SetDraftText(string? text)

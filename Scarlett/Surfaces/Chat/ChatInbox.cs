@@ -60,17 +60,22 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The open conversation was read and ends on <paramref name="last"/>: the inbox's next answer with that message
-        /// isn't news, and it's been seen.
+        /// isn't news, and everything up to it has been seen, but nothing after it. <paramref name="listed"/> is when the
+        /// newest message the inbox knew of as that read began was sent: the read covers it even where the conversation
+        /// doesn't show it (deleted, or a kind Scarlett hides). False when nothing changed.
         /// </summary>
-        public void Saw(string key, ChatMessage? last, DateTimeOffset now)
+        public bool Saw(string key, ChatMessage? last, DateTimeOffset? listed)
         {
-            if (last != null)
+            if (last != null && (!_last.TryGetValue(key, out var known) || known.At <= last.At))
             {
                 _last[key] = (last.Id, last.At);
                 if (_conversations.TryGetValue(key, out var c) && (c.Last == null || c.Last.At <= last.At))
                     _conversations[key] = c with { Last = last };
             }
-            MarkOpened(key, now);
+            long at = Math.Max(last?.At.ToUnixTimeMilliseconds() ?? 0, listed?.ToUnixTimeMilliseconds() ?? 0);
+            if (at == 0 || (_opened.TryGetValue(key, out long seen) && seen >= at)) return false;
+            SetOpened(key, at);
+            return true;
         }
 
         /// <summary>
@@ -81,6 +86,11 @@ namespace Scarlett.Surfaces
         {
             long at = now.ToUnixTimeMilliseconds();
             if (_conversations.TryGetValue(key, out var c) && c.Last is { } last) at = Math.Max(at, last.At.ToUnixTimeMilliseconds());
+            SetOpened(key, at);
+        }
+
+        private void SetOpened(string key, long at)
+        {
             _opened[key] = at;
             if (_opened.Count > MaxOpened)
                 foreach (var old in _opened.OrderBy(o => o.Value).Take(_opened.Count - MaxOpened).Select(o => o.Key).ToList())
@@ -88,14 +98,14 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Unread in Scarlett: the conversation ends on a message from the friend newer than when it was last opened
-        /// here. Never opened here: whatever the service says.
+        /// Unread: the conversation ends on a message from the friend that was seen neither here (Scarlett marks nothing as
+        /// read on the service, so it keeps its own time) nor, by what the service says, anywhere else. A muted one never is.
         /// </summary>
         public bool IsUnread(string key)
         {
             if (!_conversations.TryGetValue(key, out var c) || c.Last is not { } last) return false;
-            if (Me == null || last.SenderId == Me) return false;
-            return _opened.TryGetValue(key, out var opened) ? last.At.ToUnixTimeMilliseconds() > opened : !c.ServiceRead;
+            if (Me == null || last.SenderId == Me || c.Muted || c.ServiceRead) return false;
+            return !_opened.TryGetValue(key, out var opened) || last.At.ToUnixTimeMilliseconds() > opened;
         }
 
         /// <summary>The conversation the inbox last listed with this friend; null for none.</summary>

@@ -10480,6 +10480,12 @@
   <data name="ChatSending" xml:space="preserve">
     <value>Mengirim…</value>
   </data>
+  <data name="ChatUnconfirmed" xml:space="preserve">
+    <value>Belum dikonfirmasi</value>
+  </data>
+  <data name="ChatNotSentTo0" xml:space="preserve">
+    <value>Pesan Anda ke {0} tidak terkirim</value>
+  </data>
   <data name="ChatCouldntSend" xml:space="preserve">
     <value>Tidak terkirim</value>
   </data>

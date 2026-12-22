@@ -209,13 +209,14 @@ namespace Scarlett.Surfaces
         /// The page is rebuilt when this changes. Times only change the words of a line ("5 minutes ago", "yesterday"),
         /// which the page sets in place: with the words of the times in it, a visit a minute or more after the last
         /// rebuilt the whole page (50–140 ms, and as long again to draw, at low power). A time that moves a friend
-        /// still changes it, through the order.
+        /// still changes it, through the order. Without <paramref name="messages"/> it leaves out which new message each
+        /// friend's row shows, to tell whether anything else changed.
         /// </summary>
-        public string ContentKey()
+        public string ContentKey(bool messages = true)
         {
             var (playing, online, offline) = Arrange();
             // A new message changes the friend's row and moves it, so the message is part of the key while it is unread.
-            string Shown(Person p) => $"{p.Key}|{p.Name}|{p.Avatar}|{p.Online}|{p.StatusKnown}|{p.Game}|{p.LastGame}|{(_peek(p) is { Unread: true } peek ? peek.MessageId : "")}";
+            string Shown(Person p) => $"{p.Key}|{p.Name}|{p.Avatar}|{p.Online}|{p.StatusKnown}|{p.Game}|{p.LastGame}|{(messages && _peek(p) is { Unread: true } peek ? peek.MessageId : "")}";
             var sections = Sectioned(playing, online, offline);
             return $"{Filter}|{_people().Count}|{string.Join(",", sections.Select(s => $"{s.Section} {s.People.Count}"))}\n{string.Join("\n", sections.SelectMany(s => s.People).Select(Shown))}";
         }

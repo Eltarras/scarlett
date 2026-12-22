@@ -33,7 +33,7 @@ namespace Scarlett.Surfaces
         private readonly IShellHost _host;
         private readonly ChatFeed _feed;
         private readonly ChatViewModel _model;
-        private readonly Action _enter;
+        private readonly Action<bool> _enter;
 
         private readonly Grid _root = new();
         private readonly StackPanel _lines = new() { Spacing = 4, Padding = new Thickness(20, 12, 20, 6), VerticalAlignment = VerticalAlignment.Bottom };
@@ -46,15 +46,15 @@ namespace Scarlett.Surfaces
         private readonly Border? _boxFrame, _sendChip, _openChip;
         private readonly FrameworkElement? _typeGlyph;
 
-        private string? _linesKey, _firstLineId, _seenId;
-        private bool _loadingOlder, _seenOnce, _asked, _active;
+        private string? _linesKey, _firstLineId;
+        private bool _loadingOlder, _asked, _active;
         private int _shownFocus;
         /// <summary>Where to put the scroll once the lines are laid out: at the end, or as far from the end as before.</summary>
         private (bool ToEnd, double FromBottom)? _pendingScroll;
 
-        /// <param name="enter">The conversation was touched while friends are browsed: give it the controller.</param>
+        /// <param name="enter">The conversation was touched while friends are browsed: give it the controller. True: the touch was in the message box, which keeps the focus.</param>
         /// <param name="closed">B: back to the friends.</param>
-        public ChatView(IShellHost host, ChatFeed feed, Person friend, IChatService service, Action enter, Action closed)
+        public ChatView(IShellHost host, ChatFeed feed, Person friend, IChatService service, Action<bool> enter, Action closed)
         {
             _host = host;
             _feed = feed;
@@ -62,8 +62,11 @@ namespace Scarlett.Surfaces
             _enter = enter;
             var quick = new[] { L10n.Get("ChatQuickWantToPlay"), L10n.Get("ChatQuickFiveMinutes"), L10n.Get("ChatQuickGG"), L10n.Get("ChatQuickOnMyWay") };
             Action? openService = service.Can.Send ? null : () => WebChatPanel.Open(host, service.WebChat(friend.Id), friend);
-            _model = new ChatViewModel(friend, service.Me ?? "", quick, continuation => feed.ReadAsync(friend, continuation),
+            _model = new ChatViewModel(friend, () => service.Me, quick, continuation => feed.ReadAsync(friend, continuation),
                 text => feed.SendAsync(friend, text), closed, BeginTyping, openService: openService);
+            _model.NewestRead += () => { if (_active) MarkSeen(); };
+            // The player may have gone on to another friend, or another tab: a message that didn't go must not go unnoticed.
+            _model.NotSent += () => { if (!_active) host.ShowToast(L10n.Format("ChatNotSentTo0", friend.Name), NoticeKind.Error); };
             _model.NotDelivered += () => DebugLogger.Log($"[Chat] {friend.ServiceName} took the message but the conversation never listed it: shown as not sent");
 
             _root.RowDefinitions.Add(new RowDefinition());
@@ -93,7 +96,7 @@ namespace Scarlett.Surfaces
             {
                 _openChip = Chip(Label(L10n.Get("ChatSteamReply"), TypeRamp.SemiBold), BoxHeight);
                 _openChip.HorizontalAlignment = HorizontalAlignment.Left;
-                _openChip.Tapped += (_, _) => { _enter(); _model.Run(ChatViewModel.Press); };
+                _openChip.Tapped += (_, _) => { _enter(false); _model.Run(ChatViewModel.Press); };
                 _bottom.Children.Add(_openChip);
             }
             else
@@ -107,7 +110,7 @@ namespace Scarlett.Surfaces
                     chip.Tapped += (_, _) =>
                     {
                         bool was = _active;
-                        _enter();
+                        _enter(false);
                         _model.Run(ChatViewModel.FocusAt, index);
                         if (was) _model.Run(ChatViewModel.Press);
                         RefreshFocus();
@@ -134,7 +137,14 @@ namespace Scarlett.Surfaces
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_box, placeholder);
                 _box.TextChanged += (_, _) => { if (_model.Run(ChatViewModel.SetDraft, _box.Text)) RefreshRow(); };
                 _box.KeyDown += OnBoxKey;
-                _box.GotFocus += (_, _) => { _enter(); TypingChanged?.Invoke(); RefreshFocus(); };
+                _box.GotFocus += (_, _) =>
+                {
+                    _enter(true);
+                    _model.Run(ChatViewModel.FocusAt, _model.TypeIndex);
+                    _host.TypingBegan();
+                    TypingChanged?.Invoke();
+                    RefreshFocus();
+                };
                 _box.LostFocus += (_, _) => { TypingChanged?.Invoke(); RefreshFocus(); };
                 var content = new Grid { ColumnSpacing = 8, Padding = new Thickness(10, 0, 10, 0) };
                 content.ColumnDefinitions.Add(new ColumnDefinition());
@@ -153,7 +163,7 @@ namespace Scarlett.Surfaces
                 send.Children.Add(Label(L10n.Get("ChatSend"), TypeRamp.SemiBold));
                 _sendChip = Chip(send, BoxHeight);
                 _sendChip.Visibility = Visibility.Collapsed;
-                _sendChip.Tapped += (_, _) => { _enter(); _model.Run(ChatViewModel.Send); RefreshFocus(); };
+                _sendChip.Tapped += (_, _) => { _enter(false); _model.Run(ChatViewModel.Send); RefreshFocus(); };
 
                 var row = new Grid { ColumnSpacing = 8 };
                 row.ColumnDefinitions.Add(new ColumnDefinition());
@@ -173,8 +183,17 @@ namespace Scarlett.Surfaces
         /// <summary>The conversation has the controller.</summary>
         public bool Active => _active;
 
+        /// <summary>Kept while another friend is picked: a message on its way or not sent, or words in the box, would be lost with it.</summary>
+        public bool HasUnsent => _model.HasUnsent;
+
         /// <summary>The message box has the keyboard.</summary>
         public bool Typing => _box is { } box && box.FocusState != FocusState.Unfocused;
+
+        /// <summary>The message box has the keyboard's focus (again).</summary>
+        public void FocusBox()
+        {
+            if (!Typing) _box?.Focus(FocusState.Pointer);
+        }
 
         /// <summary>Typing began or ended: the page makes room for the touch keyboard.</summary>
         public event Action? TypingChanged;
@@ -186,7 +205,7 @@ namespace Scarlett.Surfaces
         public void Preview()
         {
             if (_feed.Known(Friend.Key) is { } known) _model.Show(known);
-            if (_feed.Peek(Friend) != null && _feed.IsStale(Friend)) Ask();
+            if ((_feed.Peek(Friend) != null && _feed.IsStale(Friend)) || _model.HasUnconfirmed) Ask();
             RenderLines();
             RefreshRow();
         }
@@ -198,7 +217,7 @@ namespace Scarlett.Surfaces
             _active = true;
             _bottom.Opacity = 1;
             _feed.OpenKey = Friend.Key;
-            if (!_asked || _feed.IsStale(Friend)) Ask();
+            if (!_asked || _feed.IsStale(Friend) || _model.HasUnconfirmed) Ask();
             else MarkSeen();
             RenderLines();
             RefreshRow();
@@ -218,8 +237,10 @@ namespace Scarlett.Surfaces
         /// <summary>The service's inbox was read while this is on screen.</summary>
         public void InboxRead()
         {
-            if (_active) { if (_model.Status != ChatStatus.Loading) _model.Run(ChatViewModel.Reload); }
-            else if (_feed.Peek(Friend) != null && _feed.IsStale(Friend)) Ask();
+            // Read again only for something: a message newer than what is shown, or one from here still to be checked.
+            if (_model.Status == ChatStatus.Loading && _asked) return;
+            bool news = _feed.Peek(Friend) != null && _feed.IsStale(Friend);
+            if (news || _model.HasUnconfirmed || (_active && _model.Status == ChatStatus.Failed)) Ask();
         }
 
         private void Ask()
@@ -296,12 +317,11 @@ namespace Scarlett.Surfaces
         private void BeginTyping()
         {
             if (_box == null) return;
-            _enter();
+            _enter(true);
             _model.Run(ChatViewModel.FocusAt, _model.TypeIndex);
-            _box.Focus(FocusState.Keyboard);
+            _box.Focus(FocusState.Keyboard); // GotFocus tells the shell
             _box.SelectionStart = _box.Text.Length;
             OnScreenKeyboard.Show();
-            _host.TypingBegan();
             RefreshFocus();
         }
 
@@ -339,18 +359,13 @@ namespace Scarlett.Surfaces
             if ((_loadingOlder && _model.CanLoadOlder) || !_model.HasOlder) _loadingOlder = false;
             RenderLines();
             RefreshRow();
-            if (_active) MarkSeen();
         }
 
         /// <summary>Read here: not unread any more, and the inbox's next answer with this message isn't news.</summary>
         private void MarkSeen()
         {
             if (_model.Status != ChatStatus.Ready) return;
-            var newest = _model.Newest;
-            if (_seenOnce && newest?.Id == _seenId) return;
-            _seenOnce = true;
-            _seenId = newest?.Id;
-            _feed.Saw(Friend, newest);
+            _feed.Saw(Friend, _model.Newest);
         }
 
         private void RefreshRow()
@@ -464,6 +479,7 @@ namespace Scarlett.Surfaces
             string? under = line.State switch
             {
                 ChatLineState.Sending => L10n.Get("ChatSending"),
+                ChatLineState.Unconfirmed => L10n.Get("ChatUnconfirmed"),
                 ChatLineState.Failed => L10n.Get("ChatCouldntSend"),
                 _ => endsRun ? When(line.At) : null,
             };

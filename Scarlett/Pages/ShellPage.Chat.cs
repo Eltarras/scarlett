@@ -26,6 +26,9 @@ namespace Scarlett.Pages
         {
             _chatFeed = feed;
             Lifetime.On(() => feed.Changed += ShowChatBadge, () => feed.Changed -= ShowChatBadge, "ChatFeed.Changed (badge)");
+            // The badge counts friends on the list only, so it follows the list too.
+            feed.IsFriend = key => _friendsFeed.NameOf(key) != null;
+            Lifetime.On(() => _friendsFeed.Changed += ShowChatBadge, () => _friendsFeed.Changed -= ShowChatBadge, "FriendsFeed.Changed (badge)");
             Lifetime.On(() => feed.NewMessage += OnChatMessage, () => feed.NewMessage -= OnChatMessage, "ChatFeed.NewMessage");
             // The page is going (a rebuild, or Scarlett closing): the next one says when it is in front.
             Lifetime.Defer(() => feed.SetInFront(false), "reading friends' messages");
@@ -40,7 +43,7 @@ namespace Scarlett.Pages
             bool friendsShowing = ShowingTab.Id == ShellTabs.Friends && !_surfaces.Covered;
             if (friendsShowing || !MessagePopupRule.Announces(SettingsStore.Data.MessagePopups, LauncherIsActive, _chatFeed.OpenKey == conversation.Key)) return;
             string text = conversation.Last?.Text is { Length: > 0 } said ? ChatText.Preview(said) : L10n.Get("ChatNewMessage");
-            string name = _friendsFeed.NameOf(conversation.Key) ?? conversation.Service.ToString();
+            string name = _friendsFeed.NameOf(conversation.Key) ?? conversation.Service.ToString(); // friends only (IsFriend)
             ShowToast(L10n.Format("ChatToast", name, text));
         }
 
@@ -105,7 +108,12 @@ namespace Scarlett.Pages
             return true;
         }
 
-        void IShellHost.TypingBegan() => StartTyping();
+        void IShellHost.TypingBegan()
+        {
+            // The focus taken back in the middle of it (OnTypingFocusLost) isn't a new start.
+            if (_typing is { } t && t.Box.FocusState != FocusState.Unfocused) return;
+            StartTyping();
+        }
 
         void IShellHost.TypingEnded(string why) => EndTyping(why);
 

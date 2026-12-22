@@ -40,6 +40,11 @@ namespace Scarlett.Surfaces
         private readonly List<Line> _lines;
         private readonly DispatcherQueueTimer _timer;
         private readonly Dictionary<string, (ChatPage Page, DateTimeOffset? Newest)> _pages = new(StringComparer.Ordinal);
+        /// <summary>By friend: when the newest message the inbox knew of, as the page kept was asked for, was sent.</summary>
+        private readonly Dictionary<string, DateTimeOffset?> _covered = new(StringComparer.Ordinal);
+        private readonly object _saving = new();
+        private volatile int _saves;
+        private string? _open;
         private bool _inFront;
 
         public ChatFeed(DispatcherQueue dispatcher, IEnumerable<IChatService> services)
@@ -61,16 +66,42 @@ namespace Scarlett.Surfaces
         /// <summary>The inbox of this service was read: the conversation open on it reads itself again.</summary>
         public event Action<FriendService>? Read;
 
-        /// <summary>The conversation open on the Friends page (a friend's key), or null.</summary>
-        public string? OpenKey { get; set; }
+        /// <summary>
+        /// The conversation open on the Friends page (a friend's key), or null. It doesn't count as unread while it is open;
+        /// what arrived and couldn't be shown there does again once it is closed.
+        /// </summary>
+        public string? OpenKey
+        {
+            get => _open;
+            set
+            {
+                if (_open == value) return;
+                _open = value;
+                Changed?.Invoke();
+            }
+        }
 
-        public int UnreadCount => _lines.Sum(l => l.Inbox.UnreadCount);
+        /// <summary>Whether this is the key of a friend on the page's list. Messages from anyone else have no place in Scarlett, so they aren't counted or announced.</summary>
+        public Func<string, bool> IsFriend { get; set; } = _ => true;
+
+        /// <summary>How many friends' conversations are unread, for the tab's badge.</summary>
+        public int UnreadCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (var line in _lines)
+                    foreach (var key in line.Inbox.UnreadKeys)
+                        if (key != _open && IsFriend(key)) count++;
+                return count;
+            }
+        }
 
         public IChatService? For(FriendService service) => LineOf(service)?.Service;
 
         /// <summary>The last message with a friend, for their row; null when none is known.</summary>
         public ChatPeek? Peek(Person p) => LineOf(p.Service)?.Inbox is { } inbox && inbox.With(p.Key)?.Last is { } last
-            ? new ChatPeek(last.Id, last.Text, last.At, inbox.IsUnread(p.Key)) : null;
+            ? new ChatPeek(last.Id, last.Text, last.At, p.Key != _open && inbox.IsUnread(p.Key)) : null;
 
         /// <summary>
         /// Scarlett came to the front or left it. In front the inboxes are read soon, then every 30 s; otherwise the timer
@@ -95,12 +126,17 @@ namespace Scarlett.Surfaces
         public ChatPage? Known(string key) => _pages.TryGetValue(key, out var known) ? known.Page : null;
 
         /// <summary>The inbox lists a newer message than <see cref="Known"/> ends on, or the conversation was never read.</summary>
-        public bool IsStale(Person p) => !_pages.TryGetValue(p.Key, out var known) || (Peek(p) is { } peek && peek.At > (known.Newest ?? DateTimeOffset.MinValue));
+        public bool IsStale(Person p) => !_pages.TryGetValue(p.Key, out var known)
+            || (Peek(p) is { } peek && peek.At > (known.Newest ?? DateTimeOffset.MinValue) && peek.At > (_covered.GetValueOrDefault(p.Key) ?? DateTimeOffset.MinValue));
 
-        /// <summary>A page of the conversation with a friend; null when it couldn't be read.</summary>
+        /// <summary>
+        /// A page of the conversation with a friend; null when it couldn't be read. Never asked for behind a game either:
+        /// a message sent just before one started is checked once Scarlett is back.
+        /// </summary>
         public async Task<ChatPage?> ReadAsync(Person p, string? continuation)
         {
-            if (LineOf(p.Service)?.Service is not { Can.Read: true } service) return null;
+            if (!_inFront || LineOf(p.Service)?.Service is not { Can.Read: true } service) return null;
+            var listed = Peek(p)?.At;
             try
             {
                 var page = await service.ConversationAsync(p.Id, continuation);
@@ -108,6 +144,7 @@ namespace Scarlett.Surfaces
                 {
                     if (_pages.Count >= MaxPages && !_pages.ContainsKey(p.Key)) _pages.Remove(_pages.Keys.First());
                     _pages[p.Key] = (page, page.Messages.Count > 0 ? page.Messages[^1].At : null);
+                    _covered[p.Key] = listed;
                 }
                 return page;
             }
@@ -122,11 +159,11 @@ namespace Scarlett.Surfaces
         public async Task<bool> SendAsync(Person p, string text) =>
             LineOf(p.Service)?.Service is { Can.Send: true } service && await service.SendAsync(p.Id, text) == ChatSend.Accepted;
 
-        /// <summary>The conversation open here was read and ends on <paramref name="last"/>: it's seen.</summary>
+        /// <summary>The conversation open here was read and ends on <paramref name="last"/>: up to there it's seen.</summary>
         public void Saw(Person p, ChatMessage? last)
         {
             if (LineOf(p.Service) is not { } line) return;
-            line.Inbox.Saw(p.Key, last, DateTimeOffset.UtcNow);
+            if (!line.Inbox.Saw(p.Key, last, _covered.GetValueOrDefault(p.Key))) return;
             SaveOpened();
             Changed?.Invoke();
         }
@@ -160,7 +197,11 @@ namespace Scarlett.Surfaces
             line.Inbox.Reset();
             line.Account = account;
             string prefix = line.Service.Service.ToString().ToLowerInvariant() + ":";
-            foreach (var key in _pages.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).ToList()) _pages.Remove(key);
+            foreach (var key in _pages.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).ToList())
+            {
+                _pages.Remove(key);
+                _covered.Remove(key);
+            }
             Changed?.Invoke();
         }
 
@@ -172,7 +213,13 @@ namespace Scarlett.Surfaces
             try
             {
                 var conversations = await line.Service.InboxAsync();
-                if (conversations == null) return;
+                if (conversations == null)
+                {
+                    // Signed in, yet nothing to ask with (the sign-in couldn't be renewed, or no connection): as a failure,
+                    // later each time, or it would be renewed over and over.
+                    line.Failures++;
+                    return;
+                }
                 if (line.Service.Me != line.Account) Forget(line, line.Service.Me);
                 bool baseline = !line.Inbox.Baselined;
                 var fresh = line.Inbox.Update(conversations, line.Account);
@@ -181,15 +228,7 @@ namespace Scarlett.Surfaces
                 if (line.Failures > 0) DebugLogger.Log($"[Chat] {service} inbox readable again");
                 line.Failures = 0;
                 if (_inFront)
-                {
-                    foreach (var c in fresh) NewMessage?.Invoke(c);
-                    // The conversation open here is being read: what arrives in it isn't unread.
-                    if (OpenKey is string open && line.Inbox.With(open) != null)
-                    {
-                        line.Inbox.MarkOpened(open, DateTimeOffset.UtcNow);
-                        SaveOpened();
-                    }
-                }
+                    foreach (var c in fresh) if (IsFriend(c.Key)) NewMessage?.Invoke(c);
                 Changed?.Invoke();
                 if (_inFront) Read?.Invoke(line.Service.Service);
             }
@@ -215,12 +254,23 @@ namespace Scarlett.Surfaces
             return null;
         }
 
+        /// <summary>Written off the UI thread, the newest times last whichever write gets there first.</summary>
         private void SaveOpened()
         {
             // Every inbox keeps its times in the same dictionary.
             if (_lines.Count == 0) return;
-            try { File.WriteAllText(OpenedFile, JsonSerializer.Serialize(new Dictionary<string, long>(_lines[0].Inbox.Opened), ScarlettJsonContext.Default.DictionaryStringInt64)); }
-            catch (Exception ex) { DebugLogger.Log($"[Chat] last-opened times not saved: {ex.GetType().Name}"); }
+            var times = new Dictionary<string, long>(_lines[0].Inbox.Opened);
+            int number = _saves + 1; // only ever counted on the UI thread
+            _saves = number;
+            _ = Task.Run(() =>
+            {
+                lock (_saving)
+                {
+                    if (number != _saves) return; // a newer one is on its way
+                    try { File.WriteAllText(OpenedFile, JsonSerializer.Serialize(times, ScarlettJsonContext.Default.DictionaryStringInt64)); }
+                    catch (Exception ex) { DebugLogger.Log($"[Chat] last-opened times not saved: {ex.GetType().Name}"); }
+                }
+            });
         }
     }
 }

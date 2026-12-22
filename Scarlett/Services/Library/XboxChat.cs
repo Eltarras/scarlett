@@ -52,6 +52,7 @@ namespace Scarlett.Services.Library
         {
             if (!XboxMessageData.IsXuid(xuid)) return null;
             if (!XboxFriends.SignedIn || await XboxFriends.AuthorizationAsync() is not string auth) return null;
+            if (XboxFriends.Xuid == null) return null; // own messages couldn't be told apart
             string url = $"{Base}/conversations/users/xuid({xuid})?maxItems=20"
                 + (continuation != null ? "&continuationToken=" + Uri.EscapeDataString(continuation) : "");
             using var request = Request(HttpMethod.Get, url, auth);
@@ -71,6 +72,12 @@ namespace Scarlett.Services.Library
                 if (!XboxFriends.SignedIn || await XboxFriends.AuthorizationAsync() is not string auth)
                 {
                     DebugLogger.Log("[Chat] Xbox send: not signed in");
+                    return ChatSend.Failed;
+                }
+                if (XboxFriends.Xuid == null)
+                {
+                    // Whether it arrived couldn't be checked: the conversation wouldn't say which messages are the player's.
+                    DebugLogger.Log("[Chat] Xbox send: no player id, not sent");
                     return ChatSend.Failed;
                 }
                 using var request = Request(HttpMethod.Post, $"{Base}/conversations/users/xuid({xuid})", auth);

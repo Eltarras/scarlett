@@ -1,4 +1,5 @@
 #if DEBUG
+using Scarlett.Services.Downloads;
 using Scarlett.Surfaces;
 using System;
 using System.Net.Http;

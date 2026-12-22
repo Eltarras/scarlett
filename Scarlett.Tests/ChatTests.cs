@@ -228,7 +228,7 @@ namespace Scarlett.Tests
             ChatConversation Session(int minute) => new(FriendService.Steam, SteamKai, SteamKai, false, false, Msg("session:" + minute, SteamKai, minute, null));
             var inbox = new ChatInbox();
             inbox.Update(new[] { Session(0) }, SteamMe);
-            inbox.Saw("steam:" + SteamKai, Msg("1:0:2", SteamKai, 5), Noon.AddMinutes(5));
+            inbox.Saw("steam:" + SteamKai, Msg("1:0:2", SteamKai, 5), null);
             Assert.Empty(inbox.Update(new[] { Session(5) }, SteamMe));
             Assert.Single(inbox.Update(new[] { Session(6) }, SteamMe));
         }
@@ -286,9 +286,34 @@ namespace Scarlett.Tests
         {
             var inbox = new ChatInbox();
             inbox.Update(new[] { Conv(Kai, Msg("m1", Kai, 0)) }, Me);
-            inbox.Saw("xbox:" + Kai, Msg("m2", Kai, 1), Noon.AddMinutes(1));
+            inbox.Saw("xbox:" + Kai, Msg("m2", Kai, 1), null);
             Assert.Empty(inbox.Update(new[] { Conv(Kai, Msg("m2", Kai, 1)) }, Me));
             Assert.False(inbox.IsUnread("xbox:" + Kai));
+        }
+
+        [Fact]
+        public void OnlyWhatWasShownIsSeen()
+        {
+            string key = "xbox:" + Kai;
+            var inbox = new ChatInbox();
+            inbox.Update(new[] { Conv(Kai, Msg("m2", Kai, 5), read: false) }, Me);
+            // The conversation read back ends before the newest message: that one is still unread.
+            Assert.True(inbox.Saw(key, Msg("m1", Kai, 1), null));
+            Assert.True(inbox.IsUnread(key));
+            // The read began knowing of it, so it's covered though the conversation doesn't show it.
+            Assert.True(inbox.Saw(key, Msg("m1", Kai, 1), Noon.AddMinutes(5)));
+            Assert.False(inbox.IsUnread(key));
+            // Nothing new seen: nothing to save.
+            Assert.False(inbox.Saw(key, Msg("m1", Kai, 1), Noon.AddMinutes(5)));
+        }
+
+        [Fact]
+        public void AMutedConversationIsNeverUnread()
+        {
+            var inbox = new ChatInbox();
+            inbox.Update(new[] { Conv(Kai, Msg("m1", Kai, 0), read: false, muted: true) }, Me);
+            Assert.False(inbox.IsUnread("xbox:" + Kai));
+            Assert.Equal(0, inbox.UnreadCount);
         }
 
         // ── Unread ──────────────────────────────────────────────────────
@@ -318,10 +343,10 @@ namespace Scarlett.Tests
             Assert.False(inbox.IsUnread(key));
             inbox.Update(new[] { Conv(Kai, Msg("m2", Kai, 6), read: false) }, Me);
             Assert.True(inbox.IsUnread(key));
-            // Their message read in the Xbox app doesn't change Scarlett's mark…
+            // Read in the Xbox app is read…
             inbox.Update(new[] { Conv(Kai, Msg("m2", Kai, 6), read: true) }, Me);
-            Assert.True(inbox.IsUnread(key));
-            // …but a reply from the player does: the conversation ends on their own message.
+            Assert.False(inbox.IsUnread(key));
+            // …and so is a reply from the player: the conversation ends on their own message.
             inbox.Update(new[] { Conv(Kai, Msg("m3", Me, 7)) }, Me);
             Assert.False(inbox.IsUnread(key));
         }
@@ -419,7 +444,7 @@ namespace Scarlett.Tests
                 ChatViewModel.Wait = _ => Task.CompletedTask;
                 foreach (var p in pages) Pages.Enqueue(p);
                 var friend = new Person(FriendService.Xbox, Kai, "Kai", null, true, null, null, null);
-                Model = new ChatViewModel(friend, Me, new[] { "Want to play?", "Give me 5 min", "GG", "On my way" },
+                Model = new ChatViewModel(friend, () => Me, new[] { "Want to play?", "Give me 5 min", "GG", "On my way" },
                     c => { Asked.Add(c); return Task.FromResult(Pages.Count > 0 ? Pages.Dequeue() : null); },
                     t => { Sent.Add(t); Send = new TaskCompletionSource<bool>(); return Send.Task; },
                     () => Closed++, () => Typing++, () => Now);
@@ -433,7 +458,7 @@ namespace Scarlett.Tests
         {
             int opened = 0, sent = 0, typing = 0;
             var friend = new Person(FriendService.Steam, "76561198000000001", "Kai", null, true, null, null, null);
-            var model = new ChatViewModel(friend, Me, new[] { "GG" }, _ => Task.FromResult<ChatPage?>(null), _ => { sent++; return Task.FromResult(true); },
+            var model = new ChatViewModel(friend, () => Me, new[] { "GG" }, _ => Task.FromResult<ChatPage?>(null), _ => { sent++; return Task.FromResult(true); },
                 () => { }, () => typing++, () => Noon, openService: () => opened++);
             Assert.Equal(ChatRowKind.Open, Assert.Single(model.Row).Kind);
             Assert.False(model.Run(ChatViewModel.FocusNext));
@@ -513,10 +538,62 @@ namespace Scarlett.Tests
             var mine = h.Model.Lines[^1];
             Assert.True(mine.Mine);
             Assert.Equal(ChatLineState.Failed, mine.State);
-            Assert.Equal("Want to play?", h.Model.Draft);
+            Assert.Equal("", h.Model.Draft); // a quick reply is one press away as it is
+            Assert.Equal(0, h.Model.Focus);
             Assert.Equal(1, notDelivered);
             Assert.Equal(3, h.Asked.Count); // the first read and two confirming reads
             Assert.Single(h.Sent); // never sent again by itself
+        }
+
+        [Fact]
+        public async Task AMessageTheServiceTookWhileNothingCouldBeReadIsNeitherSentNorFailedUntilARead()
+        {
+            var h = new Harness(Page(null, Msg("m1", Kai, 0)), null, null);
+            await h.Model.LoadAsync();
+            h.Model.Run(ChatViewModel.SetDraft, "see you at 8");
+            h.Model.Run(ChatViewModel.Send);
+            h.Send!.SetResult(true);
+            await h.Model.LastSend;
+            Assert.Equal(ChatLineState.Unconfirmed, h.Model.Lines[^1].State);
+            Assert.Equal("", h.Model.Draft); // not offered again: it may well have arrived
+            Assert.True(h.Model.HasUnconfirmed);
+
+            h.Pages.Enqueue(Page(null, Msg("m1", Kai, 0), Msg("m2", Me, 30, "see you at 8")));
+            await h.Model.RefreshAsync();
+            Assert.False(h.Model.HasUnsent);
+            Assert.Equal(new[] { "m1", "m2" }, h.Model.Lines.Select(l => l.Id));
+        }
+
+        [Fact]
+        public async Task AMessageListedLateIsSentAfterAllAndLeavesTheBox()
+        {
+            var h = new Harness(Page(null), Page(null), Page(null));
+            await h.Model.LoadAsync();
+            h.Model.Run(ChatViewModel.SetDraft, "see you at 8");
+            h.Model.Run(ChatViewModel.Send);
+            h.Send!.SetResult(true);
+            await h.Model.LastSend;
+            Assert.Equal(ChatLineState.Failed, Assert.Single(h.Model.Lines).State);
+            Assert.Equal("see you at 8", h.Model.Draft);
+
+            h.Pages.Enqueue(Page(null, Msg("m2", Me, 30, "see you at 8")));
+            await h.Model.RefreshAsync();
+            Assert.Equal(ChatLineState.Sent, Assert.Single(h.Model.Lines).State);
+            Assert.Equal("", h.Model.Draft);
+        }
+
+        [Fact]
+        public async Task TheSameWordsSentBeforeDontCountAsThisMessage()
+        {
+            // "GG" a minute ago, and again now: the first one listed doesn't say the second arrived.
+            var before = Msg("m1", Me, 29, "GG");
+            var h = new Harness(Page(null, before), Page(null, before), Page(null, before));
+            await h.Model.LoadAsync();
+            h.Model.Run(ChatViewModel.FocusAt, 2);
+            h.Model.Run(ChatViewModel.Press);
+            h.Send!.SetResult(true);
+            await h.Model.LastSend;
+            Assert.Equal(new[] { ChatLineState.Sent, ChatLineState.Failed }, h.Model.Lines.Select(l => l.State));
         }
 
         [Fact]
@@ -534,11 +611,10 @@ namespace Scarlett.Tests
             await h.Model.LastSend;
             Assert.Equal(ChatLineState.Failed, Assert.Single(h.Model.Lines).State);
             Assert.Equal("see you at 8", h.Model.Draft);
-            Assert.Equal(ChatRowKind.Send, h.Model.Row[h.Model.Focus].Kind);
             Assert.Single(h.Sent); // nothing more until the player presses again
 
-            // Pressed again: the new attempt replaces the refused one.
-            Assert.True(h.Model.Run(ChatViewModel.Press));
+            // Sent again: the new attempt replaces the refused one.
+            Assert.True(h.Model.Run(ChatViewModel.Send));
             Assert.Equal(2, h.Sent.Count);
             Assert.Equal(ChatLineState.Sending, Assert.Single(h.Model.Lines).State);
         }

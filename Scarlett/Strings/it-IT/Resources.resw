@@ -8406,6 +8406,12 @@ Menu · M    View · V</value>
   <data name="ChatSending" xml:space="preserve">
     <value>Invio…</value>
   </data>
+  <data name="ChatUnconfirmed" xml:space="preserve">
+    <value>Non ancora confermato</value>
+  </data>
+  <data name="ChatNotSentTo0" xml:space="preserve">
+    <value>Il tuo messaggio a {0} non è stato inviato</value>
+  </data>
   <data name="ChatCouldntSend" xml:space="preserve">
     <value>Non inviato</value>
   </data>
