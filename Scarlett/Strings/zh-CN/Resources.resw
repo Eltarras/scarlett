@@ -2332,7 +2332,7 @@
     <value>实验性支持</value>
   </data>
   <data name="ExperimentalLegionDescription" xml:space="preserve">
-    <value>Scarlett 可以在该机型上管理功耗，并使用 Legion L 和 Legion R 按键。这是新功能，尚未在所有 Legion Go 上验证，因此除非您选择 Scarlett 控制，Legion Space 仍会接管。</value>
+    <value>Scarlett 可以在该机型上管理功耗，并使用 Legion L 和 Legion R 按键。这是新功能，尚未在所有 Legion Go 上验证，因此除非您选择 Scarlett 控制，否则仍由 Legion Space 控制设备。</value>
   </data>
   <data name="ExperimentalPowerControlNote" xml:space="preserve">
     <value>Scarlett 控制在该机型上是新功能。如果出现异常，请在设置中切回 Armoury Crate。</value>
@@ -10143,7 +10143,7 @@ X / Y · X / Y
     <comment>Controller page — added to the description of the Back buttons list on a Legion Go 2 (fully supported)</comment>
   </data>
   <data name="LegionGo2Description" xml:space="preserve">
-    <value>Scarlett 控制已支持 Legion Go 2：可管理功耗、风扇和充电上限，并使用 Legion L、Legion R 和背面按键。除非您选择 Scarlett 控制，Legion Space 仍会接管。</value>
+    <value>Scarlett 控制已支持 Legion Go 2：可管理功耗、风扇和充电上限，并使用 Legion L、Legion R 和背面按键。除非您选择 Scarlett 控制，否则仍由 Legion Space 控制设备。</value>
     <comment>OnboardingPage.xaml.cs — setup, the recognized handheld is a Legion Go 2 (fully supported)</comment>
   </data>
   <data name="LegionGo2Detail" xml:space="preserve">

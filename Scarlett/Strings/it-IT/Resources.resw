@@ -1445,7 +1445,7 @@
     <value>Compra da</value>
     <comment>ShellPage.GamePage.cs</comment>
   </data>  <data name="0IsOpenAndMayNeedYouPressY" xml:space="preserve">
-    <value>{0} è aperto, premi Y per mostrare</value>
+    <value>{0} è aperto e potrebbe richiedere la tua attenzione  ·  premi Y per mostrarlo</value>
     <comment>ShellPage.GamePage.cs</comment>
   </data>  <data name="0NeedsYou" xml:space="preserve">
     <value>{0} ha bisogno di te</value>
@@ -1560,7 +1560,7 @@
     <value>Scarlett non può spegnere {0} da sola.</value>
     <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = Handheld Companion</comment>
   </data>  <data name="AppsAreOffAgain0" xml:space="preserve">
-    <value>{0} è di nuovo spento. Scarlett controlla le prestazioni</value>
+    <value>{0} sono di nuovo disattivati. Scarlett controlla le prestazioni</value>
     <comment>ShellPage.Panels.cs. Device control: other control apps running. Progress window result. {0} = a list of two or more app names</comment>
   </data>  <data name="AppStaysOnBesideScarlett0" xml:space="preserve">
     <value>{0} resta attivo accanto a Scarlett</value>
@@ -2155,7 +2155,7 @@ Menu · M    View · V</value>
     <value>Torna a Scarlett</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>  <data name="GetBackToScarlettDescription" xml:space="preserve">
-    <value>Premi View + Menu insieme oppure Ctrl + Maiusc + M. In un gioco riconosciuto apre il menu in gioco. Ctrl + Maiusc + H porta direttamente in Home. Impostazioni → Nel gioco → Tasto Menu passa al tasto Xbox.</value>
+    <value>Premi View + Menu insieme oppure Ctrl + Maiusc + M. In un gioco riconosciuto apre il menu di gioco. Ctrl + Maiusc + H porta direttamente in Home. Impostazioni → Nel gioco → Tasto Menu passa al tasto Xbox.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>  <data name="ScarlettWillStartWhenSignInToWindows" xml:space="preserve">
     <value>Scarlett partirà all'avvio di Windows.</value>
@@ -2254,7 +2254,7 @@ Menu · M    View · V</value>
     <value>Contatore FPS non configurato: la richiesta di amministratore è stata rifiutata.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>  <data name="SetUpEnhancedSleep" xml:space="preserve">
-    <value>Configura Enhanced sleep</value>
+    <value>Configura la sospensione avanzata</value>
     <comment>ShellPage.Sleep.cs — action row under Enhanced sleep on the ROG Ally / Ally X while its one-time setup is needed</comment>
   </data>  <data name="SetUpEnhancedSleepDescription" xml:space="preserve">
     <value>Su questa ROG Ally, Scarlett può seguire il tasto di accensione solo dopo che Windows ha chiesto una volta l'approvazione di amministratore. Fino ad allora il tasto di accensione funziona nel modo normale di Windows. La stessa approvazione configura anche il contatore FPS.</value>
@@ -2266,13 +2266,13 @@ Menu · M    View · V</value>
     <value>Esci per completare</value>
     <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
   </data>  <data name="EnhancedSleepSetUpSignOut" xml:space="preserve">
-    <value>Enhanced sleep configurato. Esci e rientra nell'account, o riavvia, per completare. Fino ad allora il tasto di accensione funziona nel modo normale di Windows.</value>
+    <value>Sospensione avanzata configurata. Esci e rientra nell'account, o riavvia, per completare. Fino ad allora il tasto di accensione funziona nel modo normale di Windows.</value>
     <comment>ShellPage.Sleep.cs, PowerButtonAccessService.cs — status row detail and the toast after the setup</comment>
   </data>  <data name="PowerButtonWaitingForFirstPress" xml:space="preserve">
     <value>In attesa della prima pressione</value>
     <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
   </data>  <data name="PowerButtonListeningDescription" xml:space="preserve">
-    <value>La prossima pressione del tasto di accensione mette ancora in sospensione nel modo normale di Windows. Dopo quella sospensione o riattivazione, Enhanced sleep prende il controllo del tasto di accensione.</value>
+    <value>La prossima pressione del tasto di accensione mette ancora in sospensione nel modo normale di Windows. Dopo quella sospensione o riattivazione, la sospensione avanzata prende il controllo del tasto di accensione.</value>
     <comment>ShellPage.Sleep.cs</comment>
   </data>  <data name="PowerButtonWindowsHandlesIt" xml:space="preserve">
     <value>Gestito da Windows</value>
@@ -2281,22 +2281,22 @@ Menu · M    View · V</value>
     <value>Scarlett non è riuscita a seguire il tasto di accensione su questo dispositivo, quindi lo gestisce Windows nel modo normale.</value>
     <comment>ShellPage.Sleep.cs</comment>
   </data>  <data name="ApproveAdminPromptEnhancedSleep" xml:space="preserve">
-    <value>Approva la richiesta di amministratore per configurare Enhanced sleep...</value>
+    <value>Approva la richiesta di amministratore per configurare la sospensione avanzata...</value>
     <comment>ShellPage.Sleep.cs, FeatureSteps.cs</comment>
   </data>  <data name="EnhancedSleepSetUpReady" xml:space="preserve">
-    <value>Enhanced sleep configurato. La prossima pressione del tasto di accensione mette ancora in sospensione nel modo normale di Windows; dopo, subentra Enhanced sleep.</value>
+    <value>Sospensione avanzata configurata. La prossima pressione del tasto di accensione mette ancora in sospensione nel modo normale di Windows; dopo, subentra la sospensione avanzata.</value>
     <comment>PowerButtonAccessService.cs — after the setup, when no sign-out is needed</comment>
   </data>  <data name="EnhancedSleepSetupDeclined" xml:space="preserve">
-    <value>Enhanced sleep non configurato: la richiesta di amministratore è stata rifiutata. Il tasto di accensione funziona nel modo normale di Windows.</value>
+    <value>Sospensione avanzata non configurata: la richiesta di amministratore è stata rifiutata. Il tasto di accensione funziona nel modo normale di Windows.</value>
     <comment>PowerButtonAccessService.cs</comment>
   </data>  <data name="EnhancedSleepSetupMembershipFailed" xml:space="preserve">
-    <value>Enhanced sleep non configurato: Windows non ha aggiunto il tuo account a Performance Log Users.</value>
+    <value>Sospensione avanzata non configurata: Windows non ha aggiunto il tuo account a Performance Log Users.</value>
     <comment>PowerButtonAccessService.cs</comment>
   </data>  <data name="EnhancedSleepSetupGrantFailed" xml:space="preserve">
-    <value>Enhanced sleep non configurato: Windows non ha permesso a Performance Log Users di leggere i suoi eventi di alimentazione.</value>
+    <value>Sospensione avanzata non configurata: Windows non ha permesso a Performance Log Users di leggere i suoi eventi di alimentazione.</value>
     <comment>PowerButtonAccessService.cs</comment>
   </data>  <data name="EnhancedSleepSetupFailed" xml:space="preserve">
-    <value>Enhanced sleep non configurato: non è stato possibile eseguire la configurazione.</value>
+    <value>Sospensione avanzata non configurata: non è stato possibile eseguire la configurazione.</value>
     <comment>PowerButtonAccessService.cs, ShellPage.Sleep.cs, FeatureSteps.cs</comment>
   </data>  <data name="EnhancedSleepNeedsApproval" xml:space="preserve">
     <value>Su questa ROG Ally, attivarlo chiede una volta a Windows l'approvazione di amministratore, così Scarlett può seguire il tasto di accensione. Fino ad allora il tasto di accensione funziona nel modo normale di Windows.</value>
@@ -2308,13 +2308,13 @@ Menu · M    View · V</value>
     <value>Configura ora</value>
     <comment>FeatureSteps.cs — button</comment>
   </data>  <data name="EnhancedSleepCompatTitle" xml:space="preserve">
-    <value>Aggiornamento di compatibilità di Enhanced sleep</value>
+    <value>Aggiornamento di compatibilità della sospensione avanzata</value>
     <comment>FeatureSteps.cs — title of the Enhanced sleep compatibility page after the update, on the ROG Ally / Ally X</comment>
   </data>  <data name="EnhancedSleepCompatBody" xml:space="preserve">
-    <value>Nella 0.2.0, Enhanced sleep non funzionava con il tasto di accensione di questa ROG Ally: il tasto non faceva nulla. Questo aggiornamento aggiunge una versione fatta apposta.</value>
+    <value>Nella 0.2.0, la sospensione avanzata non funzionava con il tasto di accensione di questa ROG Ally: il tasto non faceva nulla. Questo aggiornamento aggiunge una versione fatta apposta.</value>
     <comment>FeatureSteps.cs</comment>
   </data>  <data name="EnhancedSleepCompatWhat" xml:space="preserve">
-    <value>Cosa fa Enhanced sleep</value>
+    <value>Cosa fa la sospensione avanzata</value>
     <comment>FeatureSteps.cs</comment>
   </data>  <data name="EnhancedSleepCompatWhatDescription" xml:space="preserve">
     <value>Il tasto di accensione sospende i tuoi giochi, mostra “Sospensione in corso”, poi mette in sospensione il dispositivo. Con dei download in corso, può prima continuare a scaricare a basso consumo.</value>
@@ -2709,7 +2709,7 @@ Menu · M    View · V</value>
     <value>Quando cambi gioco, Scarlett sospende quello a cui stavi giocando e lo mantiene in {0}. Selezionalo per riprendere esattamente da dove hai lasciato.</value>
     <comment>ShellPage.Onboarding.cs — {0} is where the suspended game is kept, e.g. "in the panel on the right"</comment>
   </data>  <data name="TourQuickResumeManualBody" xml:space="preserve">
-    <value>Sospendi una partita dal suo menu in gioco e aspetta {0}. Riaprendola riprenderai esattamente da dove hai lasciato.</value>
+    <value>Sospendi un gioco dal suo menu di gioco e resterà in attesa {0}. Riaprendolo riprenderai esattamente da dove hai lasciato.</value>
     <comment>ShellPage.Onboarding.cs — {0} is where the suspended game waits, e.g. "in the panel on the right"</comment>
   </data>  <data name="TourGameMenuBody" xml:space="preserve">
     <value>Mentre giochi, il tasto {0} {1} l'overlay di Scarlett: riprendi, sospendi, alimentazione e schermo. In Scarlett apre lo stesso menu. Provalo qui.</value>
@@ -3015,13 +3015,13 @@ Menu · M    View · V</value>
     <value>Mentre è in esecuzione, Scarlett modifica l'impostazione del tasto di accensione di Windows e la ripristina alla chiusura. Se l'app smette di rispondere, il tasto mette comunque in sospensione il dispositivo.</value>
     <comment>FeatureSteps.cs</comment>
   </data>  <data name="UpdateSleepTurnOn" xml:space="preserve">
-    <value>Attiva Enhanced sleep</value>
+    <value>Attiva la sospensione avanzata</value>
     <comment>FeatureSteps.cs — button</comment>
   </data>  <data name="UpdateSleepKeepOn" xml:space="preserve">
-    <value>Mantieni attivo Enhanced sleep</value>
+    <value>Mantieni attiva la sospensione avanzata</value>
     <comment>FeatureSteps.cs — button, when it is already on</comment>
   </data>  <data name="UpdateSleepTurnOff" xml:space="preserve">
-    <value>Disattiva Enhanced sleep</value>
+    <value>Disattiva la sospensione avanzata</value>
     <comment>FeatureSteps.cs — button, when it is already on</comment>
   </data>  <data name="UpdateSleepLater" xml:space="preserve">
     <value>Puoi cambiarlo in seguito in {0} → Sospensione avanzata.</value>
@@ -3361,7 +3361,7 @@ Menu · M    View · V</value>
     <value>Nessuna azione</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>  <data name="HoldActionQuickMenu" xml:space="preserve">
-    <value>Accesso rapido</value>
+    <value>Quick access</value>
     <comment>ShellPage.Settings.cs, ControllerMap.cs — a Windows action for a device button's hold or function: Scarlett's Quick access, a sidebar over the running game or app (it replaces Game Bar)</comment>
   </data>  <data name="HoldActionRecord" xml:space="preserve">
     <value>Registra quello che è successo</value>
@@ -6064,7 +6064,7 @@ Menu · M    View · V</value>
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
   </data>
   <data name="ControllerReconnectLegionNote" xml:space="preserve">
-    <value>Sperimentale su questo dispositivo. Qui solo Solo gamepad riconnette il controller. Con Controller intero non viene spento nulla, quindi un gioco congelato durante la sospensione potrebbe non rispondere al controller.</value>
+    <value>Sperimentale su questo dispositivo. Qui solo l'opzione "Solo gamepad" riconnette il controller. Con l'opzione "Controller intero" non viene spento nulla, quindi un gioco congelato durante la sospensione potrebbe non rispondere al controller.</value>
     <comment>SleepSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>
   </data>
   <data name="LegionReconnectTitle" xml:space="preserve">
@@ -6124,11 +6124,11 @@ Menu · M    View · V</value>
     <comment>EnhancedSleepGuideCard.cs — the Enhanced sleep setup guide's step that waits for the first power button press</comment>
   </data>
   <data name="EnhancedSleepStepReady" xml:space="preserve">
-    <value>Enhanced sleep è pronto</value>
+    <value>La sospensione avanzata è pronta</value>
     <comment>EnhancedSleepGuideCard.cs — the last step of the Enhanced sleep setup guide</comment>
   </data>
   <data name="EnhancedSleepReadyDescription" xml:space="preserve">
-    <value>Ora Enhanced sleep gestisce il tasto di accensione.</value>
+    <value>Ora la sospensione avanzata gestisce il tasto di accensione.</value>
     <comment>EnhancedSleepGuideCard.cs — under the steps of the Enhanced sleep setup guide once it is done</comment>
   </data>
   <data name="Connections" xml:space="preserve">
@@ -6561,7 +6561,7 @@ Menu · M    View · V</value>
   
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment></data>
   <data name="LegionControlApprovalDescription" xml:space="preserve">
-    <value>Scarlett installa un piccolo helper e chiude Legion Space. La stessa approvazione permette a Enhanced sleep di seguire il tasto di accensione. Puoi restituire il controllo a Legion Space nelle Impostazioni.</value>
+    <value>Scarlett installa un piccolo helper e chiude Legion Space. La stessa approvazione permette alla sospensione avanzata di seguire il tasto di accensione. Puoi restituire il controllo a Legion Space nelle Impostazioni.</value>
   
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment></data>
   <data name="LegionControlLater" xml:space="preserve">
@@ -6621,7 +6621,7 @@ Menu · M    View · V</value>
   
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment></data>
   <data name="LegionSleepBody" xml:space="preserve">
-    <value>Enhanced sleep ora funziona sulla Legion Go: il tasto di accensione mette in pausa il gioco con Quick Resume e va in sospensione alla maniera di Scarlett. La configurazione richiede un minuto.</value>
+    <value>La sospensione avanzata ora funziona sulla Legion Go: il tasto di accensione mette in pausa il gioco con Quick Resume e va in sospensione alla maniera di Scarlett. La configurazione richiede un minuto.</value>
   
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment></data>
   <data name="LegionSleepBefore" xml:space="preserve">
@@ -8146,7 +8146,7 @@ Menu · M    View · V</value>
     <value>Tasti di Discord</value>
   </data>
   <data name="DiscordKeysDescription" xml:space="preserve">
-    <value>I riquadri muto, silenzia audio e overlay di Discord nell'accesso rapido premono i tasti delle scorciatoie di Discord. Impostale una volta in Discord: Impostazioni → Scorciatoie da tastiera, aggiungi Attiva/disattiva muto su {0}, Attiva/disattiva silenzia audio su {1} e Attiva/disattiva overlay su {2}. Per impostare un tasto senza tastiera, scegli Registra scorciatoia in Discord, apri l'accesso rapido e premi il riquadro corrispondente: Scarlett preme il suo tasto perché Discord lo registri. Scarlett non può vedere se sei in muto o con l'audio silenziato. A apre Discord.</value>
+    <value>I riquadri muto, silenzia audio e overlay di Discord in Quick access premono i tasti delle scorciatoie di Discord. Impostale una volta in Discord: Impostazioni → Scorciatoie da tastiera, aggiungi Attiva/disattiva muto su {0}, Attiva/disattiva silenzia audio su {1} e Attiva/disattiva overlay su {2}. Per impostare un tasto senza tastiera, scegli Registra scorciatoia in Discord, apri Quick access e premi il riquadro corrispondente: Scarlett preme il suo tasto perché Discord lo registri. Scarlett non può vedere se sei in muto o con l'audio silenziato. A apre Discord.</value>
   </data>
   <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
     <value>Non disponibile: il limite di frame rate di Scarlett è quello di AMD Software, e questo driver grafico non lo ha. L’impostazione di frame rate del gioco funziona comunque.</value>
@@ -8293,7 +8293,7 @@ Menu · M    View · V</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go 2 (fully supported)</comment>
   </data>
   <data name="ControllerReconnectLegionSupportedNote" xml:space="preserve">
-    <value>Qui solo Solo gamepad riconnette il controller. Con Controller intero non viene spento nulla, quindi un gioco congelato durante la sospensione potrebbe non rispondere al controller.</value>
+    <value>Qui solo l'opzione "Solo gamepad" riconnette il controller. Con l'opzione "Controller intero" non viene spento nulla, quindi un gioco congelato durante la sospensione potrebbe non rispondere al controller.</value>
     <comment>SleepSettingsRows.cs — under Controller reconnect after sleep on a Legion Go 2 (fully supported); "Gamepad only" and "Whole controller" are its choices</comment>
   </data>
   <data name="BackButtonsControllerSupportedNote" xml:space="preserve">

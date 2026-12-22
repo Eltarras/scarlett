@@ -8953,7 +8953,7 @@
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
   <data name="DriverInstallFailed" xml:space="preserve">
-    <value>Driver gagal diinstal. Pengaturan → Pembaruan dan tentang → Log terbaru menjelaskan alasannya.</value>
+    <value>Driver gagal diinstal. Pengaturan → Pembaruan dan Tentang → Log Terbaru menjelaskan alasannya.</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
   <data name="DriversInstalling" xml:space="preserve">
@@ -9025,11 +9025,11 @@
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="DriversPartlyInstalled01" xml:space="preserve">
-    <value>{0} dari {1} driver terinstal. Pengaturan → Pembaruan dan tentang → Driver menjelaskan alasan sisanya tidak terinstal.</value>
+    <value>{0} dari {1} driver terinstal. Pengaturan → Pembaruan dan Tentang → Driver menjelaskan alasan sisanya tidak terinstal.</value>
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="DriversHeldGame0" xml:space="preserve">
-    <value>{0} ditahan karena game dimulai: instal dari Pengaturan → Pembaruan dan tentang → Driver setelahnya.</value>
+    <value>{0} ditahan karena game dimulai: instal dari Pengaturan → Pembaruan dan Tentang → Driver setelahnya.</value>
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="DriversHeldPower01" xml:space="preserve">
@@ -9037,19 +9037,19 @@
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="DriversHeld0" xml:space="preserve">
-    <value>{0} ditahan: instal dari Pengaturan → Pembaruan dan tentang → Driver nanti.</value>
+    <value>{0} ditahan: instal dari Pengaturan → Pembaruan dan Tentang → Driver nanti.</value>
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="DriversRestartLater" xml:space="preserve">
-    <value>Mulai ulang untuk menyelesaikan: Pengaturan → Pembaruan dan tentang → Driver.</value>
+    <value>Mulai ulang untuk menyelesaikan: Pengaturan → Pembaruan dan Tentang → Driver.</value>
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="DriverUpdateAvailable0" xml:space="preserve">
-    <value>Driver lebih baru tersedia: {0} · Pengaturan → Pembaruan dan tentang → Driver</value>
+    <value>Driver lebih baru tersedia: {0} · Pengaturan → Pembaruan dan Tentang → Driver</value>
     <comment>ShellPage.AnnounceDriversAsync: {0} is a driver name</comment>
   </data>
   <data name="DriverUpdatesAvailable0" xml:space="preserve">
-    <value>{0} driver lebih baru tersedia · Pengaturan → Pembaruan dan tentang → Driver</value>
+    <value>{0} driver lebih baru tersedia · Pengaturan → Pembaruan dan Tentang → Driver</value>
     <comment>ShellPage.AnnounceDriversAsync: {0} is a number</comment>
   </data>
   <data name="GraphicsDriver" xml:space="preserve">
