@@ -102,13 +102,13 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Start, turn on and stop the trace once, and remember what Windows said about access. Another failure (no room for
-        /// one more trace, say) isn't remembered as a no: it is asked again 10 seconds later. Under <see cref="Gate"/>.
+        /// one more trace, say) isn't remembered as a no: it is asked again a minute later. Under <see cref="Gate"/>.
         /// </summary>
         private static (FrameTraceOutcome Outcome, int Error) ProbeLocked()
         {
             var (outcome, error) = Trace().Probe();
             _mayTrace = outcome switch { FrameTraceOutcome.Running => true, FrameTraceOutcome.NoAccess => false, _ => null };
-            if (_mayTrace == null) _probeAgainAt = DateTime.UtcNow.AddSeconds(10);
+            if (_mayTrace == null) _probeAgainAt = DateTime.UtcNow.AddMinutes(1);
             if (_lastProbe != error) DebugLogger.Log(outcome switch
             {
                 FrameTraceOutcome.Running => "[FPS] this account may read the graphics events",
@@ -166,7 +166,8 @@ namespace Scarlett.Services
                 DebugLogger.Log("[FPS] setup: nothing to do, this account may read the graphics events already");
                 return new(FpsSetupResult.Ready);
             }
-            if (before.Outcome == FrameTraceOutcome.Failed)
+            // A session of ours held by someone else (another account's Scarlett) says nothing about this account's access.
+            if (before.Outcome == FrameTraceOutcome.Failed && before.Error != FpsSetup.AlreadyExists)
             {
                 var untraceable = FpsSetup.Untraceable(before.Error);
                 DebugLogger.Log($"[FPS] setup: not asked for, it wouldn't help ({untraceable.Problem}, {before.Error})");
@@ -176,8 +177,8 @@ namespace Scarlett.Services
             if (await RunAccessSetupAsync(grant) is not { } run) return null;
             var (startError, exitCode, report) = run;
             var after = startError == FpsSetup.PromptDeclined ? before : await Task.Run(ProbeNow);
-            var result = FpsSetup.Result(startError, exitCode, after.Outcome == FrameTraceOutcome.Running, MemberNow);
-            var outcome = result == FpsSetupResult.Failed ? FpsSetup.Failure(startError, exitCode, report, after.Error) : new FpsSetupOutcome(result);
+            var outcome = FpsSetup.Outcome(startError, exitCode, report, after.Error, MemberNow);
+            var result = outcome.Result;
             if (exitCode == FpsSetup.GrantFailedExit) DebugLogger.Log("[FPS] setup: the account is in the group, but the power button permission for Enhanced sleep couldn't be given");
             DebugLogger.Log($"[FPS] setup: {result}{(outcome.Problem == FpsSetupProblem.None ? "" : $", {outcome.Problem} ({outcome.Error})")}{(grant ? " (with the power button permission)" : "")}");
             if (result == FpsSetupResult.Failed) DebugLogger.Log("[FPS] setup: " + Surroundings());
@@ -200,11 +201,10 @@ namespace Scarlett.Services
                 if (report == null && !finished) return;
                 DebugLogger.Log($"[FPS] the handoff's part: {report?.Text ?? "it left no report"}");
                 if (!finished) ForgetMembership();
-                var (outcome, error) = ProbeNow();
+                var probe = ProbeNow();
                 int? exitCode = report == null ? null : report.GroupOk ? FpsSetup.MemberExit : FpsSetup.NotMemberExit;
-                var result = FpsSetup.Result(null, exitCode, outcome == FrameTraceOutcome.Running, MemberNow);
-                var problem = result == FpsSetupResult.Failed ? FpsSetup.Failure(null, exitCode, report, error).Problem : FpsSetupProblem.None;
-                DebugLogger.Log($"[FPS] after the handoff: {result}{(problem == FpsSetupProblem.None ? "" : $", {problem} ({error}); {Surroundings()}")}");
+                var outcome = FpsSetup.Outcome(null, exitCode, report, probe.Error, MemberNow);
+                DebugLogger.Log($"[FPS] after the handoff: {outcome.Result}{(outcome.Problem == FpsSetupProblem.None ? "" : $", {outcome.Problem} ({probe.Error}); {Surroundings()}")}");
             }
             catch (Exception ex) { DebugLogger.Log("[FPS] after the handoff: " + ex.Message); }
         });

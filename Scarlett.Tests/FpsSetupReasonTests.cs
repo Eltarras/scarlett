@@ -31,24 +31,27 @@ namespace Scarlett.Tests
         public void ACommandThatNeverRanWasStopped()
         {
             // Constrained language mode, or security software ending it: PowerShell exits 1 and there is no report.
-            Assert.Equal(new(FpsSetupResult.Failed, FpsSetupProblem.Stopped, 1), FpsSetup.Failure(null, 1, null, 5));
+            Assert.Equal(new(FpsSetupResult.Failed, FpsSetupProblem.Stopped, 1), FpsSetup.Outcome(null, 1, null, 5, false));
             // Windows wouldn't start it: a virus was found (225), a policy (1260), App Control (4551).
             foreach (int error in new[] { 225, 1260, 4551 })
-                Assert.Equal(new(FpsSetupResult.Failed, FpsSetupProblem.Stopped, error), FpsSetup.Failure(error, null, null, 5));
+                Assert.Equal(new(FpsSetupResult.Failed, FpsSetupProblem.Stopped, error), FpsSetup.Outcome(error, null, null, 5, false));
             // Scarlett's own trouble before anything was started isn't blamed on the device.
-            Assert.Equal(FpsSetupProblem.Other, FpsSetup.Failure(-1, null, null, 5).Problem);
+            Assert.Equal(FpsSetupProblem.Other, FpsSetup.Outcome(-1, null, null, 5, false).Problem);
         }
 
         [Fact]
         public void ARefusedChangeAndARefusalAfterItAreToldApart()
         {
             const string refused = "write System.Security.SecurityException 80070005";
-            Assert.Equal(FpsSetupProblem.Refused, FpsSetup.Failure(null, 3, Report($"{refused},{refused},{refused},{refused}"), 5).Problem);
-            Assert.Equal(FpsSetupProblem.Refused, FpsSetup.Failure(null, 3, Report($"ok,ok,ok,{refused}"), 5).Problem);
-            Assert.Equal(FpsSetupProblem.Refused, FpsSetup.Failure(null, 3, Report("start PathNotFound 80131501"), 5).Problem);
-            Assert.Equal(FpsSetupProblem.StillRefused, FpsSetup.Failure(null, 3, Report("ok,ok,ok,ok"), 5).Problem);
+            Assert.Equal(FpsSetupProblem.Refused, FpsSetup.Outcome(null, 3, Report($"{refused},{refused},{refused},{refused}"), 5, false).Problem);
+            Assert.Equal(FpsSetupProblem.Refused, FpsSetup.Outcome(null, 3, Report($"ok,ok,ok,{refused}"), 5, false).Problem);
+            Assert.Equal(FpsSetupProblem.Refused, FpsSetup.Outcome(null, 3, Report("start PathNotFound 80131501"), 5, false).Problem);
+            Assert.Equal(FpsSetupProblem.StillRefused, FpsSetup.Outcome(null, 3, Report("ok,ok,ok,ok"), 5, false).Problem);
+            // A rule nobody could make sense of: Windows refused nothing.
+            Assert.Equal(FpsSetupProblem.Other, FpsSetup.Outcome(null, 3, Report("ok,read the rule is not binary 80131501,ok,build not a rule 80131501"), 5, false).Problem);
+            Assert.Equal(FpsSetupProblem.Refused, FpsSetup.Outcome(null, 3, Report("read System.UnauthorizedAccessException 80070005,ok,ok,ok"), 5, false).Problem);
             // It ran to its end, but couldn't write its report either.
-            Assert.Equal(FpsSetupProblem.Refused, FpsSetup.Failure(null, 3, null, 5).Problem);
+            Assert.Equal(FpsSetupProblem.Refused, FpsSetup.Outcome(null, 3, null, 5, false).Problem);
         }
 
         [Fact]
@@ -57,7 +60,12 @@ namespace Scarlett.Tests
             Assert.Equal(new(FpsSetupResult.Failed, FpsSetupProblem.Busy, 1450), FpsSetup.Untraceable(1450));
             Assert.Equal(FpsSetupProblem.Busy, FpsSetup.Untraceable(183).Problem);
             Assert.Equal(new(FpsSetupResult.Failed, FpsSetupProblem.Other, 87), FpsSetup.Untraceable(87));
-            Assert.Equal(FpsSetupProblem.Busy, FpsSetup.Failure(null, 0, Report("ok,ok,ok,ok"), 1450).Problem);
+            Assert.Equal(FpsSetupProblem.Busy, FpsSetup.Outcome(null, 0, Report("ok,ok,ok,ok"), 1450, memberNow: true).Problem);
+            // Refused before, no room after: the account is in the group by then, and a sign-out still wouldn't help.
+            Assert.Equal(FpsSetupResult.Failed, FpsSetup.Outcome(null, 0, null, 1450, memberNow: true).Result);
+            Assert.Equal(FpsSetupResult.NeedsSignOut, FpsSetup.Outcome(null, 0, null, 5, memberNow: true).Result);
+            Assert.Equal(FpsSetupResult.Ready, FpsSetup.Outcome(1, null, null, 0, memberNow: null).Result);
+            Assert.Equal(FpsSetupResult.Declined, FpsSetup.Outcome(FpsSetup.PromptDeclined, null, null, 5, memberNow: false).Result);
         }
 
         [Fact]
@@ -161,7 +169,7 @@ namespace Scarlett.Tests
             if (!OperatingSystem.IsWindows()) return;
             string name = "ScarlettTest-" + Guid.NewGuid().ToString("N");
             byte[] shipped = Convert.FromHexString(FpsSetup.ShippedDefaultRule);
-            // An owner and group behind the list, a denial, an entry for the player that isn't enough.
+            // A denial, and an entry for the player that isn't enough. (The shipped rule has its owner and group behind the list.)
             byte[] own = Bytes($"O:BAG:SYD:(D;;0x80;;;AN)(A;;0x1;;;{Player})(A;;0x120fff;;;BA)");
             byte[] allowed = Bytes($"O:BAG:BAD:(A;;0x120fff;;;BA)(A;;0x80;;;{Player})");
             using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\" + name))
@@ -172,11 +180,7 @@ namespace Scarlett.Tests
                     key.SetValue(FrameEvents.D3D9Guid, allowed, Microsoft.Win32.RegistryValueKind.Binary);
                     key.SetValue(FrameEvents.DxgKrnlGuid, "not a rule");
                     // No default rule either: the one Windows ships stands in for it.
-                    string script = $"$ErrorActionPreference = 'Stop'\n$ExecutionContext.SessionState.LanguageMode = '{mode}'\n"
-                        + FpsSetup.WhyFragment + "\n"
-                        + FpsSetup.TraceFragment(Player).Replace(Key, @"HKCU:\Software\" + name)
-                        + "\n$traceWhy -join ','\n[string]$traceOk";
-                    string output = Run(script);
+                    string output = RunOn(name, mode);
                     Assert.Equal("ok,ok,ok,read the rule is not binary 80131501|False", output);
                     Assert.Equal(Extended(shipped, FrameEvents.SessionRights), Canonical((byte[])key.GetValue(FrameEvents.SessionGuid)!));
                     Assert.Equal(Extended(own, FrameEvents.ProviderRights), Canonical((byte[])key.GetValue(FrameEvents.DxgiGuid)!));
@@ -186,6 +190,62 @@ namespace Scarlett.Tests
                 }
                 finally { Microsoft.Win32.Registry.CurrentUser.DeleteSubKey(@"Software\" + name); }
             }
+        }
+
+        /// <summary>A rule with an audit list and an empty list, one with room to spare in its list, and two whose sizes are wrong.</summary>
+        [Fact]
+        public void UnusualRulesAreExtendedAndBrokenOnesLeftAlone()
+        {
+            if (!OperatingSystem.IsWindows()) return;
+            string name = "ScarlettTest-" + Guid.NewGuid().ToString("N");
+            byte[] audited = Bytes("O:BAG:SYD:S:(AU;SAFA;0x80;;;WD)"), plain = Bytes("O:BAG:SYD:(A;;0x120fff;;;BA)");
+            int list = BitConverter.ToInt32(plain, 16), size = BitConverter.ToUInt16(plain, list + 2);
+            Assert.Equal(plain.Length, list + size); // the list comes last
+            byte[] Sized(byte[] rule, int newSize) { var copy = (byte[])rule.Clone(); BitConverter.TryWriteBytes(copy.AsSpan(list + 2), (ushort)newSize); return copy; }
+            byte[] roomy = Sized(plain.Concat(new byte[8]).ToArray(), size + 8), tooSmall = Sized(plain, size - 4), tooLarge = Sized(plain, size + 4);
+            using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\" + name);
+            try
+            {
+                key.SetValue(FrameEvents.SessionGuid, audited, Microsoft.Win32.RegistryValueKind.Binary);
+                key.SetValue(FrameEvents.DxgiGuid, roomy, Microsoft.Win32.RegistryValueKind.Binary);
+                key.SetValue(FrameEvents.D3D9Guid, tooSmall, Microsoft.Win32.RegistryValueKind.Binary);
+                key.SetValue(FrameEvents.DxgKrnlGuid, tooLarge, Microsoft.Win32.RegistryValueKind.Binary);
+                Assert.Equal("ok,ok,build not a rule 80131501,build not a rule 80131501|False", RunOn(name, "ConstrainedLanguage"));
+                Assert.Equal(Extended(audited, FrameEvents.SessionRights), Canonical((byte[])key.GetValue(FrameEvents.SessionGuid)!));
+                Assert.Equal(Extended(plain, FrameEvents.ProviderRights), Canonical((byte[])key.GetValue(FrameEvents.DxgiGuid)!));
+                Assert.Equal(tooSmall, (byte[])key.GetValue(FrameEvents.D3D9Guid)!);
+                Assert.Equal(tooLarge, (byte[])key.GetValue(FrameEvents.DxgKrnlGuid)!);
+            }
+            finally { Microsoft.Win32.Registry.CurrentUser.DeleteSubKey(@"Software\" + name); }
+        }
+
+        /// <summary>The trace part on the test's own key: what it says of the four rules, and whether all are in place.</summary>
+        private static string RunOn(string name, string mode) => Run(
+            $"$ErrorActionPreference = 'Stop'\n$ExecutionContext.SessionState.LanguageMode = '{mode}'\n" + FpsSetup.WhyFragment + "\n"
+            + FpsSetup.TraceFragment(Player).Replace(Key, @"HKCU:\Software\" + name) + "\n$traceWhy -join ','\n[string]$traceOk");
+
+        /// <summary>Line breaks, quotes, backslashes and the exit code survive the way the setup is really started.</summary>
+        [Fact]
+        public void PowerShellRunsTheReadableCommandAndKeepsItsExitCode()
+        {
+            if (!OperatingSystem.IsWindows()) return;
+            const string script = """
+                $ErrorActionPreference = 'Stop'
+                # a comment ends with its line
+                function Say($what) { return "<$what>" }
+                $path = 'C:\a b\'
+                Write-Output (Say "$path|é|""x""")
+                exit 7
+                """;
+            var start = new ProcessStartInfo(ElevatedCommand.PowerShell, ElevatedCommand.Readable(script)!)
+            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = System.Text.Encoding.Latin1 };
+            start.Environment.Remove("PSModulePath");
+            using var process = Process.Start(start)!;
+            string output = process.StandardOutput.ReadToEnd();
+            process.WaitForExit();
+            Assert.Equal(7, process.ExitCode);
+            Assert.StartsWith(@"<C:\a b\|", output);
+            Assert.EndsWith("|\"x\">", output.Trim());
         }
 
         private static byte[] Bytes(string sddl) => Bytes(new RawSecurityDescriptor(sddl));

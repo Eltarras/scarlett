@@ -6674,9 +6674,9 @@ Menu · M    Exibir · V</value>
     <value>Contador de FPS indisponível no momento: o Windows não consegue iniciar outra gravação dos eventos dele. Feche outras sobreposições e apps de monitoramento, ou reinicie, e tente de novo.</value>
     <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
   </data>
-  <data name="FrameCounterSetupOther0" xml:space="preserve">
-    <value>Contador de FPS não configurado (erro {0}). Envie os detalhes para nós com Relatar um problema em Configurações → Atualizações e sobre.</value>
-    <comment>ShellPage.OverlaySettings.cs — {0}: Windows' error number. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>Contador de FPS não configurado. Envie os detalhes para nós com Relatar um problema em Configurações → Atualizações e sobre.</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>Configurar Suspensão aprimorada</value>

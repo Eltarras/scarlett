@@ -1709,9 +1709,9 @@
     <value>Contador de fotogramas no disponible por ahora: Windows no puede iniciar otra grabación de sus eventos. Cierra otras superposiciones y aplicaciones de supervisión, o reinicia, e inténtalo de nuevo.</value>
     <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
   </data>
-  <data name="FrameCounterSetupOther0" xml:space="preserve">
-    <value>Contador de fotogramas sin configurar (error {0}). Envíanos los detalles con Informar de un problema en Ajustes → Actualizaciones y acerca de.</value>
-    <comment>ShellPage.OverlaySettings.cs — {0}: Windows' error number. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>Contador de fotogramas sin configurar. Envíanos los detalles con Informar de un problema en Ajustes → Actualizaciones y acerca de.</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve"><value>Configurar el Reposo mejorado</value></data>
   <data name="SetUpEnhancedSleepDescription" xml:space="preserve"><value>En esta ROG Ally, Scarlett solo puede seguir el botón de encendido después de que Windows pida aprobación de administrador una vez. Hasta entonces el botón de encendido funciona como en Windows. La misma aprobación configura el contador de fotogramas.</value></data>

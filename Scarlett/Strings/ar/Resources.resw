@@ -6680,9 +6680,9 @@ X / Y · X / Y
     <value>عداد الإطارات غير متاح الآن: لا يستطيع Windows بدء تسجيل آخر لأحداثه. أغلق التراكبات وتطبيقات المراقبة الأخرى أو أعد التشغيل، ثم حاول مرة أخرى.</value>
     <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
   </data>
-  <data name="FrameCounterSetupOther0" xml:space="preserve">
-    <value>لم يتم إعداد عداد الإطارات (الخطأ {0}). أرسل إلينا التفاصيل عبر الإبلاغ عن مشكلة في الإعدادات → التحديثات والمعلومات.</value>
-    <comment>ShellPage.OverlaySettings.cs — {0}: Windows' error number. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>لم يتم إعداد عداد الإطارات. أرسل إلينا التفاصيل عبر الإبلاغ عن مشكلة في الإعدادات → التحديثات والمعلومات.</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>إعداد السكون المحسّن</value>

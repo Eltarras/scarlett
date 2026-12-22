@@ -5629,9 +5629,309 @@ Menu · M    View · V</value>
     <value>Contatore dei frame non disponibile al momento: Windows non può avviare un'altra registrazione dei suoi eventi. Chiudi altri overlay e app di monitoraggio, o riavvia, poi riprova.</value>
     <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
   </data>
-  <data name="FrameCounterSetupOther0" xml:space="preserve">
-    <value>Contatore dei frame non configurato (errore {0}). Inviaci i dettagli con Segnala un problema in Impostazioni → Aggiornamenti e informazioni.</value>
-    <comment>ShellPage.OverlaySettings.cs — {0}: Windows' error number. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>Contatore dei frame non configurato. Inviaci i dettagli con Segnala un problema in Impostazioni → Aggiornamenti e informazioni.</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
+  </data>  <data name="DesktopControls" xml:space="preserve">
+    <value>Controlli desktop</value>
+    <comment>DesktopControls</comment>
+  </data>  <data name="HoldActionDesktopControls" xml:space="preserve">
+    <value>Controlli desktop attivi o disattivati</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>  <data name="DesktopButtonView" xml:space="preserve">
+    <value>View</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopButtonMenu" xml:space="preserve">
+    <value>Menu</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopMouseLeftClick" xml:space="preserve">
+    <value>Clic sinistro</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopMouseRightClick" xml:space="preserve">
+    <value>Clic destro</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopMouseMiddleClick" xml:space="preserve">
+    <value>Clic centrale</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopMouseSlowPointer" xml:space="preserve">
+    <value>Puntatore lento mentre tieni premuto</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopStickPointer" xml:space="preserve">
+    <value>Puntatore</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopStickScroll" xml:space="preserve">
+    <value>Scorri</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopStickArrows" xml:space="preserve">
+    <value>Tasti freccia</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>  <data name="DesktopPillOn" xml:space="preserve">
+    <value>Lo stick destro muove il puntatore · tieni premuto Menu per il layout</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopPillOnNoPointer" xml:space="preserve">
+    <value>Tieni premuto Menu per il layout</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopPillOffIn0" xml:space="preserve">
+    <value>Disattivati in {0}</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopPillOnIn0" xml:space="preserve">
+    <value>Attivi in {0}</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopPillOff" xml:space="preserve">
+    <value>Controlli desktop disattivati</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopCardLeftStick" xml:space="preserve">
+    <value>Stick sinistro</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopCardRightStick" xml:space="preserve">
+    <value>Stick destro</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopCardDPad" xml:space="preserve">
+    <value>D-pad</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopCardPaddles" xml:space="preserve">
+    <value>Tasti posteriori</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopCardHoldMenu" xml:space="preserve">
+    <value>tieni premuto: questa card</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopCardChange" xml:space="preserve">
+    <value>Cambia il layout</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopCardOffHere" xml:space="preserve">
+    <value>Disattivati in questa app</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopCardClose" xml:space="preserve">
+    <value>Chiudi</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>  <data name="DesktopMap" xml:space="preserve">
+    <value>Mappatura desktop</value>
+    <comment>ControllerMap.cs</comment>
+  </data>  <data name="DesktopMapDescription" xml:space="preserve">
+    <value>Usata nelle app che non sono giochi: puntatore, scorrimento e tasti.</value>
+    <comment>ShellPage.ControllerPanel.cs</comment>
+  </data>  <data name="OutsideGames" xml:space="preserve">
+    <value>Fuori dai giochi</value>
+    <comment>ShellPage.ControllerPanel.cs — map chooser section above the Desktop map</comment>
+  </data>  <data name="PointerAndSticks" xml:space="preserve">
+    <value>Puntatore e stick</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopSpeedSummary" xml:space="preserve">
+    <value>Puntatore {0}%  ·  Scorrimento {1}%</value>
+    <comment>ShellPage.DesktopControls.cs — {0} and {1} are percentages</comment>
+  </data>  <data name="DesktopButton0" xml:space="preserve">
+    <value>{0} · Mappatura desktop</value>
+    <comment>ShellPage.DesktopControls.cs — {0} is a button such as A or View</comment>
+  </data>  <data name="DesktopMouse" xml:space="preserve">
+    <value>Mouse</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopKeyboard" xml:space="preserve">
+    <value>Tastiera</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopControlsDetail" xml:space="preserve">
+    <value>Il controller funziona come mouse e tastiera nelle app che non sono giochi. Si disattiva da solo nei giochi (a meno che non sia attivato per uno nelle sue opzioni), in Scarlett e nelle app che gestiscono il controller da sé.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopPointerSpeed" xml:space="preserve">
+    <value>Velocità del puntatore</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopScrollSpeed" xml:space="preserve">
+    <value>Velocità di scorrimento</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopLeftStick" xml:space="preserve">
+    <value>Stick sinistro</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopRightStick" xml:space="preserve">
+    <value>Stick destro</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopEditMap" xml:space="preserve">
+    <value>Modifica la mappatura desktop</value>
+    <comment>ShellPage.DesktopControls.cs: Settings → Desktop controls, the row that opens the controller picture on the Desktop map</comment>
+  </data>  <data name="DesktopViewAndMenu" xml:space="preserve">
+    <value>View e Menu</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopOffApps" xml:space="preserve">
+    <value>Disattivati in queste app</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopOffAppsEmpty" xml:space="preserve">
+    <value>Tieni premuto Menu in un'app e premi Y per disattivare i controlli desktop lì.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopOnApps" xml:space="preserve">
+    <value>Attivi in queste app</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopOffAppDetail" xml:space="preserve">
+    <value>I controlli desktop restano disattivati mentre questa app è in primo piano. Rimuovila per riattivarli.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopOnAppDetail" xml:space="preserve">
+    <value>I controlli desktop restano attivi in questa app, anche se sembra un gioco. Rimuovila per disattivarli di nuovo.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="ClearDesktopMapDescription" xml:space="preserve">
+    <value>Riporta tutti i tasti della mappatura desktop al layout predefinito. Velocità, stick ed elenchi di app restano invariati.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopAimAssist" xml:space="preserve">
+    <value>Assistenza mira (sperimentale)</value>
+    <comment>ShellPage.DesktopControls.cs — marked as experimental like GyroAimingExperimental</comment>
+  </data>  <data name="DesktopAimAssistDetail" xml:space="preserve">
+    <value>Il puntatore rallenta sugli elementi cliccabili e vi si aggancia. Non muove mai il puntatore da solo.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="DesktopAimAssistOutline" xml:space="preserve">
+    <value>Evidenzia il bersaglio</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>  <data name="Storage" xml:space="preserve">
+    <value>Archiviazione</value>
+    <comment>ShellPage.Storage.cs — Settings category</comment>
+  </data>  <data name="StorageFree0" xml:space="preserve">
+    <value>{0} liberi</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — Settings summary; {0} is a size such as 212 GB</comment>
+  </data>  <data name="StorageMicroSdFree0" xml:space="preserve">
+    <value>microSD {0} liberi</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — Settings summary; {0} is a size such as 98 GB</comment>
+  </data>  <data name="StorageDrives" xml:space="preserve">
+    <value>Unità</value>
+    <comment>ShellPage.Storage.cs — section heading</comment>
+  </data>  <data name="StorageFreeOf01" xml:space="preserve">
+    <value>{0} liberi di {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is the free space, {1} the drive's size</comment>
+  </data>  <data name="StorageGamesSize0" xml:space="preserve">
+    <value>Giochi: {0}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — how much of a drive the listed games take; {0} is a size</comment>
+  </data>  <data name="StorageInternalSsd" xml:space="preserve">
+    <value>SSD interno</value>
+    <comment>ShellPage.Storage.cs — drive name on a handheld</comment>
+  </data>  <data name="StorageSystemDrive" xml:space="preserve">
+    <value>Unità di sistema</value>
+    <comment>ShellPage.Storage.cs — drive name on a living-room PC</comment>
+  </data>  <data name="StorageMicroSd" xml:space="preserve">
+    <value>Scheda microSD</value>
+    <comment>ShellPage.Storage.cs — drive name</comment>
+  </data>  <data name="StorageRemovableDrive" xml:space="preserve">
+    <value>Unità rimovibile</value>
+    <comment>ShellPage.Storage.cs — drive name</comment>
+  </data>  <data name="Drive" xml:space="preserve">
+    <value>Unità</value>
+    <comment>ShellPage.Storage.cs — a drive without a name, and the drive filter</comment>
+  </data>  <data name="StorageDriveName01" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is the drive's name, {1} its letter, e.g. Internal SSD (C:)</comment>
+  </data>  <data name="StorageInstalledGames" xml:space="preserve">
+    <value>Giochi installati</value>
+    <comment>ShellPage.Storage.cs — section heading</comment>
+  </data>  <data name="SortByName" xml:space="preserve">
+    <value>Nome</value>
+    <comment>ShellPage.Storage.cs — Sort by option</comment>
+  </data>  <data name="StorageAllDrives" xml:space="preserve">
+    <value>Tutte</value>
+    <comment>ShellPage.Storage.cs — drive filter option</comment>
+  </data>  <data name="StorageMeasuring" xml:space="preserve">
+    <value>Misurazione…</value>
+    <comment>ShellPage.Storage.cs — a game's size while it is measured</comment>
+  </data>  <data name="StorageUnknownSize" xml:space="preserve">
+    <value>Dimensione sconosciuta</value>
+    <comment>ShellPage.Storage.cs</comment>
+  </data>  <data name="Played0" xml:space="preserve">
+    <value>Giocato {0}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is how long ago, e.g. 3 weeks ago</comment>
+  </data>  <data name="NeverPlayed" xml:space="preserve">
+    <value>Non ancora giocato</value>
+    <comment>ShellPage.Storage.cs</comment>
+  </data>  <data name="UninstallFrees01" xml:space="preserve">
+    <value>Disinstallare {0}? Libera {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is the game, {1} its size</comment>
+  </data>  <data name="StorageNoGames" xml:space="preserve">
+    <value>Nessun gioco dello store installato</value>
+    <comment>ShellPage.Storage.cs</comment>
+  </data>  <data name="StorageNoGamesDescription" xml:space="preserve">
+    <value>I giochi installati da Steam, Xbox, Epic e GOG appaiono qui.</value>
+    <comment>ShellPage.Storage.cs</comment>
+  </data>  <data name="FreeUpSpace" xml:space="preserve">
+    <value>Libera spazio</value>
+    <comment>ShellPage.Library.cs — opens Settings → Storage from a download that ran out of disk space</comment>
+  </data>  <data name="Colors" xml:space="preserve">
+    <value>Colori</value>
+    <comment>ShellPage.SettingsRows.cs: the group at the top of Settings → System with the accent and highlight colors</comment>
+  </data>  <data name="AccentColor" xml:space="preserve">
+    <value>Colore di accento</value>
+    <comment>ShellPage.SettingsRows.cs and FeatureSteps.cs: the color of what's on, running or chosen</comment>
+  </data>  <data name="AccentColorDescription" xml:space="preserve">
+    <value>Il colore degli interruttori attivi, delle barre di avanzamento, del gioco in esecuzione e di tutto ciò che è attivo o selezionato. L'accento di Windows segue il colore scelto in Windows (Personalizzazione → Colori).</value>
+    <comment>ShellPage.SettingsRows.cs: under Accent color</comment>
+  </data>  <data name="HighlightColor" xml:space="preserve">
+    <value>Colore di selezione</value>
+    <comment>ShellPage.SettingsRows.cs and FeatureSteps.cs: the color of the ring around whatever the controller is on</comment>
+  </data>  <data name="HighlightColorDescription" xml:space="preserve">
+    <value>Il colore degli elementi evidenziati con il controller.</value>
+    <comment>ShellPage.SettingsRows.cs: under Highlight color</comment>
+  </data>  <data name="WindowsAccent" xml:space="preserve">
+    <value>Accento di Windows</value>
+    <comment>An accent color choice: follow the accent color picked in Windows</comment>
+  </data>  <data name="HighlightWhite" xml:space="preserve">
+    <value>Bianco</value>
+    <comment>A highlight color choice: a white ring, like Windows and Xbox</comment>
+  </data>  <data name="SameAsAccent" xml:space="preserve">
+    <value>Uguale all'accento</value>
+    <comment>A highlight color choice: the ring takes the accent color</comment>
+  </data>  <data name="SwatchScarlettGreen" xml:space="preserve">
+    <value>Verde Scarlett</value>
+    <comment>A color choice: the green Scarlett used before</comment>
+  </data>  <data name="SwatchXboxGreen" xml:space="preserve">
+    <value>Verde Xbox</value>
+    <comment>A color choice</comment>
+  </data>  <data name="SwatchBlue" xml:space="preserve">
+    <value>Blu</value>
+    <comment>A color choice</comment>
+  </data>  <data name="SwatchTeal" xml:space="preserve">
+    <value>Turchese</value>
+    <comment>A color choice</comment>
+  </data>  <data name="SwatchPurple" xml:space="preserve">
+    <value>Viola</value>
+    <comment>A color choice</comment>
+  </data>  <data name="SwatchPink" xml:space="preserve">
+    <value>Rosa</value>
+    <comment>A color choice</comment>
+  </data>  <data name="SwatchRed" xml:space="preserve">
+    <value>Rosso</value>
+    <comment>A color choice</comment>
+  </data>  <data name="SwatchOrange" xml:space="preserve">
+    <value>Arancione</value>
+    <comment>A color choice</comment>
+  </data>  <data name="UpdateColorsBody" xml:space="preserve">
+    <value>Scarlett usa ora gli stessi colori di Windows e dell'esperienza a schermo intero di Xbox. Scegli il colore di accento e degli elementi evidenziati con il controller. Entrambi sono anche in Impostazioni → Aspetto → Colori.</value>
+    <comment>FeatureSteps.cs — Colors page after the update</comment>
+  </data>  <data name="SetupColorsBody" xml:space="preserve">
+    <value>Scegli il colore di accento di Scarlett e degli elementi evidenziati con il controller. Entrambi sono anche in Impostazioni → Aspetto → Colori.</value>
+    <comment>FeatureSteps.cs — Colors page in first-run setup</comment>
+  </data>  <data name="ColorsAccentDetail" xml:space="preserve">
+    <value>Interruttori, barre di avanzamento e gioco in esecuzione.</value>
+    <comment>FeatureSteps.cs — Colors page of the update screen and setup: under Accent color</comment>
+  </data>  <data name="ColorsHint" xml:space="preserve">
+    <value>Sinistra / Destra  Cambia   ·   Ogni colore appare subito.</value>
+    <comment>FeatureSteps.cs — Colors page of the update screen and setup: the hint beside the buttons</comment>
+  </data>  <data name="ChangeProgram" xml:space="preserve">
+    <value>Cambia programma</value>
+    <comment>ShellPage.Panels.cs — Options of a game or app added by hand: pick another program for it to start</comment>
+  </data>  <data name="ChangeProgramDescription" xml:space="preserve">
+    <value>Scegli un altro programma da avviare. Nome, artwork e tempo di gioco restano.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>  <data name="ChangeProgramBrowse" xml:space="preserve">
+    <value>Cambia programma · sfoglia</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>  <data name="UseThisProgram" xml:space="preserve">
+    <value>Usa questo programma</value>
+    <comment>ShellPage.Panels.cs — the file picker's button when changing a program</comment>
+  </data>  <data name="OpenUse" xml:space="preserve">
+    <value>Apri / usa</value>
+    <comment>ShellPage.Panels.cs — hint in the folder browser when changing a program</comment>
+  </data>  <data name="Program0NowStartsWith1" xml:space="preserve">
+    <value>{0} ora si avvia con {1}</value>
+    <comment>ShellPage.Panels.cs — {0}: the game or app, {1}: the program picked for it</comment>
+  </data>  <data name="QuickMenuFullMenu" xml:space="preserve">
+    <value>Menu completo</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickMenu.cs — Quick access's bottom row (Y): closes the sidebar and opens Scarlett's full in-game menu over the game, which pauses it</comment>
+  </data>  <data name="CommandCenter" xml:space="preserve">
+    <value>Command Center</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.cs — the name of Quick access's tab with the Power tile and the quick tiles, after the Command Center widget in Game Bar that the sidebar replaces (a product name: keep it in English unless the device's own name for the button differs)</comment>
+  </data>  <data name="QuickAccessNoGame" xml:space="preserve">
+    <value>Non è un gioco della tua raccolta</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the heading of Quick access's Game tab when what is in front (an app, or a game Scarlett doesn't know) isn't in the library</comment>
   </data>
   <data name="FanQuiet" xml:space="preserve">
     <value>Silenzioso</value>

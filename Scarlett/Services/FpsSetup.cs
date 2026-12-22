@@ -49,6 +49,13 @@ namespace Scarlett.Services
         /// <summary>All four trace rules allow the player.</summary>
         public bool RulesInPlace => Rules.Count == 1 + FrameEvents.ProviderGuids.Count && Rules.All(r => r == "ok");
 
+        /// <summary>
+        /// Windows refused a change: a rule could be read and built but not written (or didn't stay), or access was denied
+        /// outright. A rule that couldn't be made sense of is not that.
+        /// </summary>
+        public bool Refused => Rules.Any(r => r.StartsWith("write ", StringComparison.Ordinal) || r.StartsWith("check ", StringComparison.Ordinal)
+            || r.StartsWith("start ", StringComparison.Ordinal) || r.EndsWith(" 80070005", StringComparison.Ordinal) || r.EndsWith(" 8013150A", StringComparison.Ordinal));
+
         /// <summary>The account is in the group, as far as the script could tell.</summary>
         public bool GroupOk => Text.Split(';').Contains("group=ok");
 
@@ -216,10 +223,12 @@ namespace Scarlett.Services
                         $start = Read-ScarlettNumber $bytes 16 4
                         # No list at all: everyone is allowed.
                         if (($bytes[2] -band 4) -eq 0 -or $start -eq 0) { return @{ Start = 0; End = 0; Allows = $true } }
+                        if ($start -lt 20 -or $start + 8 -gt $bytes.Count) { throw 'not a rule' }
                         $allows = $false
                         $at = $start + 8
                         $count = Read-ScarlettNumber $bytes ($start + 4) 2
                         for ($entry = 0; $entry -lt $count; $entry++) {
+                            if ($at + 8 -gt $bytes.Count) { throw 'not a rule' }
                             $size = Read-ScarlettNumber $bytes ($at + 2) 2
                             if ($size -lt 8 -or $at + $size -gt $bytes.Count) { throw 'not a rule' }
                             # An allow entry (0) for the player, that isn't only for what's below (inherit only, 8).
@@ -230,6 +239,9 @@ namespace Scarlett.Services
                             }
                             $at += $size
                         }
+                        # The size the list gives itself must hold its entries, and end within the rule.
+                        $listEnd = $start + (Read-ScarlettNumber $bytes ($start + 2) 2)
+                        if ($listEnd -lt $at -or $listEnd -gt $bytes.Count) { throw 'not a rule' }
                         return @{ Start = $start; End = $at; Allows = $allows }
                     }
                     # The same rule with one more entry at the end of its list: the player, exactly these rights.
@@ -238,6 +250,7 @@ namespace Scarlett.Services
                         $start = $rule.Start
                         $listEnd = $start + (Read-ScarlettNumber $bytes ($start + 2) 2)
                         $size = 8 + $ftPlayer.Count
+                        if ($rule.End - $start + $size -gt 65535) { throw 'the rule is full' }
                         $entry = @(0, 0) + @(Get-ScarlettBytes $size 2) + @(Get-ScarlettBytes $rights 4) + @($ftPlayer)
                         $head = @($bytes[0..($rule.End - 1)])
                         $new = $head + $entry
@@ -259,10 +272,8 @@ namespace Scarlett.Services
                     }
                     # The value as bytes, or nothing when there is none.
                     function Get-ScarlettFrameRule([string]$name) {
-                        $values = Get-ItemProperty -LiteralPath $ftKey
-                        if ($null -eq $values) { return $null }
-                        $value = $values.$name
-                        if ($null -eq $value) { return $null }
+                        if (@((Get-Item -LiteralPath $ftKey).Property) -notcontains $name) { return $null }
+                        $value = (Get-ItemProperty -LiteralPath $ftKey -Name $name).$name
                         if ($value -isnot [byte[]]) { throw 'the rule is not binary' }
                         return , $value
                     }
@@ -359,15 +370,27 @@ namespace Scarlett.Services
         internal const int NoSystemResources = 1450, AlreadyExists = 183;
 
         /// <summary>
-        /// Why a setup whose <see cref="Result"/> is Failed did. <paramref name="traceError"/>: what the probe afterwards said
-        /// (5: no access). A failure there that isn't about access says nothing about the setup and comes first.
+        /// What a setup run comes to, the reason included. <paramref name="traceError"/>: what the app's probe of the trace
+        /// said afterwards (0: it works). A probe that failed for another reason than access decides before the group does:
+        /// a sign-out wouldn't help with that.
         /// </summary>
-        internal static FpsSetupOutcome Failure(int? startError, int? exitCode, FpsSetupReport? report, int traceError)
+        internal static FpsSetupOutcome Outcome(int? startError, int? exitCode, FpsSetupReport? report, int traceError, bool? memberNow)
         {
-            if (traceError is not (0 or AccessDenied)) return Untraceable(traceError);
+            var result = Result(startError, exitCode, traceError == 0, memberNow);
+            if (result is FpsSetupResult.Declined or FpsSetupResult.Ready) return new(result);
+            if (traceError != AccessDenied) return Untraceable(traceError);
+            return result == FpsSetupResult.Failed ? Failure(startError, exitCode, report) : new(result);
+        }
+
+        /// <summary>
+        /// Why a setup whose <see cref="Result"/> is Failed did, the trace still being refused (5).
+        /// </summary>
+        private static FpsSetupOutcome Failure(int? startError, int? exitCode, FpsSetupReport? report)
+        {
             // -1: Scarlett itself couldn't put the command together or start it, with no word from Windows.
             if (startError is int error) return error > 0 ? new(FpsSetupResult.Failed, FpsSetupProblem.Stopped, error) : new(FpsSetupResult.Failed, FpsSetupProblem.Other);
-            if (report != null) return new(FpsSetupResult.Failed, report.RulesInPlace ? FpsSetupProblem.StillRefused : FpsSetupProblem.Refused, AccessDenied);
+            if (report != null)
+                return new(FpsSetupResult.Failed, report.RulesInPlace ? FpsSetupProblem.StillRefused : report.Refused ? FpsSetupProblem.Refused : FpsSetupProblem.Other, AccessDenied);
             // One of the script's own exit codes: it came to its end, but could leave no report either.
             bool ended = exitCode is MemberExit or NotMemberExit or GrantFailedExit or NeitherExit;
             return new(FpsSetupResult.Failed, ended ? FpsSetupProblem.Refused : FpsSetupProblem.Stopped, exitCode ?? 0);

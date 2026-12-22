@@ -7339,9 +7339,9 @@
     <value>Penghitung frame tidak tersedia saat ini: Windows tidak dapat memulai perekaman peristiwa lain. Tutup overlay dan aplikasi pemantauan lain, atau mulai ulang, lalu coba lagi.</value>
     <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
   </data>
-  <data name="FrameCounterSetupOther0" xml:space="preserve">
-    <value>Penghitung frame tidak disiapkan (kesalahan {0}). Kirimkan detailnya kepada kami dengan Laporkan masalah di Pengaturan → Pembaruan dan Tentang.</value>
-    <comment>ShellPage.OverlaySettings.cs — {0}: Windows' error number. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>Penghitung frame tidak disiapkan. Kirimkan detailnya kepada kami dengan Laporkan masalah di Pengaturan → Pembaruan dan Tentang.</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>Siapkan Tidur Lanjutan</value>

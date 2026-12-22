@@ -6699,9 +6699,9 @@
     <value>Frame counter not available right now: Windows can't start another recording of its events. Close other overlays and monitoring apps, or restart, then try again.</value>
     <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
   </data>
-  <data name="FrameCounterSetupOther0" xml:space="preserve">
-    <value>Frame counter not set up (error {0}). Send us the details with Report a problem in Settings → Updates and about.</value>
-    <comment>ShellPage.OverlaySettings.cs — {0}: Windows' error number. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>Frame counter not set up. Send us the details with Report a problem in Settings → Updates and about.</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>Set up Enhanced sleep</value>

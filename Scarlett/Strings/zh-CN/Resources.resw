@@ -6700,9 +6700,9 @@ X / Y · X / Y
     <value>帧率计数器暂时不可用：Windows 无法再启动一个事件记录。请关闭其他叠加层和监控应用，或重启设备，然后重试。</value>
     <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
   </data>
-  <data name="FrameCounterSetupOther0" xml:space="preserve">
-    <value>帧率计数器未设置（错误 {0}）。请在设置 → 更新和关于中用报告问题把详情发送给我们。</value>
-    <comment>ShellPage.OverlaySettings.cs — {0}: Windows' error number. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>帧率计数器未设置。请在设置 → 更新和关于中用报告问题把详情发送给我们。</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>设置增强睡眠</value>

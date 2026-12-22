@@ -392,7 +392,7 @@ namespace Scarlett.Services
                 FpsSetupProblem.Refused => L10n.Get("FrameCounterSetupRefused"),
                 FpsSetupProblem.StillRefused => L10n.Get("FrameCounterSetupStillRefused"),
                 FpsSetupProblem.Busy => L10n.Get("FrameCounterSetupBusy"),
-                _ => L10n.Format("FrameCounterSetupOther0", outcome.Error),
+                _ => L10n.Get("FrameCounterSetupOther"),
             },
             _ => null,
         };
