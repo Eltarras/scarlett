@@ -25,64 +25,138 @@ namespace Scarlett.Services.Library
             public bool IsSoftware => Type != null && Type.Equals("application", StringComparison.OrdinalIgnoreCase);
         }
 
-        private static (DateTime Written, Dictionary<string, App> Apps)? _all;
+        private enum Outcome
+        {
+            /// <summary>Read to its end.</summary>
+            Complete,
+            /// <summary>A version this code doesn't know: reading it again changes nothing.</summary>
+            Unknown,
+            /// <summary>Not there, or it couldn't be opened (Steam may be writing it).</summary>
+            Unavailable,
+            /// <summary>Opened, but cut short or with entries that make no sense (Steam may have been halfway through it).</summary>
+            Damaged,
+        }
+
+        private sealed record Known(string File, DateTime Written, Dictionary<string, App> Apps, bool Settled, int Tries, long TriedAt);
+
+        // A failed read is tried again, but no more often than this: callers ask on every change of the library.
+        internal const long RetryMs = 5000;
+        // Reading the file through is slow, so one that opens but stays damaged is given up on until Steam writes it again.
+        internal const int DamagedTries = 3;
+
+        /// <summary>Milliseconds now; tests set their own.</summary>
+        internal static Func<long> Clock = () => Environment.TickCount64;
+
+        private static Known? _known;
         private static readonly object Gate = new();
 
+        /// <summary>
+        /// Whether what <see cref="All(string)"/> last gave is final until Steam writes the file again. False after a failed
+        /// read that is worth another try.
+        /// </summary>
+        public static bool Settled { get { lock (Gate) return _known?.Settled ?? true; } }
+
         /// <summary>Every app in the file, read once per change of the file (both library scans use it).</summary>
-        public static Dictionary<string, App> All(string steamPath)
+        public static Dictionary<string, App> All(string steamPath) => All(steamPath, out _);
+
+        /// <summary>
+        /// Every app in the file. When it can't be read, the apps known from before plus whatever could be read, with
+        /// <paramref name="settled"/> false while another try may do better: don't keep the result then.
+        /// </summary>
+        public static Dictionary<string, App> All(string steamPath, out bool settled)
         {
             var file = Path.Combine(steamPath, "appcache", "appinfo.vdf");
             var written = File.Exists(file) ? File.GetLastWriteTimeUtc(file) : default;
             lock (Gate)
             {
-                if (_all is { } cached && cached.Written == written) return cached.Apps;
-                var apps = Read(steamPath, null);
-                _all = (written, apps);
+                var before = _known is { } known && known.File == file ? known : null;
+                bool sameFile = before != null && before.Written == written;
+                long now = Clock();
+                if (sameFile && (before!.Settled || now - before.TriedAt < RetryMs))
+                {
+                    settled = before.Settled;
+                    return before.Apps;
+                }
+
+                int tries = sameFile ? before!.Tries + 1 : 1;
+                var apps = new Dictionary<string, App>();
+                var outcome = Read(file, apps, log: tries == 1);
+                settled = outcome is Outcome.Complete or Outcome.Unknown || (outcome == Outcome.Damaged && tries >= DamagedTries);
+                if (outcome != Outcome.Complete && before != null)
+                    foreach (var (id, app) in before.Apps) apps.TryAdd(id, app);
+                if (outcome == Outcome.Complete && tries > 1) DebugLogger.Log($"[Steam] appinfo.vdf read on try {tries}");
+                _known = new Known(file, written, apps, settled, tries, now);
                 return apps;
             }
         }
 
-        /// <summary>Name and type of each wanted app found in the file (all apps when <paramref name="wanted"/> is null).</summary>
-        public static Dictionary<string, App> Read(string steamPath, ICollection<string>? wanted)
+        /// <summary>Adds every app that can be read from the file to <paramref name="result"/>.</summary>
+        private static Outcome Read(string file, Dictionary<string, App> result, bool log)
         {
-            var result = new Dictionary<string, App>();
-            var file = Path.Combine(steamPath, "appcache", "appinfo.vdf");
-            if (!File.Exists(file)) return result;
+            void Log(string message) { if (log) DebugLogger.Log($"[Steam] appinfo.vdf {message}"); }
+
+            byte[] b;
+            try { b = Bytes(file); }
+            catch (Exception ex)
+            {
+                Log($"unavailable: {ex.Message}");
+                return Outcome.Unavailable;
+            }
             try
             {
-                var b = File.ReadAllBytes(file);
                 int i = 0;
                 uint magic = U32(b, ref i);
-                if (magic is not (V27 or V28 or V29)) { DebugLogger.Log($"[Steam] appinfo.vdf: unknown version 0x{magic:X8}"); return result; }
+                // All zeros is a file Steam has made room for and not filled in yet.
+                if (magic == 0) { Log("unreadable: empty"); return Outcome.Damaged; }
+                if (magic is not (V27 or V28 or V29)) { Log($"unknown version 0x{magic:X8}"); return Outcome.Unknown; }
                 i += 4; // universe
                 string[]? strings = null;
                 if (magic == V29)
                 {
                     long table = BitConverter.ToInt64(b, i);
                     i += 8;
-                    strings = StringTable(b, (int)table);
+                    strings = StringTable(b, checked((int)table));
                 }
                 int header = magic == V27 ? 40 : 60; // after the size field: state, update time, token, SHA-1 (+ binary SHA-1)
-                while (i + 8 <= b.Length)
+                int bad = 0;
+                while (true)
                 {
                     uint appId = U32(b, ref i);
                     if (appId == 0) break;
                     int size = (int)U32(b, ref i);
+                    if (size < 0 || size > b.Length - i) throw new InvalidDataException($"app {appId} runs past the end");
                     int next = i + size;
-                    var id = appId.ToString();
-                    if (wanted == null || wanted.Contains(id))
+                    try
                     {
                         int k = i + header;
                         var root = Node(b, ref k, strings, next);
                         var common = (root.GetValueOrDefault("appinfo") as Dictionary<string, object>)?.GetValueOrDefault("common") as Dictionary<string, object>;
                         if (common?.GetValueOrDefault("name") is string name && name.Length > 0)
-                            result[id] = new App(name, common.GetValueOrDefault("type") as string, Localized(common));
+                            result[appId.ToString()] = new App(name, common.GetValueOrDefault("type") as string, Localized(common));
+                    }
+                    catch (Exception ex)
+                    {
+                        // Its size is known, so the apps after it can still be read.
+                        if (bad++ == 0) Log($"app {appId} unreadable: {ex.Message}");
                     }
                     i = next;
                 }
+                return bad == 0 ? Outcome.Complete : Outcome.Damaged;
             }
-            catch (Exception ex) { DebugLogger.Log($"[Steam] appinfo.vdf unreadable: {ex.Message}"); }
-            return result;
+            catch (Exception ex)
+            {
+                Log($"unreadable: {ex.Message}");
+                return Outcome.Damaged;
+            }
+        }
+
+        /// <summary>The whole file, also while Steam has it open for writing (File.ReadAllBytes refuses then).</summary>
+        private static byte[] Bytes(string file)
+        {
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var b = new byte[checked((int)stream.Length)];
+            stream.ReadExactly(b);
+            return b;
         }
 
         /// <summary>The names Steam keeps per language ("schinese", "japanese", …), or null when the app has none.</summary>

@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Steam apps no longer stay among your games when Steam's data couldn't be read.** Scarlett reads what is a game and
+  what is an app (such as Lossless Scaling or Wallpaper Engine) from a file Steam keeps on the PC. If that failed once,
+  for example while Steam was writing it, every app counted as a game until Steam changed the file or Scarlett was
+  restarted. Scarlett now reads the file while Steam has it open, tries again when it fails, and until then leaves
+  titles where they were. An app that moves between Games and Library → Apps is now saved, too. May be the cause of
+  [#334](https://github.com/Eltarras/scarlett/issues/334), not confirmed. Not tried on a device yet.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it

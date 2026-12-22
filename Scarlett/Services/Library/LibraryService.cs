@@ -26,6 +26,11 @@ namespace Scarlett.Services.Library
         private static readonly List<FileSystemWatcher> _watchers = new();
         private static Timer? _debounce;
 
+        // Scans made again because Steam's appinfo.vdf couldn't be read: how long to wait before each, then no more.
+        private static readonly int[] SteamRetrySeconds = { 10, 30, 60, 120 };
+        private static Timer? _steamRetry;
+        private static int _steamRetries;
+
         /// <summary>
         /// Raised after the library changes, on whichever thread changed it: a pool thread for a rescan after a store's
         /// folders changed, the UI thread for most of the player's own changes. The host event bus listens from the start
@@ -40,6 +45,9 @@ namespace Scarlett.Services.Library
         public static IReadOnlyList<Game> Apps => Current().Apps;
 
         public static bool IsHidden(Game g) => SettingsStore.Data.HiddenGames.Contains(g.Key);
+
+        /// <summary>Whether the last scan (or the cache of one) had this store title as an app.</summary>
+        internal static bool WasApp(string key) => _games.Any(g => g.IsApp && g.Key == key);
 
         /// <summary>Games and apps you hid, by name.</summary>
         public static IReadOnlyList<Game> Hidden => Current().Hidden;
@@ -217,11 +225,27 @@ namespace Scarlett.Services.Library
                     Notify();
                 }
                 EnsureWatchers();
+                RetryForSteam();
             }
             finally
             {
                 _scanLock.Release();
             }
+        }
+
+        /// <summary>
+        /// Steam's file says what is a game and what is an app. When it couldn't be read, scan again shortly: nothing
+        /// else would until a game is installed or Scarlett comes back to the front.
+        /// </summary>
+        private static void RetryForSteam()
+        {
+            _steamRetry?.Dispose();
+            _steamRetry = null;
+            if (SteamAppInfo.Settled) { _steamRetries = 0; return; }
+            if (_steamRetries >= SteamRetrySeconds.Length) return;
+            int wait = SteamRetrySeconds[_steamRetries++];
+            DebugLogger.Log($"[Library] Steam's app types weren't read; scanning again in {wait} s");
+            _steamRetry = new Timer(_ => _ = RefreshAsync(), null, TimeSpan.FromSeconds(wait), Timeout.InfiniteTimeSpan);
         }
 
         /// <summary>
@@ -414,8 +438,8 @@ namespace Scarlett.Services.Library
 
         private static bool SameLibrary(List<Game> a, List<Game> b) =>
             a.Count == b.Count &&
-            a.Select(g => g.Key + "|" + g.Name + "|" + g.StoreName + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s)
-             .SequenceEqual(b.Select(g => g.Key + "|" + g.Name + "|" + g.StoreName + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s));
+            a.Select(g => g.Key + "|" + g.IsApp + "|" + g.Name + "|" + g.StoreName + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s)
+             .SequenceEqual(b.Select(g => g.Key + "|" + g.IsApp + "|" + g.Name + "|" + g.StoreName + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s));
 
         /// <summary>Watch store folders so installs/uninstalls show up without a restart.</summary>
         private static void EnsureWatchers()

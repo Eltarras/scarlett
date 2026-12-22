@@ -109,7 +109,8 @@ namespace Scarlett.Services.Library
                     {
                         Key = "steam:" + id,
                         Source = GameSource.Steam,
-                        IsApp = kind?.IsSoftware == true,
+                        // Steam's file may be unreadable for a moment: until it says, the title stays where it was.
+                        IsApp = kind?.IsSoftware ?? LibraryService.WasApp("steam:" + id),
                         SourceId = id,
                         Name = Clean(name),
                         InstallDir = installDir,

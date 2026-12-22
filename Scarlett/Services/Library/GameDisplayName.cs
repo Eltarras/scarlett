@@ -62,8 +62,9 @@ namespace Scarlett.Services.Library
                 if (_appsFrom is { } from && from.Steam == steam && from.Written == _written) return _apps;
                 try
                 {
-                    _apps = SteamAppInfo.All(steam);
-                    _appsFrom = (steam, _written);
+                    _apps = SteamAppInfo.All(steam, out bool settled);
+                    // A failed read isn't remembered here: SteamAppInfo tries again, no more than every few seconds.
+                    _appsFrom = settled ? (steam, _written) : null;
                     return _apps;
                 }
                 catch (Exception ex)
