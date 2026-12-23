@@ -331,8 +331,9 @@ namespace Scarlett.Surfaces
             _copies = copies.OrderBy(c => c.State).ThenBy(c => c.Offer?.Price ?? decimal.MaxValue).ToList();
 
             int keep = -1;
-            if (preferred != null) keep = _copies.FindIndex(c => c.Game == preferred);
-            if (keep < 0 && launchGame != null) keep = _copies.FindIndex(c => c.Game == launchGame);
+            // By key: every scan makes new objects for the same games, and the caller may still hold one of the last scan's.
+            if (preferred != null) keep = _copies.FindIndex(c => c.Game?.Key == preferred.Key);
+            if (keep < 0 && launchGame != null) keep = _copies.FindIndex(c => c.Game?.Key == launchGame.Key);
             if (keep < 0 && previousCopy != null)
                 keep = _copies.FindIndex(c => c.Source == previousCopy.Source && c.State == previousCopy.State);
             CopyIndex = Math.Max(0, keep);

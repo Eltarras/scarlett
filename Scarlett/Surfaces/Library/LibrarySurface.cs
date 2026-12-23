@@ -119,7 +119,7 @@ namespace Scarlett.Surfaces
                 L10n.Get, () => (feed.Entries, LibraryService.Apps, LibraryService.Hidden, System.Threading.Interlocked.Read(ref _playVersion)));
             _model = new LibraryViewModel(registry, ShellContributions.LibraryCollections, () => feed.Entries, () => LibraryService.Hidden,
                 () => SettingsStore.Data.HidePlayStats ? null : AchievementGamesInLibrary(), () => Services.Updates.GameUpdates.Listed().Count, () => DownloadManager.Jobs.Count,
-                host.OpenEntry, host.OpenGame, host.OpenAchievements, host.OpenRecentUnlocks, host.OpenAddProgram, host.OpenAddEmulated,
+                OpenTitle, OpenGame, host.OpenAchievements, host.OpenRecentUnlocks, host.OpenAddProgram, host.OpenAddEmulated,
                 LibraryViewModel.SortNamed(SettingsStore.Data.LibrarySort),
                 sort => { SettingsStore.Data.LibrarySort = sort.ToString(); SettingsStore.Save(); });
             var drawn = arrange(_model);
@@ -367,17 +367,50 @@ namespace Scarlett.Surfaces
                     else if (InUpdates) { if (!UpdateInput(b)) _host.Leave(b); }
                     else
                     {
-                        bool plays = PlaysHere;
+                        string press = PressLabel;
                         if (!_grid.Handle(b)) _host.Leave(b);
-                        else if (plays != PlaysHere) _host.UpdateFooter();
+                        else if (press != PressLabel) _host.UpdateFooter();
                     }
                     break;
             }
             return true;
         }
 
-        /// <summary>A plays what the cursor is on; not on a tile that adds a game, or in the achievements.</summary>
-        private bool PlaysHere => !InAchievements && _grid.Current?.Tag is not string;
+        /// <summary>
+        /// The string for what A does on the tile the cursor is on: Play where it starts the game, Open where it opens its
+        /// page (and for an app, which opens either way), Select on a tile that adds a game and in the achievements.
+        /// </summary>
+        private string PressLabel => InAchievements ? "Select" : _grid.Current?.Tag switch
+        {
+            string => "Select",
+            LibraryEntry entry when GamePress.Starting(entry, HomeFeed.RunState, SettingsStore.Data, Services.Updates.GameUpdates.NeedsUpdate) != null => "Play",
+            Game game when !game.IsApp && StartsHere(game) => "Play",
+            _ => "Open",
+        };
+
+        /// <summary>A title: its page, or its copy played last is started when Settings say so (GamePress).</summary>
+        private void OpenTitle(LibraryEntry entry)
+        {
+            HomeFeed.ConfirmOpen(); // ended since: it counts as closed
+            if (GamePress.Starting(entry, HomeFeed.RunState, SettingsStore.Data, Services.Updates.GameUpdates.NeedsUpdate) is { } game) _host.StartGame(game);
+            else _host.OpenEntry(entry);
+        }
+
+        /// <summary>An app or a hidden game: as a title.</summary>
+        private void OpenGame(Game game)
+        {
+            HomeFeed.ConfirmOpen();
+            if (StartsHere(game)) _host.StartGame(game);
+            else _host.OpenGame(game);
+        }
+
+        /// <summary>
+        /// A starts this app or hidden game. Not a hidden copy of a title whose other copy is in the Library: the title's
+        /// page has only that other copy, so A opens it rather than promise to start this one.
+        /// </summary>
+        private bool StartsHere(Game game) =>
+            GamePress.Starts(HomeFeed.RunState(game), SettingsStore.Data, Services.Updates.GameUpdates.NeedsUpdate(game))
+            && (game.IsApp || _feed.EntryFor(game).Games.Any(copy => copy.Key == game.Key));
 
         public void AddHints(List<(string Glyph, string Label)> hints)
         {
@@ -389,7 +422,7 @@ namespace Scarlett.Surfaces
                 hints.Add(("B", L10n.Get("Home")));
                 return;
             }
-            hints.Add(("A", L10n.Get(PlaysHere ? "Play" : "Select")));
+            hints.Add(("A", L10n.Get(PressLabel)));
             if (_model.HasSort) hints.Add(("X", L10n.Get("SortAndFilter")));
             hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get(_search.Query.Length > 0 ? "ClearSearch" : "Home")));
         }

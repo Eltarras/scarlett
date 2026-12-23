@@ -68,6 +68,13 @@ namespace Scarlett.Services.Drivers
         internal static bool Makers(string? inf) => inf != null && inf.StartsWith("oem", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
+        /// Whether the graphics driver's repair is offered: on a Legion Go 2, and on the Experimental channel only
+        /// (<see cref="ExperimentalFeature.GraphicsDriverRepair"/>).
+        /// </summary>
+        internal static bool RepairOffered(UpdateChannel channel, DriverSource source, string model) =>
+            source == DriverSource.Lenovo && (model is "83N0" or "83N1") && ExperimentalFeatures.IsOn(ExperimentalFeature.GraphicsDriverRepair, channel);
+
+        /// <summary>
         /// Whether a device's version tells if the driver was installed. Windows Update also offers parts beside a device's
         /// driver, which leave its version as it was: only its graphics drivers are judged by it.
         /// </summary>

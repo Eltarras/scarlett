@@ -50,6 +50,9 @@ namespace Scarlett.Services.Updates
 #endif
         }
 
+        /// <summary>The game doesn't start until it is updated: its page offers that, rather than a start that would be refused.</summary>
+        public static bool NeedsUpdate(Game game) => For(game) is { Needed: true };
+
         /// <summary>The game's update; null when it has none, or the player skipped it.</summary>
         public static GameUpdate? For(Game game) => Of(game) is { } update && !Skipped(update) ? update : null;
 
