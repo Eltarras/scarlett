@@ -208,8 +208,6 @@ namespace Scarlett.Models
         /// ExperimentalFeature.MouseControls is on. Entries are replaced, never changed in place.
         /// </summary>
         public Dictionary<string, GameMouseControls> GameMouseControls { get; set; } = new();
-        /// <summary>Games (by Game.Key) whose controls are a layout picked in Steam.</summary>
-        public List<string> SteamLayoutGames { get; set; } = new();
         /// <summary>Games (by Game.Key) Mouse controls were offered for as they started: once each.</summary>
         public List<string> MouseControlsOffered { get; set; } = new();
         /// <summary>Optional: local-currency prices for Epic / GOG in the unified store. Kept and saved as the SteamGridDB key.</summary>

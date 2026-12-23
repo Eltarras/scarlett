@@ -1822,7 +1822,7 @@
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsDetail" xml:space="preserve">
-    <value>Los suyos, de ratón o disposición de Steam</value>
+    <value>Los suyos o controles de ratón</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsOwn" xml:space="preserve">
@@ -1857,10 +1857,6 @@
     <value>Este juego tiene un sistema antitrampas, que puede tomar por trampa las entradas de ratón y teclado enviadas por un programa.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
-  <data name="MouseControlsAntiCheatSteam" xml:space="preserve">
-    <value>Este juego tiene un sistema antitrampas, que puede tomar por trampa las entradas de ratón y teclado enviadas por un programa. Una disposición de Steam es la opción más segura, si las reglas del juego lo permiten.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
   <data name="MouseControlsActTwice" xml:space="preserve">
     <value>Steam indica que este juego es compatible con mando, así que un botón puede actuar dos veces: en el juego y como ratón o teclado.</value>
     <comment>ControllerPages.GameControls.cs</comment>
@@ -1871,14 +1867,6 @@
   </data>
   <data name="MouseControlsUnchecked" xml:space="preserve">
     <value>Scarlett no pudo comprobar si este juego tiene antitrampas. Déjalo desactivado en juegos en línea.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayout" xml:space="preserve">
-    <value>Disposición de Steam</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayoutDetail" xml:space="preserve">
-    <value>Abre las disposiciones del juego en Steam, donde eliges una de la comunidad o creas la tuya. Los cambios en el mapa del mando del juego en Scarlett se suman a ella.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayout" xml:space="preserve">

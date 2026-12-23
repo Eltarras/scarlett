@@ -7650,7 +7650,7 @@
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsDetail" xml:space="preserve">
-    <value>Bawaan, Kontrol mouse, atau tata letak Steam</value>
+    <value>Bawaan atau Kontrol mouse</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsOwn" xml:space="preserve">
@@ -7685,10 +7685,6 @@
     <value>Game ini memiliki anti-cheat, yang dapat menganggap input mouse dan keyboard dari sebuah program sebagai kecurangan.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
-  <data name="MouseControlsAntiCheatSteam" xml:space="preserve">
-    <value>Game ini memiliki anti-cheat, yang dapat menganggap input mouse dan keyboard dari sebuah program sebagai kecurangan. Tata letak Steam adalah cara yang lebih aman, jika aturan game mengizinkannya.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
   <data name="MouseControlsActTwice" xml:space="preserve">
     <value>Steam mencantumkan dukungan kontroler untuk game ini, jadi satu tombol bisa bekerja dua kali: di game dan sebagai mouse atau keyboard.</value>
     <comment>ControllerPages.GameControls.cs</comment>
@@ -7699,14 +7695,6 @@
   </data>
   <data name="MouseControlsUnchecked" xml:space="preserve">
     <value>Scarlett tidak dapat memeriksa apakah game ini memiliki anti-cheat. Biarkan nonaktif di game online.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayout" xml:space="preserve">
-    <value>Tata letak Steam</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayoutDetail" xml:space="preserve">
-    <value>Membuka tata letak game di Steam, tempat kamu memilih dari komunitas atau membuat sendiri. Perubahan di mapping kontroler game ini di Scarlett tetap berlaku bersamanya.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayout" xml:space="preserve">

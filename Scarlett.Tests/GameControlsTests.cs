@@ -125,10 +125,10 @@ namespace Scarlett.Tests
         [Fact]
         public void AChoiceThatCannotRunLeavesTheGameItsOwnControls()
         {
-            Assert.Equal(GameControls.Mouse, GameControlsRules.InUse(GameControls.Mouse, MouseControlsAllowed.Unchecked, startedBySteam: false));
-            Assert.Equal(GameControls.Own, GameControlsRules.InUse(GameControls.Mouse, MouseControlsAllowed.AntiCheat, startedBySteam: true));
-            Assert.Equal(GameControls.SteamLayout, GameControlsRules.InUse(GameControls.SteamLayout, MouseControlsAllowed.AntiCheat, startedBySteam: true));
-            Assert.Equal(GameControls.Own, GameControlsRules.InUse(GameControls.SteamLayout, MouseControlsAllowed.Yes, startedBySteam: false));
+            Assert.Equal(GameControls.Mouse, GameControlsRules.InUse(GameControls.Mouse, MouseControlsAllowed.Yes));
+            Assert.Equal(GameControls.Mouse, GameControlsRules.InUse(GameControls.Mouse, MouseControlsAllowed.Unchecked));
+            Assert.Equal(GameControls.Own, GameControlsRules.InUse(GameControls.Mouse, MouseControlsAllowed.AntiCheat));
+            Assert.Equal(GameControls.Own, GameControlsRules.InUse(GameControls.Own, MouseControlsAllowed.Yes));
         }
 
         [Fact]
@@ -140,16 +140,15 @@ namespace Scarlett.Tests
             Assert.False(GameControlsRules.MayActTwice(ControllerSupport.Unknown));
         }
 
-        /// <summary>The choice as a player on this channel has it: Mouse controls and a Steam layout are Experimental only.</summary>
-        private static GameControls On(UpdateChannel channel, bool mouse = false, bool desktopInGame = false, bool steamLayout = false) =>
-            GameControlsRules.Chosen(ExperimentalFeatures.IsOn(ExperimentalFeature.MouseControls, channel), mouse, desktopInGame, steamLayout);
+        /// <summary>The choice as a player on this channel has it: Mouse controls are Experimental only.</summary>
+        private static GameControls On(UpdateChannel channel, bool mouse = false, bool desktopInGame = false) =>
+            GameControlsRules.Chosen(ExperimentalFeatures.IsOn(ExperimentalFeature.MouseControls, channel), mouse, desktopInGame);
 
         [Fact]
         public void OnStableOnlyTheDesktopControlsSwitchCounts()
         {
             Assert.Equal(GameControls.Own, On(UpdateChannel.Stable));
             Assert.Equal(GameControls.Own, On(UpdateChannel.Stable, mouse: true));
-            Assert.Equal(GameControls.Own, On(UpdateChannel.Stable, steamLayout: true));
             // Desktop controls turned on in a game work as before.
             Assert.Equal(GameControls.Mouse, On(UpdateChannel.Stable, desktopInGame: true));
         }
@@ -159,9 +158,25 @@ namespace Scarlett.Tests
         {
             Assert.Equal(GameControls.Own, On(UpdateChannel.Experimental));
             Assert.Equal(GameControls.Mouse, On(UpdateChannel.Experimental, mouse: true));
-            Assert.Equal(GameControls.SteamLayout, On(UpdateChannel.Experimental, steamLayout: true));
             // A game that had desktop controls on keeps them, as Mouse controls.
             Assert.Equal(GameControls.Mouse, On(UpdateChannel.Experimental, desktopInGame: true));
+        }
+
+        /// <summary>
+        /// Test builds had a third choice, Steam layout, kept as a list of games. Such a game has its own controls now (what
+        /// was picked in Steam is Steam's and goes on), and the rest of the settings reads as before.
+        /// </summary>
+        [Fact]
+        public void AGameSavedWithASteamLayoutHasItsOwnControls()
+        {
+            var read = JsonSerializer.Deserialize("""
+                { "SteamLayoutGames": ["steam:255710"], "MouseControlsOffered": ["steam:255710"],
+                  "GameMouseControls": { "steam:255710": { "On": false, "Layout": "city" }, "steam:427520": { "On": true } } }
+                """, ScarlettJsonContext.Default.ScarlettSettingsData)!;
+            Assert.Equal(GameControls.Own, On(UpdateChannel.Experimental, mouse: read.GameMouseControls["steam:255710"].On));
+            Assert.Equal(GameControls.Mouse, On(UpdateChannel.Experimental, mouse: read.GameMouseControls["steam:427520"].On));
+            Assert.Equal(["steam:255710"], read.MouseControlsOffered);
+            Assert.DoesNotContain("SteamLayout", JsonSerializer.Serialize(read, ScarlettJsonContext.Default.ScarlettSettingsData));
         }
 
         [Fact]
@@ -171,7 +186,7 @@ namespace Scarlett.Tests
             Assert.True(GameControlsRules.KeepsEscBack(GameControls.Mouse, MouseLayouts.SameAsDesktop));
             Assert.False(GameControlsRules.KeepsEscBack(GameControls.Mouse, MouseLayouts.CityBuilder));
             Assert.False(GameControlsRules.KeepsEscBack(GameControls.Own, null));
-            Assert.False(GameControlsRules.KeepsEscBack(GameControls.SteamLayout, MouseLayouts.SameAsDesktop));
+            Assert.False(GameControlsRules.KeepsEscBack(GameControls.Own, MouseLayouts.SameAsDesktop));
         }
     }
 }

@@ -6987,7 +6987,7 @@
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsDetail" xml:space="preserve">
-    <value>Its own, mouse controls or a Steam layout</value>
+    <value>Its own or mouse controls</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsOwn" xml:space="preserve">
@@ -7022,10 +7022,6 @@
     <value>This game has anti-cheat, which can take a program's mouse and keyboard input for cheating.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
-  <data name="MouseControlsAntiCheatSteam" xml:space="preserve">
-    <value>This game has anti-cheat, which can take a program's mouse and keyboard input for cheating. A Steam layout is the safer way, if the game's rules allow it.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
   <data name="MouseControlsActTwice" xml:space="preserve">
     <value>Steam lists controller support for this game, so a button may act twice: once in the game and once as mouse or keyboard.</value>
     <comment>ControllerPages.GameControls.cs</comment>
@@ -7036,14 +7032,6 @@
   </data>
   <data name="MouseControlsUnchecked" xml:space="preserve">
     <value>Scarlett couldn't check this game for anti-cheat. Leave this off in online games.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayout" xml:space="preserve">
-    <value>Steam layout</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayoutDetail" xml:space="preserve">
-    <value>Opens the game's layouts in Steam, where you pick one from the community or make your own. Changes in the game's controller map in Scarlett still apply on top.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayout" xml:space="preserve">

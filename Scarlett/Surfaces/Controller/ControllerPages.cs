@@ -939,7 +939,7 @@ namespace Scarlett.Surfaces
                 // while another controller is connected.
                 rows.AddRange(TouchpadRows());
                 rows.AddRange(OtherControllerRows());
-                // A game's map: Mouse controls or a Steam layout may stand in for it (the same row as in the game's options).
+                // A game's map: Mouse controls may stand in for it (the same row as in the game's options).
                 if (map != null)
                 {
                     rows.Add(PadRow.Section(L10n.Get(GameControlsService.Available ? "GameControls" : "DesktopControls")));

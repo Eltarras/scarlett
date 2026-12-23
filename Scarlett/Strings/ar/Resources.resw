@@ -6987,7 +6987,7 @@ X / Y · X / Y
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsDetail" xml:space="preserve">
-    <value>الخاصة بها أو تحكم الماوس أو تخطيط Steam</value>
+    <value>الخاصة بها أو تحكم الماوس</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsOwn" xml:space="preserve">
@@ -7022,10 +7022,6 @@ X / Y · X / Y
     <value>تحتوي هذه اللعبة على نظام مكافحة غش قد يعدّ إدخال الماوس ولوحة المفاتيح من برنامج غشًا.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
-  <data name="MouseControlsAntiCheatSteam" xml:space="preserve">
-    <value>تحتوي هذه اللعبة على نظام مكافحة غش قد يعدّ إدخال الماوس ولوحة المفاتيح من برنامج غشًا. تخطيط Steam هو الخيار الأكثر أمانًا إن سمحت به قواعد اللعبة.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
   <data name="MouseControlsActTwice" xml:space="preserve">
     <value>يذكر Steam أن هذه اللعبة تدعم وحدة التحكم، لذا قد يعمل الزر مرتين: مرة في اللعبة ومرة كماوس أو لوحة مفاتيح.</value>
     <comment>ControllerPages.GameControls.cs</comment>
@@ -7036,14 +7032,6 @@ X / Y · X / Y
   </data>
   <data name="MouseControlsUnchecked" xml:space="preserve">
     <value>تعذّر على Scarlett التحقق من وجود نظام مكافحة غش في هذه اللعبة. اترك هذا متوقفًا في الألعاب عبر الإنترنت.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayout" xml:space="preserve">
-    <value>تخطيط Steam</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayoutDetail" xml:space="preserve">
-    <value>يفتح تخطيطات اللعبة في Steam، حيث تختار تخطيطًا من المجتمع أو تنشئ تخطيطك. وتبقى التغييرات في تخطيط وحدة التحكم الخاص باللعبة في Scarlett سارية معه.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayout" xml:space="preserve">

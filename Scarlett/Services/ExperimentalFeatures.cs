@@ -40,7 +40,7 @@ namespace Scarlett.Services
         /// </summary>
         GraphicsDriverRepair,
         /// <summary>
-        /// Controls per game: Mouse controls with their layouts, the Steam layout choice and the offer on the loading screen.
+        /// Controls per game: Mouse controls with their layouts and the offer on the loading screen.
         /// Off, a game's options have the Desktop controls switch instead, as in 0.2.8, and only that counts.
         /// </summary>
         MouseControls,

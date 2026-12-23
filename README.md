@@ -121,7 +121,7 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   too, so a browser added to the Library can be frozen and resumed like any game.
 - **Mouse controls** (Experimental channel). For games made for a mouse: the controller works as mouse and keyboard in
   that game, with a layout for city builders and one for top-down games to start from. Off until you choose them for a
-  game, and never in games with anti-cheat. For games Steam starts, a Steam layout is the other choice.
+  game, and never in games with anti-cheat.
 - **Controllers.** Xbox-compatible controllers, and initial support for the DualSense and DualSense Edge over USB
   or Bluetooth with their own button prompts (button remapping and desktop controls still read Xbox-compatible
   controllers only). With another controller connected, Scarlett can switch the built-in controls off so the other
@@ -342,7 +342,7 @@ From 0.2.9, the Experimental channel adds:
 - the set-up that lets Scarlett use the Xbox button on the Xbox Allys
 - Rest while playing
 - repairing the graphics driver on a Legion Go 2
-- Mouse controls and Steam layouts per game
+- Mouse controls per game
 
 The overlay's frame time graph, experimental in 0.2.8, is on both channels from 0.2.9.
 

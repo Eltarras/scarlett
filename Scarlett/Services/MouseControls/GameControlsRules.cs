@@ -3,15 +3,13 @@ using Scarlett.Services.FrameLimiter;
 
 namespace Scarlett.Services.MouseControls
 {
-    /// <summary>Who has the controller in a game: exactly one of the three.</summary>
+    /// <summary>Who has the controller in a game: the game or Scarlett.</summary>
     internal enum GameControls
     {
         /// <summary>The game itself, with its controller map.</summary>
         Own,
         /// <summary>Scarlett, as mouse and keyboard.</summary>
         Mouse,
-        /// <summary>Steam Input, with a layout picked in Steam.</summary>
-        SteamLayout,
     }
 
     /// <summary>Whether Mouse controls may run in a game.</summary>
@@ -51,12 +49,6 @@ namespace Scarlett.Services.MouseControls
         }
 
         /// <summary>
-        /// Whether the game has the Steam layout choice: games Steam itself starts, anti-cheat or not, since Steam Input is
-        /// Steam's own. Not other stores' games: Steam Input doesn't reach a game Steam didn't start.
-        /// </summary>
-        public static bool SteamLayoutAvailable(bool startedBySteam) => startedBySteam;
-
-        /// <summary>
         /// Offer Mouse controls for this game: once, only where Steam lists no controller support, only while nothing was
         /// chosen, and only where they may run and the game could be checked. They never come on by themselves.
         /// </summary>
@@ -73,9 +65,8 @@ namespace Scarlett.Services.MouseControls
         /// counts while desktop controls are on in Settings) has Mouse controls with the layout saved for it, or the Desktop
         /// map. Where Mouse controls aren't offered (the Stable channel) that switch is all there is.
         /// </summary>
-        public static GameControls Chosen(bool offered, bool mouse, bool desktopInGame, bool steamLayout) =>
-            desktopInGame || (offered && mouse) ? GameControls.Mouse
-            : offered && steamLayout ? GameControls.SteamLayout : GameControls.Own;
+        public static GameControls Chosen(bool offered, bool mouse, bool desktopInGame) =>
+            desktopInGame || (offered && mouse) ? GameControls.Mouse : GameControls.Own;
 
         /// <summary>
         /// Esc is no pause in this game, so the in-game menu and Quick Resume don't press it: Mouse controls with the Desktop
@@ -85,15 +76,8 @@ namespace Scarlett.Services.MouseControls
         public static bool KeepsEscBack(GameControls inUse, string? layout) =>
             inUse == GameControls.Mouse && MouseLayouts.Get(layout).Id == MouseLayouts.SameAsDesktop;
 
-        /// <summary>
-        /// The choice in use. Mouse controls that may no longer run (an update brought anti-cheat) and a Steam layout for a
-        /// game Steam doesn't start both leave the game its own controls.
-        /// </summary>
-        public static GameControls InUse(GameControls chosen, MouseControlsAllowed allowed, bool startedBySteam) => chosen switch
-        {
-            GameControls.Mouse when allowed != MouseControlsAllowed.AntiCheat => GameControls.Mouse,
-            GameControls.SteamLayout when SteamLayoutAvailable(startedBySteam) => GameControls.SteamLayout,
-            _ => GameControls.Own,
-        };
+        /// <summary>The choice in use: Mouse controls that may no longer run (an update brought anti-cheat) leave the game its own controls.</summary>
+        public static GameControls InUse(GameControls chosen, MouseControlsAllowed allowed) =>
+            chosen == GameControls.Mouse && allowed != MouseControlsAllowed.AntiCheat ? GameControls.Mouse : GameControls.Own;
     }
 }

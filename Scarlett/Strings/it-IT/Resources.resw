@@ -7628,7 +7628,7 @@ Menu · M    View · V</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsDetail" xml:space="preserve">
-    <value>I suoi, controlli mouse o layout di Steam</value>
+    <value>I suoi o controlli mouse</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsOwn" xml:space="preserve">
@@ -7663,10 +7663,6 @@ Menu · M    View · V</value>
     <value>Questo gioco ha un anti-cheat, che può scambiare per un trucco gli input di mouse e tastiera inviati da un programma.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
-  <data name="MouseControlsAntiCheatSteam" xml:space="preserve">
-    <value>Questo gioco ha un anti-cheat, che può scambiare per un trucco gli input di mouse e tastiera inviati da un programma. Un layout di Steam è la strada più sicura, se le regole del gioco lo permettono.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
   <data name="MouseControlsActTwice" xml:space="preserve">
     <value>Steam indica che questo gioco supporta il controller, quindi un pulsante può agire due volte: nel gioco e come mouse o tastiera.</value>
     <comment>ControllerPages.GameControls.cs</comment>
@@ -7677,14 +7673,6 @@ Menu · M    View · V</value>
   </data>
   <data name="MouseControlsUnchecked" xml:space="preserve">
     <value>Scarlett non ha potuto verificare se questo gioco ha un anti-cheat. Lascialo disattivato nei giochi online.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayout" xml:space="preserve">
-    <value>Layout di Steam</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayoutDetail" xml:space="preserve">
-    <value>Apre i layout del gioco in Steam, dove ne scegli uno della comunità o ne crei uno tuo. Le modifiche alla mappatura del gioco in Scarlett si aggiungono al layout.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayout" xml:space="preserve">

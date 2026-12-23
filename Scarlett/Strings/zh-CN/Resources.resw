@@ -6987,7 +6987,7 @@ X / Y · X / Y
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsDetail" xml:space="preserve">
-    <value>游戏自带、鼠标操控或 Steam 布局</value>
+    <value>游戏自带或鼠标操控</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsOwn" xml:space="preserve">
@@ -7022,10 +7022,6 @@ X / Y · X / Y
     <value>此游戏带有反作弊，可能会把程序发出的鼠标和键盘输入当作作弊。</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
-  <data name="MouseControlsAntiCheatSteam" xml:space="preserve">
-    <value>此游戏带有反作弊，可能会把程序发出的鼠标和键盘输入当作作弊。如果游戏规则允许，使用 Steam 布局更稳妥。</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
   <data name="MouseControlsActTwice" xml:space="preserve">
     <value>Steam 显示此游戏支持控制器，因此一个按键可能会生效两次：一次在游戏中，一次作为鼠标或键盘。</value>
     <comment>ControllerPages.GameControls.cs</comment>
@@ -7036,14 +7032,6 @@ X / Y · X / Y
   </data>
   <data name="MouseControlsUnchecked" xml:space="preserve">
     <value>Scarlett 无法检查此游戏是否带有反作弊。在线游戏中请保持关闭。</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayout" xml:space="preserve">
-    <value>Steam 布局</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayoutDetail" xml:space="preserve">
-    <value>在 Steam 中打开此游戏的布局，可选择社区布局或自己制作。您在 Scarlett 中对此游戏控制器映射所做的更改仍会叠加生效。</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayout" xml:space="preserve">

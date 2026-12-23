@@ -6985,7 +6985,7 @@ Menu · M    Exibir · V</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsDetail" xml:space="preserve">
-    <value>Os dele, de mouse ou um layout da Steam</value>
+    <value>Os dele ou controles de mouse</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="GameControlsOwn" xml:space="preserve">
@@ -7020,10 +7020,6 @@ Menu · M    Exibir · V</value>
     <value>Este jogo tem anti-cheat, que pode interpretar como trapaça os comandos de mouse e teclado enviados por um programa.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
-  <data name="MouseControlsAntiCheatSteam" xml:space="preserve">
-    <value>Este jogo tem anti-cheat, que pode interpretar como trapaça os comandos de mouse e teclado enviados por um programa. Um layout da Steam é o caminho mais seguro, se as regras do jogo permitirem.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
   <data name="MouseControlsActTwice" xml:space="preserve">
     <value>A Steam indica que este jogo tem suporte a controle, então um botão pode agir duas vezes: no jogo e como mouse ou teclado.</value>
     <comment>ControllerPages.GameControls.cs</comment>
@@ -7034,14 +7030,6 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="MouseControlsUnchecked" xml:space="preserve">
     <value>O Scarlett não conseguiu verificar se este jogo tem anti-cheat. Deixe desligado em jogos online.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayout" xml:space="preserve">
-    <value>Layout da Steam</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayoutDetail" xml:space="preserve">
-    <value>Abre os layouts do jogo na Steam, onde você escolhe um da comunidade ou cria o seu. As mudanças no mapa do controle do jogo no Scarlett continuam valendo por cima.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayout" xml:space="preserve">
