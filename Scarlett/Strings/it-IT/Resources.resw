@@ -945,10 +945,6 @@
     <value>Più giocati</value>
     <comment>ShellPage.Library.cs</comment>
   </data>  
-<data name="MoveUp" xml:space="preserve">
-    <value>Vai su</value>
-    <comment>ShellPage.xaml.cs</comment>
-  </data>  
 <data name="NavigationSounds" xml:space="preserve">
     <value>Suoni di navigazione</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -11248,5 +11244,13 @@ Menu · M    View · V</value>
   <data name="EpicCouldntStart0" xml:space="preserve">
     <value>Il downloader di Epic non è riuscito ad avviare {0}. Riprova o riavvia Scarlett.</value>
     <comment>LaunchSurface.cs — Epic's downloader didn't start the game, for a reason Scarlett doesn't know; {0} = the game</comment>
+  </data>
+  <data name="DownloadFirst" xml:space="preserve">
+    <value>Scarica per primo</value>
+    <comment>Downloads page: button on a waiting download (and Y on the controller). It starts before the other waiting ones, once the running download is through; the running one isn't interrupted. Not 'Download now'.</comment>
+  </data>
+  <data name="DownloadIsNext" xml:space="preserve">
+    <value>Prossimo</value>
+    <comment>Downloads page: mark on the waiting download that starts after the running one. Short.</comment>
   </data>
 </root>
