@@ -1,4 +1,5 @@
 using Scarlett.Services.Power;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
@@ -18,6 +19,9 @@ namespace Scarlett.Tests
         /// <summary>30 fps held at 12 W with the GPU at 68 %, called every half second until the rule tries 11 W. Returns when.</summary>
         private static double UntilTheTrial(DynamicPower rule, double from = 1)
         {
+            // First a while with no room, so the rule knows the scene.
+            if (from <= 1)
+                for (; from < 8; from += 0.5) Assert.Equal(12, rule.Next(from, 12, 30, new DynamicSample(30.0, 88, 30.0), 5, 35, 30));
             for (double t = from; t < from + 400; t += 0.5)
                 if (rule.Next(t, 12, 30, new DynamicSample(30.0, 68, 30.0), 5, 35, 30) is var next && next != 12)
                 {
@@ -107,5 +111,61 @@ namespace Scarlett.Tests
             Assert.True(next >= 14, $"to {next} W");
             Assert.Equal("falling", rule.Why);
         }
+
+        // ---- whole sessions: ten minutes each, 24 of them ----
+
+        private const double Session = 600;
+
+        private static SessionResult[] Sessions(Func<ulong, SessionGame> game, SessionDevice device, int target, int start)
+        {
+            var results = new SessionResult[24];
+            for (int i = 0; i < results.Length; i++)
+            {
+                ulong seed = (ulong)i + 1;
+                results[i] = DynamicSession.Play(game(seed), device, DynamicSession.Of(new DynamicPower(), device), target, start, Session, seed);
+            }
+            return results;
+        }
+
+        /// <summary>Time under the target (%), limit changes a minute, and watts over the lowest that would do.</summary>
+        private static void Within(SessionResult[] results, double under, double perMinute, double wattsOver)
+        {
+            double u = results.Average(r => r.Under), c = results.Average(r => r.PerMinute), w = results.Average(r => r.Watts - r.BestWatts);
+            Assert.True(u <= under && c <= perMinute && w <= wattsOver, $"under target {u:F1} %, {c:F2} changes a minute, {w:F2} W over the best");
+        }
+
+        [Fact]
+        public void TheLoggedSessionStaysNearItsTarget()
+        {
+            // Before: 5.3 % of the time under 29 fps, down to 8.9 fps.
+            var results = Sessions(_ => Logged(), SessionDevice.Go2, 30, 14);
+            Within(results, 3, 2.2, 0.5);
+            Assert.True(results.Min(r => r.Lowest) >= 25, $"down to {results.Min(r => r.Lowest):F1} fps");
+        }
+
+        [Fact]
+        public void PlayingOnStaysNearTheTarget() =>
+            // Before: 19.9 % under, 6.9 changes a minute.
+            Within(Sessions(s => Roam(s, Session), SessionDevice.Go2, 30, 15), 9, 5, 0.8);
+
+        [Fact]
+        public void HeavierAndHeavierScenesAreFollowed() =>
+            // Before: 39.2 % under, 9.1 changes a minute.
+            Within(Sessions(_ => IntoHeavier(), SessionDevice.Go2, 30, 14), 20, 8.5, 0.8);
+
+        [Fact]
+        public void LoadingScreensAndMenusDoNotSendItUpAndDown() =>
+            // Before: 20.6 % under, 9.7 changes a minute.
+            Within(Sessions(s => LoadingAndMenus(s, Session), SessionDevice.Go2, 30, 15), 12, 7.5, 1.3);
+
+        [Fact]
+        public void AGameThatCannotReachItsTargetIsNotKeptAtTheHighestLimit() =>
+            // The best here is the lowest limit that gives all the game has. Before: 9.6 changes a minute.
+            Within(Sessions(s => OutOfReach(s, Session), SessionDevice.Go2, 60, 20), 40, 9.6, 2.5);
+
+        [Fact]
+        public void TheAllyIsHeldToo() =>
+            // Before: 34.8 % under, 8.1 changes a minute.
+            Within(Sessions(s => Ally(s, Session, false), SessionDevice.Ally, 50, 25), 12, 7.5, 2.2);
     }
 }

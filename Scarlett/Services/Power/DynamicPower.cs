@@ -237,7 +237,7 @@ namespace Scarlett.Services.Power
         internal const double AsleepSeconds = 60;
         /// <summary>
         /// Trying a lowering again after it was given back waits FailedWaitSeconds, doubling each time, to MaxWaitSeconds:
-        /// each try is a dip the player sees. After a raise the scene asked for, LowerWaitSeconds.
+        /// each try is a dip the player sees. After a raise the scene asked for, and in a scene that swings, LowerWaitSeconds.
         /// </summary>
         internal const double FailedWaitSeconds = 60, LowerWaitSeconds = 10, MaxWaitSeconds = 300;
         /// <summary>
@@ -253,6 +253,10 @@ namespace Scarlett.Services.Power
         /// spread when that is wider.
         /// </summary>
         internal const double FallSigmas = 2.5;
+        /// <summary>A scene is steady while its spread is no more than this.</summary>
+        internal const double SteadyShare = 0.05;
+        /// <summary>A fall is only taken for one this long after the target was last met.</summary>
+        internal const double MetSeconds = 60;
         /// <summary>A fall's raise is sized on this share of the slope known: enough at once, rather than a second raise.</summary>
         internal const double FallSlopeShare = 0.6;
         /// <summary>A trial the GPU reading speaks against comes only after this long in the band.</summary>
@@ -265,8 +269,13 @@ namespace Scarlett.Services.Power
         internal const double GpuOffset = 8;
         /// <summary>The GPU reading has shown room in this game: its mean was under this while the rate was held.</summary>
         internal const double GpuTellsPercent = 85;
-        /// <summary>The limit that last held the target with the GPU at work is gone back to at once within this long.</summary>
-        internal const double HeldSeconds = 300;
+        /// <summary>In such a game the reading is believed up to here; over it the GPU is full.</summary>
+        internal const double FullGpuPercent = 97;
+        /// <summary>
+        /// The highest limit that held the target with the GPU at work within this long is gone back to at once when the
+        /// rate falls by more than HeldFall (a menu or a quiet scene ended).
+        /// </summary>
+        internal const double HeldSeconds = 180, HeldFall = 0.2;
         /// <summary>No lowering within this long of a raise; a trial with no other sign of room only after this long in the band.</summary>
         internal const double QuietSeconds = 5;
         /// <summary>A GPU reading under this has room: the rate it could give is about fps × 100 ÷ GPU.</summary>
@@ -437,9 +446,9 @@ namespace Scarlett.Services.Power
         /// <summary>The GPU readings of the last DecideSeconds, and whether they have shown room while the rate was held.</summary>
         private readonly List<(double T, double Gpu)> _loads = new();
         private bool _gpuTells;
-        /// <summary>The limit that last held the target with the GPU at work (0: none), and when.</summary>
+        /// <summary>The highest limit that lately held the target with the GPU at work (0: none), when, and when the target was last met.</summary>
         private int _heldLimit;
-        private double _heldAt;
+        private double _heldAt, _metAt;
         /// <summary>
         /// The last lowering while its limit stands: from, to, the rate it was made on and the slope that sized it (null:
         /// none, or not sized on a slope).
@@ -490,6 +499,7 @@ namespace Scarlett.Services.Power
             _plateauIdle = false; _idleOut = false; _busySince = double.NaN; _gpu = null;
             _movedAt = double.NegativeInfinity; _lastLower = null; _stepSlope = null;
             _quick = null; _fallSince = double.NaN; _loads.Clear(); _gpuTells = false; _heldLimit = 0; _heldAt = 0;
+            _metAt = double.NegativeInfinity;
         }
 
         /// <summary>
@@ -813,6 +823,7 @@ namespace Scarlett.Services.Power
             DropPlateau();
             _candidate = null; _means.Clear();
             _window.Clear();
+            _heldLimit = 0; _metAt = double.NegativeInfinity;
         }
 
         private void Moved()
@@ -825,15 +836,19 @@ namespace Scarlett.Services.Power
 
         // ---- a falling rate ----
 
+        /// <summary>The scene's spread is known and small: one reading says about as much as a mean.</summary>
+        private bool Steady() => _sceneN >= SceneKnown && Scene() <= SteadyShare;
+
         /// <summary>
         /// The rate is under what the rule works to by more than the scene's spread, and not for one hitch: the last half
-        /// second says so too, or (where it is not read) the reading before did. Only once the scene's spread is known: in
-        /// a scene that swings, readings this low come and go.
+        /// second says so too, or (where it is not read) the reading before did. Only where one reading can be trusted to be
+        /// about the watts: a steady scene (in one that swings, readings this low come and go), a target met a moment ago
+        /// (out of reach, every reading is low), and a GPU that is not idle.
         /// </summary>
         private bool Falling(double now, double fps, double work)
         {
             double need = Math.Max(Band(work), FallSigmas * Scene() * work);
-            if (_sceneN < SceneKnown || !(fps < work - need))
+            if (!Steady() || now - _metAt > MetSeconds || Idle(_gpu) || !(fps < work - need))
             {
                 _fallSince = double.NaN;
                 return false;
@@ -970,14 +985,20 @@ namespace Scarlett.Services.Power
             // At the ceiling and still short on the ten-second mean: the climb failed, and that is the plateau at once.
             if (limit >= ceiling && longFull && now - _changedAt >= LongSeconds && xl < t - b && !HasPlateau)
                 CeilingPlateau(now, limit, xl);
-            if (x >= t - b) _dropped = null;
+            if (x >= t - b)
+            {
+                _dropped = null;
+                _metAt = now;
+            }
 
             double work = Working(t, b, x);
             _work = work;
             double bw = Band(work);
-            bool farUnder = fps < work * (1 - fs);
+            // The last half second is back in the band: a hitch, or a dip that is over.
+            bool passed = _quick is double quick && quick >= work - bw;
+            bool farUnder = fps < work * (1 - fs) && !passed;
             bool farOver = fps > t * (1 + fs);
-            bool shortUnder = full && x < work - ShortBand(work);
+            bool shortUnder = full && x < work - ShortBand(work) && !passed;
             // The long mean only confirms what the short one shows: a mean still holding a dip that has ended does not move the limit.
             bool longUnder = longFull && xl < work - LongBand(work) && x < work - bw;
             bool shortOver = full && x > t + ShortBand(t);
@@ -1048,11 +1069,13 @@ namespace Scarlett.Services.Power
             {
                 double? load = Load();
                 if (load < GpuTellsPercent) _gpuTells = true;
-                if (!(load < BusyGpuPercent))
+                if (!(load < BusyGpuPercent) && (limit >= _heldLimit || now - _heldAt > HeldSeconds))
                 {
                     _heldLimit = limit; _heldAt = now;
                 }
             }
+            // The latest reading is under the band: no moment to lower, whatever the mean still says.
+            if (Steady() && fps < work - b) return limit;
             if (_mark != null && !_mark.Asleep && work < t && now >= _mark.RetryAt && limit < ceiling) return Probe(now, limit, x, gpu, ceiling);
             int n;
             if (carriedSurplus)
@@ -1156,7 +1179,8 @@ namespace Scarlett.Services.Power
                 // It stands, and the shortfall is raised for from here. Taken back, the limit went down in the middle of a
                 // fall (the Legion Go 2, 2026-12-23: 12 to 10 W at 24.3 fps against 30, and on to 18.3). Under a plateau
                 // its own bounds decide.
-                if (!HasPlateau && after < t - b && after < m.Before - Beyond(m.Before) && !(gpu < GpuBusyPercent))
+                if (!HasPlateau && Steady() && now - _metAt <= MetSeconds && after < t - b && after < m.Before - Beyond(m.Before)
+                    && !(gpu < GpuBusyPercent))
                 {
                     _mark = null; _dropped = null;
                     return null;
@@ -1528,7 +1552,7 @@ namespace Scarlett.Services.Power
             if (PlateauOn(t, Band(t)) && limit > _plateauLimit) return Math.Min(limit - _plateauLimit, MaxStep);
             bool rested = now - _inBandSince >= ThinSeconds * Factor;
             // The higher of the reading and its mean: one low reading is not room.
-            if (gpu is double g && g > 0 && Math.Max(g, Load() ?? g) is double load && load < GpuBusyPercent)
+            if (gpu is double g && g > 0 && Math.Max(g, Load() ?? g) is double load && load < (_gpuTells ? FullGpuPercent : GpuBusyPercent))
             {
                 double could = x * 100.0 / load;
                 _est = could;
@@ -1586,7 +1610,7 @@ namespace Scarlett.Services.Power
             }
             n = Math.Clamp(n, 1, cap);
             // Far under after a menu or a quiet scene took the limit down: straight back to where the target last held.
-            if (falling && v < work * (1 - DeepShare) && _heldLimit > limit + n && now - _heldAt <= HeldSeconds && !(gpu < BusyGpuPercent))
+            if (falling && v < work * (1 - HeldFall) && _heldLimit > limit + n && now - _heldAt <= HeldSeconds)
                 n = _heldLimit - limit;
             int to = Math.Min(limit + n, top);
             if (_origin == null || !double.IsNaN(_origin.Length)) _origin = new Origin { Limit = limit, Fps = v, Gpu = gpu };
@@ -1701,7 +1725,8 @@ namespace Scarlett.Services.Power
                 _waits[m.To] = w;
             }
             w.Rate = Math.Max(m.Est, m.Before); w.Fell = after; w.Failed = true;
-            Lengthen(w, now, FailedWaitSeconds);
+            // In a scene that swings the failure may be the swing's: a shorter wait.
+            Lengthen(w, now, Steady() ? FailedWaitSeconds : LowerWaitSeconds);
         }
 
         /// <summary>
