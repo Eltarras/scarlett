@@ -59,6 +59,20 @@ namespace Scarlett.Services
     internal sealed record LosslessFrameGenEdit(string? Xml, string? Profile, bool Changed, string? Problem, bool Upscales);
 
     /// <summary>
+    /// The LSFG version a profile in Lossless Scaling's settings is set to: 3 or 4 (0: frame generation is off there, or an
+    /// older version), and the profile's title (null: no profile). Unknown: it holds a value Scarlett doesn't know, such
+    /// as a later version's, which Scarlett leaves alone.
+    /// </summary>
+    internal sealed record LosslessLsfgSeen(int Version, string? Profile, bool Unknown);
+
+    /// <summary>
+    /// The LSFG version kept for one of Lossless Scaling's profiles, as its file can't say it while frame generation is
+    /// off. <paramref name="Seen"/> is the version the file held when this was kept (0: none): once the file holds
+    /// another one, the player changed it in Lossless Scaling and the file's counts (see <see cref="LosslessScalingRules.LsfgFor"/>).
+    /// </summary>
+    public sealed record LosslessLsfgChoice(int Version, int Seen);
+
+    /// <summary>
     /// Lossless Scaling (a separate app, sold on Steam) for the in-game menu: where it installs, the shortcut its settings
     /// hold, when Scarlett asks it to scale a game by itself, and the frame generation part of its settings. Nothing here
     /// starts, presses or writes anything, so it can be tested; <see cref="LosslessScaling"/> acts on it.
@@ -69,6 +83,8 @@ namespace Scarlett.Services
     /// separated by ";"). Lossless Scaling keeps its settings in memory, reads the file when it starts and writes it back
     /// when it closes, so Scarlett changes the file only while it isn't running. Only frame generation (FrameGeneration,
     /// LSFG3Mode1, LSFG3Multiplier) and its own frame counter (DrawFps) are ever changed, in the profile it uses for the game.
+    /// Lossless Scaling 3.3 added LSFG 4: FrameGeneration is then LSFG4, and its mode, multiplier, target and flow scale stay
+    /// in the elements LSFG 3 has (LSFG3Mode1, LSFG3Multiplier, LSFG3Target, LSFGFlowScale); there are none named for LSFG 4.
     /// </remarks>
     internal static class LosslessScalingRules
     {
@@ -240,11 +256,20 @@ namespace Scarlett.Services
 
         // ── Frame generation (its settings file) ────────────────────────
 
-        /// <summary>The frame generation choices Scarlett offers: off, then LSFG 3 at a fixed 2×, 3× and 4×.</summary>
+        /// <summary>The frame generation choices Scarlett offers: off, then a fixed 2×, 3× and 4× (with LSFG 3 or 4).</summary>
         public static readonly int[] FrameGenChoices = { 0, 2, 3, 4 };
 
-        /// <summary>Settings.xml's values: FrameGeneration off or LSFG 3, and LSFG 3's fixed-multiplier mode.</summary>
-        public const string FrameGenOff = "Off", FrameGenLsfg3 = "LSFG3", Lsfg3Fixed = "FIXED";
+        /// <summary>Settings.xml's values: FrameGeneration off, LSFG 3 or LSFG 4, and the fixed-multiplier mode both share.</summary>
+        public const string FrameGenOff = "Off", FrameGenLsfg3 = "LSFG3", FrameGenLsfg4 = "LSFG4", LsfgFixed = "FIXED";
+
+        // FrameGeneration's values from before LSFG 3: choosing a multiplier in Scarlett replaces them.
+        private static readonly string[] OlderFrameGen = { "LSFG", "LSFG1", "LSFG2" };
+
+        /// <summary>The first Lossless Scaling with LSFG 4.</summary>
+        public static readonly Version FirstWithLsfg4 = new(3, 3);
+
+        /// <summary>The LSFG version Scarlett starts with where the player chose none.</summary>
+        public const int DefaultLsfg = 3;
 
         /// <summary>
         /// How long Scarlett waits after the last change before it applies one: each change restarts Lossless Scaling, so
@@ -257,6 +282,28 @@ namespace Scarlett.Services
 
         /// <summary>The tile's A press: Off goes to 2×; any multiplier goes off (3× and 4× are chosen directly).</summary>
         public static int ToggledFrameGen(int current) => current > 0 ? 0 : 2;
+
+        /// <summary>
+        /// The Command Center tile's steps where LSFG 4 can be chosen: Off, then 2×, 3× and 4× with the version the player
+        /// has, then the same with the other one, so the steps after Off never change the version by themselves. Without
+        /// LSFG 4: Off, 2×, 3×, 4×.
+        /// </summary>
+        public static IReadOnlyList<(int Lsfg, int Multiplier)> TileChoices(int lsfg, bool lsfg4)
+        {
+            if (!lsfg4) return FrameGenChoices.Select(x => (DefaultLsfg, x)).ToList();
+            int other = lsfg == 4 ? 3 : 4;
+            var on = FrameGenChoices.Where(x => x > 0).ToList();
+            return new[] { (lsfg, 0) }.Concat(on.Select(x => (lsfg, x))).Concat(on.Select(x => (other, x))).ToList();
+        }
+
+        /// <summary>Where a choice stands among <see cref="TileChoices"/> (Off, whatever its version, is the first).</summary>
+        public static int TileChoiceAt(IReadOnlyList<(int Lsfg, int Multiplier)> choices, int lsfg, int multiplier)
+        {
+            multiplier = FrameGenChoice(multiplier);
+            for (int i = 0; i < choices.Count; i++)
+                if (choices[i].Multiplier == multiplier && (multiplier == 0 || choices[i].Lsfg == lsfg)) return i;
+            return 0;
+        }
 
         /// <summary>The next choice for ‹ › (Off, 2×, 3×, 4×), stopping at the ends.</summary>
         public static int SteppedFrameGen(int current, int dir)
@@ -323,6 +370,46 @@ namespace Scarlett.Services
         public static bool CanEditFrameGeneration(string? settingsXml) => ProfileFor(ParseSettings(settingsXml)?.Root, null, null) != null;
 
         /// <summary>
+        /// Whether the installed Lossless Scaling has LSFG 4: its program is 3.3 or later, or its own settings already hold
+        /// LSFG 4 in some profile (only a version that has it writes that).
+        /// </summary>
+        /// <param name="app">LosslessScaling.exe's file version, or null when it can't be read.</param>
+        public static bool SupportsLsfg4(Version? app, string? settingsXml) =>
+            app >= FirstWithLsfg4
+            || Element(ParseSettings(settingsXml)?.Root, "GameProfiles")?.Elements().Any(p => LsfgVersion(Element(p, "FrameGeneration")?.Value) == 4) == true;
+
+        /// <summary>FrameGeneration's value as an LSFG version: 3, 4, or 0 for anything else.</summary>
+        private static int LsfgVersion(string? value) =>
+            IsValue(value, FrameGenLsfg4) ? 4 : IsValue(value, FrameGenLsfg3) ? 3 : 0;
+
+        private static bool IsValue(string? value, string name) => string.Equals(value?.Trim(), name, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>A FrameGeneration value Scarlett doesn't know (a later version's): never replaced.</summary>
+        private static bool UnknownFrameGen(string? value) =>
+            !string.IsNullOrWhiteSpace(value) && LsfgVersion(value) == 0 && !IsValue(value, FrameGenOff) && !OlderFrameGen.Any(x => IsValue(value, x));
+
+        /// <summary>The LSFG version set in the profile Lossless Scaling uses for a game.</summary>
+        public static LosslessLsfgSeen LsfgIn(string? settingsXml, string? exePath, string? windowTitle)
+        {
+            var profile = ProfileFor(ParseSettings(settingsXml)?.Root, exePath, windowTitle);
+            if (profile == null) return new(0, null, false);
+            string? value = Element(profile, "FrameGeneration")?.Value;
+            return new(LsfgVersion(value), Element(profile, "Title")?.Value.Trim() ?? "", UnknownFrameGen(value));
+        }
+
+        /// <summary>
+        /// The LSFG version to use for a profile: the one its settings hold when that is news (the player chose it in
+        /// Lossless Scaling), else the one kept for it (chosen in Scarlett, or what it had before frame generation went
+        /// off), else LSFG 3. Always 3 without LSFG 4.
+        /// </summary>
+        public static int LsfgFor(LosslessLsfgSeen seen, LosslessLsfgChoice? kept, bool lsfg4)
+        {
+            if (!lsfg4) return DefaultLsfg;
+            int version = seen.Version != 0 && seen.Version != kept?.Seen ? seen.Version : kept?.Version ?? DefaultLsfg;
+            return version == 4 ? 4 : 3;
+        }
+
+        /// <summary>
         /// What the profile Lossless Scaling uses for a game holds: the frame generation multiplier (0: off; null: the file
         /// can't tell, or it is set to something Scarlett doesn't offer, such as LSFG 2 or adaptive), whether its own
         /// frame counter is on, and the profile's title.
@@ -336,8 +423,8 @@ namespace Scarlett.Services
             string title = Value("Title") ?? "";
             string? fg = Value("FrameGeneration");
             if (string.Equals(fg, FrameGenOff, StringComparison.OrdinalIgnoreCase)) return (0, drawFps, title);
-            if (!string.Equals(fg, FrameGenLsfg3, StringComparison.OrdinalIgnoreCase)
-                || !string.Equals(Value("LSFG3Mode1"), Lsfg3Fixed, StringComparison.OrdinalIgnoreCase)
+            if (LsfgVersion(fg) == 0
+                || !string.Equals(Value("LSFG3Mode1"), LsfgFixed, StringComparison.OrdinalIgnoreCase)
                 || !int.TryParse(Value("LSFG3Multiplier"), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int x))
                 return (null, drawFps, title);
             return (x, drawFps, title);
@@ -345,12 +432,14 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Lossless Scaling's settings text with frame generation set for a game, in the profile it uses for the game (see
-        /// <see cref="ProfileFor"/>). N×: FrameGeneration LSFG3, LSFG3Mode1 FIXED, LSFG3Multiplier N and DrawFps false
+        /// <see cref="ProfileFor"/>). N×: FrameGeneration LSFG3 or LSFG4, LSFG3Mode1 FIXED, LSFG3Multiplier N and DrawFps false
         /// (Scarlett's overlay shows the frame rates instead). Off: FrameGeneration Off, the rest left as it is. Nothing
         /// else changes: other elements, their order, unknown ones, the declaration, indentation and line endings stay.
-        /// A missing element is added beside its neighbours. Text that isn't Lossless Scaling's settings is never changed.
+        /// A missing element is added beside its neighbours. Text that isn't Lossless Scaling's settings is never changed,
+        /// nor a profile whose FrameGeneration is one Scarlett doesn't know.
         /// </summary>
-        public static LosslessFrameGenEdit WithFrameGeneration(string? settingsXml, string? exePath, string? windowTitle, int multiplier)
+        /// <param name="lsfg">The LSFG version to generate with, 3 or 4 (4 only where <see cref="SupportsLsfg4"/>); unused for off.</param>
+        public static LosslessFrameGenEdit WithFrameGeneration(string? settingsXml, string? exePath, string? windowTitle, int multiplier, int lsfg)
         {
             static LosslessFrameGenEdit Fail(string why) => new(null, null, false, why, false);
             multiplier = FrameGenChoice(multiplier);
@@ -363,13 +452,15 @@ namespace Scarlett.Services
             var profile = ProfileFor(root, exePath, windowTitle);
             if (profile == null) return Fail("it has no profiles");
             string title = Element(profile, "Title")?.Value.Trim() ?? "";
+            if (Element(profile, "FrameGeneration") is { HasElements: false } now && UnknownFrameGen(now.Value))
+                return Fail($"its frame generation is \"{now.Value.Trim()}\", which Scarlett doesn't know");
             bool upscales = !string.Equals(Element(profile, "ScalingType")?.Value.Trim() ?? FrameGenOff, FrameGenOff, StringComparison.OrdinalIgnoreCase);
 
             var changes = multiplier == 0
                 ? new[] { ("FrameGeneration", FrameGenOff) }
                 : new[]
                 {
-                    ("FrameGeneration", FrameGenLsfg3), ("LSFG3Mode1", Lsfg3Fixed),
+                    ("FrameGeneration", lsfg == 4 ? FrameGenLsfg4 : FrameGenLsfg3), ("LSFG3Mode1", LsfgFixed),
                     ("LSFG3Multiplier", multiplier.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("DrawFps", "false"),
                 };
             foreach (var (name, _) in changes)

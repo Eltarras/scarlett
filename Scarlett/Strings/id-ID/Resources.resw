@@ -3229,6 +3229,14 @@
     <value>‹ › untuk memilih Nonaktif, 2×, 3×, atau 4×, lalu tekan A untuk menerapkan. Lossless Scaling akan dimulai ulang saat diubah (memerlukan beberapa detik); penghitung FPS bawaannya akan dinonaktifkan.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LosslessLsfgVersion" xml:space="preserve">
+    <value>Versi LSFG</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLsfgVersionDescription" xml:space="preserve">
+    <value>‹ › untuk memilih LSFG 3 atau 4, lalu tekan A untuk menerapkan pada profil yang dipakai Lossless Scaling untuk game ini. Jika frame generation aktif, Lossless Scaling akan dimulai ulang (memerlukan beberapa detik).</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">
     <value>Tidak dapat menutupnya</value>
     <comment>ShellPage.LosslessScaling.cs</comment>

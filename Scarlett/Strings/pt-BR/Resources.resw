@@ -3542,6 +3542,14 @@ Menu · M    Exibir · V</value>
     <value>‹ › escolhe Desativado, 2×, 3× ou 4× e A aplica. O Lossless Scaling reinicia para mudar, o que leva alguns segundos; o contador de quadros dele é desativado.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LosslessLsfgVersion" xml:space="preserve">
+    <value>Versão do LSFG</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLsfgVersionDescription" xml:space="preserve">
+    <value>‹ › escolhe LSFG 3 ou 4 e A aplica, no perfil que o Lossless Scaling usa para este jogo. Com a geração de quadros ativada, o Lossless Scaling reinicia, o que leva alguns segundos.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">
     <value>Não foi possível fechar</value>
     <comment>ShellPage.LosslessScaling.cs</comment>

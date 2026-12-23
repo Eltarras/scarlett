@@ -18,15 +18,23 @@ namespace Scarlett.Pages
         /// <summary>The frame generation picked with ‹ › on the card, applied with A (each change restarts Lossless Scaling); null: none picked.</summary>
         private int? _lsMenuChoice;
 
+        /// <summary>The LSFG version picked with ‹ › on the card, applied with A; null: none picked.</summary>
+        private int? _lsMenuLsfg;
+
         /// <summary>The card's rows, through the menu's own Row builder (label, value, A action, ← / → change, detail).</summary>
         private void FillLosslessScalingCard(StackPanel body, Game game, Func<string, Func<string>, Action?, Action<int>?, string?, Border> row)
         {
             _lsMenuChoice = null;
+            _lsMenuLsfg = null;
             // Frame generation through Lossless Scaling's settings, where Scarlett can change them.
             if (LosslessScaling.SettingsEditable)
                 row(L10n.Get("LosslessFrameGeneration"), () => LosslessFrameGenValue(game), () => MenuLosslessFrameGen(game),
                     dir => _lsMenuChoice = LosslessScalingRules.SteppedFrameGen(_lsMenuChoice ?? LosslessScaling.ActiveFrameGen(game, _gameMenu.GameWindow), dir),
                     L10n.Get("LosslessFrameGenerationDescription"));
+            // LSFG 3 or 4, where the installed Lossless Scaling has both.
+            if (LosslessScaling.HasLsfg4)
+                row(L10n.Get("LosslessLsfgVersion"), () => LosslessMenuText.LsfgLabel(_lsMenuLsfg ?? LosslessScaling.Lsfg(_gameMenu.GameWindow)),
+                    () => MenuLosslessLsfg(game), dir => _lsMenuLsfg = dir > 0 ? 4 : 3, L10n.Get("LosslessLsfgVersionDescription"));
             var shortcut = LosslessScaling.Shortcut;
             row(L10n.Get("LosslessScaleThisGame"), () => LosslessValue(game), () => MenuLosslessScale(game), null,
                 shortcut.Combo == 0
@@ -65,6 +73,20 @@ namespace Scarlett.Pages
             var window = _gameMenu.GameWindow;
             ResumeFromMenu();
             LosslessScaling.SetFrameGen(game, window, x, TimeSpan.Zero); // applied 700 ms later, after the menu has gone
+        }
+
+        /// <summary>
+        /// A: the LSFG version picked with ‹ ›; with none picked, or the one it already has, nothing changes. With frame
+        /// generation on, back to the game, where Lossless Scaling is restarted with it; else it is kept for the next time
+        /// frame generation goes on, and the menu stays.
+        /// </summary>
+        private void MenuLosslessLsfg(Game game)
+        {
+            var window = _gameMenu.GameWindow;
+            int? pick = _lsMenuLsfg;
+            _lsMenuLsfg = null;
+            if (pick is not int lsfg || lsfg == LosslessScaling.Lsfg(window)) return;
+            if (LosslessScaling.SetLsfg(game, window, lsfg)) ResumeFromMenu();
         }
 
         /// <summary>Back to the game, then press the shortcut once the menu is gone (and the game has had its Esc, when the menu paused it).</summary>

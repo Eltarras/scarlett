@@ -3549,6 +3549,14 @@
     <value>‹ › chooses Off, 2×, 3× or 4× and A applies it. Lossless Scaling restarts to change it, which takes a few seconds; its own frame counter is turned off.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LosslessLsfgVersion" xml:space="preserve">
+    <value>LSFG version</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLsfgVersionDescription" xml:space="preserve">
+    <value>‹ › chooses LSFG 3 or 4 and A applies it, for the profile Lossless Scaling uses for this game. With frame generation on, Lossless Scaling restarts, which takes a few seconds.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">
     <value>Couldn't close it</value>
     <comment>ShellPage.LosslessScaling.cs</comment>

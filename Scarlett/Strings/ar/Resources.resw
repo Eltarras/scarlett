@@ -3554,6 +3554,14 @@ X / Y · X / Y
     <value>‹ › للاختيار بين إيقاف و2× و3× و4×، وA للتطبيق. يعاد تشغيل Lossless Scaling لتغييره، وهذا يستغرق بضع ثوانٍ؛ ويوقف عداد الإطارات الخاص به.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LosslessLsfgVersion" xml:space="preserve">
+    <value>إصدار LSFG</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLsfgVersionDescription" xml:space="preserve">
+    <value>‹ › للاختيار بين LSFG 3 و4، وA للتطبيق، لملف التعريف الذي يستخدمه Lossless Scaling لهذه اللعبة. إذا كان توليد الإطارات يعمل، يعاد تشغيل Lossless Scaling، وهذا يستغرق بضع ثوانٍ.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">
     <value>تعذر إغلاقه</value>
     <comment>ShellPage.LosslessScaling.cs</comment>

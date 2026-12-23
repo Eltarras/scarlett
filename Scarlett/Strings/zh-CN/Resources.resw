@@ -3554,6 +3554,14 @@ X / Y · X / Y
     <value>‹ › 选择关闭、2×、3× 或 4×，按 A 应用。更改时 Lossless Scaling 会重新启动，需要几秒钟；它自己的帧率计数器会被关闭。</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LosslessLsfgVersion" xml:space="preserve">
+    <value>LSFG 版本</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLsfgVersionDescription" xml:space="preserve">
+    <value>‹ › 选择 LSFG 3 或 4，按 A 应用到 Lossless Scaling 为此游戏使用的配置文件。帧生成开启时，Lossless Scaling 会重新启动，需要几秒钟。</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">
     <value>无法关闭它</value>
     <comment>ShellPage.LosslessScaling.cs</comment>

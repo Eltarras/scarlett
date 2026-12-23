@@ -290,7 +290,7 @@ namespace Scarlett.Tests
         [InlineData(4)]
         public void SetsEachMultiplierInTheDefaultProfile(int multiplier)
         {
-            var edit = LosslessScalingRules.WithFrameGeneration(Real, HadesExe, "Hades", multiplier);
+            var edit = LosslessScalingRules.WithFrameGeneration(Real, HadesExe, "Hades", multiplier, 3);
             Assert.Null(edit.Problem);
             Assert.True(edit.Changed);
             Assert.Equal("Default", edit.Profile);
@@ -311,8 +311,8 @@ namespace Scarlett.Tests
         [Fact]
         public void OffTurnsFrameGenerationOffAndLeavesTheRest()
         {
-            var on = LosslessScalingRules.WithFrameGeneration(Real, null, null, 3).Xml!;
-            var off = LosslessScalingRules.WithFrameGeneration(on, null, null, 0);
+            var on = LosslessScalingRules.WithFrameGeneration(Real, null, null, 3, 3).Xml!;
+            var off = LosslessScalingRules.WithFrameGeneration(on, null, null, 0, 3);
             Assert.True(off.Changed);
             Assert.Equal(new[] { ("      <FrameGeneration>LSFG3</FrameGeneration>", "      <FrameGeneration>Off</FrameGeneration>") }, Differences(on, off.Xml!));
             // The multiplier and the frame counter stay as they were (Scarlett doesn't turn the counter back on).
@@ -323,11 +323,11 @@ namespace Scarlett.Tests
         [Fact]
         public void ChangingToWhatItAlreadyHoldsChangesNothing()
         {
-            var off = LosslessScalingRules.WithFrameGeneration(Real, null, null, 0);
+            var off = LosslessScalingRules.WithFrameGeneration(Real, null, null, 0, 3);
             Assert.False(off.Changed);
             Assert.Equal(Real, off.Xml);
-            var once = LosslessScalingRules.WithFrameGeneration(Real, null, null, 4);
-            var twice = LosslessScalingRules.WithFrameGeneration(once.Xml, null, null, 4);
+            var once = LosslessScalingRules.WithFrameGeneration(Real, null, null, 4, 3);
+            var twice = LosslessScalingRules.WithFrameGeneration(once.Xml, null, null, 4, 3);
             Assert.True(once.Changed);
             Assert.False(twice.Changed);
             Assert.Equal(once.Xml, twice.Xml);
@@ -337,21 +337,21 @@ namespace Scarlett.Tests
         public void KeepsWindowsLineEndings()
         {
             var crlf = Real.Replace("\n", "\r\n");
-            var edit = LosslessScalingRules.WithFrameGeneration(crlf, null, null, 2);
+            var edit = LosslessScalingRules.WithFrameGeneration(crlf, null, null, 2, 3);
             Assert.True(edit.Changed);
             Assert.DoesNotContain("\n", edit.Xml!.Replace("\r\n", ""));
             Assert.Equal(Real.Split('\n').Length, edit.Xml.Split("\r\n").Length);
-            Assert.Equal(LosslessScalingRules.WithFrameGeneration(Real, null, null, 2).Xml, edit.Xml.Replace("\r\n", "\n"));
+            Assert.Equal(LosslessScalingRules.WithFrameGeneration(Real, null, null, 2, 3).Xml, edit.Xml.Replace("\r\n", "\n"));
         }
 
         [Fact]
         public void LeavesUpscalingAsItIs()
         {
             var upscaling = Real.Replace("<ScalingType>Off</ScalingType>", "<ScalingType>LS1</ScalingType>");
-            var edit = LosslessScalingRules.WithFrameGeneration(upscaling, null, null, 3);
+            var edit = LosslessScalingRules.WithFrameGeneration(upscaling, null, null, 3, 3);
             Assert.True(edit.Upscales);
             Assert.Contains("<ScalingType>LS1</ScalingType>", edit.Xml);
-            Assert.True(LosslessScalingRules.WithFrameGeneration(upscaling, null, null, 0).Upscales);
+            Assert.True(LosslessScalingRules.WithFrameGeneration(upscaling, null, null, 0, 3).Upscales);
         }
 
         [Fact]
@@ -367,7 +367,7 @@ namespace Scarlett.Tests
             })
             {
                 var settings = WithGameProfile(filter);
-                var edit = LosslessScalingRules.WithFrameGeneration(settings, exe, title, 3);
+                var edit = LosslessScalingRules.WithFrameGeneration(settings, exe, title, 3, 3);
                 Assert.Equal("Hades", edit.Profile);
                 Assert.True(edit.Upscales);
                 Same((3, false, "Hades"), LosslessScalingRules.FrameGenerationIn(edit.Xml, exe, title));
@@ -376,9 +376,9 @@ namespace Scarlett.Tests
                 Assert.Contains("<LSFG3Multiplier>2</LSFG3Multiplier>", edit.Xml);
             }
             // Another game, or none named: Default.
-            Assert.Equal("Default", LosslessScalingRules.WithFrameGeneration(WithGameProfile("Hades.exe"), @"C:\Games\Celeste\Celeste.exe", "Celeste", 2).Profile);
-            Assert.Equal("Default", LosslessScalingRules.WithFrameGeneration(WithGameProfile("Hades.exe"), null, null, 2).Profile);
-            Assert.Equal("Default", LosslessScalingRules.WithFrameGeneration(WithGameProfile(""), HadesExe, "Hades", 2).Profile);
+            Assert.Equal("Default", LosslessScalingRules.WithFrameGeneration(WithGameProfile("Hades.exe"), @"C:\Games\Celeste\Celeste.exe", "Celeste", 2, 3).Profile);
+            Assert.Equal("Default", LosslessScalingRules.WithFrameGeneration(WithGameProfile("Hades.exe"), null, null, 2, 3).Profile);
+            Assert.Equal("Default", LosslessScalingRules.WithFrameGeneration(WithGameProfile(""), HadesExe, "Hades", 2, 3).Profile);
         }
 
         [Fact]
@@ -387,7 +387,7 @@ namespace Scarlett.Tests
             var missing = Real.Replace("      <LSFG3Mode1>FIXED</LSFG3Mode1>\n", "")
                               .Replace("      <LSFG3Multiplier>2</LSFG3Multiplier>\n", "")
                               .Replace("      <DrawFps>true</DrawFps>\n", "");
-            var edit = LosslessScalingRules.WithFrameGeneration(missing, null, null, 3);
+            var edit = LosslessScalingRules.WithFrameGeneration(missing, null, null, 3, 3);
             Assert.True(edit.Changed);
             Same((3, false, "Default"), LosslessScalingRules.FrameGenerationIn(edit.Xml, null, null));
             var lines = edit.Xml!.Split('\n');
@@ -405,7 +405,7 @@ namespace Scarlett.Tests
         public void AddsToAProfileWithNothingAroundThem()
         {
             const string bare = "<?xml version=\"1.0\"?>\n<Settings>\n  <GameProfiles>\n    <Profile>\n      <Title>Default</Title>\n    </Profile>\n  </GameProfiles>\n</Settings>";
-            var edit = LosslessScalingRules.WithFrameGeneration(bare, null, null, 2);
+            var edit = LosslessScalingRules.WithFrameGeneration(bare, null, null, 2, 3);
             Same((2, false, "Default"), LosslessScalingRules.FrameGenerationIn(edit.Xml, null, null));
             Assert.Contains("      <Title>Default</Title>\n      <LSFG3Mode1>FIXED</LSFG3Mode1>\n      <LSFG3Multiplier>2</LSFG3Multiplier>\n      <FrameGeneration>LSFG3</FrameGeneration>\n      <DrawFps>false</DrawFps>\n    </Profile>", edit.Xml);
         }
@@ -420,7 +420,7 @@ namespace Scarlett.Tests
                 Real.Replace("<FrameGeneration>Off</FrameGeneration>", "<FrameGeneration><Mode>Off</Mode></FrameGeneration>"),
             })
             {
-                var edit = LosslessScalingRules.WithFrameGeneration(text, null, null, 2);
+                var edit = LosslessScalingRules.WithFrameGeneration(text, null, null, 2, 3);
                 Assert.Null(edit.Xml);
                 Assert.False(edit.Changed);
                 Assert.NotNull(edit.Problem);
@@ -453,6 +453,171 @@ namespace Scarlett.Tests
             Assert.Equal(2, LosslessScalingRules.SteppedFrameGen(3, -1));
             Assert.Equal(0, LosslessScalingRules.FrameGenChoice(1));
             Assert.Equal(4, LosslessScalingRules.FrameGenChoice(20));
+        }
+
+        // ── LSFG 4 ──────────────────────────────────────────────────────
+
+        // Lossless Scaling 3.3 writes the same elements as 3.2; only FrameGeneration's value is new. LSFG 4's mode, multiplier
+        // and target stay in the elements named for LSFG 3.
+        private static string Generating(string value, string mode = "FIXED", int multiplier = 2) =>
+            Real.Replace("<FrameGeneration>Off<", $"<FrameGeneration>{value}<").Replace("<LSFG3Mode1>FIXED<", $"<LSFG3Mode1>{mode}<")
+                .Replace("<LSFG3Multiplier>2<", $"<LSFG3Multiplier>{multiplier}<");
+
+        [Fact]
+        public void ReadsTheLsfgVersionInFixedAndAdaptiveMode()
+        {
+            foreach (var (value, version) in new[] { ("LSFG3", 3), ("LSFG4", 4) })
+            {
+                var isFixed = Generating(value, "FIXED", 3);
+                Assert.Equal(new LosslessLsfgSeen(version, "Default", false), LosslessScalingRules.LsfgIn(isFixed, null, null));
+                Same((3, true, "Default"), LosslessScalingRules.FrameGenerationIn(isFixed, null, null));
+                // Adaptive has no multiplier to show, but the version is known.
+                var adaptive = Generating(value, "ADAPTIVE", 3);
+                Assert.Equal(new LosslessLsfgSeen(version, "Default", false), LosslessScalingRules.LsfgIn(adaptive, null, null));
+                Same((null, true, "Default"), LosslessScalingRules.FrameGenerationIn(adaptive, null, null));
+            }
+            Assert.Equal(new LosslessLsfgSeen(0, "Default", false), LosslessScalingRules.LsfgIn(Real, null, null));
+            Assert.Equal(new LosslessLsfgSeen(0, "Default", false), LosslessScalingRules.LsfgIn(Generating("LSFG2"), null, null));
+            Assert.Equal(new LosslessLsfgSeen(0, null, false), LosslessScalingRules.LsfgIn("<Settings>", null, null));
+        }
+
+        [Fact]
+        public void ChangingTheMultiplierWithLsfg4TouchesOnlyTheMultiplier()
+        {
+            var on = Generating("LSFG4");
+            var edit = LosslessScalingRules.WithFrameGeneration(on, null, null, 4, 4);
+            Assert.Null(edit.Problem);
+            Assert.Equal(new[]
+            {
+                ("      <LSFG3Multiplier>2</LSFG3Multiplier>", "      <LSFG3Multiplier>4</LSFG3Multiplier>"),
+                ("      <DrawFps>true</DrawFps>", "      <DrawFps>false</DrawFps>"),
+            }, Differences(on, edit.Xml!));
+            Same((4, false, "Default"), LosslessScalingRules.FrameGenerationIn(edit.Xml, null, null));
+        }
+
+        [Theory]
+        [InlineData("LSFG3", 4, "LSFG4")]
+        [InlineData("LSFG4", 3, "LSFG3")]
+        public void ChangingTheVersionTouchesOnlyTheVersion(string from, int to, string value)
+        {
+            var on = Generating(from, "FIXED", 3).Replace("<DrawFps>true<", "<DrawFps>false<");
+            var edit = LosslessScalingRules.WithFrameGeneration(on, null, null, 3, to);
+            Assert.Equal(new[] { ($"      <FrameGeneration>{from}</FrameGeneration>", $"      <FrameGeneration>{value}</FrameGeneration>") }, Differences(on, edit.Xml!));
+        }
+
+        [Fact]
+        public void AMultiplierPutsAnAdaptiveProfileInFixedModeWithItsVersion()
+        {
+            var edit = LosslessScalingRules.WithFrameGeneration(Generating("LSFG4", "ADAPTIVE"), null, null, 2, 4);
+            Assert.Contains("<LSFG3Mode1>FIXED</LSFG3Mode1>", edit.Xml);
+            Assert.Contains("<FrameGeneration>LSFG4</FrameGeneration>", edit.Xml);
+            Assert.Contains("<LSFG3Target>120</LSFG3Target>", edit.Xml);
+        }
+
+        [Fact]
+        public void AddsLsfg4WhereElementsAreMissing()
+        {
+            const string bare = "<?xml version=\"1.0\"?>\n<Settings>\n  <GameProfiles>\n    <Profile>\n      <Title>Default</Title>\n    </Profile>\n  </GameProfiles>\n</Settings>";
+            Assert.Equal(new LosslessLsfgSeen(0, "Default", false), LosslessScalingRules.LsfgIn(bare, null, null));
+            var edit = LosslessScalingRules.WithFrameGeneration(bare, null, null, 2, 4);
+            Assert.Contains("      <LSFG3Mode1>FIXED</LSFG3Mode1>\n      <LSFG3Multiplier>2</LSFG3Multiplier>\n      <FrameGeneration>LSFG4</FrameGeneration>\n      <DrawFps>false</DrawFps>\n    </Profile>", edit.Xml);
+        }
+
+        [Theory]
+        [InlineData("LSFG5")]
+        [InlineData("LSFG41")]
+        [InlineData("Something")]
+        public void LeavesFrameGenerationItDoesntKnowAlone(string value)
+        {
+            var later = Generating(value);
+            Assert.Equal(new LosslessLsfgSeen(0, "Default", true), LosslessScalingRules.LsfgIn(later, null, null));
+            Assert.Null(LosslessScalingRules.FrameGenerationIn(later, null, null).Multiplier);
+            foreach (int multiplier in LosslessScalingRules.FrameGenChoices)
+                foreach (int lsfg in new[] { 3, 4 })
+                {
+                    var edit = LosslessScalingRules.WithFrameGeneration(later, null, null, multiplier, lsfg);
+                    Assert.Null(edit.Xml);
+                    Assert.False(edit.Changed);
+                    Assert.Contains(value, edit.Problem);
+                }
+        }
+
+        [Fact]
+        public void OlderFrameGenerationIsReplacedAsBefore()
+        {
+            var edit = LosslessScalingRules.WithFrameGeneration(Generating("LSFG2"), null, null, 2, 3);
+            Assert.Contains("<FrameGeneration>LSFG3</FrameGeneration>", edit.Xml);
+        }
+
+        [Fact]
+        public void Lsfg4NeedsAVersionThatHasIt()
+        {
+            Assert.False(LosslessScalingRules.SupportsLsfg4(null, null));
+            Assert.False(LosslessScalingRules.SupportsLsfg4(null, Generating("LSFG3")));
+            Assert.False(LosslessScalingRules.SupportsLsfg4(new Version(3, 2, 2, 0), Real));
+            Assert.False(LosslessScalingRules.SupportsLsfg4(new Version(2, 13, 0, 0), Real));
+            Assert.True(LosslessScalingRules.SupportsLsfg4(new Version(3, 3, 0, 0), Real));
+            Assert.True(LosslessScalingRules.SupportsLsfg4(new Version(4, 0), null));
+            // Its own settings holding LSFG 4 in any profile say so too, whatever the version reads as.
+            Assert.True(LosslessScalingRules.SupportsLsfg4(null, Generating("LSFG4")));
+            Assert.True(LosslessScalingRules.SupportsLsfg4(null, WithGameProfile("Hades.exe").Replace("<LSFG3Multiplier>2</LSFG3Multiplier>\n      <FrameGeneration>Off<", "<LSFG3Multiplier>2</LSFG3Multiplier>\n      <FrameGeneration>LSFG4<")));
+        }
+
+        private static LosslessLsfgSeen Holds(int version) => new(version, "Default", false);
+
+        [Fact]
+        public void TheVersionChosenInLosslessScalingIsKept()
+        {
+            Assert.Equal(4, LosslessScalingRules.LsfgFor(Holds(4), null, true));
+            Assert.Equal(3, LosslessScalingRules.LsfgFor(Holds(3), null, true));
+            Assert.Equal(3, LosslessScalingRules.LsfgFor(Holds(0), null, true)); // never chosen: 3 is the default
+            // Changed in Lossless Scaling after Scarlett last wrote it: what the file holds counts, either way.
+            Assert.Equal(4, LosslessScalingRules.LsfgFor(Holds(4), new LosslessLsfgChoice(3, 3), true));
+            Assert.Equal(3, LosslessScalingRules.LsfgFor(Holds(3), new LosslessLsfgChoice(4, 4), true));
+            // Turned on in Lossless Scaling after Scarlett turned it off.
+            Assert.Equal(4, LosslessScalingRules.LsfgFor(Holds(4), new LosslessLsfgChoice(3, 0), true));
+        }
+
+        [Fact]
+        public void TheVersionChosenInScarlettCountsUntilTheFileChanges()
+        {
+            // LSFG 4 picked while the file holds 3, or holds none.
+            Assert.Equal(4, LosslessScalingRules.LsfgFor(Holds(3), new LosslessLsfgChoice(4, 3), true));
+            Assert.Equal(4, LosslessScalingRules.LsfgFor(Holds(0), new LosslessLsfgChoice(4, 0), true));
+            // A version without LSFG 4 always uses 3.
+            Assert.Equal(3, LosslessScalingRules.LsfgFor(Holds(0), new LosslessLsfgChoice(4, 0), false));
+            // Only 3 and 4 are ever used, whatever the settings file of Scarlett says.
+            Assert.Equal(3, LosslessScalingRules.LsfgFor(Holds(0), new LosslessLsfgChoice(9, 0), true));
+        }
+
+        [Theory]
+        [InlineData("LSFG3")]
+        [InlineData("LSFG4")]
+        public void OffAndOnAgainReturnsToTheVersion(string value)
+        {
+            // As LosslessScaling.WriteFrameGen does it: resolve, write, keep.
+            string settings = Generating(value);
+            LosslessLsfgChoice? kept = null;
+            foreach (int multiplier in new[] { 0, 3, 0, 2 })
+            {
+                int lsfg = LosslessScalingRules.LsfgFor(LosslessScalingRules.LsfgIn(settings, null, null), kept, true);
+                settings = LosslessScalingRules.WithFrameGeneration(settings, null, null, multiplier, lsfg).Xml!;
+                kept = new LosslessLsfgChoice(lsfg, multiplier > 0 ? lsfg : 0);
+                Assert.Contains($"<FrameGeneration>{(multiplier > 0 ? value : "Off")}</FrameGeneration>", settings);
+            }
+        }
+
+        [Fact]
+        public void TheTileStepsThroughThePlayersVersionFirst()
+        {
+            Assert.Equal(new[] { (3, 0), (3, 2), (3, 3), (3, 4) }, LosslessScalingRules.TileChoices(3, false));
+            Assert.Equal(new[] { (3, 0), (3, 2), (3, 3), (3, 4), (4, 2), (4, 3), (4, 4) }, LosslessScalingRules.TileChoices(3, true));
+            var four = LosslessScalingRules.TileChoices(4, true);
+            Assert.Equal(new[] { (4, 0), (4, 2), (4, 3), (4, 4), (3, 2), (3, 3), (3, 4) }, four);
+            Assert.Equal(0, LosslessScalingRules.TileChoiceAt(four, 3, 0));
+            Assert.Equal(2, LosslessScalingRules.TileChoiceAt(four, 4, 3));
+            Assert.Equal(6, LosslessScalingRules.TileChoiceAt(four, 3, 4));
+            Assert.Equal(0, LosslessScalingRules.TileChoiceAt(LosslessScalingRules.TileChoices(3, false), 4, 2)); // not among them: Off
         }
     }
 }
