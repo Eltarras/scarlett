@@ -10595,13 +10595,13 @@
     <value>Pesan pertamamu menambahkan kunci ke akun Epic-mu</value>
   </data>
   <data name="EpicChatKeyBody" xml:space="preserve">
-    <value>Epic memerlukannya untuk menerima pesan. Kunci ini tidak bisa dihapus: habis sendiri setelah 60 hari, dan yang baru ditambahkan jika kamu masih menulis. Membaca tidak menambahkan apa pun.</value>
+    <value>Epic memerlukannya untuk menerima pesan. Kunci ini tidak bisa dihapus: habis sendiri setelah 60 hari. Selama kamu terus menulis, kunci baru ditambahkan kira-kira setiap 30 hari. Membaca tidak menambahkan apa pun.</value>
   </data>
   <data name="EpicChatStored" xml:space="preserve">
-    <value>Kunci tetap di perangkat ini, di penyimpanan aman Windows</value>
+    <value>Kunci disimpan di penyimpanan aman Windows</value>
   </data>
   <data name="EpicChatStoredBody" xml:space="preserve">
-    <value>Mematikan ini menghapusnya dari sini, sehingga tidak ada yang bisa memakainya. Pesan tidak pernah disimpan.</value>
+    <value>Mematikan ini menghapusnya dari sana, sehingga tidak ada yang bisa memakainya. Scarlett tidak menyimpan pesan, hanya kapan kamu terakhir membuka percakapan.</value>
   </data>
   <data name="EpicChatOpenBody" xml:space="preserve">
     <value>Tidak pernah saat kamu bermain. Filter kata Epic tidak diterapkan di sini. Kamu bisa mematikannya lagi di sini.</value>

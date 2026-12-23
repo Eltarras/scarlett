@@ -8521,13 +8521,13 @@ Menu · M    View · V</value>
     <value>Il tuo primo messaggio aggiunge una chiave al tuo account Epic</value>
   </data>
   <data name="EpicChatKeyBody" xml:space="preserve">
-    <value>Epic la richiede per accettare i messaggi. Non si può rimuovere: scade da sola dopo 60 giorni e ne viene aggiunta una nuova se scrivi ancora. Leggere non aggiunge nulla.</value>
+    <value>Epic la richiede per accettare i messaggi. Non si può rimuovere: scade da sola dopo 60 giorni. Finché continui a scrivere, ne viene aggiunta una nuova circa ogni 30 giorni. Leggere non aggiunge nulla.</value>
   </data>
   <data name="EpicChatStored" xml:space="preserve">
-    <value>La chiave resta su questo dispositivo, nell'archivio sicuro di Windows</value>
+    <value>La chiave è conservata nell'archivio sicuro di Windows</value>
   </data>
   <data name="EpicChatStoredBody" xml:space="preserve">
-    <value>Disattivando questa funzione viene eliminata da qui e nessuno può usarla. I messaggi non vengono mai salvati.</value>
+    <value>Disattivando questa funzione viene eliminata e nessuno può usarla. Scarlett non salva messaggi, solo quando hai aperto l’ultima volta una conversazione.</value>
   </data>
   <data name="EpicChatOpenBody" xml:space="preserve">
     <value>Mai mentre giochi. Qui non viene applicato il filtro delle parole di Epic. Puoi disattivarla di nuovo qui.</value>

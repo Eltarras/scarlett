@@ -20,20 +20,15 @@ namespace Scarlett.Services.Library
     /// </summary>
     internal sealed class EpicChat : IChatService
     {
-        private const string KeySecret = "EpicChatKey";
-
         // No redirects: the sign-in and what is written go to Epic's own address or nowhere.
         private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(20) };
         private static readonly ChatAbilities Off = new(Read: false, Send: false, History: false, Unread: false, MaxLength: 0),
             // The longest Epic takes isn't published; others stop at 2048.
             On = new(Read: true, Send: true, History: true, Unread: true, MaxLength: 500);
-        private static readonly SemaphoreSlim Keying = new(1, 1);
+        private static readonly EpicChatKeys Keys = new(SecretStore.Get, SecretStore.Unreadable, SecretStore.Set, what => DebugLogger.Log("[Chat] Epic: " + what));
 
-        /// <summary>A key Windows didn't keep after all: used until Scarlett closes, rather than registering one for every message.</summary>
-        private static EpicChatKey? _unsaved;
-
+        private readonly EpicChatSession.RefusedToken _refused = new();
         private volatile EpicChatSession? _session;
-        private Action<ChatEvent>? _said;
 
         public FriendService Service => FriendService.Epic;
         public ChatAbilities Can => TurnedOn ? On : Off;
@@ -76,10 +71,24 @@ namespace Scarlett.Services.Library
 
         private static bool ForgetKey()
         {
-            _unsaved = null;
-            bool gone = SecretStore.Set(KeySecret, null);
+            bool gone = Keys.Forget();
             DebugLogger.Log(gone ? "[Chat] Epic: no signing key on this device any more" : "[Chat] Epic: the signing key couldn't be deleted from this device");
             return gone;
+        }
+
+        /// <summary>Legendary's sign-in, renewed when it must be. Not to be had while there is one (no network yet): that is no sign-in ended.</summary>
+        private static async Task<(string Token, string Account)?> SignInAsync()
+        {
+            var session = await EpicFriends.SessionAsync();
+            if (session == null && Account != null) throw new IOException("Epic: the sign-in couldn't be renewed");
+            return session;
+        }
+
+        /// <summary>For a build without Epic chat: a key from before isn't left behind, as nothing in Settings could delete it.</summary>
+        internal static void Drop()
+        {
+            if (SettingsStore.Data.EpicChatAccount == null) return;
+            if (Turn(on: false)) SettingsStore.Save();
         }
 
         public string? WebChat(string friendId) => null;
@@ -87,7 +96,7 @@ namespace Scarlett.Services.Library
         public async Task LiveAsync(Action<ChatEvent> said, CancellationToken ct)
         {
             if (Me is not string me) return;
-            if (await EpicFriends.SessionAsync() is var (_, account) && account != me && !ct.IsCancellationRequested)
+            if (await SignInAsync() is var (_, account) && account != me && !ct.IsCancellationRequested)
             {
                 // Another account signed in since: it wasn't asked, and the key isn't its own.
                 DebugLogger.Log("[Chat] Epic: another account is signed in, so its chat is off until turned on for that one");
@@ -96,8 +105,7 @@ namespace Scarlett.Services.Library
                 HostEvents.SettingChanged(nameof(ScarlettSettingsData.EpicChatAccount));
                 return;
             }
-            var session = new EpicChatSession(Http, me, EpicFriends.SessionAsync);
-            _said = said;
+            var session = new EpicChatSession(Http, me, SignInAsync, refused: _refused);
             _session = session;
             try { await session.RunAsync(said, ct); }
             finally { if (_session == session) _session = null; }
@@ -116,48 +124,9 @@ namespace Scarlett.Services.Library
         public async Task<ChatSend> SendAsync(string friendId, string text)
         {
             if (!Can.Send || !EpicChatData.IsAccount(friendId) || text.Length == 0 || _session is not { } session || Me is not string me) return ChatSend.Failed;
-            var said = _said;
-            if (await KeyAsync(session, me) is not { } key) return ChatSend.Failed;
-            var (end, message, conversation, detail) = await session.SendAsync(friendId, text, key);
+            var (end, detail) = await session.SendAsync(friendId, text, () => Keys.ForAsync(me, session.RegisterAsync, () => DateTimeOffset.UtcNow), () => Me == me);
             DebugLogger.Log($"[Chat] Epic send: {end}, {detail}");
-            if (message != null) said?.Invoke(new ChatEvent(ChatEventKind.Message, friendId, conversation, message));
             return end;
-        }
-
-        /// <summary>The account's signing key: the one kept here, or a new one, registered with Epic because a message is being sent now. Null when there is none to use.</summary>
-        private static async Task<EpicChatKey?> KeyAsync(EpicChatSession session, string me)
-        {
-            await Keying.WaitAsync();
-            try
-            {
-                var kept = _unsaved ?? EpicChatKey.Load(SecretStore.Get(KeySecret));
-                if (kept?.Usable(me, DateTimeOffset.UtcNow) == true) return kept;
-                if (SecretStore.Unreadable(KeySecret))
-                {
-                    // There may be one: another isn't registered for that.
-                    DebugLogger.Log("[Chat] Epic: the signing key couldn't be read, nothing sent");
-                    return null;
-                }
-                // Registered only once Windows has shown it can keep one, or every message would add another to the account.
-                if (!SecretStore.Set(KeySecret, "-")) return null;
-                EpicChatKey made;
-                try { made = await session.RegisterAsync(); }
-                catch (Exception ex) when (ex is not ChatRefusedException)
-                {
-                    DebugLogger.Log($"[Chat] Epic: signing key not registered ({ex.GetType().Name})");
-                    return null;
-                }
-                // Turned off while it was being registered: not kept, and nothing is sent.
-                if (!TurnedOn || SettingsStore.Data.EpicChatAccount != me)
-                {
-                    ForgetKey();
-                    return null;
-                }
-                _unsaved = SecretStore.Set(KeySecret, made.Save()) ? null : made;
-                DebugLogger.Log("[Chat] Epic: a signing key was registered for this device");
-                return made;
-            }
-            finally { Keying.Release(); }
         }
     }
 }

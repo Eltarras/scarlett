@@ -62,6 +62,7 @@ namespace Scarlett.Surfaces
             if (ChatSwitches.Xbox) services.Add(new Services.Library.XboxChat());
             services.Add(new Services.Library.SteamChat());
             if (ChatSwitches.Epic) services.Add(new Services.Library.EpicChat());
+            else Services.Library.EpicChat.Drop();
             return services.ToArray();
         }
 

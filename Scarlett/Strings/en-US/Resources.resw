@@ -11000,13 +11000,13 @@
     <value>Your first message adds a key to your Epic account</value>
   </data>
   <data name="EpicChatKeyBody" xml:space="preserve">
-    <value>Epic needs it to accept messages. It can't be removed: it runs out by itself after 60 days, and a new one is added if you still write then. Reading adds nothing.</value>
+    <value>Epic needs it to accept messages. It can't be removed: it runs out by itself after 60 days. While you keep writing, a new one is added about every 30 days. Reading adds nothing.</value>
   </data>
   <data name="EpicChatStored" xml:space="preserve">
-    <value>The key stays on this device, in Windows' safe storage</value>
+    <value>The key is kept in Windows' safe storage</value>
   </data>
   <data name="EpicChatStoredBody" xml:space="preserve">
-    <value>Turning this off deletes it here, so nobody can use it. Messages are never saved.</value>
+    <value>Turning this off deletes it there, so nobody can use it. Scarlett saves no messages, only when you last opened a conversation.</value>
   </data>
   <data name="EpicChatOpenBody" xml:space="preserve">
     <value>Never while you play. Epic's word filter isn't applied here. You can turn it off again here.</value>

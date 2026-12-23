@@ -6,7 +6,6 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -16,18 +15,41 @@ namespace Scarlett.Services.Library
 {
     /// <summary>
     /// Epic's friend messages as its own chat reads and sends them, written from public descriptions. Unofficial: only used
-    /// while the player has turned Epic chat on. It says nothing about the player being online, marks nothing as read, and
-    /// claims to be no app of Epic's. Not yet tried with a real account. No WinRT here, so the tests can run it against a
+    /// while the player has turned Epic chat on. It says nothing about the player being online, and marks nothing as read. The
+    /// sign-in is the one Legendary has, which is the Epic launcher's kind; nothing more claims to be Epic's app. Not yet tried with a real account. No WinRT here, so the tests can run it against a
     /// stand-in server.
     /// </summary>
     /// <param name="signIn">Epic's sign-in as it is now (Legendary's; it renews it by itself); null when there is none.</param>
     /// <param name="me">The account chat was turned on for.</param>
-    internal sealed class EpicChatSession(HttpClient http, string me, Func<Task<(string Token, string Account)?>> signIn, EpicChatSession.Places? places = null)
+    internal sealed class EpicChatSession(HttpClient http, string me, Func<Task<(string Token, string Account)?>> signIn, EpicChatSession.Places? places = null, EpicChatSession.RefusedToken? refused = null)
     {
         internal sealed record Places(string Chat, string Keys, string Settings, string Live)
         {
             public static readonly Places Epic = new("https://api.epicgames.dev/epic/chat/v1/public/_", "https://publickey-service-prod.ecbc.live.use1a.on.epicgames.com/publickey/v2/publickey/",
                 "https://api.kws.ol.epicgames.com/v1/epic-settings/public/users/", "wss://connect.ol.epicgames.com/");
+        }
+
+        /// <summary>
+        /// The sign-in's token Epic last answered 401 to, kept from one connection to the next: once may be chance, the same
+        /// one twice is a no, and it isn't used a third time by itself.
+        /// </summary>
+        internal sealed class RefusedToken
+        {
+            private readonly object _gate = new();
+            private string? _token;
+            private long _at;
+
+            /// <summary>True when Epic had already refused this token before the question was <paramref name="asked"/>.</summary>
+            public bool Again(string token, long asked)
+            {
+                lock (_gate)
+                {
+                    if (_token == token) return asked > _at;
+                    _token = token;
+                    _at = Environment.TickCount64;
+                    return false;
+                }
+            }
         }
 
         private const int PageSize = 30;
@@ -39,9 +61,7 @@ namespace Scarlett.Services.Library
         /// <summary>By friend: their conversation, where one is known.</summary>
         private readonly ConcurrentDictionary<string, string> _with = new(StringComparer.Ordinal);
         private volatile IReadOnlyDictionary<string, byte[]> _epic = new Dictionary<string, byte[]>();
-        private readonly object _counting = new();
-        private int _unauthorized;
-        private long _unauthorizedAt;
+        private readonly RefusedToken _refused = refused ?? new();
 
         /// <summary>
         /// Asks whether the account may chat, connects, and says what happens until cancelled or the connection ends.
@@ -56,9 +76,10 @@ namespace Scarlett.Services.Library
             _epic = keys;
 
             string token = await TokenAsync().ConfigureAwait(false);
+            long asked = Environment.TickCount64;
             ChatSocket socket;
             try { socket = await ChatSocket.ConnectAsync(new Uri($"{_places.Live}?auth-token={Uri.EscapeDataString(token)}&accept-language=en"), null, Patience, ct).ConfigureAwait(false); }
-            catch (ChatSocketRefusedException ex) { throw Refused(ex.Status, "live messages", ex.Message, Environment.TickCount64); }
+            catch (ChatSocketRefusedException ex) { throw Refused(ex.Status, "live messages", ex.Message, token, asked); }
             using (socket)
             using (var over = CancellationTokenSource.CreateLinkedTokenSource(ct))
             {
@@ -147,8 +168,17 @@ namespace Scarlett.Services.Library
         public async Task<(ChatPage Page, int Dropped)> ConversationAsync(string friend, string? before)
         {
             if (await WithAsync(friend).ConfigureAwait(false) is not { } conversation) return (new ChatPage([], null), 0);
-            var body = await GetAsync($"{_places.Chat}/conversations/{Uri.EscapeDataString(conversation)}/messages?requestingAccountId={me}&limit={PageSize}"
-                + (before != null ? "&before=" + Uri.EscapeDataString(before) : ""), "conversation").ConfigureAwait(false);
+            string body;
+            try
+            {
+                body = await GetAsync($"{_places.Chat}/conversations/{Uri.EscapeDataString(conversation)}/messages?requestingAccountId={me}&limit={PageSize}"
+                    + (before != null ? "&before=" + Uri.EscapeDataString(before) : ""), "conversation").ConfigureAwait(false);
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                _with.TryRemove(friend, out _); // gone: the next read looks it up again
+                throw;
+            }
             return EpicChatData.Messages(body, conversation, _epic, DateTimeOffset.UtcNow) ?? throw new InvalidDataException("Epic's conversation couldn't be read");
         }
 
@@ -165,36 +195,43 @@ namespace Scarlett.Services.Library
         // ── Sending ─────────────────────────────────────────────────────
 
         /// <summary>
-        /// Registers a new signing key for the account, once. Only called for a message the player is sending: it stays on the
+        /// Has Epic certify a signing key for the account, asking once. Only called for a message the player is sending: it stays on the
         /// account for 60 days, and Epic offers no way to take one back. Throws when Epic doesn't take it.
+        /// Only the public half of <paramref name="seed"/> is sent.
         /// </summary>
-        public async Task<EpicChatKey> RegisterAsync()
+        public async Task<string> RegisterAsync(byte[] seed)
         {
-            byte[] seed = RandomNumberGenerator.GetBytes(32), open = EpicChatData.PublicKey(seed);
+            byte[] open = EpicChatData.PublicKey(seed);
             using var request = new HttpRequestMessage(HttpMethod.Post, _places.Keys)
             {
                 Content = new StringContent($$"""{"algorithm":"ed25519","key":"{{Convert.ToBase64String(open)}}"}""", Encoding.UTF8, "application/json"),
             };
-            var now = DateTimeOffset.UtcNow;
             var body = await AskAsync(request, "key registration", default).ConfigureAwait(false);
-            return EpicChatData.Registered(body, me, open, _epic, now) is { } certificate ? new EpicChatKey(me, seed, now, certificate)
+            return EpicChatData.Registered(body, me, open, _epic, DateTimeOffset.UtcNow) is { } certificate ? certificate
                 : throw new ChatRefusedException(ChatStop.Refused, "Epic key registration: no certificate for this account in the answer");
         }
 
         /// <summary>
-        /// Sends a message once. <paramref name="detail"/> is for the log. Throws <see cref="ChatRefusedException"/> only
-        /// before anything was sent.
+        /// Sends a message once; Detail is for the log. Throws <see cref="ChatRefusedException"/> only when it didn't go.
         /// </summary>
-        public async Task<(ChatSend End, ChatMessage? Message, string? Conversation, string Detail)> SendAsync(string friend, string text, EpicChatKey key)
+        /// <param name="keyOf">The signing key, asked for once everything else is ready; null: nothing is sent.</param>
+        /// <param name="still">Whether chat is still on for this account, looked at last.</param>
+        // No ConfigureAwait up to the send: the key and the setting are the caller's thread's.
+        public async Task<(ChatSend End, string Detail)> SendAsync(string friend, string text, Func<Task<EpicChatKey?>> keyOf, Func<bool> still)
         {
             string? conversation;
             string token;
+            EpicChatKey? key;
             try
             {
-                conversation = await WithAsync(friend).ConfigureAwait(false);
-                token = await TokenAsync().ConfigureAwait(false);
+                conversation = await WithAsync(friend);
+                await TokenAsync();
+                key = await keyOf();
+                if (key == null) return (ChatSend.Failed, "not sent, no signing key");
+                token = await TokenAsync();
             }
-            catch (Exception ex) when (ex is not ChatRefusedException) { return (ChatSend.Failed, null, null, $"not sent, {ex.GetType().Name}"); }
+            catch (Exception ex) when (ex is not ChatRefusedException) { return (ChatSend.Failed, $"not sent, {ex.GetType().Name}"); }
+            if (!still()) return (ChatSend.Failed, "not sent, turned off meanwhile");
 
             string id = Guid.NewGuid().ToString("D");
             string body = EpicChatData.Body(id, me, conversation, text, DateTimeOffset.UtcNow);
@@ -212,15 +249,19 @@ namespace Scarlett.Services.Library
                 var answer = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                 if (response.IsSuccessStatusCode)
                 {
-                    if (EpicChatData.Sent(answer) is not var (where, message, at)) return (ChatSend.Unanswered, null, null, $"{status}, no message id");
-                    _with[friend] = where;
-                    return (ChatSend.Accepted, new ChatMessage(message, me, at, text, false), where, $"{status}, message id given");
+                    if (EpicChatData.Sent(answer) is not { } sent) return (ChatSend.Unanswered, $"{status}, no message id");
+                    _with[friend] = sent.Conversation;
+                    // Taken isn't shown: some were never seen again. The conversation says, when it is read next.
+                    return (ChatSend.Accepted, $"{status}, message id given");
                 }
+                string code = EpicChatData.ErrorCode(answer);
+                // The sign-in's fault, not the friend's.
+                if (status == 403 && code.EndsWith(".missing_permission", StringComparison.Ordinal)) throw new ChatRefusedException(ChatStop.Refused, $"Epic send: {status}, {code}");
                 if (status == 404) _with.TryRemove(friend, out _);
-                return (status switch { 403 => ChatSend.NotAllowed, 429 => ChatSend.TooFast, 408 or >= 500 => ChatSend.Unanswered, _ => ChatSend.Failed }, null, null, $"{status}, {EpicChatData.ErrorCode(answer)}");
+                return (status switch { 403 => ChatSend.NotAllowed, 429 => ChatSend.TooFast, 408 or >= 500 => ChatSend.Unanswered, _ => ChatSend.Failed }, $"{status}, {code}");
             }
             // It may have reached Epic before the connection dropped: the conversation says.
-            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException) { return (ChatSend.Unanswered, null, null, ex.GetType().Name); }
+            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException) { return (ChatSend.Unanswered, ex.GetType().Name); }
         }
 
         // ── Asking ──────────────────────────────────────────────────────
@@ -237,34 +278,23 @@ namespace Scarlett.Services.Library
 
         private async Task<string> AskAsync(HttpRequestMessage request, string what, CancellationToken ct)
         {
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await TokenAsync().ConfigureAwait(false));
+            string token = await TokenAsync().ConfigureAwait(false);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             long asked = Environment.TickCount64;
             using var response = await http.SendAsync(request, ct).ConfigureAwait(false);
             var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode) throw Refused((int)response.StatusCode, what, EpicChatData.ErrorCode(body), asked);
-            lock (_counting) _unauthorized = 0;
+            if (!response.IsSuccessStatusCode) throw Refused((int)response.StatusCode, what, EpicChatData.ErrorCode(body), token, asked);
             return body;
         }
 
-        /// <summary>A token may have run out just then: Epic saying so once is no refusal, saying it again to a later question is.</summary>
-        private Exception Refused(int status, string what, string code, long asked)
+        private Exception Refused(int status, string what, string code, string token, long asked)
         {
             string detail = $"Epic {what}: {status}, {code}";
             switch (status)
             {
                 case 403: return new ChatRefusedException(ChatStop.Refused, detail);
                 case 429: return new ChatRefusedException(ChatStop.TooMuch, detail);
-                case 401:
-                    lock (_counting)
-                    {
-                        if (_unauthorized == 0 || asked > _unauthorizedAt)
-                        {
-                            _unauthorized++;
-                            _unauthorizedAt = Environment.TickCount64;
-                        }
-                        if (_unauthorized > 1) return new ChatRefusedException(ChatStop.SignInEnded, detail);
-                    }
-                    break;
+                case 401 when _refused.Again(token, asked): return new ChatRefusedException(ChatStop.SignInEnded, detail);
             }
             return new HttpRequestException(detail, null, (System.Net.HttpStatusCode)status);
         }

@@ -10202,13 +10202,13 @@ Menu · M    Exibir · V</value>
     <value>Sua primeira mensagem adiciona uma chave à sua conta da Epic</value>
   </data>
   <data name="EpicChatKeyBody" xml:space="preserve">
-    <value>A Epic precisa dela para aceitar mensagens. Não dá para remover: ela expira sozinha após 60 dias, e outra é adicionada se você continuar escrevendo. Ler não adiciona nada.</value>
+    <value>A Epic precisa dela para aceitar mensagens. Não dá para remover: ela expira sozinha após 60 dias. Enquanto você continuar escrevendo, outra é adicionada a cada 30 dias, mais ou menos. Ler não adiciona nada.</value>
   </data>
   <data name="EpicChatStored" xml:space="preserve">
-    <value>A chave fica neste dispositivo, no armazenamento seguro do Windows</value>
+    <value>A chave fica no armazenamento seguro do Windows</value>
   </data>
   <data name="EpicChatStoredBody" xml:space="preserve">
-    <value>Ao desativar, ela é apagada daqui e ninguém pode usá-la. As mensagens nunca são salvas.</value>
+    <value>Ao desativar, ela é apagada de lá e ninguém pode usá-la. O Scarlett não salva mensagens, só quando você abriu cada conversa pela última vez.</value>
   </data>
   <data name="EpicChatOpenBody" xml:space="preserve">
     <value>Nunca enquanto você joga. O filtro de palavras da Epic não é aplicado aqui. Você pode desativar de novo aqui.</value>

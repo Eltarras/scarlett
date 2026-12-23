@@ -10494,13 +10494,13 @@ X / Y · X / Y
     <value>تضيف رسالتك الأولى مفتاحًا إلى حسابك على Epic</value>
   </data>
   <data name="EpicChatKeyBody" xml:space="preserve">
-    <value>تحتاجه Epic لقبول الرسائل. لا يمكن إزالته: ينتهي من تلقاء نفسه بعد 60 يومًا، ويُضاف مفتاح جديد إذا واصلت الكتابة. القراءة لا تضيف شيئًا.</value>
+    <value>تحتاجه Epic لقبول الرسائل. لا يمكن إزالته: ينتهي من تلقاء نفسه بعد 60 يومًا. وما دمت تكتب، يُضاف مفتاح جديد كل 30 يومًا تقريبًا. القراءة لا تضيف شيئًا.</value>
   </data>
   <data name="EpicChatStored" xml:space="preserve">
-    <value>يبقى المفتاح على هذا الجهاز في مخزن Windows الآمن</value>
+    <value>يُحفظ المفتاح في مخزن Windows الآمن</value>
   </data>
   <data name="EpicChatStoredBody" xml:space="preserve">
-    <value>يؤدي إيقاف هذه الميزة إلى حذفه من هنا فلا يستطيع أحد استخدامه. ولا تُحفظ الرسائل أبدًا.</value>
+    <value>يؤدي إيقاف هذه الميزة إلى حذفه من هناك فلا يستطيع أحد استخدامه. لا يحفظ Scarlett أي رسائل، بل وقت آخر فتح لكل محادثة فقط.</value>
   </data>
   <data name="EpicChatOpenBody" xml:space="preserve">
     <value>لا تتصل أبدًا أثناء اللعب. لا يُطبَّق هنا مرشّح الكلمات من Epic. ويمكنك إيقافها من هنا في أي وقت.</value>

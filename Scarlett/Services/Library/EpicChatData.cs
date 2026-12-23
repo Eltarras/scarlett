@@ -6,9 +6,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Scarlett.Services.Library
 {
@@ -36,6 +39,79 @@ namespace Scarlett.Services.Library
 
         // Never its private half, wherever a record would print itself.
         public override string ToString() => "an Epic chat key";
+    }
+
+    /// <summary>
+    /// The signing key kept on this device, and a new one when a message needs it. Epic takes none back, so as few as can be
+    /// are registered: the private half is stored before Epic is asked, and an answer that got lost is asked for again with
+    /// the same one. At most one new key a day, whatever goes wrong.
+    /// </summary>
+    /// <param name="set">Stores a value, or removes it for null; false when it couldn't.</param>
+    internal sealed class EpicChatKeys(Func<string, string?> get, Func<string, bool> unreadable, Func<string, string?, bool> set, Action<string> log)
+    {
+        internal const string Key = "EpicChatKey", Next = "EpicChatKeyNext";
+        /// <summary>In place of the certificate until there is one, and as long: storage that can't hold it says so before Epic is asked.</summary>
+        private static readonly string None = new('-', 800);
+
+        private readonly SemaphoreSlim _one = new(1, 1);
+        /// <summary>One that couldn't be stored after all: used until Scarlett closes.</summary>
+        private EpicChatKey? _unsaved;
+        private int _forgotten;
+
+        /// <summary>Deletes what is kept. False when it couldn't be.</summary>
+        public bool Forget()
+        {
+            _unsaved = null;
+            _forgotten++;
+            bool key = set(Key, null), next = set(Next, null);
+            return key && next;
+        }
+
+        /// <summary>The account's key, for a message being sent now; null when there is none to use, and nothing is sent.</summary>
+        /// <param name="register">Asks Epic to certify the key with this private half (only its public half is sent), and gives the certificate.</param>
+        public async Task<EpicChatKey?> ForAsync(string me, Func<byte[], Task<string>> register, Func<DateTimeOffset> now)
+        {
+            await _one.WaitAsync();
+            try
+            {
+                var kept = _unsaved ?? EpicChatKey.Load(get(Key));
+                if (kept?.Usable(me, now()) == true) return kept;
+                var next = EpicChatKey.Load(get(Next));
+                if (unreadable(Key) || unreadable(Next))
+                {
+                    // There may be one: another isn't registered for that.
+                    log("the signing key couldn't be read, nothing sent");
+                    return null;
+                }
+                // Past half its life, but its certificate still holds.
+                var old = kept != null && kept.Account == me && now() - kept.Made < TimeSpan.FromDays(55) && kept.Made - now() < TimeSpan.FromDays(1) ? kept : null;
+                if (next == null || next.Account != me || now() - next.Made >= TimeSpan.FromDays(1) || next.Made - now() >= TimeSpan.FromDays(1))
+                {
+                    next = new EpicChatKey(me, RandomNumberGenerator.GetBytes(32), now(), None);
+                    if (!set(Next, next.Save())) return old;
+                }
+                int before = _forgotten;
+                string certificate;
+                try { certificate = await register(next.Seed); }
+                catch (Exception ex) when (ex is not ChatRefusedException)
+                {
+                    log($"signing key not registered ({ex.GetType().Name})");
+                    return before == _forgotten ? old : null;
+                }
+                // Turned off meanwhile: not kept, and nothing is sent.
+                if (before != _forgotten) return null;
+                var made = next with { Made = now(), Certificate = certificate };
+                if (set(Key, made.Save()))
+                {
+                    _unsaved = null;
+                    set(Next, null);
+                }
+                else _unsaved = made;
+                log("a signing key was registered for this device");
+                return made;
+            }
+            finally { _one.Release(); }
+        }
     }
 
     /// <summary>
@@ -194,7 +270,7 @@ namespace Scarlett.Services.Library
             foreach (var c in Array(root, "conversations"))
             {
                 if (Str(c, "type") != "dm" || Str(c, "conversationId") is not { Length: > 0 } id || !c.TryGetProperty("members", out var m) || m.ValueKind != JsonValueKind.Array) continue;
-                var members = m.EnumerateArray().Select(x => x.ValueKind == JsonValueKind.String ? x.GetString() : null).ToList();
+                var members = m.EnumerateArray().Select(ChatJson.Text).ToList();
                 if (members.Count != 2 || !members.Contains(me) || members.FirstOrDefault(x => x != me) is not { } friend || !IsAccount(friend)) continue;
                 var last = c.TryGetProperty("lastMessage", out var l) && l.ValueKind == JsonValueKind.Object ? Entry(l, id, epic, now) : null;
                 bool unread = c.TryGetProperty("unreadCount", out var n) && n.ValueKind == JsonValueKind.Number && n.TryGetInt32(out int count) && count > 0;
@@ -295,7 +371,7 @@ namespace Scarlett.Services.Library
         }
 
         private static string? Str(JsonElement e, string name) =>
-            e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+            e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) ? ChatJson.Text(v) : null;
 
         private static bool Object(JsonElement e, string name, out JsonElement found)
         {
