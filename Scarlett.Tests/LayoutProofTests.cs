@@ -117,6 +117,21 @@ namespace Scarlett.Tests
             Assert.Empty(problems);
         }
 
+        [Fact]
+        public void ALayoutWithTwoPlacesForHomesGamesIsRefusedAtTheSecond()
+        {
+            static PlanNode Games(string path) => new("list", path) { Id = "games", Binds = new Dictionary<string, string> { ["items"] = "home.games" } };
+            var root = new PlanNode("stack", "$.variants.default")
+            {
+                Children = new[] { Games("$.variants.default.children[0]"), Games("$.variants.default.children[1]") },
+            };
+            var problems = new List<LayoutProblem>();
+            HomeLayout.CheckOther(new LayoutPlan("layouts/home.json", "home", "default", root), problems);
+            var problem = Assert.Single(problems);
+            Assert.True(problem.IsError);
+            Assert.Equal("$.variants.default.children[1]", problem.Path);
+        }
+
         // ── Reach ────────────────────────────────────────────────────────────
 
         /// <summary>
