@@ -94,6 +94,10 @@ namespace Scarlett.Surfaces
             public required bool Typed;
             public ChatLineState State = ChatLineState.Sending;
             public ChatSend Why = ChatSend.Failed;
+            /// <summary>The send and the reads right after it are still under way: they say how it ended, not a read in between.</summary>
+            public bool Checking = true;
+            /// <summary>The service has it, as far as it said.</summary>
+            public bool Taken => Id != null || Why == ChatSend.Accepted || State == ChatLineState.Unlisted;
             /// <summary>The id the service gave it, when it gave one: the surest way to find it in the conversation.</summary>
             public string? Id;
         }
@@ -315,7 +319,9 @@ namespace Scarlett.Surfaces
             // older ones to be read again, rather than a gap nobody sees.
             if (!first && page.Continuation != null && _received.Count > 0 && !page.Messages.Any(m => _received.Any(r => r.Id == m.Id)))
             {
-                _received = _received.Where(m => _arrived.TryGetValue(m.Id, out int read) && number <= read).ToList();
+                var stays = _received.Where(m => _arrived.TryGetValue(m.Id, out int read) && number <= read).ToList();
+                BackToOpen(_received.Except(stays));
+                _received = stays;
                 first = true;
             }
             Merge(page.Messages, newest: true, number);
@@ -358,19 +364,35 @@ namespace Scarlett.Surfaces
             if (newest && page.Count == 0) kept.RemoveAll(m => _onlyLive.ContainsKey(m.Id) && number > _arrived.GetValueOrDefault(m.Id));
             var added = new HashSet<string>(StringComparer.Ordinal);
             kept.AddRange(page.Where(m => added.Add(m.Id)));
-            var gone = _received.Select(m => m.Id).Except(kept.Select(m => m.Id)).ToList();
+            BackToOpen(_received.Where(m => !ids.Contains(m.Id)).Except(kept));
             _received = kept.OrderBy(m => m.At).ToList();
-            foreach (string id in gone)
-                if (_onlyLive.Remove(id, out var o))
-                {
-                    // It came by itself, and the conversation doesn't have it: that isn't a message taken back.
-                    o.State = ChatLineState.Unconfirmed;
-                    o.Why = ChatSend.Accepted;
-                    _outgoing.Add(o);
-                }
             Settle();
             // Listed, or from before this page: nothing more to find out.
             foreach (string id in _onlyLive.Keys.Where(id => ids.Contains(id) || (newest && number > _arrived.GetValueOrDefault(id))).ToList()) _onlyLive.Remove(id);
+        }
+
+        /// <summary>Sent from here, came by themselves, and aren't in the conversation as it was read: not messages taken back.</summary>
+        private void BackToOpen(IEnumerable<ChatMessage> gone)
+        {
+            foreach (var m in gone.ToList())
+                if (_onlyLive.Remove(m.Id, out var o)) BackToOpen(o);
+        }
+
+        private void BackToOpen(Outgoing o)
+        {
+            o.State = o.Checking ? ChatLineState.Sending : ChatLineState.Unconfirmed;
+            o.Why = ChatSend.Accepted;
+            _outgoing.Add(o);
+        }
+
+        /// <summary>One line stands for one message: this one, and no other sent from here.</summary>
+        private void TakesPlace(Outgoing o, ChatMessage listed)
+        {
+            _outgoing.Remove(o);
+            // By its words another had taken it before its id was known.
+            if (_onlyLive.Remove(listed.Id, out var was) && was != o) BackToOpen(was);
+            if (_arrived.ContainsKey(listed.Id)) _onlyLive[listed.Id] = o;
+            foreach (var other in _outgoing.Concat(_onlyLive.Values)) if (other != o) other.Before.Add(listed.Id);
         }
 
         /// <summary>What was sent from here and the service now lists isn't shown twice.</summary>
@@ -388,9 +410,7 @@ namespace Scarlett.Surfaces
 
             void Found(Outgoing o, ChatMessage listed)
             {
-                _outgoing.Remove(o);
-                if (_arrived.ContainsKey(listed.Id)) _onlyLive[listed.Id] = o;
-                foreach (var other in _outgoing.Concat(_onlyLive.Values)) if (other != o) other.Before.Add(listed.Id);
+                TakesPlace(o, listed);
                 // Its words had gone back in the box to try again: they arrived after all.
                 if (o.State == ChatLineState.Failed && Draft == o.Text)
                 {
@@ -404,8 +424,8 @@ namespace Scarlett.Surfaces
         /// The service took it, and the same words were sent again without it being known whether they arrived: what the
         /// conversation has may be those, and calling them unsent would have the player send them twice.
         /// </summary>
-        private bool GivesWay(Outgoing o) => (o.Id != null || o.State == ChatLineState.Unlisted) && _outgoing.Any(other => other != o && other.Text == o.Text
-            && other.Id == null && other.State != ChatLineState.Unlisted && (other.State is ChatLineState.Sending or ChatLineState.Unconfirmed || other.Why == ChatSend.Unanswered));
+        private bool GivesWay(Outgoing o) => o.Taken && _outgoing.Any(other => other != o && other.Text == o.Text && !other.Taken
+            && (other.State is ChatLineState.Sending or ChatLineState.Unconfirmed || other.Why == ChatSend.Unanswered));
 
         /// <summary>The service's own copy of a message sent from here: the player's, the same words, and not one from before it.</summary>
         private ChatMessage? Listed(Outgoing o)
@@ -423,10 +443,7 @@ namespace Scarlett.Surfaces
         {
             string? me = _whoAmI();
             if (!_rewrites || me == null || GivesWay(o) || _received.FirstOrDefault(m => m.SenderId == me && m.At >= o.NotBefore && !o.Before.Contains(m.Id) && ChatText.CouldBe(m, o.Text)) is not { } listed) return false;
-            _outgoing.Remove(o);
-            if (_arrived.ContainsKey(listed.Id)) _onlyLive[listed.Id] = o;
-            // One line stands for one message.
-            foreach (var other in _outgoing.Concat(_onlyLive.Values)) if (other != o) other.Before.Add(listed.Id);
+            TakesPlace(o, listed);
             return true;
         }
 
@@ -463,8 +480,14 @@ namespace Scarlett.Surfaces
             if (fromDraft) Draft = "";
             ClampFocus();
             Changed?.Invoke();
-            LastSend = SendAsync(sending);
+            LastSend = SendAndCheckAsync(sending);
             return true;
+        }
+
+        private async Task SendAndCheckAsync(Outgoing o)
+        {
+            try { await SendAsync(o); }
+            finally { o.Checking = false; }
         }
 
         private async Task SendAsync(Outgoing o)

@@ -448,6 +448,15 @@ namespace Scarlett.Tests
             Assert.EndsWith("…", preview);
         }
 
+        [Theory]
+        [InlineData("look\nhttps://example.com/a\nnow", "look https://example.com/a now", true)]
+        [InlineData("s** you at 8", "see you at 8", true)]
+        [InlineData("see you at 9", "see you at 8", false)]
+        [InlineData("see you", "see you at 8", false)]
+        [InlineData("**", "GG", false)]
+        public void AMessageIsKnownInTheServicesOwnSpellingOnly(string listed, string sent, bool same) =>
+            Assert.Equal(same, ChatText.CouldBe(new ChatMessage("m", Me, Noon, listed, false), sent));
+
         // ── The conversation screen ─────────────────────────────────────
 
         private sealed class Harness
@@ -717,7 +726,7 @@ namespace Scarlett.Tests
         public async Task AMessageThatCameByItselfAndIsntInTheConversationDoesntVanish()
         {
             var asked = Msg("m1", Kai, 0);
-            var h = new Harness(Page(null, asked), Page(null, asked)) { SentId = "a" };
+            var h = new Harness(Page(null, asked), Page(null, asked), Page(null, asked)) { SentId = "a" };
             await h.Model.LoadAsync();
             h.Model.Run(ChatViewModel.FocusAt, 2);
             h.Model.Run(ChatViewModel.Press);
@@ -726,6 +735,41 @@ namespace Scarlett.Tests
             await h.Model.LastSend;
             Assert.Equal(new[] { ChatLineState.Sent, ChatLineState.Unlisted }, h.Model.Lines.Select(l => l.State));
             Assert.False(h.Model.HasUnconfirmed);
+        }
+
+        [Fact]
+        public async Task WithoutIdsTheSameWordsSentAgainWithoutAnAnswerAreTheOnesListed()
+        {
+            // As on Xbox: the service took the first and gives no id, and no read worked until one of them is listed.
+            var h = new Harness(Page(null), null, null, null, null, Page(null, Msg("b", Me, 31, "GG")));
+            await h.Model.LoadAsync();
+            h.Model.Run(ChatViewModel.FocusAt, 2);
+            foreach (var answer in new[] { ChatSend.Accepted, ChatSend.Unanswered })
+            {
+                h.Model.Run(ChatViewModel.Press);
+                h.Send!.SetResult(answer);
+                await h.Model.LastSend;
+            }
+            await h.Model.RefreshAsync();
+            Assert.Equal(new[] { ChatLineState.Sent, ChatLineState.Unlisted }, h.Model.Lines.Select(l => l.State).OrderBy(l => l));
+        }
+
+        [Fact]
+        public async Task AMessageThatCameByItselfAndIsListedALittleLateWasNeverInDoubt()
+        {
+            var asked = Msg("m1", Kai, 0);
+            var mine = Msg("a", Me, 31, "GG");
+            var h = new Harness(Page(null, asked), Page(null, asked), Page(null, asked, mine));
+            int doubts = 0;
+            h.Model.NotListed += _ => doubts++;
+            await h.Model.LoadAsync();
+            h.Model.Run(ChatViewModel.FocusAt, 2);
+            h.Model.Run(ChatViewModel.Press);
+            h.Model.Take(mine);
+            h.Send!.SetResult(ChatSend.Accepted);
+            await h.Model.LastSend;
+            Assert.Equal(0, doubts);
+            Assert.Equal(new[] { "m1", "a" }, h.Model.Lines.Select(l => l.Id));
         }
 
         [Fact]
