@@ -55,6 +55,8 @@ namespace Scarlett.Surfaces
                 Content = said, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalScrollMode = ScrollMode.Enabled,
                 HorizontalScrollMode = ScrollMode.Disabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             };
+            // The banner shrinks as the page is entered: whether it all fits is known only then.
+            _scroll.SizeChanged += (_, _) => { if (Active) _host.UpdateFooter(); };
             var root = new Grid();
             root.RowDefinitions.Add(new RowDefinition());
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -110,6 +112,7 @@ namespace Scarlett.Surfaces
         public void AddHints(List<(string Glyph, string Label)> hints, bool brief)
         {
             hints.Add(("A", L10n.Get(_focus == 1 ? "TurnOn" : "NotNow")));
+            if (_scroll.ScrollableHeight > 0) hints.Add(("↑↓", L10n.Get("ChatScroll")));
             hints.Add(("B", L10n.Get(brief ? "Back" : "ChatBack")));
         }
 
