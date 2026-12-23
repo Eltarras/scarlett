@@ -253,15 +253,18 @@ namespace Scarlett.Services.Downloads
         /// Follows an update Steam has begun (<see cref="SteamUpdater"/>) until nothing of it is left. The game counts as
         /// installed all along, so what ends an install or says that Steam gave up reads differently here.
         /// </summary>
-        internal Task FollowUpdateAsync(DownloadJob job, Action report, string steam, string appId, string manifest, (string User, ulong Instance)? remote, CancellationToken ct)
+        internal Task FollowUpdateAsync(DownloadJob job, Action report, string steam, string appId, string manifest, (string User, ulong Instance)? remote, bool startSteam, CancellationToken ct)
         {
             _remote = remote;
             _update = true;
+            _startSteam = startSteam;
             return MonitorAsync(job, report, steam, appId, manifest, ct);
         }
 
         /// <summary>This follows an update of an installed game, not an install.</summary>
         private bool _update;
+        /// <summary>Steam is started again when it goes away meanwhile.</summary>
+        private bool _startSteam = true;
 
         /// <summary>Until the manifest says installed. Progress as below; on the remote route Steam's own figures when it gives them.</summary>
         private async Task MonitorAsync(DownloadJob job, Action report, string steam, string appId, string manifest, CancellationToken ct)
@@ -412,7 +415,7 @@ namespace Scarlett.Services.Downloads
                 {
                     job.State = DownloadState.Starting;
                     job.Message = remote.Last is { InSteamsQueue: true, NumDownloading: 0 } ? L10n.Get("QueuedInSteam") : L10n.Get("WaitingForSteam");
-                    if (DateTime.UtcNow - started > TimeSpan.FromMinutes(2) && Process.GetProcessesByName("steam").Length == 0)
+                    if (_startSteam && DateTime.UtcNow - started > TimeSpan.FromMinutes(2) && Process.GetProcessesByName("steam").Length == 0)
                     {
                         started = DateTime.UtcNow;
                         StartSteamSilently(steam);

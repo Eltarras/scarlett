@@ -24,10 +24,8 @@ namespace Scarlett.Services.Updates
 
         private static DispatcherQueueTimer? _automatic;
         private static DateTimeOffset _busyUntil = DateTimeOffset.UtcNow, _lookedAt = DateTimeOffset.UtcNow;
-        /// <summary>Not again by itself before then: it failed, or the player stopped it.</summary>
+        /// <summary>Not again by itself before then: it is done, it failed, or the player stopped it.</summary>
         private static readonly Dictionary<string, DateTimeOffset> NotBefore = new();
-        /// <summary>Set aside here, not by the player: they go on by themselves.</summary>
-        private static readonly HashSet<DownloadJob> SetAside = new();
 
         private static void StartAutomatic(DispatcherQueue ui)
         {
@@ -41,30 +39,46 @@ namespace Scarlett.Services.Updates
             _automatic.Start();
         }
 
-        private static IEnumerable<DownloadJob> AutomaticJobs => DownloadManager.ActiveJobs.Where(j => j.Automatic);
+        private static List<DownloadJob> AutomaticJobs => DownloadManager.ActiveJobs.Where(j => j.Automatic).ToList();
 
         private static void LookAround()
+        {
+            try { LookOnce(); }
+            finally
+            {
+                // One that is paused has nothing to give way with.
+                var interval = AutomaticJobs.Any(j => j.State != DownloadState.Paused) ? LookWhileUpdating : Look;
+                if (_automatic!.Interval != interval) _automatic.Interval = interval;
+            }
+        }
+
+        private static void LookOnce()
         {
             var now = DateTimeOffset.UtcNow;
             // A long gap between two looks: the device slept in between (or the clock was changed).
             bool woke = (now - _lookedAt).Duration() > Look * 3;
             _lookedAt = now;
-            var going = AutomaticJobs.ToList();
+            var going = AutomaticJobs;
             if (going.Count == 0 && !SettingsStore.Data.AutoGameUpdates && !SettingsStore.Data.GameAutoUpdate.ContainsValue(true)) return;
 
             bool playing = PowerService.ForegroundGame != null || SteamInstaller.GameLaunching?.Invoke() == true;
             if (woke || playing) _busyUntil = now;
-            if (!playing && PowerService.Source != PowerSource.Plugged && going.Count == 0) return; // on battery: nothing more to look at
-            bool may = GameUpdateRules.MayUpdateByItself(playing, PowerService.Source == PowerSource.Plugged, Connection.Metered(), BatterySaver());
+            // What is cheap to know comes first: Windows is asked about the connection only when that decides it.
+            bool may = !playing && PowerService.Source == PowerSource.Plugged
+                && GameUpdateRules.MayUpdateByItself(playing, pluggedIn: true, Connection.Metered(), BatterySaver());
             if (going.Count > 0)
             {
-                if (may) GoOn(going);
-                else GiveWay(going);
+                // The player has switched it off meanwhile: what hasn't begun goes, what has isn't set going again.
+                foreach (var job in going.Where(j => !j.Begun && !UpdatesItself(j.Updates!)).ToList()) Drop(job);
+                if (!may) GiveWay();
+                else if (!SleepCoordinator.Active && !PlayersDownloads()) GoOn();
             }
             else if (may && now - _busyUntil >= GameUpdateRules.QuietFor && !SleepCoordinator.Active && !DownloadManager.ActiveJobs.Any()) Begin(now);
-            var interval = AutomaticJobs.Any() ? LookWhileUpdating : Look;
-            if (_automatic!.Interval != interval) _automatic.Interval = interval;
         }
+
+        /// <summary>Something the player asked for downloads or waits its turn to.</summary>
+        private static bool PlayersDownloads() => DownloadManager.ActiveJobs.Any(j => !j.Automatic
+            && DownloadQueue.WorkState(j.Entry) is DownloadState.Queued or DownloadState.Starting or DownloadState.Downloading or DownloadState.Installing);
 
         /// <summary>All of them at once: the queue takes them one after the other, and one notice says how they went.</summary>
         private static void Begin(DateTimeOffset now)
@@ -88,40 +102,53 @@ namespace Scarlett.Services.Updates
         }
 
         /// <summary>
-        /// Someone plays, or the charger is out: what waits its turn leaves the queue (it is found again later), what can be
-        /// paused is paused, and Steam is asked to leave its download for later.
+        /// Someone plays, the charger is out, or the player wants something else downloaded: what waits its turn leaves the
+        /// queue (it is found again later), what can be paused is paused, and Steam is asked to leave its download for later.
+        /// What the player paused or held is left as it is.
         /// </summary>
-        private static void GiveWay(List<DownloadJob> going)
+        internal static void GiveWay()
         {
-            foreach (var job in going)
+            foreach (var job in AutomaticJobs)
             {
-                if (job.State == DownloadState.Paused) continue;
-                if (job.Begun && job.CanPause)
+                if (job.State == DownloadState.Paused)
                 {
-                    if (job.State is not (DownloadState.Downloading or DownloadState.Starting)) continue; // Epic is ending it
-                    DownloadManager.Pause(job);
-                    if (job.State == DownloadState.Paused) SetAside.Add(job);
+                    // Set going again, but still waiting its turn: not now after all.
+                    if (job.InTurn) (job.InTurn, job.SetAside) = (false, true);
+                    continue;
                 }
-                else
-                {
-                    SetAside.Add(job);
-                    DownloadManager.Cancel(job);
-                }
-                DebugLogger.Log($"[Updates] {job.Title}: set aside ({(job.State == DownloadState.Paused ? "paused" : "for later")})");
+                if (job.Held) continue;
+                if (!job.Begun || !job.CanPause) { Drop(job); continue; }
+                if (job.State is not (DownloadState.Downloading or DownloadState.Starting)) continue; // the store is finishing it
+                DownloadManager.Pause(job);
+                job.SetAside = job.State == DownloadState.Paused;
+                if (job.SetAside) DebugLogger.Log($"[Updates] {job.Title}: paused for now");
             }
         }
 
-        private static void GoOn(List<DownloadJob> going)
+        private static void Drop(DownloadJob job)
         {
-            foreach (var job in going)
-                if (job.State == DownloadState.Paused && SetAside.Remove(job)) DownloadManager.GoOnInTurn(job);
+            DebugLogger.Log($"[Updates] {job.Title}: left for later");
+            job.LeftForLater = true;
+            DownloadManager.Cancel(job);
         }
 
-        /// <summary>An automatic update is through (DownloadManager): one that failed or that the player stopped rests for a day.</summary>
+        /// <summary>What was set aside here goes on, one at a time. What the player paused stays paused.</summary>
+        private static void GoOn()
+        {
+            foreach (var job in AutomaticJobs.Where(j => j.SetAside && UpdatesItself(j.Updates!)))
+            {
+                job.SetAside = false;
+                DownloadManager.GoOnInTurn(job);
+            }
+        }
+
+        /// <summary>
+        /// An automatic update is through (DownloadManager): it rests for a day, whether it is done, failed or was stopped by
+        /// the player, so none can go round and round. Not one that was only left for later.
+        /// </summary>
         internal static void AutomaticEnded(DownloadJob job)
         {
-            if (!SetAside.Remove(job) && job.State != DownloadState.Done && job.Updates is { } game)
-                NotBefore[game.Key] = DateTimeOffset.UtcNow + GameUpdateRules.CheckEvery;
+            if (!job.LeftForLater && job.Updates is { } game) NotBefore[game.Key] = DateTimeOffset.UtcNow + GameUpdateRules.CheckEvery;
         }
 
         // ── Per game ────────────────────────────────────────────────────

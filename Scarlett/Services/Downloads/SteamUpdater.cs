@@ -40,6 +40,12 @@ namespace Scarlett.Services.Downloads
 
             job.State = DownloadState.Starting;
             bool started = !SteamInstaller.SteamRunning();
+            if (started && !byPlayer)
+            {
+                // Closed since it was queued. Steam isn't started for an update nobody asked for.
+                job.LeftForLater = true;
+                throw new OperationCanceledException();
+            }
             job.Message = L10n.Get(started ? "StartingSteamInTheBackground" : "WaitingForSteam");
             report();
             if (started) SteamInstaller.StartSteamSilently(steam);
@@ -55,7 +61,7 @@ namespace Scarlett.Services.Downloads
                 if (!await BeginsAsync(job, report, appId, before, SteamTakes + BeginsWithin, ct))
                     throw new InvalidOperationException(L10n.Get("SteamDidntBeginTheUpdate"));
             }
-            await _follow.FollowUpdateAsync(job, report, steam, appId, manifest, _remote, ct);
+            await _follow.FollowUpdateAsync(job, report, steam, appId, manifest, _remote, startSteam: byPlayer, ct);
         }
 
         /// <summary>

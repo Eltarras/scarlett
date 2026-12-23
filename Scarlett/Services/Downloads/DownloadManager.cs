@@ -50,6 +50,10 @@ namespace Scarlett.Services.Downloads
         internal bool Together { get; init; }
         /// <summary>Started by itself (GameUpdates.Automatic): it gives way to a game, and to the downloads the player asks for.</summary>
         internal bool Automatic { get; set; }
+        /// <summary>An automatic update paused to give way, not by the player: it goes on by itself.</summary>
+        internal bool SetAside { get; set; }
+        /// <summary>An automatic update ended to give way: it is started again once it is quiet.</summary>
+        internal bool LeftForLater { get; set; }
         /// <summary>The update has begun with the game's files: the game can't be started until it is through.</summary>
         internal bool Begun { get; set; }
         /// <summary>What to tell the player once it is through; null for nothing.</summary>
@@ -211,9 +215,9 @@ namespace Scarlett.Services.Downloads
         private static DownloadJob Add(StoreItem item, IInstaller installer, Game? updates = null, bool together = false, bool automatic = false)
         {
             var job = new DownloadJob { Item = item, Installer = installer, Updates = updates, Together = together, Automatic = automatic };
-            // What the player asks for goes before the updates that wait their turn by themselves.
-            int before = automatic ? -1 : _jobs.FindIndex(j => j.Automatic && !j.Started);
-            _jobs.Insert(before < 0 ? _jobs.Count : before, job);
+            // What the player asks for comes before the updates that run by themselves.
+            if (!automatic) Scarlett.Services.Updates.GameUpdates.GiveWay();
+            _jobs.Add(job);
             DebugLogger.Log($"[Downloads] queued {(updates != null ? "update of " : "")}{item.Source} {item.Id} ({item.Title})");
             Pump();
             Raise();
@@ -267,7 +271,7 @@ namespace Scarlett.Services.Downloads
             bool steamOnly = !DownloadQueue.PausesAny(_jobs.Select(j => j.Entry).ToList()) && _jobs.Any(j => j.Active && !j.CanPause);
             foreach (var job in _jobs)
             {
-                job.InTurn = false;
+                job.InTurn = job.SetAside = false;
                 if (!job.Started || job.Waits) job.Held = true;
             }
             foreach (var job in _jobs.ToList()) Pause(job);
@@ -279,7 +283,11 @@ namespace Scarlett.Services.Downloads
         public static void ResumeAll()
         {
             LetGo();
-            foreach (var job in _jobs) job.InTurn = job.State == DownloadState.Paused;
+            foreach (var job in _jobs)
+            {
+                Asked(job);
+                job.InTurn = job.State == DownloadState.Paused;
+            }
             Pump();
             Raise();
         }
@@ -290,10 +298,14 @@ namespace Scarlett.Services.Downloads
             foreach (var job in _jobs) job.Held = false;
         }
 
+        /// <summary>The player set this one going: from here on it is theirs, and gives way to nothing.</summary>
+        private static void Asked(DownloadJob job) => job.Automatic = job.SetAside = false;
+
         /// <summary>Move a queued download to the front of the queue.</summary>
         public static void MoveToFront(DownloadJob job)
         {
             if (job.Started || !_jobs.Remove(job)) return;
+            Asked(job);
             int firstQueued = _jobs.FindIndex(j => !j.Started || j.State == DownloadState.Paused && j.InTurn);
             _jobs.Insert(firstQueued < 0 ? _jobs.Count : firstQueued, job);
             Raise();
@@ -305,6 +317,7 @@ namespace Scarlett.Services.Downloads
             if (job.Started) return;
             LetGo();
             MoveToFront(job);
+            Scarlett.Services.Updates.GameUpdates.GiveWay();
             foreach (var running in _jobs.Where(j => j.Started && j.State is DownloadState.Downloading or DownloadState.Starting).ToList())
                 if (running.CanPause) Pause(running);
             Pump();
@@ -369,7 +382,7 @@ namespace Scarlett.Services.Downloads
                 Notify(L10n.Format("0CouldnTBeInstalled", job.Title), job.Message ?? L10n.Get("SomethingWentWrong"));
         }
 
-        private static int _togetherDone, _togetherFailed;
+        private static int _togetherDone, _togetherFailed, _automaticDone;
 
         /// <summary>An update is through, failed or was cancelled: says so where there is something to say, and looks at the library again.</summary>
         private static void EndUpdate(DownloadJob job)
@@ -402,9 +415,19 @@ namespace Scarlett.Services.Downloads
             if (!job.Together)
                 return done ? (L10n.Format("0IsUpdatedAndReady", job.Title), false)
                     : failed ? (L10n.Format("0CouldntBeUpdated", job.Title), true) : null;
+            // Those that ran by themselves are counted apart from the player's. One of them that failed isn't mentioned: nobody
+            // asked for it, the log has it, and it is still in the list.
+            if (job.Automatic)
+            {
+                if (done) _automaticDone++;
+                if (_automaticDone == 0 || _jobs.Any(j => j != job && j.Automatic && j.Active && j.State != DownloadState.WaitingForGame)) return null;
+                int by = _automaticDone;
+                _automaticDone = 0;
+                return (by == 1 ? L10n.Get("OneGameWasUpdated") : L10n.Format("0GamesWereUpdated", by), false);
+            }
             if (done) _togetherDone++;
-            if (failed && !job.Automatic) _togetherFailed++; // nobody asked for it: the log has it, and the list still shows it
-            if (_jobs.Any(j => j != job && j.Together && j.Active && j.State != DownloadState.WaitingForGame)) return null;
+            if (failed) _togetherFailed++;
+            if (_jobs.Any(j => j != job && j.Together && !j.Automatic && j.Active && j.State != DownloadState.WaitingForGame)) return null;
             var (updated, not) = (_togetherDone, _togetherFailed);
             _togetherDone = _togetherFailed = 0;
             if (updated + not == 0) return null;
@@ -429,7 +452,7 @@ namespace Scarlett.Services.Downloads
             if (byPlayer)
             {
                 LetGo();
-                job.Automatic = false; // it is the player's now
+                Asked(job);
             }
             GoOn(job);
             Raise();
