@@ -1086,7 +1086,7 @@ namespace Scarlett.Services.Power
             }
             else n = Room(now, limit, t, x, gpu);
             if (n <= 0 || limit <= floor) return limit;
-            int to = Allowed(now, limit, Math.Max(limit - n, floor), _est, t, b);
+            int to = Allowed(now, limit, Math.Max(limit - n, floor), _est, carriedSurplus ? t - b : t + b);
             if (to >= limit) return limit;
             _pending = new Move(Kind.Trial, limit, to, x) { Est = _est, GpuStep = limit - to > 1 && !carriedSurplus, Carried = carriedSurplus };
             _lastLower = _stepSlope is double slope ? (limit, to, _est, slope) : null;
@@ -1550,7 +1550,8 @@ namespace Scarlett.Services.Power
             if (!Held(now, t, Band(t))) return 0;
             // Over the plateau's limit: it gave the best mean, so the trial goes straight to it.
             if (PlateauOn(t, Band(t)) && limit > _plateauLimit) return Math.Min(limit - _plateauLimit, MaxStep);
-            bool rested = now - _inBandSince >= ThinSeconds * Factor;
+            // Out of reach the GPU's word on the target says nothing: a watt at a time, held to the best mean.
+            bool rested = _work < t || now - _inBandSince >= ThinSeconds * Factor;
             // The higher of the reading and its mean: one low reading is not room.
             if (gpu is double g && g > 0 && Math.Max(g, Load() ?? g) is double load && load < (_gpuTells ? FullGpuPercent : GpuBusyPercent))
             {
@@ -1563,7 +1564,7 @@ namespace Scarlett.Services.Power
                 return Math.Clamp((int)Math.Floor((could - t) / slope), 1, MaxStep);
             }
             // Busy where the reading has shown room before: there is none now.
-            if (_gpuTells && gpu is double) return rested ? 1 : 0;
+            if (_gpuTells && _work >= t && gpu is double) return rested ? 1 : 0;
             if (now - _inBandSince >= QuietSeconds * Factor) return 1;
             return 0;
         }
@@ -1672,7 +1673,7 @@ namespace Scarlett.Services.Power
         {
             if (limit <= floor) return limit;
             int n = SurplusStep(v, t, limit);
-            int to = Allowed(now, limit, Math.Max(limit - n, floor), v, t, b);
+            int to = Allowed(now, limit, Math.Max(limit - n, floor), v, t - b);
             if (to >= limit) return limit;
             if (_mark != null && to < _mark.Limit) _mark = null;
             _pending = new Move(Kind.Lower, limit, to, v) { Carried = carried };
@@ -1683,9 +1684,10 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// Where a lowering from limit toward to may go. A step of several watts stops above any limit given back before
         /// (one watt at a time from there); one watt to a limit still waiting goes only if the rate now (seen, or what the
-        /// GPU could give) is so much higher than at the give-back that the same fall would stay in the band.
+        /// GPU could give) is so much higher than at the give-back that the same fall would leave it at least: the band's
+        /// lower edge for a rate seen, its upper one on the GPU's word, which flatters and wobbles.
         /// </summary>
-        private int Allowed(double now, int limit, int to, double rate, double t, double b)
+        private int Allowed(double now, int limit, int to, double rate, double least)
         {
             if (to < limit - 1)
             {
@@ -1699,7 +1701,7 @@ namespace Scarlett.Services.Power
                 }
                 if (to >= limit) to = limit - 1;
             }
-            if (to == limit - 1 && _waits.TryGetValue(to, out Wait? w) && now < w.Until && !(rate * (w.Fell / w.Rate) >= t - b))
+            if (to == limit - 1 && _waits.TryGetValue(to, out Wait? w) && now < w.Until && !(rate * (w.Fell / w.Rate) >= least))
                 return limit;
             return to;
         }
