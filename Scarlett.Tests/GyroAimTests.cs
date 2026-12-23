@@ -3,15 +3,10 @@ using Scarlett.Services;
 using Scarlett.Services.Power;
 using System;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Xunit;
 
 namespace Scarlett.Tests
 {
-    [JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true)]
-    [JsonSerializable(typeof(GyroSettings))]
-    internal partial class GyroJsonContext : JsonSerializerContext { }
-
     /// <summary>Gyro aiming: the output maths (GyroOutput, GyroSmoother, GyroMotion), the right stick first (StickPrecedence) and when Scarlett listens and moves (GyroAim).</summary>
     public sealed class GyroAimTests
     {
@@ -646,15 +641,15 @@ namespace Scarlett.Tests
         public void SettingsSurviveTheSettingsFile()
         {
             var s = new GyroSettings { Enabled = true, HoldButton = GamepadInputId.Nothing, Sensitivity = 150, VerticalScale = 80, InvertVertical = true, TurnAxis = GyroTurnAxis.Roll, WithStick = GyroStickMode.Both };
-            string json = JsonSerializer.Serialize(s, GyroJsonContext.Default.GyroSettings);
+            string json = JsonSerializer.Serialize(s, ScarlettJsonContext.Default.GyroSettings);
             Assert.Contains("\"Roll\"", json);
             Assert.Contains("\"Both\"", json);
-            var back = JsonSerializer.Deserialize(json, GyroJsonContext.Default.GyroSettings)!;
+            var back = JsonSerializer.Deserialize(json, ScarlettJsonContext.Default.GyroSettings)!;
             Assert.Equal((true, GamepadInputId.Nothing, 150, 80, false, true, GyroTurnAxis.Roll),
                 (back.Enabled, back.HoldButton, back.Sensitivity, back.VerticalScale, back.InvertHorizontal, back.InvertVertical, back.TurnAxis));
             Assert.Equal(GyroStickMode.Both, back.WithStick);
             // Settings written before gyro aiming existed: off, LT, 100%, the right stick pausing gyro.
-            var empty = JsonSerializer.Deserialize("{}", GyroJsonContext.Default.GyroSettings)!;
+            var empty = JsonSerializer.Deserialize("{}", ScarlettJsonContext.Default.GyroSettings)!;
             Assert.False(empty.Enabled);
             Assert.Equal(GamepadInputId.LT, empty.HoldButton);
             Assert.Equal(100, empty.Sensitivity);

@@ -23,58 +23,13 @@ namespace Scarlett.Services
                 _data = SafeFile.Read(PathOnDisk, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.ScarlettSettingsData));
                 bool hasSettings = _data != null;
                 _data ??= new ScarlettSettingsData();
-                // Older settings without a clip preference still use the original default.
-                if (!hasSettings) _data.QuickResumeClipsWhere = "off";
                 MoveKeysToCredentialLocker(_data);
-                if (DeviceProfile.UpgradeX20Selection(_data, AllyModel.Current)) Write(_data);
-                // Back button shortcuts from an unreleased build become the secondary layer.
-                _data.SecondaryPaddles ??= new();
-                _data.SecondaryFunctions ??= new();
-                if (SecondaryLayer.Migrate(_data.BackButtonShortcuts, _data.SecondaryPaddles, _data.SecondaryFunctions))
-                {
-                    _data.BackButtonShortcuts = null;
-                    Write(_data);
-                    DebugLogger.Log("[Settings] moved back button shortcuts to secondary functions");
-                }
-                // Button shortcuts from before the device buttons had maps applied everywhere: into both base maps.
-                if (_data.PressShortcuts != null || _data.HoldShortcuts != null)
-                {
-                    _data.DeviceButtons = DeviceButtons.Migrate(_data.PressShortcuts, _data.HoldShortcuts, _data.DeviceButtons);
-                    _data.PressShortcuts = null;
-                    _data.HoldShortcuts = null;
-                    Write(_data);
-                    DebugLogger.Log("[Settings] moved button shortcuts to the device buttons' maps");
-                }
-                // The highlight from before each theme kept its own colours: Scarlett Default's pick. The accent from then
-                // is still the one accent pick, and stays as it is.
-                _data.ThemeColors ??= new();
-                if (Theming.ThemeColorPicks.MigrateHighlight(_data.ThemeColors, Layout.ThemeLoader.DefaultId, _data.HighlightColor))
-                {
-                    _data.HighlightColor = null;
-                    Write(_data);
-                    DebugLogger.Log("[Settings] moved the highlight to Scarlett Default's colours");
-                }
-                // Accents a build kept for each theme: the selected theme's (else Scarlett Default's) is the one accent
-                // pick again. The theme store is opened only when a theme has one.
-                string? accent = _data.AccentColor;
-                if (Theming.ThemeColorPicks.MigrateAccent(_data.ThemeColors, () => Extensions.ActiveTheme.Store.SelectedId,
-                    Layout.ThemeLoader.DefaultId, ref accent))
-                {
-                    _data.AccentColor = accent;
-                    Write(_data);
-                    DebugLogger.Log($"[Settings] the accent is one pick for every theme again: {accent}");
-                }
-                // Device button maps from before the Global map (and, on a Legion Go, before Legion L and R swapped slots),
-                // or from before each map had its own secondary functions (the old ones are the Global map's now).
-                if (_data.DeviceButtons is { Version: < DeviceButtons.CurrentVersion } oldMaps)
-                {
-                    bool legionGo = LegionModel.Current != null;
-                    int from = oldMaps.Version;
-                    _data.DeviceButtons = DeviceButtons.Upgrade(oldMaps, legionGo);
-                    Write(_data);
-                    DebugLogger.Log($"[Settings] device button maps upgraded from version {from}: read as Global, In games and per game, "
-                        + $"secondary functions in the Global map{(legionGo && from < 1 ? ", Legion L and R swapped" : "")}");
-                }
+                SettingsUpgrade.Run(_data, hasSettings, AllyModel.Current, () => LegionModel.Current != null,
+                    () => Extensions.ActiveTheme.Store.SelectedId, (_, note) =>
+                    {
+                        Write(_data);
+                        if (note != null) DebugLogger.Log(note);
+                    });
                 return _data;
             }
         }

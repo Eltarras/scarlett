@@ -39,11 +39,21 @@
     <Compile Include="../Scarlett/Services/Library/SgdbPick.cs" Link="Library/SgdbPick.cs" />
     <Compile Include="../Scarlett/Services/Library/AppIconCorrections.cs" Link="Library/AppIconCorrections.cs" />
     <Compile Include="../Scarlett/Models/Game.cs" Link="Models/Game.cs" />
+    <Compile Include="../Scarlett/Models/DriverInstallRecord.cs" Link="Models/DriverInstallRecord.cs" />
     <Compile Include="../Scarlett/Models/SuspendedGame.cs" Link="Models/SuspendedGame.cs" />
     <Compile Include="../Scarlett/Services/QuickResumeSwitch.cs" Link="Services/QuickResumeSwitch.cs" />
     <Compile Include="../Scarlett/Services/ReturnHomeRules.cs" Link="Services/ReturnHomeRules.cs" />
     <Compile Include="../Scarlett/Surfaces/Resume/ResumeScreenRules.cs" Link="Surfaces/ResumeScreenRules.cs" />
     <Compile Include="../Scarlett/Models/StoreItem.cs" Link="Models/StoreItem.cs" />
+    <!-- The settings file: the real class and its generated JSON context, and what older files go through (SettingsSavedTests, SettingsUpgradeTests). -->
+    <Compile Include="../Scarlett/Models/ScarlettSettingsData.cs" Link="Models/ScarlettSettingsData.cs" />
+    <Compile Include="../Scarlett/Models/ScarlettJsonContext.cs" Link="Models/ScarlettJsonContext.cs" />
+    <Compile Include="../Scarlett/Models/CustomEmulator.cs" Link="Models/CustomEmulator.cs" />
+    <Compile Include="../Scarlett/Models/FriendPlay.cs" Link="Models/FriendPlay.cs" />
+    <Compile Include="../Scarlett/Models/DeviceProfile.cs" Link="Models/DeviceProfile.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Legion/LegionControllerSettings.cs" Link="Devices/Legion/LegionControllerSettings.cs" />
+    <Compile Include="../Scarlett/Services/SettingsUpgrade.cs" Link="Services/SettingsUpgrade.cs" />
+    <Compile Include="../Scarlett/Theming/Palette.Choices.cs" Link="Theming/Palette.Choices.cs" />
     <Compile Include="../Scarlett/Services/Library/FrontPicks.cs" Link="Library/FrontPicks.cs" />
     <Compile Include="../Scarlett/Controls/FrontNavigation.cs" Link="Controls/FrontNavigation.cs" />
     <Compile Include="../Scarlett/Controls/SliderFit.cs" Link="Controls/SliderFit.cs" />
