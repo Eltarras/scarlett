@@ -151,6 +151,20 @@ namespace Scarlett.Tests
             Assert.Equal("b", StartsAfterwards(First("b", ("b", Queued(held: true)), ("r", Started(DownloadState.Downloading)), ("x", Queued()))));
         }
 
+        [Theory]
+        [InlineData(DownloadState.Downloading, true, true, false)]  // it is paused for this one
+        [InlineData(DownloadState.Starting, true, true, false)]
+        [InlineData(DownloadState.Downloading, false, true, true)]  // Steam's can't be paused
+        [InlineData(DownloadState.Installing, true, true, true)]    // nor can one that is installing
+        [InlineData(DownloadState.Downloading, true, false, true)]  // after sleep nothing is interrupted
+        [InlineData(DownloadState.Paused, true, true, false)]       // nothing runs
+        [InlineData(DownloadState.WaitingForGame, false, true, false)]
+        public void AResumedDownloadNeverRunsBesideAnother(DownloadState other, bool canPause, bool byPlayer, bool waits)
+        {
+            var jobs = new[] { Started(other, canPause), Started(DownloadState.Paused), Queued() };
+            Assert.Equal(waits, DownloadQueue.WaitsWhenResumed(jobs, 1, byPlayer));
+        }
+
         [Fact]
         public void PauseAllHasNothingToPauseWithOnlySteam()
         {

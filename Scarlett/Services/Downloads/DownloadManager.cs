@@ -46,7 +46,7 @@ namespace Scarlett.Services.Downloads
         internal bool Started { get; set; }
         /// <summary>Pause all found it waiting its turn: it doesn't start until the player sets the queue going again.</summary>
         internal bool Held { get; set; }
-        /// <summary>Paused when the player chose Resume all: it goes on when its turn comes.</summary>
+        /// <summary>Paused, but it goes on when its turn comes: after Resume all, or when Resume on another one took its place.</summary>
         internal bool InTurn { get; set; }
         internal QueueEntry Entry => new(State, Started, Held, CanPause, InTurn);
 
@@ -342,12 +342,29 @@ namespace Scarlett.Services.Downloads
             Raise();
         }
 
+        /// <summary>
+        /// A paused download goes on. Only one runs at a time: the running one waits its turn meanwhile, and where it can't be
+        /// paused this one goes on next, after it.
+        /// </summary>
         /// <param name="byPlayer">False when waking resumes what sleep paused: what Pause all held then stays held.</param>
         public static void Resume(DownloadJob job, bool byPlayer = true)
         {
             if (job.State != DownloadState.Paused) return;
             if (byPlayer) LetGo();
-            GoOn(job);
+            if (DownloadQueue.WaitsWhenResumed(Entries, _jobs.IndexOf(job), byPlayer))
+            {
+                job.InTurn = true;
+                if (byPlayer) DownloadFirst(job);
+            }
+            else
+            {
+                foreach (var running in _jobs.Where(j => j != job && j.State is DownloadState.Downloading or DownloadState.Starting).ToList())
+                {
+                    Pause(running);
+                    running.InTurn = running.State == DownloadState.Paused;
+                }
+                GoOn(job);
+            }
             Raise();
         }
 

@@ -72,7 +72,15 @@ namespace Scarlett.Services.Downloads
 
         /// <summary>Whether Pause all has anything to pause, or to hold in the queue.</summary>
         public static bool PausesAny(IReadOnlyList<QueueEntry> jobs) =>
-            jobs.Any(j => Coming(j) || j.CanPause && j.State is (DownloadState.Downloading or DownloadState.Starting));
+            jobs.Any(j => Coming(j) || CanStop(j));
+
+        /// <summary>
+        /// Whether a paused download that is resumed waits its turn, as only one runs at a time. The player's choice pauses
+        /// the running one instead, where that can be done (not Steam's, nor one that is installing). After sleep nothing
+        /// is interrupted.
+        /// </summary>
+        public static bool WaitsWhenResumed(IReadOnlyList<QueueEntry> jobs, int job, bool byPlayer) =>
+            jobs.Where((_, i) => i != job).Any(j => Running(j.State) && !(byPlayer && CanStop(j)));
 
         /// <summary>
         /// The download's state as the sleep flow should count it: one held by Pause all is paused, not work to stay
@@ -87,6 +95,8 @@ namespace Scarlett.Services.Downloads
             jobs.OrderBy(j => Running(state(j)) ? 0 : 1).ToList();
 
         private static bool Running(DownloadState state) => state is DownloadState.Starting or DownloadState.Downloading or DownloadState.Installing;
+
+        private static bool CanStop(QueueEntry job) => job.CanPause && job.State is (DownloadState.Downloading or DownloadState.Starting);
 
         /// <summary>Starts, or goes on, by itself when its turn comes.</summary>
         private static bool Coming(QueueEntry job) => Waiting(job) ? !job.Held : job.State == DownloadState.Paused && job.InTurn;

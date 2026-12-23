@@ -11,6 +11,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   before and had no button. It also works for downloads that wait their turn after Resume all, which "Move up" passed
   over. A download Steam or Windows already has can't be moved. Not tried on a handheld yet.
 
+- **Fixed: Resume on a paused download could make two run at once.** The one that was running now waits its turn and
+  goes on afterwards. If it can't be paused (Steam's, or one that is installing), the resumed one goes next instead.
+  Not tried on a handheld yet.
+
 - **Fixed: right after a restart, Scarlett could stop responding and be closed by Windows.** Windows' store for sign-ins
   and keys can take a minute or more to answer then, and Scarlett waited for it before it drew anything. Now it starts
   without waiting: friends, messages, achievements and Settings say they are checking and follow once Windows answers.
