@@ -1073,10 +1073,6 @@
     <value>在各个选项之间移动，预览挂起的游戏会出现在主页的哪个位置。</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
-  <data name="MoveUp" xml:space="preserve">
-    <value>上移</value>
-    <comment>ShellPage.xaml.cs</comment>
-  </data>
   <data name="NavigationSounds" xml:space="preserve">
     <value>导航音效</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -11185,5 +11181,13 @@ X / Y · X / Y
   <data name="EpicCouldntStart0" xml:space="preserve">
     <value>Epic 下载程序无法启动 {0}。请重试，或重新启动 Scarlett。</value>
     <comment>LaunchSurface.cs — Epic's downloader didn't start the game, for a reason Scarlett doesn't know; {0} = the game</comment>
+  </data>
+  <data name="DownloadFirst" xml:space="preserve">
+    <value>优先下载</value>
+    <comment>Downloads page: button on a waiting download (and Y on the controller). It starts before the other waiting ones, once the running download is through; the running one isn't interrupted. Not 'Download now'.</comment>
+  </data>
+  <data name="DownloadIsNext" xml:space="preserve">
+    <value>下一个</value>
+    <comment>Downloads page: mark on the waiting download that starts after the running one. Short.</comment>
   </data>
 </root>

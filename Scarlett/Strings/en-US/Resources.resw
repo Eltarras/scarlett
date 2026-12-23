@@ -1073,10 +1073,6 @@
     <value>Move between the options to preview where your suspended games appear on Home.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
-  <data name="MoveUp" xml:space="preserve">
-    <value>Move up</value>
-    <comment>ShellPage.xaml.cs</comment>
-  </data>
   <data name="NavigationSounds" xml:space="preserve">
     <value>Navigation sounds</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -11510,5 +11506,13 @@
   <data name="EpicCouldntStart0" xml:space="preserve">
     <value>Epic's downloader couldn't start {0}. Try again, or restart Scarlett.</value>
     <comment>LaunchSurface.cs — Epic's downloader didn't start the game, for a reason Scarlett doesn't know; {0} = the game</comment>
+  </data>
+  <data name="DownloadFirst" xml:space="preserve">
+    <value>Download first</value>
+    <comment>Downloads page: button on a waiting download (and Y on the controller). It starts before the other waiting ones, once the running download is through; the running one isn't interrupted. Not 'Download now'.</comment>
+  </data>
+  <data name="DownloadIsNext" xml:space="preserve">
+    <value>Next</value>
+    <comment>Downloads page: mark on the waiting download that starts after the running one. Short.</comment>
   </data>
 </root>
