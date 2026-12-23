@@ -430,6 +430,7 @@ namespace Scarlett.Models
         /// <summary>
         /// Settings → In game → Rest while playing (experimental): 30 s into a game, Scarlett lets go of Home's, the game
         /// page's and Friends' pictures and gives back the memory it isn't using (ShellPage.Rest.cs). Off by default.
+        /// Does nothing on Stable (ExperimentalFeature.RestWhilePlaying).
         /// </summary>
         public bool RestWhilePlaying { get; set; }
         /// <summary>
