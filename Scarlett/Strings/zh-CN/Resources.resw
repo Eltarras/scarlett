@@ -630,7 +630,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameLogosDescription" xml:space="preserve">
-    <value>在主页上用游戏 Logo 作为标题。关闭后以纯文本显示游戏名称。</value>
+    <value>在主页和游戏页面上用游戏 Logo 作为标题。关闭后以纯文本显示游戏名称。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameName" xml:space="preserve">
@@ -660,6 +660,34 @@
   <data name="GamesShownDescription" xml:space="preserve">
     <value>选择主页栏显示多少款最近游戏。</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OpeningGames" xml:space="preserve">
+    <value>打开游戏</value>
+    <comment>Settings → Home, section heading</comment>
+  </data>
+  <data name="PressAOnAGame" xml:space="preserve">
+    <value>在游戏上按 A 时</value>
+    <comment>Settings → Home; A is the controller button</comment>
+  </data>
+  <data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>适用于主页和游戏库中未运行的游戏和应用。另一种操作始终可在 ≡ 选项中找到。</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+  </data>
+  <data name="PressAOpensPage" xml:space="preserve">
+    <value>打开其页面</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="PressAStarts" xml:space="preserve">
+    <value>直接启动</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="GamePage" xml:space="preserve">
+    <value>游戏页面</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+  </data>
+  <data name="AppPage" xml:space="preserve">
+    <value>应用页面</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
   </data>
   <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>拥有独立映射的游戏</value>
@@ -2325,7 +2353,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="MinimalUiDescription" xml:space="preserve">
-    <value>在主页隐藏来源标签和独立的「继续游玩」标题。</value>
+    <value>隐藏主页上独立的「继续游玩」标题，以及主页和游戏页面上游戏名称上方的来源标签。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ExperimentalDeviceName" xml:space="preserve">
@@ -7010,6 +7038,10 @@ X / Y · X / Y
     <value>Steam 显示此游戏支持控制器，因此一个按键可能会生效两次：一次在游戏中，一次作为鼠标或键盘。</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
+  <data name="MouseControlsSteamInput" xml:space="preserve">
+    <value>如果此游戏开启了 Steam Input，一个按键可能会生效两次。您可以在 Steam 的游戏属性中的“控制器”下将其关闭。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
   <data name="MouseControlsUnchecked" xml:space="preserve">
     <value>Scarlett 无法检查此游戏是否带有反作弊。在线游戏中请保持关闭。</value>
     <comment>ControllerPages.GameControls.cs</comment>
@@ -7039,7 +7071,7 @@ X / Y · X / Y
     <comment>DesktopMapNames.cs</comment>
   </data>
   <data name="MouseLayoutTopDownDetail" xml:space="preserve">
-    <value>左摇杆行走（W A S D），右摇杆围绕角色瞄准。RT 单击，LT 右键单击，A 为空格，X 为 R，Y 为 F，LB 和 RB 为 Q 和 E。</value>
+    <value>左摇杆行走（W A S D），右摇杆围绕角色瞄准。RT 单击，LT 右键单击，A 为空格，X 为 R，Y 为 F，LB 和 RB 为 Q 和 E。指针始终在角色周围：在菜单中请使用触控板或触摸屏，或将右摇杆设为“指针”。</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayoutSameAsDesktop" xml:space="preserve">

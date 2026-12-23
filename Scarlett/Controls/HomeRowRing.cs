@@ -8,7 +8,7 @@ using Windows.UI;
 namespace Scarlett.Controls
 {
     /// <summary>
-    /// The Home row's focus ring, drawn and moved by the compositor so it can follow the growing tile without a layout
+    /// The Home row's focus ring, drawn and moved by the compositor so it can glide between the tiles without a layout
     /// pass: the line a Border of the same thickness and corner radius would draw, inside the bounds it is given.
     /// </summary>
     internal sealed class HomeRowRing
@@ -106,16 +106,13 @@ namespace Scarlett.Controls
         }
 
         /// <summary>
-        /// Glides to where the focused tile will rest, from wherever the ring is now, along <paramref name="follow"/>
-        /// (<see cref="HomeRowMotion.Follow"/>). <paramref name="tile"/> is how far the tile still has to go to get
-        /// there (x, y, width, height); <paramref name="scroll"/> is how far the scroll still has to carry it.
+        /// Glides to where the focused tile will rest, from wherever the ring is now, along <paramref name="glide"/>
+        /// (<see cref="HomeRowMotion.Glide"/>).
         /// </summary>
-        internal void Glide(Vector4KeyFrameAnimation follow, Rect to, Vector4 tile, double scroll)
+        internal void Glide(Vector4KeyFrameAnimation glide, Rect to)
         {
-            follow.SetVector4Parameter("to", Whole(to));
-            follow.SetVector4Parameter("tile", tile);
-            follow.SetVector4Parameter("scroll", new Vector4((float)scroll, 0, 0, 0));
-            _ring.StartAnimation("rect", follow);
+            glide.SetVector4Parameter("to", Whole(to));
+            _ring.StartAnimation("rect", glide);
             Placed = true;
         }
 

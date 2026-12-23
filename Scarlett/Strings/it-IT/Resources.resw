@@ -670,7 +670,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>  
 <data name="GameLogosDescription" xml:space="preserve">
-    <value>Mostra il logo del gioco come titolo nella Home. Disattiva per mostrare il titolo testuale.</value>
+    <value>Mostra il logo del gioco come titolo nella Home e nelle pagine dei giochi. Disattiva per mostrare il titolo testuale.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>  
 <data name="GameName" xml:space="preserve">
@@ -700,7 +700,35 @@
 <data name="GamesShownDescription" xml:space="preserve">
     <value>Scegli quanti giochi recenti verranno visualizzati in Home.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>  
+  </data>
+<data name="OpeningGames" xml:space="preserve">
+    <value>Apertura dei giochi</value>
+    <comment>Settings → Home, section heading</comment>
+</data>
+<data name="PressAOnAGame" xml:space="preserve">
+    <value>Quando premi A su un gioco</value>
+    <comment>Settings → Home; A is the controller button</comment>
+</data>
+<data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>Nella Home e nella Raccolta, per i giochi e le applicazioni chiusi. L'altra scelta è sempre in ≡ Opzioni.</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+</data>
+<data name="PressAOpensPage" xml:space="preserve">
+    <value>Apri la sua pagina</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+</data>
+<data name="PressAStarts" xml:space="preserve">
+    <value>Avvialo</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+</data>
+<data name="GamePage" xml:space="preserve">
+    <value>Pagina del gioco</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+</data>
+<data name="AppPage" xml:space="preserve">
+    <value>Pagina dell'applicazione</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
+</data>  
 <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>Giochi con il proprio mapping</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
@@ -5009,7 +5037,7 @@ Menu · M    View · V</value>
     <comment>LibraryService.cs</comment>
   </data>  
 <data name="MinimalUiDescription" xml:space="preserve">
-    <value>Nascondi la pillola dello store e il testo Riprendi a giocare</value>
+    <value>Nascondi il testo Riprendi a giocare nella Home e le etichette sopra il nome del gioco che ne indicano la provenienza, nella Home e nelle pagine dei giochi.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>  
 <data name="ExperimentalLegionDescription" xml:space="preserve">
@@ -7651,6 +7679,10 @@ Menu · M    View · V</value>
     <value>Steam indica che questo gioco supporta il controller, quindi un pulsante può agire due volte: nel gioco e come mouse o tastiera.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
+  <data name="MouseControlsSteamInput" xml:space="preserve">
+    <value>Se Steam Input è attivo per questo gioco, un pulsante può agire due volte. Puoi disattivarlo in Steam, nelle proprietà del gioco, alla voce Controller.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
   <data name="MouseControlsUnchecked" xml:space="preserve">
     <value>Scarlett non ha potuto verificare se questo gioco ha un anti-cheat. Lascialo disattivato nei giochi online.</value>
     <comment>ControllerPages.GameControls.cs</comment>
@@ -7680,7 +7712,7 @@ Menu · M    View · V</value>
     <comment>DesktopMapNames.cs</comment>
   </data>
   <data name="MouseLayoutTopDownDetail" xml:space="preserve">
-    <value>Lo stick sinistro cammina (W A S D) e il destro mira attorno al personaggio. RT fa clic, LT è il clic destro, A è Spazio, X è R, Y è F, LB e RB sono Q ed E.</value>
+    <value>Lo stick sinistro cammina (W A S D) e il destro mira attorno al personaggio. RT fa clic, LT è il clic destro, A è Spazio, X è R, Y è F, LB e RB sono Q ed E. Il puntatore resta attorno al personaggio: nei menu usa il trackpad o il touchscreen, oppure imposta lo stick destro su Puntatore.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayoutSameAsDesktop" xml:space="preserve">

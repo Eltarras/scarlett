@@ -439,6 +439,7 @@ namespace Scarlett.Models
         /// <summary>
         /// Settings → In game → Rest while playing (experimental): 30 s into a game, Scarlett lets go of Home's, the game
         /// page's and Friends' pictures and gives back the memory it isn't using (ShellPage.Rest.cs). Off by default.
+        /// Does nothing on Stable (ExperimentalFeature.RestWhilePlaying).
         /// </summary>
         public bool RestWhilePlaying { get; set; }
         /// <summary>
@@ -525,6 +526,8 @@ namespace Scarlett.Models
         /// <summary>The Home tile theme ID (see <see cref="HomeTheme"/>).</summary>
         public string HomeTileStyle { get; set; } = "square";
         public bool HideHomeGameLogos { get; set; }
+        /// <summary>A on a closed game, on Home and in the Library, starts it; off, it opens the game's page (GamePress).</summary>
+        public bool StartGamesWithA { get; set; }
         /// <summary>How the Library sorts its games (a LibrarySort by name: "Recent", "Alphabetical", "MostPlayed").</summary>
         public string LibrarySort { get; set; } = "Recent";
         /// <summary>Show emulated games as ordinary covers instead of their platform's cartridge or case.</summary>

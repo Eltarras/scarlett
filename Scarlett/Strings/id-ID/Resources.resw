@@ -606,7 +606,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameLogosDescription" xml:space="preserve">
-    <value>Gunakan logo game sebagai judul di Beranda. Jika dinonaktifkan, nama game akan ditampilkan sebagai teks biasa.</value>
+    <value>Gunakan logo game sebagai judul di Beranda dan di halaman game. Jika dinonaktifkan, nama game akan ditampilkan sebagai teks biasa.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameName" xml:space="preserve">
@@ -636,6 +636,34 @@
   <data name="GamesShownDescription" xml:space="preserve">
     <value>Pilih berapa banyak game terbaru yang ditampilkan di bilah Beranda.</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OpeningGames" xml:space="preserve">
+    <value>Membuka game</value>
+    <comment>Settings → Home, section heading</comment>
+  </data>
+  <data name="PressAOnAGame" xml:space="preserve">
+    <value>Saat Anda menekan A pada game</value>
+    <comment>Settings → Home; A is the controller button</comment>
+  </data>
+  <data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>Di Beranda dan di Pustaka, untuk game dan aplikasi yang tertutup. Pilihan lainnya selalu ada di ≡ Opsi.</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+  </data>
+  <data name="PressAOpensPage" xml:space="preserve">
+    <value>Buka halamannya</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="PressAStarts" xml:space="preserve">
+    <value>Mulai</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="GamePage" xml:space="preserve">
+    <value>Halaman game</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+  </data>
+  <data name="AppPage" xml:space="preserve">
+    <value>Halaman aplikasi</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
   </data>
   <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>Game dengan Mapping Khusus</value>
@@ -2271,7 +2299,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="MinimalUiDescription" xml:space="preserve">
-    <value>Sembunyikan label sumber dan judul "Lanjut Bermain" terpisah di Beranda.</value>
+    <value>Sembunyikan judul "Lanjut Bermain" terpisah di Beranda, serta label di atas nama game yang menunjukkan asalnya, di Beranda dan di halaman game.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ExperimentalDeviceName" xml:space="preserve">
@@ -7673,6 +7701,10 @@
     <value>Steam mencantumkan dukungan kontroler untuk game ini, jadi satu tombol bisa bekerja dua kali: di game dan sebagai mouse atau keyboard.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
+  <data name="MouseControlsSteamInput" xml:space="preserve">
+    <value>Jika Steam Input aktif untuk game ini, satu tombol bisa bekerja dua kali. Kamu bisa menonaktifkannya di Steam, di properti game pada bagian Kontroler.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
   <data name="MouseControlsUnchecked" xml:space="preserve">
     <value>Scarlett tidak dapat memeriksa apakah game ini memiliki anti-cheat. Biarkan nonaktif di game online.</value>
     <comment>ControllerPages.GameControls.cs</comment>
@@ -7702,7 +7734,7 @@
     <comment>DesktopMapNames.cs</comment>
   </data>
   <data name="MouseLayoutTopDownDetail" xml:space="preserve">
-    <value>Stik kiri untuk berjalan (W A S D) dan stik kanan membidik di sekitar karakter. RT untuk klik, LT klik kanan, A adalah Spasi, X adalah R, Y adalah F, LB dan RB adalah Q dan E.</value>
+    <value>Stik kiri untuk berjalan (W A S D) dan stik kanan membidik di sekitar karakter. RT untuk klik, LT klik kanan, A adalah Spasi, X adalah R, Y adalah F, LB dan RB adalah Q dan E. Penunjuk tetap di sekitar karakter: di menu, gunakan trackpad atau layar sentuh, atau atur stik kanan ke Penunjuk.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayoutSameAsDesktop" xml:space="preserve">
