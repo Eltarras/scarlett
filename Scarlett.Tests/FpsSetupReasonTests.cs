@@ -137,6 +137,9 @@ namespace Scarlett.Tests
                 Assert.DoesNotContain("FromBase64String", arguments);
                 Assert.DoesNotContain("GZipStream", arguments);
             }
+            // With the screen-off set-up riding along too, so the checked file is only ever a fallback here.
+            string part = PanelOffSetupScript.RideAlongScript(@"C:\Users\Player\AppData\Local\Packages\Scarlett\LocalState\body.ps1", new string('A', 64))!;
+            Assert.NotNull(ElevatedCommand.Readable(PowerButtonAccess.SetupScript(Player, grant: true, part, "abc12345")));
             Assert.Null(ElevatedCommand.Readable(new string('x', ElevatedCommand.MaxArguments)));
         }
 

@@ -286,20 +286,11 @@ namespace Scarlett.Services
             string part = grant ? Sleep.PanelOffSetup.RideAlongScript() : "";
             try
             {
-                // As text where it fits, which security software and script policies are less likely to stop.
+                // As text on the command line, which also works in constrained language mode; from a checked file if it is ever too long.
                 string script = Sleep.PowerButtonAccess.SetupScript(sid!, grant, part, run);
-                string? arguments = ElevatedCommand.Readable(script) ?? ElevatedCommand.Arguments(script);
-                if (arguments == null && part.Length > 0)
-                {
-                    DebugLogger.Log($"[FPS] the setup script with the screen-off set-up ({script.Length} characters) is too long for Windows to start; asking without it");
-                    script = Sleep.PowerButtonAccess.SetupScript(sid!, grant, run: run);
-                    arguments = ElevatedCommand.Readable(script) ?? ElevatedCommand.Arguments(script);
-                }
-                if (arguments == null)
-                {
-                    DebugLogger.Log($"[FPS] the setup script ({script.Length} characters) is too long for Windows to start, even compressed");
-                    return (-1, null, null);
-                }
+                string? readable = ElevatedCommand.Readable(script);
+                using var staged = readable == null ? ElevatedScripts.Stage(script, "[FPS] setup") : null;
+                if ((readable ?? staged?.Arguments) is not { } arguments) return (-1, null, null);
                 var (startError, exitCode) = await RunElevatedAsync(arguments, grant);
                 if (startError != null) return (startError, exitCode, null);
                 var report = ReadReport(run);
