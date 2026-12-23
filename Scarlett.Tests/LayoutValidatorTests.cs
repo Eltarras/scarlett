@@ -302,6 +302,13 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void WhereTheCursorStartsIsOnlyReadFromTheRootAndAnywhereElseIsAWarning()
+        {
+            var problems = Home(Grid(Hero, Row.Replace("\"up\": \"hero\"", "\"up\": \"hero\", \"focus\": { \"start\": \"hero\" }")));
+            AssertOnly(problems, "$.variants.default.children[1].focus", ProblemSeverity.Warning);
+        }
+
+        [Fact]
         public void BackIsAMoveTheWalkFollows()
         {
             // B from the row to the buttons is a move like any other: the walk reaches the buttons by it.

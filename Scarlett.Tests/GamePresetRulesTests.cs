@@ -1,6 +1,8 @@
 using Scarlett.Models;
 using Scarlett.Services;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -171,6 +173,24 @@ namespace Scarlett.Tests
             Assert.Equal(144, values.RefreshRate); // the original is left as it was
             var resized = GamePresetRules.With(values, PresetPart.Resolution, live);
             Assert.Equal((1280, 800), (resized.Width, resized.Height));
+        }
+
+        [Fact]
+        public void AChangeToOneSettingLeavesEveryOtherAsItWas()
+        {
+            var live = new PresetValues { Width = 1280, Height = 800, RefreshRate = 60, Rsr = true, RsrSharpness = 80, Fsr4 = true, FrameGen = true, CpuBoost = false, FanMode = "quiet" };
+            foreach (var part in Enum.GetValues<PresetPart>())
+            {
+                var next = GamePresetRules.With(Normal(), part, live);
+                var changed = Changed(next);
+                Assert.Equal(part switch { PresetPart.None => Array.Empty<string>(), PresetPart.Resolution => new[] { "Width", "Height" }, _ => new[] { part.ToString() } }, changed.Select(p => p.Name));
+                Assert.All(changed, p => Assert.Equal(p.GetValue(live), p.GetValue(next)));
+                // What can't be read now keeps what it had.
+                Assert.Empty(Changed(GamePresetRules.With(Normal(), part, new PresetValues())));
+            }
+
+            static List<System.Reflection.PropertyInfo> Changed(PresetValues next) =>
+                typeof(PresetValues).GetProperties().Where(p => !Equals(p.GetValue(next), p.GetValue(Normal()))).ToList();
         }
 
         [Fact]
