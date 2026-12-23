@@ -342,7 +342,7 @@ namespace Scarlett.Surfaces
             _bodyFor = filled;
             body.Children.Clear();
             if (readable) return;
-            string text = ChatLabel(p) != null ? L10n.Format("ChatSteamOnly", p.Name) : L10n.Format("ChatNotHere", p.ServiceName);
+            string text = ChatLabel(p) != null ? L10n.Format("ChatSteamOnly", p.Name) : p.Service == FriendService.Xbox && ChatSwitches.Xbox ? L10n.Get("XboxChatIsOff") : L10n.Format("ChatNotHere", p.ServiceName);
             body.Children.Add(Message("\uE8BD", null, text, null, null).View);
         }
 
@@ -369,6 +369,25 @@ namespace Scarlett.Surfaces
             _body?.Children.Clear();
             chat.Compact(false); // typing may have ended with it, too late for SizeForTyping to tell it
             if (chat.HasUnsent) _kept[chat.Friend.Key] = chat;
+        }
+
+        /// <summary>
+        /// A service's chat was turned on or off in Settings: its conversations go from the page. One with something in it
+        /// that wasn't sent is put aside, there again if chat is turned back on.
+        /// </summary>
+        private void ChatTurned(FriendService service)
+        {
+            _chatFeed.SettingChanged(service);
+            if (_chat?.Friend.Service == service) PutChatAside();
+            _bodyFor = null;
+            if (!_host.IsShowing(this))
+            {
+                _builtKey = null; // what it says about messages is the setting before
+                return;
+            }
+            ShowSpotlight();
+            _settle?.Start();
+            _host.UpdateFooter();
         }
 
         /// <summary>The conversation with the picked friend gets the controller (X, or a touch in it).</summary>

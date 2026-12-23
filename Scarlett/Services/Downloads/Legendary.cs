@@ -170,7 +170,8 @@ namespace Scarlett.Services.Downloads
         /// <summary>Install (or resume installing) a game, reporting progress.</summary>
         public static async Task InstallAsync(string appName, DownloadJob job, Action report, CancellationToken ct)
         {
-            Directory.CreateDirectory(InstallBase);
+            // An update goes to the game's own folder: the one for new games may be on a card that isn't in.
+            if (!LegendaryInstallCheck.IsInstalled(ReadInstalledJson(), appName, Directory.Exists)) Directory.CreateDirectory(InstallBase);
             var (code, stdout, stderr) = await RunFullAsync($"-y install {appName} --base-path \"{InstallBase}\" --skip-sdl", ct, line =>
             {
                 if (ct.IsCancellationRequested) return; // paused: its last lines mustn't show it downloading again
