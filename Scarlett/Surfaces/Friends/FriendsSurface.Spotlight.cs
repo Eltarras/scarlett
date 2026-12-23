@@ -394,9 +394,10 @@ namespace Scarlett.Surfaces
         /// A service's chat was turned on or off in Settings: its conversations go from the page. One with something in it
         /// that wasn't sent is put aside, there again if chat is turned back on.
         /// </summary>
-        private void ChatTurned(FriendService service)
+        /// <param name="channel">By a change of the update channel.</param>
+        private void ChatTurned(FriendService service, bool channel = false)
         {
-            _chatFeed.SettingChanged(service);
+            _chatFeed.SettingChanged(service, keepOpened: channel);
             if (_chat?.Friend.Service == service) PutChatAside();
             EndOffer();
             _bodyFor = null;

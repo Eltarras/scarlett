@@ -127,7 +127,7 @@ namespace Scarlett.Surfaces
                 else if (e.Setting == nameof(ScarlettSettingsData.XboxChatOff)) ChatTurned(FriendService.Xbox);
                 else if (e.Setting == nameof(ScarlettSettingsData.SteamChatKeepStatus)) _chatFeed.SettingChanged(FriendService.Steam);
                 // Steam's messages are on the Experimental channel only: on Stable an open connection ends now.
-                else if (e.Setting == nameof(ScarlettSettingsData.UpdateChannel)) ChatTurned(FriendService.Steam);
+                else if (e.Setting == nameof(ScarlettSettingsData.UpdateChannel)) ChatTurned(FriendService.Steam, channel: true);
             }), "setting.changed (friends)");
             host.Lifetime.Defer(() => { _settle?.Stop(); EndChat(); chatFeed.SetShowing(false); }, "the Friends page's conversation");
         }
