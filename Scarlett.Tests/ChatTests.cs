@@ -371,6 +371,18 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AServiceTurnedOffLeavesNoOpenedTimesButTheOthers()
+        {
+            var opened = new Dictionary<string, long>();
+            var inbox = new ChatInbox(opened);
+            inbox.MarkOpened("xbox:" + Kai, Noon);
+            inbox.MarkOpened("steam:1", Noon);
+            Assert.True(inbox.ForgetOpened(FriendService.Xbox));
+            Assert.Equal(new[] { "steam:1" }, opened.Keys);
+            Assert.False(inbox.ForgetOpened(FriendService.Xbox));
+        }
+
+        [Fact]
         public void LastOpenedTimesAreKeptFromTheSavedFileAndCapped()
         {
             var saved = new Dictionary<string, long> { ["xbox:" + Kai] = Noon.AddMinutes(30).ToUnixTimeMilliseconds() };

@@ -21,7 +21,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   connection, an open conversation is checked every 15 seconds instead. It ends when you leave the page or a game takes the
   screen. Pictures, clips and voice messages are now named, a friend whose settings don't allow messages is told apart
   from other failures, and when a service refuses, Scarlett stops asking it and says so, with a button to try again. The
-  live connection is unofficial, and hasn't been tried with a real account yet.
+  live connection is unofficial, and hasn't been tried with a real account yet. **Settings → Accounts → Xbox chat** turns
+  Xbox messages off: Scarlett then reads and sends none, and your Xbox friends stay in the list.
 
 - **Friends: Steam messages in Scarlett, if you turn them on (experimental).** Settings → Accounts → **Steam chat** reads
   and answers Steam friends in the same conversation view as Xbox. It is unofficial and Steam's terms don't allow it, so it

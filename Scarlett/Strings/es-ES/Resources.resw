@@ -4388,6 +4388,18 @@
   <data name="SteamChatShowOnline" xml:space="preserve">
     <value>Mostrarme en línea en Steam</value>
   </data>
+  <data name="XboxChat" xml:space="preserve">
+    <value>Chat de Xbox</value>
+  </data>
+  <data name="XboxChatDescription" xml:space="preserve">
+    <value>Lee y responde a tus amigos de Xbox en la página Amigos. No es oficial ni está aprobado por Microsoft.</value>
+  </data>
+  <data name="XboxChatNeedsAccount" xml:space="preserve">
+    <value>Primero inicia sesión en Xbox</value>
+  </data>
+  <data name="XboxChatIsOff" xml:space="preserve">
+    <value>El chat de Xbox está desactivado. Puedes activarlo en Ajustes → Cuentas.</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>

@@ -98,6 +98,11 @@ namespace Scarlett.Models
         /// <summary>With Steam chat: the player's status on Steam isn't set to online while it is connected.</summary>
         public bool SteamChatKeepStatus { get; set; }
         /// <summary>
+        /// Xbox messages in Scarlett are turned off (XboxChat). On otherwise for anyone signed in to Xbox here: they use the
+        /// sign-in the player already made.
+        /// </summary>
+        public bool XboxChatOff { get; set; }
+        /// <summary>
         /// The notice for a friend's new message: "off", or "outside-games" (while Scarlett is in front). Anything else counts
         /// as "outside-games" (MessagePopupRule.ModeFor).
         /// </summary>

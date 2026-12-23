@@ -10478,6 +10478,18 @@ X / Y · X / Y
   <data name="SteamChatShowOnline" xml:space="preserve">
     <value>إظهاري متصلًا على Steam</value>
   </data>
+  <data name="XboxChat" xml:space="preserve">
+    <value>محادثة Xbox</value>
+  </data>
+  <data name="XboxChatDescription" xml:space="preserve">
+    <value>اقرأ رسائل أصدقائك على Xbox ورد عليها في صفحة الأصدقاء. ميزة غير رسمية ولم توافق عليها Microsoft.</value>
+  </data>
+  <data name="XboxChatNeedsAccount" xml:space="preserve">
+    <value>سجّل الدخول إلى Xbox أولاً</value>
+  </data>
+  <data name="XboxChatIsOff" xml:space="preserve">
+    <value>محادثة Xbox متوقفة. يمكنك تشغيلها من الإعدادات ← الحسابات.</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>

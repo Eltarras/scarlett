@@ -22,10 +22,20 @@ namespace Scarlett.Services.Library
     internal sealed class XboxChat : IChatService
     {
         public FriendService Service => FriendService.Xbox;
-        public ChatAbilities Can { get; } = new(Read: true, Send: true, History: true, Unread: true, ChatText.MaxLength);
-        public bool SignedIn => XboxFriends.SignedIn;
+        public ChatAbilities Can => TurnedOn ? On : Off;
+        public bool SignedIn => TurnedOn && XboxFriends.SignedIn;
         public string? Me => XboxFriends.Xuid;
         public bool HasLive => true;
+
+        private static readonly ChatAbilities On = new(Read: true, Send: true, History: true, Unread: true, ChatText.MaxLength),
+            Off = new(Read: false, Send: false, History: false, Unread: false, MaxLength: 0);
+
+        /// <summary>On unless the player turned it off in Settings → Accounts; the friends list doesn't depend on it.</summary>
+        internal static bool TurnedOn => ChatSwitches.Xbox && !SettingsStore.Data.XboxChatOff;
+
+        /// <summary>What every question to Xbox's messages needs; null while signed out or turned off, also if that was only just now.</summary>
+        private static async Task<string?> AuthorizationAsync() =>
+            TurnedOn && XboxFriends.SignedIn && await XboxFriends.AuthorizationAsync() is string auth && TurnedOn ? auth : null;
 
         private const string Base = "https://xblmessaging.xboxlive.com/network/Xbox/users/me";
         private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
@@ -38,7 +48,7 @@ namespace Scarlett.Services.Library
 
         public async Task LiveAsync(Action<ChatEvent> said, CancellationToken ct)
         {
-            if (!XboxFriends.SignedIn || await XboxFriends.AuthorizationAsync() is not string auth || XboxFriends.Xuid is not string me)
+            if (await AuthorizationAsync() is not string auth || XboxFriends.Xuid is not string me)
                 throw new InvalidDataException("no Xbox Live token");
             try
             {
@@ -62,7 +72,7 @@ namespace Scarlett.Services.Library
         /// </summary>
         public async Task<IReadOnlyList<ChatConversation>?> InboxAsync()
         {
-            if (!XboxFriends.SignedIn || await XboxFriends.AuthorizationAsync() is not string auth) return null;
+            if (await AuthorizationAsync() is not string auth) return null;
             if (XboxFriends.Xuid is not string me) return null;
             using var request = Request(HttpMethod.Get, $"{Base}/inbox/primary?maxItems=20", auth);
             var body = await SendAsync(request, "inbox");
@@ -76,12 +86,13 @@ namespace Scarlett.Services.Library
         public async Task<ChatPage?> ConversationAsync(string xuid, string? continuation)
         {
             if (!XboxMessageData.IsXuid(xuid)) return null;
-            if (!XboxFriends.SignedIn || await XboxFriends.AuthorizationAsync() is not string auth) return null;
+            if (await AuthorizationAsync() is not string auth) return null;
             if (XboxFriends.Xuid == null) return null; // own messages couldn't be told apart
             string url = $"{Base}/conversations/users/xuid({xuid})?maxItems=20"
                 + (continuation != null ? "&continuationToken=" + Uri.EscapeDataString(continuation) : "");
             using var request = Request(HttpMethod.Get, url, auth);
             var body = await SendAsync(request, "conversation");
+            if (!TurnedOn) return null; // turned off meanwhile: not kept
             return XboxMessageData.ParseConversation(body) ?? throw new InvalidDataException("Xbox's conversation couldn't be read");
         }
 
@@ -95,9 +106,9 @@ namespace Scarlett.Services.Library
             bool asked = false;
             try
             {
-                if (!XboxFriends.SignedIn || await XboxFriends.AuthorizationAsync() is not string auth)
+                if (await AuthorizationAsync() is not string auth)
                 {
-                    DebugLogger.Log("[Chat] Xbox send: not signed in");
+                    DebugLogger.Log("[Chat] Xbox send: not signed in, or turned off");
                     return ChatSend.Failed;
                 }
                 if (XboxFriends.Xuid == null)
