@@ -8,6 +8,25 @@ namespace Scarlett.Services
     {
         internal static string? Current => DefaultId(0);
 
+        /// <summary>
+        /// The name of the device the sound plays through now, whether or not <see cref="List"/> has it: a device
+        /// Windows just switched to can be missing from the enumeration a picker was built from.
+        /// </summary>
+        internal static string? CurrentName
+        {
+            get
+            {
+                var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+                try
+                {
+                    if (enumerator.GetDefaultAudioEndpoint(0, 0, out var endpoint) < 0) return null;
+                    try { return DeviceName(endpoint); }
+                    finally { Marshal.ReleaseComObject(endpoint); }
+                }
+                finally { Marshal.ReleaseComObject(enumerator); }
+            }
+        }
+
         internal static IReadOnlyList<(string Id, string Name)> List()
         {
             var outputs = new List<(string, string)>();

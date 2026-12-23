@@ -61,6 +61,7 @@
     <Compile Include="../Scarlett/Controls/GridFit.cs" Link="Controls/GridFit.cs" />
     <Compile Include="../Scarlett/Controls/RingGlide.cs" Link="Controls/RingGlide.cs" />
     <Compile Include="../Scarlett/Controls/ListEdits.cs" Link="Controls/ListEdits.cs" />
+    <Compile Include="../Scarlett/Controls/PadRowFocus.cs" Link="Controls/PadRowFocus.cs" />
     <Compile Include="../Scarlett/Controls/HintPool.cs" Link="Controls/HintPool.cs" />
     <Compile Include="../Scarlett/Controls/ShelfWindow.cs" Link="Controls/ShelfWindow.cs" />
     <Compile Include="../Scarlett/Controls/ArtDecode.cs" Link="Controls/ArtDecode.cs" />

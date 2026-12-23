@@ -177,22 +177,23 @@ namespace Scarlett.Surfaces
         {
             var panel = new PadPanel(PanelSide.Left, L10n.Get("QuickSettings"), L10n.Get("LivingRoomPC"), 440);
             // Audio output heads the list as one row: its label, then the device the sound plays through now under it
-            // in the description's small type, ←/→ (or the arrows) switching it without opening anything — the highlight
-            // takes the label and the selector together. The devices are read once the page is up; the row stays plain
+            // in the description's small type. A (or a tap) opens Windows' sound settings, where every device and its
+            // options live; ‹ › (or ←/→, or the stick) switch the device without opening anything — the highlight
+            // takes the label and the arrows together. The devices are read once the page is up; the row stays plain
             // (no options yet, so nothing to adjust) until they're in.
             var outputs = new List<(string Id, string Name)>();
             var names = new List<string>();
-            var rows = new List<PadRow> { AudioOutputRow(outputs, names, panel.List) };
-            rows.AddRange(_model.QuickSettings.Select(QuickSettingsRow));
-            panel.List.SetRows(rows);
-            _host.OpenSettingsPage(panel, L10n.Get("QuickSettings"));
-            _ = ReadOutputsAsync();
 
+            // The world as it is now, read from scratch: read again after a switch that didn't go through, or when
+            // the device Windows plays through isn't in the list, the rows must not keep what was there before.
             async Task ReadOutputsAsync()
             {
                 try
                 {
-                    foreach (var output in await Task.Run(AudioOutput.List))
+                    var devices = await Task.Run(AudioOutput.List);
+                    outputs.Clear();
+                    names.Clear();
+                    foreach (var output in devices)
                     {
                         outputs.Add(output);
                         names.Add(output.Name);
@@ -201,19 +202,34 @@ namespace Scarlett.Surfaces
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Audio] {ex.Message}"); }
             }
+
+            var rows = new List<PadRow> { AudioOutputRow(outputs, names, panel.List, ReadOutputsAsync) };
+            rows.AddRange(_model.QuickSettings.Select(QuickSettingsRow));
+            panel.List.SetRows(rows);
+            // Over Settings, ←/→ belong to the list on top: ExtraInput gets them first (SettingsView.Handle consults
+            // it before Back), so they cycle the audio output instead of ← going back under the panel. Where the
+            // list has nothing to adjust, they fall through as they always did.
+            panel.ExtraInput = button => (button is PadButton.Left or PadButton.Right) && panel.List.Handle(button);
+            _host.OpenSettingsPage(panel, L10n.Get("QuickSettings"));
+            _ = ReadOutputsAsync();
         }
 
         /// <summary>
         /// The audio output row at the top of Quick settings: the label, then the device the sound plays through now
-        /// under it, switched with ←/→ (or the arrows). Plain until the devices are read (no options yet, so nothing
-        /// to adjust); the current device is re-read on every refresh, so one Windows swaps to on its own shows up as
-        /// selected.
+        /// under it, streamed when the name is long for the row. A (or a tap) opens Windows' sound settings — the one
+        /// place every device and its options live; ‹ ›, ←/→ and the stick switch the device instead, off the UI
+        /// thread. The current device is re-read on every refresh, so a swap Windows makes on its own shows up; when
+        /// the device it plays through isn't in the list — a new device connected and Windows switched to it, say —
+        /// the row shows that device's real name and the list is read again, once per missing device, so a refresh
+        /// doesn't chase itself.
         /// </summary>
-        private PadRow AudioOutputRow(List<(string Id, string Name)> outputs, List<string> names, PadList list)
+        private PadRow AudioOutputRow(List<(string Id, string Name)> outputs, List<string> names, PadList list, Func<Task> reread)
         {
+            string? pending = null; // the device being switched to now, shown as current while the switch runs
+            string? missing = null; // the current device the list didn't have, once the list was read again for it
             int CurrentIndex()
             {
-                string? current = CurrentOutputDevice();
+                string? current = pending ?? CurrentOutputDevice();
                 for (int i = 0; i < outputs.Count; i++) if (outputs[i].Id == current) return i;
                 return -1;
             }
@@ -223,17 +239,47 @@ namespace Scarlett.Surfaces
                 ValueUnderLabel = true,
                 Options = names,
                 // A row's value is drawn in the part built when the row is added, from what the row can do then — so
-                // the value is given from the start: plain until the devices are read, then the current device's
-                // name between the arrows (the arrows come with Adjust, once there are options to adjust through).
-                Value = () => names.Count == 0 ? "" : names[Math.Clamp(CurrentIndex(), 0, names.Count - 1)],
+                // the value is given from the start: plain until the devices are read, then the device the sound
+                // plays through now — from the list, or by its real name while the list is read again for one it
+                // didn't have.
+                Value = () =>
+                {
+                    int index = CurrentIndex();
+                    if (index >= 0) return names[index];
+                    string? current = pending ?? CurrentOutputDevice();
+                    if (current != null && missing != current) { missing = current; _ = reread(); }
+                    try { return current == null ? "" : AudioOutput.CurrentName ?? ""; }
+                    catch { return ""; }
+                },
                 Selected = CurrentIndex,
                 Choose = index =>
                 {
                     if (index < 0 || index >= outputs.Count || CurrentOutputDevice() == outputs[index].Id) return;
-                    try { AudioOutput.Select(outputs[index].Id); }
-                    catch (Exception ex) { DebugLogger.Log($"[Audio] {ex.Message}"); _host.ShowToast(L10n.Get("CouldnTSwitchAudioTrySoundSettings"), NoticeKind.Error); }
-                    list.RefreshValues();
+
+                    // The switch runs off the UI thread: a device that has gone to sleep can take its time
+                    // answering, and the row shouldn't freeze while it does. The device being switched to shows as
+                    // current at once, so the next press steps on from it.
+                    async Task SwitchAsync(string id)
+                    {
+                        try { await Task.Run(() => AudioOutput.Select(id)); }
+                        catch (Exception ex)
+                        {
+                            DebugLogger.Log($"[Audio] {ex.Message}");
+                            _host.ShowToast(L10n.Get("CouldnTSwitchAudioTrySoundSettings"), NoticeKind.Error);
+                            pending = null;
+                            missing = null; // whatever the switch ran into, face the list as it is now
+                            _ = reread();
+                        }
+                        if (pending == id) pending = null;
+                        list.RefreshValues();
+                    }
+
+                    pending = outputs[index].Id;
+                    _ = SwitchAsync(pending);
                 },
+                // A (or a tap on the row) opens the one place every device lives, with its own options — where the
+                // toast points when a switch can't go through.
+                Invoke = () => _host.OpenUri("ms-settings:sound"),
             };
         }
 
