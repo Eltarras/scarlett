@@ -167,7 +167,7 @@
   <data name="GameDetails" xml:space="preserve"><value>Detalles del juego</value></data>
   <data name="GameDetailsDescription" xml:space="preserve"><value>Descripción, capturas y tráileres</value></data>
   <data name="GameLogos" xml:space="preserve"><value>Logotipos de juegos</value></data>
-  <data name="GameLogosDescription" xml:space="preserve"><value>Muestra el logotipo del juego como título en Inicio. Desactívalo para mostrar el nombre en texto normal.</value></data>
+  <data name="GameLogosDescription" xml:space="preserve"><value>Muestra el logotipo del juego como título en Inicio y en las páginas de los juegos. Desactívalo para mostrar el nombre en texto normal.</value></data>
   <data name="GameName" xml:space="preserve"><value>Nombre del juego</value></data>
   <data name="GamePass" xml:space="preserve"><value>Game Pass</value></data>
   <data name="GamePassPage" xml:space="preserve"><value>Página de Game Pass</value></data>
@@ -175,6 +175,34 @@
   <data name="GameplayClipsDescription" xml:space="preserve"><value>La tarjeta de un juego suspendido reproduce 3 segundos del punto donde lo dejaste: en Inicio, en el menú en juego, o en ambos. Desactivado detiene la grabación en segundo plano (consume algo de CPU y batería mientras juegas).</value></data>
   <data name="GamesShown" xml:space="preserve"><value>Juegos mostrados</value></data>
   <data name="GamesShownDescription" xml:space="preserve"><value>Elige cuántos juegos recientes aparecen en la fila de Inicio.</value></data>
+  <data name="OpeningGames" xml:space="preserve">
+    <value>Abrir juegos</value>
+    <comment>Settings → Home, section heading</comment>
+  </data>
+  <data name="PressAOnAGame" xml:space="preserve">
+    <value>Al pulsar A en un juego</value>
+    <comment>Settings → Home; A is the controller button</comment>
+  </data>
+  <data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>En Inicio y en la Biblioteca, para juegos y apps cerrados. La otra opción está siempre en ≡ Opciones.</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+  </data>
+  <data name="PressAOpensPage" xml:space="preserve">
+    <value>Abrir su página</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="PressAStarts" xml:space="preserve">
+    <value>Iniciarlo</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="GamePage" xml:space="preserve">
+    <value>Página del juego</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+  </data>
+  <data name="AppPage" xml:space="preserve">
+    <value>Página de la app</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
+  </data>
   <data name="GamesWithTheirOwnMap" xml:space="preserve"><value>Juegos con mapa propio</value></data>
   <data name="GetTheTool" xml:space="preserve"><value>Obtener la herramienta</value></data>
   <data name="GettingASignInCode" xml:space="preserve"><value>Obteniendo un código de inicio de sesión…</value></data>
@@ -271,7 +299,6 @@
   <data name="MostPlayed" xml:space="preserve"><value>Más jugados</value></data>
   <data name="MoveAlongTheRow" xml:space="preserve"><value>Moverse por la fila</value></data>
   <data name="MoveBetweenOptionsPreviewWhereSuspended" xml:space="preserve"><value>Muévete entre las opciones para ver dónde aparecen tus juegos suspendidos en Inicio.</value></data>
-  <data name="MoveUp" xml:space="preserve"><value>Subir</value></data>
   <data name="NavigationSounds" xml:space="preserve"><value>Sonidos de navegación</value></data>
   <data name="NavigationSoundsDescription" xml:space="preserve"><value>Reproduce sonidos al moverte por los menús y seleccionar elementos.</value></data>
   <data name="NewVersionsBringFixesFeaturesCan" xml:space="preserve"><value>Las versiones nuevas traen correcciones y funciones. Puedes cambiarlo más tarde en Ajustes → Actualizaciones y acerca de.</value></data>
@@ -593,7 +620,7 @@
   <data name="LaunchViaGOGDescription" xml:space="preserve"><value>Inicia los juegos de GOG a través de GOG Galaxy, para que se sincronicen sus partidas en la nube y se busquen antes sus actualizaciones. Si Galaxy no está instalado, los juegos se inician con su propio programa. Las opciones de Opciones del juego no se aplican cuando un juego se inicia a través de Galaxy.</value></data>
   <data name="LegendaryLaunchOptionsFailed" xml:space="preserve"><value>Legendary no pudo iniciar este juego con sus opciones guardadas.</value></data>
   <data name="MinimalUi" xml:space="preserve"><value>Interfaz mínima</value></data>
-  <data name="MinimalUiDescription" xml:space="preserve"><value>Oculta la etiqueta de origen y el encabezado independiente Sigue jugando en Inicio.</value></data>
+  <data name="MinimalUiDescription" xml:space="preserve"><value>Oculta el encabezado independiente Sigue jugando en Inicio y las etiquetas sobre el nombre del juego que indican de dónde es, en Inicio y en las páginas de los juegos.</value></data>
   <data name="ExperimentalDeviceName" xml:space="preserve"><value>{0} (experimental)</value></data>
   <data name="ExperimentalDeviceSupport" xml:space="preserve"><value>Compatibilidad experimental</value></data>
   <data name="ExperimentalLegionDescription" xml:space="preserve"><value>Scarlett puede gestionar la energía y usar los botones Legion L y Legion R en este modelo. Es nuevo y aún no está confirmado en todas las Legion Go, así que Legion Space sigue al mando salvo que elijas el control de Scarlett.</value></data>
@@ -5158,5 +5185,13 @@
   <data name="EpicCouldntStart0" xml:space="preserve">
     <value>El descargador de Epic no pudo iniciar {0}. Inténtalo de nuevo o reinicia Scarlett.</value>
     <comment>LaunchSurface.cs — Epic's downloader didn't start the game, for a reason Scarlett doesn't know; {0} = the game</comment>
+  </data>
+  <data name="DownloadFirst" xml:space="preserve">
+    <value>Descargar primero</value>
+    <comment>Downloads page: button on a waiting download (and Y on the controller). It starts before the other waiting ones, once the running download is through; the running one isn't interrupted. Not 'Download now'.</comment>
+  </data>
+  <data name="DownloadIsNext" xml:space="preserve">
+    <value>Siguiente</value>
+    <comment>Downloads page: mark on the waiting download that starts after the running one. Short.</comment>
   </data>
 </root>

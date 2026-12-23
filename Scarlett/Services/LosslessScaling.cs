@@ -925,7 +925,7 @@ namespace Scarlett.Services
                 int lsfg = lsfg4 && chosen is int c ? c : LosslessScalingRules.LsfgFor(seen, KeptLsfg(seen.Profile), lsfg4);
                 if (auto && LosslessScalingRules.AtStart(text, exe, title, multiplier, lsfg) != LosslessAtStart.Write)
                 {
-                    int held = LosslessScalingRules.FrameGenChoice(LosslessScalingRules.FrameGenerationIn(text, exe, title).Multiplier ?? 0);
+                    int held = LosslessScalingRules.FrameGenerationIn(text, exe, title).Multiplier is int h and >= 2 and <= 4 ? h : 0;
                     DebugLogger.Log($"[Lossless] {path}: profile \"{seen.Profile}\" left as it is ({(held > 0 ? Describe(held, seen.Version) : "off, or set in Lossless Scaling")})");
                     return (LosslessFrameGenProblem.None, false, seen.Version, held);
                 }
