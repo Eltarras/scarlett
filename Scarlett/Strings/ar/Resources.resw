@@ -10455,13 +10455,13 @@ X / Y · X / Y
     <value>يراك الأصدقاء متصلًا على Steam ما دامت صفحة الأصدقاء مفتوحة</value>
   </data>
   <data name="SteamChatOnlineBody" xml:space="preserve">
-    <value>كما هو الحال مع صفحة محادثة Steam نفسها. يمكنك إيقاف ذلك أدناه، وقد لا تصل الرسائل حينها.</value>
+    <value>حتى لو كنت قد اخترت الظهور كغير مرئي. يمكنك إيقاف ذلك أدناه، وقد لا تصل الرسائل حينها.</value>
   </data>
   <data name="SteamChatSignIn" xml:space="preserve">
     <value>تستخدم تسجيل دخولك الحالي إلى Steam</value>
   </data>
   <data name="SteamChatSignInBody" xml:space="preserve">
-    <value>لا يحفظ Scarlett أي كلمة مرور أو مفتاح جديد. ولا تُحفظ الرسائل أبدًا.</value>
+    <value>لا يحفظ Scarlett أي كلمة مرور أو مفتاح جديد ولا أي رسائل، بل وقت آخر فتح لكل محادثة فقط.</value>
   </data>
   <data name="ChatWhileOpen" xml:space="preserve">
     <value>متصلة فقط ما دامت صفحة الأصدقاء مفتوحة</value>

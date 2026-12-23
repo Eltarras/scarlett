@@ -78,6 +78,14 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void HalfAnEmojiInOneMessageLeavesTheRestReadable()
+        {
+            string json = $$"""{ "messages": [ {{Text("m1", Kai, "2026-12-08T11:00:00Z", "fine")}}, {{Text("m2", Kai, "2026-12-08T11:01:00Z", "ODD").Replace("ODD", "\\ud83d")}} ] }""";
+            Assert.Contains("\\ud83d", json);
+            Assert.Contains(XboxMessageData.ParseConversation(json)!.Messages, m => m.Text == "fine");
+        }
+
+        [Fact]
         public void WithoutTheXuidTheLastMessagesOwnerTellsWhoIsWho()
         {
             string json = $$"""
@@ -439,7 +447,9 @@ namespace Scarlett.Tests
             public DateTimeOffset Now = Noon.AddMinutes(30);
             public readonly ChatViewModel Model;
 
-            public Harness(params ChatPage?[] pages)
+            public Harness(params ChatPage?[] pages) : this(false, pages) { }
+
+            public Harness(bool rewrites, params ChatPage?[] pages)
             {
                 ChatViewModel.Wait = _ => Task.CompletedTask;
                 foreach (var p in pages) Pages.Enqueue(p);
@@ -447,7 +457,7 @@ namespace Scarlett.Tests
                 Model = new ChatViewModel(friend, () => Me, new[] { "Want to play?", "Give me 5 min", "GG", "On my way" },
                     c => { Asked.Add(c); return Task.FromResult(Pages.Count > 0 ? Pages.Dequeue() : null); },
                     t => { Sent.Add(t); Send = new TaskCompletionSource<ChatSend>(); return Send.Task; },
-                    () => Closed++, () => Typing++, () => Now);
+                    () => Closed++, () => Typing++, () => Now, rewrites: rewrites);
             }
         }
 
@@ -565,12 +575,13 @@ namespace Scarlett.Tests
         }
 
         [Theory]
-        [InlineData("look example.com now", "look example.com (http://example.com) now", true)]
+        [InlineData("look example.com, now", "look example.com (http://example.com), now", true)]
+        [InlineData("GG", "GG that was fun", false)]
         [InlineData("see you at 8", "see you at 9", false)]
         public async Task AMessageTheServiceWritesItsOwnWayIsNotOfferedAgain(string sent, string listed, bool same)
         {
             var page = Page(null, Msg("m2", Me, 30, listed));
-            var h = new Harness(Page(null), page, page);
+            var h = new Harness(rewrites: true, Page(null), page, page);
             await h.Model.LoadAsync();
             h.Model.Run(ChatViewModel.SetDraft, sent);
             h.Model.Run(ChatViewModel.Send);

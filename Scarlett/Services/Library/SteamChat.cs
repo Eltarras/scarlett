@@ -23,7 +23,7 @@ namespace Scarlett.Services.Library
         private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
         private static readonly ChatAbilities Off = new(Read: false, Send: false, History: false, Unread: false, MaxLength: 0),
             // The longest Steam takes isn't published; its own page stops at 5000 and reports say 2048.
-            On = new(Read: true, Send: true, History: true, Unread: true, MaxLength: 2000);
+            On = new(Read: true, Send: true, History: true, Unread: true, MaxLength: 2000, Rewrites: true);
 
         private volatile SteamChatSession? _session;
         private Action<ChatEvent>? _said;

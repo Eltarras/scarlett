@@ -98,6 +98,16 @@ namespace Scarlett.Surfaces
         /// <summary>After this many failures in a row it isn't tried again by itself.</summary>
         public const int MostFailures = 4;
 
+        /// <summary>However it comes about (the page opened over and over, a service that drops it every minute), no more connections than this in an hour.</summary>
+        public const int MostAnHour = 30;
+
+        /// <summary>How long until another is within <see cref="MostAnHour"/>; those over an hour old are taken out of <paramref name="began"/>.</summary>
+        public static TimeSpan HourlyWait(DateTimeOffset now, System.Collections.Generic.Queue<DateTimeOffset> began)
+        {
+            while (began.Count > 0 && now - began.Peek() >= TimeSpan.FromHours(1)) began.Dequeue();
+            return began.Count < MostAnHour ? TimeSpan.Zero : began.Peek() + TimeSpan.FromHours(1) - now;
+        }
+
         public static bool Wanted(bool inFront, bool friendsShowing, bool asleep, bool signedIn, ChatStop stop, bool notGiven) =>
             inFront && friendsShowing && !asleep && signedIn && stop == ChatStop.None && !notGiven;
 

@@ -4365,13 +4365,13 @@
     <value>Tus amigos te ven en línea en Steam mientras la página Amigos está abierta</value>
   </data>
   <data name="SteamChatOnlineBody" xml:space="preserve">
-    <value>Igual que con la página de chat de Steam. Puedes desactivarlo abajo; es posible que entonces no lleguen los mensajes.</value>
+    <value>También si habías elegido Invisible. Puedes desactivarlo abajo; es posible que entonces no lleguen los mensajes.</value>
   </data>
   <data name="SteamChatSignIn" xml:space="preserve">
     <value>Usa el inicio de sesión de Steam que ya tienes</value>
   </data>
   <data name="SteamChatSignInBody" xml:space="preserve">
-    <value>Scarlett no guarda ninguna contraseña ni clave nueva. Los mensajes nunca se guardan.</value>
+    <value>Scarlett no guarda contraseñas ni claves nuevas, ni mensajes: solo cuándo abriste cada conversación por última vez.</value>
   </data>
   <data name="ChatWhileOpen" xml:space="preserve">
     <value>Conectado solo mientras la página Amigos está abierta</value>
