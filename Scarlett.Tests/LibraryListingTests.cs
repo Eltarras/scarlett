@@ -27,16 +27,7 @@ namespace Scarlett.Tests
             "2064: Read Only Memories", "_Under", "Öde", "Ode", "Zebra", "Hades II", "HADES II™", "Hades", "Ünder", "under", "",
         };
 
-        private static void InCulture(string name, Action test)
-        {
-            var before = CultureInfo.CurrentCulture;
-            try
-            {
-                CultureInfo.CurrentCulture = new CultureInfo(name);
-                test();
-            }
-            finally { CultureInfo.CurrentCulture = before; }
-        }
+        private static void InCulture(string name, Action test) => RegionalSettings.With(name, test);
 
         [Theory]
         [InlineData("en-US")]
