@@ -418,7 +418,7 @@ Feeds: `livingroom.quick-settings` (Quick settings' pages in order), `livingroom
 opens on).
 
 Actions: `livingroom.quick-settings.open`, `livingroom.running-games.open`, `livingroom.running-game.open` (a game),
-the Quick settings pages `livingroom.audio-output`, `livingroom.launcher-display`, `livingroom.wifi`,
+the Quick settings pages `livingroom.launcher-display`, `livingroom.wifi`,
 `livingroom.bluetooth`, `livingroom.controllers`, the running game's `livingroom.game.return`,
 `livingroom.game.ask-close`, `livingroom.game.force-close` (a game), `livingroom.display.select` (a display) and
 `livingroom.checkout.open` (a checkout link, shown as a code for the phone).

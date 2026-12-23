@@ -4612,10 +4612,6 @@ Menu · M    Exibir · V</value>
     <value>Saída de áudio</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="SwitchBetweenTheTvSpeakersAndHeadphones" xml:space="preserve">
-    <value>Alterne entre TV, alto-falantes e fones.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="LauncherDisplay" xml:space="preserve">
     <value>Tela do launcher</value>
     <comment>ShellPage.LivingRoom.cs</comment>
@@ -4672,16 +4668,8 @@ Menu · M    Exibir · V</value>
     <value> · Tela principal</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="CurrentOutput" xml:space="preserve">
-    <value>Saída atual</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="CouldnTSwitchAudioTrySoundSettings" xml:space="preserve">
     <value>Não foi possível trocar o áudio. Tente as configurações de som do Windows.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="WindowsSoundSettings" xml:space="preserve">
-    <value>Configurações de som do Windows</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
   <data name="WindowsHasNoWiFiAdapter" xml:space="preserve">

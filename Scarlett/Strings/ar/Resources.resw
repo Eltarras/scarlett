@@ -4613,10 +4613,6 @@ X / Y · X / Y
     <value>إخراج الصوت</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="SwitchBetweenTheTvSpeakersAndHeadphones" xml:space="preserve">
-    <value>التبديل بين التلفاز ومكبرات الصوت وسماعات الرأس.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="LauncherDisplay" xml:space="preserve">
     <value>شاشة المشغّل</value>
     <comment>ShellPage.LivingRoom.cs</comment>
@@ -4673,16 +4669,8 @@ X / Y · X / Y
     <value> · الشاشة الرئيسية</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="CurrentOutput" xml:space="preserve">
-    <value>الإخراج الحالي</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="CouldnTSwitchAudioTrySoundSettings" xml:space="preserve">
     <value>تعذّر تبديل الصوت. جرّب إعدادات الصوت في Windows.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="WindowsSoundSettings" xml:space="preserve">
-    <value>إعدادات الصوت في Windows</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
   <data name="WindowsHasNoWiFiAdapter" xml:space="preserve">
