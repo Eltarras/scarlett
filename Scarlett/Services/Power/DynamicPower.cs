@@ -1203,15 +1203,16 @@ namespace Scarlett.Services.Power
             }
             if (m.Kind == Kind.Raise || m.Kind == Kind.Probe)
             {
-                // Clearly less than before the raise, still under the target, with the GPU busy or unread: watts can't have
+                // Clearly less than before the raise, still under the target, with the GPU at work or unread: watts can't have
                 // cost frames, so the scene got heavier meanwhile, and the mean from before says nothing about the raise.
                 // It stands, and the shortfall is raised for from here; a second one only if the rate went on falling, and
                 // when the next gives nothing either, all of them go back. Taken back at once, the limit went down in the middle of a
                 // fall (the Legion Go 2, 2026-12-23: 12 to 10 W at 24.3 fps against 30, and on to 18.3). Under a plateau
                 // its own bounds decide.
-                if (!HasPlateau && Steady() && now - _metAt <= MetSeconds && after < t - b && after < m.Before - Beyond(m.Before)
+                if (!HasPlateau && Steady() && now - _metAt <= MetSeconds && after < t - b
+                    && after < m.Before - (m.Before >= t - b ? Band(m.Before) : Beyond(m.Before))
                     && (_unproven == 0 || after < m.Trig - Beyond(m.Trig))
-                    && m.To - (_unproven > 0 ? _unproven : m.From) <= MaxUnproven && !(gpu < GpuBusyPercent))
+                    && m.To - (_unproven > 0 ? _unproven : m.From) <= MaxUnproven && !(gpu < BusyGpuPercent))
                 {
                     _mark = null; _dropped = null;
                     if (_unproven == 0) _unproven = m.From;

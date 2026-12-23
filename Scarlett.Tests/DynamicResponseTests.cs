@@ -105,6 +105,53 @@ namespace Scarlett.Tests
             }
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void TheLoggedRaisesOf204537AreNotTakenBack(bool quick)
+        {
+            // The log's readings from 20:45:31 on, half a second apart: 30 at 10 W, then a scene getting heavier. The old
+            // rule went 10 → 11 → 10 → 12 → 10 W ("more watts don't raise it past 28 fps") and the rate fell to 18.3;
+            // 14 W held 30 a few seconds later. The readings are played whatever the rule does, so its extra watts show
+            // nothing here: even then it may not go down.
+            var readings = new (double Fps, double Gpu)[]
+            {
+                (30.0, 95), (30.0, 95), (30.0, 95), (30.0, 95), (30.0, 95), (30.0, 95), (30.0, 95), (30.0, 95), (30.0, 95), (30.0, 95), (30.0, 95),
+                (25.9, 80), (24.1, 80), (25.4, 99), (26.4, 99), (28.6, 99), (28.1, 99), (28.1, 99), (26.7, 99),
+                (24.6, 99), (25.5, 100), (26.1, 100), (24.3, 100), (23.9, 100), (23.3, 100), (22.9, 100),
+                (20.9, 100), (21.2, 96), (24.6, 96), (25.4, 96), (25.8, 96), (25.3, 96), (24.3, 96),
+            };
+            var rule = Go2Rule();
+            int limit = 10;
+            double t = 1, moved = -10;
+            foreach (var (fps, gpu) in readings)
+            {
+                t += 0.5;
+                // Not asked while a write is on its way.
+                if (t - moved < 1) continue;
+                int next = rule.Next(t, limit, 30, new DynamicSample(fps, gpu, quick ? fps : null), 5, 35, 30, settled: t - moved >= 2.15);
+                Assert.True(next >= limit, $"{limit} → {next} W at {fps} fps, {t - 1:F1} s in: {rule.Why}");
+                if (next != limit) moved = t;
+                limit = next;
+            }
+            Assert.True(limit >= 14, $"ends at {limit} W");
+        }
+
+        [Fact]
+        public void AFullGpuAtTheTargetIsNoRoom()
+        {
+            // 20:45:14–20:45:18: 30 fps at 9 W with the GPU at 57 %, then 29.3 at 100 %. The old rule went on down to 8 W, and
+            // the rate fell to 20.4.
+            var rule = Go2Rule();
+            double t = Held(rule, 9);
+            for (int i = 0; i < 4; i++, t += 0.5) rule.Next(t, 9, 30, new DynamicSample(30.0, 70, 30.0), 5, 35, 30);
+            foreach (double fps in new[] { 30.0, 30.0, 29.3, 29.3, 29.3 })
+            {
+                Assert.True(rule.Next(t, 9, 30, new DynamicSample(fps, 100, fps), 5, 35, 30) >= 9);
+                t += 0.5;
+            }
+        }
+
         [Fact]
         public void AFallInASteadySceneIsRaisedForOnOneReading()
         {
@@ -145,6 +192,12 @@ namespace Scarlett.Tests
             Within(results, 3, 2.2, 0.5);
             Assert.True(results.Min(r => r.Lowest) >= 25, $"down to {results.Min(r => r.Lowest):F1} fps");
         }
+
+        [Fact]
+        public void TheLoggedMinuteBeforeStaysNearerItsTarget() =>
+            // Before: 33.7 % under, with raises taken back at 26.5 and 24.7 fps as in the log. The scene itself swings to a
+            // third and back within seconds here, so some of it stays.
+            Within(Sessions(_ => LoggedBefore(), SessionDevice.Go2, 30, 9), 17, 10, 1.8);
 
         [Fact]
         public void PlayingOnStaysNearTheTarget() =>

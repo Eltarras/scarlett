@@ -173,6 +173,33 @@ namespace Scarlett.Tests
             return t < 25 ? 1 : t < 30 ? 1 - (t - 25) / 5 : t < 118 ? 0 : t < 124 ? (t - 118) / 6 * 0.6 : 0.6;
         }
 
+        /// <summary>
+        /// How light the scene was each half second from 20:44:17 to 20:45:52 of the same log: what the game gave (held at 30:
+        /// 30 over the GPU load) over what the heavier curve gives at the limit then felt. A dip to a third, a light walk with
+        /// the limit going from 13 to 8 W, and at 80 s a scene that gets half as heavy again in ten seconds, where raises were
+        /// taken back at 26.7 and 24.3 fps.
+        /// </summary>
+        private static readonly double[] Lightness =
+        {
+            2.60, 2.60, 2.60, 1.82, 2.02, 1.81, 1.26, 1.53, 1.76, 1.61, 1.33, 1.26, 1.49, 1.39, 1.69, 1.80, 1.66, 1.71, 1.82,
+            1.88, 0.97, 1.05, 1.11, 1.12, 1.10, 1.14, 1.17, 0.76, 0.82, 0.86, 0.86, 0.86, 0.89, 0.98, 1.10, 0.86, 0.86, 1.07,
+            1.07, 1.07, 1.07, 1.07, 1.07, 1.07, 1.07, 1.07, 0.94, 0.90, 0.89, 1.16, 1.16, 1.16, 0.98, 0.98, 0.98, 1.30, 1.30,
+            1.30, 1.30, 1.30, 1.30, 1.30, 1.30, 1.30, 1.31, 1.31, 1.31, 1.31, 1.31, 1.31, 1.31, 1.31, 0.87, 0.93, 0.95, 1.39,
+            0.95, 0.89, 0.93, 1.39, 1.05, 1.03, 1.01, 1.01, 1.03, 1.10, 1.02, 1.02, 0.89, 0.90, 1.62, 1.62, 1.62, 1.62, 1.62,
+            1.62, 1.62, 1.79, 1.93, 1.93, 1.93, 1.93, 1.93, 1.93, 1.87, 2.02, 2.02, 2.02, 2.02, 2.02, 2.02, 2.02, 2.60, 2.60,
+            2.60, 2.60, 2.60, 2.60, 1.67, 2.38, 2.28, 2.24, 2.21, 2.08, 1.84, 1.74, 2.52, 2.40, 2.23, 2.30, 2.60, 2.60, 2.15,
+            2.25, 2.14, 2.09, 2.13, 2.12, 2.11, 2.10, 2.14, 2.26, 2.38, 1.67, 1.67, 1.67, 1.67, 1.67, 1.67, 1.67, 2.03, 2.03,
+            2.03, 2.03, 2.03, 2.03, 2.03, 1.40, 1.40, 1.33, 1.35, 1.41, 1.08, 1.09, 1.08, 1.05, 0.98, 0.97, 0.99, 0.96, 0.93,
+            1.28, 1.25, 1.19, 1.14, 1.23, 0.89, 0.91, 0.91, 0.89, 0.86, 0.86, 0.89, 0.85, 0.77, 1.13, 1.10, 0.99, 0.99, 0.99,
+        };
+
+        /// <summary>Those 95 seconds over and over.</summary>
+        internal static SessionGame LoggedBefore() => new()
+        {
+            Free = (t, w) => At(Heavy, w, 1.0) * Lightness[(int)(t % 95 * 2 + 1e-6)],
+            Cap = 30,
+        };
+
         internal static SessionGame Logged(double cap = 30) => new() { Free = (t, w) => BlackFlag(w, LoggedScene(t)), Cap = cap };
 
         /// <summary>
