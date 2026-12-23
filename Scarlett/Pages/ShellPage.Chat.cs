@@ -119,7 +119,13 @@ namespace Scarlett.Pages
 
         void IShellHost.TypingEnded(string why) => EndTyping(why);
 
-        void IShellHost.OpenAccounts() =>
-            OpenSettingsAt(new SettingsView.Position(SettingsViewModel.AccountsId, null, InCategory: true, new Dictionary<string, string>()));
+        void IShellHost.OpenAccounts(FriendService? service) =>
+            OpenSettingsAt(new SettingsView.Position(SettingsViewModel.AccountsId, service switch
+            {
+                FriendService.Steam => L10n.Get("SteamAccount"),
+                FriendService.Epic => L10n.Get("EpicGamesAccount"),
+                FriendService.Xbox => L10n.Get("XboxFriends"),
+                _ => null,
+            }, InCategory: true, new Dictionary<string, string>()));
     }
 }

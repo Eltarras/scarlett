@@ -88,7 +88,7 @@ namespace Scarlett.Surfaces
             _feed = feed;
             _chatFeed = chatFeed;
             _view = view;
-            _model = new FriendsViewModel(() => feed.People, host.OpenTitle, host.OpenUri, chatFeed.Peek, p => OpenChat(p));
+            _model = new FriendsViewModel(() => feed.People, host.OpenTitle, host.OpenUri, chatFeed.Peek, p => OpenChat(p), () => feed.CanSignIn);
             // Resolved now, as the cursor needs the regions before the tab is first shown; drawn when the page is first built.
             _layout = layouts.Resolve(FriendsLayout.Surface, FriendsLayout.Resolve);
             var plan = _layout.Plan ?? FriendsLayout.LastResort();
@@ -344,7 +344,7 @@ namespace Scarlett.Surfaces
                 case PadButton.Down when _model.Run(FriendsViewModel.SelectNext): break;
                 case PadButton.Down when _more != null && _model.List.Count > 0: _onMore = true; break;
                 case PadButton.Down: return true;
-                case PadButton.A when _onMore: _host.OpenAccounts(); return true;
+                case PadButton.A when _onMore: OpenAccounts(); return true;
                 case PadButton.A when _onNotice: PressNotice(); return true;
                 case PadButton.X or PadButton.Y when !OnFriend: return true;
                 case PadButton.A: _model.Run(FriendsViewModel.Play); return true;
@@ -664,10 +664,13 @@ namespace Scarlett.Surfaces
                 : (L10n.Format("FriendsNotRead", names), L10n.Get("FriendsTryingAgain"), L10n.Get("FriendsNotReadBody"), L10n.Get("TryAgain"));
         }
 
+        /// <summary>Settings → Accounts, on the row of the service to sign in to when there is only one.</summary>
+        private void OpenAccounts() => _host.OpenAccounts(_model.SignInTo ?? (_feed.CanSignIn.Count == 1 ? _feed.CanSignIn[0] : null));
+
         private void PressNotice()
         {
             UiSound.Play(ElementSoundKind.Invoke);
-            if (FriendsStatus.Notice(_feed.States)?.State == FriendServiceState.SignInLost) _host.OpenAccounts();
+            if (FriendsStatus.Notice(_feed.States)?.State == FriendServiceState.SignInLost) OpenAccounts();
             else TryAgain();
         }
 
@@ -686,7 +689,7 @@ namespace Scarlett.Surfaces
         {
             _more = OfferRow("\uE710", L10n.Get("FriendsMore"), L10n.Format("FriendsNotSignedIn", string.Join(", ", _feed.SignedOut)));
             _more.Margin = new Thickness(0, 10, 0, 0);
-            _more.Tapped += (_, _) => _host.OpenAccounts();
+            _more.Tapped += (_, _) => OpenAccounts();
             return _more;
         }
 
@@ -761,17 +764,25 @@ namespace Scarlett.Surfaces
             foreach (var (filter, count) in _model.FilterOptions())
             {
                 bool on = filter == _model.Filter;
+                bool signIn = filter != null && count == 0; // not signed in to: says so at a glance, and offers it when picked
                 var chip = new Border
                 {
                     CornerRadius = Theming.Shape.CornerXXL, Padding = new Thickness(14, 5, 14, 6),
                     Background = new SolidColorBrush(on ? Palette.Selection : Palette.LightAt(Theming.Opacity.Fill)),
                     Child = new TextBlock
                     {
-                        Text = filter is FriendService s ? $"{s} {count}" : L10n.Format("All0", count),
+                        Text = signIn ? L10n.Format("FriendsSignInChip", filter!) : filter is FriendService s ? $"{s} {count}" : L10n.Format("All0", count),
                         FontSize = TypeRamp.BodySmall, FontWeight = on ? TypeRamp.SemiBold : TypeRamp.Regular,
                         Foreground = new SolidColorBrush(on ? Palette.TextOnLight : Palette.TextSecondary),
                     },
                 };
+                if (signIn && !on)
+                {
+                    // An outline rather than a fill: a way in, not a list.
+                    chip.Background = new SolidColorBrush(Colors.Transparent);
+                    chip.BorderBrush = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Strong));
+                    chip.BorderThickness = new Thickness(1);
+                }
                 chip.Tapped += (_, _) => { if (_model.Run(FriendsViewModel.FilterSet, filter)) Filtered(); };
                 chips.Children.Add(chip);
             }

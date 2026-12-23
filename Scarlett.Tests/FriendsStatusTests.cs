@@ -54,6 +54,48 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void FriendsStayOnThePageHoweverOftenTheServiceTimesOut()
+        {
+            var last = new FriendsLastKnown();
+            last.Take(FriendService.Steam, "me", new[] { new Person(FriendService.Steam, "1", "Ada", null, true, "Hades", null, null) }, linked: true, Now);
+            for (int minute = 2; minute < 300; minute += 2)
+            {
+                var shown = last.Take(FriendService.Steam, "me", null, linked: true, Now.AddMinutes(minute));
+                Assert.Equal("Ada", Assert.Single(shown).Name);
+                Assert.Equal(minute < 10, shown[0].Online); // after a while: here, but no longer said to be online
+            }
+            // A page of Steam's without a list, where there was one, is taken as one that went wrong.
+            Assert.True(last.Has(FriendService.Steam, "me"));
+            Assert.False(last.Has(FriendService.Steam, "another account"));
+            Assert.False(last.Has(FriendService.Xbox, null));
+        }
+
+        [Fact]
+        public void AServiceNotSignedInToHasAFilterThatOffersIt()
+        {
+            var signedOut = new List<FriendService> { FriendService.Xbox };
+            var people = new List<Person> { new(FriendService.Steam, "1", "Ada", null, true, null, null, null) };
+            var model = new FriendsViewModel(() => people, _ => { }, _ => { }, signedOut: () => signedOut);
+            model.Refresh();
+            Assert.Equal(new (FriendService?, int)[] { (null, 1), (FriendService.Steam, 1), (FriendService.Xbox, 0) }, model.FilterOptions());
+            Assert.True(model.Run(FriendsViewModel.FilterSet, FriendService.Xbox));
+            Assert.Equal(FriendService.Xbox, model.SignInTo);
+            Assert.Empty(model.List);
+            model.Refresh();
+            Assert.Equal(FriendService.Xbox, model.Filter); // stays while the player signs in
+            // Signed in: the same filter lists them.
+            signedOut.Clear();
+            people.Add(new(FriendService.Xbox, "2", "Bo", null, false, null, null, null));
+            model.Refresh();
+            Assert.Null(model.SignInTo);
+            Assert.Equal("Bo", Assert.Single(model.List).Name);
+            // Nobody anywhere: the page itself offers to sign in, not a row of filters.
+            people.Clear();
+            signedOut.Add(FriendService.Xbox);
+            Assert.Single(model.FilterOptions());
+        }
+
+        [Fact]
         public void AFailureIsTriedAgainSoonerAFewTimesForEachService()
         {
             var pace = new FriendsRefreshPace();

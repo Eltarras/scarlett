@@ -8445,6 +8445,12 @@ Menu · M    View · V</value>
   <data name="FriendsNotReadBody" xml:space="preserve">
     <value>Scarlett continuerà a riprovare. Se il problema resta, controlla la connessione a Internet oppure esci e accedi di nuovo in Impostazioni → Account.</value>
   </data>
+  <data name="FriendsSignInChip" xml:space="preserve">
+    <value>{0}: accedi</value>
+  </data>
+  <data name="FriendsSignInToBody" xml:space="preserve">
+    <value>Non hai eseguito l'accesso a {0} in Scarlett, quindi i tuoi amici lì non possono essere mostrati. Accedi in Impostazioni → Account.</value>
+  </data>
   <data name="FriendsTryingAgain" xml:space="preserve">
     <value>Nuovo tentativo automatico</value>
   </data>

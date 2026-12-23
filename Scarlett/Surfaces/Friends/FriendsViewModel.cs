@@ -55,15 +55,18 @@ namespace Scarlett.Surfaces
         private readonly Action<string> _openTitle, _openProfile;
         private readonly Func<Person, ChatPeek?> _peek;
         private readonly Func<Person, bool> _chat;
+        private readonly Func<IReadOnlyList<FriendService>> _signedOut;
 
         /// <param name="people">Everyone, from every linked service (FriendsFeed).</param>
         /// <param name="openTitle">Opens a game by name: its page, or its store page when it isn't in the library.</param>
         /// <param name="openProfile">Opens a friend's profile page.</param>
         /// <param name="peek">The last message with a friend; none by default.</param>
         /// <param name="chat">Opens the conversation with a friend, or says there is none to open.</param>
+        /// <param name="signedOut">The services the player isn't signed in to: a filter each, which offers to sign in. None by default.</param>
         public FriendsViewModel(Func<IReadOnlyList<Person>> people, Action<string> openTitle, Action<string> openProfile,
-            Func<Person, ChatPeek?>? peek = null, Func<Person, bool>? chat = null)
+            Func<Person, ChatPeek?>? peek = null, Func<Person, bool>? chat = null, Func<IReadOnlyList<FriendService>>? signedOut = null)
         {
+            _signedOut = signedOut ?? (() => Array.Empty<FriendService>());
             _peek = peek ?? (_ => null);
             _chat = chat ?? (_ => false);
             _people = people;
@@ -108,6 +111,12 @@ namespace Scarlett.Surfaces
         /// <summary>The service shown, or null for everyone.</summary>
         public FriendService? Filter { get; private set; }
 
+        /// <summary>The service filtered to when the player isn't signed in to it: the page offers to sign in instead of a list.</summary>
+        public FriendService? SignInTo => Filter is FriendService s && SignedOutOf(s) ? s : null;
+
+        /// <summary>Not signed in to, and nobody from it listed.</summary>
+        private bool SignedOutOf(FriendService service) => _signedOut().Contains(service) && !_people().Any(p => p.Service == service);
+
         public IReadOnlyList<Person> Playing { get; private set; } = None;
         public IReadOnlyList<Person> Online { get; private set; } = None;
         public IReadOnlyList<Person> Offline { get; private set; } = None;
@@ -150,8 +159,8 @@ namespace Scarlett.Surfaces
 
         private void Regroup()
         {
-            // The service filtered to has no friends left (signed out of): its chip is gone, so everyone shows again.
-            if (Filter is FriendService only && !_people().Any(p => p.Service == only)) Filter = null;
+            // The service filtered to has no friends left: its chip is gone, so everyone shows again. Signed out of, it stays, as the way back in.
+            if (Filter is FriendService only && SignInTo == null && !_people().Any(p => p.Service == only)) Filter = null;
             // Steam friends' last games come after the friends themselves: until the player picks somebody, a first friend
             // without a game gives way to the one the games put on top, or the page would open partway down the list.
             var key = !_picked && Index == 0 && Selected?.ShownGame == null ? null : SelectedKey;
@@ -200,7 +209,7 @@ namespace Scarlett.Surfaces
             return sections;
         }
 
-        /// <summary>"All" first, then each service that has friends, with how many.</summary>
+        /// <summary>"All" first, then each service that has friends, with how many, then those not signed in to, with none.</summary>
         public IReadOnlyList<(FriendService? Filter, int Count)> FilterOptions()
         {
             var people = _people();
@@ -210,6 +219,10 @@ namespace Scarlett.Surfaces
                 int n = people.Count(p => p.Service == s);
                 if (n > 0) options.Add((s, n));
             }
+            // With nobody at all the page itself offers to sign in.
+            if (people.Count > 0)
+                foreach (var s in _signedOut())
+                    if (SignedOutOf(s)) options.Add((s, 0));
             return options;
         }
 

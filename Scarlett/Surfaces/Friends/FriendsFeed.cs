@@ -54,6 +54,9 @@ namespace Scarlett.Surfaces
         /// <summary>The services the player isn't signed in to here, for the page's offer to sign in. Not one that merely didn't answer, or whose sign-in ended.</summary>
         public IReadOnlyList<FriendService> SignedOut => FriendsStatus.With(States, FriendServiceState.SignedOut);
 
+        /// <summary>The services with no sign-in here, never had or ended: the page's filters offer to sign in to each.</summary>
+        public IReadOnlyList<FriendService> CanSignIn => States.Where(s => s.Value is FriendServiceState.SignedOut or FriendServiceState.SignInLost).Select(s => s.Key).OrderBy(s => s).ToList();
+
         private string? _statesLogged;
 
         private void SetStates(Dictionary<FriendService, FriendServiceState> states)
@@ -112,6 +115,9 @@ namespace Scarlett.Surfaces
                 _epicLinked = epic != null;
                 _xboxLinked = xbox != null;
 
+                // Steam's page came without a list where there was one: a page that went wrong (a busy one, a sign-in page),
+                // not friends that are gone.
+                steamFailed |= steam == null && user != null && _lastKnown.Has(FriendService.Steam, user);
                 // Xbox and Epic say "no list" for a sign-in that couldn't be renewed too: signed out only once it is gone.
                 bool xboxSignedIn = XboxFriends.SignedIn;
                 // Windows couldn't say whether there is a sign-in: only a failure where Xbox friends have been seen before.

@@ -10519,6 +10519,12 @@
   <data name="FriendsNotReadBody" xml:space="preserve">
     <value>Scarlett akan terus mencoba. Jika tetap begini, periksa koneksi internet, atau keluar lalu masuk lagi di Pengaturan → Akun.</value>
   </data>
+  <data name="FriendsSignInChip" xml:space="preserve">
+    <value>{0}: masuk</value>
+  </data>
+  <data name="FriendsSignInToBody" xml:space="preserve">
+    <value>Anda belum masuk ke {0} di Scarlett, jadi teman Anda di sana tidak dapat ditampilkan. Masuk di Pengaturan → Akun.</value>
+  </data>
   <data name="FriendsTryingAgain" xml:space="preserve">
     <value>Akan dicoba lagi otomatis</value>
   </data>

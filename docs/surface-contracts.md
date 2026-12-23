@@ -148,7 +148,7 @@ Feeds:
 | --- | --- |
 | `friends.people` | Everyone in the list, in order: those with new messages, playing, online, offline (those with a known last game first), then those whose service doesn't say who is online. Friends. |
 | `friends.playing`, `friends.online`, `friends.offline` | The three groups, whole: a friend with new messages is in theirs too. Friends. |
-| `friends.filters` | The services the filter offers. |
+| `friends.filters` | The services the filter offers, last those the player isn't signed in to (with 0 friends). |
 | `friends.filter` | The service the list is filtered to, or none. |
 | `friends.selected` | The friend picked. One friend. |
 | `friends.selected.place` | The friend picked: their place in `friends.people`. |

@@ -130,7 +130,8 @@ namespace Scarlett.Surfaces
         void TypingEnded(string why);
 
         /// <summary>Settings at Accounts, where the player signs in to Steam, Epic and Xbox.</summary>
-        void OpenAccounts();
+        /// <param name="service">The account the cursor starts on; the first row without one.</param>
+        void OpenAccounts(FriendService? service = null);
 
         /// <summary>Off the search bar: back to the content, or on up to the header.</summary>
         void LeaveSearch(bool toHeader);

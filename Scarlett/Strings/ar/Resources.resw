@@ -10418,6 +10418,12 @@ X / Y · X / Y
   <data name="FriendsNotReadBody" xml:space="preserve">
     <value>سيواصل Scarlett المحاولة. إذا استمر ذلك، فتحقق من الاتصال بالإنترنت، أو سجّل الخروج ثم الدخول مجددًا من الإعدادات ← الحسابات.</value>
   </data>
+  <data name="FriendsSignInChip" xml:space="preserve">
+    <value>{0}: تسجيل الدخول</value>
+  </data>
+  <data name="FriendsSignInToBody" xml:space="preserve">
+    <value>لم تسجّل الدخول إلى {0} في Scarlett، لذلك لا يمكن عرض أصدقائك هناك. سجّل الدخول من الإعدادات ← الحسابات.</value>
+  </data>
   <data name="FriendsTryingAgain" xml:space="preserve">
     <value>ستتم إعادة المحاولة تلقائيًا</value>
   </data>

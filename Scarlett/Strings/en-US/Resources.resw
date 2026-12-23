@@ -10929,6 +10929,12 @@
   <data name="FriendsNotReadBody" xml:space="preserve">
     <value>Scarlett keeps trying. If it stays like this, check the internet connection, or sign out and in again under Settings → Accounts.</value>
   </data>
+  <data name="FriendsSignInChip" xml:space="preserve">
+    <value>{0}: sign in</value>
+  </data>
+  <data name="FriendsSignInToBody" xml:space="preserve">
+    <value>You aren't signed in to {0} in Scarlett, so your friends there can't be shown. Sign in under Settings → Accounts.</value>
+  </data>
   <data name="FriendsTryingAgain" xml:space="preserve">
     <value>Trying again on its own</value>
   </data>

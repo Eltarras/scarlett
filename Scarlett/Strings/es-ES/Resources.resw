@@ -4328,6 +4328,12 @@
   <data name="FriendsNotReadBody" xml:space="preserve">
     <value>Scarlett seguirá intentándolo. Si no se soluciona, comprueba la conexión a Internet o cierra sesión y vuelve a iniciarla en Ajustes → Cuentas.</value>
   </data>
+  <data name="FriendsSignInChip" xml:space="preserve">
+    <value>{0}: iniciar sesión</value>
+  </data>
+  <data name="FriendsSignInToBody" xml:space="preserve">
+    <value>No has iniciado sesión en {0} en Scarlett, así que no se pueden mostrar tus amigos de allí. Inicia sesión en Ajustes → Cuentas.</value>
+  </data>
   <data name="FriendsTryingAgain" xml:space="preserve">
     <value>Se reintentará automáticamente</value>
   </data>

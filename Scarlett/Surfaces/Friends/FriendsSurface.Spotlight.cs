@@ -82,7 +82,7 @@ namespace Scarlett.Surfaces
                 SizeBanner();
                 if (_onMore)
                 {
-                    var (view, button) = Message("\uE716", L10n.Get("FriendsMore"), L10n.Format("FriendsMoreBody", string.Join(", ", _feed.SignedOut)), L10n.Get("FriendsOpenAccounts"), _host.OpenAccounts);
+                    var (view, button) = Message("\uE716", L10n.Get("FriendsMore"), L10n.Format("FriendsMoreBody", string.Join(", ", _feed.SignedOut)), L10n.Get("FriendsOpenAccounts"), OpenAccounts);
                     // The cursor is on the row in the list; the button says what A does there.
                     button.BorderBrush = NoRing;
                     _body.Children.Add(view);
@@ -430,23 +430,32 @@ namespace Scarlett.Surfaces
             _nobody!.Children.Clear();
             _nobodyButton = null;
             _nobody.Visibility = nobody ? Visibility.Visible : Visibility.Collapsed;
-            _list!.Visibility = _spotlight!.Visibility = _filters!.Visibility = nobody ? Visibility.Collapsed : Visibility.Visible;
+            _list!.Visibility = _spotlight!.Visibility = nobody ? Visibility.Collapsed : Visibility.Visible;
+            // Filtered to a service that isn't signed in to: the others are a trigger away.
+            _filters!.Visibility = nobody && _model.SignInTo == null ? Visibility.Collapsed : Visibility.Visible;
             if (!nobody) return;
             if (!_feed.Loaded)
             {
                 _nobody.Children.Add(Message("\uE716", null, L10n.Get("CheckingYourFriends"), null, null).View);
                 return;
             }
+            if (_model.SignInTo is FriendService signIn)
+            {
+                var (offer, go) = Message("\uE716", L10n.Get(signIn switch { FriendService.Steam => "SignInToSteam", FriendService.Epic => "SignInToEpic", _ => "SignInToXbox" }), L10n.Format("FriendsSignInToBody", signIn), L10n.Get("FriendsOpenAccounts"), OpenAccounts);
+                _nobody.Children.Add(offer);
+                _nobodyButton = (go, OpenAccounts);
+                return;
+            }
             // Missing friends come before "no friends": a service that answered with nobody doesn't speak for the others.
             var notice = FriendsStatus.Notice(_feed.States)?.State;
             var again = NoticeWords();
             var (title, text, label, press) = notice == FriendServiceState.SignInLost
-                ? (again.Title, again.Body, again.Button, (Action)_host.OpenAccounts)
+                ? (again.Title, again.Body, again.Button, (Action)OpenAccounts)
                 : notice == FriendServiceState.Failed
                 ? (L10n.Get("FriendsUnreachableTitle"), L10n.Get("FriendsNotReadBody"), L10n.Get("TryAgain"), TryAgain)
                 : _feed.AnyLinked
                 ? (L10n.Get("NoFriendsToShowYet"), L10n.Get("FriendsNoneBody"), L10n.Get("TryAgain"), TryAgain)
-                : (L10n.Get("FriendsSignInTitle"), L10n.Get("FriendsSignInBody"), L10n.Get("FriendsOpenAccounts"), _host.OpenAccounts);
+                : (L10n.Get("FriendsSignInTitle"), L10n.Get("FriendsSignInBody"), L10n.Get("FriendsOpenAccounts"), OpenAccounts);
             var (view, button) = Message("\uE716", title, text, label, press);
             _nobody.Children.Add(view);
             _nobodyButton = (button, press);

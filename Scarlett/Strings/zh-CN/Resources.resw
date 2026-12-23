@@ -10544,6 +10544,12 @@ X / Y · X / Y
   <data name="FriendsNotReadBody" xml:space="preserve">
     <value>Scarlett 会继续重试。如果一直如此，请检查网络连接，或在“设置 → 账户”中退出后重新登录。</value>
   </data>
+  <data name="FriendsSignInChip" xml:space="preserve">
+    <value>{0}：登录</value>
+  </data>
+  <data name="FriendsSignInToBody" xml:space="preserve">
+    <value>你尚未在 Scarlett 中登录 {0}，因此无法显示那里的好友。请在“设置 → 账户”中登录。</value>
+  </data>
   <data name="FriendsTryingAgain" xml:space="preserve">
     <value>将自动重试</value>
   </data>
