@@ -1102,10 +1102,10 @@ namespace Scarlett.Tests
                 Assert.Equal(moves[i].T + 2, moves[i + 1].T);
             }
             // The first trial once the window holds ten seconds of readings (the long mean says whether a frame limit may
-            // be holding the rate); then each wait twice the last, from 10 s, up to 300 s, and the window full again.
+            // be holding the rate); then each wait twice the last, from a minute, up to 300 s.
             var trials = new List<double>();
             for (int i = 0; i < moves.Count; i += 2) trials.Add(moves[i].T);
-            Assert.Equal(new[] { 11.0, 25, 47, 89, 171, 333, 635, 937, 1239 }, trials);
+            Assert.Equal(new[] { 11.0, 73, 195, 437, 739, 1041 }, trials);
         }
 
         [Fact]
@@ -1158,7 +1158,7 @@ namespace Scarlett.Tests
         [Fact]
         public void ChangedTargetClearsTheWaits()
         {
-            // Trials to 19 W given back at 13 s and 27 s: 19 W waits until 47 s. With the same target nothing moves by
+            // A trial to 19 W given back at 13 s: 19 W waits until 73 s. With the same target nothing moves by
             // 45 s; with a new target (59, still in the band at 60) the wait is gone and the trial goes once the window
             // holds ten seconds again, at 39 s.
             foreach (int target in new[] { 60, 59 })
@@ -1329,12 +1329,13 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void NoReadingIsUsedWithinResponseSecondsOfAMove()
+        public void WithinResponseSecondsOfALoweringOnlyAFallMovesTheLimit()
         {
             // Haste at 12 W (60.4) held at 60, then a target of 40: the carried surplus is lowered for at 11 s, to 10 W.
             // Readings come every half second. Those taken before 14.5 s (11 + ResponseSeconds) still show the old
-            // limit on a device; here they are replaced by 5 fps or 200 fps, and nothing changes: the limit holds at
-            // 10 W through them, and every call after is the same as with the true readings (the next move at 14.5 s).
+            // limit on a device; here they are replaced by 200 fps and nothing changes: the limit holds at 10 W through
+            // them, and every call after is the same as with the true readings (the next move at 14.5 s). Replaced by 5
+            // fps they are a fall no old limit explains: the lowering is given back, at the second of them.
             static List<(double T, int Limit, int Next)> Run(DynamicPower rule, double? junk)
             {
                 var log = new List<(double, int, int)>();
@@ -1359,15 +1360,11 @@ namespace Scarlett.Tests
             var truth = Run(new DynamicPower(), null);
             var low = Run(new DynamicPower(), 5.0);
             var high = Run(new DynamicPower(), 200.0);
-            Assert.Equal(truth, low);
             Assert.Equal(truth, high);
+            Assert.Equal((12.0, 10, 12), low.Find(e => e.T > 11.0 && e.Next != e.Limit));
             var moves = truth.FindAll(e => e.Next != e.Limit);
             Assert.Equal((11.0, 12, 10), (moves[0].T, moves[0].Limit, moves[0].Next));
             Assert.Equal(14.5, moves[1].T);
-            foreach (var e in low)
-                if (e.T > 11.0 && e.T < 14.5) Assert.Equal((10, 10), (e.Limit, e.Next));
-            // With no wait the 5 fps readings are a shortfall far under the target, and the rule climbs on them.
-            Assert.NotEqual(truth, Run(Instant(), 5.0));
         }
 
         [Fact]
