@@ -27,6 +27,8 @@ namespace Scarlett.Surfaces
         /// <summary>The strip's and the buttons' tops as the layout gave them: when the page moves its buttons, the strip goes along.</summary>
         private double _timesTop, _timesButtonsTop;
         private bool _timesFitQueued;
+        /// <summary>How far the shade behind the strip reaches past its text.</summary>
+        private const double TimesShadeX = 14, TimesShadeY = 10;
 
         private void PrepareTimes(LayoutPlan layout)
         {
@@ -96,7 +98,7 @@ namespace Scarlett.Surfaces
             }
             long played = game != null && !SettingsStore.Data.HidePlayStats ? PlayStats.SecondsPlayed(game) ?? 0 : 0;
             string? own = played > 0 ? PlayStats.Describe(game!) : null;
-            var from = string.Join("\n", times, played, own, Palette.OverlayLight, Palette.TextStrong);
+            var from = string.Join("\n", times, played, own, Palette.OverlayLight, Palette.TextStrong, Palette.ShadeAt(Theming.Opacity.Pill));
             GpTimes.Visibility = Visibility.Visible;
             if (from != _timesFrom)
             {
@@ -151,9 +153,12 @@ namespace Scarlett.Surfaces
                 Grid.SetColumn(column, i);
                 columns.Children.Add(column);
             }
-            // Its foot is level with the buttons', with or without bars. Out of sight until it is known to fit.
+            // Its foot is level with the buttons', with or without bars. The chips' shade is behind it, reaching out of its
+            // place on every side, as the art can be white here. Out of sight until it is known to fit.
             return new StackPanel
             {
+                Padding = new Thickness(TimesShadeX, TimesShadeY, TimesShadeX, TimesShadeY), Margin = new Thickness(-TimesShadeX, -TimesShadeY, -TimesShadeX, -TimesShadeY),
+                Background = new SolidColorBrush(Palette.ShadeAt(Theming.Opacity.Pill)), CornerRadius = Shape.CornerLarge,
                 Spacing = own != null ? 7 : 4, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Right,
                 Opacity = 0, Children = { heading, columns },
             };
@@ -203,7 +208,7 @@ namespace Scarlett.Surfaces
             var width = GameTimesFit.Width(Place(GpTimes), others, ((Grid)strip.Children[1]).ColumnDefinitions.Count,
                 Metrics.GamePage.TimesMaxWidth, Metrics.GamePage.TimesClear, Metrics.GamePage.TimesLeastColumn);
             strip.Opacity = width != null ? 1 : 0;
-            if (width is double fits) strip.Width = fits;
+            if (width is double fits) strip.Width = fits + 2 * TimesShadeX;
         }
     }
 }
