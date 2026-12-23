@@ -630,7 +630,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameLogosDescription" xml:space="preserve">
-    <value>عرض شعار اللعبة كعنوان لها في الرئيسية. أوقفه لعرض الاسم كنص عادي.</value>
+    <value>عرض شعار اللعبة كعنوان لها في الرئيسية وفي صفحات الألعاب. أوقفه لعرض الاسم كنص عادي.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameName" xml:space="preserve">
@@ -660,6 +660,34 @@
   <data name="GamesShownDescription" xml:space="preserve">
     <value>اختر عدد الألعاب الأخيرة التي تظهر على رف الرئيسية.</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OpeningGames" xml:space="preserve">
+    <value>فتح الألعاب</value>
+    <comment>Settings → Home, section heading</comment>
+  </data>
+  <data name="PressAOnAGame" xml:space="preserve">
+    <value>عند الضغط على A فوق لعبة</value>
+    <comment>Settings → Home; A is the controller button</comment>
+  </data>
+  <data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>في الرئيسية وفي المكتبة، للألعاب والتطبيقات المغلقة. الخيار الآخر متاح دائمًا في ≡ الخيارات.</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+  </data>
+  <data name="PressAOpensPage" xml:space="preserve">
+    <value>فتح صفحتها</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="PressAStarts" xml:space="preserve">
+    <value>تشغيلها</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="GamePage" xml:space="preserve">
+    <value>صفحة اللعبة</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+  </data>
+  <data name="AppPage" xml:space="preserve">
+    <value>صفحة التطبيق</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
   </data>
   <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>ألعاب لها تخطيط خاص</value>
@@ -2325,7 +2353,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="MinimalUiDescription" xml:space="preserve">
-    <value>إخفاء شارة المصدر وعنوان «تابع اللعب» المنفصل في الرئيسية.</value>
+    <value>إخفاء عنوان «تابع اللعب» المنفصل في الرئيسية، والشارات فوق اسم اللعبة التي توضح مصدرها في الرئيسية وفي صفحات الألعاب.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ExperimentalDeviceName" xml:space="preserve">
@@ -4585,10 +4613,6 @@ X / Y · X / Y
     <value>إخراج الصوت</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="SwitchBetweenTheTvSpeakersAndHeadphones" xml:space="preserve">
-    <value>التبديل بين التلفاز ومكبرات الصوت وسماعات الرأس.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="LauncherDisplay" xml:space="preserve">
     <value>شاشة المشغّل</value>
     <comment>ShellPage.LivingRoom.cs</comment>
@@ -4645,16 +4669,8 @@ X / Y · X / Y
     <value> · الشاشة الرئيسية</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="CurrentOutput" xml:space="preserve">
-    <value>الإخراج الحالي</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="CouldnTSwitchAudioTrySoundSettings" xml:space="preserve">
     <value>تعذّر تبديل الصوت. جرّب إعدادات الصوت في Windows.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="WindowsSoundSettings" xml:space="preserve">
-    <value>إعدادات الصوت في Windows</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
   <data name="WindowsHasNoWiFiAdapter" xml:space="preserve">
@@ -10879,11 +10895,74 @@ X / Y · X / Y
   <data name="ChatUnconfirmed" xml:space="preserve">
     <value>لم يتم التأكيد بعد</value>
   </data>
+  <data name="ChatUnlisted0" xml:space="preserve">
+    <value>لم يتم التأكيد: قبِل {0} الرسالة لكنه لا يعرضها. تحقّق في {0} قبل إرسالها مجددًا.</value>
+  </data>
+  <data name="ChatNotConfirmedTo0" xml:space="preserve">
+    <value>لم يتم تأكيد رسالتك إلى {0}</value>
+  </data>
   <data name="ChatNotSentTo0" xml:space="preserve">
     <value>لم تُرسل رسالتك إلى {0}</value>
   </data>
   <data name="ChatCouldntSend" xml:space="preserve">
     <value>لم تُرسل</value>
+  </data>
+  <data name="ChatPicture" xml:space="preserve">
+    <value>صورة</value>
+  </data>
+  <data name="ChatSticker" xml:space="preserve">
+    <value>ملصق</value>
+  </data>
+  <data name="ChatClip" xml:space="preserve">
+    <value>مقطع أو لقطة شاشة</value>
+  </data>
+  <data name="ChatVoice" xml:space="preserve">
+    <value>رسالة صوتية</value>
+  </data>
+  <data name="ChatGame" xml:space="preserve">
+    <value>لعبة أو دعوة</value>
+  </data>
+  <data name="ChatSeeIn0" xml:space="preserve">
+    <value>شاهدها في تطبيق {0}</value>
+  </data>
+  <data name="ChatTyping0" xml:space="preserve">
+    <value>{0} يكتب الآن…</value>
+  </data>
+  <data name="ChatNotAllowed0" xml:space="preserve">
+    <value>لم تُرسل: لم يسمح {0} بذلك. قد يكون السبب إعدادات الخصوصية.</value>
+  </data>
+  <data name="ChatTooFast" xml:space="preserve">
+    <value>لم تُرسل: رسائل كثيرة دفعة واحدة. انتظر قليلاً.</value>
+  </data>
+  <data name="ChatStoppedRefused0" xml:space="preserve">
+    <value>رفض {0} الطلب</value>
+  </data>
+  <data name="ChatStoppedTooMuch0" xml:space="preserve">
+    <value>يقول {0} إن الطلبات كثيرة جدًا</value>
+  </data>
+  <data name="ChatStoppedSignIn0" xml:space="preserve">
+    <value>لم يعد {0} يقبل تسجيل دخولك</value>
+  </data>
+  <data name="ChatStoppedElsewhere0" xml:space="preserve">
+    <value>محادثة {0} مفتوحة في مكان آخر</value>
+  </data>
+  <data name="ChatStoppedNoAnswer0" xml:space="preserve">
+    <value>يتعذر الوصول إلى {0}</value>
+  </data>
+  <data name="ChatStoppedBody" xml:space="preserve">
+    <value>توقف Scarlett ولن يحاول مجددًا من تلقاء نفسه.</value>
+  </data>
+  <data name="XboxChat" xml:space="preserve">
+    <value>محادثة Xbox</value>
+  </data>
+  <data name="XboxChatDescription" xml:space="preserve">
+    <value>اقرأ رسائل أصدقائك على Xbox ورد عليها في صفحة الأصدقاء. ميزة غير رسمية ولم توافق عليها Microsoft.</value>
+  </data>
+  <data name="XboxChatNeedsAccount" xml:space="preserve">
+    <value>سجّل الدخول إلى Xbox أولاً</value>
+  </data>
+  <data name="XboxChatIsOff" xml:space="preserve">
+    <value>محادثة Xbox متوقفة. يمكنك تشغيلها من الإعدادات ← الحسابات.</value>
   </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
@@ -11062,6 +11141,22 @@ X / Y · X / Y
   <data name="SteamNotSignedInShort" xml:space="preserve">
     <value>لم يتم تسجيل الدخول إلى Steam</value>
     <comment>SteamWait.cs — before SteamStartsWhen: signing in to Steam in Scarlett would start the download now</comment>
+  </data>
+  <data name="0NeedsAnUpdateBeforeItStarts" xml:space="preserve">
+    <value>تحتاج {0} إلى تحديث قبل أن تبدأ</value>
+    <comment>LaunchSurface.cs — asked after Play; {0} = the game. The button is UpdateNow</comment>
+  </data>
+  <data name="0IsStillUpdating" xml:space="preserve">
+    <value>ما زال تحديث {0} جاريًا. راجع المكتبة ← التنزيلات.</value>
+    <comment>LaunchSurface.cs — Play pressed while the game's update is downloading; {0} = the game</comment>
+  </data>
+  <data name="EpicSignInKept0FromStarting" xml:space="preserve">
+    <value>تعذّر تسجيل الدخول إلى Epic، لذلك لم تبدأ {0}. تحقق من الاتصال، أو سجّل الدخول من جديد في الإعدادات ← الحسابات.</value>
+    <comment>LaunchSurface.cs — {0} = the game</comment>
+  </data>
+  <data name="EpicCouldntStart0" xml:space="preserve">
+    <value>تعذّر على أداة تنزيل Epic بدء {0}. حاول مرة أخرى، أو أعد تشغيل Scarlett.</value>
+    <comment>LaunchSurface.cs — Epic's downloader didn't start the game, for a reason Scarlett doesn't know; {0} = the game</comment>
   </data>
   <data name="ButtonControl" xml:space="preserve">
     <value>التحكم في الأزرار</value>

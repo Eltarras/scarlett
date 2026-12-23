@@ -235,7 +235,7 @@ namespace Scarlett.Pages
                 GpStore = GpStore, GpStoreIcon = GpStoreIcon, GpStoreText = GpStoreText, GpMore = GpMore, GpDownload = GpDownload,
                 GpDlTitle = GpDlTitle, GpDlDetail = GpDlDetail, GpDlBar = GpDlBar, GpDlPause = GpDlPause, GpDlPauseText = GpDlPauseText,
                 GpDlCancel = GpDlCancel, GpLaunch = GpLaunch, GpPerformance = GpPerformance, GpAbout = GpAbout, GpMediaBlock = GpMediaBlock, GpDescFrame = GpDescFrame,
-                GpDescScroll = GpDescScroll, GpDesc = GpDesc, GpMediaLabel = GpMediaLabel, GpMedia = GpMedia, GpHints = GpHints,
+                GpDescScroll = GpDescScroll, GpDesc = GpDesc, GpFacts = GpFacts, GpMediaLabel = GpMediaLabel, GpMedia = GpMedia, GpHints = GpHints,
                 MediaViewer = MediaViewer, MediaImage = MediaImage, MediaVideoHost = MediaVideoHost,
             }, gamePage?.Plan ?? GamePageLayout.LastResort());
             // The loading screen's parts go where its layout puts them, inside the game page's place for it.
@@ -414,9 +414,9 @@ namespace Scarlett.Pages
                 OverlayService.Start();
                 QuickResume.Prune();
             }
-            Action quickResumeChanged = () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); _homeSurface.RefreshQuickResume(); _gamePage.Refresh(); });
+            Action quickResumeChanged = () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); _homeSurface.RefreshQuickResume(); _gamePage.Refresh(); LibraryPromptFollows(); });
             Lifetime.On(() => QuickResume.Changed += quickResumeChanged, () => QuickResume.Changed -= quickResumeChanged, "QuickResume.Changed");
-            Action powerChanged = () => DispatcherQueue.TryEnqueue(_homeSurface.RefreshQuickResume);
+            Action powerChanged = () => DispatcherQueue.TryEnqueue(() => { _homeSurface.RefreshQuickResume(); LibraryPromptFollows(); });
             Lifetime.On(() => PowerService.Changed += powerChanged, () => PowerService.Changed -= powerChanged, "PowerService.Changed");
             // The firmware doesn't take the power limit (a Legion Go after a resume from hibernate), said once per episode,
             // or holds it at the edge of a range it narrowed by itself, said once per held value.
@@ -440,6 +440,9 @@ namespace Scarlett.Pages
                 () => Services.Downloads.DownloadManager.Changed -= OnDownloadsChanged, "DownloadManager.Changed");
             Lifetime.On(() => Services.Downloads.DownloadManager.Finished += OnDownloadFinished,
                 () => Services.Downloads.DownloadManager.Finished -= OnDownloadFinished, "DownloadManager.Finished");
+            // Windows answered after a page was told that it hadn't yet: what stood in for the answer follows.
+            Action<string> secretAnswered = name => DispatcherQueue.TryEnqueue(() => OnSecretAnswered(name));
+            Lifetime.On(() => SecretStore.Answered += secretAnswered, () => SecretStore.Answered -= secretAnswered, "SecretStore.Answered");
             ApplySettings();
             Action libraryChanged = () => DispatcherQueue.TryEnqueue(Rebuild);
             Lifetime.On(() => LibraryService.Changed += libraryChanged, () => LibraryService.Changed -= libraryChanged, "LibraryService.Changed");
@@ -964,6 +967,23 @@ namespace Scarlett.Pages
             if (!IsTabVisible(ShowingTab)) ShowTab(_homeSurface);
         }
 
+        /// <summary>Whether Windows keeps this secret is known now, and wasn't when it was asked for (<see cref="SecretStore.Answered"/>).</summary>
+        private void OnSecretAnswered(string name)
+        {
+            if (name == Services.Library.XboxFriends.SignInSecret)
+            {
+                _friendsFeed.XboxSignInAnswered();
+                _chatFeed.SignInAnswered();
+                PlayStats.XboxSignInAnswered();
+            }
+            else if (name == SecretStore.SteamGridDb && ArtworkService.ApiKey != null)
+            {
+                ArtworkService.KeyAnswered();
+                Rebuild();
+            }
+            ActiveSettings?.Refresh();
+        }
+
         internal void ApplyOnboardingPreferences(bool epicLinked)
         {
             ApplyVisibleTabs();
@@ -1094,6 +1114,15 @@ namespace Scarlett.Pages
 
         /// <summary>One footer hint's elements: the panel in FooterHints, and its words.</summary>
         private sealed record FooterHint(StackPanel View, TextBlock Label);
+
+        /// <summary>
+        /// A game started, ended or was suspended: the Library's A prompt depends on that where A starts games (GamePress).
+        /// Home writes its own prompt again.
+        /// </summary>
+        private void LibraryPromptFollows()
+        {
+            if (SettingsStore.Data.StartGamesWithA && ShowingTab == _librarySurface) UpdateFooter();
+        }
 
         private void UpdateFooter()
         {

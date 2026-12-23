@@ -630,7 +630,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameLogosDescription" xml:space="preserve">
-    <value>Mostra o logo do jogo como título no Início. Desative para mostrar o nome em texto simples.</value>
+    <value>Mostra o logo do jogo como título no Início e nas páginas dos jogos. Desative para mostrar o nome em texto simples.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameName" xml:space="preserve">
@@ -660,6 +660,34 @@
   <data name="GamesShownDescription" xml:space="preserve">
     <value>Escolha quantos jogos recentes aparecem na prateleira do Início.</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OpeningGames" xml:space="preserve">
+    <value>Abrir jogos</value>
+    <comment>Settings → Home, section heading</comment>
+  </data>
+  <data name="PressAOnAGame" xml:space="preserve">
+    <value>Ao pressionar A em um jogo</value>
+    <comment>Settings → Home; A is the controller button</comment>
+  </data>
+  <data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>No Início e na Biblioteca, para jogos e apps fechados. A outra opção está sempre em ≡ Opções.</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+  </data>
+  <data name="PressAOpensPage" xml:space="preserve">
+    <value>Abrir a página dele</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="PressAStarts" xml:space="preserve">
+    <value>Iniciar</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="GamePage" xml:space="preserve">
+    <value>Página do jogo</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+  </data>
+  <data name="AppPage" xml:space="preserve">
+    <value>Página do app</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
   </data>
   <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>Jogos com mapa próprio</value>
@@ -2325,7 +2353,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="MinimalUiDescription" xml:space="preserve">
-    <value>Oculta o selo de origem e o título Continue jogando separado no Início.</value>
+    <value>Oculta o título Continue jogando separado no Início e os selos acima do nome do jogo que indicam de onde ele é, no Início e nas páginas dos jogos.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ExperimentalDeviceName" xml:space="preserve">
@@ -4584,10 +4612,6 @@ Menu · M    Exibir · V</value>
     <value>Saída de áudio</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="SwitchBetweenTheTvSpeakersAndHeadphones" xml:space="preserve">
-    <value>Alterne entre TV, alto-falantes e fones.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="LauncherDisplay" xml:space="preserve">
     <value>Tela do launcher</value>
     <comment>ShellPage.LivingRoom.cs</comment>
@@ -4644,16 +4668,8 @@ Menu · M    Exibir · V</value>
     <value> · Tela principal</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="CurrentOutput" xml:space="preserve">
-    <value>Saída atual</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="CouldnTSwitchAudioTrySoundSettings" xml:space="preserve">
     <value>Não foi possível trocar o áudio. Tente as configurações de som do Windows.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="WindowsSoundSettings" xml:space="preserve">
-    <value>Configurações de som do Windows</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
   <data name="WindowsHasNoWiFiAdapter" xml:space="preserve">
@@ -10707,11 +10723,74 @@ Menu · M    Exibir · V</value>
   <data name="ChatUnconfirmed" xml:space="preserve">
     <value>Ainda não confirmada</value>
   </data>
+  <data name="ChatUnlisted0" xml:space="preserve">
+    <value>Não confirmada: {0} aceitou, mas não mostra a mensagem. Verifique em {0} antes de enviar de novo.</value>
+  </data>
+  <data name="ChatNotConfirmedTo0" xml:space="preserve">
+    <value>Sua mensagem para {0} não foi confirmada</value>
+  </data>
   <data name="ChatNotSentTo0" xml:space="preserve">
     <value>Sua mensagem para {0} não foi enviada</value>
   </data>
   <data name="ChatCouldntSend" xml:space="preserve">
     <value>Não enviada</value>
+  </data>
+  <data name="ChatPicture" xml:space="preserve">
+    <value>Imagem</value>
+  </data>
+  <data name="ChatSticker" xml:space="preserve">
+    <value>Figurinha</value>
+  </data>
+  <data name="ChatClip" xml:space="preserve">
+    <value>Clipe ou captura</value>
+  </data>
+  <data name="ChatVoice" xml:space="preserve">
+    <value>Mensagem de voz</value>
+  </data>
+  <data name="ChatGame" xml:space="preserve">
+    <value>Jogo ou convite</value>
+  </data>
+  <data name="ChatSeeIn0" xml:space="preserve">
+    <value>Veja no app do {0}</value>
+  </data>
+  <data name="ChatTyping0" xml:space="preserve">
+    <value>{0} está digitando…</value>
+  </data>
+  <data name="ChatNotAllowed0" xml:space="preserve">
+    <value>Não enviada: {0} não permitiu. Pode ser pelas configurações de privacidade.</value>
+  </data>
+  <data name="ChatTooFast" xml:space="preserve">
+    <value>Não enviada: mensagens demais de uma vez. Espere um pouco.</value>
+  </data>
+  <data name="ChatStoppedRefused0" xml:space="preserve">
+    <value>{0} recusou</value>
+  </data>
+  <data name="ChatStoppedTooMuch0" xml:space="preserve">
+    <value>{0} diz que recebeu pedidos demais</value>
+  </data>
+  <data name="ChatStoppedSignIn0" xml:space="preserve">
+    <value>{0} não aceita mais seu login</value>
+  </data>
+  <data name="ChatStoppedElsewhere0" xml:space="preserve">
+    <value>Seu chat do {0} está aberto em outro lugar</value>
+  </data>
+  <data name="ChatStoppedNoAnswer0" xml:space="preserve">
+    <value>Não foi possível acessar {0}</value>
+  </data>
+  <data name="ChatStoppedBody" xml:space="preserve">
+    <value>O Scarlett parou e não tentará de novo sozinho.</value>
+  </data>
+  <data name="XboxChat" xml:space="preserve">
+    <value>Chat do Xbox</value>
+  </data>
+  <data name="XboxChatDescription" xml:space="preserve">
+    <value>Leia e responda aos amigos do Xbox na página Amigos. Não é oficial nem aprovado pela Microsoft.</value>
+  </data>
+  <data name="XboxChatNeedsAccount" xml:space="preserve">
+    <value>Primeiro entre no Xbox</value>
+  </data>
+  <data name="XboxChatIsOff" xml:space="preserve">
+    <value>O chat do Xbox está desativado. Você pode ativá-lo em Configurações → Contas.</value>
   </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
@@ -10890,6 +10969,22 @@ Menu · M    Exibir · V</value>
   <data name="SteamNotSignedInShort" xml:space="preserve">
     <value>Sem login na Steam</value>
     <comment>SteamWait.cs — before SteamStartsWhen: signing in to Steam in Scarlett would start the download now</comment>
+  </data>
+  <data name="0NeedsAnUpdateBeforeItStarts" xml:space="preserve">
+    <value>{0} precisa de uma atualização antes de iniciar</value>
+    <comment>LaunchSurface.cs — asked after Play; {0} = the game. The button is UpdateNow</comment>
+  </data>
+  <data name="0IsStillUpdating" xml:space="preserve">
+    <value>{0} ainda está sendo atualizado. Veja em Biblioteca → Downloads.</value>
+    <comment>LaunchSurface.cs — Play pressed while the game's update is downloading; {0} = the game</comment>
+  </data>
+  <data name="EpicSignInKept0FromStarting" xml:space="preserve">
+    <value>Não foi possível entrar na Epic, então {0} não iniciou. Verifique a conexão ou entre de novo em Configurações → Contas.</value>
+    <comment>LaunchSurface.cs — {0} = the game</comment>
+  </data>
+  <data name="EpicCouldntStart0" xml:space="preserve">
+    <value>O programa de download da Epic não conseguiu iniciar {0}. Tente de novo ou reinicie o Scarlett.</value>
+    <comment>LaunchSurface.cs — Epic's downloader didn't start the game, for a reason Scarlett doesn't know; {0} = the game</comment>
   </data>
   <data name="ButtonControl" xml:space="preserve">
     <value>Controle dos botões</value>

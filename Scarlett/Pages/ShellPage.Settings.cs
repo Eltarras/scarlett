@@ -169,6 +169,10 @@ namespace Scarlett.Pages
                     ArtworkService.ClearMisses();
                     Rebuild();
                     break;
+                // The A prompt says what it does now, on Home and in the Library (GamePress).
+                case nameof(ScarlettSettingsData.StartGamesWithA):
+                    UpdateFooter();
+                    break;
                 case nameof(ScarlettSettingsData.ProfileName):
                     ApplyProfileName();
                     break;

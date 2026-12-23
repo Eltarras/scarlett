@@ -91,6 +91,11 @@ namespace Scarlett.Models
         /// </summary>
         public string? AchievementPopups { get; set; } = "auto";
         /// <summary>
+        /// Xbox messages in Scarlett are turned off (XboxChat). On otherwise for anyone signed in to Xbox here: they use the
+        /// sign-in the player already made.
+        /// </summary>
+        public bool XboxChatOff { get; set; }
+        /// <summary>
         /// The notice for a friend's new message: "off", or "outside-games" (while Scarlett is in front). Anything else counts
         /// as "outside-games" (MessagePopupRule.ModeFor).
         /// </summary>
@@ -99,8 +104,8 @@ namespace Scarlett.Models
         public string? AchievementPopupStyle { get; set; } = "capsule";
         /// <summary>Where it shows over the game: "top-left", "top", "top-right", "bottom-left", "bottom" or "bottom-right".</summary>
         public string? AchievementPopupPosition { get; set; } = "bottom";
-        /// <summary>Kept in the Credential Locker, not in the settings file. Saved with SecretStore.Set, which says when Windows refuses it.</summary>
-        [JsonIgnore] public string? SteamGridDbApiKey => Scarlett.Services.SecretStore.Get("SteamGridDB");
+        /// <summary>Kept in the Credential Locker, not in the settings file. Saved with SecretStore.SetAsync, which says when Windows refuses it. Null too while Windows hasn't said (SecretStore.Unreadable).</summary>
+        [JsonIgnore] public string? SteamGridDbApiKey => Scarlett.Services.SecretStore.Get("SteamGridDB") ?? LegacySteamGridDbApiKey;
         public string? LinkedSteamId { get; set; }
         public Dictionary<GamepadInputId, int> DefaultControllerMap { get; set; } = new();
         public Dictionary<string, Dictionary<GamepadInputId, int>> GameControllerMaps { get; set; } = new();
@@ -205,7 +210,7 @@ namespace Scarlett.Models
         /// </summary>
         public DesktopControlsSettings DesktopControls { get; set; } = new();
         /// <summary>Optional: local-currency prices for Epic / GOG in the unified store. Kept and saved as the SteamGridDB key.</summary>
-        [JsonIgnore] public string? IsThereAnyDealKey => Scarlett.Services.SecretStore.Get("IsThereAnyDeal");
+        [JsonIgnore] public string? IsThereAnyDealKey => Scarlett.Services.SecretStore.Get("IsThereAnyDeal") ?? LegacyIsThereAnyDealKey;
         /// <summary>Keys saved in plain text by older versions; moved to the Credential Locker on load.</summary>
         [JsonPropertyName("SteamGridDbApiKey"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? LegacySteamGridDbApiKey { get; set; }
@@ -431,6 +436,7 @@ namespace Scarlett.Models
         /// <summary>
         /// Settings → In game → Rest while playing (experimental): 30 s into a game, Scarlett lets go of Home's, the game
         /// page's and Friends' pictures and gives back the memory it isn't using (ShellPage.Rest.cs). Off by default.
+        /// Does nothing on Stable (ExperimentalFeature.RestWhilePlaying).
         /// </summary>
         public bool RestWhilePlaying { get; set; }
         /// <summary>
@@ -517,6 +523,8 @@ namespace Scarlett.Models
         /// <summary>The Home tile theme ID (see <see cref="HomeTheme"/>).</summary>
         public string HomeTileStyle { get; set; } = "square";
         public bool HideHomeGameLogos { get; set; }
+        /// <summary>A on a closed game, on Home and in the Library, starts it; off, it opens the game's page (GamePress).</summary>
+        public bool StartGamesWithA { get; set; }
         /// <summary>How the Library sorts its games (a LibrarySort by name: "Recent", "Alphabetical", "MostPlayed").</summary>
         public string LibrarySort { get; set; } = "Recent";
         /// <summary>Show emulated games as ordinary covers instead of their platform's cartridge or case.</summary>

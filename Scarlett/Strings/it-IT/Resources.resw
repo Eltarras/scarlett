@@ -670,7 +670,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>  
 <data name="GameLogosDescription" xml:space="preserve">
-    <value>Mostra il logo del gioco come titolo nella Home. Disattiva per mostrare il titolo testuale.</value>
+    <value>Mostra il logo del gioco come titolo nella Home e nelle pagine dei giochi. Disattiva per mostrare il titolo testuale.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>  
 <data name="GameName" xml:space="preserve">
@@ -700,7 +700,35 @@
 <data name="GamesShownDescription" xml:space="preserve">
     <value>Scegli quanti giochi recenti verranno visualizzati in Home.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>  
+  </data>
+<data name="OpeningGames" xml:space="preserve">
+    <value>Apertura dei giochi</value>
+    <comment>Settings → Home, section heading</comment>
+</data>
+<data name="PressAOnAGame" xml:space="preserve">
+    <value>Quando premi A su un gioco</value>
+    <comment>Settings → Home; A is the controller button</comment>
+</data>
+<data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>Nella Home e nella Raccolta, per i giochi e le applicazioni chiusi. L'altra scelta è sempre in ≡ Opzioni.</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+</data>
+<data name="PressAOpensPage" xml:space="preserve">
+    <value>Apri la sua pagina</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+</data>
+<data name="PressAStarts" xml:space="preserve">
+    <value>Avvialo</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+</data>
+<data name="GamePage" xml:space="preserve">
+    <value>Pagina del gioco</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+</data>
+<data name="AppPage" xml:space="preserve">
+    <value>Pagina dell'applicazione</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
+</data>  
 <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>Giochi con il proprio mapping</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
@@ -2257,10 +2285,6 @@
     <value>Impossibile leggere l'ultimo log.</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>  
-<data name="CurrentOutput" xml:space="preserve">
-    <value>Output corrente</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>  
 <data name="CouldnTSwitchAudioTrySoundSettings" xml:space="preserve">
     <value>Impossibile cambiare uscita audio. Prova dalle impostazioni audio di Windows.</value>
     <comment>ShellPage.LivingRoom.cs</comment>
@@ -2531,10 +2555,6 @@
   </data>  
 <data name="RefreshOwnedGames" xml:space="preserve">
     <value>Ricarica i giochi posseduti</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>  
-<data name="SwitchBetweenTheTvSpeakersAndHeadphones" xml:space="preserve">
-    <value>Cambia tra TV, speakers e cuffie.</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>  
 <data name="Refresh" xml:space="preserve">
@@ -5017,7 +5037,7 @@ Menu · M    View · V</value>
     <comment>LibraryService.cs</comment>
   </data>  
 <data name="MinimalUiDescription" xml:space="preserve">
-    <value>Nascondi la pillola dello store e il testo Riprendi a giocare</value>
+    <value>Nascondi il testo Riprendi a giocare nella Home e le etichette sopra il nome del gioco che ne indicano la provenienza, nella Home e nelle pagine dei giochi.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>  
 <data name="ExperimentalLegionDescription" xml:space="preserve">
@@ -6106,10 +6126,6 @@ Menu · M    View · V</value>
   </data>  
 <data name="MainDisplay" xml:space="preserve">
     <value> · Display principale</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>  
-<data name="WindowsSoundSettings" xml:space="preserve">
-    <value>Impostazioni audio di Windows</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>  
 <data name="WindowsHasNoWiFiAdapter" xml:space="preserve">
@@ -10961,11 +10977,74 @@ Menu · M    View · V</value>
   <data name="ChatUnconfirmed" xml:space="preserve">
     <value>Non ancora confermato</value>
   </data>
+  <data name="ChatUnlisted0" xml:space="preserve">
+    <value>Non confermato: {0} l'ha accettato, ma non lo mostra. Controlla in {0} prima di inviarlo di nuovo.</value>
+  </data>
+  <data name="ChatNotConfirmedTo0" xml:space="preserve">
+    <value>Il tuo messaggio per {0} non è confermato</value>
+  </data>
   <data name="ChatNotSentTo0" xml:space="preserve">
     <value>Il tuo messaggio a {0} non è stato inviato</value>
   </data>
   <data name="ChatCouldntSend" xml:space="preserve">
     <value>Non inviato</value>
+  </data>
+  <data name="ChatPicture" xml:space="preserve">
+    <value>Immagine</value>
+  </data>
+  <data name="ChatSticker" xml:space="preserve">
+    <value>Sticker</value>
+  </data>
+  <data name="ChatClip" xml:space="preserve">
+    <value>Clip o screenshot</value>
+  </data>
+  <data name="ChatVoice" xml:space="preserve">
+    <value>Messaggio vocale</value>
+  </data>
+  <data name="ChatGame" xml:space="preserve">
+    <value>Gioco o invito</value>
+  </data>
+  <data name="ChatSeeIn0" xml:space="preserve">
+    <value>Guardalo nell'app di {0}</value>
+  </data>
+  <data name="ChatTyping0" xml:space="preserve">
+    <value>{0} sta scrivendo…</value>
+  </data>
+  <data name="ChatNotAllowed0" xml:space="preserve">
+    <value>Non inviato: {0} non lo ha consentito. Forse per le impostazioni sulla privacy.</value>
+  </data>
+  <data name="ChatTooFast" xml:space="preserve">
+    <value>Non inviato: troppi messaggi insieme. Aspetta un po'.</value>
+  </data>
+  <data name="ChatStoppedRefused0" xml:space="preserve">
+    <value>{0} ha rifiutato</value>
+  </data>
+  <data name="ChatStoppedTooMuch0" xml:space="preserve">
+    <value>{0} dice che le richieste sono troppe</value>
+  </data>
+  <data name="ChatStoppedSignIn0" xml:space="preserve">
+    <value>{0} non accetta più il tuo accesso</value>
+  </data>
+  <data name="ChatStoppedElsewhere0" xml:space="preserve">
+    <value>La tua chat di {0} è aperta altrove</value>
+  </data>
+  <data name="ChatStoppedNoAnswer0" xml:space="preserve">
+    <value>{0} non è raggiungibile</value>
+  </data>
+  <data name="ChatStoppedBody" xml:space="preserve">
+    <value>Scarlett si è fermato e non riproverà da solo.</value>
+  </data>
+  <data name="XboxChat" xml:space="preserve">
+    <value>Chat di Xbox</value>
+  </data>
+  <data name="XboxChatDescription" xml:space="preserve">
+    <value>Leggi e rispondi agli amici di Xbox nella pagina Amici. Non è ufficiale né approvato da Microsoft.</value>
+  </data>
+  <data name="XboxChatNeedsAccount" xml:space="preserve">
+    <value>Prima accedi a Xbox</value>
+  </data>
+  <data name="XboxChatIsOff" xml:space="preserve">
+    <value>La chat di Xbox è disattivata. Puoi attivarla in Impostazioni → Account.</value>
   </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
@@ -11144,6 +11223,22 @@ Menu · M    View · V</value>
   <data name="SteamNotSignedInShort" xml:space="preserve">
     <value>Accesso a Steam non effettuato</value>
     <comment>SteamWait.cs — before SteamStartsWhen: signing in to Steam in Scarlett would start the download now</comment>
+  </data>
+  <data name="0NeedsAnUpdateBeforeItStarts" xml:space="preserve">
+    <value>{0} va aggiornato prima di poter essere avviato</value>
+    <comment>LaunchSurface.cs — asked after Play; {0} = the game. The button is UpdateNow</comment>
+  </data>
+  <data name="0IsStillUpdating" xml:space="preserve">
+    <value>{0} è ancora in aggiornamento. Vedi Raccolta → Download.</value>
+    <comment>LaunchSurface.cs — Play pressed while the game's update is downloading; {0} = the game</comment>
+  </data>
+  <data name="EpicSignInKept0FromStarting" xml:space="preserve">
+    <value>Accesso a Epic non riuscito, quindi {0} non è stato avviato. Controlla la connessione o accedi di nuovo in Impostazioni → Account.</value>
+    <comment>LaunchSurface.cs — {0} = the game</comment>
+  </data>
+  <data name="EpicCouldntStart0" xml:space="preserve">
+    <value>Il downloader di Epic non è riuscito ad avviare {0}. Riprova o riavvia Scarlett.</value>
+    <comment>LaunchSurface.cs — Epic's downloader didn't start the game, for a reason Scarlett doesn't know; {0} = the game</comment>
   </data>
   <data name="ButtonControl" xml:space="preserve">
     <value>Controllo dei tasti</value>

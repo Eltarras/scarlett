@@ -52,6 +52,13 @@ namespace Scarlett.Controls
         public Func<UIElement>? Preview { get; init; }
         /// <summary>Current value shown on the right (re-read on every refresh). Switches and pickers fill it themselves when not given.</summary>
         public Func<string>? Value { get => _value ?? DerivedValue(); init => _value = value; }
+        /// <summary>
+        /// Plain lists: the <see cref="Value"/> drawn under the label, in the description's small type, for a row whose
+        /// whole content is its label and its value (a picker heading a group, Quick settings' audio output). A picker's
+        /// arrows are buttons beside the value — stepped by touch as with ←/→ — and the words stream when they are too
+        /// long for the row. The row takes the room a description's takes.
+        /// </summary>
+        public bool ValueUnderLabel { get; init; }
         /// <summary>A pressed.</summary>
         public Action? Invoke { get; init; }
         /// <summary>
@@ -92,7 +99,10 @@ namespace Scarlett.Controls
         public Func<int, bool>? ChooseAgain { get; init; }
         /// <summary>A numeric range (<see cref="Value"/> + <see cref="Adjust"/>): drawn as ‹ value › with touch arrows; A edits it with ←/→.</summary>
         public bool Stepper { get; init; }
-        /// <summary>Read-only information: never focused in a settings list, drawn as label and value without row chrome.</summary>
+        /// <summary>
+        /// Read-only information: never focused. A settings list draws it as label and value without row chrome; a
+        /// plain list draws it as an ordinary row, so it can head a group of them without taking the cursor.
+        /// </summary>
         public bool Fact { get; init; }
         /// <summary>Non-null when the row can't work now: drawn dimmed with this reason under its label, and not focusable.</summary>
         public Func<string?>? Blocked { get; init; }
@@ -158,9 +168,9 @@ namespace Scarlett.Controls
             }
         }
 
-        /// <summary>Whether focus can land on this row (settings lists also skip facts and blocked rows).</summary>
+        /// <summary>Whether focus can land on this row (<see cref="PadRowFocus"/>'s rule): facts never; settings lists also skip blocked rows.</summary>
         internal bool Selectable(bool settingsList) =>
-            !Header && Enabled && (!settingsList || (!Fact && Blocked?.Invoke() == null));
+            PadRowFocus.Selectable(Header, Enabled, Fact, settingsList, Blocked);
 
         private Func<string>? DerivedValue() =>
             IsOn is { } on ? () => L10n.Get(on() ? "On" : "Off")
@@ -215,6 +225,12 @@ namespace Scarlett.Controls
         private bool _showFocusedDetail;
         private readonly List<PadRow> _items = new();
         private readonly List<TextBlock?> _values = new();
+        /// <summary>
+        /// Plain lists, rows whose value is under the label (<see cref="PadRow.ValueUnderLabel"/>): its words (they
+        /// stream when they are too long for the row) and the arrows beside them, shown only while the row has
+        /// something to adjust through.
+        /// </summary>
+        private readonly Dictionary<int, (FitText Words, Border Back, Border Forward)> _underLabels = new();
         private readonly List<SettingsParts?> _parts = new();
         private readonly Dictionary<int, (Border Fill, Border Knob, Grid Bar, TextBlock Value)> _bars = new();
         /// <summary>The length of the bars now (<see cref="SliderFit"/>); plain lists keep the full one.</summary>
@@ -410,6 +426,7 @@ namespace Scarlett.Controls
         {
             _items.Clear();
             _values.Clear();
+            _underLabels.Clear();
             _choiceValues.Clear();
             _parts.Clear();
             _bars.Clear();
@@ -499,7 +516,8 @@ namespace Scarlett.Controls
                 if (was.Chips != null || now.Chips != null || was.Tag != null || now.Tag != null || was.Dimmed != null || now.Dimmed != null) return false;
                 if (was.Enabled != now.Enabled || (was.Detail == null) != (now.Detail == null) || was.ImageUrl != now.ImageUrl || was.IconOf != now.IconOf
                     || (now.ImageUrl != null ? was.Glyph != now.Glyph : (was.Glyph == null) != (now.Glyph == null))
-                    || HasValue(was) != HasValue(now) || (was.Fraction == null) != (now.Fraction == null)) return false;
+                    || HasValue(was) != HasValue(now) || (was.Fraction == null) != (now.Fraction == null)
+                    || was.ValueUnderLabel != now.ValueUnderLabel) return false;
             }
             return true;
         }
@@ -572,7 +590,7 @@ namespace Scarlett.Controls
                     Background = new SolidColorBrush(Colors.Transparent),
                     Opacity = r.Enabled ? 1 : 0.4,
                 };
-                SetRowHeight(grid, showDetail || chipLine ? DetailRowHeight : ItemHeight);
+                SetRowHeight(grid, showDetail || chipLine || r.ValueUnderLabel ? DetailRowHeight : ItemHeight);
                 // The glyph (or picture) is in the words' grid: across both lines while the row is one line high, level
                 // with the title once the focused row has grown (AlignLead), so it doesn't float among the description's lines.
                 var text = new Grid { VerticalAlignment = VerticalAlignment.Center, ColumnSpacing = 14, RowSpacing = 2 };
@@ -626,7 +644,35 @@ namespace Scarlett.Controls
                 if (chipLine && !showDetail) text.Children.Add(ChipLine(r.Chips!, _items.Count - 1));
                 _fits.Add((label, detail, lead, grid));
                 grid.Children.Add(text);
-                if (r.Value != null || r.Adjust != null || r.OpensPage)
+                if (r.ValueUnderLabel)
+                {
+                    // The value under the label, in the description's small type: the row is its label and its value.
+                    // A picker's arrows are buttons beside it, not words around it, so a long name is cropped and
+                    // streamed (as a title is) and the arrows never lose their end. UpdateValue re-reads the words and
+                    // shows the arrows only while there is something to adjust through.
+                    var words = new FitText { Overflow = TextOverflow.Scroll, Opacity = 0.65, VerticalAlignment = VerticalAlignment.Center };
+                    words.Block.FontSize = TypeRamp.Label;
+                    var back = StepArrow("\uE76B");
+                    var forward = StepArrow("\uE76C");
+                    OnControlTap(back, _items.Count - 1, () => { if (Current?.Adjust != null) Step(-1); });
+                    OnControlTap(forward, _items.Count - 1, () => { if (Current?.Adjust != null) Step(+1); });
+                    var line = new Grid { ColumnSpacing = 10, VerticalAlignment = VerticalAlignment.Center };
+                    line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    SetColumn(back, 0);
+                    SetColumn(words, 1);
+                    SetColumn(forward, 2);
+                    line.Children.Add(back);
+                    line.Children.Add(words);
+                    line.Children.Add(forward);
+                    SetRow(line, 1);
+                    SetColumn(line, 1);
+                    SetColumnSpan(line, 2);
+                    text.Children.Add(line);
+                    _underLabels[_items.Count - 1] = (words, back, forward);
+                }
+                else if (r.Value != null || r.Adjust != null || r.OpensPage)
                 {
                     value = new TextBlock { FontSize = TypeRamp.BodyLarge, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
                     var right = WithFraction(r, value);
@@ -1093,7 +1139,18 @@ namespace Scarlett.Controls
             var row = _items[i];
             if (_bars.TryGetValue(i, out var b) && row.Fraction is { } f)
                 SetBar(b.Fill, b.Knob, f());
-            if (_values[i] is TextBlock tb)
+            if (_underLabels.TryGetValue(i, out var under))
+            {
+                under.Words.Text = row.Value?.Invoke() ?? "";
+                // The arrows show only while the row has something to adjust through (a picker's options, once read).
+                Visibility arrows = row.Adjust != null ? Visibility.Visible : Visibility.Collapsed;
+                if (under.Back.Visibility != arrows)
+                {
+                    under.Back.Visibility = arrows;
+                    under.Forward.Visibility = arrows;
+                }
+            }
+            else if (_values[i] is TextBlock tb)
             {
                 var v = row.Value?.Invoke() ?? "";
                 if (_parts[i] == null || !(row.Fact || row.Stepper || row.IsPicker))
@@ -1270,6 +1327,7 @@ namespace Scarlett.Controls
                 detail.Overflow = FixedRowHeights ? TextOverflow.Scroll : TextOverflow.Wrap;
                 detail.Focused = focused;
             }
+            if (_underLabels.TryGetValue(i, out var under)) under.Words.Focused = focused;
         }
 
         /// <summary>
