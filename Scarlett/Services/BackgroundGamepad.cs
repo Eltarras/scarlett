@@ -398,23 +398,7 @@ namespace Scarlett.Services
                 uint count = (uint)_usages.Length;
                 if (HidP_GetUsages(0, 0x09, 0, _usages, ref count, _preparsed, report, (uint)report.Length) == HidpStatusSuccess)
                 {
-                    for (int i = 0; i < count; i++)
-                    {
-                        buttons |= _usages[i] switch
-                        {
-                            1 => GamepadButtons.A,
-                            2 => GamepadButtons.B,
-                            3 => GamepadButtons.X,
-                            4 => GamepadButtons.Y,
-                            5 => GamepadButtons.LeftShoulder,
-                            6 => GamepadButtons.RightShoulder,
-                            7 => GamepadButtons.View,
-                            8 => GamepadButtons.Menu,
-                            9 => GamepadButtons.LeftThumbstick,
-                            10 => GamepadButtons.RightThumbstick,
-                            _ => GamepadButtons.None,
-                        };
-                    }
+                    for (int i = 0; i < count; i++) buttons |= PadButtonNumbers.Xbox(_usages[i]);
                 }
 
                 if (!full) return new Reading(buttons, 0, 0, 0, 0);

@@ -149,6 +149,33 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void APageOpenedAgainGivesFreshRowsOnlyOnceItWasHidden()
+        {
+            Start("""
+                let opened = 0;
+                scarlett.settings.addPage({
+                  title: 'Timer', rows: () => [{ type: 'value', label: 'Opened', value: String(opened) }],
+                  onShow: () => { opened++; scarlett.log('shown'); }, onHide: () => scarlett.log('hidden'),
+                });
+                """);
+            Assert.True(TestSink.Wait(() => _sink.Pages.Count == 1));
+            var page = new QuickAccessTab(_sink.Pages.Single(), _started.Single());
+            page.Shown(true);
+            Assert.True(TestSink.Wait(() => _sink.PageRowSets.Count == 1));
+
+            // What Settings closing as a whole used to leave out: without the hide, opening it again asks for nothing.
+            page.Shown(true);
+            page.Shown(false);
+            Assert.True(TestSink.Wait(() => _sink.Logs.Contains("hidden")));
+            Assert.Single(_sink.PageRowSets);
+
+            page.Shown(true);
+            Assert.True(TestSink.Wait(() => _sink.PageRowSets.Count == 2));
+            Assert.Equal("2", _sink.PageRowSets.Last()[0].Text);
+            Assert.Equal(new[] { "shown", "hidden", "shown" }, _sink.Logs.ToArray());
+        }
+
+        [Fact]
         public void APageDoesntTakeATabsPlace()
         {
             Start("""
