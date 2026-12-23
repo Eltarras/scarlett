@@ -319,6 +319,10 @@ namespace Scarlett.Services.Library
         private static readonly Regex Avatar = new(@"class=""player_avatar[^""]*""\s*>\s*<img src=""(?<text>https://[^""]+)""", RegexOptions.Compiled);
         private static readonly Regex Game = new(@"class=""friend_game_link""\s*>(?<text>[^<]+)", RegexOptions.Compiled);
 
+        /// <summary>The account last read, for a moment the file can't be: Steam writes it anew at each sign-in.</summary>
+        private static volatile string? _localUser;
+
+        /// <summary>The Steam account last used on this PC; null without one, or when its file has never been readable.</summary>
         public static string? LocalUserId()
         {
             if (GameSources.SteamPath() is not string path) return null;
@@ -328,10 +332,10 @@ namespace Scarlett.Services.Library
             {
                 var users = VdfNode.Parse(File.ReadAllText(file)).Child("users");
                 var accounts = users?.Children.Where(pair => pair.Key.Length == 17 && pair.Key.All(char.IsAsciiDigit)).ToArray();
-                if (accounts is { Length: 1 }) return accounts[0].Key;
-                return accounts?.FirstOrDefault(pair => pair.Value.Get("MostRecent") == "1").Key;
+                if (accounts == null) return _localUser; // caught half written
+                return _localUser = accounts.Length == 1 ? accounts[0].Key : accounts.FirstOrDefault(pair => pair.Value.Get("MostRecent") == "1").Key;
             }
-            catch (IOException) { return null; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return _localUser; }
         }
 
         /// <summary>Reads what the account exposes on its public Steam Community friends page.</summary>

@@ -9810,6 +9810,9 @@
     <value>This Microsoft account hasn’t accepted Xbox’s terms yet. Sign in once at xbox.com to accept them, then try again.</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916234</comment>
   </data>
+  <data name="XboxSignInNotSaved" xml:space="preserve">
+    <value>Microsoft accepted the sign-in, but Windows couldn’t save it. Try again.</value>
+  </data>
   <data name="XboxSignInRegion" xml:space="preserve">
     <value>Xbox Live isn’t available in this Microsoft account’s country or region.</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916235</comment>
