@@ -108,7 +108,11 @@ namespace Scarlett.Surfaces
             };
             if (frameLimit != null) rows.Add(frameLimit);
             if (Services.Devices.Handheld.Current.PowerLevels is { } levels) rows.AddRange(PowerLevelRows(levels));
-            if (PowerService.CanBoost) rows.Add(StopBoostingRow());
+            if (PowerService.CanBoost)
+            {
+                rows.Add(StopBoostingRow());
+                rows.AddRange(BoostLimitsRow());
+            }
             rows.Add(CpuBoostRow());
             if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal) rows.Add(FanModeRow(thermal));
             if (Services.Devices.Handheld.Current.ChargeLimit is { } charge) rows.Add(ChargeLimitRow(charge));

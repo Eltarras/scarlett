@@ -9,8 +9,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   now Scarlett held the chip exactly at its limit. Now it may use more for up to about two minutes and then settles at the
   limit, so games can load faster. It also uses more battery, and the handheld can get warmer and louder meanwhile; the
   overlay can show 20 W on a 7 W limit. The Power tile says how high a limit boosts. **Stop boosting** is in Settings →
-  Performance, on Command Center and in each game's preset, and holds the chip at the limit as before. Dynamic and Battery
-  life never boost. On a Legion Go it works on battery only for now, and starts once Scarlett's helper is renewed (Settings
+  Performance, on Command Center and in each game's preset, and holds the chip at the limit as before. **Boost limits**,
+  under it in Settings, sets how far each level may go, on battery and plugged in. Dynamic and Battery life never boost. On a Legion Go it works on battery only for now, and starts once Scarlett's helper is renewed (Settings
   → Performance → Performance control → Scarlett, one administrator prompt); a level left as Lenovo has it then runs in
   Lenovo's own mode, so the power button shows that mode's color. On the ROG Ally models the numbers are published ones,
   not read by us; the ROG Xbox Ally doesn't boost until someone reads them. Not tried on a handheld yet.

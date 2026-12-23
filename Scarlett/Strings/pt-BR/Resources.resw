@@ -3466,6 +3466,42 @@ Menu · M    Exibir · V</value>
     <value>Não foi possível alterar “Sem picos de potência”.</value>
     <comment>Toast: Stop boosting couldn't be changed</comment>
   </data>
+  <data name="BoostLimits" xml:space="preserve">
+    <value>Limites dos picos</value>
+    <comment>Settings → Performance: opens the page with each power level's slow and fast limits</comment>
+  </data>
+  <data name="BoostLimitsDescription" xml:space="preserve">
+    <value>Até onde cada nível de energia pode passar dos seus watts, e por quanto tempo. Watts entre dois níveis recebem limites intermediários.</value>
+    <comment>Line under Boost limits, and the page's own description</comment>
+  </data>
+  <data name="BoostLimitsLike0" xml:space="preserve">
+    <value>Como no {0}</value>
+    <comment>Value of Boost limits where they were read on the device itself; {0} is the maker's software (Legion Space)</comment>
+  </data>
+  <data name="BoostLimitsBasedOn0" xml:space="preserve">
+    <value>Com base no {0}</value>
+    <comment>Value of Boost limits where they are published numbers nobody at Scarlett has checked; {0} is the maker's software (Armoury Crate)</comment>
+  </data>
+  <data name="BoostLimitsUnused" xml:space="preserve">
+    <value>Não são usados com “Sem picos de potência” ativado</value>
+    <comment>Quiet line under Boost limits and its rows while Stop boosting is on</comment>
+  </data>
+  <data name="SlowBoost" xml:space="preserve">
+    <value>Pico longo</value>
+    <comment>Boost limits page: the higher power limit that lasts up to about two minutes (sPPT)</comment>
+  </data>
+  <data name="SlowBoostDescription" xml:space="preserve">
+    <value>O máximo que o chip pode usar por um tempo, cerca de dois minutos em um ROG Ally, antes de se estabilizar nos watts do nível.</value>
+    <comment>Line under Slow boost</comment>
+  </data>
+  <data name="FastBoost" xml:space="preserve">
+    <value>Pico curto</value>
+    <comment>Boost limits page: the highest power limit, which lasts up to about ten seconds (fPPT)</comment>
+  </data>
+  <data name="FastBoostDescription" xml:space="preserve">
+    <value>O máximo que ele pode usar por um momento, cerca de dez segundos em um ROG Ally.</value>
+    <comment>Line under Fast boost</comment>
+  </data>
   <data name="BoostsUpTo0" xml:space="preserve">
     <value>picos de até {0} W</value>
     <comment>Beside a power limit ("7 W"), small: how high the chip may go for a short while; {0} is watts. Short: it shares a line on the Power tile</comment>

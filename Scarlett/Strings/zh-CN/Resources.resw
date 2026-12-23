@@ -3466,6 +3466,42 @@ X / Y · X / Y
     <value>无法更改“停止功率提升”。</value>
     <comment>Toast: Stop boosting couldn't be changed</comment>
   </data>
+  <data name="BoostLimits" xml:space="preserve">
+    <value>提升限制</value>
+    <comment>Settings → Performance: opens the page with each power level's slow and fast limits</comment>
+  </data>
+  <data name="BoostLimitsDescription" xml:space="preserve">
+    <value>每个功耗档位可以超过其瓦数多少、持续多久。介于两个档位之间的瓦数使用两者之间的限制。</value>
+    <comment>Line under Boost limits, and the page's own description</comment>
+  </data>
+  <data name="BoostLimitsLike0" xml:space="preserve">
+    <value>与 {0} 相同</value>
+    <comment>Value of Boost limits where they were read on the device itself; {0} is the maker's software (Legion Space)</comment>
+  </data>
+  <data name="BoostLimitsBasedOn0" xml:space="preserve">
+    <value>参考 {0}</value>
+    <comment>Value of Boost limits where they are published numbers nobody at Scarlett has checked; {0} is the maker's software (Armoury Crate)</comment>
+  </data>
+  <data name="BoostLimitsUnused" xml:space="preserve">
+    <value>开启“停止功率提升”时不使用</value>
+    <comment>Quiet line under Boost limits and its rows while Stop boosting is on</comment>
+  </data>
+  <data name="SlowBoost" xml:space="preserve">
+    <value>长时提升</value>
+    <comment>Boost limits page: the higher power limit that lasts up to about two minutes (sPPT)</comment>
+  </data>
+  <data name="SlowBoostDescription" xml:space="preserve">
+    <value>芯片在稳定到档位瓦数之前，一段时间内（ROG Ally 上约两分钟）最多可用的功率。</value>
+    <comment>Line under Slow boost</comment>
+  </data>
+  <data name="FastBoost" xml:space="preserve">
+    <value>瞬时提升</value>
+    <comment>Boost limits page: the highest power limit, which lasts up to about ten seconds (fPPT)</comment>
+  </data>
+  <data name="FastBoostDescription" xml:space="preserve">
+    <value>短暂（ROG Ally 上约十秒）最多可用的功率。</value>
+    <comment>Line under Fast boost</comment>
+  </data>
   <data name="BoostsUpTo0" xml:space="preserve">
     <value>短时最高 {0} W</value>
     <comment>Beside a power limit ("7 W"), small: how high the chip may go for a short while; {0} is watts. Short: it shares a line on the Power tile</comment>
