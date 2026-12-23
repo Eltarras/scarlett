@@ -132,8 +132,15 @@
     <p>Your SteamGridDB and IsThereAnyDeal keys are kept in the Windows Credential Locker and sent only to that service.</p>
 
     <h2 id="discord">Discord</h2>
-    <p>Scarlett's Discord tiles (Experimental channel only) find the Discord app on your device, open it, and press the keys you have bound in Discord for mute, deafen and the overlay. Nothing is sent to Discord, and Scarlett does not read Discord's files, which is where your Discord sign-in is kept. The link to the Scarlett Discord server opens only when you choose it. A <a href="#reports">problem report</a> you send is posted to a private channel on the Scarlett Discord server by Scarlett's upload service, not by your Discord account.</p>
-    <div class="note soon"><strong>Planned</strong><p>Showing the game you play on your Discord profile, and voice controls, would talk to the Discord app on your device through its local connection, not through any Scarlett server. This page will say exactly what they send before either is released.</p></div>
+    <p>Scarlett's Discord tiles (Experimental channel only) find the Discord app on your device, open it, and press the keys you have bound in Discord for mute, deafen and the overlay. The tiles send nothing to Discord, and Scarlett does not read Discord's files, which is where your Discord sign-in is kept. The link to the Scarlett Discord server opens only when you choose it. A <a href="#reports">problem report</a> you send is posted to a private channel on the Scarlett Discord server by Scarlett's upload service, not by your Discord account.</p>
+    <p><strong>Show what you play on Discord</strong> (Experimental channel only) is off until you turn it on. Scarlett asks you once, after you have played a game with Discord installed; anything but a yes leaves it off, and you can change it in Settings → In game. Until you say yes, Scarlett does not connect to Discord for this and downloads nothing for it.</p>
+    <ul>
+      <li><strong>Sent:</strong> while a game you play is one Discord does not recognise by itself, Scarlett gives the Discord app on your device the game's name, where it comes from (such as Steam, or the console an emulated game is for), when it started, its process number on your device, and the picture and name of Scarlett. It uses the Discord app's local connection, not a Scarlett server. The Discord app passes it on to Discord, which shows it on your profile to the people your Discord settings allow.</li>
+      <li><strong>Read:</strong> nothing about you. You do not sign in to Discord in Scarlett for this. The Discord app answers any program that connects to it with your Discord name and account ID; Scarlett does not use, save or log them.</li>
+      <li><strong>Downloaded:</strong> Discord's public list of the games it recognises, at most once a week, so that Scarlett leaves those to Discord. The request carries no account, game or device ID. The list is kept on your device.</li>
+      <li><strong>It stops</strong> when the game closes or is suspended, when you turn it off, and when Scarlett closes.</li>
+    </ul>
+    <div class="note soon"><strong>Planned</strong><p>Voice controls would talk to the Discord app on your device through its local connection, not through any Scarlett server. This page will say exactly what they send before they are released.</p></div>
 
     <h2 id="local">What stays on your device</h2>
     <p>Scarlett keeps its files in its own app data folder in your Windows account.</p>
