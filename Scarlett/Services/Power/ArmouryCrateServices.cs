@@ -3,6 +3,7 @@ using Microsoft.Win32;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.ServiceProcess;
 using System.Threading.Tasks;
 
@@ -18,37 +19,32 @@ namespace Scarlett.Services.Power
         private static string[] Services => ArmouryCrateScripts.Services;
 
         /// <summary>True when Armoury Crate's mode service is running.</summary>
-        public static bool Running
-        {
-            get
-            {
-                try
-                {
-                    using var sc = new ServiceController(Services[0]);
-                    return sc.Status == ServiceControllerStatus.Running;
-                }
-                catch { return false; }
-            }
-        }
+        public static bool Running => Status(Services[0]) == ServiceControllerStatus.Running;
 
         /// <summary>True when Armoury Crate's services are on this PC (it can be removed, usually for G-Helper).</summary>
-        public static bool Installed
+        public static bool Installed => Services.Any(name => Status(name) != null);
+
+        /// <summary>
+        /// A service's status, or null when it isn't installed. Asked of Windows directly: ServiceController answers "not
+        /// installed" by throwing, and the look for control software asks every 15 seconds.
+        /// </summary>
+        private static ServiceControllerStatus? Status(string name)
         {
-            get
-            {
-                foreach (var name in Services)
-                {
-                    try
-                    {
-                        using var sc = new ServiceController(name);
-                        _ = sc.Status;
-                        return true;
-                    }
-                    catch { } // not installed
-                }
-                return false;
-            }
+            IntPtr manager = OpenSCManager(null, null, 1 /*SC_MANAGER_CONNECT*/);
+            if (manager == IntPtr.Zero) return null;
+            IntPtr service = OpenService(manager, name, 4 /*SERVICE_QUERY_STATUS*/);
+            bool read = QueryServiceStatus(service, out var status);
+            if (service != IntPtr.Zero) CloseServiceHandle(service);
+            CloseServiceHandle(manager);
+            return read ? (ServiceControllerStatus)status.CurrentState : null;
         }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct SERVICE_STATUS { public uint ServiceType, CurrentState, ControlsAccepted, Win32ExitCode, ServiceSpecificExitCode, CheckPoint, WaitHint; }
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr OpenSCManager(string? machine, string? database, uint access);
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr OpenService(IntPtr manager, string name, uint access);
+        [DllImport("advapi32.dll")] private static extern bool QueryServiceStatus(IntPtr service, out SERVICE_STATUS status);
+        [DllImport("advapi32.dll")] private static extern bool CloseServiceHandle(IntPtr handle);
 
         /// <summary>
         /// With Scarlett in control, why Armoury Crate is no longer switched off, or null when it still is. Other tools

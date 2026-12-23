@@ -20,79 +20,16 @@ namespace Scarlett.Services
             get
             {
                 if (_data != null) return _data;
-                bool hasSettings = File.Exists(PathOnDisk);
-                try
-                {
-                    if (hasSettings)
-                        _data = JsonSerializer.Deserialize(File.ReadAllText(PathOnDisk), ScarlettJsonContext.Default.ScarlettSettingsData);
-                }
-                catch (Exception ex) { DebugLogger.Log($"[Settings] read failed: {ex.Message}"); }
-                bool read = _data != null;
+                _data = SafeFile.Read(PathOnDisk, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.ScarlettSettingsData));
+                bool hasSettings = _data != null;
                 _data ??= new ScarlettSettingsData();
-                // Older settings without a clip preference still use the original default.
-                if (!hasSettings) _data.QuickResumeClipsWhere = "off";
                 MoveKeysToCredentialLocker(_data);
-                if (DeviceProfile.UpgradeX20Selection(_data, AllyModel.Current)) Write(_data);
-                // Back button shortcuts from an unreleased build become the secondary layer.
-                _data.SecondaryPaddles ??= new();
-                _data.SecondaryFunctions ??= new();
-                if (SecondaryLayer.Migrate(_data.BackButtonShortcuts, _data.SecondaryPaddles, _data.SecondaryFunctions))
-                {
-                    _data.BackButtonShortcuts = null;
-                    Write(_data);
-                    DebugLogger.Log("[Settings] moved back button shortcuts to secondary functions");
-                }
-                // Button shortcuts from before the device buttons had maps applied everywhere: into both base maps.
-                if (_data.PressShortcuts != null || _data.HoldShortcuts != null)
-                {
-                    _data.DeviceButtons = DeviceButtons.Migrate(_data.PressShortcuts, _data.HoldShortcuts, _data.DeviceButtons);
-                    _data.PressShortcuts = null;
-                    _data.HoldShortcuts = null;
-                    Write(_data);
-                    DebugLogger.Log("[Settings] moved button shortcuts to the device buttons' maps");
-                }
-                // The desktop controls switch no longer counts for games: those it kept off stay off.
-                if (!_data.MouseControlsCarried)
-                {
-                    if (MouseControls.GameControlsRules.CarryOver(_data.DesktopControls) is { } carried)
+                SettingsUpgrade.Run(_data, hasSettings, AllyModel.Current, () => LegionModel.Current != null,
+                    () => Extensions.ActiveTheme.Store.SelectedId, (_, note) =>
                     {
-                        DebugLogger.Log($"[Settings] desktop controls were off, so {_data.DesktopControls.OnGames.Count} games keep their own controls");
-                        _data.DesktopControls = carried;
-                    }
-                    _data.MouseControlsCarried = true;
-                    // Not over a file that couldn't be read.
-                    if (read) Write(_data);
-                }
-                // The highlight from before each theme kept its own colours: Scarlett Default's pick. The accent from then
-                // is still the one accent pick, and stays as it is.
-                _data.ThemeColors ??= new();
-                if (Theming.ThemeColorPicks.MigrateHighlight(_data.ThemeColors, Layout.ThemeLoader.DefaultId, _data.HighlightColor))
-                {
-                    _data.HighlightColor = null;
-                    Write(_data);
-                    DebugLogger.Log("[Settings] moved the highlight to Scarlett Default's colours");
-                }
-                // Accents a build kept for each theme: the selected theme's (else Scarlett Default's) is the one accent
-                // pick again. The theme store is opened only when a theme has one.
-                string? accent = _data.AccentColor;
-                if (Theming.ThemeColorPicks.MigrateAccent(_data.ThemeColors, () => Extensions.ActiveTheme.Store.SelectedId,
-                    Layout.ThemeLoader.DefaultId, ref accent))
-                {
-                    _data.AccentColor = accent;
-                    Write(_data);
-                    DebugLogger.Log($"[Settings] the accent is one pick for every theme again: {accent}");
-                }
-                // Device button maps from before the Global map (and, on a Legion Go, before Legion L and R swapped slots),
-                // or from before each map had its own secondary functions (the old ones are the Global map's now).
-                if (_data.DeviceButtons is { Version: < DeviceButtons.CurrentVersion } oldMaps)
-                {
-                    bool legionGo = LegionModel.Current != null;
-                    int from = oldMaps.Version;
-                    _data.DeviceButtons = DeviceButtons.Upgrade(oldMaps, legionGo);
-                    Write(_data);
-                    DebugLogger.Log($"[Settings] device button maps upgraded from version {from}: read as Global, In games and per game, "
-                        + $"secondary functions in the Global map{(legionGo && from < 1 ? ", Legion L and R swapped" : "")}");
-                }
+                        Write(_data);
+                        if (note != null) DebugLogger.Log(note);
+                    });
                 return _data;
             }
         }
@@ -112,20 +49,20 @@ namespace Scarlett.Services
             Write(Data);
             var ui = _ui;
             if (ui == null || ui.HasThreadAccess) Changed?.Invoke();
-            // Off the UI thread: the file is written now, the listeners hear of it on their own thread. Nothing when the
-            // queue is gone (Scarlett is closing).
+            // Off the UI thread: the listeners hear of it on their own thread. Nothing when the queue is gone (Scarlett is
+            // closing).
             else ui.TryEnqueue(() => Changed?.Invoke());
         }
 
-        // One save at a time: game presets save from their own worker while the UI thread may save too, and two writes of
-        // the file at once would fail one of them.
+        // One save at a time: game presets save from their own worker while the UI thread may save too, and the newer
+        // settings must be the ones handed over last. The file itself is written off this thread (SafeFile).
         private static readonly object WriteGate = new();
 
         private static void Write(ScarlettSettingsData data)
         {
             lock (WriteGate)
             {
-                try { File.WriteAllText(PathOnDisk, JsonSerializer.Serialize(data, ScarlettJsonContext.Default.ScarlettSettingsData)); }
+                try { SafeFile.Write(PathOnDisk, JsonSerializer.Serialize(data, ScarlettJsonContext.Default.ScarlettSettingsData)); }
                 catch (Exception ex) { DebugLogger.Log($"[Settings] save failed: {ex.Message}"); }
             }
         }
@@ -137,7 +74,12 @@ namespace Scarlett.Services
             // A key leaves the file only once the Credential Locker holds it, so a failure never loses it.
             if (Move(d.LegacySteamGridDbApiKey, "SteamGridDB")) d.LegacySteamGridDbApiKey = null;
             if (Move(d.LegacyIsThereAnyDealKey, "IsThereAnyDeal")) d.LegacyIsThereAnyDealKey = null;
-            Write(d);
+            // The version before holds the keys as plain text: it isn't kept as the backup.
+            lock (WriteGate)
+            {
+                try { SafeFile.WriteWithBackup(PathOnDisk, JsonSerializer.Serialize(d, ScarlettJsonContext.Default.ScarlettSettingsData)); }
+                catch (Exception ex) { DebugLogger.Log($"[Settings] save failed: {ex.Message}"); }
+            }
             DebugLogger.Log("[Settings] moved API keys to the Credential Locker");
 
             static bool Move(string? legacy, string name) =>

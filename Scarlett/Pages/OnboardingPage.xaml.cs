@@ -539,6 +539,9 @@ namespace Scarlett.Pages
             return toggle;
         }
 
+        /// <summary>The least room for a <see cref="DetailRow"/>'s icon and words beside its control, before the control goes under them.</summary>
+        private const double NarrowRowText = 170;
+
         internal static Border DetailRow(string title, string detail, string glyph, FrameworkElement right)
         {
             var row = new Grid { ColumnSpacing = 12 };
@@ -554,6 +557,22 @@ namespace Scarlett.Pages
             right.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(right, 2);
             row.Children.Add(right);
+            // A wide control on a narrow row (a large Interface size) left the words a column of one or two each: it goes
+            // under them instead. The row's width doesn't depend on where the control is, so this settles in one step.
+            row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            // Both are asked: a choice stepped through can become longer than the one before it.
+            void Place()
+            {
+                bool under = row.ActualWidth - right.DesiredSize.Width < NarrowRowText;
+                if (under == (Grid.GetRow(right) == 1)) return;
+                Grid.SetRow(right, under ? 1 : 0);
+                Grid.SetColumn(right, under ? 1 : 2);
+                Grid.SetColumnSpan(right, under ? 2 : 1);
+                right.Margin = new Thickness(0, under ? 6 : 0, 0, 0);
+            }
+            row.SizeChanged += (_, _) => Place();
+            right.SizeChanged += (_, _) => Place();
             return new Border { Background = SurfaceBrush, Child = row, Padding = new Thickness(15, 7, 12, 7), CornerRadius = Shape.CornerLarge };
         }
 
@@ -850,9 +869,12 @@ namespace Scarlett.Pages
                 PadButton.Down => FocusNavigationDirection.Down,
                 _ => FocusNavigationDirection.None,
             };
-            if (direction == FocusNavigationDirection.None
-                || !FocusManager.TryMoveFocus(direction, new FindNextElementOptions { SearchRoot = Surface }))
+            if (direction == FocusNavigationDirection.None) return;
+            if (!FocusManager.TryMoveFocus(direction, new FindNextElementOptions { SearchRoot = Surface }))
+            {
+                ScrollOn(PageScroll, button);
                 return;
+            }
             // Down from the page lands on whichever action sits nearest under it, often Back. Go to the first one
             // (Continue) instead; Left and Right move along the actions from there.
             if (button == PadButton.Down && !ReferenceEquals(focused?.Parent, Actions) && XamlRoot is { } xamlRoot
@@ -861,6 +883,17 @@ namespace Scarlett.Pages
                 && !ReferenceEquals(first, landed))
                 first.Focus(FocusState.Keyboard);
             UiSound.Play(ElementSoundKind.Focus);
+        }
+
+        /// <summary>
+        /// Up or Down with nothing to move to: scrolls the page, so text that doesn't fit (a large Interface size) can be
+        /// read with a controller. The buttons under it keep the focus. The update screen's pages too.
+        /// </summary>
+        internal static void ScrollOn(ScrollViewer page, PadButton button)
+        {
+            if (button is not (PadButton.Up or PadButton.Down) || page.ScrollableHeight <= 0) return;
+            double by = button == PadButton.Up ? -120 : 120;
+            page.ChangeView(null, Math.Clamp(page.VerticalOffset + by, 0, page.ScrollableHeight), null);
         }
 
         /// <summary>

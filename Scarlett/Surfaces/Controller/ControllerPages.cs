@@ -840,38 +840,48 @@ namespace Scarlett.Surfaces
         private void OpenMapChooser()
         {
             var panel = NewMappingPage(L10n.Get("ChooseAMap"));
-            var maps = ControllerMap.Maps();
-            var rows = new List<PadRow> { PadRow.Section(L10n.Get("BaseMaps")) };
-            rows.AddRange(maps.Where(entry => entry.Game == null).Select(MapRow));
-            // The Desktop map, for apps that aren't games. Not in the in-game menu: there the maps are for the game.
-            bool desktop = ControllerMap.EditingDesktop && ControllerMap.EditingMouseGame == null;
-            if (!_host.GameMenuOpen)
+            IReadOnlyList<MapEntry> maps = Array.Empty<MapEntry>();
+            var rows = new List<PadRow>();
+            var shape = new List<string>();
+            // Again after a change (Clear this map): the rows of the maps read their counts from the maps read last.
+            void Build()
             {
-                rows.Add(new PadRow
+                maps = ControllerMap.Maps();
+                rows = new List<PadRow> { PadRow.Section(L10n.Get("BaseMaps")) };
+                rows.AddRange(maps.Where(entry => entry.Game == null).Select(MapRow));
+                // The Desktop map, for apps that aren't games. Not in the in-game menu: there the maps are for the game.
+                bool desktop = ControllerMap.EditingDesktop && ControllerMap.EditingMouseGame == null;
+                if (!_host.GameMenuOpen)
                 {
-                    Label = L10n.Get("DesktopMap"),
-                    Glyph = desktop ? "" : null,
-                    PreviewDetail = L10n.Get("DesktopMapDescription"),
-                    Value = () => ControllerMap.DesktopChangeCount() is var n && n > 0 ? L10n.Format("0Changed", n) : "",
-                    Invoke = () =>
+                    rows.Add(new PadRow
                     {
-                        ControllerMap.EditingDesktop = true;
-                        panel.Back?.Invoke();
-                    },
+                        Label = L10n.Get("DesktopMap"),
+                        Glyph = desktop ? "" : null,
+                        PreviewDetail = L10n.Get("DesktopMapDescription"),
+                        Value = () => ControllerMap.DesktopChangeCount() is var n && n > 0 ? L10n.Format("0Changed", n) : "",
+                        Invoke = () =>
+                        {
+                            ControllerMap.EditingDesktop = true;
+                            panel.Back?.Invoke();
+                        },
+                    });
+                }
+                AddGroup(app: false, "GamesWithTheirOwnMap", "MakeAMapForAGame");
+                if (maps.Any(entry => entry.Game is { IsApp: true })) AddGroup(app: true, "AppsWithTheirOwnMap", "MakeAMapForAnApp");
+                // Clearing a map lives here too, next to the maps themselves.
+                rows.Add(PadRow.Section(L10n.Get("Reset")));
+                rows.Add(desktop ? ClearDesktopMapRow() : new PadRow
+                {
+                    Label = L10n.Get("ClearThisMap"),
+                    Detail = L10n.Get("ClearThisMapDescription"),
+                    Value = () => L10n.Format("0Changed", ControllerMap.EditingChangeCount),
+                    Invoke = () => ConfirmMapping(L10n.Format("Clear0", ControllerMap.EditingTitle), L10n.Get("Clear"), ControllerMap.ClearEditing),
                 });
+                // Opens on the map being edited.
+                SetRowsKeepingFocus(panel, shape, rows, null, first: Math.Max(0, rows.FindIndex(row => row.Glyph == "")));
             }
-            AddGroup(app: false, "GamesWithTheirOwnMap", "MakeAMapForAGame");
-            if (maps.Any(entry => entry.Game is { IsApp: true })) AddGroup(app: true, "AppsWithTheirOwnMap", "MakeAMapForAnApp");
-            // Clearing a map lives here too, next to the maps themselves.
-            rows.Add(PadRow.Section(L10n.Get("Reset")));
-            rows.Add(desktop ? ClearDesktopMapRow() : new PadRow
-            {
-                Label = L10n.Get("ClearThisMap"),
-                Detail = L10n.Get("ClearThisMapDescription"),
-                Value = () => L10n.Format("0Changed", ControllerMap.EditingChangeCount),
-                Invoke = () => ConfirmMapping(L10n.Format("Clear0", ControllerMap.EditingTitle), L10n.Get("Clear"), ControllerMap.ClearEditing),
-            });
-            panel.List.SetRows(rows, Math.Max(0, rows.FindIndex(row => row.Glyph == "")));
+            Build();
+            RebuildOnChange(panel, Build);
             PushMappingPage(panel, L10n.Get("ChooseAMap"), L10n.Get("PickTheDefaultMapOrAGame"));
 
             void AddGroup(bool app, string ownKey, string makeKey)
@@ -884,6 +894,9 @@ namespace Scarlett.Surfaces
                 rows.AddRange(maps.Where(entry => entry.Game is { } game && game.IsApp == app && !entry.HasOwnMap).Select(MapRow));
             }
 
+            int Changes(MapEntry entry) =>
+                maps.FirstOrDefault(now => now.InGames == entry.InGames && now.Game?.Key == entry.Game?.Key)?.Changes ?? 0;
+
             PadRow MapRow(MapEntry entry) => new()
             {
                 Label = entry.Game?.Name ?? L10n.Get(entry.InGames ? "MapInGames" : "MapGlobal"),
@@ -895,7 +908,7 @@ namespace Scarlett.Surfaces
                 {
                     entry.IsRunning ? L10n.Get("Running") : null,
                     entry.Game is { IsApp: false } game && GameControlsService.InUse(game) == GameControls.Mouse ? L10n.Get("MouseControls") : null,
-                    entry.Changes > 0 ? L10n.Format("0Changed", entry.Changes) : null,
+                    Changes(entry) is var n && n > 0 ? L10n.Format("0Changed", n) : null,
                 }.Where(part => part != null)),
                 Invoke = () =>
                 {
@@ -964,9 +977,9 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// Set a page's rows again after a change. When the rows are the same ones (by label) only their values are
         /// re-read, so a stepper being changed keeps going; when rows came or went (a paddle got the role), the list is
-        /// rebuilt with the focus on the same row, else on <paramref name="fallback"/>.
+        /// rebuilt with the focus on the same row, else on <paramref name="fallback"/>, else on the row at <paramref name="first"/>.
         /// </summary>
-        private static void SetRowsKeepingFocus(PadPanel panel, List<string> shape, List<PadRow> rows, string? fallback)
+        private static void SetRowsKeepingFocus(PadPanel panel, List<string> shape, List<PadRow> rows, string? fallback, int first = 0)
         {
             var labels = rows.Select(row => (row.Header ? "#" : "") + row.Label).ToList();
             if (labels.SequenceEqual(shape))
@@ -979,7 +992,7 @@ namespace Scarlett.Surfaces
             if (index < 0 && focused != null && fallback != null) index = rows.FindIndex(row => !row.Header && row.Label == fallback);
             shape.Clear();
             shape.AddRange(labels);
-            panel.List.SetRows(rows, Math.Max(0, index));
+            panel.List.SetRows(rows, index < 0 ? first : index);
         }
 
         /// <summary>
