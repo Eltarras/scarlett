@@ -10537,6 +10537,18 @@
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett berhenti dan tidak akan mencoba lagi sendiri.</value>
   </data>
+  <data name="XboxChat" xml:space="preserve">
+    <value>Obrolan Xbox</value>
+  </data>
+  <data name="XboxChatDescription" xml:space="preserve">
+    <value>Baca dan balas teman Xbox di halaman Teman. Tidak resmi, dan tidak disetujui oleh Microsoft.</value>
+  </data>
+  <data name="XboxChatNeedsAccount" xml:space="preserve">
+    <value>Masuk ke Xbox terlebih dahulu</value>
+  </data>
+  <data name="XboxChatIsOff" xml:space="preserve">
+    <value>Obrolan Xbox mati. Kamu bisa menyalakannya di Pengaturan → Akun.</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>

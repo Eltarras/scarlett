@@ -98,6 +98,14 @@ namespace Scarlett.Surfaces
             SetOpened(key, at);
         }
 
+        /// <summary>Chat was turned off for this service: when its conversations were opened isn't kept either. False when there was nothing.</summary>
+        public bool ForgetOpened(FriendService service)
+        {
+            var its = _opened.Keys.Where(k => k.StartsWith(service.ToString().ToLowerInvariant() + ":", StringComparison.Ordinal)).ToList();
+            foreach (var key in its) _opened.Remove(key);
+            return its.Count > 0;
+        }
+
         private void SetOpened(string key, long at)
         {
             _opened[key] = at;

@@ -50,12 +50,27 @@ namespace Scarlett.Surfaces
                     Detail = L10n.Get("XboxFriendsDescription"),
                     Value = () => XboxFriends.SignedIn ? XboxFriends.Gamertag ?? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"),
                     Invoke = _signIn.OpenXboxSignIn },
+                .. ChatSwitches.Xbox ? new[] { XboxChatRow() } : [],
                 new() { Label = L10n.Get("OpenXboxApp"), Glyph = "",
                     Detail = L10n.Get("OpenXboxAppDescription"),
                     Invoke = OpenXboxApp },
                 new() { Label = L10n.Get("StoreSetup"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("StoreSetupDescription"), Invoke = _signIn.OpenStoreSetup },
             ];
+        }
+
+        /// <summary>Xbox messages on the Friends page: on with the Xbox sign-in, until the player turns them off (accounts).</summary>
+        private PadRow XboxChatRow()
+        {
+            var d = SettingsStore.Data;
+            return new()
+            {
+                Label = L10n.Get("XboxChat"), Glyph = "\uE8BD", Indent = true,
+                Detail = L10n.Get("XboxChatDescription"),
+                Blocked = () => XboxFriends.SignedIn ? null : L10n.Get("XboxChatNeedsAccount"),
+                IsOn = () => XboxChat.TurnedOn,
+                Adjust = _ => { d.XboxChatOff = !d.XboxChatOff; Saved(nameof(d.XboxChatOff)); },
+            };
         }
 
         /// <summary>The keys for artwork and prices (accounts.apiKeys). Library → Game details and art points here for the SteamGridDB key.</summary>

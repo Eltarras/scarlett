@@ -10942,6 +10942,18 @@
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett stopped and won't try again by itself.</value>
   </data>
+  <data name="XboxChat" xml:space="preserve">
+    <value>Xbox chat</value>
+  </data>
+  <data name="XboxChatDescription" xml:space="preserve">
+    <value>Read and answer Xbox friends on the Friends page. Unofficial, and not approved by Microsoft.</value>
+  </data>
+  <data name="XboxChatNeedsAccount" xml:space="preserve">
+    <value>Sign in to Xbox first</value>
+  </data>
+  <data name="XboxChatIsOff" xml:space="preserve">
+    <value>Xbox chat is off. You can turn it on in Settings → Accounts.</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
     <comment>Notice for a new message. {0} is the friend's name, {1} the message</comment>

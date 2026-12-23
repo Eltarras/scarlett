@@ -10144,6 +10144,18 @@ Menu · M    Exibir · V</value>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>O Scarlett parou e não tentará de novo sozinho.</value>
   </data>
+  <data name="XboxChat" xml:space="preserve">
+    <value>Chat do Xbox</value>
+  </data>
+  <data name="XboxChatDescription" xml:space="preserve">
+    <value>Leia e responda aos amigos do Xbox na página Amigos. Não é oficial nem aprovado pela Microsoft.</value>
+  </data>
+  <data name="XboxChatNeedsAccount" xml:space="preserve">
+    <value>Primeiro entre no Xbox</value>
+  </data>
+  <data name="XboxChatIsOff" xml:space="preserve">
+    <value>O chat do Xbox está desativado. Você pode ativá-lo em Configurações → Contas.</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>
