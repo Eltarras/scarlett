@@ -32,7 +32,7 @@ namespace Scarlett.Surfaces
                 return new(glyph, name, _ => LosslessMenuText.ScaleValue(game, GameWindow) is { Length: > 0 } said ? said : L10n.Get("LosslessScaleThisGame"),
                     (L10n.Get("LosslessScaleThisGame"), null), Toggle: () => LosslessTileScale(game));
             return new(glyph, name, _ => LosslessMenuText.FrameGenValue(game, GameWindow, _lsTileChoice?.Multiplier,
-                    LosslessScaling.HasLsfg4 ? _lsTileChoice?.Lsfg ?? LosslessScaling.Lsfg(GameWindow) : null),
+                    LosslessScaling.CanChooseLsfg(GameWindow) ? _lsTileChoice?.Lsfg ?? LosslessScaling.ShownLsfg(game, GameWindow) : null),
                 ("2×", 1.0 / (LosslessScalingRules.FrameGenChoices.Length - 1)),
                 Fraction: _ => { var (steps, at) = LosslessTileSteps(game); return at / (double)(steps.Count - 1); },
                 Grab: dir => { var (steps, at) = LosslessTileSteps(game); _lsTileChoice = steps[Math.Clamp(at + Math.Sign(dir), 0, steps.Count - 1)]; },
@@ -42,8 +42,8 @@ namespace Scarlett.Surfaces
         /// <summary>The tile's steps, and the one it stands on: the choice picked, else what it shows for the game.</summary>
         private (IReadOnlyList<(int Lsfg, int Multiplier)> Steps, int At) LosslessTileSteps(Game game)
         {
-            int lsfg = LosslessScaling.Lsfg(GameWindow);
-            var steps = LosslessScalingRules.TileChoices(lsfg, LosslessScaling.HasLsfg4);
+            int lsfg = LosslessScaling.ShownLsfg(game, GameWindow);
+            var steps = LosslessScalingRules.TileChoices(lsfg, LosslessScaling.CanChooseLsfg(GameWindow));
             var (version, multiplier) = _lsTileChoice ?? (lsfg, LosslessMenuText.ShownFrameGen(game, GameWindow));
             return (steps, LosslessScalingRules.TileChoiceAt(steps, version, multiplier));
         }
@@ -56,7 +56,7 @@ namespace Scarlett.Surfaces
         {
             int x = _lsTileChoice?.Multiplier ?? LosslessScalingRules.ToggledFrameGen(LosslessMenuText.ShownFrameGen(game, GameWindow));
             // The version goes along only when it was picked: a multiplier alone keeps the one the game's profile has.
-            int? lsfg = x > 0 && _lsTileChoice is { } pick && pick.Lsfg != LosslessScaling.Lsfg(GameWindow) ? pick.Lsfg : null;
+            int? lsfg = x > 0 && _lsTileChoice is { } pick && pick.Lsfg != LosslessScaling.ShownLsfg(game, GameWindow) ? pick.Lsfg : null;
             _lsTileChoice = null;
             var shortcut = LosslessScaling.Shortcut;
             if (x > 0 && shortcut.Combo == 0)

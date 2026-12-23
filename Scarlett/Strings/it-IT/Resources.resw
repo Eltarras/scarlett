@@ -4111,7 +4111,7 @@ Menu · M    View · V</value>
     <value>Versione LSFG</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>  <data name="LosslessLsfgVersionDescription" xml:space="preserve">
-    <value>‹ › sceglie LSFG 3 o 4 e A applica, per il profilo che Lossless Scaling usa con questo gioco. Con la generazione dei frame attiva, Lossless Scaling si riavvia: serve qualche secondo.</value>
+    <value>‹ › sceglie LSFG 3 o 4 e A applica. Se Scarlett ha attivato la generazione dei frame, Lossless Scaling si riavvia: serve qualche secondo; altrimenti vale dalla prossima volta che la attivi qui.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>  <data name="LosslessCouldNotClose" xml:space="preserve">
     <value>Impossibile chiuderla</value>

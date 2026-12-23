@@ -47,7 +47,8 @@ namespace Scarlett.Services
                 try
                 {
                     var found = Find();
-                    var version = FileVersion(found);
+                    // A version that can't be read this once (Steam is updating it) stays as it was last read.
+                    var version = FileVersion(found) ?? (found == null || found == _exePath ? _exeVersion : null);
                     if (found != _exePath || version != _exeVersion) DebugLogger.Log(found != null ? $"[Lossless] found {found} ({version?.ToString() ?? "version unknown"})" : "[Lossless] not installed");
                     _exeVersion = version;
                     _exePath = found;
@@ -155,6 +156,7 @@ namespace Scarlett.Services
                 bool editable = LosslessScalingRules.CanEditFrameGeneration(text);
                 var seen = new SettingsSeen(written, shortcut, admin, editable, text);
                 _settings = seen;
+                KeepLsfgNews(text);
                 DebugLogger.Log($"[Lossless] shortcut {shortcut.Source}: {shortcut.Raw ?? "Ctrl+Alt+S"}{(admin ? "; starts as admin" : "")}{(editable ? "" : "; frame generation can't be set in its settings")}");
                 return seen;
             }
@@ -484,12 +486,9 @@ namespace Scarlett.Services
 
         // ── LSFG 3 or 4 ─────────────────────────────────────────────────
 
-        /// <summary>The installed Lossless Scaling has LSFG 4, so the player can choose between it and LSFG 3.</summary>
-        public static bool HasLsfg4 => HasLsfg4In(ReadSettings());
-
         private static volatile Tuple<SettingsSeen, Version?, bool>? _hasLsfg4;
 
-        /// <summary>Worked out once per settings file and version: the menu asks each second.</summary>
+        /// <summary>The installed Lossless Scaling has LSFG 4. Worked out once per settings file and version: the menu asks each second.</summary>
         private static bool HasLsfg4In(SettingsSeen settings)
         {
             var version = _exeVersion;
@@ -499,15 +498,26 @@ namespace Scarlett.Services
             return has;
         }
 
-        private static volatile Tuple<SettingsSeen, IntPtr, LosslessLsfgSeen>? _lsfgSeen;
+        private static volatile Tuple<SettingsSeen, (int Pid, string? Title), LosslessLsfgSeen>? _lsfgSeen;
 
-        /// <summary>What the settings file holds for the game in this window, read once per change of the file.</summary>
+        /// <summary>What the settings file holds for the game in this window, read once per change of the file or the window's title.</summary>
         private static LosslessLsfgSeen LsfgSeen(SettingsSeen settings, IntPtr window)
         {
-            if (_lsfgSeen is { } c && ReferenceEquals(c.Item1, settings) && c.Item2 == window) return c.Item3;
-            var seen = LosslessScalingRules.LsfgIn(settings.Text, ProcessPath(WindowProcess(window)), WindowTitle(window));
-            _lsfgSeen = Tuple.Create(settings, window, seen);
+            var game = (Pid: WindowProcess(window), Title: WindowTitle(window));
+            if (_lsfgSeen is { } c && ReferenceEquals(c.Item1, settings) && c.Item2 == game) return c.Item3;
+            var seen = LosslessScalingRules.LsfgIn(settings.Text, ProcessPath(game.Pid), game.Title);
+            _lsfgSeen = Tuple.Create(settings, game, seen);
             return seen;
+        }
+
+        /// <summary>
+        /// The player can choose between LSFG 3 and 4 for this game: Lossless Scaling has both, and the game's profile isn't
+        /// set to frame generation Scarlett doesn't know.
+        /// </summary>
+        public static bool CanChooseLsfg(IntPtr window)
+        {
+            var settings = ReadSettings();
+            return HasLsfg4In(settings) && !LsfgSeen(settings, window).Unknown;
         }
 
         private static LosslessLsfgChoice? KeptLsfg(string? profile) =>
@@ -515,20 +525,66 @@ namespace Scarlett.Services
 
         private static readonly object LsfgGate = new();
 
-        /// <summary>Keep the LSFG version for a profile (see <see cref="LosslessLsfgChoice"/>). Any thread: the table is replaced, never changed in place.</summary>
-        private static void KeepLsfg(string? profile, LosslessLsfgChoice choice)
+        /// <summary>The version last chosen in Scarlett and not written yet, with its profile. It goes before what Lossless Scaling saves as Scarlett closes it.</summary>
+        private static (string Profile, int Lsfg)? _lsfgPick;
+
+        private static int? LsfgPick(string? profile)
         {
-            if (profile == null || KeptLsfg(profile) == choice) return;
+            lock (LsfgGate) return _lsfgPick is { } p && p.Profile == profile ? p.Lsfg : null;
+        }
+
+        /// <summary>Keep LSFG versions by profile (see <see cref="LosslessLsfgChoice"/>). Under <see cref="LsfgGate"/>; the table is replaced, never changed in place, as a save may be reading it.</summary>
+        private static bool KeepLsfg(string profile, LosslessLsfgChoice choice)
+        {
+            if (KeptLsfg(profile) == choice) return false;
+            SettingsStore.Data.LosslessLsfg = new(SettingsStore.Data.LosslessLsfg) { [profile] = choice };
+            return true;
+        }
+
+        /// <summary>Keep what was chosen in Lossless Scaling itself, as soon as its file shows it; that replaces a choice made here before.</summary>
+        private static void KeepLsfgNews(string text)
+        {
+            bool changed = false;
             lock (LsfgGate)
-                SettingsStore.Data.LosslessLsfg = new(SettingsStore.Data.LosslessLsfg) { [profile] = choice };
-            SettingsStore.Save();
+                foreach (var (profile, choice) in LosslessScalingRules.LsfgNews(text, SettingsStore.Data.LosslessLsfg))
+                {
+                    changed |= KeepLsfg(profile, choice);
+                    if (_lsfgPick?.Profile == profile) _lsfgPick = null;
+                    DebugLogger.Log($"[Lossless] LSFG {choice.Version} found in its settings for profile \"{profile}\"");
+                }
+            if (changed) SettingsStore.Save();
+        }
+
+        /// <summary>Scarlett wrote this version for a profile. A choice made here meanwhile stays the one to use next.</summary>
+        private static void KeepLsfgWritten(string? profile, int lsfg, int multiplier)
+        {
+            if (profile == null) return;
+            bool changed;
+            lock (LsfgGate)
+            {
+                var written = LosslessScalingRules.LsfgWritten(lsfg, multiplier);
+                if (_lsfgPick is { } p && p.Profile == profile)
+                {
+                    if (p.Lsfg == lsfg) _lsfgPick = null;
+                    else written = written with { Version = p.Lsfg };
+                }
+                changed = KeepLsfg(profile, written);
+            }
+            if (changed) SettingsStore.Save();
         }
 
         /// <summary>
-        /// The LSFG version frame generation uses for this game, 3 or 4: the one Lossless Scaling's settings have in the
-        /// profile it uses for the game, or the one chosen here since (LosslessScalingRules.LsfgFor).
+        /// The LSFG version to show for this game: the one Scarlett has running for it, else the one it would use
+        /// (<see cref="Lsfg"/>), so a switch that failed doesn't show a version that isn't on.
         /// </summary>
-        public static int Lsfg(IntPtr window)
+        public static int ShownLsfg(Game game, IntPtr window) =>
+            FrameGenStatusFor(game) is not { Busy: true } && ActiveFrameGen(game, window) > 0 && _applied is { } a ? a.Lsfg : Lsfg(window);
+
+        /// <summary>
+        /// The LSFG version frame generation goes on with for this game, 3 or 4: the one Lossless Scaling's settings have in
+        /// the profile it uses for the game, or the one chosen here since (LosslessScalingRules.LsfgFor).
+        /// </summary>
+        private static int Lsfg(IntPtr window)
         {
             var settings = ReadSettings();
             if (!HasLsfg4In(settings)) return LosslessScalingRules.DefaultLsfg;
@@ -556,7 +612,14 @@ namespace Scarlett.Services
         private static void ChooseLsfg(IntPtr window, int lsfg)
         {
             var seen = LsfgSeen(ReadSettings(), window);
-            KeepLsfg(seen.Profile, new LosslessLsfgChoice(lsfg, seen.Version));
+            if (seen.Profile == null || seen.Unknown) return;
+            bool changed;
+            lock (LsfgGate)
+            {
+                _lsfgPick = (seen.Profile, lsfg);
+                changed = KeepLsfg(seen.Profile, new LosslessLsfgChoice(lsfg, seen.Version));
+            }
+            if (changed) SettingsStore.Save();
             DebugLogger.Log($"[Lossless] LSFG {lsfg} chosen for profile \"{seen.Profile}\"");
         }
 
@@ -585,7 +648,7 @@ namespace Scarlett.Services
         /// <param name="lsfg">The LSFG version chosen with it (3 or 4), or null to keep the one the game's profile has.</param>
         public static void SetFrameGen(Game game, IntPtr window, int multiplier, TimeSpan delay, int? lsfg = null)
         {
-            // Kept at once too: a later choice of only a multiplier may replace this one before it is applied.
+            // Kept at once: a later choice of only a multiplier may replace this one before it is applied, and uses it then.
             if (lsfg is int chosen) ChooseLsfg(window, chosen);
             multiplier = LosslessScalingRules.FrameGenChoice(multiplier);
             var d = SettingsStore.Data;
@@ -674,11 +737,15 @@ namespace Scarlett.Services
                 wasScaling = running != 0 && Sessions.TryGetValue(session, out var s) && s.LosslessPid == running
                              && s.Last == LosslessOutcome.Asked && LosslessScalingRules.AskedToScale(s.Presses);
 
-            if (LosslessScalingRules.LsfgIn(ReadSettings().Text, exe, title) is { Unknown: true } unknown)
+            var profile = LosslessScalingRules.LsfgIn(ReadSettings().Text, exe, title);
+            if (profile.Unknown)
             {
-                DebugLogger.Log($"[Lossless] {tag}: profile \"{unknown.Profile}\" has frame generation Scarlett doesn't know; left alone");
+                DebugLogger.Log($"[Lossless] {tag}: profile \"{profile.Profile}\" has frame generation Scarlett doesn't know; left alone");
                 return LosslessFrameGenProblem.SettingsUnchanged;
             }
+
+            // Chosen here and not written yet: it goes before what Lossless Scaling, closed below, saves from its window.
+            lsfg ??= LsfgPick(profile.Profile);
 
             // Started by Scarlett with this frame generation already: at most a press.
             var applied = _applied;
@@ -837,11 +904,9 @@ namespace Scarlett.Services
                     DebugLogger.Log($"[Lossless] not changing {path}: {edit.Problem}");
                     return (LosslessFrameGenProblem.SettingsUnchanged, false, LosslessScalingRules.DefaultLsfg);
                 }
-                // What the file holds from here on: the version, or none while frame generation is off.
-                var kept = new LosslessLsfgChoice(lsfg, multiplier > 0 ? lsfg : 0);
                 if (!edit.Changed)
                 {
-                    if (lsfg4) KeepLsfg(seen.Profile, kept);
+                    if (lsfg4) KeepLsfgWritten(seen.Profile, lsfg, multiplier);
                     DebugLogger.Log($"[Lossless] {path}: profile \"{edit.Profile}\" already has frame generation {Describe(multiplier, lsfg)}");
                     return (LosslessFrameGenProblem.None, edit.Upscales, lsfg);
                 }
@@ -870,7 +935,7 @@ namespace Scarlett.Services
                 var check = LosslessScalingRules.FrameGenerationIn(back, exe, title);
                 int version = LosslessScalingRules.LsfgIn(back, exe, title).Version;
                 bool ok = check.Multiplier == multiplier && (multiplier == 0 || check.DrawFps == false && version == lsfg);
-                if (ok && lsfg4) KeepLsfg(seen.Profile, kept);
+                if (ok && lsfg4) KeepLsfgWritten(seen.Profile, lsfg, multiplier);
                 DebugLogger.Log($"[Lossless] wrote {path} ({output.Length} bytes, was {bytes.Length}): profile \"{edit.Profile}\" frame generation {Describe(multiplier, lsfg)}"
                                 + $"{(multiplier > 0 ? ", Draw FPS off" : "")}; read back: {(check.Multiplier is int m ? Describe(m, version) : "unknown")}, Draw FPS {check.DrawFps?.ToString() ?? "unknown"} ({(ok ? "ok" : "MISMATCH")})");
                 _settings = null;
@@ -950,8 +1015,9 @@ namespace Scarlett.Services
                 Record(session, LosslessOutcome.None); // handled from here on, whatever happens next
                 int frameGen = ChosenFrameGen(game);
                 DebugLogger.Log($"[Lossless] auto: {game.Name} has been in front {LosslessScalingRules.SettleTime.TotalSeconds:0} s ({box}){(frameGen > 0 ? $"; frame generation {frameGen}×" : "")}");
-                // With frame generation chosen for the game, its settings are made to hold it first (that restarts Lossless Scaling).
-                if (frameGen > 0) Switch(game, hwnd, frameGen, null, auto: true, TimeSpan.Zero);
+                // With frame generation chosen for the game, its settings are made to hold it first (that restarts Lossless
+                // Scaling); not over frame generation Scarlett doesn't know, which is used as the player set it.
+                if (frameGen > 0 && !LsfgSeen(ReadSettings(), hwnd).Unknown) Switch(game, hwnd, frameGen, null, auto: true, TimeSpan.Zero);
                 else Ask(game, hwnd, auto: true, TimeSpan.Zero);
             }
             catch (Exception ex) { DebugLogger.Log($"[Lossless] watch failed: {ex.Message}"); }

@@ -32,8 +32,8 @@ namespace Scarlett.Pages
                     dir => _lsMenuChoice = LosslessScalingRules.SteppedFrameGen(_lsMenuChoice ?? LosslessScaling.ActiveFrameGen(game, _gameMenu.GameWindow), dir),
                     L10n.Get("LosslessFrameGenerationDescription"));
             // LSFG 3 or 4, where the installed Lossless Scaling has both.
-            if (LosslessScaling.HasLsfg4)
-                row(L10n.Get("LosslessLsfgVersion"), () => LosslessMenuText.LsfgLabel(_lsMenuLsfg ?? LosslessScaling.Lsfg(_gameMenu.GameWindow)),
+            if (LosslessScaling.CanChooseLsfg(_gameMenu.GameWindow))
+                row(L10n.Get("LosslessLsfgVersion"), () => LosslessMenuText.LsfgLabel(_lsMenuLsfg ?? LosslessScaling.ShownLsfg(game, _gameMenu.GameWindow)),
                     () => MenuLosslessLsfg(game), dir => _lsMenuLsfg = dir > 0 ? 4 : 3, L10n.Get("LosslessLsfgVersionDescription"));
             var shortcut = LosslessScaling.Shortcut;
             row(L10n.Get("LosslessScaleThisGame"), () => LosslessValue(game), () => MenuLosslessScale(game), null,
@@ -55,15 +55,20 @@ namespace Scarlett.Pages
         private string LosslessFrameGenValue(Game game) => LosslessMenuText.FrameGenValue(game, _gameMenu.GameWindow, _lsMenuChoice);
 
         /// <summary>
-        /// A: the choice picked with ‹ ›, else Off to 2× or any multiplier to Off. Back to the game; Lossless Scaling is
-        /// restarted with it once the menu has gone.
+        /// A: the choice picked with ‹ ›, else Off to 2× or any multiplier to Off, with the LSFG version still picked on its
+        /// row. Back to the game; Lossless Scaling is restarted with it once the menu has gone.
         /// </summary>
         private void MenuLosslessFrameGen(Game game)
         {
             // Toggled from what the row shows: a switch still under way counts as done.
             int shown = LosslessMenuText.ShownFrameGen(game, _gameMenu.GameWindow);
-            int x = _lsMenuChoice ?? LosslessScalingRules.ToggledFrameGen(shown);
+            LosslessApply(game, _lsMenuChoice ?? LosslessScalingRules.ToggledFrameGen(shown), _lsMenuLsfg);
+        }
+
+        private void LosslessApply(Game game, int x, int? lsfg)
+        {
             _lsMenuChoice = null;
+            _lsMenuLsfg = null;
             var shortcut = LosslessScaling.Shortcut;
             if (x > 0 && shortcut.Combo == 0)
             {
@@ -72,21 +77,22 @@ namespace Scarlett.Pages
             }
             var window = _gameMenu.GameWindow;
             ResumeFromMenu();
-            LosslessScaling.SetFrameGen(game, window, x, TimeSpan.Zero); // applied 700 ms later, after the menu has gone
+            LosslessScaling.SetFrameGen(game, window, x, TimeSpan.Zero, lsfg); // applied 700 ms later, after the menu has gone
         }
 
         /// <summary>
         /// A: the LSFG version picked with ‹ ›; with none picked, or the one it already has, nothing changes. With frame
-        /// generation on, back to the game, where Lossless Scaling is restarted with it; else it is kept for the next time
-        /// frame generation goes on, and the menu stays.
+        /// generation on, or a multiplier still picked on its row, back to the game, where Lossless Scaling is restarted with
+        /// both; else it is kept for the next time frame generation goes on, and the menu stays.
         /// </summary>
         private void MenuLosslessLsfg(Game game)
         {
             var window = _gameMenu.GameWindow;
             int? pick = _lsMenuLsfg;
             _lsMenuLsfg = null;
-            if (pick is not int lsfg || lsfg == LosslessScaling.Lsfg(window)) return;
-            if (LosslessScaling.SetLsfg(game, window, lsfg)) ResumeFromMenu();
+            if (pick is not int lsfg || lsfg == LosslessScaling.ShownLsfg(game, window)) return;
+            if (_lsMenuChoice is int x) LosslessApply(game, x, lsfg);
+            else if (LosslessScaling.SetLsfg(game, window, lsfg)) ResumeFromMenu();
         }
 
         /// <summary>Back to the game, then press the shortcut once the menu is gone (and the game has had its Esc, when the menu paused it).</summary>

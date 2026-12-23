@@ -3554,7 +3554,7 @@
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessLsfgVersionDescription" xml:space="preserve">
-    <value>‹ › chooses LSFG 3 or 4 and A applies it, for the profile Lossless Scaling uses for this game. With frame generation on, Lossless Scaling restarts, which takes a few seconds.</value>
+    <value>‹ › chooses LSFG 3 or 4 and A applies it. If Scarlett has frame generation on, Lossless Scaling restarts, which takes a few seconds; if not, it is used the next time you turn it on here.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">

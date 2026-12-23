@@ -60,8 +60,8 @@ namespace Scarlett.Services
 
     /// <summary>
     /// The LSFG version a profile in Lossless Scaling's settings is set to: 3 or 4 (0: frame generation is off there, or an
-    /// older version), and the profile's title (null: no profile). Unknown: it holds a value Scarlett doesn't know, such
-    /// as a later version's, which Scarlett leaves alone.
+    /// older version), and what the profile is known by: its title, with its Path when it has one, as titles can repeat
+    /// (null: no profile). Unknown: it holds a value Scarlett doesn't know, such as a later version's, which it leaves alone.
     /// </summary>
     internal sealed record LosslessLsfgSeen(int Version, string? Profile, bool Unknown);
 
@@ -390,10 +390,37 @@ namespace Scarlett.Services
         public static LosslessLsfgSeen LsfgIn(string? settingsXml, string? exePath, string? windowTitle)
         {
             var profile = ProfileFor(ParseSettings(settingsXml)?.Root, exePath, windowTitle);
-            if (profile == null) return new(0, null, false);
-            string? value = Element(profile, "FrameGeneration")?.Value;
-            return new(LsfgVersion(value), Element(profile, "Title")?.Value.Trim() ?? "", UnknownFrameGen(value));
+            return profile == null ? new(0, null, false) : LsfgOf(profile);
         }
+
+        private static LosslessLsfgSeen LsfgOf(XElement profile)
+        {
+            string? value = Element(profile, "FrameGeneration")?.Value;
+            string title = Element(profile, "Title")?.Value.Trim() ?? "", path = Element(profile, "Path")?.Value.Trim() ?? "";
+            return new(LsfgVersion(value), path.Length > 0 ? $"{title}|{path}" : title, UnknownFrameGen(value));
+        }
+
+        /// <summary>
+        /// The versions chosen in Lossless Scaling since they were last kept, by profile: what each profile holds where that
+        /// isn't what its kept record saw. Kept as soon as they are read, so turning frame generation off in Lossless Scaling
+        /// later doesn't lose them. LSFG 3 where nothing is kept is left out: it is the default anyway.
+        /// </summary>
+        public static IReadOnlyDictionary<string, LosslessLsfgChoice> LsfgNews(string? settingsXml, IReadOnlyDictionary<string, LosslessLsfgChoice> kept)
+        {
+            var news = new Dictionary<string, LosslessLsfgChoice>();
+            var met = new HashSet<string>();
+            foreach (var profile in Element(ParseSettings(settingsXml)?.Root, "GameProfiles")?.Elements().Where(e => e.Name.LocalName == "Profile") ?? Enumerable.Empty<XElement>())
+            {
+                var seen = LsfgOf(profile);
+                if (!met.Add(seen.Profile!) || seen.Version == 0) continue; // of two alike, only the first is ever used
+                var was = kept.TryGetValue(seen.Profile!, out var k) ? k : null;
+                if (was == null ? seen.Version != DefaultLsfg : seen.Version != was.Seen) news[seen.Profile!] = new(seen.Version, seen.Version);
+            }
+            return news;
+        }
+
+        /// <summary>What to keep for a profile once Scarlett has written it: the version, seen in the file only while frame generation is on.</summary>
+        public static LosslessLsfgChoice LsfgWritten(int lsfg, int multiplier) => new(lsfg, multiplier > 0 ? lsfg : 0);
 
         /// <summary>
         /// The LSFG version to use for a profile: the one its settings hold when that is news (the player chose it in

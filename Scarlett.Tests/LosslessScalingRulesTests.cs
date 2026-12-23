@@ -596,16 +596,56 @@ namespace Scarlett.Tests
         [InlineData("LSFG4")]
         public void OffAndOnAgainReturnsToTheVersion(string value)
         {
-            // As LosslessScaling.WriteFrameGen does it: resolve, write, keep.
+            // As LosslessScaling does it: resolve, write, keep.
             string settings = Generating(value);
             LosslessLsfgChoice? kept = null;
             foreach (int multiplier in new[] { 0, 3, 0, 2 })
             {
                 int lsfg = LosslessScalingRules.LsfgFor(LosslessScalingRules.LsfgIn(settings, null, null), kept, true);
                 settings = LosslessScalingRules.WithFrameGeneration(settings, null, null, multiplier, lsfg).Xml!;
-                kept = new LosslessLsfgChoice(lsfg, multiplier > 0 ? lsfg : 0);
+                kept = LosslessScalingRules.LsfgWritten(lsfg, multiplier);
                 Assert.Contains($"<FrameGeneration>{(multiplier > 0 ? value : "Off")}</FrameGeneration>", settings);
             }
+        }
+
+        [Fact]
+        public void AVersionChosenInLosslessScalingOutlivesTurningItOffThere()
+        {
+            // Scarlett wrote LSFG 3; the player chose 4 in Lossless Scaling, and later turned frame generation off there.
+            var kept = new Dictionary<string, LosslessLsfgChoice> { ["Default"] = new(3, 3) };
+            Assert.Empty(LosslessScalingRules.LsfgNews(Generating("LSFG3"), kept));
+            var news = LosslessScalingRules.LsfgNews(Generating("LSFG4"), kept);
+            Assert.Equal(new LosslessLsfgChoice(4, 4), Assert.Single(news).Value);
+            kept["Default"] = news["Default"];
+            Assert.Empty(LosslessScalingRules.LsfgNews(Real, kept));
+            Assert.Equal(4, LosslessScalingRules.LsfgFor(LosslessScalingRules.LsfgIn(Real, null, null), kept["Default"], true));
+            // A choice waiting in Scarlett (4 over a file with 3) isn't news until the file changes.
+            kept["Default"] = new(4, 3);
+            Assert.Empty(LosslessScalingRules.LsfgNews(Generating("LSFG3"), kept));
+        }
+
+        [Fact]
+        public void KeepsOnlyWhatDiffersFromTheDefaultWhenNothingIsKept()
+        {
+            var none = new Dictionary<string, LosslessLsfgChoice>();
+            Assert.Empty(LosslessScalingRules.LsfgNews(Generating("LSFG3"), none));
+            Assert.Empty(LosslessScalingRules.LsfgNews(Generating("LSFG5"), none));
+            Assert.Empty(LosslessScalingRules.LsfgNews(null, none));
+            Assert.Empty(LosslessScalingRules.LsfgNews("<Settings>", none));
+            Assert.Equal("Default", Assert.Single(LosslessScalingRules.LsfgNews(Generating("LSFG4"), none)).Key);
+        }
+
+        [Fact]
+        public void ProfilesWithTheSameTitleAreToldApartByTheirPath()
+        {
+            string Profile(string path, string value) => $"<Profile><Title>Game</Title><Path>{path}</Path><FrameGeneration>{value}</FrameGeneration></Profile>";
+            string settings = $"<Settings><GameProfiles>{Profile("a.exe", "LSFG4")}{Profile("b.exe", "LSFG3")}{Profile("a.exe", "LSFG3")}</GameProfiles></Settings>";
+            var news = LosslessScalingRules.LsfgNews(settings, new Dictionary<string, LosslessLsfgChoice>());
+            Assert.Equal("Game|a.exe", Assert.Single(news).Key);
+            Assert.Equal(new LosslessLsfgSeen(4, "Game|a.exe", false), LosslessScalingRules.LsfgIn(settings, @"C:\G\a.exe", null));
+            Assert.Equal(new LosslessLsfgSeen(3, "Game|b.exe", false), LosslessScalingRules.LsfgIn(settings, @"C:\G\b.exe", null));
+            // Read again with that kept, nothing is new: the settings aren't saved over and over.
+            Assert.Empty(LosslessScalingRules.LsfgNews(settings, news));
         }
 
         [Fact]

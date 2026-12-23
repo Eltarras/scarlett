@@ -900,7 +900,7 @@
   <data name="LosslessFrameGeneration" xml:space="preserve"><value>Generación de fotogramas</value></data>
   <data name="LosslessFrameGenerationDescription" xml:space="preserve"><value>‹ › elige Desactivado, 2×, 3× o 4× y A lo aplica. Lossless Scaling se reinicia para cambiarlo, lo que tarda unos segundos; su propio contador de fotogramas se desactiva.</value></data>
   <data name="LosslessLsfgVersion" xml:space="preserve"><value>Versión de LSFG</value></data>
-  <data name="LosslessLsfgVersionDescription" xml:space="preserve"><value>‹ › elige LSFG 3 o 4 y A lo aplica, para el perfil que Lossless Scaling usa con este juego. Con la generación de fotogramas activada, Lossless Scaling se reinicia, lo que tarda unos segundos.</value></data>
+  <data name="LosslessLsfgVersionDescription" xml:space="preserve"><value>‹ › elige LSFG 3 o 4 y A lo aplica. Si Scarlett tiene activada la generación de fotogramas, Lossless Scaling se reinicia, lo que tarda unos segundos; si no, se usa la próxima vez que la actives aquí.</value></data>
   <data name="LosslessCouldNotClose" xml:space="preserve"><value>No se pudo cerrar</value></data>
   <data name="LosslessSettingsUnchanged" xml:space="preserve"><value>Ajustes sin cambios</value></data>
   <data name="LosslessFrameGenerationSettingsDescription" xml:space="preserve"><value>Se elige por juego en el menú en juego o en Command Center: Scarlett cierra Lossless Scaling, cambia la generación de fotogramas en su archivo de ajustes y lo vuelve a iniciar. También desactiva el contador de fotogramas propio de Lossless Scaling, ya que la superposición de Scarlett muestra la tasa de fotogramas del juego y la que hay en pantalla.</value></data>

@@ -3559,7 +3559,7 @@ X / Y · X / Y
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessLsfgVersionDescription" xml:space="preserve">
-    <value>‹ › للاختيار بين LSFG 3 و4، وA للتطبيق، لملف التعريف الذي يستخدمه Lossless Scaling لهذه اللعبة. إذا كان توليد الإطارات يعمل، يعاد تشغيل Lossless Scaling، وهذا يستغرق بضع ثوانٍ.</value>
+    <value>‹ › للاختيار بين LSFG 3 و4، وA للتطبيق. إذا كان توليد الإطارات مفعّلًا من Scarlett، يعاد تشغيل Lossless Scaling، وهذا يستغرق بضع ثوانٍ؛ وإلا فيُستخدم في المرة القادمة التي تفعّله فيها هنا.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">

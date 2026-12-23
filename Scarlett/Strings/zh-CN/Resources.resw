@@ -3559,7 +3559,7 @@ X / Y · X / Y
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessLsfgVersionDescription" xml:space="preserve">
-    <value>‹ › 选择 LSFG 3 或 4，按 A 应用到 Lossless Scaling 为此游戏使用的配置文件。帧生成开启时，Lossless Scaling 会重新启动，需要几秒钟。</value>
+    <value>‹ › 选择 LSFG 3 或 4，按 A 应用。如果 Scarlett 已开启帧生成，Lossless Scaling 会重新启动，需要几秒钟；否则会在您下次在此处开启时使用。</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">
