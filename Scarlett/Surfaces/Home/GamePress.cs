@@ -1,0 +1,39 @@
+using Scarlett.Models;
+using Scarlett.Services.Library;
+using System;
+
+namespace Scarlett.Surfaces
+{
+    /// <summary>A game as Home's main button and Quick Resume see it.</summary>
+    internal enum GameRunState { Closed, Running, Suspended }
+
+    /// <summary>
+    /// What pressing A (or a tap) on a game or app does on Home and in the Library, and what the prompt calls it: Settings
+    /// → Home → When you press A on a game. It is about closed games only: a running one is returned to and a suspended one
+    /// resumed on Home, whatever the setting says, and the Library opens the page of both, where the main button does that.
+    /// </summary>
+    internal static class GamePress
+    {
+        /// <summary>A starts the game; otherwise it opens its page.</summary>
+        public static bool Starts(GameRunState state, ScarlettSettingsData settings) =>
+            state == GameRunState.Closed && settings.StartGamesWithA;
+
+        /// <summary>The Library's titles: the copy A starts (the one played last), or null when A opens the title's page.</summary>
+        public static Game? Starting(LibraryEntry entry, Func<Game, GameRunState> state, ScarlettSettingsData settings)
+        {
+            if (!settings.StartGamesWithA || entry.Primary is not { } primary) return null;
+            // Another copy running or suspended counts too: its page has it, rather than a second copy starting beside it.
+            foreach (var copy in entry.Games)
+                if (state(copy) != GameRunState.Closed) return null;
+            return primary;
+        }
+
+        /// <summary>The string for what A does on Home's selected game. An app that is started says Open, as on its page.</summary>
+        public static string Label(Game game, GameRunState state, ScarlettSettingsData settings) => state switch
+        {
+            GameRunState.Running => "ReturnToGame",
+            GameRunState.Suspended => "Resume",
+            _ => Starts(state, settings) && !game.IsApp ? "Play" : "Open",
+        };
+    }
+}
