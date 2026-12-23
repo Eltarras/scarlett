@@ -341,7 +341,7 @@ namespace Scarlett.Surfaces
             if (_chat != null) return; // this friend's, as it stands (a message half typed, the place scrolled to)
             bool readable = _chatFeed.For(p.Service)?.Can.Read == true;
             bool offered = _chatFeed.For(p.Service)?.CanTurnOn == true;
-            string filled = $"{p.Key}|{readable}|{offered}|{p.Name}";
+            string filled = $"{p.Key}|{readable}|{offered}|{(offered ? "" : p.Name)}"; // the offer doesn't name them
             if (_bodyFor == filled) return;
             EndOffer();
             _bodyFor = filled;
@@ -353,7 +353,8 @@ namespace Scarlett.Surfaces
                 [
                     ("\uE7BA", L10n.Get("SteamChatRisk"), L10n.Get("SteamChatRiskBody")),
                     ("\uE716", L10n.Get("SteamChatOnline"), L10n.Get("SteamChatOnlineOffer")),
-                    ("\uE72E", L10n.Get("SteamChatSignIn"), null),
+                    ("\uE72E", L10n.Get("SteamChatSignIn"), L10n.Get("SteamChatSignInBody")),
+                    ("\uE823", L10n.Get("ChatWhileOpen"), null),
                 ], () => TurnOnChat(p), LeaveOffer);
                 body.Children.Add(_offer.View);
                 return;
@@ -418,6 +419,7 @@ namespace Scarlett.Surfaces
             {
                 if (_offer is not { } offer || offer.Friend.Key != p.Key) return false;
                 if (offer.Active) return true;
+                if (!_host.HasFocus(this)) _host.SelectContentWithPointer(); // a touch while the cursor was on the header
                 offer.Enter();
                 SizeBanner();
                 RefreshFocus();
@@ -444,7 +446,8 @@ namespace Scarlett.Surfaces
             if (p.Service != FriendService.Steam || SteamChat.Account is not string account) return;
             SettingsStore.Data.SteamChatAccount = account;
             SettingsRowsBase.Saved(nameof(Models.ScarlettSettingsData.SteamChatAccount)); // ChatTurned takes this page away
-            OpenChat(p);
+            // The cursor on the message box, not on a quick reply: a second press sends nothing.
+            if (OpenChat(p)) _chat?.CursorOnBox();
         }
 
         /// <summary>"Not now" or B: the list has the controller again, and the page stays as it is.</summary>

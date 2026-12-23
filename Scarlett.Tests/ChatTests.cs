@@ -723,9 +723,45 @@ namespace Scarlett.Tests
             h.Model.Take(Msg("a", Me, 31, "GG"));
             h.Send!.SetResult(ChatSend.Accepted);
             await h.Model.LastSend;
-            Assert.Equal(ChatLineState.Sent, h.Model.Lines[^1].State);
-            await h.Model.RefreshAsync();
             Assert.Equal(new[] { ChatLineState.Sent, ChatLineState.Unlisted }, h.Model.Lines.Select(l => l.State));
+            Assert.False(h.Model.HasUnconfirmed);
+        }
+
+        [Fact]
+        public async Task TheFirstMessageEverThatOnlyCameByItselfDoesntCountAsListed()
+        {
+            var h = new Harness(Page(null), Page(null), Page(null)) { SentId = "a" };
+            await h.Model.LoadAsync();
+            h.Model.Run(ChatViewModel.FocusAt, 2);
+            h.Model.Run(ChatViewModel.Press);
+            h.Model.Take(Msg("a", Me, 31, "GG"));
+            h.Send!.SetResult(ChatSend.Accepted);
+            await h.Model.LastSend;
+            Assert.Equal(ChatLineState.Unlisted, Assert.Single(h.Model.Lines).State);
+        }
+
+        [Fact]
+        public async Task TheSameWordsTwiceThatBothCameByThemselvesAndAreListedOnceLeaveTheOther()
+        {
+            var asked = Msg("m1", Kai, 0);
+            var second = Msg("b", Me, 32, "GG");
+            var h = new Harness(Page(null, asked)) { SentId = "a" };
+            await h.Model.LoadAsync();
+            h.Model.Run(ChatViewModel.FocusAt, 2);
+            foreach (var copy in new[] { Msg("a", Me, 31, "GG"), second })
+            {
+                h.SentId = copy.Id;
+                h.Model.Run(ChatViewModel.Press);
+                h.Model.Take(copy);
+                h.Send!.SetResult(ChatSend.Accepted);
+                await h.Model.LastSend; // no read works
+            }
+            Assert.All(h.Model.Lines, l => Assert.Equal(ChatLineState.Sent, l.State));
+            Assert.True(h.Model.HasUnconfirmed);
+            h.Pages.Enqueue(Page(null, asked, second));
+            await h.Model.RefreshAsync();
+            Assert.Equal(new[] { ChatLineState.Sent, ChatLineState.Sent, ChatLineState.Unlisted }, h.Model.Lines.Select(l => l.State).OrderBy(l => l));
+            Assert.False(h.Model.HasUnconfirmed);
         }
 
         [Fact]

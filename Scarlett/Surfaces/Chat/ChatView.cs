@@ -296,6 +296,12 @@ namespace Scarlett.Surfaces
             RefreshRow();
         }
 
+        public void CursorOnBox()
+        {
+            _model.Run(ChatViewModel.FocusAt, _model.TypeIndex);
+            RefreshFocus();
+        }
+
         /// <summary>Back to the friends, or the page was left. What was typed stays in the box while the friend is picked.</summary>
         public void Leave()
         {
