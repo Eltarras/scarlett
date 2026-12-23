@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Game pages follow Game logos and Minimal UI.** With **Settings → Appearance → Game logos** off, a game's page and its
+  loading screen show its name in plain text, as Home does. With **Minimal UI** on they leave out the labels over the name
+  that say where the game is from ("Steam · Installed"); a sale and your achievements still show. Reported by
+  [kyleconrad](https://github.com/kyleconrad) in [#336](https://github.com/Eltarras/scarlett/issues/336).
+
 - **Friends: a new page, with messages.** Your friends are on the left, those with new messages first, and the one you
   pick is on the right under a banner of their game with the last messages between you. **X** opens the conversation:
   answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as not

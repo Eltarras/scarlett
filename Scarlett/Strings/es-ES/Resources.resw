@@ -167,7 +167,7 @@
   <data name="GameDetails" xml:space="preserve"><value>Detalles del juego</value></data>
   <data name="GameDetailsDescription" xml:space="preserve"><value>Descripción, capturas y tráileres</value></data>
   <data name="GameLogos" xml:space="preserve"><value>Logotipos de juegos</value></data>
-  <data name="GameLogosDescription" xml:space="preserve"><value>Muestra el logotipo del juego como título en Inicio. Desactívalo para mostrar el nombre en texto normal.</value></data>
+  <data name="GameLogosDescription" xml:space="preserve"><value>Muestra el logotipo del juego como título en Inicio y en las páginas de los juegos. Desactívalo para mostrar el nombre en texto normal.</value></data>
   <data name="GameName" xml:space="preserve"><value>Nombre del juego</value></data>
   <data name="GamePass" xml:space="preserve"><value>Game Pass</value></data>
   <data name="GamePassPage" xml:space="preserve"><value>Página de Game Pass</value></data>
@@ -593,7 +593,7 @@
   <data name="LaunchViaGOGDescription" xml:space="preserve"><value>Inicia los juegos de GOG a través de GOG Galaxy, para que se sincronicen sus partidas en la nube y se busquen antes sus actualizaciones. Si Galaxy no está instalado, los juegos se inician con su propio programa. Las opciones de Opciones del juego no se aplican cuando un juego se inicia a través de Galaxy.</value></data>
   <data name="LegendaryLaunchOptionsFailed" xml:space="preserve"><value>Legendary no pudo iniciar este juego con sus opciones guardadas.</value></data>
   <data name="MinimalUi" xml:space="preserve"><value>Interfaz mínima</value></data>
-  <data name="MinimalUiDescription" xml:space="preserve"><value>Oculta la etiqueta de origen y el encabezado independiente Sigue jugando en Inicio.</value></data>
+  <data name="MinimalUiDescription" xml:space="preserve"><value>Oculta el encabezado independiente Sigue jugando en Inicio y las etiquetas sobre el nombre del juego que indican de dónde es, en Inicio y en las páginas de los juegos.</value></data>
   <data name="ExperimentalDeviceName" xml:space="preserve"><value>{0} (experimental)</value></data>
   <data name="ExperimentalDeviceSupport" xml:space="preserve"><value>Compatibilidad experimental</value></data>
   <data name="ExperimentalLegionDescription" xml:space="preserve"><value>Scarlett puede gestionar la energía y usar los botones Legion L y Legion R en este modelo. Es nuevo y aún no está confirmado en todas las Legion Go, así que Legion Space sigue al mando salvo que elijas el control de Scarlett.</value></data>

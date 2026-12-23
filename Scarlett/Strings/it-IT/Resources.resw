@@ -670,7 +670,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>  
 <data name="GameLogosDescription" xml:space="preserve">
-    <value>Mostra il logo del gioco come titolo nella Home. Disattiva per mostrare il titolo testuale.</value>
+    <value>Mostra il logo del gioco come titolo nella Home e nelle pagine dei giochi. Disattiva per mostrare il titolo testuale.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>  
 <data name="GameName" xml:space="preserve">
@@ -5017,7 +5017,7 @@ Menu · M    View · V</value>
     <comment>LibraryService.cs</comment>
   </data>  
 <data name="MinimalUiDescription" xml:space="preserve">
-    <value>Nascondi la pillola dello store e il testo Riprendi a giocare</value>
+    <value>Nascondi il testo Riprendi a giocare nella Home e le etichette sopra il nome del gioco che ne indicano la provenienza, nella Home e nelle pagine dei giochi.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>  
 <data name="ExperimentalLegionDescription" xml:space="preserve">

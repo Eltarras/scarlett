@@ -146,6 +146,15 @@ namespace Scarlett.Surfaces
             // The page covers the shell's footer and shows its own prompts: they follow the pad last
             // touched like every other one (Services\PadFace.cs), so redraw them when the face flips.
             host.Lifetime.On(() => PadFace.Changed += OnPadFaceChanged, () => PadFace.Changed -= OnPadFaceChanged, "PadFace.Changed");
+            host.Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e => OnSettingChanged(e.Setting)), "setting.changed");
+        }
+
+        /// <summary>Game logos or Minimal UI was changed while a page is open: its title and pills follow, as Home's do.</summary>
+        private void OnSettingChanged(string setting)
+        {
+            if (!_model.IsOpen || !GamePageLook.Follows(setting)) return;
+            if (setting == nameof(ScarlettSettingsData.HideHomeGameLogos)) ReloadArt();
+            else Refresh();
         }
 
         /// <summary>The pad's faces flipped: redraw the page's own prompts. The listener thread may have
@@ -481,7 +490,7 @@ namespace Scarlett.Surfaces
                 if (game != null)
                 {
                     hero = await ArtworkService.GetAsync(game, ArtKind.Hero) ?? await ArtworkService.GetAsync(game, ArtKind.Landscape);
-                    logo = await ArtworkService.GetAsync(game, ArtKind.Logo);
+                    if (GamePageLook.ShowsLogo(SettingsStore.Data)) logo = await ArtworkService.GetAsync(game, ArtKind.Logo);
                 }
                 var url = store?.HeroUrl ?? store?.WideUrl ?? store?.CoverUrl ?? _model.Entry?.Owned.FirstOrDefault()?.HeroUrl;
                 hero ??= await ArtworkService.StoreArtAsync(url, title, ArtKind.Hero, $"store_u_{UnifiedStore.Key(title)}_hero");
@@ -491,7 +500,8 @@ namespace Scarlett.Surfaces
                     long t = FrameProbe.Stamp();
                     if (reload) _ = SwapBannerAsync(hero, title);
                     else if (hero != null) GpArt.Source = Picture(hero, 1920, 0, _heroes);
-                    if (logo != null)
+                    // Asked again: the setting can have changed while the logo was looked up.
+                    if (logo != null && GamePageLook.ShowsLogo(SettingsStore.Data))
                     {
                         GpLogo.Source = Picture(logo, 0, 260);
                         GpLogo.Visibility = Visibility.Visible;
@@ -499,7 +509,7 @@ namespace Scarlett.Surfaces
                     }
                     else if (reload)
                     {
-                        // The logo was reset and the game has none now: its name shows again.
+                        // The logo was reset and the game has none now, or logos were turned off: its name shows again.
                         GpLogo.Visibility = Visibility.Collapsed;
                         GpLogo.Source = null;
                         GpTitle.Visibility = Visibility.Visible;
@@ -573,7 +583,7 @@ namespace Scarlett.Surfaces
             // Chips: what you have, and where. Worked out as text first: the same chips as shown (a refresh from a
             // download tick, the details coming in, the same game opened again) leave the ones there be.
             var chips = new List<(string Text, Windows.UI.Color Dot)>();
-            foreach (var copy in copies.Where(x => x.State != CopyState.NotOwned))
+            foreach (var copy in GamePageLook.Pills(copies, SettingsStore.Data))
                 chips.Add(((copy.Game is { Source: GameSource.Emulated } emulated ? EmuPlatforms.Get(emulated.Platform).Name : StoreName(copy.Source)) + " · " + copy.State switch
                 {
                     CopyState.Installed => L10n.Get("Installed"),
@@ -601,6 +611,8 @@ namespace Scarlett.Surfaces
             {
                 GpChips.Children.Clear();
                 foreach (var (text, dot) in chips) GpChips.Children.Add(Chip(text, dot));
+                // With none (Minimal UI) the row goes, and its spacing over the title with it.
+                GpChips.Visibility = chips.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
                 _chipsFrom = chipsFrom;
             }
             t = Lap("page:refresh:chips", t);
