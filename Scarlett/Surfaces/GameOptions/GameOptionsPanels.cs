@@ -165,7 +165,7 @@ namespace Scarlett.Surfaces
             {
                 Label = L10n.Get(GameUpdates.Job(g) != null ? "StopUpdate" : "UpdateGame"),
                 Detail = GameUpdates.Job(g)?.Status ?? (GameUpdates.Of(g) is { } update ? UpdateText.Status(g, update) : null),
-                Glyph = "\uE896",
+                Glyph = GameUpdates.Job(g) != null ? "\uE711" : "\uE896",
                 Invoke = () => { _host.CloseAllPanels(); _host.UpdateGame(g); },
             });
             AddGameAction("playWithoutUpdate", 40, g => g.Source == GameSource.Epic && GameUpdates.Job(g) == null && !GameUpdates.IsOpen(g.Key)

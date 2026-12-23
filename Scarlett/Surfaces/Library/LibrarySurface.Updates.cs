@@ -22,7 +22,7 @@ namespace Scarlett.Surfaces
     {
         private int _upRow;   // -1 = "Update all / Check now", 0.. = games
         private int _upCol;   // 0 = update, 1 = skip
-        private sealed record UpdateRow(Game Game, Border Frame, TextBlock Status, ProgressBar Bar, Border Update, TextBlock UpdateText, Border Skip);
+        private sealed record UpdateRow(Game Game, Border Frame, TextBlock Status, ProgressBar Bar, Border Update, TextBlock UpdateText, FontIcon UpdateIcon, Border Skip);
         private readonly List<UpdateRow> _upRows = new();
         private Border? _updateAll, _checkNow;
         private TextBlock? _checkedText;
@@ -100,7 +100,7 @@ namespace Scarlett.Surfaces
                     status, bar,
                 },
             };
-            var update = ActionButton("\uE896", "", out var updateText, out _, () => { _upRow = row; _upCol = 0; UpdateInput(PadButton.A); });
+            var update = ActionButton("\uE896", "", out var updateText, out var updateIcon, () => { _upRow = row; _upCol = 0; UpdateInput(PadButton.A); });
             var skip = ActionButton("\uE893", L10n.Get("SkipUpdate"), out _, out _, () => { _upRow = row; _upCol = 1; UpdateInput(PadButton.A); });
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { update, skip } };
 
@@ -117,7 +117,7 @@ namespace Scarlett.Surfaces
             {
                 Child = grid, CornerRadius = Shape.CornerXL, BorderThickness = Shape.FocusRingThickness, Background = new SolidColorBrush(Palette.LightAt(0x0D)),
             };
-            _upRows.Add(new(game, frame, status, bar, update, updateText, skip));
+            _upRows.Add(new(game, frame, status, bar, update, updateText, updateIcon, skip));
             return frame;
         }
 
@@ -150,6 +150,7 @@ namespace Scarlett.Surfaces
                 var job = GameUpdates.Job(r.Game);
                 SetText(r.Status, job?.Status ?? UpdateText.Status(r.Game, update));
                 SetText(r.UpdateText, job != null ? L10n.Get("StopUpdate") : UpdateText.Button(r.Game, update));
+                r.UpdateIcon.Glyph = job != null ? "\uE711" : "\uE896";
                 r.Bar.Visibility = job != null ? Visibility.Visible : Visibility.Collapsed;
                 r.Bar.Value = job?.Progress ?? 0;
                 r.Bar.IsIndeterminate = job?.State is DownloadState.Starting or DownloadState.Installing;
