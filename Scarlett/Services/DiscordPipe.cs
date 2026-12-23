@@ -23,10 +23,12 @@ namespace Scarlett.Services
         private readonly SemaphoreSlim _writing = new(1, 1);
         private readonly CancellationTokenSource _closing = new();
         private readonly Action<string> _log;
+        private readonly TimeSpan _patience;
         private volatile bool _open = true;
 
-        private DiscordPipe(Stream pipe, Action<string> log)
+        private DiscordPipe(Stream pipe, Action<string> log, TimeSpan patience)
         {
+            _patience = patience;
             _pipe = pipe;
             _log = log;
         }
@@ -38,7 +40,8 @@ namespace Scarlett.Services
         /// Connects to the first Discord that answers as ready; null when none runs, or it refuses the application.
         /// </summary>
         /// <param name="nameOf">The name of the nth pipe; Discord's own unless a test stands in for it.</param>
-        public static async Task<DiscordPipe?> ConnectAsync(string applicationId, Action<string> log, CancellationToken stop, Func<int, string>? nameOf = null)
+        /// <param name="patience">How long a Discord that has stopped reading is waited for before it counts as gone.</param>
+        public static async Task<DiscordPipe?> ConnectAsync(string applicationId, Action<string> log, CancellationToken stop, Func<int, string>? nameOf = null, TimeSpan? patience = null)
         {
             for (int i = 0; i < Pipes; i++)
             {
@@ -47,7 +50,7 @@ namespace Scarlett.Services
                 try
                 {
                     await pipe.ConnectAsync(OpenTime, stop).ConfigureAwait(false);
-                    discord = new DiscordPipe(pipe, log);
+                    discord = new DiscordPipe(pipe, log, patience ?? AnswerTime);
                     if (await discord.GreetAsync(applicationId, stop).ConfigureAwait(false))
                     {
                         _ = discord.ListenAsync();
@@ -136,12 +139,11 @@ namespace Scarlett.Services
 
         private async Task WriteAsync(DiscordPresenceRules.Opcode opcode, byte[] json, CancellationToken stop)
         {
-            await _writing.WaitAsync(stop).ConfigureAwait(false);
-            try
-            {
-                await _pipe.WriteAsync(DiscordPresenceRules.Message(opcode, json), stop).ConfigureAwait(false);
-                await _pipe.FlushAsync(stop).ConfigureAwait(false);
-            }
+            // A write lasts until Discord has taken it, which a Discord that hangs never does.
+            using var wait = CancellationTokenSource.CreateLinkedTokenSource(stop);
+            wait.CancelAfter(_patience);
+            await _writing.WaitAsync(wait.Token).ConfigureAwait(false);
+            try { await _pipe.WriteAsync(DiscordPresenceRules.Message(opcode, json), wait.Token).ConfigureAwait(false); }
             finally { _writing.Release(); }
         }
 

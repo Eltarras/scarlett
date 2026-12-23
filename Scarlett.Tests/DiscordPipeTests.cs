@@ -20,11 +20,12 @@ namespace Scarlett.Tests
         private readonly List<string> _log = new();
         private readonly CancellationTokenSource _stop = new(Patience);
 
-        private NamedPipeServerStream Listen(int place = 0) =>
-            new(_name + place, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+        // Discord's pipe holds what it hasn't read yet; one without room (0) keeps a writer waiting until it reads.
+        private NamedPipeServerStream Listen(int place = 0, int room = 65536) =>
+            new(_name + place, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, room, room);
 
-        private Task<DiscordPipe?> Connect() =>
-            DiscordPipe.ConnectAsync("123", text => { lock (_log) _log.Add(text); }, _stop.Token, i => _name + i);
+        private Task<DiscordPipe?> Connect(TimeSpan? patience = null) =>
+            DiscordPipe.ConnectAsync("123", text => { lock (_log) _log.Add(text); }, _stop.Token, i => _name + i, patience);
 
         private async Task<(DiscordPresenceRules.Opcode Opcode, JsonElement Json)> Read(NamedPipeServerStream from)
         {
@@ -39,9 +40,9 @@ namespace Scarlett.Tests
         private Task Say(NamedPipeServerStream to, DiscordPresenceRules.Opcode opcode, string json) =>
             to.WriteAsync(DiscordPresenceRules.Message(opcode, Encoding.UTF8.GetBytes(json)), _stop.Token).AsTask();
 
-        private async Task<DiscordPipe> Ready(NamedPipeServerStream discord)
+        private async Task<DiscordPipe> Ready(NamedPipeServerStream discord, TimeSpan? patience = null)
         {
-            var connecting = Connect();
+            var connecting = Connect(patience);
             await discord.WaitForConnectionAsync(_stop.Token);
             var (opcode, hello) = await Read(discord);
             Assert.Equal(DiscordPresenceRules.Opcode.Handshake, opcode);
@@ -55,7 +56,7 @@ namespace Scarlett.Tests
             while (!true_()) await Task.Delay(10, _stop.Token);
         }
 
-        [Fact]
+        [Fact(Timeout = 30_000)]
         public async Task SaysWhatIsPlayedAndTakesItBack()
         {
             using var discord = Listen();
@@ -72,7 +73,7 @@ namespace Scarlett.Tests
             Assert.Equal(JsonValueKind.Null, command.GetProperty("args").GetProperty("activity").ValueKind);
         }
 
-        [Fact]
+        [Fact(Timeout = 30_000)]
         public async Task FindsDiscordOnALaterPipe()
         {
             using var discord = Listen(3);
@@ -80,10 +81,10 @@ namespace Scarlett.Tests
             Assert.True(pipe.Open);
         }
 
-        [Fact]
+        [Fact(Timeout = 30_000)]
         public async Task NoDiscordIsNoConnection() => Assert.Null(await Connect());
 
-        [Fact]
+        [Fact(Timeout = 30_000)]
         public async Task ARefusedApplicationIsNoConnection()
         {
             using var discord = Listen();
@@ -95,7 +96,7 @@ namespace Scarlett.Tests
             Assert.Contains(_log, line => line.Contains("4000 Invalid Client ID"));
         }
 
-        [Fact]
+        [Fact(Timeout = 30_000)]
         public async Task AnswersPings()
         {
             using var discord = Listen();
@@ -106,7 +107,7 @@ namespace Scarlett.Tests
             Assert.Equal(7, json.GetProperty("n").GetInt32());
         }
 
-        [Fact]
+        [Fact(Timeout = 30_000)]
         public async Task LogsARefusedActivityAndStaysConnected()
         {
             using var discord = Listen();
@@ -116,7 +117,7 @@ namespace Scarlett.Tests
             Assert.True(pipe.Open);
         }
 
-        [Fact]
+        [Fact(Timeout = 30_000)]
         public async Task NoticesDiscordClosing()
         {
             var discord = Listen();
@@ -126,7 +127,16 @@ namespace Scarlett.Tests
             Assert.False(await pipe.SetAsync(Game, 99));
         }
 
-        [Fact]
+        [Fact(Timeout = 30_000)]
+        public async Task ADiscordThatStopsReadingCountsAsGone()
+        {
+            using var discord = Listen(room: 0);
+            using var pipe = await Ready(discord, TimeSpan.FromSeconds(1));
+            Assert.False(await pipe.SetAsync(Game, 99));
+            Assert.False(pipe.Open);
+        }
+
+        [Fact(Timeout = 30_000)]
         public async Task WhatItCannotFollowEndsTheConnection()
         {
             using var discord = Listen();
