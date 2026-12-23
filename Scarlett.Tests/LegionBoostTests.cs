@@ -1,3 +1,4 @@
+using Scarlett.Services;
 using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
 using System.Collections.Generic;
@@ -52,6 +53,35 @@ namespace Scarlett.Tests
         {
             Assert.True(LegionBoost.TableStandsOn(PowerSource.Battery));
             Assert.False(LegionBoost.TableStandsOn(PowerSource.Plugged));
+        }
+
+        [Fact]
+        public void OnStableALegionsLimitsAreWrittenAsBefore()
+        {
+            var read = Table(Go2);
+            foreach (var source in new[] { PowerSource.Battery, PowerSource.Plugged })
+            {
+                var table = LegionBoost.Usable(read, source, UpdateChannel.Stable);
+                Assert.Null(table);
+                for (int watts = 5; watts <= 35; watts++)
+                {
+                    // The request 0.2.8 sent, in Custom mode, for a power level as for watts set by hand.
+                    var limits = PowerBoost.For(watts, table);
+                    Assert.Equal("watts " + watts, LegionBoost.Request(watts, limits, new BoostLimits(35, 37, 45)));
+                    foreach (var level in new[] { null, "silent", "perf", "turbo" })
+                        Assert.Null(LegionBoost.OwnMode(level, limits, table, fanAutomatic: true));
+                }
+            }
+            Assert.Same(read, LegionBoost.Usable(read, PowerSource.Battery, UpdateChannel.Experimental));
+        }
+
+        [Fact]
+        public void OnlyTheExperimentalChannelAsksForTheNewHelper()
+        {
+            // A renewal is an administrator prompt: 0.2.8's helper (6) is still enough on Stable.
+            Assert.Equal(6, LegionHelperProtocol.Needed(UpdateChannel.Stable));
+            Assert.Equal(7, LegionHelperProtocol.Needed(UpdateChannel.Experimental));
+            Assert.Equal(LegionHelperProtocol.Version, LegionHelperProtocol.Needed(UpdateChannel.Experimental));
         }
 
         // ── Lenovo's own modes ──────────────────────────────────────────

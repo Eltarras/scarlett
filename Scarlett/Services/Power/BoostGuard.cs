@@ -17,6 +17,8 @@ namespace Scarlett.Services.Power
         private static Process? _guard;
         private static StreamWriter? _tell;
         private static bool _failed;
+        /// <summary>The line it was last told: the limits are written again every few seconds, and the same line would only wake it.</summary>
+        private static string? _told;
 
         /// <summary>
         /// Say what is about to be written. False when these limits must not be: they boost, and no guard could be started
@@ -32,7 +34,9 @@ namespace Scarlett.Services.Power
                 try
                 {
                     if (_guard!.HasExited) throw new IOException("it has ended");
-                    _tell!.WriteLine(BoostGuardRules.Line(limits));
+                    string line = BoostGuardRules.Line(limits);
+                    if (line != _told) _tell!.WriteLine(line);
+                    _told = line;
                     return true;
                 }
                 catch (Exception ex)
@@ -74,6 +78,7 @@ namespace Scarlett.Services.Power
             try { _guard?.Dispose(); } catch { }
             _tell = null;
             _guard = null;
+            _told = null;
         }
 
         /// <summary>The guard's own process (Program.Main): waits for Scarlett's end, then writes the last limit without its boost.</summary>
