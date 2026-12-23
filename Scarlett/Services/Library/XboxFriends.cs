@@ -143,7 +143,7 @@ namespace Scarlett.Services.Library
                         return;
                     }
                     string? error = doc != null ? Str(doc.RootElement, "error") : null;
-                    if ((int)response.StatusCode >= 500 || (error == null && doc == null))
+                    if (XboxSignInAnswers.SaysNothing((int)response.StatusCode, error, doc != null))
                     {
                         // Microsoft's own trouble (or a page from something between): as a dropped connection.
                         unreachable++;
@@ -167,12 +167,7 @@ namespace Scarlett.Services.Library
                     }
                     string said = XboxSignInAnswers.OAuthError(body) ?? $"HTTP {(int)response.StatusCode}";
                     DebugLogger.Log($"[Xbox] sign-in: ended by Microsoft at check {polls} ({(int)response.StatusCode}): {XboxSignInAnswers.Trim(body)}");
-                    throw new XboxSignInException(error switch
-                    {
-                        "authorization_declined" => XboxSignInProblem.Declined,
-                        "expired_token" => XboxSignInProblem.Expired,
-                        _ => XboxSignInProblem.Refused,
-                    }, said);
+                    throw new XboxSignInException(XboxSignInAnswers.EndProblem(error), said);
                 }
             }
             DebugLogger.Log($"[Xbox] sign-in: the code expired unused after {polls} checks (last answer: {lastAnswer ?? "none"})");

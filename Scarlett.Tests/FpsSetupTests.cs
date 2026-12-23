@@ -199,10 +199,9 @@ namespace Scarlett.Tests
         public void OnlyAnIdentifierGoesIntoTheTraceRules(string notASid) =>
             Assert.Throws<ArgumentException>(() => FpsSetup.TraceFragment(notASid));
 
-        [Fact]
+        [FactOnWindows]
         public void PowerShellAcceptsTheScript()
         {
-            if (!OperatingSystem.IsWindows()) return;
             Assert.Equal("", LegionScriptsTests.ParseErrors(PowerButtonAccess.SetupScript(Player, grant: false)));
             Assert.Equal("", LegionScriptsTests.ParseErrors(FpsSetup.TraceFragment(Player)));
         }
