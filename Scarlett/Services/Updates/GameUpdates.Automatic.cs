@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Scarlett.Services.Updates
 {
@@ -46,8 +47,8 @@ namespace Scarlett.Services.Updates
             try { LookOnce(); }
             finally
             {
-                // One that is paused has nothing to give way with.
-                var interval = AutomaticJobs.Any(j => j.State != DownloadState.Paused) ? LookWhileUpdating : Look;
+                // One that is paused or waits for its game has nothing to give way with.
+                var interval = AutomaticJobs.Any(j => j.State is not (DownloadState.Paused or DownloadState.WaitingForGame)) ? LookWhileUpdating : Look;
                 if (_automatic!.Interval != interval) _automatic.Interval = interval;
             }
         }
@@ -65,40 +66,76 @@ namespace Scarlett.Services.Updates
             if (woke || playing) _busyUntil = now;
             // What is cheap to know comes first: Windows is asked about the connection only when that decides it.
             bool may = !playing && PowerService.Source == PowerSource.Plugged
-                && GameUpdateRules.MayUpdateByItself(playing, pluggedIn: true, Connection.Metered(), BatterySaver());
+                && GameUpdateRules.MayUpdateByItself(playing, pluggedIn: true, Metered(), BatterySaver());
             if (going.Count > 0)
             {
                 // The player has switched it off meanwhile: what hasn't begun goes, what has isn't set going again.
                 foreach (var job in going.Where(j => !j.Begun && !UpdatesItself(j.Updates!)).ToList()) Drop(job);
-                if (!may) GiveWay();
-                else if (!SleepCoordinator.Active && !PlayersDownloads()) GoOn();
+                if (!may || PlayersDownloads()) GiveWay();
+                else if (!SleepCoordinator.Active) GoOn();
             }
-            else if (may && now - _busyUntil >= GameUpdateRules.QuietFor && !SleepCoordinator.Active && !DownloadManager.ActiveJobs.Any()) Begin(now);
+            if (may && now - _busyUntil >= GameUpdateRules.QuietFor && Free()) _ = BeginAsync();
+        }
+
+        /// <summary>
+        /// Nothing else is in the downloads but what waits for its game to be closed. One the player left paused counts: they
+        /// may want nothing downloaded just now.
+        /// </summary>
+        private static bool Free() => !SleepCoordinator.Active && !DownloadManager.ActiveJobs.Any(j => j.State != DownloadState.WaitingForGame || j.Held);
+
+        private static bool _metered = true, _askingMetered;
+        private static DateTimeOffset _meteredAt;
+
+        /// <summary>The connection as last looked at, in the background; not known yet counts as paid by use.</summary>
+        private static bool Metered()
+        {
+            if (!_askingMetered && (DateTimeOffset.UtcNow - _meteredAt).Duration() > TimeSpan.FromSeconds(10)) _ = AskAsync();
+            return _metered;
+
+            static async Task AskAsync()
+            {
+                _askingMetered = true;
+                try { _metered = await Task.Run(Connection.Metered); }
+                finally { (_askingMetered, _meteredAt) = (false, DateTimeOffset.UtcNow); }
+            }
         }
 
         /// <summary>Something the player asked for downloads or waits its turn to.</summary>
         private static bool PlayersDownloads() => DownloadManager.ActiveJobs.Any(j => !j.Automatic
             && DownloadQueue.WorkState(j.Entry) is DownloadState.Queued or DownloadState.Starting or DownloadState.Downloading or DownloadState.Installing);
 
+        private static bool _beginning;
+
         /// <summary>All of them at once: the queue takes them one after the other, and one notice says how they went.</summary>
-        private static void Begin(DateTimeOffset now)
+        private static async Task BeginAsync()
         {
-            var start = GameUpdateRules.ForUpdateAll(Listed().Select(l => l.Update), IsOpen).Select(u => u.Key).ToHashSet();
-            // Steam isn't started for this: it could come up with a window nobody asked for. Its games wait until it runs.
-            bool? steam = null;
-            foreach (var (game, update) in Listed())
+            if (_beginning) return;
+            _beginning = true;
+            try
             {
-                if (!start.Contains(game.Key) || !UpdatesItself(game) || NotBefore.TryGetValue(game.Key, out var then) && now < then) continue;
-                if (game.Source == GameSource.Steam && !(steam ??= SteamInstaller.SteamRunning())) continue;
-                if (!RoomFor(game, update))
+                var now = DateTimeOffset.UtcNow;
+                bool Wanted(Game game) => UpdatesItself(game) && Job(game) == null && !(NotBefore.TryGetValue(game.Key, out var then) && now < then);
+                var start = Startable().Where(Wanted).Select(game => (Game: game, Update: For(game)!)).ToList();
+                if (start.Count == 0) return;
+                // Steam isn't started for this: it could come up with a window nobody asked for. Its games wait until it runs.
+                var (steam, room) = await Task.Run(() => (SteamInstaller.SteamRunning(), start.Where(s => RoomFor(s.Game, s.Update)).Select(s => s.Game.Key).ToHashSet()));
+                // Someone may have begun to play or to download something meanwhile: then the next look decides.
+                if (PowerService.ForegroundGame != null || SteamInstaller.GameLaunching?.Invoke() == true || PowerService.Source != PowerSource.Plugged || !Free()) return;
+                foreach (var (game, _) in start)
                 {
-                    DebugLogger.Log($"[Updates] {game.Name} isn't updated by itself: too little free on the drive");
-                    NotBefore[game.Key] = now + GameUpdateRules.CheckEvery;
-                    continue;
+                    if (!Wanted(game) || IsOpen(game.Key) || game.Source == GameSource.Steam && !steam) continue;
+                    if (!room.Contains(game.Key))
+                    {
+                        DebugLogger.Log($"[Updates] {game.Name} isn't updated by itself: too little free on the drive");
+                        NotBefore[game.Key] = now + GameUpdateRules.CheckEvery;
+                        continue;
+                    }
+                    DebugLogger.Log($"[Updates] {game.Name}: updating by itself");
+                    DownloadManager.Update(game, ItemOf(game), together: true, automatic: true);
                 }
-                DebugLogger.Log($"[Updates] {game.Name}: updating by itself");
-                DownloadManager.Update(game, ItemOf(game), together: true, automatic: true);
             }
+            catch (Exception ex) { DebugLogger.Log($"[Updates] automatic: {ex.GetType().Name} {ex.Message}"); }
+            finally { _beginning = false; }
         }
 
         /// <summary>
@@ -143,10 +180,10 @@ namespace Scarlett.Services.Updates
         }
 
         /// <summary>
-        /// An automatic update is through (DownloadManager): it rests for a day, whether it is done, failed or was stopped by
-        /// the player, so none can go round and round. Not one that was only left for later.
+        /// An update is through (DownloadManager), the player's own too: whether it is done, failed or was stopped, the game
+        /// isn't updated by itself for a day, so none can go round and round. Not one that was only left for later.
         /// </summary>
-        internal static void AutomaticEnded(DownloadJob job)
+        internal static void Ended(DownloadJob job)
         {
             if (!job.LeftForLater && job.Updates is { } game) NotBefore[game.Key] = DateTimeOffset.UtcNow + GameUpdateRules.CheckEvery;
         }

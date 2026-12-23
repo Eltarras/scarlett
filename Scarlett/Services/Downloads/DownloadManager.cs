@@ -189,7 +189,7 @@ namespace Scarlett.Services.Downloads
 #endif
             return Add(item, new UpdateInstaller(game, item.Source switch
             {
-                GameSource.Steam => new SteamUpdater(byPlayer: !automatic),
+                GameSource.Steam => new SteamUpdater(),
                 GameSource.Epic => new EpicInstaller(),
                 _ => new XboxInstaller(updateFamily: game.SourceId),
             }), game, together, automatic);
@@ -319,7 +319,7 @@ namespace Scarlett.Services.Downloads
             MoveToFront(job);
             Scarlett.Services.Updates.GameUpdates.GiveWay();
             foreach (var running in _jobs.Where(j => j.Started && j.State is DownloadState.Downloading or DownloadState.Starting).ToList())
-                if (running.CanPause) Pause(running);
+                if (running != job && running.CanPause) Pause(running); // giving way may have started this one already
             Pump();
             Raise();
         }
@@ -387,11 +387,8 @@ namespace Scarlett.Services.Downloads
         /// <summary>An update is through, failed or was cancelled: says so where there is something to say, and looks at the library again.</summary>
         private static void EndUpdate(DownloadJob job)
         {
-            if (job.Automatic)
-            {
-                Scarlett.Services.Updates.GameUpdates.AutomaticEnded(job);
-                if (job.State == DownloadState.Failed) _jobs.Remove(job); // it stays in the list of updates
-            }
+            Scarlett.Services.Updates.GameUpdates.Ended(job);
+            if (job.Automatic && job.State == DownloadState.Failed) _jobs.Remove(job); // it stays in the list of updates
             job.Notice = UpdateNotice(job);
             if (job.Notice is { } notice)
             {
@@ -449,12 +446,32 @@ namespace Scarlett.Services.Downloads
         public static void Resume(DownloadJob job, bool byPlayer = true)
         {
             if (job.State != DownloadState.Paused) return;
+            if (!byPlayer && job.Automatic)
+            {
+                // Only when the charger, the connection and the player still leave it time: GameUpdates looks at that.
+                job.SetAside = true;
+                Raise();
+                return;
+            }
             if (byPlayer)
             {
                 LetGo();
                 Asked(job);
             }
             GoOn(job);
+            if (byPlayer) Scarlett.Services.Updates.GameUpdates.GiveWay();
+            Raise();
+        }
+
+        /// <summary>The player asked for all updates: the ones that run or wait by themselves are theirs from here on.</summary>
+        internal static void AskedForAll()
+        {
+            foreach (var job in _jobs.Where(j => j.Automatic))
+            {
+                if (job.SetAside) job.InTurn = true;
+                Asked(job);
+            }
+            Pump();
             Raise();
         }
 

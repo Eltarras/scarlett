@@ -192,6 +192,7 @@ namespace Scarlett.Surfaces
         private static void UpdateAll()
         {
             if (ThemePreview.Holds(PreviewGate.Install)) return;
+            DownloadManager.AskedForAll(); // those already running by themselves are among them
             foreach (var game in GameUpdates.Startable()) GameUpdates.Start(game, together: true);
         }
 
