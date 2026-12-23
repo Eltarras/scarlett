@@ -260,13 +260,13 @@ namespace Scarlett.Surfaces
             || (Peek(p) is { } peek && peek.At > (known.Newest ?? DateTimeOffset.MinValue) && peek.At > (_covered.GetValueOrDefault(p.Key) ?? DateTimeOffset.MinValue));
 
         /// <summary>
-        /// A page of the conversation with a friend; null when it couldn't be read. Never asked for behind a game either:
+        /// A page of the conversation with a friend; null when it couldn't be read. Never asked for behind a game or asleep:
         /// a message sent just before one started is checked once Scarlett is back.
         /// </summary>
         /// <param name="account">The player's account the conversation is with, where it is known: another one's isn't read into it.</param>
         public async Task<ChatPage?> ReadAsync(Person p, string? continuation, string? account = null)
         {
-            if (!_inFront || LineOf(p.Service) is not { Service: { Can.Read: true } service, Stop: ChatStop.None } line) return null;
+            if (!_inFront || Asleep || LineOf(p.Service) is not { Service: { Can.Read: true } service, Stop: ChatStop.None } line) return null;
             if (service.NeedsLive && !await StandsAsync(line)) return null;
             var listed = Peek(p)?.At;
             string? me = service.Me;
