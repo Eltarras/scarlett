@@ -252,7 +252,7 @@
                     <!-- gamepass.title -->
                     <TextBlock x:Name="GpTitleText" x:Uid="GamePassPageHeader" FontSize="{x:Bind t:TypeRamp.TitleSmall}" FontWeight="{x:Bind t:TypeRamp.Bold}"/>
                     <!-- gamepass.count -->
-                    <TextBlock x:Name="GpCountText" Style="{StaticResource HintText}"/>
+                    <TextBlock x:Name="GpCountText" Style="{StaticResource HintText}" TextTrimming="CharacterEllipsis"/>
                     <!-- gamepass.allGames: X All games -->
                     <StackPanel x:Name="GpAllGames" Orientation="Horizontal" Spacing="8" Background="Transparent">
                         <Border x:Name="GpAllGlyphHost" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="GpAllGlyph" Text="X" Style="{StaticResource GlyphText}"/></Border>

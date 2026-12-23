@@ -406,7 +406,7 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// Takes its regions from the layout drawn now: which are the games, the buttons and the cards, and the graph the
         /// shell's cursor moves on. A region shows while its element and everything around it does; a move's <c>when</c>
-        /// reads Home's feeds; the buttons have a place each (Play, Options on a game, Game preset while it shows); a
+        /// reads Home's feeds; a list or carousel the layout draws itself takes no move while it has no items; the buttons have a place each (Play, Options on a game, Game preset while it shows); a
         /// region's place on screen is its
         /// element's, asked only when a layout that says "spatial" makes a move a region doesn't name.
         /// </summary>
@@ -419,7 +419,8 @@ namespace Scarlett.Surfaces
                 showing: id => _drawn?.Region(id) is not { } region || region.IsShowing,
                 holds: when => when.Feed != null && LayoutValues.Shows(when.Is, when.Not, _model.Read(when.Feed)),
                 places: id => id == _regions.Buttons ? HeroButtonCount : 1,
-                bounds: id => _drawn?.Region(id) is { } region ? LayoutBounds.Of(region.Element) : null);
+                bounds: id => _drawn?.Region(id) is { } region ? LayoutBounds.Of(region.Element) : null,
+                empty: id => _drawn?.Region(id) is { IsEmpty: true });
         }
 
         public void AddHints(List<(string Glyph, string Label)> hints)
@@ -432,7 +433,7 @@ namespace Scarlett.Surfaces
             }
             else
             {
-                hints.Add(("A", HeroPlace == 2 ? L10n.Get("GamePreset") : _model.OnGame ? PlayLabel.Text : "Open"));
+                hints.Add(("A", HeroPlace == 2 ? L10n.Get("GamePreset") : _model.OnGame ? PlayLabel.Text : L10n.Get("Open")));
                 game = _model.Selected;
             }
             if (game == null) return;
@@ -539,6 +540,31 @@ namespace Scarlett.Surfaces
         {
             _heroKey = null;
             _heroPath = null;
+        }
+
+        /// <summary>
+        /// Rest while playing (ShellPage.Rest.cs), with Home off screen: the row's tiles and the hero's pictures go, so
+        /// their memory can be given back. The next <see cref="Present"/> builds the row again (its covers fade in) and
+        /// loads the hero again. Quick Resume's cards and clips stay: Quick access draws the same ones.
+        /// </summary>
+        internal void ReleaseArt()
+        {
+            if (_homePresenting) return;
+            foreach (var t in _tiles)
+            {
+                RowCanvas.Children.Remove(t.Root);
+                if (t.GlowHost != null) RowCanvas.Children.Remove(t.GlowHost);
+                CloseTile(t);
+            }
+            _tiles.Clear();
+            _homeDirty = true;
+            HomeArtSurfaces.DropIdle();
+            ForgetHeroArt();
+            ((ImageBrush)HeroA.Background).ImageSource = null;
+            ((ImageBrush)HeroB.Background).ImageSource = null;
+            HeroLogo.Source = null;
+            foreach (var slide in new[] { _framedFront, _framedBack })
+                if (slide != null) { HideAtOnce(slide); slide.Path = null; slide.Card.Background = null; }
         }
 
         /// <summary>The cards and the row are built again with Quick Resume's games as they are now (its settings changed).</summary>
@@ -936,7 +962,10 @@ namespace Scarlett.Surfaces
                 HeroMeta.Text = L10n.Format("Text0Games1Apps2Sources", LibraryService.Games.Count, LibraryService.Apps.Count, stores);
                 _heroFriendLine = false;
                 HeroFriendActivity.Visibility = Visibility.Collapsed;
+                // The last game's time played and achievements go too, and an answer still on its way for it is dropped.
+                _statsRequest++;
                 UpdatePresetButton();
+                HeroStats.Visibility = Visibility.Collapsed;
                 SetHero(null);
                 return;
             }
@@ -1825,6 +1854,8 @@ namespace Scarlett.Surfaces
             }
             UpdatePlayButton();
             UpdateHeroMeta();
+            // Suspended or resumed in place: the same games, so nothing above drew the hints again.
+            if (_homePresenting) _host.UpdateFooter();
         }
 
         private void BuildStrip(List<Game> games)
@@ -2202,7 +2233,7 @@ namespace Scarlett.Surfaces
             RefreshQuickResumeUi();
             var freed = QuickResume.Games.FirstOrDefault(x => x.Key == g.Key)?.FreedBytes ?? 0;
             _host.ShowToast(freed > 0
-                ? L10n.Format("0Suspended1GBOfMemoryFreed", g.Name, freed / 1073741824.0)
+                ? L10n.Format("0Suspended1GBOfMemoryFreed", g.Name, (freed / 1073741824.0).ToString("0.0"))
                 : L10n.Format("0Suspended", g.Name));
         }
 
@@ -2216,7 +2247,7 @@ namespace Scarlett.Surfaces
                 {
                     if (!await QuickResume.ForceCloseSuspendedAsync(entry)) { _host.ShowToast(L10n.Format("WindowsDidntLetScarlettClose0", g.Name), NoticeKind.Error); return; }
                 }
-                else GameSession.ForceClose(g);
+                else if (!await GameSession.ForceClose(g)) { _host.ShowToast(L10n.Format("WindowsDidntLetScarlettClose0", g.Name), NoticeKind.Error); return; }
                 _host.ShowToast(L10n.Format("0Closed", g.Name));
                 _ = Task.Delay(800).ContinueWith(_ => DispatcherQueue.TryEnqueue(RefreshQuickResumeUi));
             });

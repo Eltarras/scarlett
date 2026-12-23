@@ -265,6 +265,23 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheNewestWakeSaysWhetherItWasThePowerButton()
+        {
+            static string Wake(int id, int reason) => $"<Event xmlns='x'><System><EventID>{id}</EventID></System><EventData><Data Name='Reason'>{reason}</Data></EventData></Event>";
+            Assert.True(SleepEvidence.WakeByPowerButton(Wake(507, 1)));
+            Assert.False(SleepEvidence.WakeByPowerButton(Wake(507, 12)));
+            Assert.True(SleepEvidence.WakeByPowerButton(Wake(107, 0))); // back from hibernate
+            // The button after the charger: newest first, so the charger's wake before it doesn't count.
+            Assert.True(SleepEvidence.WakeByPowerButton(Wake(507, 1) + Wake(507, 12)));
+            Assert.Null(SleepEvidence.WakeByPowerButton(""));
+            Assert.Null(SleepEvidence.WakeByPowerButton(null));
+        }
+
+        [Fact]
+        public void TheWakeQueryStartsAtTheTimeItIsGiven() =>
+            Assert.Contains("@SystemTime>='2026-12-06T20:15:30.000Z'", SleepEvidence.WakeQueryArguments(new DateTime(2026, 12, 6, 20, 15, 30, DateTimeKind.Utc)));
+
+        [Fact]
         public void TheQueryAsksForEventsSinceTheSleepBegan()
         {
             string arguments = SleepEvidence.HibernateQueryArguments(new DateTime(2026, 12, 6, 20, 15, 30, DateTimeKind.Utc));

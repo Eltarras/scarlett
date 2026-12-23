@@ -108,7 +108,23 @@ namespace Scarlett.Surfaces
             ReportRow(),
             new() { Label = L10n.Get("RepairScarlett"), Glyph = "", Detail = L10n.Get("RepairScarlettDescription"),
                 Invoke = Shell.RepairScarlett },
+#if DEBUG
+            // Not in releases, so not in the language files.
+            new() { Label = "Check friends' messages (read only)", Glyph = "\uE8BD", Value = () => ChatCheck.Result ?? "",
+                Detail = "Asks Steam and Epic once each whether Scarlett may read your list of conversations. Nothing is sent or marked read. The log gets the status and the answer's field names only.",
+                Invoke = CheckMessages },
+#endif
         ];
+
+#if DEBUG
+        private async void CheckMessages()
+        {
+            Host.ShowToast("Asking Steam and Epic once each…", NoticeKind.Working);
+            string result = await ChatCheck.RunAsync();
+            Host.ShowToast(result, NoticeKind.Info);
+            Settings.Rebuild();
+        }
+#endif
 
         /// <summary>The tour, the Discord, the licence and thanks (updates.about).</summary>
         private PadRow[] AboutRows() =>

@@ -6,6 +6,10 @@
     <IsTestProject>true</IsTestProject>
     <!-- Device detection reads the Windows registry. These tests only exercise matching. -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- xunit runs tests on the thread pool, and those that wait for PowerShell hold a thread for seconds. The pool starts
+         with one thread per processor and adds about two a second, so on a small machine the pipe and HTTP tests beside
+         them waited over 5 seconds and failed (ThreadPoolTests). -->
+    <ThreadPoolMinThreads>64</ThreadPoolMinThreads>
   </PropertyGroup>
 
   <ItemGroup>
@@ -35,11 +39,24 @@
     <Compile Include="../Scarlett/Services/Library/SgdbPick.cs" Link="Library/SgdbPick.cs" />
     <Compile Include="../Scarlett/Services/Library/AppIconCorrections.cs" Link="Library/AppIconCorrections.cs" />
     <Compile Include="../Scarlett/Models/Game.cs" Link="Models/Game.cs" />
+    <Compile Include="../Scarlett/Models/DriverInstallRecord.cs" Link="Models/DriverInstallRecord.cs" />
     <Compile Include="../Scarlett/Models/SuspendedGame.cs" Link="Models/SuspendedGame.cs" />
     <Compile Include="../Scarlett/Services/QuickResumeSwitch.cs" Link="Services/QuickResumeSwitch.cs" />
+    <Compile Include="../Scarlett/Services/ReturnHomeRules.cs" Link="Services/ReturnHomeRules.cs" />
+    <Compile Include="../Scarlett/Surfaces/Resume/ResumeScreenRules.cs" Link="Surfaces/ResumeScreenRules.cs" />
     <Compile Include="../Scarlett/Models/StoreItem.cs" Link="Models/StoreItem.cs" />
+    <!-- The settings file: the real class and its generated JSON context, and what older files go through (SettingsSavedTests, SettingsUpgradeTests). -->
+    <Compile Include="../Scarlett/Models/ScarlettSettingsData.cs" Link="Models/ScarlettSettingsData.cs" />
+    <Compile Include="../Scarlett/Models/ScarlettJsonContext.cs" Link="Models/ScarlettJsonContext.cs" />
+    <Compile Include="../Scarlett/Models/CustomEmulator.cs" Link="Models/CustomEmulator.cs" />
+    <Compile Include="../Scarlett/Models/FriendPlay.cs" Link="Models/FriendPlay.cs" />
+    <Compile Include="../Scarlett/Models/DeviceProfile.cs" Link="Models/DeviceProfile.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Legion/LegionControllerSettings.cs" Link="Devices/Legion/LegionControllerSettings.cs" />
+    <Compile Include="../Scarlett/Services/SettingsUpgrade.cs" Link="Services/SettingsUpgrade.cs" />
+    <Compile Include="../Scarlett/Theming/Palette.Choices.cs" Link="Theming/Palette.Choices.cs" />
     <Compile Include="../Scarlett/Services/Library/FrontPicks.cs" Link="Library/FrontPicks.cs" />
     <Compile Include="../Scarlett/Controls/FrontNavigation.cs" Link="Controls/FrontNavigation.cs" />
+    <Compile Include="../Scarlett/Controls/SliderFit.cs" Link="Controls/SliderFit.cs" />
     <Compile Include="../Scarlett/Controls/RecentCache.cs" Link="Controls/RecentCache.cs" />
     <Compile Include="../Scarlett/Controls/GridFit.cs" Link="Controls/GridFit.cs" />
     <Compile Include="../Scarlett/Controls/RingGlide.cs" Link="Controls/RingGlide.cs" />
@@ -50,11 +67,15 @@
     <Compile Include="../Scarlett/Services/Library/LibraryCatalog.cs" Link="Library/LibraryCatalog.cs" />
     <Compile Include="../Scarlett/Services/Library/StorageCatalog.cs" Link="Library/StorageCatalog.cs" />
     <Compile Include="../Scarlett/Services/LaunchIdentity.cs" Link="Services/LaunchIdentity.cs" />
+    <Compile Include="../Scarlett/Services/LauncherWindows.cs" Link="Services/LauncherWindows.cs" />
     <Compile Include="../Scarlett/Services/SidekickAdoption.cs" Link="Services/SidekickAdoption.cs" />
     <Compile Include="../Scarlett/Services/ProcessFamily.cs" Link="Services/ProcessFamily.cs" />
     <Compile Include="../Scarlett/Services/Library/Emulation/*.cs" LinkBase="Library/Emulation" />
-    <Compile Include="../Scarlett/Services/DebugLogger.cs" Link="Services/DebugLogger.cs" />
+    <Compile Include="../Scarlett/Services/AmdSoftwareRules.cs" Link="Services/AmdSoftwareRules.cs" />
+    <Compile Include="../Scarlett/Services/SafeFile.cs" Link="Services/SafeFile.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverCatalog.cs" Link="Services/Drivers/DriverCatalog.cs" />
+    <Compile Include="../Scarlett/Services/Drivers/DriverScripts.Repair.cs" Link="Services/Drivers/DriverScripts.Repair.cs" />
+    <Compile Include="../Scarlett/Services/Drivers/DriverChecks.cs" Link="Services/Drivers/DriverChecks.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverMatching.cs" Link="Services/Drivers/DriverMatching.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverScripts.cs" Link="Services/Drivers/DriverScripts.cs" />
     <Compile Include="../Scarlett/Services/LegionHandheld.cs" Link="Services/LegionHandheld.cs" />
@@ -77,6 +98,8 @@
     <Compile Include="../Scarlett/Services/RecordWhenInFront.cs" Link="Services/RecordWhenInFront.cs" />
     <Compile Include="../Scarlett/Services/MenuFrontRules.cs" Link="Services/MenuFrontRules.cs" />
     <Compile Include="../Scarlett/Services/HomeHoldRules.cs" Link="Services/HomeHoldRules.cs" />
+    <Compile Include="../Scarlett/Services/BehindScarlettRules.cs" Link="Services/BehindScarlettRules.cs" />
+    <Compile Include="../Scarlett/Services/RestRules.cs" Link="Services/RestRules.cs" />
     <Compile Include="../Scarlett/Services/QuickStatus.cs" Link="Services/QuickStatus.cs" />
     <Compile Include="../Scarlett/Services/EdgeSwipe.cs" Link="Services/EdgeSwipe.cs" />
     <Compile Include="../Scarlett/Services/GameCaptureRules.cs" Link="Services/GameCaptureRules.cs" />
@@ -90,6 +113,8 @@
     <Compile Include="../Scarlett/Services/HeldModifiers.cs" Link="Services/HeldModifiers.cs" />
     <Compile Include="../Scarlett/Services/SecondaryLayer.cs" Link="Services/SecondaryLayer.cs" />
     <Compile Include="../Scarlett/Services/Power/LimitHold.cs" Link="Power/LimitHold.cs" />
+    <Compile Include="../Scarlett/Services/Power/BrightnessHold.cs" Link="Power/BrightnessHold.cs" />
+    <Compile Include="../Scarlett/Services/Power/ApuMeterRules.cs" Link="Power/ApuMeterRules.cs" />
     <Compile Include="../Scarlett/Services/Power/FrameLimitAvailability.cs" Link="Power/FrameLimitAvailability.cs" />
     <Compile Include="../Scarlett/Services/Power/PowerLimitRules.cs" Link="Power/PowerLimitRules.cs" />
     <Compile Include="../Scarlett/Services/Power/PowerWay.cs" Link="Power/PowerWay.cs" />
@@ -99,6 +124,7 @@
     <Compile Include="../Scarlett/Services/Power/WayRun.cs" Link="Power/WayRun.cs" />
     <Compile Include="../Scarlett/Services/Power/ReachNotice.cs" Link="Power/ReachNotice.cs" />
     <Compile Include="../Scarlett/Services/SecondarySilence.cs" Link="Services/SecondarySilence.cs" />
+    <Compile Include="../Scarlett/Services/KeyboardShortcutWait.cs" Link="Services/KeyboardShortcutWait.cs" />
     <Compile Include="../Scarlett/Services/StickLightingReports.cs" Link="Services/StickLightingReports.cs" />
     <Compile Include="../Scarlett/Services/StickLightingLamps.cs" Link="Services/StickLightingLamps.cs" />
     <Compile Include="../Scarlett/Services/DynamicLightingSwitch.cs" Link="Services/DynamicLightingSwitch.cs" />
@@ -117,6 +143,7 @@
     <Compile Include="../Scarlett/Services/Devices/Handheld.Family.cs" Link="Devices/Handheld.Family.cs" />
     <Compile Include="../Scarlett/Services/LegionButtons.cs" Link="Services/LegionButtons.cs" />
     <Compile Include="../Scarlett/Services/Devices/Capabilities.cs" Link="Devices/Capabilities.cs" />
+    <Compile Include="../Scarlett/Services/Devices/ChargeLimitAnswers.cs" Link="Devices/ChargeLimitAnswers.cs" />
     <Compile Include="../Scarlett/Services/Devices/IControllerLights.cs" Link="Devices/IControllerLights.cs" />
     <Compile Include="../Scarlett/Services/Devices/GamepadInterfaceIds.cs" Link="Devices/GamepadInterfaceIds.cs" />
     <Compile Include="../Scarlett/Services/GamepadRestartScript.cs" Link="Services/GamepadRestartScript.cs" />
@@ -130,6 +157,11 @@
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionPowerButton.cs" Link="Devices/Legion/LegionPowerButton.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyPowerButton.cs" Link="Devices/Ally/AllyPowerButton.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyControllerReturnRules.cs" Link="Devices/Ally/AllyControllerReturnRules.cs" />
+    <!-- Controller mapping and input: the bytes for the Ally's chip, the maps' edits, pads told apart, raw reports read. -->
+    <Compile Include="../Scarlett/Services/Devices/Ally/AllyChipReports.cs" Link="Devices/Ally/AllyChipReports.cs" />
+    <Compile Include="../Scarlett/Services/ButtonMaps.cs" Link="Services/ButtonMaps.cs" />
+    <Compile Include="../Scarlett/Services/PadButtonNumbers.cs" Link="Services/PadButtonNumbers.cs" />
+    <Compile Include="../Scarlett/Services/RawReportsStandIn.cs" Link="Services/RawReportsStandIn.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyChipWrites.cs" Link="Devices/Ally/AllyChipWrites.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionControllerReports.cs" Link="Devices/Legion/LegionControllerReports.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionGyroReports.cs" Link="Devices/Legion/LegionGyroReports.cs" />
@@ -160,10 +192,15 @@
     <Compile Include="../Scarlett/Services/FrameLimiter/SmartAppControl.cs" Link="FrameLimiter/SmartAppControl.cs" />
     <Compile Include="../Scarlett/Services/Downloads/LegendaryInstallCheck.cs" Link="Downloads/LegendaryInstallCheck.cs" />
     <Compile Include="../Scarlett/Services/Downloads/DownloadFailure.cs" Link="Downloads/DownloadFailure.cs" />
+    <Compile Include="../Scarlett/Services/Downloads/DownloadQueue.cs" Link="Downloads/DownloadQueue.cs" />
+    <Compile Include="../Scarlett/Services/Downloads/PauseGate.cs" Link="Downloads/PauseGate.cs" />
     <Compile Include="../Scarlett/Services/Downloads/SteamWait.cs" Link="Downloads/SteamWait.cs" />
     <Compile Include="../Scarlett/Services/Downloads/SteamRemoteData.cs" Link="Downloads/SteamRemoteData.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamWebToken.cs" Link="Library/SteamWebToken.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamLastLibrary.cs" Link="Library/SteamLastLibrary.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamSignInCheck.cs" Link="Library/SteamSignInCheck.cs" />
     <Compile Include="../Scarlett/Services/Library/XboxSignInAnswers.cs" Link="Library/XboxSignInAnswers.cs" />
+    <Compile Include="../Scarlett/Services/Library/AchievementListRules.cs" Link="Library/AchievementListRules.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonLog.cs" Link="Sleep/PowerButtonLog.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonPipe.cs" Link="Sleep/PowerButtonPipe.cs" />
     <Compile Include="../Scarlett/Services/Sleep/LivenessWatch.cs" Link="Sleep/LivenessWatch.cs" />
@@ -187,7 +224,10 @@
     <Compile Include="../Scarlett/Services/Sleep/PanelOffSetupScript.cs" Link="Sleep/PanelOffSetupScript.cs" />
     <Compile Include="../Scarlett/Services/Sleep/DarkPower.cs" Link="Sleep/DarkPower.cs" />
     <Compile Include="../Scarlett/Services/Downloads/LegendaryStatus.cs" Link="Downloads/LegendaryStatus.cs" />
+    <Compile Include="../Scarlett/Services/Downloads/LegendarySignIn.cs" Link="Downloads/LegendarySignIn.cs" />
     <Compile Include="../Scarlett/Services/Downloads/LegendaryOwned.cs" Link="Downloads/LegendaryOwned.cs" />
+    <Compile Include="../Scarlett/Services/Downloads/SteamGameFolder.cs" Link="Downloads/SteamGameFolder.cs" />
+    <Compile Include="../Scarlett/Services/Downloads/SteamManifestPoll.cs" Link="Downloads/SteamManifestPoll.cs" />
     <Compile Include="../Scarlett/Services/FullScreenRules.cs" Link="Services/FullScreenRules.cs" />
     <Compile Include="../Scarlett/Services/PointerRules.cs" Link="Services/PointerRules.cs" />
     <Compile Include="../Scarlett/Services/LosslessScalingRules.cs" Link="Services/LosslessScalingRules.cs" />
@@ -197,10 +237,23 @@
     <Compile Include="../Scarlett/HostApi/ContributionRegistry.cs" Link="HostApi/ContributionRegistry.cs" />
     <Compile Include="../Scarlett/Surfaces/SurfaceModel.cs" Link="Surfaces/SurfaceModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Friends/FriendsViewModel.cs" Link="Surfaces/FriendsViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/Chat/ChatData.cs" Link="Surfaces/ChatData.cs" />
+    <Compile Include="../Scarlett/Surfaces/Chat/ChatInbox.cs" Link="Surfaces/ChatInbox.cs" />
+    <Compile Include="../Scarlett/Surfaces/Chat/ChatService.cs" Link="Surfaces/ChatService.cs" />
+    <Compile Include="../Scarlett/Surfaces/Chat/ChatViewModel.cs" Link="Surfaces/ChatViewModel.cs" />
+    <Compile Include="../Scarlett/Services/Library/XboxMessageData.cs" Link="Library/XboxMessageData.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamChatData.cs" Link="Library/SteamChatData.cs" />
+    <Compile Include="../Scarlett/Surfaces/Friends/FriendsLastKnown.cs" Link="Surfaces/FriendsLastKnown.cs" />
+    <Compile Include="../Scarlett/Surfaces/Friends/SpotlightFit.cs" Link="Surfaces/SpotlightFit.cs" />
+    <Compile Include="../Scarlett/Surfaces/Friends/FriendsStatus.cs" Link="Surfaces/FriendsStatus.cs" />
+    <Compile Include="../Scarlett/Surfaces/Friends/FriendsRefreshPace.cs" Link="Surfaces/FriendsRefreshPace.cs" />
+    <Compile Include="../Scarlett/Services/Library/XboxFriendsData.cs" Link="Library/XboxFriendsData.cs" />
     <Compile Include="../Scarlett/Services/Library/StoreGame.cs" Link="Library/StoreGame.cs" />
     <Compile Include="../Scarlett/Services/Library/StorePage.cs" Link="Library/StorePage.cs" />
     <Compile Include="../Scarlett/Services/Library/StoreProductKind.cs" Link="Library/StoreProductKind.cs" />
+    <Compile Include="../Scarlett/Services/Library/ArtCacheNames.cs" Link="Library/ArtCacheNames.cs" />
     <Compile Include="../Scarlett/Services/Library/StoreDeals.cs" Link="Library/StoreDeals.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamAppInfo.cs" Link="Library/SteamAppInfo.cs" />
     <Compile Include="../Scarlett/Services/Library/EpicNewLauncher.cs" Link="Library/EpicNewLauncher.cs" />
     <Compile Include="../Scarlett/Services/Library/GameMetadata.cs" Link="Library/GameMetadata.cs" />
     <Compile Include="../Scarlett/Services/Library/GameTimes.cs" Link="Library/GameTimes.cs" />
@@ -208,7 +261,11 @@
     <Compile Include="../Scarlett/Surfaces/GamePage/GameTimesFit.cs" Link="GamePage/GameTimesFit.cs" />
     <Compile Include="../Scarlett/Services/Library/LaunchBoxMetadataIndex.cs" Link="Library/LaunchBoxMetadataIndex.cs" />
     <Compile Include="../Scarlett/Services/Library/GogGalaxy.cs" Link="Library/GogGalaxy.cs" />
+    <Compile Include="../Scarlett/Services/Library/Vdf.cs" Link="Library/Vdf.cs" />
     <Compile Include="../Scarlett/Services/Library/GogInstalls.cs" Link="Library/GogInstalls.cs" />
+    <Compile Include="../Scarlett/Services/Library/PlaytimeRules.cs" Link="Library/PlaytimeRules.cs" />
+    <Compile Include="../Scarlett/Services/Library/ScanTurns.cs" Link="Library/ScanTurns.cs" />
+    <Compile Include="../Scarlett/Services/Library/StorePrice.cs" Link="Library/StorePrice.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamAccounts.cs" Link="Library/SteamAccounts.cs" />
     <Compile Include="../Scarlett/Surfaces/Store/StoreViewModel.cs" Link="Surfaces/StoreViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Store/StoreReload.cs" Link="Surfaces/StoreReload.cs" />
@@ -222,6 +279,8 @@
     <Compile Include="../Scarlett/Surfaces/LivingRoom/LivingRoomViewModel.cs" Link="Surfaces/LivingRoomViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/GameMenu/GameMenuViewModel.cs" Link="Surfaces/GameMenuViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/GameMenu/CommandCenterBoard.cs" Link="Surfaces/CommandCenterBoard.cs" />
+    <Compile Include="../Scarlett/Surfaces/GameMenu/LevelSliders.cs" Link="Surfaces/LevelSliders.cs" />
+    <Compile Include="../Scarlett/Surfaces/GameMenu/LevelSends.cs" Link="Surfaces/LevelSends.cs" />
     <Compile Include="../Scarlett/Models/GamePreset.cs" Link="Models/GamePreset.cs" />
     <Compile Include="../Scarlett/Services/GamePresetRules.cs" Link="Services/GamePresetRules.cs" />
     <Compile Include="../Scarlett/Services/GamePresetEdits.cs" Link="Services/GamePresetEdits.cs" />
@@ -316,6 +375,7 @@
     <Compile Include="../Scarlett/Layout/LayoutGeometry.cs" Link="Layout/LayoutGeometry.cs" />
     <Compile Include="../Scarlett/Layout/ScreenRegions.cs" Link="Layout/ScreenRegions.cs" />
     <Compile Include="../Scarlett/Layout/GamePageLayout.cs" Link="Layout/GamePageLayout.cs" />
+    <Compile Include="../Scarlett/Layout/GamePageFit.cs" Link="Layout/GamePageFit.cs" />
     <Compile Include="../Scarlett/Layout/MediaViewerLayout.cs" Link="Layout/MediaViewerLayout.cs" />
     <Compile Include="../Scarlett/Layout/LaunchLayout.cs" Link="Layout/LaunchLayout.cs" />
     <Compile Include="../Scarlett/Layout/CarouselWindow.cs" Link="Layout/CarouselWindow.cs" />
