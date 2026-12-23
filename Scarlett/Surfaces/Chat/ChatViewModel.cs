@@ -102,6 +102,14 @@ namespace Scarlett.Surfaces
             public string? Id;
         }
 
+        /// <summary>
+        /// The same quick reply pressed again this soon is one press too many: the cursor stays on it, and a service that
+        /// says at once that it has the message leaves nothing on its way to wait for.
+        /// </summary>
+        internal static readonly TimeSpan ReplyRest = TimeSpan.FromSeconds(2);
+        /// <summary>The quick reply sent last, and when it was pressed, or was there if that came later.</summary>
+        private (string Text, DateTimeOffset At)? _replied;
+
         private readonly List<Outgoing> _outgoing = new();
         private int _sent, _follows;
         private string? _continuation;
@@ -389,6 +397,7 @@ namespace Scarlett.Surfaces
         private void TakesPlace(Outgoing o, ChatMessage listed)
         {
             _outgoing.Remove(o);
+            if (!o.Typed && o.State == ChatLineState.Sending && _replied?.Text == o.Text) _replied = (o.Text, _now());
             // By its words another had taken it before its id was known.
             if (_onlyLive.Remove(listed.Id, out var was) && was != o) BackToOpen(was);
             if (_arrived.ContainsKey(listed.Id)) _onlyLive[listed.Id] = o;
@@ -457,12 +466,16 @@ namespace Scarlett.Surfaces
             var item = row[Focus];
             switch (item.Kind)
             {
-                case ChatRowKind.Reply: return SendText(item.Text, fromDraft: false);
+                case ChatRowKind.Reply: return !JustReplied(item.Text) && SendText(item.Text, fromDraft: false);
                 case ChatRowKind.Send: return SendText(Draft, fromDraft: true);
                 case ChatRowKind.Retry: _retry?.Invoke(); return true;
                 default: _beginTyping(); return true;
             }
         }
+
+        /// <summary>One that wasn't sent may be pressed again at once.</summary>
+        private bool JustReplied(string text) => _replied is var (last, at) && last == ChatText.Clean(text, _maxLength) && (_now() - at).Duration() < ReplyRest
+            && !_outgoing.Any(o => o.State == ChatLineState.Failed && o.Text == last);
 
         /// <summary>Sends now, on the player's press. Empty text, or another message still on its way: nothing happens.</summary>
         private bool SendText(string? raw, bool fromDraft)
@@ -481,6 +494,7 @@ namespace Scarlett.Surfaces
             };
             _outgoing.Add(sending);
             if (fromDraft) Draft = "";
+            else _replied = (text, sending.At);
             ClampFocus();
             Changed?.Invoke();
             LastSend = SendAndCheckAsync(sending);

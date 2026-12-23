@@ -23,8 +23,8 @@ namespace Scarlett.Services.Library
     /// <summary>
     /// One connection to Steam's friend messages, as Steam's own web chat makes it, written from public descriptions of it.
     /// Unofficial, and not allowed by Steam's terms: only ever opened while the player has turned Steam chat on. It tells
-    /// Steam no name, no game and no device, marks nothing as read, and sends a message only when told to, once. Not yet
-    /// tried with a real account. No WinRT here, so the tests can run it against a stand-in server.
+    /// Steam no name, no game and no device, marks nothing as read, and sends a message only when told to, once. Tried
+    /// with one real account (2026-12-23): it connected, and Steam took a message. No WinRT here, so the tests can run it against a stand-in server.
     /// </summary>
     internal sealed class SteamChatSession(HttpClient http, SteamChatSession.Places? places = null)
     {
