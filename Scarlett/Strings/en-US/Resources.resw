@@ -11201,6 +11201,12 @@
     <value>Not confirmed yet</value>
     <comment>Under a message the service took while the conversation couldn't be read, so it isn't known yet whether it arrived</comment>
   </data>
+  <data name="ChatUnlisted0" xml:space="preserve">
+    <value>Not confirmed: {0} took it but doesn't list it. Check in {0} before sending it again.</value>
+  </data>
+  <data name="ChatNotConfirmedTo0" xml:space="preserve">
+    <value>Your message to {0} isn't confirmed</value>
+  </data>
   <data name="ChatNotSentTo0" xml:space="preserve">
     <value>Your message to {0} wasn't sent</value>
     <comment>Notice when a message didn't go and the player is elsewhere by then. {0} is the friend's name</comment>

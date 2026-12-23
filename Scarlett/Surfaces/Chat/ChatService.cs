@@ -72,5 +72,8 @@ namespace Scarlett.Surfaces
 
         /// <summary>Sends a text message, once. Never throws.</summary>
         Task<ChatSend> SendAsync(string friendId, string text);
+
+        /// <summary>The id the service gave the last message sent to this friend from here; null when it gave none.</summary>
+        string? LastSentId(string friendId) => null;
     }
 }

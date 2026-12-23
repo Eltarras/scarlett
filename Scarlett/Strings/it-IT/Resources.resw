@@ -10961,6 +10961,12 @@ Menu · M    View · V</value>
   <data name="ChatUnconfirmed" xml:space="preserve">
     <value>Non ancora confermato</value>
   </data>
+  <data name="ChatUnlisted0" xml:space="preserve">
+    <value>Non confermato: {0} l'ha accettato, ma non lo mostra. Controlla in {0} prima di inviarlo di nuovo.</value>
+  </data>
+  <data name="ChatNotConfirmedTo0" xml:space="preserve">
+    <value>Il tuo messaggio per {0} non è confermato</value>
+  </data>
   <data name="ChatNotSentTo0" xml:space="preserve">
     <value>Il tuo messaggio a {0} non è stato inviato</value>
   </data>

@@ -315,6 +315,9 @@ namespace Scarlett.Surfaces
             bool Goes() => line.Stop == ChatStop.None && service.Can.Send && (account == null || service.Me == account);
         }
 
+        /// <summary>The id the service gave the last message sent to this friend from here.</summary>
+        public string? LastSentId(Person p) => LineOf(p.Service)?.Service.LastSentId(p.Id);
+
         /// <summary>The conversation open here was read and ends on <paramref name="last"/>: up to there it's seen.</summary>
         public void Saw(Person p, ChatMessage? last)
         {
