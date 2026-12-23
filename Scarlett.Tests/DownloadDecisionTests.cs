@@ -100,17 +100,30 @@ namespace Scarlett.Tests
     public sealed class SteamWaitTests
     {
         [Fact]
-        public void ShowsTheGameByName() => Assert.Equal("Starts when Haste closes", SteamWait.Status("Haste", false));
+        public void ShowsTheGameByName() => Assert.Equal("Starts when Haste closes", Status("Haste", false));
 
         [Fact]
-        public void SaysWhenTheGameIsSuspended() => Assert.Equal("Starts when Haste closes (it is suspended)", SteamWait.Status("Haste", true));
+        public void SaysWhenTheGameIsSuspended() => Assert.Equal("Starts when Haste closes (it is suspended)", Status("Haste", true));
 
         [Theory]
         [InlineData(null, false)]
         [InlineData("", true)]
         [InlineData("  ", false)]
         public void FallsBackWhenTheNameIsUnknown(string? name, bool suspended) =>
-            Assert.Equal("Starts when your game closes", SteamWait.Status(name, suspended));
+            Assert.Equal("Starts when your game closes", Status(name, suspended));
+
+        private static string Status(string? name, bool suspended, SteamWaitReason reason = SteamWaitReason.GameCloses) =>
+            SteamWait.Status(name, suspended, reason, EnglishStrings.Get);
+
+        [Fact]
+        public void SaysWhenTheSignInIsWhatIsMissing()
+        {
+            Assert.Equal("Steam sign-in expired · Starts when Haste closes (it is suspended)", Status("Haste", true, SteamWaitReason.SignInExpired));
+            Assert.Equal("Not signed in to Steam · Starts when your game closes", Status(null, false, SteamWaitReason.NotSignedIn));
+            Assert.Equal("Steam is holding this until Haste closes", Status("Haste", true, SteamWaitReason.HeldBySteam));
+            Assert.Equal("Queued in Steam", Status("Haste", true, SteamWaitReason.QueuedInSteam));
+            Assert.Equal("Steam is holding this until your game closes", Status("", false, SteamWaitReason.HeldBySteam));
+        }
 
         [Fact]
         public void ARunningAppIdWithoutSteamIsStale()

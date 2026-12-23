@@ -681,8 +681,8 @@ namespace Scarlett.Surfaces
                     : job.Status;
                 GpDlBar.Value = job.Progress;
                 GpDlBar.IsIndeterminate = job.State is DownloadState.Starting or DownloadState.Installing;
-                GpDlPauseText.Text = job.State == DownloadState.Paused ? L10n.Get("Resume") : L10n.Get("Pause");
-                GpDlPause.Opacity = job.CanPause || job.State == DownloadState.Paused ? 1 : 0.4;
+                GpDlPauseText.Text = job.NeedsSteamSignIn ? job.SteamSignInLabel : job.State == DownloadState.Paused ? L10n.Get("Resume") : L10n.Get("Pause");
+                GpDlPause.Opacity = job.CanPause || job.NeedsSteamSignIn || job.State == DownloadState.Paused ? 1 : 0.4;
             }
 
             RefreshPerformance();
@@ -978,6 +978,7 @@ namespace Scarlett.Surfaces
         private void TogglePageDownload()
         {
             if (CurrentJob is not DownloadJob j || ThemePreview.Holds(PreviewGate.Install)) return;
+            if (j.NeedsSteamSignIn) { _host.OpenSteamAccount(); return; }
             if (j.State == DownloadState.Paused) DownloadManager.Resume(j);
             else if (j.CanPause) DownloadManager.Pause(j);
             else _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));

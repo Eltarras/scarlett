@@ -41,6 +41,9 @@ namespace Scarlett.Services.Library
         /// <summary>The linked account's web sign-in, as Steam last answered this run (Settings → Accounts shows it).</summary>
         public static SteamSignInState SignIn { get; private set; }
 
+        /// <summary>Goes up when the player signs in again: an answer asked for before that is about the old sign-in.</summary>
+        public static int SignInCount { get; private set; }
+
         /// <summary>Takes in what Steam answered (null: nothing usable). True when the state changed.</summary>
         public static bool NoteSignIn(bool? signedIn)
         {
@@ -66,6 +69,7 @@ namespace Scarlett.Services.Library
         /// <summary>The player has just signed in again: what was known of the old sign-in no longer counts.</summary>
         public static void SignedInAgain()
         {
+            SignInCount++;
             SignIn = SteamSignInState.Unknown;
             _good = null;
             lock (RenewGate) { _renewedAt = long.MinValue; _renewedToken = null; }

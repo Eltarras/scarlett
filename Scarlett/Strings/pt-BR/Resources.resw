@@ -10696,4 +10696,32 @@ Menu · M    Exibir · V</value>
     <value>Seu login da Steam expirou. Entre novamente em Configurações → Contas.</value>
     <comment>SignInPanels.Steam.cs — a notice once after start; Settings → Accounts as those pages are named</comment>
   </data>
+  <data name="SteamStartsWhen" xml:space="preserve">
+    <value>Começa quando {0} for fechado</value>
+    <comment>SteamWait.cs — a Steam download that waits for a running game; {0} is the game</comment>
+  </data>
+  <data name="SteamStartsWhenUnknown" xml:space="preserve">
+    <value>Começa quando o seu jogo for fechado</value>
+    <comment>SteamWait.cs — as SteamStartsWhen, the game's name not known</comment>
+  </data>
+  <data name="SteamStartsWhenSuspended" xml:space="preserve">
+    <value>Começa quando {0} for fechado (está suspenso)</value>
+    <comment>SteamWait.cs — as SteamStartsWhen, for a game suspended by Quick Resume</comment>
+  </data>
+  <data name="SteamHolds" xml:space="preserve">
+    <value>A Steam está segurando até {0} ser fechado</value>
+    <comment>SteamWait.cs — Steam has the download but doesn't download while a game runs; {0} is the game</comment>
+  </data>
+  <data name="SteamHoldsUnknown" xml:space="preserve">
+    <value>A Steam está segurando até o seu jogo ser fechado</value>
+    <comment>SteamWait.cs — as SteamHolds, the game's name not known</comment>
+  </data>
+  <data name="SteamSignInExpiredShort" xml:space="preserve">
+    <value>Login da Steam expirado</value>
+    <comment>SteamWait.cs — before SteamStartsWhen: signing in again would start the download now</comment>
+  </data>
+  <data name="SteamNotSignedInShort" xml:space="preserve">
+    <value>Sem login na Steam</value>
+    <comment>SteamWait.cs — before SteamStartsWhen: signing in to Steam in Scarlett would start the download now</comment>
+  </data>
 </root>

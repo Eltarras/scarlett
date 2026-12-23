@@ -432,6 +432,9 @@ namespace Scarlett.Pages
             if (first) Services.Downloads.DownloadManager.Init(DispatcherQueue);
             SteamCommunity.RenewSession = _signIn.RenewSteamSessionAsync;
             Lifetime.Defer(() => SteamCommunity.RenewSession = null, "SteamCommunity.RenewSession");
+            Services.Downloads.SteamInstaller.GameLaunching = () => LaunchUnderWay;
+            Lifetime.Defer(() => Services.Downloads.SteamInstaller.GameLaunching = null, "SteamInstaller.GameLaunching");
+            if (first) Services.Downloads.DownloadManager.RestoreSteamWaits();
             Lifetime.On(() => Services.Downloads.DownloadManager.Changed += OnDownloadsChanged,
                 () => Services.Downloads.DownloadManager.Changed -= OnDownloadsChanged, "DownloadManager.Changed");
             Lifetime.On(() => Services.Downloads.DownloadManager.Finished += OnDownloadFinished,

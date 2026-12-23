@@ -10597,4 +10597,32 @@
     <value>Sesi masuk Steam Anda telah kedaluwarsa. Masuk lagi di Pengaturan → Akun.</value>
     <comment>SignInPanels.Steam.cs — a notice once after start; Settings → Accounts as those pages are named</comment>
   </data>
+  <data name="SteamStartsWhen" xml:space="preserve">
+    <value>Dimulai saat {0} ditutup</value>
+    <comment>SteamWait.cs — a Steam download that waits for a running game; {0} is the game</comment>
+  </data>
+  <data name="SteamStartsWhenUnknown" xml:space="preserve">
+    <value>Dimulai saat game kamu ditutup</value>
+    <comment>SteamWait.cs — as SteamStartsWhen, the game's name not known</comment>
+  </data>
+  <data name="SteamStartsWhenSuspended" xml:space="preserve">
+    <value>Dimulai saat {0} ditutup (sedang ditangguhkan)</value>
+    <comment>SteamWait.cs — as SteamStartsWhen, for a game suspended by Quick Resume</comment>
+  </data>
+  <data name="SteamHolds" xml:space="preserve">
+    <value>Steam menahannya sampai {0} ditutup</value>
+    <comment>SteamWait.cs — Steam has the download but doesn't download while a game runs; {0} is the game</comment>
+  </data>
+  <data name="SteamHoldsUnknown" xml:space="preserve">
+    <value>Steam menahannya sampai game kamu ditutup</value>
+    <comment>SteamWait.cs — as SteamHolds, the game's name not known</comment>
+  </data>
+  <data name="SteamSignInExpiredShort" xml:space="preserve">
+    <value>Sesi masuk Steam kedaluwarsa</value>
+    <comment>SteamWait.cs — before SteamStartsWhen: signing in again would start the download now</comment>
+  </data>
+  <data name="SteamNotSignedInShort" xml:space="preserve">
+    <value>Belum masuk ke Steam</value>
+    <comment>SteamWait.cs — before SteamStartsWhen: signing in to Steam in Scarlett would start the download now</comment>
+  </data>
 </root>
