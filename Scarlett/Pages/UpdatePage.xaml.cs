@@ -589,9 +589,10 @@ namespace Scarlett.Pages
                 PadButton.Down => FocusNavigationDirection.Down,
                 _ => FocusNavigationDirection.None,
             };
-            if (direction != FocusNavigationDirection.None
-                && FocusManager.TryMoveFocus(direction, new FindNextElementOptions { SearchRoot = Surface }))
+            if (direction == FocusNavigationDirection.None) return;
+            if (FocusManager.TryMoveFocus(direction, new FindNextElementOptions { SearchRoot = Surface }))
                 UiSound.Play(ElementSoundKind.Focus);
+            else OnboardingPage.ScrollOn(PageScroll, button);
         }
     }
 }

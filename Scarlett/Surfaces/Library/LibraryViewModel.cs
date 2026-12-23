@@ -141,11 +141,14 @@ namespace Scarlett.Surfaces
         /// <param name="openRecentUnlocks">Opens the newest unlocks across every game.</param>
         /// <param name="addProgram">Adds a game (false) or an app (true).</param>
         /// <param name="addEmulated">Adds emulated games.</param>
+        /// <param name="sort">How the games are sorted at first: the player's last pick.</param>
+        /// <param name="sortPicked">Keeps another pick for the next start.</param>
         public LibraryViewModel(ContributionRegistry registry, ContributionPoint<LibraryCollection, LibraryRailContext> point,
             Func<IReadOnlyList<LibraryEntry>> entries, Func<IReadOnlyList<Game>> hidden,
             Func<List<(Game Game, AchievementGameSummary Summary)>?> achievements, Func<int> downloads, Action<LibraryEntry> openEntry, Action<Game> openGame, Action<Game> openAchievements, Action openRecentUnlocks,
-            Action<bool> addProgram, Action addEmulated)
+            Action<bool> addProgram, Action addEmulated, LibrarySort sort = LibrarySort.Recent, Action<LibrarySort>? sortPicked = null)
         {
+            Sort = sort;
             _registry = registry;
             _point = point;
             _entries = entries;
@@ -179,10 +182,12 @@ namespace Scarlett.Surfaces
             AddAction(NextSection, _ => Step(+1));
             AddAction(SortBy, arg =>
             {
-                if (arg is not LibrarySort sort) return false;
+                if (arg is not LibrarySort picked) return false;
+                if (picked == Sort) return true;
                 var before = Note();
-                Sort = sort;
+                Sort = picked;
                 Tell(before);
+                sortPicked?.Invoke(picked);
                 return true;
             });
             AddAction(FilterStore, arg =>
@@ -212,7 +217,11 @@ namespace Scarlett.Surfaces
         /// <summary>The picked entry's ID; null before the rail is laid out.</summary>
         public string? Section => Index >= 0 && Index < Sections.Count ? Sections[Index] : null;
 
-        public LibrarySort Sort { get; private set; } = LibrarySort.Recent;
+        public LibrarySort Sort { get; private set; }
+
+        /// <summary>The sort a saved name stands for; Recently played for a name this Scarlett doesn't know.</summary>
+        public static LibrarySort SortNamed(string? name) =>
+            Array.Find(Sorts, sort => sort.ToString().Equals(name, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>The store the game lists are narrowed to, or null for every store.</summary>
         public GameSource? StoreFilter { get; private set; }

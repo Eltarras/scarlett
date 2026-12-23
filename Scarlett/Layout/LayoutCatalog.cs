@@ -734,14 +734,16 @@ namespace Scarlett.Layout
                 new[]
                 {
                     Required("friends.select.previous"), Required("friends.select.next"), Place("friends.select"), Required("friends.play"),
-                    Optional("friends.profile"), Optional("friends.filter.previous"), Optional("friends.filter.next"), Other("friends.filter.set"),
+                    Optional("friends.profile"), Optional("friends.chat"), Optional("friends.filter.previous"), Optional("friends.filter.next"), Other("friends.filter.set"),
                 },
-                // The service chips above the list, the list (its own sections, rows and scrolling), and the panel beside it
+                // The page's name and counts (a layout may leave it out), the service chips, the list (its own sections, rows and scrolling), and the panel beside it
                 // with the friend's game and who they are, or the message while nobody is picked. The list is where the
-                // cursor is: Up and Down step the friends, A opens the game, Y the profile, LT and RT the filter.
+                // cursor is: Up and Down step the friends, A opens the game, X the conversation (in the
+                // panel), Y the profile, LT and RT the filter.
+                Part("friends.title"),
                 Part("friends.filters"),
                 Part("friends.list", true, "friends.select.previous", "friends.select.next", "friends.select", "friends.play", "friends.profile",
-                    "friends.filter.previous", "friends.filter.next"),
+                    "friends.chat", "friends.filter.previous", "friends.filter.next"),
                 Part("friends.spotlight")),
 
             // The game page. Its rows take the cursor: the buttons (Play and the gamepage.action buttons, or Pause and
@@ -950,6 +952,7 @@ namespace Scarlett.Layout
             "gameMenu.boardColumnGap", "gameMenu.boardCardGap", "gameMenu.cardPadX", "gameMenu.cardPadY", "gameMenu.settingsDetailHeight",
             "gameMenu.settingsTopPad", "gameMenu.quickAppIconSize", "gameMenu.quickAppTileWidth", "gameMenu.quickPowerTileHeight",
             "gameMenu.quickSliderKnobSize", "gameMenu.quickSliderBarHeight",
+            "gameMenu.levelColumnWidth", "gameMenu.levelTrackWidth",
             "achievementPopup.edge", "achievementPopup.side",
             "keyPicker.keySize", "keyPicker.gap",
             "shell.contentTop", "shell.contentBottom", "shell.bladeWidth", "shell.bladeCurve",

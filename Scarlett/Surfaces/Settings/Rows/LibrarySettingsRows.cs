@@ -5,6 +5,7 @@ using Scarlett.Services.Library;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
 {
@@ -27,6 +28,8 @@ namespace Scarlett.Surfaces
             AddRows("library.display", SettingsViewModel.LibraryId, 200, DisplayRows);
             AddRows("library.metadata", SettingsViewModel.LibraryId, 250, MetadataRows);
             AddRows("library.maintenance", SettingsViewModel.LibraryId, 300, MaintenanceRows);
+            // Looked up as Settings opens, so the GOG row has its answer by the time Library is shown.
+            if (!SettingsStore.Data.DisabledSources.Contains("GOG")) GalaxyMissing();
         }
 
         /// <summary>A switch for each source the library takes games from (library.sources).</summary>
@@ -63,7 +66,7 @@ namespace Scarlett.Surfaces
         /// cloud saves and checks their updates first (GogGalaxy). Blocked while the GOG source is off, and it says
         /// so when Galaxy isn't installed — games then start through their own program either way.
         /// </summary>
-        private static PadRow LaunchViaGogRow()
+        private PadRow LaunchViaGogRow()
         {
             var d = SettingsStore.Data;
             return new()
@@ -71,10 +74,38 @@ namespace Scarlett.Surfaces
                 Label = L10n.Get("LaunchViaGOG"), Glyph = "\ue8f1", Indent = true,
                 Detail = L10n.Get("LaunchViaGOGDescription"),
                 Blocked = () => d.DisabledSources.Contains("GOG") ? L10n.Format("UsedWhen0IsOn", "GOG") : null,
-                Note = () => GogGalaxy.ClientPath() == null ? L10n.Get("GogGalaxyNotInstalled") : null,
+                Note = () => GalaxyMissing() ? L10n.Get("GogGalaxyNotInstalled") : null,
                 IsOn = () => d.LaunchGogViaGalaxy,
                 Adjust = _ => { d.LaunchGogViaGalaxy = !d.LaunchGogViaGalaxy; Saved(nameof(d.LaunchGogViaGalaxy)); },
             };
+        }
+
+        /// <summary>
+        /// GOG Galaxy isn't installed, as last looked up; when that was, and whether it is being looked up now. Kept while
+        /// Scarlett runs, so Settings opened again shows the last answer at once.
+        /// </summary>
+        private static bool _galaxyMissing, _lookingForGalaxy;
+        private static long? _galaxyLookedAt;
+
+        /// <summary>
+        /// Whether to say that Galaxy isn't installed. Looking it up goes through every program installed, so that is done in
+        /// the background, again when the last answer is two seconds old, and the rows follow a new answer.
+        /// </summary>
+        private bool GalaxyMissing()
+        {
+            if (!_lookingForGalaxy && (_galaxyLookedAt is not long at || Environment.TickCount64 - at > 2000)) _ = LookForGalaxyAsync();
+            return _galaxyMissing;
+        }
+
+        private async Task LookForGalaxyAsync()
+        {
+            _lookingForGalaxy = true;
+            bool missing = await Task.Run(() => GogGalaxy.ClientPath() == null);
+            _lookingForGalaxy = false;
+            _galaxyLookedAt = Environment.TickCount64;
+            if (missing == _galaxyMissing) return;
+            _galaxyMissing = missing;
+            Settings.Refresh();
         }
 
         /// <summary>A Steam account switch is running from this row.</summary>
