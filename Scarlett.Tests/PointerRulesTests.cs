@@ -333,6 +333,22 @@ namespace Scarlett.Tests
             Assert.Equal(near, PointerRules.NearCorner(x, y, (1919, 1199)));
         }
 
+        [Fact]
+        public void APointerWindowsPulledIntoTheCornerAgainIsTakenBackWithWhatItMovedSince()
+        {
+            // Put back at 696,500, then Windows applied the last step from the corner: it was at 1918,1199.
+            Assert.True(PointerRules.PulledBack((1918, 1199), (1919, 1199), (696, 500), out var again));
+            Assert.Equal((695, 500), again);
+        }
+
+        [Fact]
+        public void APointerThatStayedWhereItWasPutIsLeftAlone()
+        {
+            Assert.False(PointerRules.PulledBack((696, 500), (1919, 1199), (696, 500), out _));
+            Assert.False(PointerRules.PulledBack((640, 470), (1919, 1199), (696, 500), out _)); // the finger went on
+            Assert.False(PointerRules.PulledBack((1800, 1199), (1919, 1199), (1800, 1199), out _));
+        }
+
         private static PointerRules ParkedInTheCorner()
         {
             var rules = new PointerRules();

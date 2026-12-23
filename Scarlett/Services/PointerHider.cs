@@ -71,6 +71,9 @@ namespace Scarlett.Services
         private static (int X, int Y)? _before;
         /// <summary>A button showed the pointer while it was parked there: it comes back once the button is let go.</summary>
         private static (int X, int Y)? _pressedAt;
+        /// <summary>How long after putting the pointer back it is looked at again.</summary>
+        private const int KeepBackMs = 15;
+        private static DispatcherQueueTimer? _keepBack;
         private static readonly int CursorInfoSize = Marshal.SizeOf<CursorInfo>();
 
         /// <summary>Start with the UI thread's dispatcher (MainWindow).</summary>
@@ -183,10 +186,10 @@ namespace Scarlett.Services
         {
             if (_stopped || !Rules.Hidden) return;
             Rules.GyroSeen(Volatile.Read(ref _gyroAt));
-            bool parked = Rules.IsParked;
+            var corner = Rules.ParkedAt;
             if (!Rules.MovedBy(dx, dy, Environment.TickCount64, out var moved)) return;
             // Put back first, so the arrow is never seen in the corner.
-            Apply(true, $"mouse moved {moved.X},{moved.Y}{(parked ? BringBack(moved) : "")}", quiet: true);
+            Apply(true, $"mouse moved {moved.X},{moved.Y}{(corner is { } from ? BringBack(from, moved) : "")}", quiet: true);
         }
 
         private static void OnPointerMoved(object sender, PointerRoutedEventArgs e)
@@ -213,12 +216,12 @@ namespace Scarlett.Services
         {
             if (!Rules.Hidden || !IsMouse(e)) return;
             Rules.GyroSeen(Volatile.Read(ref _gyroAt));
-            bool parked = Rules.IsParked && GetCursorPos(out var at) && Rules.IsParkedAt(at.X, at.Y);
+            var corner = Rules.ParkedAt is { } spot && GetCursorPos(out var at) && Rules.IsParkedAt(at.X, at.Y) ? spot : ((int X, int Y)?)null;
             if (!Rules.MouseButton(Environment.TickCount64)) { Apply(false, what, quiet: true); return; }
             string back = "";
             // Not under a button that is still down: letting go elsewhere would be a drag to there.
-            if (parked && released) back = BringBack(default);
-            else if (parked && GetCursorPos(out var pressed)) _pressedAt = (pressed.X, pressed.Y);
+            if (corner is { } from && released) back = BringBack(from, default);
+            else _pressedAt = corner;
             Apply(true, what + back, quiet: true);
         }
 
@@ -227,14 +230,14 @@ namespace Scarlett.Services
             if (_pressedAt is not { } pressed) return;
             _pressedAt = null;
             if (_stopped || Rules.Hidden || _desktopDriving || !GetCursorPos(out var at) || !PointerRules.NearCorner(at.X, at.Y, pressed)) return;
-            DebugLogger.Log($"[Pointer] mouse button let go{BringBack(default)}");
+            DebugLogger.Log($"[Pointer] mouse button let go{BringBack(pressed, default)}");
         }
 
         /// <summary>
         /// Take the parked pointer back to where it was (or the middle of Scarlett's screen), moved on by what the finger
         /// did meanwhile. What happened, for the log.
         /// </summary>
-        private static string BringBack((int X, int Y) moved)
+        private static string BringBack((int X, int Y) corner, (int X, int Y) moved)
         {
             var front = GetForegroundWindow();
             if (!ScarlettScreens.IsScreen(front)) return "; left where it is: Scarlett isn't in front";
@@ -242,7 +245,32 @@ namespace Scarlett.Services
             var monitor = MonitorFromWindow(front, MonitorDefaultToNearest);
             if (monitor == IntPtr.Zero || !GetMonitorInfo(monitor, ref info)) return "; left where it is: no monitor for Scarlett's window";
             var (x, y) = PointerRules.ReturnSpot(_before, moved, info.Bounds.Left, info.Bounds.Top, info.Bounds.Right, info.Bounds.Bottom);
-            return SetCursorPos(x, y) ? $"; back at {x},{y}" : $"; not taken back to {x},{y} (error {Marshal.GetLastWin32Error()})";
+            if (!SetCursorPos(x, y)) return $"; not taken back to {x},{y} (error {Marshal.GetLastWin32Error()})";
+            KeepBack(corner, (x, y));
+            return $"; back at {x},{y}";
+        }
+
+        /// <summary>
+        /// Look a moment later, twice, whether Windows pulled the pointer into the corner again with the movement that
+        /// showed it (seen in a VM with single steps left and up), and take it back once more.
+        /// </summary>
+        private static void KeepBack((int X, int Y) corner, (int X, int Y) spot)
+        {
+            if (_dispatcher == null) return;
+            int looks = 0;
+            _keepBack?.Stop();
+            var timer = _keepBack = _dispatcher.CreateTimer();
+            timer.Interval = TimeSpan.FromMilliseconds(KeepBackMs);
+            timer.Tick += (t, _) =>
+            {
+                if (++looks >= 2 || _stopped || Rules.Hidden || _desktopDriving) t.Stop();
+                if (_stopped || Rules.Hidden || _desktopDriving || !GetCursorPos(out var at)) return;
+                if (!PointerRules.PulledBack((at.X, at.Y), corner, spot, out var again)) return;
+                SetCursorPos(again.X, again.Y);
+                spot = again;
+                DebugLogger.Log($"[Pointer] it was in the corner again ({at.X},{at.Y}); back at {again.X},{again.Y}");
+            };
+            timer.Start();
         }
 
         private static bool ScarlettInFront()

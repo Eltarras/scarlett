@@ -39,8 +39,8 @@ namespace Scarlett.Services
         private int _stepsX, _stepsY;
         private long _stepAt = long.MinValue;
 
-        /// <summary>The pointer is where Scarlett parked it, as far as the rules know (gyro and showing it forget the place).</summary>
-        internal bool IsParked => _parked;
+        /// <summary>Where Scarlett parked the pointer, as far as the rules know (gyro and showing it forget the place).</summary>
+        internal (int X, int Y)? ParkedAt => _parked ? (_parkedX, _parkedY) : null;
 
         /// <summary>Whether the pointer should be hidden over Scarlett's windows now. Shown at start.</summary>
         internal bool Hidden { get; private set; }
@@ -148,6 +148,20 @@ namespace Scarlett.Services
                 ? b : (X: left + (right - left) / 2, Y: top + (bottom - top) / 2);
             return (Math.Clamp(from.X + moved.X, left, right - 1), Math.Clamp(from.Y + moved.Y, top, bottom - 1));
         }
+
+        /// <summary>
+        /// Windows can apply the very movement that showed the pointer after Scarlett has put it back, from where it was
+        /// parked: it is in the corner again. True when the pointer, now at <paramref name="at"/>, is nearer to
+        /// <paramref name="corner"/> than to <paramref name="spot"/>, the place it was put; <paramref name="again"/> is that
+        /// place moved on by how far it got from the corner meanwhile.
+        /// </summary>
+        internal static bool PulledBack((int X, int Y) at, (int X, int Y) corner, (int X, int Y) spot, out (int X, int Y) again)
+        {
+            again = (spot.X + at.X - corner.X, spot.Y + at.Y - corner.Y);
+            return Distance(at, corner) < Distance(at, spot);
+        }
+
+        private static int Distance((int X, int Y) a, (int X, int Y) b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
 
         /// <summary>A mouse button or wheel over Scarlett. True when this showed the pointer.</summary>
         internal bool MouseButton(long now) => Hidden && !InGyroTail(now) && Show(now);
