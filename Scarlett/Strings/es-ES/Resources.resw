@@ -1793,6 +1793,178 @@
   <data name="DesktopCardClose" xml:space="preserve"><value>Cerrar</value></data>
   <data name="DesktopMap" xml:space="preserve"><value>Mapa de escritorio</value></data>
   <data name="DesktopMapDescription" xml:space="preserve"><value>Se usa en apps que no son juegos: puntero, desplazamiento y teclas.</value></data>
+  <data name="GameControls" xml:space="preserve">
+    <value>Controles</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsDetail" xml:space="preserve">
+    <value>Los suyos, de ratón o disposición de Steam</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwn" xml:space="preserve">
+    <value>Los del juego</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwnDetail" xml:space="preserve">
+    <value>El juego recibe el mando tal cual. Los cambios en su mapa del mando siguen valiendo.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControls" xml:space="preserve">
+    <value>Controles de ratón</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsDetail" xml:space="preserve">
+    <value>El mando funciona como ratón y teclado en este juego. Para juegos pensados para ratón, como los de construir ciudades, y para un navegador añadido a la pestaña Juegos.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsIn0" xml:space="preserve">
+    <value>Controles de ratón en {0}</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsPillOn0" xml:space="preserve">
+    <value>Disposición {0} · mantén Menu para verla</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsPillAntiCheat0" xml:space="preserve">
+    <value>Desactivados: {0} tiene antitrampas</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsAntiCheat" xml:space="preserve">
+    <value>Este juego tiene un sistema antitrampas, que puede tomar por trampa las entradas de ratón y teclado enviadas por un programa.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsAntiCheatSteam" xml:space="preserve">
+    <value>Este juego tiene un sistema antitrampas, que puede tomar por trampa las entradas de ratón y teclado enviadas por un programa. Una disposición de Steam es la opción más segura, si las reglas del juego lo permiten.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsActTwice" xml:space="preserve">
+    <value>Steam indica que este juego es compatible con mando, así que un botón puede actuar dos veces: en el juego y como ratón o teclado.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsUnchecked" xml:space="preserve">
+    <value>Scarlett no pudo comprobar si este juego tiene antitrampas. Déjalo desactivado en juegos en línea.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="SteamLayout" xml:space="preserve">
+    <value>Disposición de Steam</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="SteamLayoutDetail" xml:space="preserve">
+    <value>Abre las disposiciones del juego en Steam, donde eliges una de la comunidad o creas la tuya. Los cambios en el mapa del mando del juego en Scarlett se suman a ella.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayout" xml:space="preserve">
+    <value>Disposición</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilder" xml:space="preserve">
+    <value>Construir ciudades</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilderDetail" xml:space="preserve">
+    <value>El stick derecho mueve el puntero y el izquierdo el mapa (W A S D). RT hace clic, LT es el clic derecho, A es Espacio, B es Esc, LB y RB hacen zoom con la rueda y la cruceta tiene del 1 al 4.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDown" xml:space="preserve">
+    <value>Vista cenital</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDownDetail" xml:space="preserve">
+    <value>El stick izquierdo camina (W A S D) y el derecho apunta alrededor del personaje. RT hace clic, LT es el clic derecho, A es Espacio, X es R, Y es F, LB y RB son Q y E.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktop" xml:space="preserve">
+    <value>Igual que en el escritorio</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktopDetail" xml:space="preserve">
+    <value>El mapa de escritorio, como en las apps que no son juegos. Para un navegador o reproductor añadido a la pestaña Juegos.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChangeTo0" xml:space="preserve">
+    <value>¿Cambiar a {0}? Los botones y sticks que cambiaste vuelven a los de la disposición.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutUse" xml:space="preserve">
+    <value>Cambiar</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChanges" xml:space="preserve">
+    <value>Tus cambios</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtons" xml:space="preserve">
+    <value>Botones</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtonsDetail" xml:space="preserve">
+    <value>Elige qué hace cada botón en este juego, en la imagen del mando.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseStickAim" xml:space="preserve">
+    <value>Apuntar alrededor del personaje</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseAimReach" xml:space="preserve">
+    <value>Distancia al personaje</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReachDetail" xml:space="preserve">
+    <value>A qué distancia del personaje queda el puntero. Al 100 % llega al borde más cercano de la pantalla.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterX" xml:space="preserve">
+    <value>Personaje, izquierda o derecha</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterY" xml:space="preserve">
+    <value>Personaje, arriba o abajo</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterDetail" xml:space="preserve">
+    <value>Dónde está el personaje respecto al centro de la pantalla. Cámbialo si la mira se desvía a un lado.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReturns" xml:space="preserve">
+    <value>El puntero vuelve al personaje al soltar</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutReset" xml:space="preserve">
+    <value>Volver a la disposición</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutResetDetail" xml:space="preserve">
+    <value>Cada botón y stick hace lo que tiene la disposición. Las velocidades y la mira se quedan.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseFunctionLayout0" xml:space="preserve">
+    <value>{0} (disposición)</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseWheelUp" xml:space="preserve">
+    <value>Rueda arriba</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseWheelDown" xml:space="preserve">
+    <value>Rueda abajo</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseControlsGames" xml:space="preserve">
+    <value>Juegos con controles de ratón</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsOffer" xml:space="preserve">
+    <value>Steam no indica compatibilidad con mando para este juego  ·  pulsa X para los controles de ratón</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOn0" xml:space="preserve">
+    <value>Controles de ratón activados: {0}  ·  pulsa X para cambiar</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOff" xml:space="preserve">
+    <value>Controles de ratón desactivados  ·  pulsa X para activarlos</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
   <data name="OutsideGames" xml:space="preserve"><value>Fuera de los juegos</value></data>
   <data name="PointerAndSticks" xml:space="preserve"><value>Puntero y sticks</value></data>
   <data name="DesktopSpeedSummary" xml:space="preserve"><value>Puntero {0} %  ·  Desplazamiento {1} %</value></data>
@@ -5072,176 +5244,20 @@
     <value>Sin sesión en Steam</value>
     <comment>SteamWait.cs — before SteamStartsWhen: signing in to Steam in Scarlett would start the download now</comment>
   </data>
-  <data name="GameControls" xml:space="preserve">
-    <value>Controles</value>
-    <comment>ControllerPages.GameControls.cs</comment>
+  <data name="0NeedsAnUpdateBeforeItStarts" xml:space="preserve">
+    <value>{0} necesita una actualización para poder iniciarse</value>
+    <comment>LaunchSurface.cs — asked after Play; {0} = the game. The button is UpdateNow</comment>
   </data>
-  <data name="GameControlsDetail" xml:space="preserve">
-    <value>Los suyos, de ratón o disposición de Steam</value>
-    <comment>ControllerPages.GameControls.cs</comment>
+  <data name="0IsStillUpdating" xml:space="preserve">
+    <value>{0} todavía se está actualizando. Míralo en Biblioteca → Descargas.</value>
+    <comment>LaunchSurface.cs — Play pressed while the game's update is downloading; {0} = the game</comment>
   </data>
-  <data name="GameControlsOwn" xml:space="preserve">
-    <value>Los del juego</value>
-    <comment>ControllerPages.GameControls.cs</comment>
+  <data name="EpicSignInKept0FromStarting" xml:space="preserve">
+    <value>No se pudo iniciar sesión en Epic, así que {0} no se inició. Comprueba la conexión o vuelve a iniciar sesión en Ajustes → Cuentas.</value>
+    <comment>LaunchSurface.cs — {0} = the game</comment>
   </data>
-  <data name="GameControlsOwnDetail" xml:space="preserve">
-    <value>El juego recibe el mando tal cual. Los cambios en su mapa del mando siguen valiendo.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControls" xml:space="preserve">
-    <value>Controles de ratón</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsDetail" xml:space="preserve">
-    <value>El mando funciona como ratón y teclado en este juego. Para juegos pensados para ratón, como los de construir ciudades, y para un navegador añadido a la pestaña Juegos.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsIn0" xml:space="preserve">
-    <value>Controles de ratón en {0}</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsPillOn0" xml:space="preserve">
-    <value>Disposición {0} · mantén Menu para verla</value>
-    <comment>DesktopControlsService.cs — the pill over the game</comment>
-  </data>
-  <data name="MouseControlsPillAntiCheat0" xml:space="preserve">
-    <value>Desactivados: {0} tiene antitrampas</value>
-    <comment>DesktopControlsService.cs — the pill over the game</comment>
-  </data>
-  <data name="MouseControlsAntiCheat" xml:space="preserve">
-    <value>Este juego tiene un sistema antitrampas, que puede tomar por trampa las entradas de ratón y teclado enviadas por un programa.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsAntiCheatSteam" xml:space="preserve">
-    <value>Este juego tiene un sistema antitrampas, que puede tomar por trampa las entradas de ratón y teclado enviadas por un programa. Una disposición de Steam es la opción más segura, si las reglas del juego lo permiten.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsActTwice" xml:space="preserve">
-    <value>Steam indica que este juego es compatible con mando, así que un botón puede actuar dos veces: en el juego y como ratón o teclado.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsUnchecked" xml:space="preserve">
-    <value>Scarlett no pudo comprobar si este juego tiene antitrampas. Déjalo desactivado en juegos en línea.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayout" xml:space="preserve">
-    <value>Disposición de Steam</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayoutDetail" xml:space="preserve">
-    <value>Abre las disposiciones del juego en Steam, donde eliges una de la comunidad o creas la tuya. Los cambios en el mapa del mando del juego en Scarlett se suman a ella.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayout" xml:space="preserve">
-    <value>Disposición</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutCityBuilder" xml:space="preserve">
-    <value>Construir ciudades</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseLayoutCityBuilderDetail" xml:space="preserve">
-    <value>El stick derecho mueve el puntero y el izquierdo el mapa (W A S D). RT hace clic, LT es el clic derecho, A es Espacio, B es Esc, LB y RB hacen zoom con la rueda y la cruceta tiene del 1 al 4.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutTopDown" xml:space="preserve">
-    <value>Vista cenital</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseLayoutTopDownDetail" xml:space="preserve">
-    <value>El stick izquierdo camina (W A S D) y el derecho apunta alrededor del personaje. RT hace clic, LT es el clic derecho, A es Espacio, X es R, Y es F, LB y RB son Q y E.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutSameAsDesktop" xml:space="preserve">
-    <value>Igual que en el escritorio</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseLayoutSameAsDesktopDetail" xml:space="preserve">
-    <value>El mapa de escritorio, como en las apps que no son juegos. Para un navegador o reproductor añadido a la pestaña Juegos.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutChangeTo0" xml:space="preserve">
-    <value>¿Cambiar a {0}? Los botones y sticks que cambiaste vuelven a los de la disposición.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutUse" xml:space="preserve">
-    <value>Cambiar</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutChanges" xml:space="preserve">
-    <value>Tus cambios</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseButtons" xml:space="preserve">
-    <value>Botones</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseButtonsDetail" xml:space="preserve">
-    <value>Elige qué hace cada botón en este juego, en la imagen del mando.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseStickAim" xml:space="preserve">
-    <value>Apuntar alrededor del personaje</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseAimReach" xml:space="preserve">
-    <value>Distancia al personaje</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseAimReachDetail" xml:space="preserve">
-    <value>A qué distancia del personaje queda el puntero. Al 100 % llega al borde más cercano de la pantalla.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseAimCenterX" xml:space="preserve">
-    <value>Personaje, izquierda o derecha</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseAimCenterY" xml:space="preserve">
-    <value>Personaje, arriba o abajo</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseAimCenterDetail" xml:space="preserve">
-    <value>Dónde está el personaje respecto al centro de la pantalla. Cámbialo si la mira se desvía a un lado.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseAimReturns" xml:space="preserve">
-    <value>El puntero vuelve al personaje al soltar</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutReset" xml:space="preserve">
-    <value>Volver a la disposición</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutResetDetail" xml:space="preserve">
-    <value>Cada botón y stick hace lo que tiene la disposición. Las velocidades y la mira se quedan.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseFunctionLayout0" xml:space="preserve">
-    <value>{0} (disposición)</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseWheelUp" xml:space="preserve">
-    <value>Rueda arriba</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseWheelDown" xml:space="preserve">
-    <value>Rueda abajo</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseControlsGames" xml:space="preserve">
-    <value>Juegos con controles de ratón</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsOffer" xml:space="preserve">
-    <value>Steam no indica compatibilidad con mando para este juego  ·  pulsa X para los controles de ratón</value>
-    <comment>LaunchSurface.cs — one line on the loading screen</comment>
-  </data>
-  <data name="MouseControlsOfferOn0" xml:space="preserve">
-    <value>Controles de ratón activados: {0}  ·  pulsa X para cambiar</value>
-    <comment>LaunchSurface.cs — one line on the loading screen</comment>
-  </data>
-  <data name="MouseControlsOfferOff" xml:space="preserve">
-    <value>Controles de ratón desactivados  ·  pulsa X para activarlos</value>
-    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  <data name="EpicCouldntStart0" xml:space="preserve">
+    <value>El descargador de Epic no pudo iniciar {0}. Inténtalo de nuevo o reinicia Scarlett.</value>
+    <comment>LaunchSurface.cs — Epic's downloader didn't start the game, for a reason Scarlett doesn't know; {0} = the game</comment>
   </data>
 </root>

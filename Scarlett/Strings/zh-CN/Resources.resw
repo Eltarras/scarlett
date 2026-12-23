@@ -6970,6 +6970,178 @@ X / Y · X / Y
     <value>用于非游戏应用：指针、滚动和按键。</value>
     <comment>ShellPage.ControllerPanel.cs</comment>
   </data>
+  <data name="GameControls" xml:space="preserve">
+    <value>操控方式</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsDetail" xml:space="preserve">
+    <value>游戏自带、鼠标操控或 Steam 布局</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwn" xml:space="preserve">
+    <value>游戏自带</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwnDetail" xml:space="preserve">
+    <value>游戏直接使用控制器。对其控制器映射所做的更改仍然有效。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControls" xml:space="preserve">
+    <value>鼠标操控</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsDetail" xml:space="preserve">
+    <value>控制器在此游戏中用作鼠标和键盘。适用于为鼠标设计的游戏（如城市建造类），以及添加到「游戏」标签页的浏览器。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsIn0" xml:space="preserve">
+    <value>{0} 的鼠标操控</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsPillOn0" xml:space="preserve">
+    <value>{0}布局 · 按住 菜单键 查看布局</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsPillAntiCheat0" xml:space="preserve">
+    <value>已关闭：{0} 带有反作弊</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsAntiCheat" xml:space="preserve">
+    <value>此游戏带有反作弊，可能会把程序发出的鼠标和键盘输入当作作弊。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsAntiCheatSteam" xml:space="preserve">
+    <value>此游戏带有反作弊，可能会把程序发出的鼠标和键盘输入当作作弊。如果游戏规则允许，使用 Steam 布局更稳妥。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsActTwice" xml:space="preserve">
+    <value>Steam 显示此游戏支持控制器，因此一个按键可能会生效两次：一次在游戏中，一次作为鼠标或键盘。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsUnchecked" xml:space="preserve">
+    <value>Scarlett 无法检查此游戏是否带有反作弊。在线游戏中请保持关闭。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="SteamLayout" xml:space="preserve">
+    <value>Steam 布局</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="SteamLayoutDetail" xml:space="preserve">
+    <value>在 Steam 中打开此游戏的布局，可选择社区布局或自己制作。您在 Scarlett 中对此游戏控制器映射所做的更改仍会叠加生效。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayout" xml:space="preserve">
+    <value>布局</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilder" xml:space="preserve">
+    <value>城市建造</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilderDetail" xml:space="preserve">
+    <value>右摇杆移动指针，左摇杆移动地图（W A S D）。RT 单击，LT 右键单击，A 为空格，B 为 Esc，LB 和 RB 用滚轮缩放，十字键为 1 到 4。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDown" xml:space="preserve">
+    <value>俯视角</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDownDetail" xml:space="preserve">
+    <value>左摇杆行走（W A S D），右摇杆围绕角色瞄准。RT 单击，LT 右键单击，A 为空格，X 为 R，Y 为 F，LB 和 RB 为 Q 和 E。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktop" xml:space="preserve">
+    <value>与桌面相同</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktopDetail" xml:space="preserve">
+    <value>使用桌面映射，与非游戏应用相同。适用于添加到「游戏」标签页的浏览器或播放器。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChangeTo0" xml:space="preserve">
+    <value>切换到{0}？您更改过的按键和摇杆将恢复为布局的设置。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutUse" xml:space="preserve">
+    <value>切换</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChanges" xml:space="preserve">
+    <value>您的更改</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtons" xml:space="preserve">
+    <value>按键</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtonsDetail" xml:space="preserve">
+    <value>在控制器图片上设置每个按键在此游戏中的功能。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseStickAim" xml:space="preserve">
+    <value>围绕角色瞄准</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseAimReach" xml:space="preserve">
+    <value>与角色的距离</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReachDetail" xml:space="preserve">
+    <value>指针与角色的距离。100% 时到达较近的屏幕边缘。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterX" xml:space="preserve">
+    <value>角色左右位置</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterY" xml:space="preserve">
+    <value>角色上下位置</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterDetail" xml:space="preserve">
+    <value>角色相对于屏幕中央的位置。如果瞄准偏向一侧，请调整。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReturns" xml:space="preserve">
+    <value>松开后指针回到角色</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutReset" xml:space="preserve">
+    <value>恢复为布局设置</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutResetDetail" xml:space="preserve">
+    <value>所有按键和摇杆恢复为布局的设置。速度和瞄准保持不变。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseFunctionLayout0" xml:space="preserve">
+    <value>{0}（布局）</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseWheelUp" xml:space="preserve">
+    <value>滚轮向上</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseWheelDown" xml:space="preserve">
+    <value>滚轮向下</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseControlsGames" xml:space="preserve">
+    <value>使用鼠标操控的游戏</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsOffer" xml:space="preserve">
+    <value>Steam 未列出此游戏支持控制器  ·  按 X 使用鼠标操控</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOn0" xml:space="preserve">
+    <value>鼠标操控已开启：{0}  ·  按 X 切换</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOff" xml:space="preserve">
+    <value>鼠标操控已关闭  ·  按 X 开启</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
   <data name="OutsideGames" xml:space="preserve">
     <value>游戏之外</value>
     <comment>ShellPage.ControllerPanel.cs — map chooser section above the Desktop map</comment>
@@ -11073,176 +11245,20 @@ X / Y · X / Y
     <value>未登录 Steam</value>
     <comment>SteamWait.cs — before SteamStartsWhen: signing in to Steam in Scarlett would start the download now</comment>
   </data>
-  <data name="GameControls" xml:space="preserve">
-    <value>操控方式</value>
-    <comment>ControllerPages.GameControls.cs</comment>
+  <data name="0NeedsAnUpdateBeforeItStarts" xml:space="preserve">
+    <value>{0} 需要更新后才能启动</value>
+    <comment>LaunchSurface.cs — asked after Play; {0} = the game. The button is UpdateNow</comment>
   </data>
-  <data name="GameControlsDetail" xml:space="preserve">
-    <value>游戏自带、鼠标操控或 Steam 布局</value>
-    <comment>ControllerPages.GameControls.cs</comment>
+  <data name="0IsStillUpdating" xml:space="preserve">
+    <value>{0} 仍在更新。请查看“游戏库 → 下载”。</value>
+    <comment>LaunchSurface.cs — Play pressed while the game's update is downloading; {0} = the game</comment>
   </data>
-  <data name="GameControlsOwn" xml:space="preserve">
-    <value>游戏自带</value>
-    <comment>ControllerPages.GameControls.cs</comment>
+  <data name="EpicSignInKept0FromStarting" xml:space="preserve">
+    <value>无法登录 Epic，因此 {0} 未启动。请检查网络连接，或在“设置 → 账户”中重新登录。</value>
+    <comment>LaunchSurface.cs — {0} = the game</comment>
   </data>
-  <data name="GameControlsOwnDetail" xml:space="preserve">
-    <value>游戏直接使用控制器。对其控制器映射所做的更改仍然有效。</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControls" xml:space="preserve">
-    <value>鼠标操控</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsDetail" xml:space="preserve">
-    <value>控制器在此游戏中用作鼠标和键盘。适用于为鼠标设计的游戏（如城市建造类），以及添加到「游戏」标签页的浏览器。</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsIn0" xml:space="preserve">
-    <value>{0} 的鼠标操控</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsPillOn0" xml:space="preserve">
-    <value>{0}布局 · 按住 菜单键 查看布局</value>
-    <comment>DesktopControlsService.cs — the pill over the game</comment>
-  </data>
-  <data name="MouseControlsPillAntiCheat0" xml:space="preserve">
-    <value>已关闭：{0} 带有反作弊</value>
-    <comment>DesktopControlsService.cs — the pill over the game</comment>
-  </data>
-  <data name="MouseControlsAntiCheat" xml:space="preserve">
-    <value>此游戏带有反作弊，可能会把程序发出的鼠标和键盘输入当作作弊。</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsAntiCheatSteam" xml:space="preserve">
-    <value>此游戏带有反作弊，可能会把程序发出的鼠标和键盘输入当作作弊。如果游戏规则允许，使用 Steam 布局更稳妥。</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsActTwice" xml:space="preserve">
-    <value>Steam 显示此游戏支持控制器，因此一个按键可能会生效两次：一次在游戏中，一次作为鼠标或键盘。</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsUnchecked" xml:space="preserve">
-    <value>Scarlett 无法检查此游戏是否带有反作弊。在线游戏中请保持关闭。</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayout" xml:space="preserve">
-    <value>Steam 布局</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayoutDetail" xml:space="preserve">
-    <value>在 Steam 中打开此游戏的布局，可选择社区布局或自己制作。您在 Scarlett 中对此游戏控制器映射所做的更改仍会叠加生效。</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayout" xml:space="preserve">
-    <value>布局</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutCityBuilder" xml:space="preserve">
-    <value>城市建造</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseLayoutCityBuilderDetail" xml:space="preserve">
-    <value>右摇杆移动指针，左摇杆移动地图（W A S D）。RT 单击，LT 右键单击，A 为空格，B 为 Esc，LB 和 RB 用滚轮缩放，十字键为 1 到 4。</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutTopDown" xml:space="preserve">
-    <value>俯视角</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseLayoutTopDownDetail" xml:space="preserve">
-    <value>左摇杆行走（W A S D），右摇杆围绕角色瞄准。RT 单击，LT 右键单击，A 为空格，X 为 R，Y 为 F，LB 和 RB 为 Q 和 E。</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutSameAsDesktop" xml:space="preserve">
-    <value>与桌面相同</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseLayoutSameAsDesktopDetail" xml:space="preserve">
-    <value>使用桌面映射，与非游戏应用相同。适用于添加到「游戏」标签页的浏览器或播放器。</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutChangeTo0" xml:space="preserve">
-    <value>切换到{0}？您更改过的按键和摇杆将恢复为布局的设置。</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutUse" xml:space="preserve">
-    <value>切换</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutChanges" xml:space="preserve">
-    <value>您的更改</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseButtons" xml:space="preserve">
-    <value>按键</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseButtonsDetail" xml:space="preserve">
-    <value>在控制器图片上设置每个按键在此游戏中的功能。</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseStickAim" xml:space="preserve">
-    <value>围绕角色瞄准</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseAimReach" xml:space="preserve">
-    <value>与角色的距离</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseAimReachDetail" xml:space="preserve">
-    <value>指针与角色的距离。100% 时到达较近的屏幕边缘。</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseAimCenterX" xml:space="preserve">
-    <value>角色左右位置</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseAimCenterY" xml:space="preserve">
-    <value>角色上下位置</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseAimCenterDetail" xml:space="preserve">
-    <value>角色相对于屏幕中央的位置。如果瞄准偏向一侧，请调整。</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseAimReturns" xml:space="preserve">
-    <value>松开后指针回到角色</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutReset" xml:space="preserve">
-    <value>恢复为布局设置</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutResetDetail" xml:space="preserve">
-    <value>所有按键和摇杆恢复为布局的设置。速度和瞄准保持不变。</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseFunctionLayout0" xml:space="preserve">
-    <value>{0}（布局）</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseWheelUp" xml:space="preserve">
-    <value>滚轮向上</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseWheelDown" xml:space="preserve">
-    <value>滚轮向下</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseControlsGames" xml:space="preserve">
-    <value>使用鼠标操控的游戏</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsOffer" xml:space="preserve">
-    <value>Steam 未列出此游戏支持控制器  ·  按 X 使用鼠标操控</value>
-    <comment>LaunchSurface.cs — one line on the loading screen</comment>
-  </data>
-  <data name="MouseControlsOfferOn0" xml:space="preserve">
-    <value>鼠标操控已开启：{0}  ·  按 X 切换</value>
-    <comment>LaunchSurface.cs — one line on the loading screen</comment>
-  </data>
-  <data name="MouseControlsOfferOff" xml:space="preserve">
-    <value>鼠标操控已关闭  ·  按 X 开启</value>
-    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  <data name="EpicCouldntStart0" xml:space="preserve">
+    <value>Epic 下载程序无法启动 {0}。请重试，或重新启动 Scarlett。</value>
+    <comment>LaunchSurface.cs — Epic's downloader didn't start the game, for a reason Scarlett doesn't know; {0} = the game</comment>
   </data>
 </root>
