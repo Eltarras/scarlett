@@ -24,8 +24,6 @@ namespace Scarlett.Services
         SteamAccountPerGame,
         /// <summary>Quick access's Discord tiles and Settings → In game → Discord keys.</summary>
         DiscordTiles,
-        /// <summary>The overlay's Frame time graph item.</summary>
-        FrameTimeOverlay,
         /// <summary>Living-room PC: the controller's Xbox button opens Quick access when it replaces Game Bar.</summary>
         PcXboxButtonQuickAccess,
         /// <summary>
@@ -34,6 +32,19 @@ namespace Scarlett.Services
         /// stays as it is: nothing is offered, removed or uninstalled.
         /// </summary>
         XboxButtonSetup,
+        /// <summary>Settings → In game → Rest while playing. Off, Scarlett never rests behind a game, whatever was chosen.</summary>
+        RestWhilePlaying,
+        /// <summary>
+        /// Legion Go 2: Settings → Updates and about → Drivers → Repair the graphics driver. Off, none can be started; one
+        /// already under way is still seen to its end. Driver updates are on both channels.
+        /// </summary>
+        GraphicsDriverRepair,
+        /// <summary>
+        /// Power limits that go higher for a short while, based on the maker's own software, and all that comes with it: Stop
+        /// boosting, the makers' own watts for the power levels, Lenovo's own modes for a Legion Go's. Off, every limit is
+        /// level and every level has the watts it had in 0.2.8 (docs of <see cref="Power.PowerBoost"/>).
+        /// </summary>
+        PowerBoost,
     }
 
     internal static partial class ExperimentalFeatures
