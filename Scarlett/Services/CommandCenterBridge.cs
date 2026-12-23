@@ -857,7 +857,7 @@ namespace Scarlett.Services
             internal static Draw? LastDraw => _lastDraw;
 
             private static long _idle, _kernel, _user;
-            private static PerformanceCounter? _apu;
+            private static readonly ApuPowerMeter ApuMeter = new();
             private static List<PerformanceCounter> _gpu = new();
             private static DateTime _gpuRefreshed;
             private static bool _gpuRefreshing;
@@ -913,15 +913,7 @@ namespace Scarlett.Services
                 return first || total <= 0 ? null : (int)Math.Round(100.0 * (total - di) / total);
             }
 
-            private static double? ApuWatts()
-            {
-                try
-                {
-                    _apu ??= new PerformanceCounter("Energy Meter", "Power", "apu power", readOnly: true);
-                    return Math.Round(_apu.NextValue() / 1000.0, 1);
-                }
-                catch { _apu = null; return null; }
-            }
+            private static double? ApuWatts() => ApuMeter.Watts() is double watts ? Math.Round(watts, 1) : null;
 
             /// <summary>Under <see cref="Gate"/>. Until the first list of counters is ready: null.</summary>
             private static int? GpuPercent()
