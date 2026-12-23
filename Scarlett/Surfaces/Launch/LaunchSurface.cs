@@ -333,8 +333,11 @@ namespace Scarlett.Surfaces
                     {
                         // Gave up or cancelled: return to the game page.
                         _gamePage.ShowPageAgain();
-                        if (failure != null) _host.ShowToast(failure, NoticeKind.Error);
-                        if (showSteam) SteamAccountSwitch.ShowSteam();
+                        if (failure != null)
+                        {
+                            _host.ShowToast(failure, NoticeKind.Error);
+                            if (showSteam) SteamAccountSwitch.ShowSteam();
+                        }
                         else if (wasLaunching)
                         {
                             DebugLogger.Log($"[Launch] {g.Name}: no game window after {monitor?.Elapsed.TotalSeconds:0} s; back to the game page");
@@ -432,22 +435,78 @@ namespace Scarlett.Surfaces
 
         private int _launchId;
 
-        /// <summary>When the game closes, come back to the Home screen (not the page you launched from).</summary>
-        private async void ReturnHomeWhenClosed(LaunchMonitor monitor, Game g, int launchId)
+        /// <summary>The titles <see cref="ReturnHomeWhenClosed"/> watches, with the launch each watch belongs to: it ends with the next one.</summary>
+        private readonly Dictionary<string, int> _watched = new();
+
+        /// <summary>
+        /// A game woken from Quick Resume has the screen: it is watched as one started here is, unless its watch from then
+        /// still runs. The watch on another game goes on beside it: only the one the player is in returns to Home.
+        /// </summary>
+        public async void WatchResumed(Game g, Func<bool> alive)
         {
+            int launchId = _launchId;
+            if (_watched.TryGetValue(g.Key, out int watching) && watching == launchId) return;
+            _watched[g.Key] = launchId;
+            try
+            {
+                var monitor = await Task.Run(() => new LaunchMonitor(g));
+                ReturnHomeWhenClosed(monitor, g, launchId, alive);
+            }
+            catch (Exception ex)
+            {
+                _watched.Remove(g.Key);
+                DebugLogger.Log($"[Launch] {g.Name} can't be watched after its resume: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// When the game closes, come back to the Home screen (not the page you launched from), if it is what the player
+        /// was in (<see cref="ReturnHomeRules"/>): another game may be played by then, or Scarlett used with it behind.
+        /// </summary>
+        /// <param name="alive">For a game woken from Quick Resume: the process it was frozen with is still running.</param>
+        private async void ReturnHomeWhenClosed(LaunchMonitor monitor, Game g, int launchId, Func<bool>? alive = null)
+        {
+            _watched[g.Key] = launchId;
+            bool playerIn = true;
+            long lastInFront = Environment.TickCount64;
             await Task.Delay(TimeSpan.FromSeconds(10));
             int notRunning = 0;
             while (launchId == _launchId)
             {
                 await Task.Delay(TimeSpan.FromSeconds(2));
-                bool running;
-                try { running = await Task.Run(monitor.GameRunning); }
+                bool running, held = false, menuOverGame = _host.MenuOverGame;
+                var front = TitleFront.Unclear;
+                try
+                {
+                    (running, front, held) = await Task.Run(() =>
+                    {
+                        bool still = alive?.Invoke() == true || monitor.GameRunning();
+                        try
+                        {
+                            var (inFront, there) = monitor.InFront(menuOverGame);
+                            return (still, inFront, there);
+                        }
+                        catch (Exception ex)
+                        {
+                            DebugLogger.Log($"[Launch] {g.Name}: what is in front can't be read: {ex.Message}");
+                            return (still, TitleFront.Unclear, false);
+                        }
+                    });
+                }
                 catch { running = true; }
+                playerIn = ReturnHomeRules.StillIn(playerIn, front, held);
+                if (front == TitleFront.Title) lastInFront = Environment.TickCount64;
                 // The window handed over may have been a launcher's; the game it starts is noted once it's in front.
                 if (running && launchId == _launchId) NoteProgram(g, monitor.ForegroundProgram());
                 notRunning = running ? 0 : notRunning + 1;
                 if (notRunning < 2) continue; // gone for ~4 s (not just restarting into another process)
                 if (launchId != _launchId) return;
+                _watched.Remove(g.Key);
+                if (!ReturnHomeRules.GoHome(playerIn, front, _host.UsedSince(lastInFront)))
+                {
+                    DebugLogger.Log($"[Launch] {g.Name} closed; the player wasn't in it (in front: {front}): staying there");
+                    return;
+                }
                 DebugLogger.Log($"[Launch] {g.Name} closed; returning to Home");
                 _host.GoTo("home");
                 App.ForceForeground();

@@ -1372,6 +1372,7 @@ namespace Scarlett.Surfaces
             // The resume screen is Scarlett's: in desktop mode, Back to Scarlett first.
             if (BackToScarlettFirst(DesktopCardAction.ResumeSuspended, () => ResumeAfterDesktop(key))) return;
             var next = LibraryService.Games.FirstOrDefault(x => x.Key == key);
+            string? name = next?.Name ?? QuickResume.Games.FirstOrDefault(x => x.Key == key)?.Name; // it may have left the library
             // Ended while suspended (not by Scarlett) since the list was drawn: it starts as usual, nothing to wake.
             HomeFeed.ConfirmOpen();
             if (!QuickResume.IsSuspended(key) && next != null)
@@ -1389,13 +1390,19 @@ namespace Scarlett.Surfaces
             if (_menuHome && next != null) _homeFeed.SuspendRunningOtherThan(next);
             HandFocusFromMenuWindow(App.MainHwnd); // the resume screen is Scarlett's
             HideGameMenu();
-            if (next != null)
-            {
-                ShowResumeTransition(next);
-                LaunchMonitor.BringToFront(App.MainHwnd);
-            }
-            await QuickResume.ResumeAsync(key, ResumeTransitionTime);
-            HideResumeTransition(delayMs: 600);
+            if (next != null) ShowResumeTransition(next);
+            LaunchMonitor.BringToFront(App.MainHwnd); // also without the resume screen: a failure is said there
+            await ResumeOrSayAsync(key, name, next != null ? ResumeTransitionTime : TimeSpan.Zero);
+        }
+
+        /// <summary>Wakes a suspended game, then the resume screen goes; says so when nothing of the game came up.</summary>
+        private async Task ResumeOrSayAsync(string key, string? name, TimeSpan minShow)
+        {
+            long? ms = null;
+            try { ms = await QuickResume.ResumeAsync(key, minShow); }
+            catch (Exception ex) { DebugLogger.Log($"[QuickResume] resuming {name ?? key} failed: {ex}"); } // the screen must not stay up
+            HideResumeTransition(delayMs: ms == null ? 0 : 600);
+            if (ms == null && name != null) ShowToast(L10n.Format("CouldntBring0Back", name), NoticeKind.Error);
         }
 
         /// <summary>

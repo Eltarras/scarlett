@@ -255,6 +255,7 @@ namespace Scarlett.Pages
                 GpPromptText = GpPromptText, GpPromptButtons = GpPromptButtons, GpHint = GpHint,
             });
             _resume = new ResumeTransition(this, _gamePage, _homeFeed, Root);
+            Lifetime.On(() => QuickResume.HandedOver += OnResumedGameInFront, () => QuickResume.HandedOver -= OnResumedGameInFront, "QuickResume.HandedOver");
             Action ownedChanged = () => _gamePage.Refresh();
             Lifetime.On(() => _libraryFeed.OwnedChanged += ownedChanged, () => _libraryFeed.OwnedChanged -= ownedChanged, "LibraryFeed.OwnedChanged");
             _livingRoom = new LivingRoomPanels(this, _homeFeed, _libraryFeed);
@@ -782,10 +783,17 @@ namespace Scarlett.Pages
 
         // ── Input ───────────────────────────────────────────────────────
 
+        /// <summary>A game woken from Quick Resume has the screen; its controller may still be reconnecting.</summary>
+        private void OnResumedGameInFront(Game game, Func<bool> alive)
+        {
+            _resume.Hide(delayMs: 600);
+            _launch.WatchResumed(game, alive);
+        }
+
         private void OnPad(PadButton b)
         {
             if (_inputHeld) return; // a rebuild is taking this page's place
-            _lastInput = Environment.TickCount64;
+            NoteInput();
             if (Services.Sleep.SleepCoordinator.Active) { Services.Sleep.SleepCoordinator.OnPadButton(b); return; }
             // The press that keeps the device awake (Sleep when idle's notice) does nothing else.
             if (Services.Sleep.IdleSleep.TakesPadPress()) return;
@@ -795,6 +803,8 @@ namespace Scarlett.Pages
             // driven. Otherwise the welcome tour, while it runs, is the stack's guide: it has each press first and holds back
             // what it doesn't allow.
             if (_surfaces.Intercept(b)) return;
+            // The page under the Quick Resume screen can't be seen. A menu over the game, already in front, still works.
+            if (!GameMenuOverGame && !QuickMenuOpen && _resume.TakesPress()) return;
             // The panels, the game page, its media viewer and the game menu are on the surface stack, over the tab: the panels
             // have the controller while one is open, otherwise the screen on top (the menu, while it is open: nothing opens
             // over it but panels).

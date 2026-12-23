@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Home no longer comes up over another game or app in your library, or over what you are doing in Scarlett, when an
+  earlier game ends.** When a game you had started earlier ended while you played another, Scarlett came to the front
+  over it, and when it ended while you were in Scarlett, Settings and any open panel closed. A game you resumed from
+  Quick Resume now also brings you back to Home when you quit it, as one you started does. A game that fails to start
+  says why again, instead of always "didn't open a window". A game in Quick Resume that has left the library comes to
+  the front when you resume it from the menu. If a game you resume can't be brought back, Scarlett says so, and one
+  that Windows wouldn't unfreeze stays in Quick Resume to try again. Buttons pressed while the Quick Resume screen is
+  up no longer act on the page behind it. Not tried on a handheld yet.
+
 - **Pause all pauses the whole download queue, and the Store and Game Pass get over a lost connection.** Pause all
   stopped the current download but the next one in the queue started at once. Now nothing in the queue starts until you
   choose Resume all, resume one of the downloads, or choose Download now; a game you install afterwards still
