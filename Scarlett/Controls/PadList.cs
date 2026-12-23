@@ -284,6 +284,15 @@ namespace Scarlett.Controls
             public Border? Track, Knob;
             public (Border Box, TextBlock Text)[]? Segments;
             public ProgressRing? Ring;
+
+            // What the pieces were last drawn as (null: not yet; the note: none, its line hidden). RefreshValues goes over
+            // every row, at every page shown and every change, and writes only what differs.
+            public string? ValueDrawn, SummaryDrawn, NoteDrawn;
+            public double OpacityDrawn = 1;
+            /// <summary>The switch: on or not, and the colours it was painted in (the accent's brush follows the accent by itself).</summary>
+            public (bool On, Color Knob, Color Line)? SwitchDrawn;
+            /// <summary>The two-way choice: the option chosen, and the colours of its label and of the other's.</summary>
+            public (int Selected, Color Lit, Color Quiet)? ChoiceDrawn;
         }
 
         public int Index { get; private set; } = -1;
@@ -813,7 +822,7 @@ namespace Scarlett.Controls
                 parts.NoteText = new TextBlock { FontSize = TypeRamp.Label, TextWrapping = TextWrapping.WrapWholeWords, VerticalAlignment = VerticalAlignment.Center };
                 // A grid, not a horizontal stack: a stack gives the note all the width it asks for, so it never wrapped
                 // and ran past the card's edge.
-                var noteLine = new Grid { ColumnSpacing = 6, Opacity = 0.7 };
+                var noteLine = new Grid { ColumnSpacing = 6, Opacity = 0.7, Visibility = Visibility.Collapsed };
                 noteLine.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 noteLine.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 noteLine.Children.Add(new FontIcon { Glyph = "", FontSize = TypeRamp.Caption, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0) });
@@ -1048,13 +1057,14 @@ namespace Scarlett.Controls
             if (_values[i] is TextBlock tb)
             {
                 var v = row.Value?.Invoke() ?? "";
-                if (_parts[i] != null && (row.Fact || row.Stepper || row.IsPicker)) tb.Text = v;
-                else
+                if (_parts[i] == null || !(row.Fact || row.Stepper || row.IsPicker))
                 {
                     bool showArrows = row.Adjust != null && (!_settingsRows || (_editingValue && i == Index));
-                    tb.Text = showArrows ? "‹  " + v + "  ›"
+                    v = showArrows ? "‹  " + v + "  ›"
                         : row.OpensPage ? (string.IsNullOrEmpty(v) ? "›" : v + "  ›") : v;
                 }
+                if (_parts[i] is not { } drawn) tb.Text = v;
+                else if (drawn.ValueDrawn != v) tb.Text = drawn.ValueDrawn = v;
             }
             if (_parts[i] is not { } parts)
             {
@@ -1063,19 +1073,27 @@ namespace Scarlett.Controls
             }
 
             string? blocked = row.Blocked?.Invoke();
-            parts.Card.Opacity = !row.Enabled || blocked != null || row.Dimmed?.Invoke() == true ? 0.45 : 1;
+            double opacity = !row.Enabled || blocked != null || row.Dimmed?.Invoke() == true ? 0.45 : 1;
+            if (parts.OpacityDrawn != opacity) parts.Card.Opacity = parts.OpacityDrawn = opacity;
             if (parts.Summary != null)
             {
-                string? summary = row.Summary?.Invoke();
-                parts.Summary.Text = summary ?? "";
-                parts.Summary.Visibility = string.IsNullOrEmpty(summary) ? Visibility.Collapsed : Visibility.Visible;
+                string summary = row.Summary?.Invoke() ?? "";
+                if (parts.SummaryDrawn != summary)
+                {
+                    parts.Summary.Text = parts.SummaryDrawn = summary;
+                    parts.Summary.Visibility = summary.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+                }
             }
             UpdateChipsAndTag(i, row);
             if (parts.NoteLine != null)
             {
                 string? note = blocked ?? row.Note?.Invoke();
-                parts.NoteText!.Text = note ?? "";
-                parts.NoteLine.Visibility = note == null ? Visibility.Collapsed : Visibility.Visible;
+                if (parts.NoteDrawn != note)
+                {
+                    parts.NoteDrawn = note;
+                    parts.NoteText!.Text = note ?? "";
+                    parts.NoteLine.Visibility = note == null ? Visibility.Collapsed : Visibility.Visible;
+                }
             }
             UpdateDetail(i);
             if (parts.Ring != null)
@@ -1090,20 +1108,30 @@ namespace Scarlett.Controls
             if (parts.Track != null)
             {
                 bool on = row.IsOn!();
-                parts.SwitchText!.Text = L10n.Get(on ? "On" : "Off");
-                parts.Track.Background = on ? Palette.AccentBrush : new SolidColorBrush(Colors.Transparent);
-                parts.Track.BorderBrush = on ? Palette.AccentBrush : new SolidColorBrush(Palette.LightAt(Theming.Opacity.Half));
-                parts.Knob!.Background = new SolidColorBrush(on ? AccentDark : Palette.OverlayLight);
-                parts.Knob.Translation = new Vector3(on ? 20 : 0, 0, 0);
+                (bool On, Color Knob, Color Line) look = (on, on ? AccentDark : Palette.OverlayLight, Palette.LightAt(Theming.Opacity.Half));
+                if (parts.SwitchDrawn != look)
+                {
+                    parts.SwitchDrawn = look;
+                    parts.SwitchText!.Text = L10n.Get(on ? "On" : "Off");
+                    parts.Track.Background = on ? Palette.AccentBrush : Palette.SharedPaint(Colors.Transparent);
+                    parts.Track.BorderBrush = on ? Palette.AccentBrush : Palette.SharedPaint(look.Line);
+                    parts.Knob!.Background = Palette.SharedPaint(look.Knob);
+                    parts.Knob.Translation = new Vector3(on ? 20 : 0, 0, 0);
+                }
             }
             if (parts.Segments != null)
             {
                 int selected = row.SelectedIndex;
-                for (int s = 0; s < parts.Segments.Length; s++)
+                Color lit = AccentDark, quiet = Palette.LightAt(Theming.Opacity.Text);
+                if (parts.ChoiceDrawn != (selected, lit, quiet))
                 {
-                    var (box, label) = parts.Segments[s];
-                    box.Background = s == selected ? Palette.AccentBrush : new SolidColorBrush(Colors.Transparent);
-                    label.Foreground = new SolidColorBrush(s == selected ? AccentDark : Palette.LightAt(Theming.Opacity.Text));
+                    parts.ChoiceDrawn = (selected, lit, quiet);
+                    for (int s = 0; s < parts.Segments.Length; s++)
+                    {
+                        var (box, label) = parts.Segments[s];
+                        box.Background = s == selected ? Palette.AccentBrush : Palette.SharedPaint(Colors.Transparent);
+                        label.Foreground = Palette.SharedPaint(s == selected ? lit : quiet);
+                    }
                 }
             }
         }

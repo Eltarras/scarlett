@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Settings opens faster and moves more smoothly.** Moving through the categories and their rows redrew the button
+  hints and the whole pane on the right at every press, and opening Settings drew every category's rows before showing
+  the first. Now only what changed is drawn, a category's rows are made when you first go to it and kept while Settings
+  is open, and Scarlett's words are read from its language file once. It looks and works as before. Not tried on a
+  handheld yet.
+
 - **Quick access opens sooner after the first time, and its volume and brightness sliders answer faster.** Quick
   access now keeps its card and Game tab from one opening to the next, beside a game and over Home, and builds them
   again when something on them has changed. (Over Home it was meant to do this already, but had stopped.) A press on a
