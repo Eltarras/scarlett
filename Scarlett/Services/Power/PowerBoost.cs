@@ -18,6 +18,18 @@ namespace Scarlett.Services.Power
         /// <summary>The chip may go above the steady watts for a while.</summary>
         internal bool Boosts => Slow > Steady || Fast > Steady;
 
+        /// <summary>
+        /// These limits for a device that runs at <paramref name="steady"/>, the steady watts fitted to its own range: a limit
+        /// that didn't boost still doesn't, a boost is never past <paramref name="most"/>, never below the steady watts, and
+        /// the slow limit never above the fast one.
+        /// </summary>
+        internal BoostLimits Fitted(int steady, BoostLimits most)
+        {
+            int fast = Fast > Steady ? Math.Max(steady, Math.Min(Fast, most.Fast)) : steady;
+            int slow = Slow > Steady ? Math.Clamp(Math.Min(Slow, most.Slow), steady, fast) : steady;
+            return new(steady, slow, fast);
+        }
+
         /// <summary>"13/19/23", for the log.</summary>
         public override string ToString() => $"{Steady}/{Slow}/{Fast}";
     }
@@ -58,7 +70,7 @@ namespace Scarlett.Services.Power
         {
             if (stopped || table == null || watts <= 0) return BoostLimits.Level(watts);
             var points = Points(table, own);
-            return Capped(Between(watts, points), table.Highest);
+            return Between(watts, points).Fitted(watts, table.Highest);
         }
 
         /// <summary>Every set of limits known here, by its steady watts: the modes', the most and the least, and the player's own in place of a mode's.</summary>
@@ -97,13 +109,5 @@ namespace Scarlett.Services.Power
 
         /// <summary>The value <paramref name="step"/> of <paramref name="span"/> steps from one to the other, to the nearest watt (a half goes up).</summary>
         private static int Share(int from, int to, int step, int span) => (int)Math.Floor(from + (to - from) * (decimal)step / span + 0.5m);
-
-        /// <summary>Never past the most allowed, never below the steady watts, and the slow limit never above the fast one.</summary>
-        private static BoostLimits Capped(BoostLimits limits, BoostLimits highest)
-        {
-            int fast = Math.Max(limits.Steady, Math.Min(limits.Fast, highest.Fast));
-            int slow = Math.Clamp(Math.Min(limits.Slow, highest.Slow), limits.Steady, fast);
-            return new(limits.Steady, slow, fast);
-        }
     }
 }

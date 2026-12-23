@@ -158,6 +158,8 @@ namespace Scarlett.Tests
             Assert.Equal(new BoostLimits(10, 14, 17), original.PowerLimits(new BoostLimits(10, 14, 17)));
             Assert.Equal(new BoostLimits(25, 43, 53), original.PowerLimits(new BoostLimits(25, 90, 90)));
             Assert.Equal(BoostLimits.Level(10), original.PowerLimits(new BoostLimits(10, 3, 3)));
+            // Past the model's range without boost: the range's end, not a boost up to what was asked.
+            Assert.Equal(BoostLimits.Level(30), original.PowerLimits(BoostLimits.Level(50)));
             // A model whose limits aren't known stays level whatever it is handed.
             var xbox = AllyModel.Models.Single(m => m.BoardPrefix == "RC73Y");
             Assert.Equal(BoostLimits.Level(15), xbox.PowerLimits(new BoostLimits(15, 25, 30)));

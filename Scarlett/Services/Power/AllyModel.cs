@@ -75,16 +75,14 @@ namespace Scarlett.Services.Power
         internal BoostLimits PowerLimits(int watts, int? floor = null) => PowerLimits(BoostLimits.Level(watts), floor);
 
         /// <summary>
-        /// The three limits as they are written, whatever was asked for: the steady one inside this model's range, the slow
-        /// and fast ones never below it, never past the most Armoury Crate allows here (<see cref="MakerLimits"/>, on either
-        /// power source), and never above it at all on a model whose limits aren't known.
+        /// The three limits as they are written, whatever was asked for: the steady one inside this model's range, a boost
+        /// never past the most Armoury Crate allows here (<see cref="MakerLimits"/>, on either power source), and none at all
+        /// on a model whose limits aren't known.
         /// </summary>
         internal BoostLimits PowerLimits(BoostLimits limits, int? floor = null)
         {
             int steady = Math.Clamp(limits.Steady, Math.Min(floor ?? MinWatts, MinWatts), MaxWatts);
-            var most = MakerLimits.Ally(BoardPrefix, PowerSource.Plugged)?.Highest ?? BoostLimits.Level(steady);
-            int fast = Math.Max(steady, Math.Min(limits.Fast, most.Fast));
-            return new(steady, Math.Clamp(limits.Slow, steady, Math.Clamp(most.Slow, steady, fast)), fast);
+            return limits.Fitted(steady, MakerLimits.Ally(BoardPrefix, PowerSource.Plugged)?.Highest ?? BoostLimits.Level(steady));
         }
 
         /// <param name="maker">SystemManufacturer.</param>
