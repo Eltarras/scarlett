@@ -5,6 +5,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Library → Downloads: "Download first" on every waiting download.** It goes before the others and starts once the
+  running one is through; the running one isn't interrupted ("Download now" does that). A mark shows which download is
+  next. It is a button now, by touch, mouse, keyboard and controller, and Y does the same: it was called "Move up"
+  before and had no button. It also works for downloads that wait their turn after Resume all, which "Move up" passed
+  over. A download Steam or Windows already has can't be moved. Not tried on a handheld yet.
+
+- **Fixed: Resume on a paused download could make two run at once.** The one that was running now waits its turn and
+  goes on afterwards. If it can't be paused (Steam's, or one that is installing), the resumed one goes next instead.
+  Not tried on a handheld yet.
+
 - **Dynamic answers a falling frame rate faster (experimental, like Dynamic).** On a Legion Go 2, a game held at 30
   fps kept dipping to 25–27 fps, and once to 18. Dynamic tried a lower limit too often, waited three and a half
   seconds after each change before it looked again, and could take a raise back while the scene was still getting
