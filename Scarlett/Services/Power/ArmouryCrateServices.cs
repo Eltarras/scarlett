@@ -210,8 +210,9 @@ namespace Scarlett.Services.Power
         private static volatile bool s_startBlocked;
 
         /// <summary>
-        /// Windows or security software refused to start the last elevated script (<see cref="ElevatedCommand.Blocked"/>), so
-        /// what the player is told doesn't blame the admin prompt. A caller that may fail before it gets that far clears it first.
+        /// The last elevated script was kept from running: its file couldn't be written, Windows or security software refused
+        /// to start it, or the file was missing or changed by then (<see cref="ElevatedCommand.Blocked"/>). So what the player
+        /// is told doesn't blame the admin prompt. A caller that may fail before it gets that far clears it first.
         /// </summary>
         internal static bool StartBlocked { get => s_startBlocked; set => s_startBlocked = value; }
 
@@ -232,7 +233,7 @@ namespace Scarlett.Services.Power
             string nonce = Random.Shared.NextInt64(1, long.MaxValue).ToString(CultureInfo.InvariantCulture);
             string full = StepPrologue(nonce) + script;
             using var staged = ElevatedScripts.Stage(full, "[Power] handoff");
-            if (staged == null) return false;
+            if (staged == null) { StartBlocked = true; return false; }
             try
             {
                 // Off the UI thread: Process.Start doesn't return until the admin prompt is answered, and pumps messages
@@ -246,12 +247,13 @@ namespace Scarlett.Services.Power
                 if (process == null) return false;
                 if (onStep == null) await process.WaitForExitAsync();
                 else await WatchStepsAsync(process, nonce, onStep);
-                DebugLogger.Log($"[Power] device control handoff exited with {process.ExitCode}");
+                StartBlocked = ElevatedCommand.Blocked(null, process.ExitCode);
+                DebugLogger.Log($"[Power] device control handoff exited with {process.ExitCode}{(StartBlocked ? ": the script file was missing or changed, so nothing ran" : "")}");
                 return process.ExitCode == 0;
             }
             catch (System.ComponentModel.Win32Exception ex)
             {
-                StartBlocked = ElevatedCommand.Blocked(ex.NativeErrorCode);
+                StartBlocked = ElevatedCommand.Blocked(ex.NativeErrorCode, null);
                 DebugLogger.Log($"[Power] could not start the elevated handoff ({ex.NativeErrorCode}{(StartBlocked ? ": blocked by Windows or security software" : "")})");
                 return false;
             }

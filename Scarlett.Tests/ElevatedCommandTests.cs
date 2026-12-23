@@ -119,9 +119,13 @@ namespace Scarlett.Tests
         {
             string loader = ElevatedCommand.Loader(ScriptFile, Hash)!;
             int read = loader.IndexOf("ReadAllBytes", StringComparison.Ordinal);
-            int check = loader.IndexOf($"-ne '{Hash}'", StringComparison.Ordinal);
+            int check = loader.IndexOf($"if ($scarlettHash -eq '{Hash}') {{", StringComparison.Ordinal);
             int run = loader.IndexOf("[scriptblock]::Create", StringComparison.Ordinal);
             Assert.True(read > 0 && read < check && check < run);
+            // Everything that runs the script is inside the branch for a matching hash.
+            int start = loader.IndexOf(". $scarlettScript", StringComparison.Ordinal);
+            Assert.True(run < start && start < loader.IndexOf('}', check));
+            Assert.EndsWith($"}} else {{ exit {ElevatedCommand.MismatchExit} }}", loader, StringComparison.Ordinal);
             Assert.Equal(loader.IndexOf(ScriptFile, StringComparison.Ordinal), loader.LastIndexOf(ScriptFile, StringComparison.Ordinal));
         }
 
@@ -144,14 +148,18 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void OnlyARefusedStartCountsAsBlocked()
+        public void OnlyARefusedStartOrAMissingOrChangedFileCountsAsBlocked()
         {
-            Assert.True(ElevatedCommand.Blocked(5));      // access denied: Defender's block
-            Assert.True(ElevatedCommand.Blocked(225));    // the file holds a virus
-            Assert.True(ElevatedCommand.Blocked(1260));   // group policy
-            Assert.False(ElevatedCommand.Blocked(1223));  // the prompt was declined
-            Assert.False(ElevatedCommand.Blocked(2));
-            Assert.False(ElevatedCommand.Blocked(null));
+            Assert.True(ElevatedCommand.Blocked(5, null));      // access denied: Defender's block
+            Assert.True(ElevatedCommand.Blocked(225, null));    // the file holds a virus
+            Assert.True(ElevatedCommand.Blocked(1260, null));   // group policy
+            Assert.False(ElevatedCommand.Blocked(1223, null));  // the prompt was declined
+            Assert.False(ElevatedCommand.Blocked(2, null));
+            Assert.False(ElevatedCommand.Blocked(null, null));
+
+            Assert.True(ElevatedCommand.Blocked(null, ElevatedCommand.MismatchExit));
+            Assert.False(ElevatedCommand.Blocked(null, 0));
+            Assert.False(ElevatedCommand.Blocked(null, 1));     // the script ran and failed
         }
 
         /// <summary>The longest handoffs go into the file as they are, and the file goes when the run is over.</summary>
