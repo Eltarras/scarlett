@@ -79,9 +79,9 @@ namespace Scarlett.Services
     /// </summary>
     /// <remarks>
     /// Settings.xml is written by .NET's XmlSerializer: a Settings root with the app's options, and GameProfiles holding
-    /// one Profile per profile (Title "Default" first; others carry a Filter: executable names, full paths or window titles,
-    /// separated by ";"). Lossless Scaling keeps its settings in memory, reads the file when it starts and writes it back
-    /// when it closes, so Scarlett changes the file only while it isn't running. Only frame generation (FrameGeneration,
+    /// one Profile per profile (Title "Default" first; others carry a Path: executable names, full paths or window titles,
+    /// separated by ";"; some tools write it as Filter too). Lossless Scaling keeps its settings in memory, reads the file
+    /// when it starts and writes it back when it closes, so Scarlett changes the file only while it isn't running. Only frame generation (FrameGeneration,
     /// LSFG3Mode1, LSFG3Multiplier) and its own frame counter (DrawFps) are ever changed, in the profile it uses for the game.
     /// Lossless Scaling 3.3 added LSFG 4: FrameGeneration is then LSFG4, and its mode, multiplier, target and flow scale stay
     /// in the elements LSFG 3 has (LSFG3Mode1, LSFG3Multiplier, LSFG3Target, LSFGFlowScale); there are none named for LSFG 4.
@@ -316,7 +316,7 @@ namespace Scarlett.Services
         // nearest one before it that is there (else before the nearest one after it, else at the end).
         private static readonly string[] ProfileOrder =
         {
-            "Title", "Filter", "AutoScale", "AutoScaleDelay", "ScalingMode", "ScalingFitMode", "ScaleFactor", "ResizeBeforeScaling", "WindowedMode",
+            "Title", "Path", "Filter", "AutoScale", "AutoScaleDelay", "ScalingMode", "ScalingFitMode", "ScaleFactor", "ResizeBeforeScaling", "WindowedMode",
             "ScalingType", "FSRType", "LS1Type", "LSFG2Mode", "LSFG3Mode1", "LSFG3Multiplier", "LSFG3Target", "LSFGFlowScale", "LSFGSize",
             "Anime4kType", "Sharpness", "LS1Sharpness", "VRS", "FrameGeneration", "ClipCursor", "AdjustCursorSpeed", "HideCursor", "ScaleCursor",
             "SyncMode", "MaxFrameLatency", "GsyncSupport", "HdrSupport", "DrawFps", "CaptureApi", "QueueTarget", "PreferredGpuId", "OutputDisplayId",
@@ -336,8 +336,8 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// The profile Lossless Scaling uses for a game: the first whose Filter (entries separated by ";") names the game's
-        /// program, by file name or full path, or its window title; else the one titled Default; else the first.
+        /// The profile Lossless Scaling uses for a game: the first whose Path or Filter (entries separated by ";") names
+        /// the game's program, by file name or full path, or its window title; else the one titled Default; else the first.
         /// </summary>
         private static XElement? ProfileFor(XElement? root, string? exePath, string? windowTitle)
         {
@@ -347,9 +347,7 @@ namespace Scarlett.Services
             bool Same(string entry, string? what) => !string.IsNullOrWhiteSpace(what) && string.Equals(entry, what.Trim(), StringComparison.OrdinalIgnoreCase);
             foreach (var p in profiles)
             {
-                var filter = Element(p, "Filter")?.Value;
-                if (string.IsNullOrWhiteSpace(filter)) continue;
-                foreach (var entry in filter.Split(';').Select(x => x.Trim()).Where(x => x.Length > 0))
+                foreach (var entry in $"{Element(p, "Path")?.Value};{Element(p, "Filter")?.Value}".Split(';').Select(x => x.Trim()).Where(x => x.Length > 0))
                     if (Same(entry, exeName) || Same(entry, exePath) || Same(entry, windowTitle)) return p;
             }
             return profiles.FirstOrDefault(p => string.Equals(Element(p, "Title")?.Value.Trim(), "Default", StringComparison.OrdinalIgnoreCase)) ?? profiles[0];

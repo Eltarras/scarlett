@@ -254,11 +254,11 @@ namespace Scarlett.Tests
         private const string HadesExe = @"C:\Games\Hades\x64\Hades.exe";
 
         // The real file with a second profile for one game, as Lossless Scaling's profile list adds it.
-        private static string WithGameProfile(string filter) => Real.Replace("    </Profile>\n  </GameProfiles>", $"""
+        private static string WithGameProfile(string filter, string element = "Path") => Real.Replace("    </Profile>\n  </GameProfiles>", $"""
                 </Profile>
                 <Profile>
                   <Title>Hades</Title>
-                  <Filter>{filter}</Filter>
+                  <{element}>{filter}</{element}>
                   <ScalingType>LS1</ScalingType>
                   <LSFG3Mode1>FIXED</LSFG3Mode1>
                   <LSFG3Multiplier>2</LSFG3Multiplier>
@@ -365,8 +365,9 @@ namespace Scarlett.Tests
                 ("Other.exe; Hades.exe ;Third.exe", HadesExe, null),
                 ("Hades", null, "Hades"),
             })
+            foreach (var element in new[] { "Path", "Filter" })
             {
-                var settings = WithGameProfile(filter);
+                var settings = WithGameProfile(filter, element);
                 var edit = LosslessScalingRules.WithFrameGeneration(settings, exe, title, 3, 3);
                 Assert.Equal("Hades", edit.Profile);
                 Assert.True(edit.Upscales);
