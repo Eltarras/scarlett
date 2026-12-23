@@ -533,6 +533,11 @@ namespace Scarlett.Services
             lock (LsfgGate) return _lsfgPick is { } p && p.Profile == profile ? p.Lsfg : null;
         }
 
+        private static void DropLsfgPick(string? profile, int lsfg)
+        {
+            lock (LsfgGate) if (_lsfgPick is { } p && p.Profile == profile && p.Lsfg == lsfg) _lsfgPick = null;
+        }
+
         /// <summary>Keep LSFG versions by profile (see <see cref="LosslessLsfgChoice"/>). Under <see cref="LsfgGate"/>; the table is replaced, never changed in place, as a save may be reading it.</summary>
         private static bool KeepLsfg(string profile, LosslessLsfgChoice choice)
         {
@@ -541,7 +546,10 @@ namespace Scarlett.Services
             return true;
         }
 
-        /// <summary>Keep what was chosen in Lossless Scaling itself, as soon as its file shows it; that replaces a choice made here before.</summary>
+        /// <summary>
+        /// Keep what was chosen in Lossless Scaling itself, each time a changed file is read; that replaces a choice made here
+        /// before. Scarlett doesn't watch the file: a version turned on and off again there between two reads isn't seen.
+        /// </summary>
         private static void KeepLsfgNews(string text)
         {
             bool changed = false;
@@ -549,6 +557,7 @@ namespace Scarlett.Services
                 foreach (var (profile, choice) in LosslessScalingRules.LsfgNews(text, SettingsStore.Data.LosslessLsfg))
                 {
                     changed |= KeepLsfg(profile, choice);
+                    if (choice.Seen == 0) continue; // turned off there: the version, and one waiting here, stay
                     if (_lsfgPick?.Profile == profile) _lsfgPick = null;
                     DebugLogger.Log($"[Lossless] LSFG {choice.Version} found in its settings for profile \"{profile}\"");
                 }
@@ -591,6 +600,12 @@ namespace Scarlett.Services
             var seen = LsfgSeen(settings, window);
             return LosslessScalingRules.LsfgFor(seen, KeptLsfg(seen.Profile), true);
         }
+
+        /// <summary>
+        /// The version picked on the card or tile is a choice to make: it isn't the one shown, or not the one to be used next
+        /// (another was chosen meanwhile and waits). Else a multiplier picked alone leaves the version to Lossless Scaling's settings.
+        /// </summary>
+        public static bool IsNewLsfg(Game game, IntPtr window, int lsfg) => lsfg != ShownLsfg(game, window) || lsfg != Lsfg(window);
 
         /// <summary>
         /// Choose LSFG 3 or 4 for the profile Lossless Scaling uses for this game. With frame generation on for the game it
@@ -650,6 +665,9 @@ namespace Scarlett.Services
         {
             // Kept at once: a later choice of only a multiplier may replace this one before it is applied, and uses it then.
             if (lsfg is int chosen) ChooseLsfg(window, chosen);
+            // One chosen before and still waiting goes along: the switch it came with may be closing Lossless Scaling right
+            // now, which saves the version in its window over it.
+            else lsfg = LsfgPick(LsfgSeen(ReadSettings(), window).Profile);
             multiplier = LosslessScalingRules.FrameGenChoice(multiplier);
             var d = SettingsStore.Data;
             bool changed = !d.LosslessFrameGen.TryGetValue(game.Key, out int was) || was != multiplier;
@@ -752,6 +770,7 @@ namespace Scarlett.Services
             if (running != 0 && applied != null && applied.LosslessPid == running && applied.Multiplier == multiplier && applied.GameKey == game.Key
                 && (multiplier == 0 || applied.Lsfg == (lsfg ?? Lsfg(window))))
             {
+                if (multiplier > 0) DropLsfgPick(profile.Profile, applied.Lsfg); // it is on
                 if (wasScaling || multiplier == 0) { DebugLogger.Log($"[Lossless] {tag}: already {Describe(multiplier)}"); return LosslessFrameGenProblem.None; }
                 if (auto && SeemsScaling(running, window))
                 {

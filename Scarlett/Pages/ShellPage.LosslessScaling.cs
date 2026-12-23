@@ -90,7 +90,7 @@ namespace Scarlett.Pages
             var window = _gameMenu.GameWindow;
             int? pick = _lsMenuLsfg;
             _lsMenuLsfg = null;
-            if (pick is not int lsfg || lsfg == LosslessScaling.ShownLsfg(game, window)) return;
+            if (pick is not int lsfg || !LosslessScaling.IsNewLsfg(game, window, lsfg)) return;
             if (_lsMenuChoice is int x) LosslessApply(game, x, lsfg);
             else if (LosslessScaling.SetLsfg(game, window, lsfg)) ResumeFromMenu();
         }

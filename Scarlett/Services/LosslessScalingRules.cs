@@ -402,8 +402,8 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The versions chosen in Lossless Scaling since they were last kept, by profile: what each profile holds where that
-        /// isn't what its kept record saw. Kept as soon as they are read, so turning frame generation off in Lossless Scaling
-        /// later doesn't lose them. LSFG 3 where nothing is kept is left out: it is the default anyway.
+        /// isn't what its kept record saw. Frame generation turned off there keeps the version, but is noted, so the same
+        /// version turned on there again counts as chosen. LSFG 3 where nothing is kept is left out: it is the default anyway.
         /// </summary>
         public static IReadOnlyDictionary<string, LosslessLsfgChoice> LsfgNews(string? settingsXml, IReadOnlyDictionary<string, LosslessLsfgChoice> kept)
         {
@@ -412,9 +412,10 @@ namespace Scarlett.Services
             foreach (var profile in Element(ParseSettings(settingsXml)?.Root, "GameProfiles")?.Elements().Where(e => e.Name.LocalName == "Profile") ?? Enumerable.Empty<XElement>())
             {
                 var seen = LsfgOf(profile);
-                if (!met.Add(seen.Profile!) || seen.Version == 0) continue; // of two alike, only the first is ever used
+                if (!met.Add(seen.Profile!) || seen.Unknown) continue; // of two alike, only the first is ever used
                 var was = kept.TryGetValue(seen.Profile!, out var k) ? k : null;
-                if (was == null ? seen.Version != DefaultLsfg : seen.Version != was.Seen) news[seen.Profile!] = new(seen.Version, seen.Version);
+                if (seen.Version == 0) { if (was is { Seen: not 0 }) news[seen.Profile!] = was with { Seen = 0 }; }
+                else if (was == null ? seen.Version != DefaultLsfg : seen.Version != was.Seen) news[seen.Profile!] = new(seen.Version, seen.Version);
             }
             return news;
         }

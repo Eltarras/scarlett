@@ -617,11 +617,26 @@ namespace Scarlett.Tests
             var news = LosslessScalingRules.LsfgNews(Generating("LSFG4"), kept);
             Assert.Equal(new LosslessLsfgChoice(4, 4), Assert.Single(news).Value);
             kept["Default"] = news["Default"];
+            var off = Assert.Single(LosslessScalingRules.LsfgNews(Real, kept)).Value;
+            Assert.Equal(new LosslessLsfgChoice(4, 0), off); // the version stays, and Off is noted once
+            kept["Default"] = off;
             Assert.Empty(LosslessScalingRules.LsfgNews(Real, kept));
             Assert.Equal(4, LosslessScalingRules.LsfgFor(LosslessScalingRules.LsfgIn(Real, null, null), kept["Default"], true));
             // A choice waiting in Scarlett (4 over a file with 3) isn't news until the file changes.
             kept["Default"] = new(4, 3);
             Assert.Empty(LosslessScalingRules.LsfgNews(Generating("LSFG3"), kept));
+        }
+
+        [Fact]
+        public void TheSameVersionTurnedOnAgainInLosslessScalingCountsAsChosen()
+        {
+            // The file has LSFG 3 and 4 waits in Scarlett; the player turns 3 off and on again in Lossless Scaling.
+            var kept = new Dictionary<string, LosslessLsfgChoice> { ["Default"] = new(4, 3) };
+            kept["Default"] = LosslessScalingRules.LsfgNews(Real, kept)["Default"];
+            Assert.Equal(new LosslessLsfgChoice(4, 0), kept["Default"]);
+            Assert.Equal(new LosslessLsfgChoice(3, 3), LosslessScalingRules.LsfgNews(Generating("LSFG3"), kept)["Default"]);
+            // A value Scarlett doesn't know says nothing about either.
+            Assert.Empty(LosslessScalingRules.LsfgNews(Generating("LSFG5"), new Dictionary<string, LosslessLsfgChoice> { ["Default"] = new(4, 4) }));
         }
 
         [Fact]

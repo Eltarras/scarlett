@@ -56,7 +56,7 @@ namespace Scarlett.Surfaces
         {
             int x = _lsTileChoice?.Multiplier ?? LosslessScalingRules.ToggledFrameGen(LosslessMenuText.ShownFrameGen(game, GameWindow));
             // The version goes along only when it was picked: a multiplier alone keeps the one the game's profile has.
-            int? lsfg = x > 0 && _lsTileChoice is { } pick && pick.Lsfg != LosslessScaling.ShownLsfg(game, GameWindow) ? pick.Lsfg : null;
+            int? lsfg = x > 0 && _lsTileChoice is { } pick && LosslessScaling.IsNewLsfg(game, GameWindow, pick.Lsfg) ? pick.Lsfg : null;
             _lsTileChoice = null;
             var shortcut = LosslessScaling.Shortcut;
             if (x > 0 && shortcut.Combo == 0)
