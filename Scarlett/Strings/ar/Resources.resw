@@ -4261,6 +4261,10 @@ X / Y · X / Y
     <value>لم يتغير شيء (رُفض طلب المسؤول أو فشل)</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="NotChangedBlockedBySecurity" xml:space="preserve">
+    <value>لم يتغير شيء (حظره Windows أو برنامج الحماية لديك)</value>
+    <comment>ControlSwitchFlow.cs: antivirus or a Windows policy stopped the admin step from running, before or after its prompt</comment>
+  </data>
   <data name="EasiestTakesOverTheLaunchersSignIn" xml:space="preserve">
     <value>الأسهل: يستخدم تسجيل دخول المشغّل على هذا الجهاز دون كتابة أي شيء. سيُسجَّل خروج المشغّل.</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -9420,6 +9424,259 @@ X / Y · X / Y
   <data name="GraphicsDriver" xml:space="preserve">
     <value>برنامج تشغيل الرسومات</value>
     <comment>UpdatesSettingsRows.Drivers.cs: the installed graphics driver version, shown when no newer one is offered</comment>
+  </data>
+  <data name="GraphicsMakersNewestMade012" xml:space="preserve">
+    <value>لديك أحدث برنامج تشغيل من {0}. أُنشئ في {1} ونُشر في {2}، لذا فإن تشغيل مثبّت {0} مرة أخرى لا يغيّر شيئًا.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a month and year, {2} a date</comment>
+  </data>
+  <data name="GraphicsMakersNewest0" xml:space="preserve">
+    <value>لديك أحدث برنامج تشغيل من {0}. تشغيل مثبّت {0} مرة أخرى لا يغيّر شيئًا.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="GraphicsNewerThanMakers01" xml:space="preserve">
+    <value>أحدث من الإصدار المدرج لدى {0}، وهو {1}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a version</comment>
+  </data>
+  <data name="GraphicsMakerLists01" xml:space="preserve">
+    <value>في قائمة {0} الإصدار {1}، ولا يمكن مقارنته بإصدارك.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a version</comment>
+  </data>
+  <data name="GraphicsMakerDidntAnswer0" xml:space="preserve">
+    <value>لم تستجب قائمة برامج تشغيل {0}، لذا قد يتوفر إصدار أحدث. سيحاول Scarlett مرة أخرى لاحقًا.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="GraphicsNotListed0" xml:space="preserve">
+    <value>لا يوجد حاليًا في قائمة {0} برنامج تشغيل رسومات لهذا الجهاز المحمول.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="WindowsUpdateDidntAnswer" xml:space="preserve">
+    <value>لم يستجب Windows Update.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="AmdOwnDriversNotOffered" xml:space="preserve">
+    <value>لا تُعرض برامج التشغيل الصادرة عن AMD مباشرةً: لا تدعمها AMD على الأجهزة المحمولة.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="MakerListDidntAnswer0" xml:space="preserve">
+    <value>لم تستجب قائمة {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo; the last check follows after a dot</comment>
+  </data>
+  <data name="AmdSoftwareComesWithDriver" xml:space="preserve">
+    <value>تطبيق من AMD. يأتي مع برنامج تشغيل الرسومات؛ وتحديث التطبيق وحده لا يحدّث برنامج التشغيل.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under AMD Software's version</comment>
+  </data>
+  <data name="DriverPosted0" xml:space="preserve">
+    <value>نُشر في {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the day the maker posted a driver, a date</comment>
+  </data>
+  <data name="DriverMade0" xml:space="preserve">
+    <value>أُنشئ في {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the day a driver was made, a date</comment>
+  </data>
+  <data name="DriverFetching" xml:space="preserve">
+    <value>جارٍ التنزيل في الخلفية</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverReady" xml:space="preserve">
+    <value>تم التنزيل</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="GraphicsInstallWarning" xml:space="preserve">
+    <value>قد تبقى الشاشة سوداء لمدة دقيقة أثناء التثبيت. إذا لم ترجع الصورة، فاضغط مطولًا على زر الطاقة حتى ينطفئ الجهاز المحمول، ثم شغّله من جديد.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under a graphics driver, before it is installed</comment>
+  </data>
+  <data name="DriverNowRunning0" xml:space="preserve">
+    <value>يعمل الآن الإصدار {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverNowRunningRestart0" xml:space="preserve">
+    <value>يعمل الآن الإصدار {0}. أعد التشغيل للإنهاء.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverStillRunningUntilRestart0" xml:space="preserve">
+    <value>لا يزال الإصدار {0} يعمل حتى تعيد التشغيل</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverAfterRestartMissing0" xml:space="preserve">
+    <value>لا يعثر Windows على الجهاز الخاص ببرنامج التشغيل هذا منذ إعادة التشغيل: {0}. راجع الإعدادات ← التحديثات والمعلومات ← برامج التشغيل.</value>
+  </data>
+  <data name="DriverMissing" xml:space="preserve">
+    <value>لا يعثر Windows على هذا الجهاز منذ إعادة التشغيل</value>
+  </data>
+  <data name="DriverMissingPutBack0" xml:space="preserve">
+    <value>لا يعثر Windows على هذا الجهاز منذ إعادة التشغيل. استعِد برنامج التشغيل السابق، {0}.</value>
+  </data>
+  <data name="DriverUnchanged0" xml:space="preserve">
+    <value>انتهى المثبّت، لكن إصدار برنامج التشغيل لا يزال {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverInstalledWithoutEffect" xml:space="preserve">
+    <value>سبق تثبيته، لكن برنامج التشغيل لم يتغير</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverEarlierPutBack" xml:space="preserve">
+    <value>لم يعمل برنامج التشغيل الجديد، لذا استعاد Scarlett البرنامج السابق</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverEarlierPutBackRestart" xml:space="preserve">
+    <value>لم يعمل برنامج التشغيل الجديد، لذا استعاد Scarlett البرنامج السابق. أعد التشغيل للإنهاء.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverLeftBroken" xml:space="preserve">
+    <value>لا يزال Windows يبلّغ عن مشكلة في هذا الجهاز. أعد التشغيل، ثم استخدم «استعادة» أدناه إن وُجدت.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverProblem" xml:space="preserve">
+    <value>يبلّغ Windows عن مشكلة في برنامج التشغيل هذا</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverProblemPutBack0" xml:space="preserve">
+    <value>يبلّغ Windows عن مشكلة في برنامج التشغيل هذا. استعِد البرنامج السابق، {0}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverAfterRestartRunning01" xml:space="preserve">
+    <value>يعمل الآن الإصدار {1} من {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name, {1} a version</comment>
+  </data>
+  <data name="DriverAfterRestartUnchanged01" xml:space="preserve">
+    <value>انتهى المثبّت، لكن إصدار {0} لا يزال {1}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name, {1} a version</comment>
+  </data>
+  <data name="DriverAfterRestartProblem0" xml:space="preserve">
+    <value>يبلّغ Windows عن مشكلة في برنامج التشغيل الجديد: {0}. استعِد البرنامج السابق من الإعدادات ← التحديثات والمعلومات ← برامج التشغيل.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name</comment>
+  </data>
+  <data name="DriverAfterRestartProblemNoneKept0" xml:space="preserve">
+    <value>يبلّغ Windows عن مشكلة في برنامج التشغيل الجديد: {0}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name</comment>
+  </data>
+  <data name="RepairGraphicsDriver" xml:space="preserve">
+    <value>إصلاح برنامج تشغيل الرسومات</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the Drivers page: the row, and the title of its question</comment>
+  </data>
+  <data name="RepairGraphicsDetail0" xml:space="preserve">
+    <value>يحذف برنامج تشغيل الرسومات ويثبّت برنامج تشغيل {0} من جديد. مخصص لبرنامج تشغيل تالف أو لا يعمل كما ينبغي، وليس للحصول على إصدار أحدث.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under it. {0}: Lenovo</comment>
+  </data>
+  <data name="Repair" xml:space="preserve">
+    <value>إصلاح</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: its button</comment>
+  </data>
+  <data name="RepairRestartFirst" xml:space="preserve">
+    <value>أعد التشغيل أولًا: هناك برنامج تشغيل ينتظر ذلك</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: why the repair can't start</comment>
+  </data>
+  <data name="RepairWhat" xml:space="preserve">
+    <value>ما الذي يفعله</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairWhat012" xml:space="preserve">
+    <value>ينزّل برنامج تشغيل {0} بالإصدار {1} ويتحقق منه، ويحتفظ بنسخة من برنامج التشغيل الحالي لديك ({2}). ثم يحذف برنامج تشغيل الرسومات مع نسخه القديمة المخزّنة، ويثبّت برنامج تشغيل {0}. إذا فشل ذلك، تُستعاد نسختك.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: Lenovo, {1}: its version, {2}: the installed version</comment>
+  </data>
+  <data name="RepairScreen" xml:space="preserve">
+    <value>قد تصبح الشاشة سوداء</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairScreenDetail" xml:space="preserve">
+    <value>قد تبقى سوداء أو تومض أو تبدو ضبابية لعدة دقائق. اترك الجهاز المحمول موصولًا بالشاحن ولا تطفئه. قد يلزم إعادة التشغيل في النهاية: سيسألك Scarlett أولًا.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNoPicture" xml:space="preserve">
+    <value>إذا لم ترجع الصورة</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairNoPictureDetail" xml:space="preserve">
+    <value>انتظر 20 دقيقة. ثم اضغط مطولًا على زر الطاقة حتى ينطفئ الجهاز المحمول، وشغّله من جديد. إذا ظل برنامج التشغيل لا يعمل، فاستخدم «استعادة» في الإعدادات ← التحديثات والمعلومات ← برامج التشغيل.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairAmdSoftware" xml:space="preserve">
+    <value>AMD Software</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairAmdSoftwareDetail" xml:space="preserve">
+    <value>يبقى التطبيق، لكنه قد يُغلق. وقد تعود إعدادات الرسومات فيه، مثل RSR وAFMF والألوان وإعدادات كل لعبة على حدة، إلى القيم الافتراضية.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNow" xml:space="preserve">
+    <value>إصلاح الآن</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: starts the repair</comment>
+  </data>
+  <data name="RepairNowDetail" xml:space="preserve">
+    <value>سيطلب Windows الإذن بعد ذلك</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under Repair now</comment>
+  </data>
+  <data name="RepairDone" xml:space="preserve">
+    <value>تم تثبيت برنامج تشغيل الرسومات من جديد</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the repair worked</comment>
+  </data>
+  <data name="RepairDone0" xml:space="preserve">
+    <value>تم تثبيت برنامج تشغيل الرسومات من جديد. يعمل الآن الإصدار {0}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: version</comment>
+  </data>
+  <data name="RepairDoneRestart" xml:space="preserve">
+    <value>تم تثبيت برنامج تشغيل الرسومات من جديد. أعد التشغيل للإنهاء.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairFinishesAtRestart" xml:space="preserve">
+    <value>برنامج التشغيل المثبّت من جديد في مكانه، لكن Windows لا يبدأ استخدامه إلا بعد إعادة التشغيل. سيتحقق منه Scarlett عندها، ويعرض «استعادة» إذا لم يعمل.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairEarlierPutBack" xml:space="preserve">
+    <value>لم يعمل برنامج التشغيل المثبّت من جديد، لذا استعاد Scarlett البرنامج الذي كان لديك</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairEarlierPutBackRestart" xml:space="preserve">
+    <value>لم يعمل برنامج التشغيل المثبّت من جديد، لذا استعاد Scarlett البرنامج الذي كان لديك. أعد التشغيل للإنهاء.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairMakersIsNewer0" xml:space="preserve">
+    <value>إصدار {0} أحدث من إصدارك.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairMakersIsOlder0" xml:space="preserve">
+    <value>إصدار {0} أقدم من إصدارك.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairLeftBroken0" xml:space="preserve">
+    <value>لا يعمل برنامج تشغيل الرسومات الآن (رمز المشكلة في Windows: {0}). أعد التشغيل، ثم استخدم «استعادة» في الإعدادات ← التحديثات والمعلومات ← برامج التشغيل.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairLeftBroken" xml:space="preserve">
+    <value>لا يعمل برنامج تشغيل الرسومات الآن. أعد التشغيل، ثم استخدم «استعادة» في الإعدادات ← التحديثات والمعلومات ← برامج التشغيل.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotUnpacked0" xml:space="preserve">
+    <value>لم تتم إزالة أي شيء: تعذّر فك حزمة {0} والتحقق منها</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: Lenovo</comment>
+  </data>
+  <data name="RepairNoRoom" xml:space="preserve">
+    <value>لم يتغيّر أي شيء: يحتاج قرص Windows إلى نحو 8 GB من المساحة الحرة</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNoCopy" xml:space="preserve">
+    <value>لم يتغيّر أي شيء: تعذّر أولًا نسخ برنامج التشغيل المستخدم حاليًا</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairSharedDriver" xml:space="preserve">
+    <value>لم يتغيّر أي شيء: تستخدم بطاقة رسومات أخرى برنامج التشغيل نفسه</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotRemoved" xml:space="preserve">
+    <value>لم يحذف Windows برنامج التشغيل. لا يزال مستخدمًا ويعمل.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairHeldBack" xml:space="preserve">
+    <value>لم يتغيّر أي شيء: بدأت لعبة أو بدأ تنزيل أو فُصل الشاحن</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotStarted" xml:space="preserve">
+    <value>لم يتغيّر أي شيء: تعذّر بدء الإصلاح</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="NoRestorePoint" xml:space="preserve">
+    <value>لا توجد نقطة استعادة جديدة: ينشئ Windows نقطة واحدة في اليوم كحد أقصى، ولا ينشئ أي نقطة عند إيقاف «حماية النظام».</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: after a repair</comment>
   </data>
   <data name="Limit0Device1" xml:space="preserve">
     <value>الحد {0} W · الجهاز {1} W</value>

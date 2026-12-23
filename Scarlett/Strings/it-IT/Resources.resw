@@ -5872,6 +5872,10 @@ Menu · M    View · V</value>
     <value>Non modificato (richiesta di amministratore rifiutata o non riuscita)</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>  
+  <data name="NotChangedBlockedBySecurity" xml:space="preserve">
+    <value>Non modificato (bloccato da Windows o dal software di sicurezza)</value>
+    <comment>ControlSwitchFlow.cs: antivirus or a Windows policy stopped the admin step from running, before or after its prompt</comment>
+  </data>
 <data name="EasiestTakesOverTheLaunchersSignIn" xml:space="preserve">
     <value>Il più semplice: prende in carico l'accesso del launcher su questo dispositivo, senza digitare nulla. Il launcher si disconnette.</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -9354,6 +9358,259 @@ Menu · M    View · V</value>
   <data name="GraphicsDriver" xml:space="preserve">
     <value>Driver grafico</value>
     <comment>UpdatesSettingsRows.Drivers.cs: the installed graphics driver version, shown when no newer one is offered</comment>
+  </data>
+  <data name="GraphicsMakersNewestMade012" xml:space="preserve">
+    <value>Hai il driver più recente fornito da {0}. È stato creato nel mese di {1} e pubblicato in data {2}, quindi eseguire di nuovo l'installer di {0} non cambia nulla.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a month and year, {2} a date</comment>
+  </data>
+  <data name="GraphicsMakersNewest0" xml:space="preserve">
+    <value>Hai il driver più recente fornito da {0}. Eseguire di nuovo l'installer di {0} non cambia nulla.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="GraphicsNewerThanMakers01" xml:space="preserve">
+    <value>Più recente di quello elencato da {0}, {1}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a version</comment>
+  </data>
+  <data name="GraphicsMakerLists01" xml:space="preserve">
+    <value>{0} elenca la versione {1}, che non si può confrontare con la tua.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a version</comment>
+  </data>
+  <data name="GraphicsMakerDidntAnswer0" xml:space="preserve">
+    <value>L'elenco dei driver di {0} non ha risposto, quindi potrebbe essercene uno più recente. Scarlett riprova più tardi.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="GraphicsNotListed0" xml:space="preserve">
+    <value>Al momento {0} non elenca driver grafici per questo handheld.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="WindowsUpdateDidntAnswer" xml:space="preserve">
+    <value>Windows Update non ha risposto.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="AmdOwnDriversNotOffered" xml:space="preserve">
+    <value>I driver forniti direttamente da AMD non vengono proposti: AMD non li supporta sugli handheld.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="MakerListDidntAnswer0" xml:space="preserve">
+    <value>L'elenco di {0} non ha risposto</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo; the last check follows after a dot</comment>
+  </data>
+  <data name="AmdSoftwareComesWithDriver" xml:space="preserve">
+    <value>L'app di AMD. È inclusa nel driver grafico; aggiornare solo l'app non aggiorna il driver.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under AMD Software's version</comment>
+  </data>
+  <data name="DriverPosted0" xml:space="preserve">
+    <value>pubblicato: {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the day the maker posted a driver, a date</comment>
+  </data>
+  <data name="DriverMade0" xml:space="preserve">
+    <value>creato: {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the day a driver was made, a date</comment>
+  </data>
+  <data name="DriverFetching" xml:space="preserve">
+    <value>download in background</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverReady" xml:space="preserve">
+    <value>scaricato</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="GraphicsInstallWarning" xml:space="preserve">
+    <value>Lo schermo può restare nero per un minuto durante l'installazione. Se l'immagine non torna, tieni premuto il tasto di accensione finché l'handheld non si spegne, poi riaccendilo.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under a graphics driver, before it is installed</comment>
+  </data>
+  <data name="DriverNowRunning0" xml:space="preserve">
+    <value>Ora in uso: {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverNowRunningRestart0" xml:space="preserve">
+    <value>Ora in uso: {0}. Riavvia per completare.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverStillRunningUntilRestart0" xml:space="preserve">
+    <value>Ancora in uso {0} finché non riavvii</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverAfterRestartMissing0" xml:space="preserve">
+    <value>{0}: dopo il riavvio Windows non trova più il dispositivo. Vedi Impostazioni → Aggiornamenti e informazioni → Driver.</value>
+  </data>
+  <data name="DriverMissing" xml:space="preserve">
+    <value>Dopo il riavvio Windows non trova più questo dispositivo</value>
+  </data>
+  <data name="DriverMissingPutBack0" xml:space="preserve">
+    <value>Dopo il riavvio Windows non trova più questo dispositivo. Ripristina il driver precedente, {0}.</value>
+  </data>
+  <data name="DriverUnchanged0" xml:space="preserve">
+    <value>L'installer ha terminato, ma il driver è ancora {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverInstalledWithoutEffect" xml:space="preserve">
+    <value>Già installato in precedenza, ma il driver non è cambiato</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverEarlierPutBack" xml:space="preserve">
+    <value>Il nuovo driver non ha funzionato, quindi Scarlett ha ripristinato quello precedente</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverEarlierPutBackRestart" xml:space="preserve">
+    <value>Il nuovo driver non ha funzionato, quindi Scarlett ha ripristinato quello precedente. Riavvia per completare.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverLeftBroken" xml:space="preserve">
+    <value>Windows segnala ancora un problema con questo dispositivo. Riavvia, poi usa Ripristina qui sotto, se presente.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverProblem" xml:space="preserve">
+    <value>Windows segnala un problema con questo driver</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverProblemPutBack0" xml:space="preserve">
+    <value>Windows segnala un problema con questo driver. Ripristina quello precedente, {0}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverAfterRestartRunning01" xml:space="preserve">
+    <value>{0}: ora in uso {1}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name, {1} a version</comment>
+  </data>
+  <data name="DriverAfterRestartUnchanged01" xml:space="preserve">
+    <value>{0}: l'installer ha terminato, ma il driver è ancora {1}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name, {1} a version</comment>
+  </data>
+  <data name="DriverAfterRestartProblem0" xml:space="preserve">
+    <value>{0}: Windows segnala un problema con il nuovo driver. Ripristina quello precedente in Impostazioni → Aggiornamenti e informazioni → Driver.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name</comment>
+  </data>
+  <data name="DriverAfterRestartProblemNoneKept0" xml:space="preserve">
+    <value>{0}: Windows segnala un problema con il nuovo driver.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name</comment>
+  </data>
+  <data name="RepairGraphicsDriver" xml:space="preserve">
+    <value>Ripara il driver grafico</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the Drivers page: the row, and the title of its question</comment>
+  </data>
+  <data name="RepairGraphicsDetail0" xml:space="preserve">
+    <value>Elimina il driver grafico e installa di nuovo quello di {0}. Per un driver danneggiato o che funziona male, non per averne uno più recente.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under it. {0}: Lenovo</comment>
+  </data>
+  <data name="Repair" xml:space="preserve">
+    <value>Ripara</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: its button</comment>
+  </data>
+  <data name="RepairRestartFirst" xml:space="preserve">
+    <value>Prima riavvia: un driver è in attesa del riavvio</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: why the repair can't start</comment>
+  </data>
+  <data name="RepairWhat" xml:space="preserve">
+    <value>Cosa fa</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairWhat012" xml:space="preserve">
+    <value>Scarica e verifica il driver {1} di {0} e conserva una copia del tuo ({2}). Poi elimina il driver grafico, con le sue vecchie copie archiviate, e installa quello di {0}. Se non riesce, viene ripristinata la tua copia.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: Lenovo, {1}: its version, {2}: the installed version</comment>
+  </data>
+  <data name="RepairScreen" xml:space="preserve">
+    <value>Lo schermo può diventare nero</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairScreenDetail" xml:space="preserve">
+    <value>Può restare nero, sfarfallare o apparire sfocato per diversi minuti. Lascia l'handheld collegato all'alimentatore e non spegnerlo. Alla fine potrebbe servire un riavvio: Scarlett chiede prima.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNoPicture" xml:space="preserve">
+    <value>Se l'immagine non torna</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairNoPictureDetail" xml:space="preserve">
+    <value>Attendi 20 minuti. Poi tieni premuto il tasto di accensione finché l'handheld non si spegne e riaccendilo. Se il driver continua a non funzionare, usa Ripristina in Impostazioni → Aggiornamenti e informazioni → Driver.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairAmdSoftware" xml:space="preserve">
+    <value>AMD Software</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairAmdSoftwareDetail" xml:space="preserve">
+    <value>L'app resta, ma potrebbe chiudersi. Le sue impostazioni grafiche, come RSR, AFMF, i colori e le impostazioni dei singoli giochi, potrebbero tornare ai valori predefiniti.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNow" xml:space="preserve">
+    <value>Ripara adesso</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: starts the repair</comment>
+  </data>
+  <data name="RepairNowDetail" xml:space="preserve">
+    <value>Poi Windows chiede l'autorizzazione</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under Repair now</comment>
+  </data>
+  <data name="RepairDone" xml:space="preserve">
+    <value>Driver grafico reinstallato</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the repair worked</comment>
+  </data>
+  <data name="RepairDone0" xml:space="preserve">
+    <value>Driver grafico reinstallato. Ora in uso: {0}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: version</comment>
+  </data>
+  <data name="RepairDoneRestart" xml:space="preserve">
+    <value>Driver grafico reinstallato. Riavvia per completare.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairFinishesAtRestart" xml:space="preserve">
+    <value>Il driver reinstallato è al suo posto, ma Windows inizia a usarlo solo dopo un riavvio. A quel punto Scarlett lo controlla e propone Ripristina se non funziona.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairEarlierPutBack" xml:space="preserve">
+    <value>Il driver reinstallato non ha funzionato, quindi Scarlett ha ripristinato quello che avevi</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairEarlierPutBackRestart" xml:space="preserve">
+    <value>Il driver reinstallato non ha funzionato, quindi Scarlett ha ripristinato quello che avevi. Riavvia per completare.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairMakersIsNewer0" xml:space="preserve">
+    <value>Quello di {0} è più recente del tuo.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairMakersIsOlder0" xml:space="preserve">
+    <value>Quello di {0} è più vecchio del tuo.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairLeftBroken0" xml:space="preserve">
+    <value>Il driver grafico ora non funziona (codice del problema in Windows: {0}). Riavvia, poi usa Ripristina in Impostazioni → Aggiornamenti e informazioni → Driver.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairLeftBroken" xml:space="preserve">
+    <value>Il driver grafico ora non funziona. Riavvia, poi usa Ripristina in Impostazioni → Aggiornamenti e informazioni → Driver.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotUnpacked0" xml:space="preserve">
+    <value>Non è stato rimosso nulla: impossibile estrarre e verificare il pacchetto di {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: Lenovo</comment>
+  </data>
+  <data name="RepairNoRoom" xml:space="preserve">
+    <value>Non è stato cambiato nulla: servono circa 8 GB liberi sull'unità di Windows</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNoCopy" xml:space="preserve">
+    <value>Non è stato cambiato nulla: impossibile creare prima una copia del driver in uso</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairSharedDriver" xml:space="preserve">
+    <value>Non è stato cambiato nulla: un'altra scheda grafica usa lo stesso driver</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotRemoved" xml:space="preserve">
+    <value>Windows non ha eliminato il driver. È ancora in uso e funziona.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairHeldBack" xml:space="preserve">
+    <value>Non è stato cambiato nulla: è stato avviato un gioco, è iniziato un download o l'alimentatore è stato scollegato</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotStarted" xml:space="preserve">
+    <value>Non è stato cambiato nulla: impossibile avviare la riparazione</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="NoRestorePoint" xml:space="preserve">
+    <value>Non c'è un nuovo punto di ripristino: Windows ne crea al massimo uno al giorno, e nessuno se Protezione sistema è disattivata.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: after a repair</comment>
   </data>
   <data name="Limit0Device1" xml:space="preserve">
     <value>Limite {0} W · dispositivo {1} W</value>
