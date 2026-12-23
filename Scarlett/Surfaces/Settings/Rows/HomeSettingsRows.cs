@@ -38,8 +38,8 @@ namespace Scarlett.Surfaces
                     PreviewDetail = L10n.Get("TimePlayedAndAchievementsDescription"),
                     IsOn = () => !d.HidePlayStats,
                     Adjust = _ => { d.HidePlayStats = !d.HidePlayStats; Saved(nameof(d.HidePlayStats)); Settings.Rebuild(); } },
-                .. TimesRows(),
                 .. AchievementPopupRows(),
+                .. TimesRows(), // after the pop-ups' rows, which stand indented under Time played and achievements
             ];
         }
 

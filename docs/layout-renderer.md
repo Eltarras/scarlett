@@ -451,12 +451,12 @@ This is the package's `layouts/game-page.json`, with exactly the numbers ShellPa
 shell's backdrop is: the art's own code and sizing are untouched), Back, the title block (the chips, the logo or the
 name, the status line: one part with its own spacing), the buttons, the download in their place, the loading screen's
 place, at the bottom the Performance strip (`gamepage.performance`, added later: the game's preset as small tiles) over
-the description and the media in the old `GpDetails` grid (a layout grid now), and the page's hint bar. The times to beat (`gamepage.times`, added later
-too, docs/time-to-beat.md) stand beside the buttons, take no cursor, and move with the buttons when the page moves them. The
-buttons are one part whatever registers on `gamepage.action`; while the copy downloads its Pause and Cancel live in
-`gamepage.download`, and the cursor is still on the buttons' region, as it was. The page's code shows and hides each
-part as before; where it hid `GpDetails` for the loading screen it now hides the description and the media themselves,
-which draws the same.
+the description and the media in the old `GpDetails` grid (a layout grid now), and the page's hint bar. The times to
+beat (`gamepage.times`, added later too, docs/time-to-beat.md) stand beside the buttons, take no cursor, and move with
+the buttons when the page moves them. The buttons are one part whatever registers on `gamepage.action`; while the copy
+downloads its Pause and Cancel live in `gamepage.download`, and the cursor is still on the buttons' region, as it was.
+The page's code shows and hides each part as before; where it hid `GpDetails` for the loading screen it now hides the
+description and the media themselves, which draws the same.
 
 The game page isn't a tab: while it is open it has the controller, and the launcher's one cursor isn't asked. Its rows
 are the layout's regions all the same (`GamePageLayout.Focus`, a small graph the page's model owns), and its model's
