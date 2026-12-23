@@ -247,7 +247,7 @@ namespace Scarlett.Tests
             runtime.RunAction("spin", Info(_games[0]));
             Assert.True(TestSink.Wait(() => _sink.Problems == 1));
             Assert.True(DateTime.UtcNow - started < PluginLimits.BackgroundBudget);
-            Assert.Contains("onRun", runtime.Account.LastError);
+            Assert.Contains("Took too long in onRun", runtime.Account.LastError);
             Assert.Equal(1, runtime.Account.Count);
         }
 
