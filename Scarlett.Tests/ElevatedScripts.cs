@@ -90,7 +90,7 @@ namespace Scarlett.Tests
                 HidHideSetupRules.RemovePlan(new HidHideState(true, true, pad, shell), record), true)!, HidHideSetupScript.CleanupScript));
             yield return new("HidHideSetupScript.cs", "the HidHide clean-up at start-up", HidHideSetupScript.CleanupScript);
 
-            yield return new("ElevatedCommand.cs", "the command line's start", ElevatedCommand.Bootstrap("AAAA"));
+            yield return new("ElevatedCommand.cs", "the check before a script file runs", ElevatedCommand.Loader(@"C:\LocalState\elevated\a.ps1", new string('A', 64))!);
         }
 
         /// <summary>The installation of one driver from ASUS, downloaded to <paramref name="file"/>.</summary>

@@ -48,6 +48,8 @@ does. `HomeHoldRules`, `RefreshPaceRules` and `IdleSleepRules` are examples.
   doesn't answer, being stopped halfway.
 - It doesn't depend on the clock, the order tests run in, the computer's language or its speed. Pass the time in. Check
   that things happen in the right order, not that they are quick.
+- Numbers and dates the player reads follow the PC ("45.7 GB", "45,7 GB"): wrap a test that expects one in
+  `RegionalSettings.With("en-US", …)`.
 - It never touches the network, the registry, a real device, an account, or files outside a temporary folder it deletes.
 - A new deletion of a whole folder, and any removal in a script that runs as administrator, fails the tests until it is
   reviewed and listed (`AppDeletionTests`, `ElevatedScriptDeletionTests`; the message says how). Run a script only through
