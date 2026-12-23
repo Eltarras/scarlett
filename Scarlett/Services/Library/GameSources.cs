@@ -16,12 +16,13 @@ namespace Scarlett.Services.Library
         /// <param name="last">
         /// The games found last time. Steam rewrites its own files as it starts, and one that can't be read just then fails
         /// the whole Steam scan: the installed games known are kept until the next scan instead of leaving the Library.
+        /// The Epic launcher marks a game it is updating the same as one it is still downloading: the known ones stay.
         /// </param>
         public static List<Game> ScanAll(IReadOnlyList<Game> last)
         {
             var all = new List<Game>();
             foreach (var (name, scan) in new (string, Func<IEnumerable<Game>>)[]
-                     { ("Steam", ScanSteam), ("Xbox", ScanXbox), ("Epic", ScanEpic), ("GOG", ScanGog) })
+                     { ("Steam", ScanSteam), ("Xbox", ScanXbox), ("Epic", () => ScanEpic(last)), ("GOG", ScanGog) })
             {
                 if (SettingsStore.Data.DisabledSources.Contains(name)) continue;
                 try
@@ -228,8 +229,9 @@ namespace Scarlett.Services.Library
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
             "Epic", "EpicGamesLauncher", "Data", "Manifests");
 
-        private static IEnumerable<Game> ScanEpic()
+        private static IEnumerable<Game> ScanEpic(IReadOnlyList<Game> last)
         {
+            var installed = last.Where(g => g.Source == GameSource.Epic).Select(g => g.SourceId).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var legendary = Scarlett.Services.Downloads.Legendary.InstalledGames()
                 .ToDictionary(game => game.SourceId, StringComparer.OrdinalIgnoreCase);
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -244,8 +246,9 @@ namespace Scarlett.Services.Library
                     string S(string p) => r.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
                     bool B(string p) => r.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.True;
 
-                    if (B("bIsIncompleteInstall")) continue;
                     var appName = S("AppName");
+                    // Not finished: a first download, or an update of a game that was here before, which stays.
+                    if (B("bIsIncompleteInstall") && !(installed.Contains(appName) && Directory.Exists(S("InstallLocation")))) continue;
                     var main = S("MainGameAppName");
                     if (!string.IsNullOrEmpty(main) && !main.Equals(appName, StringComparison.OrdinalIgnoreCase)) continue; // DLC
                     var isGame = r.TryGetProperty("AppCategories", out var cats) && cats.ValueKind == JsonValueKind.Array
@@ -276,7 +279,7 @@ namespace Scarlett.Services.Library
                 }
             }
             // The new Epic Games Launcher: it removes the manifests above and keeps its installs elsewhere.
-            foreach (var found in EpicNewLauncherGames())
+            foreach (var found in EpicNewLauncherGames(installed))
             {
                 if (!seen.Add(found.AppName)) continue;
                 legendary.Remove(found.AppName);
@@ -295,13 +298,13 @@ namespace Scarlett.Services.Library
             foreach (var game in legendary.Values) yield return game;
         }
 
-        private static List<EpicNewLauncher.InstalledGame> EpicNewLauncherGames()
+        private static List<EpicNewLauncher.InstalledGame> EpicNewLauncherGames(HashSet<string> installed)
         {
             try
             {
-                var games = EpicNewLauncher.InstalledGames(EpicNewLauncher.DataDir, EpicInstalledAppName, out int unfinished);
+                var games = EpicNewLauncher.InstalledGames(EpicNewLauncher.DataDir, EpicInstalledAppName, out int unfinished, installed.Contains);
                 if (games.Count > 0 || unfinished > 0)
-                    DebugLogger.Log($"[Library] Epic: {games.Count} from the new launcher{(unfinished > 0 ? $", {unfinished} left out until the launcher finishes installing or updating" : "")}");
+                    DebugLogger.Log($"[Library] Epic: {games.Count} from the new launcher{(unfinished > 0 ? $", {unfinished} left out until the launcher finishes installing" : "")}");
                 return games;
             }
             catch (Exception ex)

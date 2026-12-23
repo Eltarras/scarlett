@@ -4,6 +4,20 @@ using Xunit;
 
 namespace Scarlett.Tests
 {
+    public sealed class LegendaryLaunchCheckTests
+    {
+        [Theory]
+        [InlineData(0, "", null)]
+        // It has started the game: what it logged on the way doesn't matter.
+        [InlineData(0, "[cli] WARNING: Login failed once, trying again", null)]
+        [InlineData(1, "[cli] INFO: Logging in...\n[cli] INFO: Checking for updates...\n[cli] ERROR: Game is out of date, please update or launch with update check skipping!", LegendaryRefusal.OutOfDate)]
+        [InlineData(1, "[cli] INFO: Logging in...\n[cli] ERROR: Login failed, cannot continue!", LegendaryRefusal.SignIn)]
+        [InlineData(1, "[cli] ERROR: Game Salt is not currently installed!", LegendaryRefusal.Other)]
+        [InlineData(1, null, LegendaryRefusal.Other)]
+        internal void WhyAGameDidntStart(int code, string? output, LegendaryRefusal? expected) =>
+            Assert.Equal(expected, LegendaryLaunchCheck.Read(code, output));
+    }
+
     public sealed class LegendaryInstallCheckTests
     {
         private const string App = "Catnip";
