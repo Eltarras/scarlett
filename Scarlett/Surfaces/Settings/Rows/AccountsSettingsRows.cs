@@ -67,7 +67,7 @@ namespace Scarlett.Surfaces
             {
                 Label = L10n.Get("XboxChat"), Glyph = "\uE8BD", Indent = true,
                 Detail = L10n.Get("XboxChatDescription"),
-                Blocked = () => XboxFriends.SignedIn ? null : L10n.Get("XboxChatNeedsAccount"),
+                Blocked = () => XboxChat.HasAccount ? null : L10n.Get("XboxChatNeedsAccount"),
                 IsOn = () => XboxChat.TurnedOn,
                 Adjust = _ => { d.XboxChatOff = !d.XboxChatOff; Saved(nameof(d.XboxChatOff)); },
             };

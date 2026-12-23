@@ -33,6 +33,18 @@ namespace Scarlett.Services.Library
         /// <summary>On unless the player turned it off in Settings → Accounts; the friends list doesn't depend on it.</summary>
         internal static bool TurnedOn => ChatSwitches.Xbox && !SettingsStore.Data.XboxChatOff;
 
+        /// <summary>Signed in to Xbox, which the switch is for.</summary>
+        internal static bool HasAccount
+        {
+            get
+            {
+#if DEBUG
+                if (DevPreview.FriendsFile != null) return true;
+#endif
+                return XboxFriends.SignedIn;
+            }
+        }
+
         /// <summary>What every question to Xbox's messages needs; null while signed out or turned off, also if that was only just now.</summary>
         private static async Task<string?> AuthorizationAsync() =>
             TurnedOn && XboxFriends.SignedIn && await XboxFriends.AuthorizationAsync() is string auth && TurnedOn ? auth : null;
