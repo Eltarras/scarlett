@@ -60,8 +60,10 @@ namespace Scarlett.Services
         /// game would keep running unseen behind a Quick Resume entry.
         /// </summary>
         /// <param name="windowPid">The process with the game's window, or 0 when it has none.</param>
-        internal static bool FreezeHolds(uint windowPid, IReadOnlyCollection<int> frozen) =>
-            frozen.Count > 0 && (windowPid == 0 || frozen.Contains((int)windowPid));
+        /// <param name="frozen">The processes that were frozen, with the memory each holds.</param>
+        /// <param name="missed">Those Windows didn't let Scarlett freeze; 0 for one that has ended or can't be read.</param>
+        internal static bool FreezeHolds(uint windowPid, IReadOnlyCollection<(int Pid, long Commit)> frozen, IReadOnlyCollection<(int Pid, long Commit)> missed) =>
+            frozen.Count > 0 && (windowPid == 0 || frozen.Any(p => p.Pid == windowPid));
 
         /// <summary>What came of letting one frozen process go.</summary>
         internal enum Thaw
@@ -79,7 +81,8 @@ namespace Scarlett.Services
         /// when the one with its window (any of them, if that isn't known) is still there but couldn't be: nothing was let
         /// go then, and the game stays frozen as it was.
         /// </summary>
-        internal static bool LetGo(SuspendedGame game, Func<int, Thaw> thaw)
+        /// <param name="commit">The memory a process holds, by ID; 0 when it can't be read.</param>
+        internal static bool LetGo(SuspendedGame game, Func<int, long> commit, Func<int, Thaw> thaw)
         {
             // The window's process first: with it stuck, the others are better left frozen beside it.
             int window = game.WindowPid == 0 ? -1 : game.Pids.IndexOf(game.WindowPid);

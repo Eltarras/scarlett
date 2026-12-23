@@ -414,6 +414,7 @@ namespace Scarlett.Services
 
             var sw = Stopwatch.StartNew();
             var entry = new SuspendedGame { Key = g.Key, Name = g.Name, At = DateTime.Now, Paused = paused, FrozenForSleep = forSleep };
+            var frozen = new List<(int Pid, long Commit)>();
             var missed = new List<int>();
             long before = 0, after = 0;
             foreach (var pid in pids)
@@ -432,6 +433,7 @@ namespace Scarlett.Services
                     entry.CommitBytes += commit; // only what is frozen counts as held by Quick Resume
                     if (!forSleep) EmptyWorkingSet(h); // hand the pages to Windows' modified/standby lists → written to the page file
                     after += WorkingSet(h);
+                    frozen.Add((pid, commit));
                     entry.Pids.Add(pid);
                     entry.Starts.Add(StartTicks(pid));
                     // The process with the game's window decides whether the game is still there (GameAlive), when its
@@ -440,7 +442,7 @@ namespace Scarlett.Services
                 }
                 finally { CloseHandle(h); }
             }
-            if (!QuickResumeRules.FreezeHolds(windowPid, entry.Pids))
+            if (!QuickResumeRules.FreezeHolds(windowPid, frozen, missed.Select(pid => (pid, CommitOf(pid))).ToList()))
             {
                 if (entry.Pids.Count > 0)
                 {
@@ -818,7 +820,7 @@ namespace Scarlett.Services
         /// </summary>
         private static bool Unfreeze(SuspendedGame entry)
         {
-            return QuickResumeRules.LetGo(entry, Thaw);
+            return QuickResumeRules.LetGo(entry, CommitOf, Thaw);
 
             QuickResumeRules.Thaw Thaw(int i)
             {
@@ -922,6 +924,16 @@ namespace Scarlett.Services
                 return dst;
             }
             catch { return null; }
+        }
+
+        /// <summary>The memory a running process holds (its commit), or 0 when it has ended or can't be read. Any thread.</summary>
+        private static long CommitOf(int pid)
+        {
+            if (StartTicks(pid) == 0) return 0;
+            var h = OpenProcess(0x1000 /*PROCESS_QUERY_LIMITED_INFORMATION*/, false, (uint)pid);
+            if (h == IntPtr.Zero) return 0;
+            try { return Commit(h); }
+            finally { CloseHandle(h); }
         }
 
         private static long Commit(IntPtr h)
