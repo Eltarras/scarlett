@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Less work when the cursor moves to the header, the Library's rail or a search bar.** Each such move redrew the
+  highlight of every tab, also of those that weren't on screen. Now only the tab you see (and one still sliding in or
+  out) is redrawn; a tab gets its highlight when it shows again, as it already did on a tab switch. Nothing looks
+  different. Not tried on a handheld yet.
+
 - **Experimental: Scarlett can rest while you play.** With Settings → In game → **Rest while playing (experimental)**
   on, once a game has been on screen for 30 seconds Scarlett lets go of the pictures on Home, game pages and Friends
   and gives back memory it isn't using, leaving more for the game. Everything keeps running: buttons, power, sleep,

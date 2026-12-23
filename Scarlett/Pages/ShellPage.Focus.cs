@@ -93,17 +93,29 @@ namespace Scarlett.Pages
             if (FocusManager.MoveOf(b) is string move && _focus.Find(move) is { } to) CursorTo(to);
         }
 
+        /// <summary>
+        /// The rings after the cursor moved: the header's, and those of every tab on screen (the one showing, and one
+        /// still fading in or out). A tab that is away (faded out, or never shown) is left as it is: nobody sees its
+        /// rings, and while it is away the cursor is never in it, so all it could change is whether its grid's or
+        /// shelves' ring shows. Showing it again comes through <see cref="RefreshFocusVisuals(ISurface, ISurface)"/>
+        /// with it as the tab coming in, which draws them for where the cursor is then.
+        /// </summary>
         private void RefreshFocusVisuals()
         {
             RefreshFrameRings();
-            foreach (var tab in _tabs) tab.Value.Surface.RefreshFocus();
+            for (int i = 0; i < _tabs.Count; i++)
+            {
+                var tab = _tabs[i].Value.Surface;
+                if (tab != ShowingTab && i < _viewFades.Length && _viewFades[i].Away) continue;
+                tab.RefreshFocus();
+            }
         }
 
         /// <summary>
         /// The rings after a tab switch: the header's, the tab going out (it is still fading) and the one coming in. A tab
         /// hidden before the switch and after it is left as it is: nobody sees its rings, and showing it again comes
         /// through here with it as <paramref name="to"/>, which draws them for where the cursor is then. Every other
-        /// change of the cursor still refreshes every tab.
+        /// change of the cursor refreshes every tab that is not away (<see cref="RefreshFocusVisuals()"/>).
         /// </summary>
         private void RefreshFocusVisuals(ISurface from, ISurface to)
         {
