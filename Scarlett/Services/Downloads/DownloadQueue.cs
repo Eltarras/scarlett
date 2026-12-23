@@ -30,6 +30,41 @@ namespace Scarlett.Services.Downloads
         }
 
         /// <summary>
+        /// The download that goes on after the running one; with everything paused, the one Resume all begins with. -1 for none.
+        /// </summary>
+        public static int Front(IReadOnlyList<QueueEntry> jobs)
+        {
+            bool moves = Moves(jobs);
+            for (int i = 0; i < jobs.Count; i++)
+                if (moves ? Coming(jobs[i]) : Waiting(jobs[i]) || jobs[i].State == DownloadState.Paused) return i;
+            return -1;
+        }
+
+        /// <summary>It waits its turn and is the next to have it.</summary>
+        public static bool IsNext(IReadOnlyList<QueueEntry> jobs, int job) => WaitsItsTurn(jobs[job]) && Front(jobs) == job;
+
+        /// <summary>It waits its turn behind another, or is held while the rest goes on: "Download first" would change that.</summary>
+        public static bool CanGoFirst(IReadOnlyList<QueueEntry> jobs, int job) => WaitsItsTurn(jobs[job]) && Front(jobs) != job;
+
+        /// <summary>
+        /// Where "Download first" puts a waiting download: its new place once it is taken out of the list. LetGo: it is no
+        /// longer held either, as the queue goes on and it would be passed over. With everything paused it stays held:
+        /// nothing starts then until the player says so.
+        /// </summary>
+        public static (int Place, bool LetGo) PutFirst(IReadOnlyList<QueueEntry> jobs, int job)
+        {
+            var others = jobs.Where((_, i) => i != job).ToList();
+            // The queue goes on or not as it did with this one in it: it may be the only one left waiting.
+            bool moves = Moves(jobs);
+            int place = others.FindIndex(j => moves ? Coming(j) : Waiting(j) || j.State == DownloadState.Paused);
+            if (place < 0) place = others.FindIndex(Waiting); // the others are held: at least it is listed before them
+            return (place < 0 ? job : Math.Min(place, job), moves && jobs[job].Held);
+        }
+
+        /// <summary>Something runs, or starts by itself when its turn comes.</summary>
+        private static bool Moves(IReadOnlyList<QueueEntry> jobs) => jobs.Any(j => Running(j.State) || Coming(j));
+
+        /// <summary>
         /// Whether "Pause all / Resume all" resumes: something is paused or held, and nothing is left that it could pause.
         /// A Steam download that can't be paused doesn't count, or the rest could never be resumed while it runs.
         /// </summary>
@@ -57,6 +92,9 @@ namespace Scarlett.Services.Downloads
 
         /// <summary>Starts, or goes on, by itself when its turn comes.</summary>
         private static bool Coming(QueueEntry job) => Waiting(job) ? !job.Held : job.State == DownloadState.Paused && job.InTurn;
+
+        /// <summary>Not gone to its store yet, or paused until its turn comes: the queue decides when it goes.</summary>
+        private static bool WaitsItsTurn(QueueEntry job) => Waiting(job) || Coming(job);
 
         private static bool Waiting(QueueEntry job) => !job.Started && job.State == DownloadState.Queued;
     }

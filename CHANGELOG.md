@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Library → Downloads: "Download first" on every waiting download.** It goes before the others and starts once the
+  running one is through; the running one isn't interrupted ("Download now" does that). A mark shows which download is
+  next. It is a button now, by touch, mouse, keyboard and controller, and Y does the same: it was called "Move up"
+  before and had no button. It also works for downloads that wait their turn after Resume all, which "Move up" passed
+  over. A download Steam or Windows already has can't be moved. Not tried on a handheld yet.
+
 - **Fixed: right after a restart, Scarlett could stop responding and be closed by Windows.** Windows' store for sign-ins
   and keys can take a minute or more to answer then, and Scarlett waited for it before it drew anything. Now it starts
   without waiting: friends, messages, achievements and Settings say they are checking and follow once Windows answers.

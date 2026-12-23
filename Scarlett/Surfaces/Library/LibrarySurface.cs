@@ -381,8 +381,11 @@ namespace Scarlett.Surfaces
         {
             if (InDownloads)
             {
-                hints.Add(("A", _dlCol == 0 && FocusedJob is { NeedsSteamSignIn: true } waiting ? waiting.SteamSignInLabel : L10n.Get("PauseResume"))); hints.Add(("X", L10n.Get("Cancel")));
-                hints.Add(("Y", FocusedJob is { } focusedJob && NeedsSpace(focusedJob) ? L10n.Get("FreeUpSpace") : L10n.Get("MoveUp")));
+                if (_dlCol != FirstColumn) hints.Add(("A", _dlCol == MainColumn && FocusedJob is { NeedsSteamSignIn: true } waiting ? waiting.SteamSignInLabel : L10n.Get("PauseResume")));
+                else if (FocusedCanGoFirst) hints.Add(("A", L10n.Get("DownloadFirst")));
+                hints.Add(("X", L10n.Get("Cancel")));
+                if (FocusedJob is { } focusedJob && NeedsSpace(focusedJob)) hints.Add(("Y", L10n.Get("FreeUpSpace")));
+                else if (FocusedCanGoFirst) hints.Add(("Y", L10n.Get("DownloadFirst")));
                 hints.Add(("B", L10n.Get("Home")));
                 return;
             }
@@ -1047,8 +1050,10 @@ namespace Scarlett.Surfaces
         // ── Downloads ───────────────────────────────────────────────────
 
         private int _dlRow;   // -1 = "Pause all / Cancel all" bar, 0.. = downloads
-        private int _dlCol;   // 0 = pause/resume, 1 = cancel
-        private readonly List<(DownloadJob Job, Border Frame, TextBlock Status, ProgressBar Bar, Border Pause, TextBlock PauseText, FontIcon PauseIcon, Border Cancel, Border FreeSpace)> _dlRows = new();
+        private int _dlCol;   // MainColumn, FirstColumn or CancelColumn; the bar on top has the first and the last
+        /// <summary>Pause, Resume or Download now; Download first, on a waiting download that isn't next; Cancel.</summary>
+        private const int MainColumn = 0, FirstColumn = 1, CancelColumn = 2;
+        private readonly List<(DownloadJob Job, Border Frame, TextBlock Status, ProgressBar Bar, Border Pause, TextBlock PauseText, FontIcon PauseIcon, Border First, TextBlock FirstText, FontIcon FirstIcon, Border Cancel, Border FreeSpace)> _dlRows = new();
         private Border? _pauseAll, _cancelAll;
         private TextBlock? _pauseAllText;
 
@@ -1077,7 +1082,7 @@ namespace Scarlett.Surfaces
         private void BuildDownloads()
         {
             var jobs = ListedDownloads();
-            // The cursor stays on its download when the order changes (Move up), or the next press would act on another.
+            // The cursor stays on its download when the order changes (Download first), or the next press would act on another.
             if (FocusedJob is DownloadJob focused && jobs.IndexOf(focused) is >= 0 and int at) _dlRow = at;
             _dlRow = Math.Clamp(_dlRow, -1, jobs.Count - 1);
             _downloadsList.Children.Clear();
@@ -1085,8 +1090,8 @@ namespace Scarlett.Surfaces
             int active = jobs.Count(j => j.Active);
             _count.Text = jobs.Count == 0 ? "" : L10n.Format(active == 1 ? "OneDownload" : "DownloadCount", active);
 
-            _pauseAll = ActionButton("", L10n.Get("PauseAll"), out _pauseAllText, out _, () => { _dlRow = -1; _dlCol = 0; DownloadInput(PadButton.A); });
-            _cancelAll = ActionButton("", L10n.Get("CancelAll"), out _, out _, () => { _dlRow = -1; _dlCol = 1; DownloadInput(PadButton.A); });
+            _pauseAll = ActionButton("", L10n.Get("PauseAll"), out _pauseAllText, out _, () => { _dlRow = -1; _dlCol = MainColumn; DownloadInput(PadButton.A); });
+            _cancelAll = ActionButton("", L10n.Get("CancelAll"), out _, out _, () => { _dlRow = -1; _dlCol = CancelColumn; DownloadInput(PadButton.A); });
             var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 0, 0, 6), Children = { _pauseAll, _cancelAll } };
             _downloadsList.Children.Add(bar);
 
@@ -1128,11 +1133,12 @@ namespace Scarlett.Surfaces
                 info.Children.Add(progress);
 
                 int row = i;
-                var pause = ActionButton("", L10n.Get("Pause"), out var pauseText, out var pauseIcon, () => { _dlRow = row; _dlCol = 0; DownloadInput(PadButton.A); });
-                var cancel = ActionButton("", L10n.Get("Cancel"), out _, out _, () => { _dlRow = row; _dlCol = 1; DownloadInput(PadButton.A); });
+                var pause = ActionButton("", L10n.Get("Pause"), out var pauseText, out var pauseIcon, () => { _dlRow = row; _dlCol = MainColumn; DownloadInput(PadButton.A); });
+                var cancel = ActionButton("", L10n.Get("Cancel"), out _, out _, () => { _dlRow = row; _dlCol = CancelColumn; DownloadInput(PadButton.A); });
+                var first = ActionButton("\uE74A", L10n.Get("DownloadFirst"), out var firstText, out var firstIcon, () => { _dlRow = row; _dlCol = FirstColumn; DownloadInput(PadButton.A); });
                 // Touch only: on the controller it is Y, so it stays out of the ←/→ columns.
                 var freeSpace = ActionButton("", L10n.Get("FreeUpSpace"), out _, out _, _host.OpenStorageToFreeSpace);
-                var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { pause, cancel, freeSpace } };
+                var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { pause, first, cancel, freeSpace } };
 
                 var grid = new Grid { ColumnSpacing = 20, Padding = new Thickness(10) };
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -1150,7 +1156,7 @@ namespace Scarlett.Surfaces
                     Background = new SolidColorBrush(big ? Palette.LightAt(Theming.Opacity.Hairline) : Palette.LightAt(0x0D)),
                 };
                 _downloadsList.Children.Add(frame);
-                _dlRows.Add((job, frame, status, progress, pause, pauseText, pauseIcon, cancel, freeSpace));
+                _dlRows.Add((job, frame, status, progress, pause, pauseText, pauseIcon, first, firstText, firstIcon, cancel, freeSpace));
             }
             UpdateDownloadRows();
         }
@@ -1159,13 +1165,16 @@ namespace Scarlett.Surfaces
         private void UpdateDownloadRows()
         {
             bool content = _host.HasFocus(this) && InDownloads;
+            // Its button has gone (the download runs now). On the mark that took the button's place the cursor stays: a second
+            // press there does nothing, where on Download now it would pause the running download.
+            if (_dlCol == FirstColumn && !(FocusedJob is { } at && (DownloadManager.CanGoFirst(at) || DownloadManager.IsNext(at)))) _dlCol = MainColumn;
             if (_pauseAllText != null) _pauseAllText.Text = L10n.Get(DownloadManager.ResumesAll ? "ResumeAll" : "PauseAll");
-            if (_pauseAll != null) _pauseAll.BorderBrush = content && _dlRow == -1 && _dlCol == 0 ? Palette.FocusRingBrush : NoRing;
-            if (_cancelAll != null) _cancelAll.BorderBrush = content && _dlRow == -1 && _dlCol == 1 ? Palette.FocusRingBrush : NoRing;
+            if (_pauseAll != null) _pauseAll.BorderBrush = content && _dlRow == -1 && _dlCol == MainColumn ? Palette.FocusRingBrush : NoRing;
+            if (_cancelAll != null) _cancelAll.BorderBrush = content && _dlRow == -1 && _dlCol == CancelColumn ? Palette.FocusRingBrush : NoRing;
 
             for (int i = 0; i < _dlRows.Count; i++)
             {
-                var (job, frame, status, bar, pause, pauseText, pauseIcon, cancel, freeSpace) = _dlRows[i];
+                var (job, frame, status, bar, pause, pauseText, pauseIcon, first, firstText, firstIcon, cancel, freeSpace) = _dlRows[i];
                 var text = job.Status;
                 if (job.State == DownloadState.Downloading && job.Remaining is TimeSpan left) text += " · " + DownloadJob.Eta(left);
                 status.Text = text;
@@ -1177,11 +1186,24 @@ namespace Scarlett.Surfaces
                 pauseText.Text = job.NeedsSteamSignIn ? job.SteamSignInLabel : failed ? L10n.Get("Retry") : queued ? L10n.Get("DownloadNow") : paused ? L10n.Get("Resume") : L10n.Get("Pause");
                 pauseIcon.Glyph = job.NeedsSteamSignIn ? "\uE77B" : failed ? "" : queued ? "" : paused ? "" : "";
                 pause.Opacity = job.CanPause || job.NeedsSteamSignIn || failed || paused || queued ? 1 : 0.35;
+                // "Download first", or the mark that it is next: accent, and without a button's fill.
+                bool next = DownloadManager.IsNext(job);
+                first.Visibility = next || DownloadManager.CanGoFirst(job) ? Visibility.Visible : Visibility.Collapsed;
+                first.Background = next ? NoRing : new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill));
+                firstText.Text = L10n.Get(next ? "DownloadIsNext" : "DownloadFirst");
+                firstIcon.Glyph = next ? "\uE73E" : "\uE74A";
+                if (next) firstText.Foreground = firstIcon.Foreground = new SolidColorBrush(Palette.Accent);
+                else
+                {
+                    firstText.ClearValue(TextBlock.ForegroundProperty);
+                    firstIcon.ClearValue(IconElement.ForegroundProperty);
+                }
                 freeSpace.Visibility = NeedsSpace(job) ? Visibility.Visible : Visibility.Collapsed;
 
                 frame.BorderBrush = content && i == _dlRow ? new SolidColorBrush(Palette.LightAt(Theming.Opacity.FocusDim)) : NoRing;
-                pause.BorderBrush = content && i == _dlRow && _dlCol == 0 ? Palette.FocusRingBrush : NoRing;
-                cancel.BorderBrush = content && i == _dlRow && _dlCol == 1 ? Palette.FocusRingBrush : NoRing;
+                pause.BorderBrush = content && i == _dlRow && _dlCol == MainColumn ? Palette.FocusRingBrush : NoRing;
+                cancel.BorderBrush = content && i == _dlRow && _dlCol == CancelColumn ? Palette.FocusRingBrush : NoRing;
+                first.BorderBrush = content && i == _dlRow && _dlCol == FirstColumn ? Palette.FocusRingBrush : NoRing;
             }
             if (_dlRow >= 0 && _dlRow < _dlRows.Count)
                 _dlRows[_dlRow].Frame.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, VerticalAlignmentRatio = 0.3 });
@@ -1191,6 +1213,22 @@ namespace Scarlett.Surfaces
 
         private DownloadJob? FocusedJob => _dlRow >= 0 && _dlRow < _dlRows.Count ? _dlRows[_dlRow].Job : null;
 
+        private bool FocusedCanGoFirst => FocusedJob is { } job && DownloadManager.CanGoFirst(job);
+
+        /// <summary>To the next button of the row; Download first is passed over where it isn't offered.</summary>
+        private void StepColumn(int by)
+        {
+            _dlCol += by;
+            if (_dlCol == FirstColumn && !FocusedCanGoFirst) _dlCol += by;
+        }
+
+        /// <summary>To another row, on the same button if it has that one.</summary>
+        private void StepRow(int by)
+        {
+            _dlRow += by;
+            if (_dlCol == FirstColumn && !FocusedCanGoFirst) _dlCol = MainColumn;
+        }
+
         /// <summary>Returns false when focus should leave the list (left edge / top).</summary>
         private bool DownloadInput(PadButton b)
         {
@@ -1198,18 +1236,18 @@ namespace Scarlett.Surfaces
             // A theme preview starts, pauses, cancels, clears and reorders no download (docs/theme-packages.md, section 4);
             // Y on one that ran out of room still opens Storage.
             bool changes = b == PadButton.A && (_dlRow == -1 || job != null) || b == PadButton.X && job != null
-                || b == PadButton.Y && job != null && !NeedsSpace(job) && !job.Started;
+                || b == PadButton.Y && FocusedCanGoFirst;
             if (changes && ThemePreview.Holds(PreviewGate.Install)) return true;
             switch (b)
             {
-                case PadButton.Up when _dlRow > -1: _dlRow--; break;
+                case PadButton.Up when _dlRow > -1: StepRow(-1); break;
                 case PadButton.Up: return false;
-                case PadButton.Down when _dlRow < _dlRows.Count - 1: _dlRow++; break;
-                case PadButton.Left when _dlCol > 0: _dlCol--; break;
+                case PadButton.Down when _dlRow < _dlRows.Count - 1: StepRow(1); break;
+                case PadButton.Left when _dlCol > MainColumn: StepColumn(-1); break;
                 case PadButton.Left: return false;
-                case PadButton.Right when _dlCol < 1: _dlCol++; break;
+                case PadButton.Right when _dlCol < CancelColumn: StepColumn(1); break;
                 case PadButton.A when _dlRow == -1:
-                    if (_dlCol == 0)
+                    if (_dlCol == MainColumn)
                     {
                         if (DownloadManager.ResumesAll) DownloadManager.ResumeAll();
                         else if (!DownloadManager.PauseAll()) _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));
@@ -1217,7 +1255,7 @@ namespace Scarlett.Surfaces
                     else if (DownloadManager.Jobs.Any(j => j.Active))
                         _host.Confirm(PanelSide.Right, L10n.Get("CancelAllDownloads"), L10n.Get("CancelAll"), () => { foreach (var j in DownloadManager.Jobs.ToList()) DownloadManager.Cancel(j); });
                     return true;
-                case PadButton.A when job != null && _dlCol == 0:
+                case PadButton.A when job != null && _dlCol == MainColumn:
                     if (job.NeedsSteamSignIn) _host.OpenSteamAccount();
                     else if (!job.Started && job.State == DownloadState.Queued) DownloadManager.StartNow(job);
                     else if (job.State == DownloadState.Paused) DownloadManager.Resume(job);
@@ -1225,13 +1263,14 @@ namespace Scarlett.Surfaces
                     else if (job.CanPause) DownloadManager.Pause(job);
                     else _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));
                     return true;
+                case PadButton.A when job != null && _dlCol == FirstColumn: DownloadManager.DownloadFirst(job); return true;
                 case PadButton.A or PadButton.X when job != null:
                     if (!job.Active) DownloadManager.Remove(job);
                     else _host.Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", job.Title), L10n.Get("CancelDownload"), () => DownloadManager.Cancel(job));
                     return true;
-                // Before "move up": a job that failed for space may never have started.
+                // Before Download first: a job that failed for space may never have started.
                 case PadButton.Y when job != null && NeedsSpace(job): _host.OpenStorageToFreeSpace(); return true;
-                case PadButton.Y when job != null && !job.Started: DownloadManager.MoveToFront(job); return true;
+                case PadButton.Y when job != null: DownloadManager.DownloadFirst(job); return true;
                 default: return true;
             }
             UiSound.Play(ElementSoundKind.Focus);
