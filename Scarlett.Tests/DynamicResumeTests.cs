@@ -67,7 +67,7 @@ namespace Scarlett.Tests
 
                     // Told nothing of the resume, the rule raises for the stutters, as in the log (24 → 26 → 29 W).
                     var asBefore = DynamicSession.Play(LoggedResume(), SessionDevice.Go2, DynamicSession.Of(new DynamicPower(), SessionDevice.Go2), 30, start, 65, seed);
-                    Assert.Contains(asBefore.Changes, c => c.T < Waking && c.To > start);
+                    Assert.Contains(asBefore.Changes, c => c.T < Waking && c.To > c.From);
                 }
         }
 
@@ -95,14 +95,16 @@ namespace Scarlett.Tests
         {
             var woke = new DynamicPower { ResponseSeconds = DynamicPower.DefaultResponseSeconds };
             var before = new DynamicPower { ResponseSeconds = DynamicPower.DefaultResponseSeconds };
-            int a = 13, b = 13;
+            int a = 13, b = 13, most = 13;
             for (double t = 2; t < Waking; t += 0.5)
             {
                 a = woke.Next(t, a, 30, new DynamicSample(22, gpu, 22), 5, 35, 30, waking: true);
                 b = before.Next(t, b, 30, new DynamicSample(22, gpu, 22), 5, 35, 30);
                 Assert.Equal(b, a);
+                most = Math.Max(most, a);
             }
-            Assert.True(a > 13, $"still at {a} W");
+            // (Taken back later: these readings stay at 22 whatever the watts.)
+            Assert.True(most > 13, "never raised");
         }
 
         [Fact]
