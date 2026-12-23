@@ -37,6 +37,17 @@ namespace Scarlett.Services.Library
             _ => XboxSignInProblem.Refused,
         };
 
+        /// <summary>A check of the code that says nothing of the sign-in: Microsoft's own trouble, or a page from something between.</summary>
+        internal static bool SaysNothing(int status, string? error, bool isJson) => status >= 500 || (error == null && !isJson);
+
+        /// <summary>Why Microsoft ended a sign-in, by the token endpoint's error.</summary>
+        internal static XboxSignInProblem EndProblem(string? error) => error switch
+        {
+            "authorization_declined" => XboxSignInProblem.Declined,
+            "expired_token" => XboxSignInProblem.Expired,
+            _ => XboxSignInProblem.Refused,
+        };
+
         /// <summary>The XErr in an Xbox Live refusal ({"Identity":"0","XErr":2148916233,…}), or null.</summary>
         internal static long? XErr(string body)
         {
