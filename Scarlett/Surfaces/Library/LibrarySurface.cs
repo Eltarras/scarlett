@@ -382,7 +382,7 @@ namespace Scarlett.Surfaces
         {
             string => "Select",
             LibraryEntry entry when GamePress.Starting(entry, HomeFeed.RunState, SettingsStore.Data) != null => "Play",
-            Game game when !game.IsApp && GamePress.Starts(HomeFeed.RunState(game), SettingsStore.Data) => "Play",
+            Game game when !game.IsApp && StartsHere(game) => "Play",
             _ => "Open",
         };
 
@@ -398,9 +398,17 @@ namespace Scarlett.Surfaces
         private void OpenGame(Game game)
         {
             HomeFeed.ConfirmOpen();
-            if (GamePress.Starts(HomeFeed.RunState(game), SettingsStore.Data)) _host.StartGame(game);
+            if (StartsHere(game)) _host.StartGame(game);
             else _host.OpenGame(game);
         }
+
+        /// <summary>
+        /// A starts this app or hidden game. Not a hidden copy of a title whose other copy is in the Library: the title's
+        /// page has only that other copy, so A opens it rather than promise to start this one.
+        /// </summary>
+        private bool StartsHere(Game game) =>
+            GamePress.Starts(HomeFeed.RunState(game), SettingsStore.Data)
+            && (game.IsApp || _feed.EntryFor(game).Games.Any(copy => copy.Key == game.Key));
 
         public void AddHints(List<(string Glyph, string Label)> hints)
         {
