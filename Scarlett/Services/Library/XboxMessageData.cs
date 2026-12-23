@@ -126,37 +126,37 @@ namespace Scarlett.Services.Library
             _ => ChatExtra.None,
         };
 
-        /// <summary>The body of a text message, as community tools send it: <c>{"parts":[{"contentType":"text","version":0,"text":"…"}]}</c>.</summary>
-        public static string SendBody(string text)
+        /// <summary>The longest message the outbox takes.</summary>
+        public const int MaxLength = 250;
+
+        /// <summary>
+        /// The body of a text message for the outbox, as Microsoft documents it:
+        /// <c>{"header":{"recipients":[{"xuid":123}]},"messageText":"…"}</c>. The friend's id is a number there.
+        /// </summary>
+        public static string SendBody(string xuid, string text)
         {
             using var stream = new MemoryStream();
             using (var w = new Utf8JsonWriter(stream))
             {
                 w.WriteStartObject();
-                w.WriteStartArray("parts");
+                w.WriteStartObject("header");
+                w.WriteStartArray("recipients");
                 w.WriteStartObject();
-                w.WriteString("contentType", "text");
-                w.WriteNumber("version", 0);
-                w.WriteString("text", text);
+                w.WriteNumber("xuid", ulong.Parse(xuid, NumberStyles.None, CultureInfo.InvariantCulture));
                 w.WriteEndObject();
                 w.WriteEndArray();
+                w.WriteEndObject();
+                w.WriteString("messageText", text);
                 w.WriteEndObject();
             }
             return Encoding.UTF8.GetString(stream.ToArray());
         }
 
-        /// <summary>The id Xbox Live gave a message it took: <c>{ messageId, conversationId }</c>. Null when the answer has none.</summary>
+        /// <summary>The id Xbox Live gave a message it took; null when the answer has none, as the outbox's doesn't.</summary>
         public static string? SentId(string? json)
         {
             using var doc = TryParse(json ?? "");
             return doc == null ? null : Id(doc.RootElement, "messageId");
-        }
-
-        /// <summary>The conversation Xbox Live says it put a message in; null when the answer doesn't say.</summary>
-        public static string? SentConversation(string? json)
-        {
-            using var doc = TryParse(json ?? "");
-            return doc == null ? null : Id(doc.RootElement, "conversationId");
         }
 
         /// <summary>
@@ -164,7 +164,7 @@ namespace Scarlett.Services.Library
         /// shown (another conversation, an entry that isn't read, a mark that hides older ones, an old page). Only yes, no,
         /// counts, ages, how long the ids are, and older or newer: never an id, a name or a text.
         /// </summary>
-        public static string SentCheck(string json, string messageId, string? conversationId, string? me, DateTimeOffset now, out bool found)
+        public static string SentCheck(string json, string? messageId, string? conversationId, string? me, DateTimeOffset now, out bool found)
         {
             found = false;
             using var doc = TryParse(json);
@@ -173,8 +173,8 @@ namespace Scarlett.Services.Library
             string same = conversationId == null || read == null ? "unknown" : conversationId.Equals(read, StringComparison.OrdinalIgnoreCase) ? "yes" : "no";
             var messages = root.TryGetProperty("messages", out var array) && array.ValueKind == JsonValueKind.Array ? array.EnumerateArray().ToList() : new();
             var ids = messages.Select(m => Id(m, "messageId")).ToList();
-            int at = ids.IndexOf(messageId);
-            string listed = at < 0 ? "no" : Bool(messages[at], "isDeleted") == true ? "yes, as deleted" : ParseMessage(messages[at]) == null ? "yes, but it can't be read" : "yes";
+            int at = messageId == null ? -1 : ids.IndexOf(messageId);
+            string listed = messageId == null ? "unknown" : at < 0 ? "no" : Bool(messages[at], "isDeleted") == true ? "yes, as deleted" : ParseMessage(messages[at]) == null ? "yes, but it can't be read" : "yes";
             found = at >= 0;
             var newest = messages.OrderBy(m => Time(m, "timestamp")).LastOrDefault(m => Time(m, "timestamp") != null);
             string last = newest.ValueKind != JsonValueKind.Object ? "none"

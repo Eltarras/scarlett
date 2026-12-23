@@ -22,9 +22,9 @@ namespace Scarlett.Surfaces
         NotAllowed,
         /// <summary>Not taken: too many messages in a short time.</summary>
         TooFast,
-        /// <summary>The service gave the message an id. It counts as delivered once the conversation lists it.</summary>
+        /// <summary>The service took the message. It counts as delivered once the conversation lists it.</summary>
         Accepted,
-        /// <summary>It went out and no clear answer came back (the connection dropped, or a success without an id): it may have arrived, so only the conversation says.</summary>
+        /// <summary>It went out and no clear answer came back (the connection dropped): it may have arrived, so only the conversation says.</summary>
         Unanswered,
     }
 
