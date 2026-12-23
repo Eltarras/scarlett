@@ -74,6 +74,7 @@ namespace Scarlett.Services
                 _send = _count = false;
                 if (_window != IntPtr.Zero) PostMessage(_window, WmQuit, IntPtr.Zero, IntPtr.Zero);
             }
+            _thread?.Join(300); // its last lines for the log
         }
 
         private static void Run()
