@@ -327,6 +327,19 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheCopyAskedForIsPickedFromAnOlderScanToo()
+        {
+            var h = new Harness();
+            var entry = Entry("Doom", new[] { Game("Doom", GameSource.Steam, lastPlayed: 20), Game("Doom", GameSource.Gog, lastPlayed: 10) });
+            h.Entries.Add(entry);
+
+            // A on Home starts the game its tile holds, which may be the last scan's object for it.
+            h.Model.Open(entry, null, Game("Doom", GameSource.Gog, lastPlayed: 10));
+
+            Assert.Equal(GameSource.Gog, h.Model.LaunchGame?.Source);
+        }
+
+        [Fact]
         public void TheCursorMovesWithinARowAndStopsAtItsEnds()
         {
             var h = new Harness();

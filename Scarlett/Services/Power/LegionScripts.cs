@@ -183,7 +183,7 @@ namespace Scarlett.Services.Power
                     $before = Get-Mode
                     if ($before -ne $Custom) { Set-Mode $Custom }
                     # Raising: the highest limit first; lowering: the lowest first. A lower limit is never above a higher one.
-                    if ($fppt -gt (Get-Feature $IdFppt)) { Set-Feature $IdFppt $fppt; Set-Feature $IdSppt $sppt; Set-Feature $IdSpl $spl }
+                    if ($spl -gt (Get-Feature $IdSpl) -or $fppt -gt (Get-Feature $IdFppt)) { Set-Feature $IdFppt $fppt; Set-Feature $IdSppt $sppt; Set-Feature $IdSpl $spl }
                     else { Set-Feature $IdSpl $spl; Set-Feature $IdSppt $sppt; Set-Feature $IdFppt $fppt }
                     $before
                 }
