@@ -73,9 +73,13 @@ namespace Scarlett.Services.Power
             ? new(ControlSoftware.LegionSpace, "Legion Space", false, false, Scripted: true, Maker: true)
             : new(ControlSoftware.ArmouryCrate, "Armoury Crate", false, false, Scripted: true, Maker: true);
 
-        private static ControlAppState ArmouryCrateState() =>
-            new(ControlSoftware.ArmouryCrate, "Armoury Crate", ArmouryCrateServices.Installed, ArmouryCrateServices.Running, Scripted: true, Maker: true,
-                Off: ArmouryCrateServices.SwitchedOff());
+        private static ControlAppState ArmouryCrateState()
+        {
+            bool installed = ArmouryCrateServices.Installed;
+            // Only asked where it is installed: the question answers "not installed" by throwing, at every look.
+            return new(ControlSoftware.ArmouryCrate, "Armoury Crate", installed, ArmouryCrateServices.Running, Scripted: true, Maker: true,
+                Off: installed && ArmouryCrateServices.SwitchedOff());
+        }
 
         private static ControlAppState LegionSpaceState()
         {

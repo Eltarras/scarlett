@@ -258,8 +258,10 @@ namespace Scarlett.Services
             // A safe start (SafeStart): the chip keeps what the run before wrote. Nothing is recorded as written either,
             // so the paddles' keep-back (which needs it) stays off; the write at exit is skipped too (RestoreChipForExit).
             if (_exited || SafeStart.Active) return;
-            if (!force && inGame == _chipInGame && game?.Key == _chipGame?.Key) return;
-            _chipGame = game; _chipInGame = inGame; _chipAt = DateTime.UtcNow;
+            bool samePlace = inGame == _chipInGame && game?.Key == _chipGame?.Key;
+            if (!force && samePlace) return;
+            _chipGame = game; _chipInGame = inGame;
+            _chipAt = Devices.AllyChipWrites.CountFrom(_chipAt, DateTime.UtcNow, everything: force && resend, samePlace);
             if (HardwareRemappingAvailable && !MayWriteChip()) return;
             // Triggers: the game's own (or the default) while it's in front; the default everywhere else.
             var triggers = !TriggerRangesAvailable ? null
@@ -556,9 +558,9 @@ namespace Scarlett.Services
         {
             var now = DateTime.UtcNow;
             // A gap in the upkeep is a wake: the chip may have come up again in its own mode (AllyChipWrites).
-            if (HardwareRemappingAvailable && now - _lastTick > TimeSpan.FromSeconds(5)) AllyController.ForgetMode();
+            if (HardwareRemappingAvailable && now - _lastTick > Devices.AllyChipWrites.Slept) AllyController.ForgetMode();
             // The rewrite every two minutes waits while a mapped key or a paddle is held: writing the chip ends a paddle's hold.
-            if (TriggerRangesAvailable && (now - _lastTick > TimeSpan.FromSeconds(5) || (now - _chipAt > TimeSpan.FromMinutes(2) && _held.Count == 0 && !BackButtons.Any(BackDown))))
+            if (TriggerRangesAvailable && Devices.AllyChipWrites.RewriteDue(now, _lastTick, _chipAt, () => _held.Count > 0 || BackButtons.Any(BackDown)))
                 RefreshContext(force: true);
             else if (_chipGame == null && _pid > 4 && _pid != Environment.ProcessId)
                 RefreshContext(); // the foreground game may have appeared in the library since the last lookup

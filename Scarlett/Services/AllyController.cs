@@ -128,7 +128,16 @@ namespace Scarlett.Services
         {
             lock (_lock)
             {
-                if (_leftToMaker || !wanted()) return true;
+                if (_leftToMaker)
+                {
+                    DebugLogger.Log("[Ally] giving the buttons back: the controller was already left to Armoury Crate, nothing written");
+                    return true;
+                }
+                if (!wanted())
+                {
+                    DebugLogger.Log("[Ally] giving the buttons back: not done, its turn came too late or Armoury Crate no longer gets them");
+                    return true;
+                }
                 _leftToMaker = true;
                 // Switched back in this very moment: the setter may have run before the line above, which must not undo it.
                 if (!wanted()) { _leftToMaker = false; return true; }
