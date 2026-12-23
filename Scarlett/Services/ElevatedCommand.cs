@@ -48,6 +48,18 @@ namespace Scarlett.Services
         /// <summary>A script file older than this was left by a run that never got to remove it (Scarlett was closed).</summary>
         private static readonly TimeSpan LeftOver = TimeSpan.FromDays(1);
 
+        /// <summary>The longest command line Windows starts a program with, in characters.</summary>
+        internal const int MaxCommandLine = 32767;
+
+        /// <summary>
+        /// What is kept back for powershell.exe's own path, which Windows puts in front of the arguments (quoted, up to
+        /// MAX_PATH), and the space after it.
+        /// </summary>
+        internal const int ProgramReserve = 300;
+
+        /// <summary>The longest arguments <see cref="Readable"/> hands out.</summary>
+        internal const int MaxArguments = MaxCommandLine - ProgramReserve;
+
         private const string Switches = "-NoProfile -NonInteractive -WindowStyle Hidden -Command ";
 
         // As the script is written and read back: UTF-8 without a byte order mark.
@@ -92,6 +104,42 @@ namespace Scarlett.Services
                 + "Remove-Variable scarlettBytes, scarlettHash; "
                 + $". $scarlettScript }} else {{ exit {MismatchExit} }}";
         }
+
+        /// <summary>
+        /// The arguments that run <paramref name="script"/> as it is, readable on the command line, or null when it is too
+        /// long for that. Only for a script that has to work in PowerShell's constrained language mode too (an App Control
+        /// or AppLocker policy), as the frame counter's setup does: there even an administrator can't check and run a file
+        /// the way <see cref="Loader"/> does. The script goes in one pair of double quotes, written the way Windows programs
+        /// take an argument apart (<see cref="Quote"/>); it keeps its line breaks.
+        /// </summary>
+        internal static string? Readable(string script)
+        {
+            string arguments = Switches + Quote(script);
+            return arguments.Length <= MaxArguments ? arguments : null;
+        }
+
+        /// <summary>
+        /// One argument in double quotes: a double quote inside gets a backslash, and backslashes right before a double quote
+        /// (or the end) are doubled; every other character stands for itself.
+        /// </summary>
+        internal static string Quote(string argument)
+        {
+            var quoted = new StringBuilder("\"");
+            int backslashes = 0;
+            foreach (char c in argument)
+            {
+                if (c == '\\') { backslashes++; continue; }
+                quoted.Append('\\', c == '"' ? 2 * backslashes + 1 : backslashes).Append(c);
+                backslashes = 0;
+            }
+            return quoted.Append('\\', 2 * backslashes).Append('"').ToString();
+        }
+
+        /// <summary>
+        /// Windows PowerShell by its full path: a bare name could be answered by another program of that name, and this one
+        /// runs as administrator.
+        /// </summary>
+        internal static string PowerShell => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe");
 
         /// <summary>
         /// Whether the script was kept from running by something other than the player declining the prompt (1223).

@@ -7515,9 +7515,25 @@ Menu · M    View · V</value>
     <value>Il contatore dei frame è attivo.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>  
-<data name="FrameCounterSetupNoAccess" xml:space="preserve">
-    <value>Contatore dei frame non configurato: Windows non ha dato al tuo account l'accesso agli eventi grafici.</value>
+<data name="FrameCounterSetupStopped" xml:space="preserve">
+    <value>Contatore dei frame non configurato: qualcosa su questo dispositivo ha interrotto la configurazione, probabilmente un programma di sicurezza o una restrizione di PowerShell. Consentila lì, poi riprova.</value>
+    <comment>ShellPage.OverlaySettings.cs — the approved setup command was stopped before it was done</comment>
+  </data>
+  <data name="FrameCounterSetupRefused" xml:space="preserve">
+    <value>Contatore dei frame non configurato: Windows non ha permesso di modificare le sue autorizzazioni, nemmeno con la tua approvazione. Un programma di sicurezza o un criterio potrebbe proteggerle.</value>
+    <comment>ShellPage.OverlaySettings.cs — the command ran, and Windows refused the change</comment>
+  </data>
+  <data name="FrameCounterSetupStillRefused" xml:space="preserve">
+    <value>La configurazione è riuscita, ma Windows non permette ancora a Scarlett di leggere i frame. Riavvia il dispositivo, poi riprova.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupBusy" xml:space="preserve">
+    <value>Contatore dei frame non disponibile al momento: Windows non può avviare un'altra registrazione dei suoi eventi. Chiudi altri overlay e app di monitoraggio, o riavvia, poi riprova.</value>
+    <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
+  </data>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>Contatore dei frame non configurato. Inviaci i dettagli con Segnala un problema in Impostazioni → Aggiornamenti e informazioni.</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>  
 <data name="DesktopControls" xml:space="preserve">
     <value>Controlli desktop</value>
@@ -11071,15 +11087,6 @@ Menu · M    View · V</value>
   <data name="ChatBack" xml:space="preserve">
     <value>Torna agli amici</value>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>Chat di Steam</value>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>Rispondi nella chat di Steam</value>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>I messaggi con {0} sono nella chat di Steam, che si apre qui in Scarlett.</value>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>Scarlett non può ancora mostrare i messaggi di {0}.</value>
   </data>
@@ -11177,7 +11184,7 @@ Menu · M    View · V</value>
     <value>Non inviato: troppi messaggi insieme. Aspetta un po'.</value>
   </data>
   <data name="ChatStoppedRefused0" xml:space="preserve">
-    <value>{0} ha rifiutato</value>
+    <value>{0} non ha permesso a Scarlett di accedere alla tua chat</value>
   </data>
   <data name="ChatStoppedTooMuch0" xml:space="preserve">
     <value>{0} dice che le richieste sono troppe</value>
@@ -11191,8 +11198,104 @@ Menu · M    View · V</value>
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>{0} non è raggiungibile</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>Scarlett si è connesso a {0} troppo spesso. Riprova tra un’ora</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett si è fermato e non riproverà da solo.</value>
+  </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>Chat di Steam (sperimentale)</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>Leggi e rispondi agli amici di Steam nella pagina Amici. Non è ufficiale e i termini di Steam non lo consentono.</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>Collega prima il tuo account Steam</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>Chatta con gli amici di Steam in Scarlett</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>Non è ufficiale e i termini di Steam non lo consentono</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>Steam potrebbe limitare un account che la usa. Non conosciamo casi del genere. Può smettere di funzionare in qualsiasi momento.</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>Gli amici ti vedono online su Steam mentre la pagina Amici è aperta</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>Anche se avevi scelto Invisibile. Puoi disattivarlo qui sotto; i messaggi potrebbero allora non arrivare.</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>Anche se avevi scelto Invisibile. Puoi cambiarlo in Impostazioni → Account.</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>Usa l’accesso a Steam che hai già</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>Scarlett non salva nuove password o chiavi, né messaggi: solo quando hai aperto l’ultima volta una conversazione.</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>Connessa solo mentre la pagina Amici è aperta</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>Mai mentre giochi. Puoi disattivarla di nuovo qui.</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>Mostrami online su Steam</value>
+  </data>
+  <data name="EpicChatExperimental" xml:space="preserve">
+    <value>Chat di Epic (sperimentale)</value>
+  </data>
+  <data name="EpicChatDescription" xml:space="preserve">
+    <value>Leggi e rispondi agli amici di Epic nella pagina Amici. Non è ufficiale né approvato da Epic.</value>
+  </data>
+  <data name="EpicChatNeedsAccount" xml:space="preserve">
+    <value>Accedi prima a Epic Games</value>
+  </data>
+  <data name="EpicChatTitle" xml:space="preserve">
+    <value>Chatta con gli amici di Epic in Scarlett</value>
+  </data>
+  <data name="EpicChatRisk" xml:space="preserve">
+    <value>Non è ufficiale né approvata da Epic</value>
+  </data>
+  <data name="EpicChatRiskBody" xml:space="preserve">
+    <value>Epic potrebbe limitare un account che la usa. Non conosciamo casi del genere. Può smettere di funzionare in qualsiasi momento.</value>
+  </data>
+  <data name="EpicChatKey" xml:space="preserve">
+    <value>Il tuo primo messaggio aggiunge una chiave al tuo account Epic</value>
+  </data>
+  <data name="EpicChatKeyBody" xml:space="preserve">
+    <value>Epic la richiede per accettare i messaggi. Non si può rimuovere: scade da sola dopo 60 giorni. Finché continui a scrivere, ne viene aggiunta una nuova circa ogni 30 giorni. Leggere non aggiunge nulla.</value>
+  </data>
+  <data name="EpicChatStored" xml:space="preserve">
+    <value>La chiave è conservata nell'archivio sicuro di Windows</value>
+  </data>
+  <data name="EpicChatStoredBody" xml:space="preserve">
+    <value>Disattivando questa funzione viene eliminata e nessuno può usarla. Scarlett non salva messaggi, solo quando hai aperto l’ultima volta una conversazione.</value>
+  </data>
+  <data name="EpicChatOpenBody" xml:space="preserve">
+    <value>Mai mentre giochi. Qui non viene applicato il filtro delle parole di Epic. Puoi disattivarla di nuovo qui.</value>
+  </data>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>Il filtro delle parole di Epic qui non viene applicato. Puoi disattivare la chat in Impostazioni → Account.</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>Scarlett non riproverà da solo. Riprova più tardi o chatta nell'app di {0}.</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>Accedi di nuovo a {0} in Impostazioni → Account, poi riprova.</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>Tu o un genitore potete cambiarlo nel tuo account {0}. Poi riprova.</value>
+  </data>
+  <data name="EpicChatKeyNotDeleted" xml:space="preserve">
+    <value>La chat di Epic è disattivata, ma Windows non ha potuto eliminare la chiave. Attivala e disattivala per riprovare.</value>
+  </data>
+  <data name="ChatStoppedOff0" xml:space="preserve">
+    <value>La chat di testo è disattivata nelle tue impostazioni {0}</value>
   </data>
   <data name="XboxChat" xml:space="preserve">
     <value>Chat di Xbox</value>

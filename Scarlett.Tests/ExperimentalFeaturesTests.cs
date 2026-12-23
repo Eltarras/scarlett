@@ -31,6 +31,8 @@ namespace Scarlett.Tests
                 ExperimentalFeature.RestWhilePlaying,
                 ExperimentalFeature.GraphicsDriverRepair,
                 ExperimentalFeature.MouseControls,
+                ExperimentalFeature.SteamChat,
+                ExperimentalFeature.EpicChat,
             }, ExperimentalFeatures.All);
         }
 

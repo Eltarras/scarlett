@@ -7389,9 +7389,25 @@
     <value>Penghitung frame tidak disiapkan: izin administrator ditolak.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FrameCounterSetupNoAccess" xml:space="preserve">
-    <value>Penghitung frame tidak disiapkan: Windows tidak memberi akun Anda akses ke peristiwa grafis.</value>
+  <data name="FrameCounterSetupStopped" xml:space="preserve">
+    <value>Penghitung frame tidak disiapkan: sesuatu di perangkat ini menghentikan penyiapan, kemungkinan besar perangkat lunak keamanan atau pembatasan PowerShell. Izinkan di sana, lalu coba lagi.</value>
+    <comment>ShellPage.OverlaySettings.cs — the approved setup command was stopped before it was done</comment>
+  </data>
+  <data name="FrameCounterSetupRefused" xml:space="preserve">
+    <value>Penghitung frame tidak disiapkan: Windows menolak mengubah izinnya, meski sudah Anda setujui. Perangkat lunak keamanan atau kebijakan mungkin melindunginya.</value>
+    <comment>ShellPage.OverlaySettings.cs — the command ran, and Windows refused the change</comment>
+  </data>
+  <data name="FrameCounterSetupStillRefused" xml:space="preserve">
+    <value>Penyiapan berhasil, tetapi Windows masih belum mengizinkan Scarlett membaca frame. Mulai ulang perangkat, lalu coba lagi.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupBusy" xml:space="preserve">
+    <value>Penghitung frame tidak tersedia saat ini: Windows tidak dapat memulai perekaman peristiwa lain. Tutup overlay dan aplikasi pemantauan lain, atau mulai ulang, lalu coba lagi.</value>
+    <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
+  </data>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>Penghitung frame tidak disiapkan. Kirimkan detailnya kepada kami dengan Laporkan masalah di Pengaturan → Pembaruan dan Tentang.</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>Siapkan Tidur Lanjutan</value>
@@ -10718,15 +10734,6 @@
   <data name="ChatBack" xml:space="preserve">
     <value>Kembali ke teman</value>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>Obrolan Steam</value>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>Balas di obrolan Steam</value>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>Pesan dengan {0} ada di obrolan Steam, yang terbuka di sini di Scarlett.</value>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>Scarlett belum bisa menampilkan pesan {0}.</value>
   </data>
@@ -10824,7 +10831,7 @@
     <value>Tidak terkirim: terlalu banyak pesan sekaligus. Tunggu sebentar.</value>
   </data>
   <data name="ChatStoppedRefused0" xml:space="preserve">
-    <value>{0} menolak</value>
+    <value>{0} tidak mengizinkan Scarlett membuka obrolanmu</value>
   </data>
   <data name="ChatStoppedTooMuch0" xml:space="preserve">
     <value>{0} mengatakan terlalu sering diminta</value>
@@ -10838,8 +10845,104 @@
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>{0} tidak dapat dihubungi</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>Scarlett terlalu sering terhubung ke {0}. Coba lagi dalam satu jam</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett berhenti dan tidak akan mencoba lagi sendiri.</value>
+  </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>Obrolan Steam (eksperimental)</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>Baca dan balas teman Steam di halaman Teman. Tidak resmi, dan tidak diizinkan oleh ketentuan Steam.</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>Tautkan akun Steam-mu dulu</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>Mengobrol dengan teman Steam di Scarlett</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>Tidak resmi, dan tidak diizinkan oleh ketentuan Steam</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>Steam dapat membatasi akun yang memakainya. Kami tidak mengetahui kasus seperti itu. Fitur ini bisa berhenti berfungsi kapan saja.</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>Teman melihatmu online di Steam selama halaman Teman terbuka</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>Juga jika kamu sebelumnya memilih Tak Terlihat. Kamu bisa mematikannya di bawah; pesan mungkin tidak akan masuk.</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>Juga jika kamu sebelumnya memilih Tak Terlihat. Kamu bisa mengubahnya di Pengaturan → Akun.</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>Memakai login Steam yang sudah ada</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>Scarlett tidak menyimpan kata sandi, kunci baru, atau pesan: hanya kapan kamu terakhir membuka percakapan.</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>Terhubung hanya selama halaman Teman terbuka</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>Tidak pernah saat kamu bermain. Kamu bisa mematikannya lagi di sini.</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>Tampilkan aku online di Steam</value>
+  </data>
+  <data name="EpicChatExperimental" xml:space="preserve">
+    <value>Obrolan Epic (eksperimental)</value>
+  </data>
+  <data name="EpicChatDescription" xml:space="preserve">
+    <value>Baca dan balas teman Epic di halaman Teman. Tidak resmi, dan tidak disetujui oleh Epic.</value>
+  </data>
+  <data name="EpicChatNeedsAccount" xml:space="preserve">
+    <value>Masuk ke Epic Games dulu</value>
+  </data>
+  <data name="EpicChatTitle" xml:space="preserve">
+    <value>Mengobrol dengan teman Epic di Scarlett</value>
+  </data>
+  <data name="EpicChatRisk" xml:space="preserve">
+    <value>Tidak resmi, dan tidak disetujui oleh Epic</value>
+  </data>
+  <data name="EpicChatRiskBody" xml:space="preserve">
+    <value>Epic dapat membatasi akun yang memakainya. Kami tidak mengetahui kasus seperti itu. Fitur ini bisa berhenti berfungsi kapan saja.</value>
+  </data>
+  <data name="EpicChatKey" xml:space="preserve">
+    <value>Pesan pertamamu menambahkan kunci ke akun Epic-mu</value>
+  </data>
+  <data name="EpicChatKeyBody" xml:space="preserve">
+    <value>Epic memerlukannya untuk menerima pesan. Kunci ini tidak bisa dihapus: habis sendiri setelah 60 hari. Selama kamu terus menulis, kunci baru ditambahkan kira-kira setiap 30 hari. Membaca tidak menambahkan apa pun.</value>
+  </data>
+  <data name="EpicChatStored" xml:space="preserve">
+    <value>Kunci disimpan di penyimpanan aman Windows</value>
+  </data>
+  <data name="EpicChatStoredBody" xml:space="preserve">
+    <value>Mematikan ini menghapusnya dari sana, sehingga tidak ada yang bisa memakainya. Scarlett tidak menyimpan pesan, hanya kapan kamu terakhir membuka percakapan.</value>
+  </data>
+  <data name="EpicChatOpenBody" xml:space="preserve">
+    <value>Tidak pernah saat kamu bermain. Filter kata Epic tidak diterapkan di sini. Kamu bisa mematikannya lagi di sini.</value>
+  </data>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>Filter kata Epic tidak diterapkan di sini. Kamu bisa mematikan obrolan ini lagi di Pengaturan → Akun.</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>Scarlett tidak akan mencoba lagi sendiri. Coba lagi nanti, atau mengobrol di aplikasi {0}.</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>Masuk lagi ke {0} di Pengaturan → Akun, lalu coba lagi.</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>Kamu atau orang tuamu bisa mengubahnya di akun {0}. Setelah itu, coba lagi.</value>
+  </data>
+  <data name="EpicChatKeyNotDeleted" xml:space="preserve">
+    <value>Obrolan Epic mati, tetapi Windows tidak dapat menghapus kuncinya. Nyalakan lalu matikan lagi untuk mencoba sekali lagi.</value>
+  </data>
+  <data name="ChatStoppedOff0" xml:space="preserve">
+    <value>Obrolan teks nonaktif di pengaturan {0} Anda</value>
   </data>
   <data name="XboxChat" xml:space="preserve">
     <value>Obrolan Xbox</value>

@@ -343,6 +343,8 @@ From 0.2.9, the Experimental channel adds:
 - Rest while playing
 - repairing the graphics driver on a Legion Go 2
 - Mouse controls per game
+- Steam messages on the Friends page
+- Epic messages on the Friends page
 
 The overlay's frame time graph, experimental in 0.2.8, is on both channels from 0.2.9.
 

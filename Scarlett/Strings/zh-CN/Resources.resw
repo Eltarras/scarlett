@@ -6726,9 +6726,25 @@ X / Y · X / Y
     <value>帧率计数器未设置：管理员提示被拒绝。</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FrameCounterSetupNoAccess" xml:space="preserve">
-    <value>帧率计数器未设置：Windows 未授予您的账户访问图形事件的权限。</value>
+  <data name="FrameCounterSetupStopped" xml:space="preserve">
+    <value>帧率计数器未设置：此设备上的某个程序或限制中止了设置，很可能是安全软件或 PowerShell 限制。请在那里允许它，然后重试。</value>
+    <comment>ShellPage.OverlaySettings.cs — the approved setup command was stopped before it was done</comment>
+  </data>
+  <data name="FrameCounterSetupRefused" xml:space="preserve">
+    <value>帧率计数器未设置：即使您已批准，Windows 仍拒绝更改其权限。安全软件或策略可能在保护这些权限。</value>
+    <comment>ShellPage.OverlaySettings.cs — the command ran, and Windows refused the change</comment>
+  </data>
+  <data name="FrameCounterSetupStillRefused" xml:space="preserve">
+    <value>设置已完成，但 Windows 仍不允许 Scarlett 读取帧数。请重启设备，然后重试。</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupBusy" xml:space="preserve">
+    <value>帧率计数器暂时不可用：Windows 无法再启动一个事件记录。请关闭其他叠加层和监控应用，或重启设备，然后重试。</value>
+    <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
+  </data>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>帧率计数器未设置。请在设置 → 更新和关于中用报告问题把详情发送给我们。</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>设置增强睡眠</value>
@@ -11011,15 +11027,6 @@ X / Y · X / Y
   <data name="ChatBack" xml:space="preserve">
     <value>返回好友</value>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>Steam 聊天</value>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>在 Steam 聊天中回复</value>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>与 {0} 的消息在 Steam 自己的聊天中，可直接在 Scarlett 里打开。</value>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>Scarlett 暂时无法显示 {0} 的消息。</value>
   </data>
@@ -11117,7 +11124,7 @@ X / Y · X / Y
     <value>未发送：短时间内消息过多，请稍等。</value>
   </data>
   <data name="ChatStoppedRefused0" xml:space="preserve">
-    <value>{0} 已拒绝</value>
+    <value>{0} 不允许 Scarlett 访问您的聊天</value>
   </data>
   <data name="ChatStoppedTooMuch0" xml:space="preserve">
     <value>{0} 表示请求过于频繁</value>
@@ -11131,8 +11138,104 @@ X / Y · X / Y
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>无法连接到 {0}</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>Scarlett 连接 {0} 过于频繁。请一小时后重试</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett 已停止，不会自动重试。</value>
+  </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>Steam 聊天（实验性）</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>在“好友”页面阅读并回复 Steam 好友的消息。这是非官方功能，Steam 的条款不允许。</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>请先关联您的 Steam 账户</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>在 Scarlett 中与 Steam 好友聊天</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>非官方功能，且 Steam 的条款不允许</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>Steam 可能会限制使用此功能的账户。我们尚不知道有这样的案例。它随时可能停止工作。</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>“好友”页面打开时，好友会看到您在 Steam 上在线</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>即使您之前选择了隐身也是如此。您可以在下方关闭，但之后可能收不到消息。</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>即使您之前选择了隐身也是如此。您可以在“设置 → 账户”中更改。</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>使用您现有的 Steam 登录</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>Scarlett 不会保存新的密码或密钥，也不保存消息，只记录您上次打开对话的时间。</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>仅在“好友”页面打开时连接</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>游戏时绝不连接。您可以随时在此关闭。</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>在 Steam 上显示我为在线</value>
+  </data>
+  <data name="EpicChatExperimental" xml:space="preserve">
+    <value>Epic 聊天（实验性）</value>
+  </data>
+  <data name="EpicChatDescription" xml:space="preserve">
+    <value>在“好友”页面阅读并回复 Epic 好友的消息。这是非官方功能，未经 Epic 认可。</value>
+  </data>
+  <data name="EpicChatNeedsAccount" xml:space="preserve">
+    <value>请先登录 Epic Games</value>
+  </data>
+  <data name="EpicChatTitle" xml:space="preserve">
+    <value>在 Scarlett 中与 Epic 好友聊天</value>
+  </data>
+  <data name="EpicChatRisk" xml:space="preserve">
+    <value>非官方功能，未经 Epic 认可</value>
+  </data>
+  <data name="EpicChatRiskBody" xml:space="preserve">
+    <value>Epic 可能会限制使用此功能的账户。我们尚不知道有这样的案例。它随时可能停止工作。</value>
+  </data>
+  <data name="EpicChatKey" xml:space="preserve">
+    <value>您的第一条消息会向您的 Epic 账户添加一个密钥</value>
+  </data>
+  <data name="EpicChatKeyBody" xml:space="preserve">
+    <value>Epic 需要它才能接受消息。它无法移除：60 天后会自动失效。只要您继续发消息，大约每 30 天会添加一个新的密钥。仅阅读不会添加任何内容。</value>
+  </data>
+  <data name="EpicChatStored" xml:space="preserve">
+    <value>密钥保存在 Windows 安全存储中</value>
+  </data>
+  <data name="EpicChatStoredBody" xml:space="preserve">
+    <value>关闭此功能会将其删除，任何人都无法使用。Scarlett 不保存消息，只记录您上次打开对话的时间。</value>
+  </data>
+  <data name="EpicChatOpenBody" xml:space="preserve">
+    <value>游戏时绝不连接。此处不使用 Epic 的文字过滤。您可以随时在此关闭。</value>
+  </data>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>此处不应用 Epic 的词语过滤。您可以在“设置”→“账户”中再次关闭聊天。</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>Scarlett 不会自动重试。请稍后再试，或在 {0} 自己的应用中聊天。</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>请在“设置”→“账户”中重新登录 {0}，然后重试。</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>您或家长可以在您的 {0} 账户中更改此设置，然后重试。</value>
+  </data>
+  <data name="EpicChatKeyNotDeleted" xml:space="preserve">
+    <value>Epic 聊天已关闭，但 Windows 无法删除其密钥。请再次打开并关闭以重试。</value>
+  </data>
+  <data name="ChatStoppedOff0" xml:space="preserve">
+    <value>您的 {0} 设置中已关闭文字聊天</value>
   </data>
   <data name="XboxChat" xml:space="preserve">
     <value>Xbox 聊天</value>
