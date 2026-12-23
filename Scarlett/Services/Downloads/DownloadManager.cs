@@ -429,7 +429,7 @@ namespace Scarlett.Services.Downloads
             _togetherDone = _togetherFailed = 0;
             if (updated + not == 0) return null;
             string text = updated == 0 ? "" : updated == 1 ? L10n.Get("OneGameWasUpdated") : L10n.Format("0GamesWereUpdated", updated);
-            if (not > 0) text = (text + " " + L10n.Format(not == 1 ? "OneUpdateFailed" : "0UpdatesFailed", not)).Trim();
+            if (not > 0) text = (text + " " + (not == 1 ? L10n.Get("OneUpdateFailed") : L10n.Format("0UpdatesFailed", not))).Trim();
             return (text, not > 0);
         }
 
