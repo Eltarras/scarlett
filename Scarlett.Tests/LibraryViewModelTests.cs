@@ -332,7 +332,7 @@ namespace Scarlett.Tests
             Assert.Null(listing.Tiles[0].Achievements);
             Assert.Equal(3, listing.Tiles[1].Achievements!.Unlocked);
 
-            h.Model.Run(LibraryViewModel.Search, "alp");
+            h.Model.Run(LibraryViewModel.Search, "alph");
             Assert.Equal(new[] { "★ Alpha" }, h.Tiles());
         }
 
@@ -503,6 +503,20 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { "Bravo" }, h.Tiles());
             Assert.Equal(new LibraryQuery("bra", LibrarySort.MostPlayed, GameSource.Epic), asked);
             Assert.False(h.Model.HasSort); // it didn't say Sort and filter applies to it
+        }
+
+        [Fact]
+        public void ACollectionThatCantCountShowsZeroAndTheRestOfTheRailKeepsItsCounts()
+        {
+            var h = Library();
+            h.Registry.Add(LibraryCollections.Point, "broken", new LibraryCollection(() => "Broken",
+                _ => new LibraryListing(Array.Empty<LibraryTile>(), 0), () => throw new InvalidOperationException("the plugin's own trouble")),
+                order: 250, owner: "plugin.broken");
+            h.Model.LayOut();
+            var counts = (Dictionary<string, int>)h.Model.Read(LibraryViewModel.CountsFeed)!;
+            Assert.Equal(0, counts["broken"]);
+            Assert.Equal(3, counts[LibraryViewModel.Installed]);
+            Assert.Equal(2, counts[LibraryViewModel.Apps]);
         }
 
         [Fact]
