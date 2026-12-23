@@ -30,12 +30,13 @@ namespace Scarlett.Surfaces
         };
 
         /// <summary>The Controls row: in the game's options (≡) and below its map's picture.</summary>
-        internal static PadRow GameControlsRow(Game game, Action<Game> open) => new()
+        /// <param name="plain">In a list that draws no notes (≡ Options): what keeps Mouse controls off takes the description's place.</param>
+        internal static PadRow GameControlsRow(Game game, Action<Game> open, bool plain = false) => new()
         {
             Label = L10n.Get("GameControls"), OpensPage = true,
-            Detail = L10n.Get("GameControlsDetail"),
+            Detail = (plain ? MouseControlsHeld(game) : null) ?? L10n.Get("GameControlsDetail"),
             Glyph = "\uE962",
-            Note = () => GameControlsService.InUse(game) == GameControls.Mouse ? MouseControlsHeld() : null,
+            Note = () => MouseControlsHeld(game),
             Value = () => GameControlsSummary(game),
             Invoke = () => open(game),
         };
@@ -43,6 +44,9 @@ namespace Scarlett.Surfaces
         /// <summary>Why Mouse controls do nothing now although a game has them: another app has the controller ("Off while Handheld Companion has the controller."); null when they work.</summary>
         private static string? MouseControlsHeld() =>
             GyroAimService.ChosenGameHolder is { } holder ? L10n.Format("GyroOffWhile0HasController", holder) : null;
+
+        /// <summary>The same for a game's row: only when Mouse controls are what it has.</summary>
+        private static string? MouseControlsHeld(Game game) => GameControlsService.InUse(game) == GameControls.Mouse ? MouseControlsHeld() : null;
 
         internal void OpenGameControls(Game game)
         {
