@@ -4,7 +4,6 @@ using Scarlett.Services.Library;
 using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Xunit;
 
