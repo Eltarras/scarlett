@@ -2257,10 +2257,6 @@
     <value>Impossibile leggere l'ultimo log.</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>  
-<data name="CurrentOutput" xml:space="preserve">
-    <value>Output corrente</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>  
 <data name="CouldnTSwitchAudioTrySoundSettings" xml:space="preserve">
     <value>Impossibile cambiare uscita audio. Prova dalle impostazioni audio di Windows.</value>
     <comment>ShellPage.LivingRoom.cs</comment>
@@ -2531,10 +2527,6 @@
   </data>  
 <data name="RefreshOwnedGames" xml:space="preserve">
     <value>Ricarica i giochi posseduti</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>  
-<data name="SwitchBetweenTheTvSpeakersAndHeadphones" xml:space="preserve">
-    <value>Cambia tra TV, speakers e cuffie.</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>  
 <data name="Refresh" xml:space="preserve">
@@ -6106,10 +6098,6 @@ Menu · M    View · V</value>
   </data>  
 <data name="MainDisplay" xml:space="preserve">
     <value> · Display principale</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>  
-<data name="WindowsSoundSettings" xml:space="preserve">
-    <value>Impostazioni audio di Windows</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>  
 <data name="WindowsHasNoWiFiAdapter" xml:space="preserve">
