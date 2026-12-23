@@ -407,6 +407,9 @@ namespace Scarlett.Surfaces
                 if (GivesWay(o)) continue;
                 if (Listed(o) is { } listed) Found(o, listed);
             }
+            // Those that gave way, once the others have theirs: the page may list both.
+            foreach (var o in _outgoing.ToList())
+                if (!GivesWay(o) && Listed(o) is { } listed) Found(o, listed);
 
             void Found(Outgoing o, ChatMessage listed)
             {
@@ -506,7 +509,7 @@ namespace Scarlett.Surfaces
                 Changed?.Invoke();
                 return;
             }
-            o.Why = answer;
+            if (o.Why != ChatSend.Accepted) o.Why = answer; // it may have come by itself already: taken, whatever the answer says
             if (answer == ChatSend.Accepted && (o.Id = _sentId?.Invoke()) != null)
             {
                 Settle(); // it may have come by itself before this answer
