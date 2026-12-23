@@ -24,8 +24,6 @@ namespace Scarlett.Services
         SteamAccountPerGame,
         /// <summary>Quick access's Discord tiles and Settings → In game → Discord keys.</summary>
         DiscordTiles,
-        /// <summary>The overlay's Frame time graph item.</summary>
-        FrameTimeOverlay,
         /// <summary>Living-room PC: the controller's Xbox button opens Quick access when it replaces Game Bar.</summary>
         PcXboxButtonQuickAccess,
         /// <summary>
@@ -34,6 +32,13 @@ namespace Scarlett.Services
         /// stays as it is: nothing is offered, removed or uninstalled.
         /// </summary>
         XboxButtonSetup,
+        /// <summary>Settings → In game → Rest while playing. Off, Scarlett never rests behind a game, whatever was chosen.</summary>
+        RestWhilePlaying,
+        /// <summary>
+        /// Legion Go 2: Settings → Updates and about → Drivers → Repair the graphics driver. Off, none can be started; one
+        /// already under way is still seen to its end. Driver updates are on both channels.
+        /// </summary>
+        GraphicsDriverRepair,
         /// <summary>
         /// Steam messages on the Friends page: Settings → Accounts → Steam chat, the page that offers it beside a Steam
         /// friend, and its connection. Off, Steam friends stay in the list.
