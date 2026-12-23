@@ -228,6 +228,9 @@ namespace Scarlett.Pages
 
         internal void CloseGameMenuWindow() => _gameMenu.CloseGameMenuWindow();
 
+        /// <summary>A sleep begins (<see cref="GameMenuSurface.CloseForSleep"/>).</summary>
+        internal (Game Game, IntPtr Window)? CloseGameMenuForSleep() => _gameMenu.CloseForSleep();
+
         // ── Launching, as MainWindow and the rest of the shell ask for it ──
 
         /// <summary>The loading screen is kept on top while a game starts.</summary>
