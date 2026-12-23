@@ -278,6 +278,13 @@ namespace Scarlett.Pages
             OpenSettingsAt(new SettingsView.Position(SettingsViewModel.StorageId, null, InCategory: true, new Dictionary<string, string>()));
         }
 
+        /// <summary>Steam's sign-in page from a waiting download: Settings opens at Steam account with the page over it.</summary>
+        private void OpenSteamAccount()
+        {
+            OpenSettingsAt(new SettingsView.Position(SettingsViewModel.AccountsId, L10n.Get("SteamAccount"), InCategory: true, new Dictionary<string, string>()));
+            _signIn.OpenSteamSignIn();
+        }
+
         /// <summary>The place <see cref="GoTo"/> takes for Settings → Controller on the Desktop map.</summary>
         private const string DesktopMapPlace = "desktopControls";
 

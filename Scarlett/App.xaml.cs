@@ -233,6 +233,12 @@ namespace Scarlett
         /// <summary>Something that can take a window out of full screen happened (screen on, wake): check Scarlett's window soon. Any thread.</summary>
         public static void CheckMainWindowFullScreen(string why) => OnUi(w => w.CheckFullScreenSoon(why));
 
+        /// <summary>
+        /// A sleep begins: the in-game menu, if it is open over a game, closes. Returns that game and its window, or null.
+        /// UI thread.
+        /// </summary>
+        internal static (Game Game, IntPtr Window)? CloseGameMenuForSleep() => _window?.CloseGameMenuForSleep();
+
         public static void ForceForeground()
         {
             if (_window != null) TakeForeground(_window);
@@ -275,6 +281,8 @@ namespace Scarlett
             SafeStart.EndRun(arguments.Length > 0 ? "restarting with " + arguments : "restarting");
             try { _window?.ShutDown(); } catch { }
             XboxMode.StopWatching();
+            // The restart ends this process without the usual clean-up: the last saves first.
+            SafeFile.Flush();
             // Only returns if Windows couldn't restart Scarlett; quit then, as switching to desktop does.
             var failure = Microsoft.Windows.AppLifecycle.AppInstance.Restart(arguments);
             DebugLogger.Log($"[App] restart failed: {failure}");

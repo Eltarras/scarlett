@@ -101,6 +101,7 @@ namespace Scarlett
             SettingsStore.UseDispatcher(DispatcherQueue);
             // The launcher, made here rather than in the XAML so a live rebuild can put a new one in its place.
             ShellPageControl = CreateShell();
+            Pages.ShellPage.WalkMenuRequest = OpenMenuForWalk;
             _session.CanRebuild = CanRebuildShell;
             _session.Rebuild = RebuildShell;
             _session.RebuildRepeatedly = RebuildRepeatedlyAsync;
@@ -188,6 +189,8 @@ namespace Scarlett
             DesktopMode.Init(DispatcherQueue, this);
             // A game left running behind Scarlett: the focus is made sure of, and the game held while Scarlett is in front.
             HomeGameHold.Start(DispatcherQueue, () => ShellPageControl.GameMenuOverGame, () => ShellPageControl.LaunchUnderWay);
+            // Where the graphics driver needs it (the Legion Go 2), AMD Software's background is up before it's asked for.
+            AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay);
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;
             AppWindow.Closing += (_, args) =>
@@ -243,7 +246,7 @@ namespace Scarlett
         /// <summary>
         /// A safe start was lifted (Services.SafeStart; UI thread, once): what it held back starts, in the order the start
         /// runs it: game presets (PowerService.Start, from the first ShellPage), the controller's chip, the lighting, the
-        /// back buttons and the external controller switch. The overlay and frame counter, the AMD driver features and the
+        /// back buttons, the external controller switch and AMD Software's service (AmdSoftwareStart). The overlay and frame counter, the AMD driver features and the
         /// live achievement checks need nothing: they read SafeStart.Active each time (the next tick, the next read, the
         /// next game).
         /// </summary>
@@ -261,7 +264,11 @@ namespace Scarlett
             Run("the lighting", AllyLighting.Start);
             Run("the back buttons", () => BackButtonRemapApplier.Start(DispatcherQueue, DeviceButtonContext));
             Run("the external controller switch", ExternalControllerSwitch.StartHeld);
+            Run("AMD Software's service", () => AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay));
         }
+
+        /// <summary>A sleep begins (<see cref="App.CloseGameMenuForSleep"/>).</summary>
+        internal (Game Game, IntPtr Window)? CloseGameMenuForSleep() => ShellPageControl.CloseGameMenuForSleep();
 
         /// <summary>Safe mode's page over the launcher (a second launch asked for safe mode while Scarlett is in it).</summary>
         internal void ShowSafeModePage() => ShellPageControl.ShowSafeModePage();
@@ -1745,6 +1752,16 @@ namespace Scarlett
         }
 
         /// <summary>
+        /// The developer frame-time walks beside a game (ShellPage.PerfPilot): Quick access as a hold opens it
+        /// (<paramref name="quick"/>), or the menu button's press, which opens the in-game menu over a library game.
+        /// </summary>
+        private void OpenMenuForWalk(bool quick)
+        {
+            if (quick) OpenQuickMenu("frame walk");
+            else HandleMenuRequest(quickMenuOutside: false);
+        }
+
+        /// <summary>
         /// Scarlett's own window is what shows, under Game Bar's closed frame (which in Xbox mode can keep the focus after
         /// Game Bar closes: seen on an Xbox Ally X with 0.2.4), Start or the taskbar: Scarlett comes in front with the menu
         /// over Home. If Windows refuses it the focus, Quick access opens over Scarlett's window instead, without the focus
@@ -2100,7 +2117,8 @@ namespace Scarlett
                 // be in the copy of the game that goes behind the menu.
                 bool overlay = OverlayService.Showing;
                 if (overlay) OverlayService.HideForMenu(true);
-                bool pause = SettingsStore.Data.InGameMenuPause;
+                bool pauseOn = SettingsStore.Data.InGameMenuPause;
+                var choice = BehindScarlett.For(game);
                 MenuBackdrop? backdrop;
                 MenuPresentation presentation;
                 (paused, allowFreeze, backdrop, presentation) = await Task.Run<(bool, bool, MenuBackdrop?, MenuPresentation)>(() =>
@@ -2110,7 +2128,9 @@ namespace Scarlett
                         DebugLogger.Log($"[GameMenu] open dropped while preparing: hwnd {hwnd} is no longer in front");
                         return (false, false, null, MenuPresentation.InScarlett);
                     }
-                    bool freeze = pause && QuickResume.Blocker(game) == null;
+                    bool canFreeze = BehindScarlettRules.Holds(choice, pauseOn) && QuickResume.Blocker(game) == null; // reads the game's folder: only when it matters
+                    var pause = BehindScarlettRules.OnMenu(choice, pauseOn, canFreeze, DesktopControlsService.OnInGame(game.Key));
+                    bool freeze = pause == MenuPause.Freeze;
                     var shown = ScarlettMenu.Presentation(freeze, GameSession.ExclusiveFullScreen(), preferKeyboard);
                     // Over the game, in a window of its own, the game itself shows through the menu: nothing is copied.
                     // Scarlett's window covers the game, so the copy that goes behind the menu there is taken now, before
@@ -2121,9 +2141,7 @@ namespace Scarlett
                         if (overlay) System.Threading.Thread.Sleep(50); // the overlay's thread hides it, then a frame is drawn without it
                         copy = MenuBackdrop.Capture(hwnd);
                     }
-                    if (!pause || freeze) return (false, freeze, copy, shown);
-                    // A game played with desktop controls (a browser) has no pause: Esc would leave full screen.
-                    if (DesktopControlsService.OnInGame(game.Key)) return (false, false, copy, shown);
+                    if (pause != MenuPause.Esc) return (false, freeze, copy, shown);
                     GameSession.TapKey(GameSession.VkEscape);
                     return (true, false, copy, shown);
                 });
