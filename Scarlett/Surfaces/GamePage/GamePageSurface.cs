@@ -611,10 +611,10 @@ namespace Scarlett.Surfaces
             {
                 GpChips.Children.Clear();
                 foreach (var (text, dot) in chips) GpChips.Children.Add(Chip(text, dot));
-                // With none (Minimal UI) the row goes, and its spacing over the title with it.
-                GpChips.Visibility = chips.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
                 _chipsFrom = chipsFrom;
             }
+            // Left empty by Minimal UI, the row goes, and its spacing over the title with it.
+            GpChips.Visibility = chips.Count == 0 && SettingsStore.Data.MinimalHomeUi ? Visibility.Collapsed : Visibility.Visible;
             t = Lap("page:refresh:chips", t);
 
             // Status line
