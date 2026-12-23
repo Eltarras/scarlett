@@ -127,9 +127,11 @@ namespace Scarlett
                 return;
             }
 
+            // Read before ShowShell, which uses it up.
+            bool toFront = DesktopModeRules.StartsInFront(_openedFromLink, StartTab, livingRoom);
             var window = CreateWindow();
             window.ShowShell();
-            if (_openedFromLink || livingRoom) TakeForeground(window);
+            if (toFront) TakeForeground(window);
             SignalSetupShown();
         }
 

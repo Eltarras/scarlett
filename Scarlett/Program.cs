@@ -125,12 +125,7 @@ namespace Scarlett
                 if (uri.Scheme.Equals("scarlett", StringComparison.OrdinalIgnoreCase))
                     return new Request(null, FromLink: true);
 
-                // Game Bar's Home and Library buttons.
-                if (uri.Scheme.Equals("windows.gaming", StringComparison.OrdinalIgnoreCase))
-                {
-                    string page = uri.AbsolutePath.Trim('/').ToLowerInvariant();
-                    if (page is "home" or "library") return new Request(page, false);
-                }
+                if (StartArguments.GameBarTab(uri) is { } tab) return new Request(tab, false);
 
                 DebugLogger.Log($"Unhandled launch link: {uri}");
                 return default;
