@@ -275,7 +275,8 @@ namespace Scarlett.Services.Downloads
             long lastWritten = 0;
             var lastTime = DateTime.UtcNow;
             long totalHint = 0, already = 0;
-            var stall = new Updates.SteamStall(); // for an update only
+            // For an update only: Steam has let it lie, or leaves it for the game that is open.
+            Updates.SteamStall stall = new(Updates.SteamStall.GivenUp), quiet = new(Updates.SteamStall.HeldBack);
             var remote = new RemoteProgress(_remote, appId);
             Stopwatch? stopped = null;
             var poll = new SteamManifestPoll();
@@ -343,10 +344,20 @@ namespace Scarlett.Services.Downloads
                 }
                 if (_update)
                 {
-                    if (running != 0 || !Online()) stall.Rest();
+                    if (running == 0) quiet.Rest();
+                    if (running != 0 || !Online())
+                    {
+                        stall.Rest();
+                        // Without Steam's figures that is all there is to see of it. The other downloads go on meanwhile.
+                        if (running != 0 && app is not { BytesToDownload: > 0 } && quiet.Stuck(DateTime.UtcNow, text, 0, SteamTraffic()))
+                        {
+                            ShowHeld(running, GameOf(running));
+                            continue;
+                        }
+                    }
                     else if (stall.Stuck(DateTime.UtcNow, text, app?.BytesDownloaded ?? 0, SteamTraffic()))
                     {
-                        DebugLogger.Log($"[Steam] {job.Title}: nothing of the update has moved for {Updates.SteamStall.After.TotalMinutes:0} minutes (flags {flags})");
+                        DebugLogger.Log($"[Steam] {job.Title}: nothing of the update has moved for {Updates.SteamStall.GivenUp.TotalMinutes:0} minutes (flags {flags})");
                         throw new InvalidOperationException(L10n.Get("SteamDidntBeginTheUpdate"));
                     }
                 }

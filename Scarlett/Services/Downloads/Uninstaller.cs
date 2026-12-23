@@ -13,7 +13,7 @@ namespace Scarlett.Services.Downloads
     {
         public static bool CanUninstall(Game g) => !g.IsApp && g.Source is not (GameSource.Manual or GameSource.Emulated);
 
-        /// <summary>The key of the game being uninstalled, or null: an update of it doesn't begin.</summary>
+        /// <summary>The key of the game being uninstalled, or null. No update begins meanwhile: uninstalling a Steam game closes Steam.</summary>
         internal static string? Uninstalling { get; private set; }
 
         public static async Task UninstallAsync(Game g)

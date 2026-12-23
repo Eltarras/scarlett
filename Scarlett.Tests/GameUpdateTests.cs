@@ -142,7 +142,7 @@ namespace Scarlett.Tests
         [Fact]
         public void AnUpdateSteamLetsLieIsGivenUp()
         {
-            var stall = new SteamStall();
+            var stall = new SteamStall(SteamStall.GivenUp);
             var at = new DateTime(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);
             bool Look(double seconds, string manifest = "a", ulong downloaded = 0, long traffic = 0)
             {
