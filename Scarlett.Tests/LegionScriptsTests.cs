@@ -114,6 +114,15 @@ namespace Scarlett.Tests
             Assert.Equal("ok limits asked 12 was 255 spl 12 sppt 21 fppt 26\n26 21 12", RunLimits("Set-Limits 12 21 26\n\"$order\""));
 
         [FactOnWindows]
+        public void ALevelLimitIsStillWrittenLowestFirstWhenLowering()
+        {
+            Assert.Equal("ok watts asked 12 was 255 spl 12 sppt 12 fppt 12\n12 12 12", RunLimits("Set-Watts 12\n\"$order\""));
+            // The boosts go up at the same steady limit: the fast one first, so the slow one is never above it.
+            Assert.EndsWith("20 15 7", RunLimits("$null = Set-Limits 7 15 20\n\"$order\""));
+            Assert.EndsWith("7 7 7", RunLimits("$null = Set-Limits 7 15 20\n$global:order = @()\n$null = Set-Watts 7\n\"$global:order\""));
+        }
+
+        [FactOnWindows]
         public void TheHelperKeepsABoostInsideTheFirmwaresRangeAndLeavesItOutWithoutOne()
         {
             Assert.StartsWith("ok limits asked 20 was 255 spl 20 sppt 25 fppt 35", RunLimits("Set-Limits 20 32 35", sppt: "@{ MinValue = 5; MaxValue = 25 }"));

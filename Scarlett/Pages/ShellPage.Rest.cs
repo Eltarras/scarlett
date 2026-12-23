@@ -10,13 +10,13 @@ using System.Threading.Tasks;
 
 namespace Scarlett.Pages
 {
-    // Rest while playing (Settings → In game, experimental, off by default). Once a game has been in front with Scarlett
-    // behind it for 30 s (RestRules), Home, the game page and Friends let go of their pictures, as the Library, Game Pass
+    // Rest while playing (Settings → In game, Experimental channel only, off by default). Once a game has been in front
+    // with Scarlett behind it for 30 s (RestRules), Home, the game page and Friends let go of their pictures, as the Library, Game Pass
     // and the Store already do when Scarlett leaves the front; a moment later Scarlett collects its garbage and gives
     // Windows back the memory it isn't using (EmptyWorkingSet), once per stay. Nothing stops: the controller, power,
     // sleep, the overlay, the frame limiter and Quick Resume run as before. What Quick access and the in-game menu draw
     // (their panels, Quick Resume's clips and card art) is kept, so they open as quickly beside the game; trimmed pages
-    // come back from memory as they are used. With the setting off, nothing here runs.
+    // come back from memory as they are used. With the setting off, or on Stable, nothing here runs.
     public sealed partial class ShellPage
     {
         private readonly RestRules _rest = new();
@@ -27,14 +27,16 @@ namespace Scarlett.Pages
         /// <summary>The compositor drops a picture's surfaces some frames after XAML lets go of it: the trim waits that long.</summary>
         private const int RestTrimAfterMs = 2000;
 
+        private static bool RestOn => RestRules.On(SettingsStore.Data.RestWhilePlaying, ExperimentalFeatures.Channel);
+
         /// <summary>What is on screen may have changed (RefreshPresentation, the clock, the game recognised): rests when it is time.</summary>
         private void LookToRest()
         {
-            if (!SettingsStore.Data.RestWhilePlaying || _inputHeld)
+            if (!RestOn || _inputHeld)
             {
                 if (_restClock == null) return;
                 _restClock.Stop();
-                if (!SettingsStore.Data.RestWhilePlaying) _rest.Forget();
+                if (!RestOn) _rest.Forget();
                 return;
             }
             var clock = _restClock ?? WatchToRest();
@@ -90,7 +92,7 @@ namespace Scarlett.Pages
                     if (tab.Value.Surface is FriendsSurface friends) friends.ReleaseArt();
                 SharedImages.Clear(); // the cover grids' kept pictures; the grids let go of their own as Scarlett left the front
                 await Task.Delay(RestTrimAfterMs);
-                if (Lifetime.Disposed || stay != _rest.Stay || !SettingsStore.Data.RestWhilePlaying
+                if (Lifetime.Disposed || stay != _rest.Stay || !RestOn
                     || RestNow() is { ScarlettInFront: true } or { DrawnOverGame: true } or { Asleep: true })
                 {
                     DebugLogger.Log("[Rest] pictures let go; no trim: Scarlett was in front or over the game, the device going to sleep, or the setting off");

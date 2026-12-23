@@ -53,9 +53,18 @@ namespace Scarlett.Services.Power
         internal BoostLimits[] Modes => new[] { Silent, Performance, Turbo };
     }
 
-    /// <summary>The one place the slow and fast limits are worked out from the watts chosen.</summary>
+    /// <summary>
+    /// The one place the slow and fast limits are worked out from the watts chosen. On both update channels; on Stable no
+    /// device has a table (<see cref="Offered"/>), so every limit comes out level, exactly as before there was any boost.
+    /// </summary>
     internal static class PowerBoost
     {
+        /// <summary>
+        /// Limits may boost for a player on this channel: Experimental only, until the makers' numbers have been read. Whoever
+        /// hands out a maker's limits, watts or modes asks this first.
+        /// </summary>
+        internal static bool Offered(UpdateChannel channel) => ExperimentalFeatures.IsOn(ExperimentalFeature.PowerBoost, channel);
+
         /// <summary>
         /// The three limits for <paramref name="watts"/>. At the watts of one of the maker's modes they are that mode's own.
         /// Between two modes each limit lies in between, in proportion; neither maker has a rule for such watts (their three
