@@ -104,6 +104,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   options. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
   ([#331](https://github.com/Eltarras/scarlett/pull/331)).
 
+- **The on-screen keyboard still opens when its shortcut is pressed twice with a back paddle held.** With the keyboard
+  set as a button's secondary function, it opens once the paddle is let go. Nothing shows until then, and pressing the
+  button again while still holding the paddle quietly took the request back, so no keyboard came. Now a second press
+  keeps it. This came up while looking into a report by Don_Mystery on Discord that secondary functions often don't
+  work in games; whether it is what happened there isn't known yet. Not tried on a device yet.
+
 ## 0.2.8 (2026-12-17)
 
 - **Report a problem from Settings.** Settings → Updates and about → Troubleshooting → Report a problem sends a report
