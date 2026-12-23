@@ -10570,15 +10570,6 @@
   <data name="ChatBack" xml:space="preserve">
     <value>Kembali ke teman</value>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>Obrolan Steam</value>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>Balas di obrolan Steam</value>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>Pesan dengan {0} ada di obrolan Steam, yang terbuka di sini di Scarlett.</value>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>Scarlett belum bisa menampilkan pesan {0}.</value>
   </data>
@@ -10690,8 +10681,53 @@
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>{0} tidak dapat dihubungi</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>Scarlett terlalu sering terhubung ke {0}. Coba lagi dalam satu jam</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett berhenti dan tidak akan mencoba lagi sendiri.</value>
+  </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>Obrolan Steam (eksperimental)</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>Baca dan balas teman Steam di halaman Teman. Tidak resmi, dan tidak diizinkan oleh ketentuan Steam.</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>Tautkan akun Steam-mu dulu</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>Mengobrol dengan teman Steam di Scarlett</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>Tidak resmi, dan tidak diizinkan oleh ketentuan Steam</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>Steam dapat membatasi akun yang memakainya. Kami tidak mengetahui kasus seperti itu. Fitur ini bisa berhenti berfungsi kapan saja.</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>Teman melihatmu online di Steam selama halaman Teman terbuka</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>Juga jika kamu sebelumnya memilih Tak Terlihat. Kamu bisa mematikannya di bawah; pesan mungkin tidak akan masuk.</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>Juga jika kamu sebelumnya memilih Tak Terlihat. Kamu bisa mengubahnya di Pengaturan → Akun.</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>Memakai login Steam yang sudah ada</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>Scarlett tidak menyimpan kata sandi, kunci baru, atau pesan: hanya kapan kamu terakhir membuka percakapan.</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>Terhubung hanya selama halaman Teman terbuka</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>Tidak pernah saat kamu bermain. Kamu bisa mematikannya lagi di sini.</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>Tampilkan aku online di Steam</value>
   </data>
   <data name="XboxChat" xml:space="preserve">
     <value>Obrolan Xbox</value>

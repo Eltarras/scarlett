@@ -339,6 +339,7 @@ From 0.2.9, the Experimental channel adds:
 - the set-up that lets Scarlett use the Xbox button on the Xbox Allys
 - Rest while playing
 - repairing the graphics driver on a Legion Go 2
+- Steam messages on the Friends page
 
 The overlay's frame time graph, experimental in 0.2.8, is on both channels from 0.2.9.
 

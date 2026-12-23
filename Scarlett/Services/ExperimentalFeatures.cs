@@ -39,6 +39,11 @@ namespace Scarlett.Services
         /// already under way is still seen to its end. Driver updates are on both channels.
         /// </summary>
         GraphicsDriverRepair,
+        /// <summary>
+        /// Steam messages on the Friends page: Settings → Accounts → Steam chat, the page that offers it beside a Steam
+        /// friend, and its connection. Off, Steam friends stay in the list.
+        /// </summary>
+        SteamChat,
     }
 
     internal static partial class ExperimentalFeatures

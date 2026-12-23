@@ -31,6 +31,8 @@ namespace Scarlett.Surfaces
         private string? _shownPerson;
         private string? _artFor, _artPath;
         private ChatView? _chat;
+        /// <summary>In the conversation's place while the friend's service has its chat off and it can be turned on here.</summary>
+        private ChatOfferView? _offer;
         /// <summary>Conversations put aside for another friend with something that would be lost: a message on its way or not sent, or words in the box.</summary>
         private readonly Dictionary<string, ChatView> _kept = new(StringComparer.Ordinal);
         /// <summary>The friend and service answer the place under the banner is filled for.</summary>
@@ -63,7 +65,7 @@ namespace Scarlett.Surfaces
             return panel;
         }
 
-        private bool Chatting => _chat is { Active: true };
+        private bool Chatting => _chat is { Active: true } || _offer is { Active: true };
 
         /// <summary>The panel for the friend the cursor is on, or for the offer to sign in to more services.</summary>
         private void ShowSpotlight()
@@ -77,6 +79,7 @@ namespace Scarlett.Surfaces
                 _status = null;
                 _banner.Children.Clear();
                 _body.Children.Clear();
+                _offer = null;
                 _bannerArt = null;
                 _artFor = null;
                 SizeBanner();
@@ -97,8 +100,8 @@ namespace Scarlett.Surfaces
                 return;
             }
 
-            // A conversation belongs to one friend: another one picked (or this one gone) closes it.
-            if (_chat != null && _chat.Friend.Key != p.Key) PutChatAside();
+            // A conversation belongs to one friend and one account of the player's: another one picked, or signed in to, closes it.
+            if (_chat != null && (_chat.Friend.Key != p.Key || (_chat.Account is string mine && _chatFeed.For(p.Service)?.Me is string me && me != mine))) PutChatAside();
             string shown = $"{p.Key}|{p.Name}|{p.Avatar}|{p.Online}|{p.Game}|{p.LastGame}|{ChatLabel(p)}";
             if (shown != _shownPerson)
             {
@@ -324,9 +327,9 @@ namespace Scarlett.Surfaces
 
         // ── The messages ────────────────────────────────────────────────
 
-        /// <summary>What X does with a friend: "Chat" where Scarlett shows the messages, Steam's own chat where it can't; null where there is neither.</summary>
+        /// <summary>What X does with a friend: "Chat" where Scarlett shows the messages or can offer to; null where it can't.</summary>
         private string? ChatLabel(Person p) => _chatFeed.For(p.Service) is not { } service ? null
-            : service.Can.Read ? L10n.Get("Chat") : service.WebChat(p.Id) != null ? L10n.Get("ChatSteam") : null;
+            : service.Can.Read || service.CanTurnOn ? L10n.Get("Chat") : null;
 
         /// <summary>
         /// The place under the banner. A conversation isn't built until the cursor rests on the friend (or X is pressed):
@@ -337,12 +340,26 @@ namespace Scarlett.Surfaces
             var body = _body!;
             if (_chat != null) return; // this friend's, as it stands (a message half typed, the place scrolled to)
             bool readable = _chatFeed.For(p.Service)?.Can.Read == true;
-            string filled = $"{p.Key}|{readable}|{p.Name}";
+            bool offered = _chatFeed.For(p.Service)?.CanTurnOn == true;
+            string filled = $"{p.Key}|{readable}|{offered}|{(offered ? "" : p.Name)}"; // the offer doesn't name them
             if (_bodyFor == filled) return;
+            EndOffer();
             _bodyFor = filled;
             body.Children.Clear();
             if (readable) return;
-            string text = ChatLabel(p) != null ? L10n.Format("ChatSteamOnly", p.Name) : p.Service == FriendService.Xbox && ChatSwitches.Xbox ? L10n.Get("XboxChatIsOff") : L10n.Format("ChatNotHere", p.ServiceName);
+            if (offered)
+            {
+                _offer = new ChatOfferView(_host, p, L10n.Get("SteamChatTitle"),
+                [
+                    ("\uE7BA", L10n.Get("SteamChatRisk"), L10n.Get("SteamChatRiskBody")),
+                    ("\uE716", L10n.Get("SteamChatOnline"), L10n.Get("SteamChatOnlineOffer")),
+                    ("\uE72E", L10n.Get("SteamChatSignIn"), L10n.Get("SteamChatSignInBody")),
+                    ("\uE823", L10n.Get("ChatWhileOpen"), null),
+                ], () => TurnOnChat(p), LeaveOffer);
+                body.Children.Add(_offer.View);
+                return;
+            }
+            string text = p.Service == FriendService.Xbox && ChatSwitches.Xbox ? L10n.Get("XboxChatIsOff") : L10n.Format("ChatNotHere", p.ServiceName);
             body.Children.Add(Message("\uE8BD", null, text, null, null).View);
         }
 
@@ -350,7 +367,8 @@ namespace Scarlett.Surfaces
         private void AttachChat(Person p)
         {
             if (_chat != null || _body is not { } body || _chatFeed.For(p.Service) is not { Can.Read: true } service) return;
-            if (!_kept.Remove(p.Key, out _chat))
+            // One put aside under another account isn't this one's conversation.
+            if (!_kept.Remove(p.Key, out _chat) || _chat.Account != service.Me)
             {
                 _chat = new ChatView(_host, _chatFeed, p, service, enter: typing => OpenChat(p, typing), closed: EndChat);
                 _chat.TypingChanged += SizeForTyping;
@@ -363,6 +381,7 @@ namespace Scarlett.Surfaces
         private void PutChatAside()
         {
             EndChat();
+            EndOffer();
             if (_chat is not { } chat) return;
             _chat = null;
             _bodyFor = null;
@@ -375,10 +394,12 @@ namespace Scarlett.Surfaces
         /// A service's chat was turned on or off in Settings: its conversations go from the page. One with something in it
         /// that wasn't sent is put aside, there again if chat is turned back on.
         /// </summary>
-        private void ChatTurned(FriendService service)
+        /// <param name="channel">By a change of the update channel.</param>
+        private void ChatTurned(FriendService service, bool channel = false)
         {
-            _chatFeed.SettingChanged(service);
+            _chatFeed.SettingChanged(service, keepOpened: channel);
             if (_chat?.Friend.Service == service) PutChatAside();
+            EndOffer();
             _bodyFor = null;
             if (!_host.IsShowing(this))
             {
@@ -397,8 +418,12 @@ namespace Scarlett.Surfaces
             if (_chatFeed.For(p.Service) is not { } service) return false;
             if (!service.Can.Read)
             {
-                if (service.WebChat(p.Id) is not string url) return false;
-                WebChatPanel.Open(_host, url, p);
+                if (_offer is not { } offer || offer.Friend.Key != p.Key) return false;
+                if (offer.Active) return true;
+                if (!_host.HasFocus(this)) _host.SelectContentWithPointer(); // a touch while the cursor was on the header
+                offer.Enter();
+                SizeBanner();
+                RefreshFocus();
                 return true;
             }
             if (_model.Selected?.Key == p.Key) AttachChat(p);
@@ -415,9 +440,38 @@ namespace Scarlett.Surfaces
             return true;
         }
 
+        /// <summary>"Turn on", under the friend it was pressed for: their conversation opens in its place.</summary>
+        private void TurnOnChat(Person p)
+        {
+            if (Themes.ThemePreview.Holds(Themes.PreviewGate.SignIn)) return;
+            if (p.Service != FriendService.Steam || SteamChat.Account is not string account) return;
+            SettingsStore.Data.SteamChatAccount = account;
+            SettingsRowsBase.Saved(nameof(Models.ScarlettSettingsData.SteamChatAccount)); // ChatTurned takes this page away
+            // The cursor on the message box, not on a quick reply: a second press sends nothing.
+            if (OpenChat(p)) _chat?.CursorOnBox();
+        }
+
+        /// <summary>"Not now" or B: the list has the controller again, and the page stays as it is.</summary>
+        private void LeaveOffer()
+        {
+            if (_offer is not { Active: true } offer) return;
+            offer.Leave();
+            SizeBanner();
+            RefreshFocus();
+        }
+
+        private void EndOffer()
+        {
+            if (_offer == null) return;
+            LeaveOffer();
+            _offer = null;
+            _bodyFor = null;
+        }
+
         /// <summary>B in the conversation, another friend, or the page left: the list has the controller again.</summary>
         private void EndChat()
         {
+            LeaveOffer();
             if (_chat is not { Active: true } chat) return;
             chat.Leave();
             SizeBanner();

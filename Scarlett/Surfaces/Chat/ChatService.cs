@@ -7,11 +7,12 @@ namespace Scarlett.Surfaces
 {
     /// <summary>What Scarlett can do with a service's messages, so the page offers only that.</summary>
     /// <param name="Read">Conversations can be read here. Otherwise nothing is asked of the service.</param>
-    /// <param name="Send">Messages can be sent from Scarlett. Otherwise the page offers the service's own chat.</param>
+    /// <param name="Send">Messages can be sent from Scarlett. Off with <paramref name="Read"/> while its chat is off.</param>
     /// <param name="History">Messages from before Scarlett started can be read.</param>
     /// <param name="Unread">The service says what is unread.</param>
     /// <param name="MaxLength">The longest message it takes.</param>
-    internal sealed record ChatAbilities(bool Read, bool Send, bool History, bool Unread, int MaxLength);
+    /// <param name="Rewrites">It may list a message sent in words of its own (<see cref="ChatText.CouldBe"/>).</param>
+    internal sealed record ChatAbilities(bool Read, bool Send, bool History, bool Unread, int MaxLength, bool Rewrites = false);
 
     /// <summary>How a send ended, as far as the service said.</summary>
     internal enum ChatSend
@@ -47,8 +48,8 @@ namespace Scarlett.Surfaces
         /// <summary>The player's own id on the service; null while signed out.</summary>
         string? Me { get; }
 
-        /// <summary>The service's own chat with a friend as a web page, for a service Scarlett can't send on; null when there is none.</summary>
-        string? WebChat(string friendId) => null;
+        /// <summary>Its chat is off, and the player can turn it on beside the friend after reading what that means.</summary>
+        bool CanTurnOn => false;
 
         /// <summary>Messages can be had as they arrive (<see cref="LiveAsync"/>).</summary>
         bool HasLive => false;

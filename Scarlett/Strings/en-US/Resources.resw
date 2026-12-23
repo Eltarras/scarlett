@@ -11145,18 +11145,6 @@
     <value>Back to friends</value>
     <comment>Hint for B in a conversation: back to the list of friends</comment>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>Steam chat</value>
-    <comment>Friends page: X on a Steam friend, opens Steam's own chat page inside Scarlett</comment>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>Reply in Steam chat</value>
-    <comment>Button under a Steam conversation that can only be read here; opens Steam's own chat page</comment>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>Messages with {0} are in Steam's own chat, which opens here in Scarlett.</value>
-    <comment>Friends page, in place of the messages with a Steam friend. {0} is their name</comment>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>Scarlett can't show {0} messages yet.</value>
     <comment>Friends page, in place of the messages with a friend on a service Scarlett has no messages for. {0} is the service (Epic)</comment>
@@ -11289,8 +11277,53 @@
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>{0} can't be reached</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>Scarlett connected to {0} too often. Try again in an hour</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett stopped and won't try again by itself.</value>
+  </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>Steam chat (experimental)</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>Read and answer Steam friends on the Friends page. Unofficial, and not allowed by Steam's terms.</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>Link your Steam account first</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>Chat with Steam friends in Scarlett</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>Unofficial, and not allowed by Steam's terms</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>Steam could limit an account that uses it. We know of no such case. It may stop working at any time.</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>Friends see you online on Steam while the Friends page is open</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>Also if you had chosen Invisible. You can turn that off below; messages may then not arrive.</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>Also if you had chosen Invisible. You can change that in Settings → Accounts.</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>Uses the Steam sign-in you already have</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>Scarlett saves no new password or key, and no messages: only when you last opened a conversation.</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>Connected only while the Friends page is open</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>Never while you play. You can turn it off again here.</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>Show me as online on Steam</value>
   </data>
   <data name="XboxChat" xml:space="preserve">
     <value>Xbox chat</value>

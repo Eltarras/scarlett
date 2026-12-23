@@ -10841,15 +10841,6 @@ X / Y · X / Y
   <data name="ChatBack" xml:space="preserve">
     <value>العودة إلى الأصدقاء</value>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>محادثة Steam</value>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>الرد في محادثة Steam</value>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>الرسائل مع {0} موجودة في محادثة Steam، وتُفتح هنا داخل Scarlett.</value>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>لا يستطيع Scarlett عرض رسائل {0} بعد.</value>
   </data>
@@ -10961,8 +10952,53 @@ X / Y · X / Y
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>يتعذر الوصول إلى {0}</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>اتصل Scarlett بـ {0} مرات كثيرة جدًا. حاول مرة أخرى خلال ساعة</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>توقف Scarlett ولن يحاول مجددًا من تلقاء نفسه.</value>
+  </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>محادثة Steam (تجريبية)</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>اقرأ رسائل أصدقائك على Steam ورد عليها في صفحة الأصدقاء. ميزة غير رسمية ولا تسمح بها شروط Steam.</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>اربط حسابك على Steam أولًا</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>الدردشة مع أصدقاء Steam في Scarlett</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>غير رسمية ولا تسمح بها شروط Steam</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>قد تقيّد Steam حسابًا يستخدمها. لا نعرف حالة كهذه. وقد تتوقف عن العمل في أي وقت.</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>يراك الأصدقاء متصلًا على Steam ما دامت صفحة الأصدقاء مفتوحة</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>حتى لو كنت قد اخترت الظهور كغير مرئي. يمكنك إيقاف ذلك أدناه، وقد لا تصل الرسائل حينها.</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>حتى لو كنت قد اخترت الظهور كغير مرئي. يمكنك تغيير ذلك في الإعدادات ← الحسابات.</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>تستخدم تسجيل دخولك الحالي إلى Steam</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>لا يحفظ Scarlett أي كلمة مرور أو مفتاح جديد ولا أي رسائل، بل وقت آخر فتح لكل محادثة فقط.</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>متصلة فقط ما دامت صفحة الأصدقاء مفتوحة</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>لا تتصل أبدًا أثناء اللعب. ويمكنك إيقافها من هنا في أي وقت.</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>إظهاري متصلًا على Steam</value>
   </data>
   <data name="XboxChat" xml:space="preserve">
     <value>محادثة Xbox</value>

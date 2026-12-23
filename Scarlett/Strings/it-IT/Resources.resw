@@ -10923,15 +10923,6 @@ Menu · M    View · V</value>
   <data name="ChatBack" xml:space="preserve">
     <value>Torna agli amici</value>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>Chat di Steam</value>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>Rispondi nella chat di Steam</value>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>I messaggi con {0} sono nella chat di Steam, che si apre qui in Scarlett.</value>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>Scarlett non può ancora mostrare i messaggi di {0}.</value>
   </data>
@@ -11043,8 +11034,53 @@ Menu · M    View · V</value>
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>{0} non è raggiungibile</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>Scarlett si è connesso a {0} troppo spesso. Riprova tra un’ora</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett si è fermato e non riproverà da solo.</value>
+  </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>Chat di Steam (sperimentale)</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>Leggi e rispondi agli amici di Steam nella pagina Amici. Non è ufficiale e i termini di Steam non lo consentono.</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>Collega prima il tuo account Steam</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>Chatta con gli amici di Steam in Scarlett</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>Non è ufficiale e i termini di Steam non lo consentono</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>Steam potrebbe limitare un account che la usa. Non conosciamo casi del genere. Può smettere di funzionare in qualsiasi momento.</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>Gli amici ti vedono online su Steam mentre la pagina Amici è aperta</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>Anche se avevi scelto Invisibile. Puoi disattivarlo qui sotto; i messaggi potrebbero allora non arrivare.</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>Anche se avevi scelto Invisibile. Puoi cambiarlo in Impostazioni → Account.</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>Usa l’accesso a Steam che hai già</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>Scarlett non salva nuove password o chiavi, né messaggi: solo quando hai aperto l’ultima volta una conversazione.</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>Connessa solo mentre la pagina Amici è aperta</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>Mai mentre giochi. Puoi disattivarla di nuovo qui.</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>Mostrami online su Steam</value>
   </data>
   <data name="XboxChat" xml:space="preserve">
     <value>Chat di Xbox</value>

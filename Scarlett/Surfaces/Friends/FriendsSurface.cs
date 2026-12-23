@@ -123,7 +123,11 @@ namespace Scarlett.Surfaces
             host.Lifetime.On(() => chatFeed.Arrived += arrived, () => chatFeed.Arrived -= arrived, "ChatFeed.Arrived (friends)");
             host.Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e =>
             {
-                if (e.Setting == nameof(ScarlettSettingsData.XboxChatOff)) ChatTurned(FriendService.Xbox);
+                if (e.Setting == nameof(ScarlettSettingsData.SteamChatAccount)) ChatTurned(FriendService.Steam);
+                else if (e.Setting == nameof(ScarlettSettingsData.XboxChatOff)) ChatTurned(FriendService.Xbox);
+                else if (e.Setting == nameof(ScarlettSettingsData.SteamChatKeepStatus)) _chatFeed.SettingChanged(FriendService.Steam);
+                // Steam's messages are on the Experimental channel only: on Stable an open connection ends now.
+                else if (e.Setting == nameof(ScarlettSettingsData.UpdateChannel)) ChatTurned(FriendService.Steam, channel: true);
             }), "setting.changed (friends)");
             host.Lifetime.Defer(() => { _settle?.Stop(); EndChat(); chatFeed.SetShowing(false); }, "the Friends page's conversation");
         }
@@ -341,6 +345,7 @@ namespace Scarlett.Surfaces
         public bool HandleInput(PadButton button)
         {
             if (_chat is { Active: true } chat) return chat.HandleInput(button);
+            if (_offer is { Active: true } offer) return offer.HandleInput(button);
             if (_nobodyButton is { } nobody && button == PadButton.A) { nobody.Press(); return true; }
             if (_drawn != null && _drawn.Input(_host, this, button)) return true;
             switch (button)
@@ -375,6 +380,7 @@ namespace Scarlett.Surfaces
         public void AddHints(List<(string Glyph, string Label)> hints)
         {
             if (_chat is { Active: true } chat) { chat.AddHints(hints, _shortHints); return; }
+            if (_offer is { Active: true } offer) { offer.AddHints(hints, _shortHints); return; }
             if (_nobodyButton != null) hints.Add(("A", L10n.Get("Select")));
             else if (_onMore) hints.Add(("A", L10n.Get("FriendsOpenAccounts")));
             else if (_onNotice) hints.Add(("A", NoticeWords().Button));
@@ -406,7 +412,7 @@ namespace Scarlett.Surfaces
             bool focused = _host.HasFocus(this);
             int index = OnFriend ? _model.Index : -1;
             // While the conversation has the controller the row keeps its fill and the ring is in there.
-            int ring = focused && _chat is not { Active: true } ? index : -1;
+            int ring = focused && !Chatting ? index : -1;
             var fillColor = Palette.LightAt(Theming.Opacity.Fill);
             bool newFill = _fill == null || fillColor != _fillColor;
             if (newFill)
@@ -438,6 +444,7 @@ namespace Scarlett.Surfaces
             }
             if (_nobodyButton is { } nobody) nobody.Button.BorderBrush = focused ? Palette.FocusRingBrush : NoRing;
             _chat?.RefreshFocus();
+            _offer?.RefreshFocus();
             if (showing && _rows.Count > 0 && _scroll is { } scroll)
             {
                 if (scroll.ViewportHeight > 0) Follow(scroll);

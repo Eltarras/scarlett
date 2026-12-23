@@ -50,6 +50,7 @@ namespace Scarlett.Surfaces
                     Note = () => SteamExpired ? L10n.Get("SteamSignInExpiredDetail") : null,
                     ExtraLabel = () => SteamExpired ? L10n.Get("SignInAgain") : null, ExtraAction = _signIn.OpenSteamSignIn,
                     Invoke = _signIn.OpenSteamSignIn },
+                .. SteamChat.Offered ? new[] { SteamChatRow() } : [],
                 new() { Label = L10n.Get("XboxFriends"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("XboxFriendsDescription"),
                     Value = () => XboxFriends.SignedIn ? XboxFriends.Gamertag ?? L10n.Get("SignedIn")
@@ -62,6 +63,34 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("StoreSetup"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("StoreSetupDescription"), Invoke = _signIn.OpenStoreSetup },
             ];
+        }
+
+        /// <summary>Steam messages on the Friends page: off until the player has read what that means (accounts).</summary>
+        private PadRow SteamChatRow()
+        {
+            var d = SettingsStore.Data;
+            return new()
+            {
+                Label = L10n.Get("SteamChatExperimental"), Glyph = "\uE8BD", OpensPage = true, Indent = true,
+                Detail = L10n.Get("SteamChatDescription"),
+                Value = () => L10n.Get(SteamChat.TurnedOn ? "On" : "Off"),
+                Blocked = () => SteamChat.Account == null ? L10n.Get("SteamChatNeedsAccount") : null,
+                Invoke = () => ChatConsentPanel.Open(Settings, "Steam", L10n.Get("SteamChatTitle"),
+                [
+                    new("\uE7BA", L10n.Get("SteamChatRisk"), L10n.Get("SteamChatRiskBody")),
+                    new("\uE716", L10n.Get("SteamChatOnline"), L10n.Get("SteamChatOnlineBody")),
+                    new("\uE72E", L10n.Get("SteamChatSignIn"), L10n.Get("SteamChatSignInBody")),
+                    new("\uE7E8", L10n.Get("ChatWhileOpen"), L10n.Get("ChatWhileOpenBody")),
+                ], SteamChat.TurnedOn, on =>
+                {
+                    d.SteamChatAccount = on ? SteamChat.Account : null;
+                    Saved(nameof(d.SteamChatAccount));
+                }, new PadRow
+                {
+                    Label = L10n.Get("SteamChatShowOnline"), Glyph = "\uE716",
+                    IsOn = () => !d.SteamChatKeepStatus, Adjust = _ => { d.SteamChatKeepStatus = !d.SteamChatKeepStatus; Saved(nameof(d.SteamChatKeepStatus)); },
+                }),
+            };
         }
 
         /// <summary>Xbox messages on the Friends page: on with the Xbox sign-in, until the player turns them off (accounts).</summary>
