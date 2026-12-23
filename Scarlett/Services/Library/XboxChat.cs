@@ -32,12 +32,25 @@ namespace Scarlett.Services.Library
 
         /// <summary>Answers in a row that didn't take the sign-in: the first may be a token grown old, which the next call renews.</summary>
         private int _unauthorized;
+        /// <summary>When the last of those came: one asked before it, with the same token, says nothing more.</summary>
+        private long _unauthorizedAt;
+        private bool _liveUnauthorized;
 
         public async Task LiveAsync(Action<ChatEvent> said, CancellationToken ct)
         {
             if (!XboxFriends.SignedIn || await XboxFriends.AuthorizationAsync() is not string auth || XboxFriends.Xuid is not string me)
                 throw new InvalidDataException("no Xbox Live token");
-            await new XboxLiveMessages(Http).RunAsync(me, auth, said, ct);
+            try
+            {
+                await new XboxLiveMessages(Http).RunAsync(me, auth, e => { _liveUnauthorized = false; said(e); }, ct);
+            }
+            catch (ChatRefusedException ex) when (ex is { LiveOnly: true, Why: ChatStop.SignInEnded } && !_liveUnauthorized)
+            {
+                // A token grown old, as with the other calls: the next try, once, has a new one.
+                _liveUnauthorized = true;
+                XboxFriends.ForgetToken();
+                throw new HttpRequestException(ex.Message, null, HttpStatusCode.Unauthorized);
+            }
         }
 
         private static string Language => CultureInfo.CurrentUICulture.Name is { Length: > 0 } l ? l : "en-US";
@@ -131,11 +144,18 @@ namespace Scarlett.Services.Library
 
         private async Task<string> SendAsync(HttpRequestMessage request, string what)
         {
+            long asked = Environment.TickCount64;
             using var response = await Http.SendAsync(request);
             var body = await response.Content.ReadAsStringAsync();
             // A token Xbox Live no longer takes: the next call renews it.
             if (response.StatusCode == HttpStatusCode.Unauthorized) XboxFriends.ForgetToken();
-            int refused = response.StatusCode == HttpStatusCode.Unauthorized ? ++_unauthorized : _unauthorized = 0;
+            if (response.StatusCode != HttpStatusCode.Unauthorized) _unauthorized = 0;
+            else if (_unauthorized == 0 || asked > _unauthorizedAt)
+            {
+                _unauthorized++;
+                _unauthorizedAt = Environment.TickCount64;
+            }
+            int refused = _unauthorized;
             if (!response.IsSuccessStatusCode)
             {
                 string answer = $"{what}: {(int)response.StatusCode}, answer {XboxMessageData.Shape(body)}";

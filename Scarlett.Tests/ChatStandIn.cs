@@ -116,7 +116,12 @@ namespace Scarlett.Tests
 
             public async Task<string?> ReadTextAsync() => await ReadAsync() is { } data ? Encoding.UTF8.GetString(data) : null;
 
-            public Task CloseAsync() => socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, stopping);
+            /// <summary>Closes and waits for the client to: ended at once, what it hasn't read yet could be lost with the connection.</summary>
+            public async Task CloseAsync()
+            {
+                await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, stopping);
+                while (await ReadAsync() != null) { }
+            }
         }
     }
 }

@@ -30,7 +30,20 @@ namespace Scarlett.Services.Sleep
     internal static partial class SleepCoordinator
     {
         /// <summary>Where the flow is. Anything but Idle means Scarlett ignores controller and Ally-button input.</summary>
-        public static State Current { get; private set; }
+        public static State Current
+        {
+            get => _current;
+            private set
+            {
+                bool before = Active;
+                _current = value;
+                if (Active != before) Safely("telling that the flow began or ended", () => ActiveChanged?.Invoke());
+            }
+        }
+        private static State _current;
+
+        /// <summary><see cref="Active"/> changed: what stays connected lets go before the device sleeps. On the UI thread.</summary>
+        public static event Action? ActiveChanged;
         public static bool Active => Current != State.Idle;
 
         /// <summary>How long each way of asking for sleep gets to turn the screen off.</summary>

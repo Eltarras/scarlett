@@ -65,6 +65,9 @@ namespace Scarlett.Surfaces
         /// <summary>Messages that arrived by themselves: the last read begun by then. That one and those before may not have them yet.</summary>
         private readonly Dictionary<string, int> _arrived = new(StringComparer.Ordinal);
 
+        /// <summary>Messages taken back: the last read begun by then. That one and those before may still have them.</summary>
+        private readonly Dictionary<string, int> _removed = new(StringComparer.Ordinal);
+
         /// <summary>A message sent from here that the conversation doesn't list yet.</summary>
         private sealed class Outgoing
         {
@@ -247,6 +250,7 @@ namespace Scarlett.Surfaces
         /// <summary>A message was taken back.</summary>
         public void Remove(string id)
         {
+            _removed[id] = _reads;
             if (_received.RemoveAll(m => m.Id == id) > 0) Changed?.Invoke();
         }
 
@@ -321,6 +325,7 @@ namespace Scarlett.Surfaces
         /// <param name="number">The read the page is from (<see cref="_arrived"/>).</param>
         private void Merge(IReadOnlyList<ChatMessage> page, bool newest, int number)
         {
+            page = page.Where(m => !(_removed.TryGetValue(m.Id, out int gone) && number <= gone)).ToList();
             var ids = new HashSet<string>(page.Select(m => m.Id), StringComparer.Ordinal);
             DateTimeOffset? from = newest && page.Count > 0 ? page.Min(m => m.At) : null;
             // The newest page covers its own time: what it no longer lists there was deleted, unless it came after the page was asked for.

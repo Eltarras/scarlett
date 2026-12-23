@@ -81,6 +81,18 @@ namespace Scarlett.Surfaces
         /// <summary>A connection that held this long was a good one: what ended it isn't counted with the failures before.</summary>
         public static readonly TimeSpan Held = TimeSpan.FromMinutes(1);
 
+        /// <summary>The page has to show this long first: passing through it on the way to another tab connects to nothing.</summary>
+        public static readonly TimeSpan Settle = TimeSpan.FromSeconds(1);
+
+        /// <summary>From one connection's start to the next's, however often the page is left and opened again.</summary>
+        public static readonly TimeSpan Gap = TimeSpan.FromSeconds(5);
+
+        /// <summary>A visit this long after the last connection ended starts afresh; sooner, its failures still count.</summary>
+        public static readonly TimeSpan Forgiven = TimeSpan.FromMinutes(1);
+
+        /// <summary>After "too much was asked", the live connection is left alone this long.</summary>
+        public static readonly TimeSpan TooMuchRest = TimeSpan.FromMinutes(15);
+
         /// <summary>After this many failures in a row it isn't tried again by itself.</summary>
         public const int MostFailures = 4;
 
@@ -89,6 +101,17 @@ namespace Scarlett.Surfaces
 
         public static TimeSpan InboxEvery(bool live, bool conversationOpen) =>
             live ? LiveEvery : conversationOpen ? OpenEvery : MessagePopupRule.InFrontEvery;
+
+        /// <summary>How long still to wait before connecting; zero: now.</summary>
+        /// <param name="shown">Since when the page shows.</param>
+        /// <param name="began">When the last connection was started, and <paramref name="ended"/> when it ended.</param>
+        public static TimeSpan Wait(DateTimeOffset now, DateTimeOffset shown, DateTimeOffset began, DateTimeOffset ended, int failures)
+        {
+            var from = shown + Settle;
+            if (began + Gap > from) from = began + Gap;
+            if (ended + Rest(failures) > from) from = ended + Rest(failures);
+            return from > now ? from - now : TimeSpan.Zero;
+        }
 
         /// <summary>How long to leave it after this many failures in a row: at once after a good connection dropped, then 15 s, 1 min, 4 min.</summary>
         public static TimeSpan Rest(int failures) =>

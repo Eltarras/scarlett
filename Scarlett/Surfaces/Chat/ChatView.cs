@@ -219,6 +219,8 @@ namespace Scarlett.Surfaces
         {
             var stop = _feed.StopOf(Friend.Service);
             var before = _model.Stopped;
+            // Something was open over the page meanwhile: what came is seen only now.
+            if (_active && _asked) MarkSeen();
             if (stop == before) return;
             if (stop != ChatStop.None) StopTyping("the service refused");
             _model.SetStopped(stop);
@@ -441,7 +443,7 @@ namespace Scarlett.Surfaces
         /// <summary>Read here: not unread any more, and the inbox's next answer with this message isn't news.</summary>
         private void MarkSeen()
         {
-            if (_model.Status != ChatStatus.Ready) return;
+            if (_model.Status != ChatStatus.Ready || _feed.Covered) return;
             _feed.Saw(Friend, _model.Newest);
         }
 

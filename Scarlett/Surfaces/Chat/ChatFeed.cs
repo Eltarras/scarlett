@@ -52,8 +52,12 @@ namespace Scarlett.Surfaces
             public int LiveFailures;
             /// <summary>When the last connection ended, for how long to leave it.</summary>
             public DateTimeOffset LiveEnded = DateTimeOffset.MinValue;
-            /// <summary>The service doesn't give this sign-in a live connection: messages are asked for instead, until Scarlett is started again.</summary>
-            public bool NoLive;
+            public DateTimeOffset LiveBegan = DateTimeOffset.MinValue;
+            /// <summary>Until when no live connection is asked for, as the service doesn't give this sign-in one: messages are asked for instead.</summary>
+            public DateTimeOffset NoLiveUntil = DateTimeOffset.MinValue;
+            public bool NoLive => DateTimeOffset.UtcNow < NoLiveUntil;
+            /// <summary>The account last seen signed in: what is known here, a refusal included, is about that one.</summary>
+            public string? Seen;
             /// <summary>Something changed that only the inbox tells.</summary>
             public bool Again;
             /// <summary>For what waits for the connection: true once it stands, false when it won't.</summary>
@@ -74,7 +78,11 @@ namespace Scarlett.Surfaces
         private readonly object _saving = new();
         private volatile int _saves;
         private string? _open;
-        private bool _inFront, _showing;
+        private bool _inFront, _showing, _behind;
+        /// <summary>Since when the Friends page is on screen.</summary>
+        private DateTimeOffset _shown = DateTimeOffset.MinValue;
+        /// <summary>For a connection that has to wait a moment (<see cref="ChatLiveRule.Wait"/>), sooner than the timer's next look.</summary>
+        private readonly DispatcherQueueTimer _soon;
         private readonly DispatcherQueue _dispatcher;
 
         public ChatFeed(DispatcherQueue dispatcher, IEnumerable<IChatService> services)
@@ -86,6 +94,9 @@ namespace Scarlett.Surfaces
             _timer.Interval = MessagePopupRule.InFrontEvery;
             _timer.IsRepeating = true;
             _timer.Tick += (_, _) => Look(nudged: false);
+            _soon = dispatcher.CreateTimer();
+            _soon.IsRepeating = false;
+            _soon.Tick += (_, _) => Look(nudged: false);
         }
 
         /// <summary>What is unread, or a friend's last message, may have changed.</summary>
@@ -127,7 +138,7 @@ namespace Scarlett.Surfaces
                 int count = 0;
                 foreach (var line in _lines)
                     foreach (var key in line.Inbox.UnreadKeys)
-                        if (key != _open && IsFriend(key)) count++;
+                        if ((key != _open || _behind) && IsFriend(key)) count++;
                 return count;
             }
         }
@@ -136,7 +147,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>The last message with a friend, for their row; null when none is known.</summary>
         public ChatPeek? Peek(Person p) => LineOf(p.Service)?.Inbox is { } inbox && inbox.With(p.Key)?.Last is { } last
-            ? new ChatPeek(last.Id, last.Text, last.At, p.Key != _open && inbox.IsUnread(p.Key)) : null;
+            ? new ChatPeek(last.Id, last.Text, last.At, (p.Key != _open || _behind) && inbox.IsUnread(p.Key)) : null;
 
         /// <summary>
         /// Scarlett came to the front or left it. In front the inboxes are read soon, then every 30 s; otherwise the timer
@@ -154,20 +165,57 @@ namespace Scarlett.Surfaces
             else
             {
                 _timer.Stop();
+                _soon.Stop();
                 foreach (var line in _lines) Disconnect(line);
             }
         }
+
+        /// <summary>Something is open over the page (Settings, a game's page): what arrives now isn't seen.</summary>
+        public bool Covered => _behind;
+
+        public void SetCovered(bool covered)
+        {
+            if (covered == _behind) return;
+            bool shows = Shows;
+            _behind = covered;
+            ShowsChanged(shows);
+            if (_open != null) Changed?.Invoke();
+        }
+
+        /// <summary>The device goes to sleep or its screen off, or it is back: live connections end at once, and come back at once.</summary>
+        public void RestChanged()
+        {
+            if (Asleep) foreach (var line in _lines) Disconnect(line);
+            else if (_inFront) Look(nudged: true);
+        }
+
+        private static bool Asleep => Services.Sleep.SleepCoordinator.Active || OverlayService.ScreenOff;
+
+        private bool Shows => _showing && !_behind;
 
         /// <summary>The Friends page shows, or was left: live connections stand only while it does.</summary>
         public void SetShowing(bool showing)
         {
             if (showing == _showing) return;
+            bool shows = Shows;
             _showing = showing;
-            // Failures of an earlier visit don't hold this one up.
-            if (showing) foreach (var line in _lines) line.LiveFailures = 0;
+            ShowsChanged(shows);
+        }
+
+        private void ShowsChanged(bool before)
+        {
+            if (Shows == before) return;
             SetPace();
-            if (showing) Look(nudged: true);
-            else foreach (var line in _lines) Disconnect(line);
+            if (!Shows)
+            {
+                _soon.Stop();
+                foreach (var line in _lines) Disconnect(line);
+                return;
+            }
+            _shown = DateTimeOffset.UtcNow;
+            // Failures of an earlier visit don't hold this one up, unless it was only just now.
+            foreach (var line in _lines) if (_shown - line.LiveEnded >= ChatLiveRule.Forgiven) line.LiveFailures = 0;
+            if (_inFront) Look(nudged: true);
         }
 
         /// <summary>Why nothing is asked of a service at the moment; None while all is well.</summary>
@@ -180,6 +228,7 @@ namespace Scarlett.Surfaces
             DebugLogger.Log($"[Chat] {service}: the player asks again");
             line.Stop = ChatStop.None;
             line.Failures = line.LiveFailures = 0;
+            line.NoLiveUntil = DateTimeOffset.MinValue;
             line.LastRead = DateTimeOffset.MinValue;
             Changed?.Invoke();
             Look(nudged: true);
@@ -251,7 +300,7 @@ namespace Scarlett.Surfaces
         private void Look(bool nudged)
         {
             if (SettingsStore.Data.HideFriends) return; // nowhere to read them
-            bool asleep = Services.Sleep.SleepCoordinator.Active || OverlayService.ScreenOff;
+            bool asleep = Asleep;
             var now = DateTimeOffset.UtcNow;
             foreach (var line in _lines)
             {
@@ -259,8 +308,17 @@ namespace Scarlett.Surfaces
                 if (!line.Service.SignedIn)
                 {
                     Disconnect(line);
-                    if (line.Inbox.Baselined || line.Account != null) Forget(line, null);
+                    if (line.Inbox.Baselined || line.Account != null || line.Seen != null || line.Stop != ChatStop.None || line.NoLive) Forget(line, null);
                     continue;
+                }
+                if (line.Service.Me is { } me)
+                {
+                    if (line.Seen != null && line.Seen != me)
+                    {
+                        Disconnect(line);
+                        Forget(line, me);
+                    }
+                    line.Seen = me;
                 }
                 KeepLive(line, asleep, now);
                 if (line.Reading || line.Stop != ChatStop.None || (line.Service.NeedsLive && !line.LiveUp)) continue;
@@ -273,7 +331,7 @@ namespace Scarlett.Surfaces
         /// <summary>The timer looks as often as the quickest service needs.</summary>
         private void SetPace()
         {
-            var every = _lines.Any(l => l.Service.Can.Read && !l.LiveUp && (EveryOf(l) < MessagePopupRule.InFrontEvery || (_showing && l.Service.HasLive && !l.NoLive)))
+            var every = _lines.Any(l => l.Service.Can.Read && !l.LiveUp && (EveryOf(l) < MessagePopupRule.InFrontEvery || (Shows && l.Service.HasLive && !l.NoLive)))
                 ? ChatLiveRule.OpenEvery : MessagePopupRule.InFrontEvery;
             if (_timer.Interval != every) _timer.Interval = every;
         }
@@ -284,9 +342,20 @@ namespace Scarlett.Surfaces
         private void KeepLive(Line line, bool asleep, DateTimeOffset now)
         {
             if (!line.Service.HasLive) return;
-            bool wanted = ChatLiveRule.Wanted(_inFront, _showing, asleep, line.Service.SignedIn, line.Stop, line.NoLive);
+            bool wanted = ChatLiveRule.Wanted(_inFront, Shows, asleep, line.Service.SignedIn, line.Stop, line.NoLive);
             if (!wanted || (line.Live != null && line.LiveAccount != line.Service.Me)) Disconnect(line);
-            if (!wanted || line.Live != null || line.LiveFailures >= ChatLiveRule.MostFailures || now - line.LiveEnded < ChatLiveRule.Rest(line.LiveFailures)) return;
+            if (!wanted || line.Live != null || line.LiveFailures >= ChatLiveRule.MostFailures) return;
+            var wait = ChatLiveRule.Wait(now, _shown, line.LiveBegan, line.LiveEnded, line.LiveFailures);
+            if (wait > TimeSpan.Zero)
+            {
+                // The timer looks again by itself every so often; this is for when that is too late.
+                if (wait < ChatLiveRule.OpenEvery && !_soon.IsRunning)
+                {
+                    _soon.Interval = wait + TimeSpan.FromMilliseconds(50);
+                    _soon.Start();
+                }
+                return;
+            }
             _ = LiveAsync(line);
         }
 
@@ -313,6 +382,7 @@ namespace Scarlett.Surfaces
             using var live = new CancellationTokenSource();
             line.Live = live;
             line.LiveAccount = line.Service.Me;
+            line.LiveBegan = DateTimeOffset.UtcNow;
             line.LiveUp = false;
             string ended = "closed";
             ChatRefusedException? refused = null;
@@ -330,7 +400,7 @@ namespace Scarlett.Surfaces
             Ended(line);
             if (refused is { LiveOnly: true })
             {
-                line.NoLive = true;
+                line.NoLiveUntil = refused.Why == ChatStop.TooMuch ? DateTimeOffset.UtcNow + ChatLiveRule.TooMuchRest : DateTimeOffset.MaxValue;
                 DebugLogger.Log($"[Chat] {service}: {refused.Message}; messages are asked for instead");
                 SetPace();
             }
@@ -338,7 +408,7 @@ namespace Scarlett.Surfaces
             else
             {
                 DebugLogger.Log($"[Chat] {service} live connection ended after {(held ? "a while" : "a moment")}: {ended}");
-                if (held) Look(nudged: false);
+                if (held || line.LiveFailures < ChatLiveRule.MostFailures) Look(nudged: false);
                 // Without it messages are still asked for; where they can't be, the player is told.
                 else if (line.LiveFailures >= ChatLiveRule.MostFailures && line.Service.NeedsLive)
                     Stop(line, new ChatRefusedException(ChatStop.NoAnswer, "not connected after several tries"));
@@ -375,6 +445,8 @@ namespace Scarlett.Surfaces
                 if (_pages.TryGetValue(named, out var known) && known.Page.Messages.All(m => m.Id != message.Id))
                     _pages[named] = (known.Page with { Messages = known.Page.Messages.Append(message).OrderBy(m => m.At).ToList() },
                         known.Newest is { } newest && newest < message.At ? message.At : known.Newest);
+                // An answer on its way may be from before it, and before the first one there is nothing to put it on.
+                line.Again |= line.Reading || !line.Inbox.Baselined;
                 bool news = line.Inbox.Arrived(service, friend, e.ConversationId, message);
                 Arrived?.Invoke(named, e);
                 if (news && _inFront && IsFriend(named) && line.Inbox.With(named) is { } conversation) NewMessage?.Invoke(conversation);
@@ -418,7 +490,10 @@ namespace Scarlett.Surfaces
             line.Inbox.Reset();
             line.Account = account;
             line.Stop = ChatStop.None; // the refusal was of the sign-in before
-            line.NoLive = false;
+            line.NoLiveUntil = DateTimeOffset.MinValue;
+            line.Seen = account;
+            line.LiveFailures = 0;
+            line.Again = true;
             foreach (var key in KeysOf(line))
             {
                 _pages.Remove(key);
@@ -433,9 +508,13 @@ namespace Scarlett.Surfaces
             line.Again = false;
             line.LastRead = DateTimeOffset.UtcNow;
             string service = line.Service.Service.ToString();
+            string? asked = line.Service.Me;
+            line.Inbox.ReadBegan();
             try
             {
                 var conversations = await line.Service.InboxAsync();
+                // Another account by now, or refused meanwhile: not this one's answer, or not wanted any more.
+                if (!line.Service.SignedIn || (asked != null && line.Service.Me != asked) || line.Stop != ChatStop.None) return;
                 if (conversations == null)
                 {
                     // Signed in, yet nothing to ask with (the sign-in couldn't be renewed, or no connection): as a failure,
@@ -443,7 +522,8 @@ namespace Scarlett.Surfaces
                     line.Failures++;
                     return;
                 }
-                if (line.Service.Me != line.Account) Forget(line, line.Service.Me);
+                if (line.Account != null && line.Service.Me != line.Account) Forget(line, line.Service.Me);
+                line.Account = line.Service.Me;
                 bool baseline = !line.Inbox.Baselined;
                 var fresh = line.Inbox.Update(conversations, line.Account);
                 if (baseline) DebugLogger.Log($"[Chat] {service} inbox read: {conversations.Count} conversations, {line.Inbox.UnreadCount} unread");

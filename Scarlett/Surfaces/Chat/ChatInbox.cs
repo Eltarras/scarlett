@@ -32,12 +32,21 @@ namespace Scarlett.Surfaces
 
         public IReadOnlyCollection<ChatConversation> Conversations => _conversations.Values;
 
+        /// <summary>Conversations with a message that arrived by itself since the read under way began: its answer may be from before it.</summary>
+        private readonly HashSet<string> _since = new(StringComparer.Ordinal);
+
+        /// <summary>A poll is asked for now: what arrives until its answer isn't taken back by it.</summary>
+        public void ReadBegan() => _since.Clear();
+
         /// <summary>
         /// Takes a poll's answer and gives the conversations with a new message from the friend: their last message
         /// changed since the last poll (or the conversation is new), and it isn't the player's own. The first poll is a
         /// silent baseline: what was there before Scarlett started isn't news. Muted conversations are never news.
         /// </summary>
-        public IReadOnlyList<ChatConversation> Update(IEnumerable<ChatConversation> now, string? me)
+        public IReadOnlyList<ChatConversation> Update(IEnumerable<ChatConversation> now, string? me) =>
+            Take(now.Where(c => !_since.Contains(c.Key)), me);
+
+        private IReadOnlyList<ChatConversation> Take(IEnumerable<ChatConversation> now, string? me)
         {
             bool baseline = !Baselined;
             Me = me;
@@ -117,7 +126,8 @@ namespace Scarlett.Surfaces
             if (!Baselined) return false;
             var before = With(service.ToString().ToLowerInvariant() + ":" + friendId);
             if (before?.Last is { } last && last.At > message.At) return false; // late, after a newer one
-            return Update(new[] { new ChatConversation(service, friendId, before?.Id ?? conversationId ?? friendId, ServiceRead: false, before?.Muted ?? false, message) }, Me).Count > 0;
+            _since.Add(service.ToString().ToLowerInvariant() + ":" + friendId);
+            return Take(new[] { new ChatConversation(service, friendId, before?.Id ?? conversationId ?? friendId, ServiceRead: false, before?.Muted ?? false, message) }, Me).Count > 0;
         }
 
         /// <summary>The friend of a conversation known only by its own id; null when the inbox hasn't listed it.</summary>
@@ -135,6 +145,7 @@ namespace Scarlett.Surfaces
         {
             _last.Clear();
             _conversations.Clear();
+            _since.Clear();
             Baselined = false;
             Me = null;
         }

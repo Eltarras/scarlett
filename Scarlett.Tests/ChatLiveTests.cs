@@ -151,6 +151,38 @@ namespace Scarlett.Tests
             Assert.Equal(new double[] { 0, 15, 60, 240, 300 }, Enumerable.Range(0, 5).Select(n => ChatLiveRule.Rest(n).TotalSeconds));
         }
 
+        [Fact]
+        public void PassingThroughFriendsConnectsToNothingAndComingBackDoesntConnectAtOnce()
+        {
+            var never = DateTimeOffset.MinValue;
+            double Wait(double now, double shown, DateTimeOffset began, DateTimeOffset ended, int failures = 0) =>
+                ChatLiveRule.Wait(Noon.AddSeconds(now), Noon.AddSeconds(shown), began, ended, failures).TotalSeconds;
+            Assert.Equal(1, Wait(0, 0, never, never));
+            Assert.Equal(0, Wait(1, 0, never, never));
+            Assert.Equal(3, Wait(2, 1, Noon, Noon.AddSeconds(1))); // connected at 0, left at 1: not before 5
+            Assert.Equal(0, Wait(60, 0, Noon, Noon.AddSeconds(59))); // a good one dropped
+            Assert.Equal(14, Wait(60, 0, Noon, Noon.AddSeconds(59), failures: 1));
+        }
+
+        [Fact]
+        public void AnInboxReadFromBeforeAMessageCameDoesntTakeItBackOrMakeItNewsAgain()
+        {
+            ChatConversation At(string id, int minute) => new(FriendService.Xbox, Kai, "c1", ServiceRead: false, Muted: false, Msg(id, Kai, minute));
+            var inbox = new ChatInbox();
+            inbox.ReadBegan();
+            inbox.Update(new[] { At("m1", 1) }, Me);
+            inbox.ReadBegan();
+            Assert.True(inbox.Arrived(FriendService.Xbox, Kai, "c1", Msg("m2", Kai, 2)));
+            Assert.Empty(inbox.Update(new[] { At("m1", 1) }, Me));
+            Assert.Equal("m2", inbox.With("xbox:" + Kai)!.Last!.Id);
+            inbox.ReadBegan();
+            Assert.Empty(inbox.Update(new[] { At("m2", 2) }, Me));
+            // Taken back on the service: the next read's answer counts.
+            inbox.ReadBegan();
+            Assert.Empty(inbox.Update(new[] { At("m1", 1) }, Me));
+            Assert.Equal("m1", inbox.With("xbox:" + Kai)!.Last!.Id);
+        }
+
         // ── A message that arrives by itself ────────────────────────────
 
         private static ChatMessage Msg(string id, string sender, int minutes, string text = "x") => new(id, sender, Noon.AddMinutes(minutes), text, false);
