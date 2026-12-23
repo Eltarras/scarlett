@@ -455,10 +455,13 @@ namespace Scarlett.Surfaces
             foreach (var part in _bottom.Children)
                 if (part != _stopRow && part != _repliesScroll) part.Visibility = stopped ? Visibility.Collapsed : Visibility.Visible;
             if (_repliesScroll != null) _repliesScroll.Visibility = stopped || _compact ? Visibility.Collapsed : Visibility.Visible;
-            if (stopped) _stopBody.Text = L10n.Format(_model.Stopped switch
+            if (stopped) _stopBody.Text = _model.Stopped switch
             {
-                ChatStop.Refused => "ChatStoppedRefusedBody0", ChatStop.SignInEnded => "ChatStoppedSignInBody0", ChatStop.TurnedOff => "ChatStoppedOffBody0", _ => "ChatStoppedBody",
-            }, Friend.ServiceName);
+                ChatStop.Refused => L10n.Format("ChatStoppedRefusedBody0", Friend.ServiceName),
+                ChatStop.SignInEnded => L10n.Format("ChatStoppedSignInBody0", Friend.ServiceName),
+                ChatStop.TurnedOff => L10n.Format("ChatStoppedOffBody0", Friend.ServiceName),
+                _ => L10n.Get("ChatStoppedBody"),
+            };
             if (stopped) _stopTitle.Text = L10n.Format(_model.Stopped switch
             {
                 ChatStop.TooMuch => "ChatStoppedTooMuch0", ChatStop.SignInEnded => "ChatStoppedSignIn0", ChatStop.Elsewhere => "ChatStoppedElsewhere0",

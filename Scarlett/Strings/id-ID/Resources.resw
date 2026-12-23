@@ -10735,7 +10735,7 @@
     <value>Tidak pernah saat kamu bermain. Filter kata Epic tidak diterapkan di sini. Kamu bisa mematikannya lagi di sini.</value>
   </data>
   <data name="EpicChatOpenOffer" xml:space="preserve">
-    <value>Filter kata Epic tidak diterapkan di sini. Kamu bisa mematikannya lagi di Pengaturan → Akun.</value>
+    <value>Filter kata Epic tidak diterapkan di sini. Kamu bisa mematikan obrolan ini lagi di Pengaturan → Akun.</value>
   </data>
   <data name="ChatStoppedRefusedBody0" xml:space="preserve">
     <value>Scarlett tidak akan mencoba lagi sendiri. Coba lagi nanti, atau mengobrol di aplikasi {0}.</value>

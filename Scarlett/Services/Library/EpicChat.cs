@@ -38,18 +38,8 @@ namespace Scarlett.Services.Library
         public bool HasLive => true;
         public bool NeedsLive => true;
 
-        private (long At, string? Account)? _seen;
-
-        public bool CanTurnOn
-        {
-            get
-            {
-                if (!ChatSwitches.Epic || TurnedOn) return false;
-                // Asked with every move of the cursor, and the account is in a file.
-                if (_seen is not var (at, _) || Environment.TickCount64 - at > 5000) _seen = (Environment.TickCount64, Account);
-                return _seen?.Account != null;
-            }
-        }
+        /// <summary>Offered beside every Epic friend: they are only listed while signed in, and turning it on looks at the account again.</summary>
+        public bool CanTurnOn => ChatSwitches.Epic && !TurnedOn;
 
         internal static bool TurnedOn => ChatSwitches.Epic && SettingsStore.Data.EpicChatAccount != null;
 

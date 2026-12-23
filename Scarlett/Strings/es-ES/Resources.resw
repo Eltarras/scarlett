@@ -5018,7 +5018,7 @@
     <value>Nunca mientras juegas. Aquí no se aplica el filtro de palabras de Epic. Puedes volver a desactivarlo aquí.</value>
   </data>
   <data name="EpicChatOpenOffer" xml:space="preserve">
-    <value>El filtro de palabras de Epic no se aplica aquí. Puedes desactivarlo de nuevo en Ajustes → Cuentas.</value>
+    <value>El filtro de palabras de Epic no se aplica aquí. Puedes desactivar el chat en Ajustes → Cuentas.</value>
   </data>
   <data name="ChatStoppedRefusedBody0" xml:space="preserve">
     <value>Scarlett no volverá a intentarlo por su cuenta. Prueba más tarde o chatea en la aplicación de {0}.</value>

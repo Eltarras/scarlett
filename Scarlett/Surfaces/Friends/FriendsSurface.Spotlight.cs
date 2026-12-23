@@ -454,7 +454,11 @@ namespace Scarlett.Surfaces
             if (p.Service == FriendService.Epic)
             {
                 EpicChat.Turn(on: true);
-                if (!EpicChat.TurnedOn) return; // signed out meanwhile
+                if (!EpicChat.TurnedOn) // signed out meanwhile
+                {
+                    _host.ShowToast(L10n.Get("EpicChatNeedsAccount"), NoticeKind.Error);
+                    return;
+                }
                 setting = nameof(Models.ScarlettSettingsData.EpicChatAccount);
             }
             else if (p.Service == FriendService.Steam && SteamChat.Account is string account)
