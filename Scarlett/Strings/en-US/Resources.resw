@@ -10967,10 +10967,6 @@
     <value>Couldn't reach your friends</value>
     <comment>Friends page when no service could be read</comment>
   </data>
-  <data name="FriendsUnreachableBody" xml:space="preserve">
-    <value>Check the internet connection, then try again.</value>
-    <comment>Friends page when no service could be read</comment>
-  </data>
   <data name="TryAgain" xml:space="preserve">
     <value>Try again</value>
     <comment>Button: reads the friends again</comment>

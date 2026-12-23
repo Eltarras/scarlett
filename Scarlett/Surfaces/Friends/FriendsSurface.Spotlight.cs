@@ -443,7 +443,7 @@ namespace Scarlett.Surfaces
             var (title, text, label, press) = notice == FriendServiceState.SignInLost
                 ? (again.Title, again.Body, again.Button, (Action)_host.OpenAccounts)
                 : notice == FriendServiceState.Failed
-                ? (L10n.Get("FriendsUnreachableTitle"), L10n.Get("FriendsUnreachableBody"), L10n.Get("TryAgain"), TryAgain)
+                ? (L10n.Get("FriendsUnreachableTitle"), L10n.Get("FriendsNotReadBody"), L10n.Get("TryAgain"), TryAgain)
                 : _feed.AnyLinked
                 ? (L10n.Get("NoFriendsToShowYet"), L10n.Get("FriendsNoneBody"), L10n.Get("TryAgain"), TryAgain)
                 : (L10n.Get("FriendsSignInTitle"), L10n.Get("FriendsSignInBody"), L10n.Get("FriendsOpenAccounts"), _host.OpenAccounts);

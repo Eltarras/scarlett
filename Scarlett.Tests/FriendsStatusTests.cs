@@ -54,6 +54,49 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AFailureIsTriedAgainSoonerAFewTimesForEachService()
+        {
+            var pace = new FriendsRefreshPace();
+            long now = 1_000_000;
+            bool DueAfter(long ms) => pace.Due(now + ms);
+            void Refresh(params FriendService[] failed)
+            {
+                Assert.True(pace.Due(now));
+                pace.Started(now);
+                Assert.False(DueAfter(FriendsRefreshPace.EveryMs)); // one at a time
+                Assert.False(pace.Ended(now, failed));
+            }
+            // Epic never can be read: sooner three times, then every 2 minutes.
+            for (int i = 0; i < 3; i++)
+            {
+                Refresh(FriendService.Epic);
+                Assert.False(DueAfter(FriendsRefreshPace.SoonerMs - 1));
+                Assert.True(DueAfter(FriendsRefreshPace.SoonerMs));
+                now += FriendsRefreshPace.SoonerMs;
+            }
+            Refresh(FriendService.Epic);
+            Assert.False(DueAfter(FriendsRefreshPace.SoonerMs));
+            Assert.True(DueAfter(FriendsRefreshPace.EveryMs));
+            // That doesn't use up Xbox's.
+            now += FriendsRefreshPace.EveryMs;
+            Refresh(FriendService.Epic, FriendService.Xbox);
+            Assert.True(DueAfter(FriendsRefreshPace.SoonerMs));
+        }
+
+        [Fact]
+        public void AskingWhileARefreshRunsIsntForgotten()
+        {
+            var pace = new FriendsRefreshPace();
+            pace.Started(0);
+            pace.Soon();
+            Assert.True(pace.Ended(20_000, new[] { FriendService.Epic }));
+            Assert.True(pace.Due(20_000));
+            pace.Started(20_000);
+            Assert.False(pace.Ended(21_000, null)); // once
+            Assert.False(pace.Due(50_000));
+        }
+
+        [Fact]
         public void AnXboxFriendWithMissingFieldsIsStillAFriend()
         {
             var answer = XboxFriendsData.Parse("""

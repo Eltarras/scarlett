@@ -10549,9 +10549,6 @@
   <data name="FriendsUnreachableTitle" xml:space="preserve">
     <value>Tidak dapat memuat teman Anda</value>
   </data>
-  <data name="FriendsUnreachableBody" xml:space="preserve">
-    <value>Periksa koneksi internet, lalu coba lagi.</value>
-  </data>
   <data name="TryAgain" xml:space="preserve">
     <value>Coba lagi</value>
   </data>

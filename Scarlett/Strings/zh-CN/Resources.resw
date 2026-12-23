@@ -10574,9 +10574,6 @@ X / Y · X / Y
   <data name="FriendsUnreachableTitle" xml:space="preserve">
     <value>无法加载好友</value>
   </data>
-  <data name="FriendsUnreachableBody" xml:space="preserve">
-    <value>请检查网络连接，然后重试。</value>
-  </data>
   <data name="TryAgain" xml:space="preserve">
     <value>重试</value>
   </data>

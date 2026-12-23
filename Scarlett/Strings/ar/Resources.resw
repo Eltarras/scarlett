@@ -10448,9 +10448,6 @@ X / Y · X / Y
   <data name="FriendsUnreachableTitle" xml:space="preserve">
     <value>تعذّر الوصول إلى أصدقائك</value>
   </data>
-  <data name="FriendsUnreachableBody" xml:space="preserve">
-    <value>تحقق من الاتصال بالإنترنت ثم حاول مجددًا.</value>
-  </data>
   <data name="TryAgain" xml:space="preserve">
     <value>حاول مجددًا</value>
   </data>

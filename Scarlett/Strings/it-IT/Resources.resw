@@ -8475,9 +8475,6 @@ Menu · M    View · V</value>
   <data name="FriendsUnreachableTitle" xml:space="preserve">
     <value>Impossibile caricare i tuoi amici</value>
   </data>
-  <data name="FriendsUnreachableBody" xml:space="preserve">
-    <value>Controlla la connessione a Internet e riprova.</value>
-  </data>
   <data name="TryAgain" xml:space="preserve">
     <value>Riprova</value>
   </data>

@@ -29,10 +29,8 @@ namespace Scarlett.Surfaces
         private Dictionary<string, long>? _seen;
         private readonly FriendsLastKnown _lastKnown = new();
         private bool _steamLinked, _epicLinked, _xboxLinked;
-        private DateTimeOffset _nextRefresh;
-        private bool _refreshing, _readingRecent;
-        /// <summary>Refreshes in a row in which a service couldn't be read: the first few are tried again sooner.</summary>
-        private int _failedInARow;
+        private readonly FriendsRefreshPace _pace = new();
+        private bool _readingRecent;
         /// <summary>The friends as the services gave them, before what Scarlett knows of their last games is filled in.</summary>
         private List<Person> _listed = new();
 
@@ -80,12 +78,12 @@ namespace Scarlett.Surfaces
         public event Action? Changed;
 
         /// <summary>The next <see cref="RefreshAsync"/> asks the services even if the last was under 2 minutes ago.</summary>
-        public void RefreshSoon() => _nextRefresh = DateTimeOffset.MinValue;
+        public void RefreshSoon() => _pace.Soon();
 
         public async Task RefreshAsync()
         {
             var now = DateTimeOffset.UtcNow;
-            if (_refreshing || now < _nextRefresh) return;
+            if (!_pace.Due(Environment.TickCount64)) return;
 #if DEBUG
             if (DevPreview.FriendsFile is string preview)
             {
@@ -97,8 +95,8 @@ namespace Scarlett.Surfaces
                 return;
             }
 #endif
-            _refreshing = true;
-            _nextRefresh = now.AddMinutes(2);
+            _pace.Started(Environment.TickCount64);
+            List<FriendService>? failed = null;
             bool told = false;
             try
             {
@@ -127,9 +125,10 @@ namespace Scarlett.Surfaces
                     [FriendService.Epic] = FriendsStatus.Of(epicSignedIn, lost: false, epicFailed, epic?.Count, _lastKnown.IsFresh(FriendService.Epic, null, now)),
                     [FriendService.Xbox] = FriendsStatus.Of(xboxSignedIn, XboxFriends.SignInLost, xboxFailed, xbox?.Count, _lastKnown.IsFresh(FriendService.Xbox, null, now)),
                 });
-                // Just awake, the network can take a few seconds: not a "couldn't be loaded" for two minutes.
-                _failedInARow = steamFailed || epicFailed || xboxFailed ? _failedInARow + 1 : 0;
-                if (_failedInARow is > 0 and <= 3) _nextRefresh = now.AddSeconds(30);
+                failed = new();
+                if (steamFailed) failed.Add(FriendService.Steam);
+                if (epicFailed) failed.Add(FriendService.Epic);
+                if (xboxFailed) failed.Add(FriendService.Xbox);
 
                 var steamPeople = steam?.Select(f => new Person(FriendService.Steam, f.Id, f.Name, f.Avatar, f.Online, f.Game, null, null)).ToList();
                 // Epic doesn't say who's online or what they play, only when they were last online.
@@ -170,7 +169,11 @@ namespace Scarlett.Surfaces
                 DebugLogger.Log($"[Friends] refresh failed: {ex.GetType().Name}");
                 if (!told) Changed?.Invoke();
             }
-            finally { _refreshing = false; }
+            finally
+            {
+                // Asked for while this one ran (signed in, or "Try again"): what was read may be from before that.
+                if (_pace.Ended(Environment.TickCount64, failed)) _ = RefreshAsync();
+            }
         }
 
         /// <summary>The friends as last listed, with their last games and times as far as Scarlett knows them now.</summary>

@@ -4358,9 +4358,6 @@
   <data name="FriendsUnreachableTitle" xml:space="preserve">
     <value>No se pudo cargar tu lista de amigos</value>
   </data>
-  <data name="FriendsUnreachableBody" xml:space="preserve">
-    <value>Comprueba la conexión a Internet y vuelve a intentarlo.</value>
-  </data>
   <data name="TryAgain" xml:space="preserve">
     <value>Reintentar</value>
   </data>
