@@ -81,6 +81,36 @@ namespace Scarlett.Tests
             Assert.Equal("55", saved);
         }
 
+        // What a power cut can leave of the file: nothing, zeros, or text that is no number.
+        [Theory]
+        [InlineData("")]
+        [InlineData("\0\0")]
+        [InlineData("x")]
+        public void ADarkScreenComesBackEvenWhenItsBrightnessWasLost(string left)
+        {
+            File.WriteAllText(FilePath, left);
+            _brightness = 0; // as the power cut left it
+            Screen.TurnOn();
+            Assert.Equal(50, _brightness);
+            Assert.False(File.Exists(FilePath)); // so the next start leaves the player's own change alone
+
+            // A display that doesn't say how bright it is may be dark too.
+            File.WriteAllText(FilePath, left);
+            int? set = null;
+            new DimmedScreen(() => FilePath, () => null, value => set = value).TurnOn();
+            Assert.Equal(50, set);
+        }
+
+        [Fact]
+        public void ALitScreenKeepsItsBrightnessWhenTheSavedOneWasLost()
+        {
+            File.WriteAllText(FilePath, ""); // the power went while it was being saved, before the screen went dark
+            _brightness = 80;
+            Screen.TurnOn();
+            Assert.Equal(80, _brightness);
+            Assert.False(File.Exists(FilePath));
+        }
+
         // ── The built-in controller ─────────────────────────────────
 
         /// <summary>The Ally's controller: the gamepad's switch in Windows, and the chip's. It works only with both on.</summary>
