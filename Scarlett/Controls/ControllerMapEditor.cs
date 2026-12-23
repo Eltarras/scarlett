@@ -170,9 +170,15 @@ namespace Scarlett.Controls
         private TextBlock? _gyroValue;
         private Func<string>? _gyroValueOf;
         private Action? _gyroInvoked;
-        /// <summary>Which entry of the foot has the focus while <see cref="_onBottom"/>: triggers, back buttons or gyro aiming.</summary>
+        // ── Button control entry (ShowOwner) ──
+        private readonly ColumnDefinition _ownerColumn = new() { Width = new GridLength(0) };
+        private Border? _owner;
+        private TextBlock? _ownerValue;
+        private Func<string>? _ownerValueOf;
+        private Action? _ownerInvoked;
+        /// <summary>Which entry of the foot has the focus while <see cref="_onBottom"/>: triggers, back buttons, gyro aiming or button control.</summary>
         private int _footAt;
-        private const int FootMain = 0, FootBack = 1, FootGyro = 2;
+        private const int FootMain = 0, FootBack = 1, FootGyro = 2, FootOwner = 3;
 
         /// <summary>A pressed (or a tap) on a label: open its menu.</summary>
         public event Action<Label>? Invoked;
@@ -209,6 +215,7 @@ namespace Scarlett.Controls
             var entries = new List<int> { FootMain };
             if (_backLabel != null) entries.Add(FootBack);
             if (GyroShown) entries.Add(FootGyro);
+            if (_owner != null) entries.Add(FootOwner);
             return entries;
         }
 
@@ -304,6 +311,7 @@ namespace Scarlett.Controls
             _footRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             _footRow.ColumnDefinitions.Add(_backColumn);
             _footRow.ColumnDefinitions.Add(_gyroColumn);
+            _footRow.ColumnDefinitions.Add(_ownerColumn);
             _footRow.Children.Add(_bottom);
 
             // ── Foot: the device's own back buttons (shown by Refresh where there are any) ──
@@ -407,6 +415,50 @@ namespace Scarlett.Controls
             Refresh();
         }
 
+        /// <summary>
+        /// Add the button control entry at the end of the foot (the page does, where Armoury Crate can control the
+        /// buttons): its title, who controls them (re-read on every refresh) and what A or a tap on it does.
+        /// </summary>
+        public void ShowOwner(string title, Func<string> value, Action invoked)
+        {
+            _ownerValueOf = value;
+            _ownerInvoked = invoked;
+            if (_owner != null) { Refresh(); return; }
+            var foot = new Grid { ColumnSpacing = 14 };
+            foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            foot.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var name = new TextBlock { Text = title, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            foot.Children.Add(name);
+            _ownerValue = new TextBlock
+            {
+                FontSize = TypeRamp.BodySmall, Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+            };
+            SetColumn(_ownerValue, 1);
+            foot.Children.Add(_ownerValue);
+            var chevron = new TextBlock { Text = "›", FontSize = TypeRamp.Subtitle, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+            SetColumn(chevron, 2);
+            foot.Children.Add(chevron);
+            _owner = new Border
+            {
+                Background = CardBrush, CornerRadius = Theming.Shape.CornerMedium, BorderThickness = new Thickness(2), BorderBrush = Transparent,
+                Padding = new Thickness(16, 9, 16, 9), Child = foot,
+            };
+            _owner.Tapped += (_, e) =>
+            {
+                e.Handled = true;
+                Touched?.Invoke();
+                _onBottom = true;
+                _footAt = FootOwner;
+                Moved(sound: false);
+                _ownerInvoked?.Invoke();
+            };
+            SetColumn(_owner, 3);
+            _footRow.Children.Add(_owner);
+            _ownerColumn.Width = GridLength.Auto;
+            Refresh();
+        }
+
         /// <summary>The gyro aiming entry is shown (the hints then offer ←→ on the foot).</summary>
         public bool HasGyro => GyroShown;
 
@@ -428,7 +480,7 @@ namespace Scarlett.Controls
                 case PadButton.Up:
                     if (_onBottom)
                     {
-                        if (_footAt == FootGyro) _side = 1;
+                        if (_footAt is FootGyro or FootOwner) _side = 1;
                         _onBottom = false;
                         _footAt = FootMain;
                         _row = Side.Count - 1;
@@ -460,6 +512,7 @@ namespace Scarlett.Controls
                 case PadButton.A:
                     UiSound.Play(ElementSoundKind.Invoke);
                     if (_onBottom && _footAt == FootGyro) _gyroInvoked?.Invoke();
+                    else if (_onBottom && _footAt == FootOwner) _ownerInvoked?.Invoke();
                     else if (_onBottom && _footAt == FootMain) BottomInvoked?.Invoke();
                     else if (Current is { } label) Invoked?.Invoke(label);
                     return true;
@@ -616,7 +669,14 @@ namespace Scarlett.Controls
             bool desktop = ControllerMap.EditingDesktop;
             RefreshLabels(desktop);
             _mapTitle.Text = ControllerMap.EditingTitle;
-            if (!ControllerMap.SecondaryRowsShown || desktop) _layer.Visibility = Visibility.Collapsed;
+            if (ControllerMap.LeftToMaker)
+            {
+                // In every map, the Desktop map included: its back paddles are Armoury Crate's too.
+                _layer.Visibility = Visibility.Visible;
+                _layerText.Text = L10n.Get("ArmouryCrateHasTheButtons");
+                _layer.Opacity = 0.9;
+            }
+            else if (!ControllerMap.SecondaryRowsShown || desktop) _layer.Visibility = Visibility.Collapsed;
             else if (ControllerMap.ChipRemapping)
             {
                 _layer.Visibility = Visibility.Visible;
@@ -653,6 +713,7 @@ namespace Scarlett.Controls
                 _gyroColumn.Width = GyroShown ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
             }
             if (_gyroValue != null) _gyroValue.Text = _gyroValueOf?.Invoke() ?? "";
+            if (_ownerValue != null) _ownerValue.Text = _ownerValueOf?.Invoke() ?? "";
             if (_backLabel?.DeviceGroup is { } backGroup) _backValue.Text = DeviceGroupSummary(backGroup).Text;
             DrawArt();
             PaintFocus();
@@ -663,7 +724,7 @@ namespace Scarlett.Controls
             var label = card.Label;
             var (primary, primaryChanged) = PrimarySummary(label, map);
             PaintText(card.Primary, primary, primaryChanged ? 1 : 0.5, primaryChanged);
-            bool secondary = ControllerMap.SecondaryRowsShown && label.DeviceGroup == null && (label.DeviceButton is { } device
+            bool secondary = ControllerMap.SecondaryRowsShown && !ControllerMap.LeftToMaker && label.DeviceGroup == null && (label.DeviceButton is { } device
                 ? ControllerMap.DeviceSlotShown(device, DeviceSlot.Secondary)
                 : !label.Buttons.Any(SecondaryLayerPaddle));
             card.SecondaryLine.Visibility = secondary ? Visibility.Visible : Visibility.Collapsed;
@@ -724,6 +785,7 @@ namespace Scarlett.Controls
         {
             if (label.DeviceButton is { } device) return DevicePrimarySummary(device);
             if (label.DeviceGroup is { } group) return DeviceGroupSummary(group);
+            if (ControllerMap.LeftToMaker) return (L10n.Get("SetInArmouryCrate"), false);
             if (ControllerMap.PadIsItself && !label.Buttons.All(SecondaryLayerPaddle)) return (L10n.Get("Default"), false);
             if (!label.IsGroup)
             {
@@ -818,6 +880,11 @@ namespace Scarlett.Controls
             {
                 _gyro.Background = _onBottom && _footAt == FootGyro ? FocusedBrush : CardBrush;
                 _gyro.BorderBrush = _onBottom && _footAt == FootGyro && _active ? White : Transparent;
+            }
+            if (_owner != null)
+            {
+                _owner.Background = _onBottom && _footAt == FootOwner ? FocusedBrush : CardBrush;
+                _owner.BorderBrush = _onBottom && _footAt == FootOwner && _active ? White : Transparent;
             }
             _linesDirty = true;
         }

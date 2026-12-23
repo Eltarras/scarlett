@@ -10440,4 +10440,64 @@ X / Y · X / Y
     <value>关闭 Scarlett 的动画：高亮框和主页的游戏行会直接移动而不再滑动，选中行上放不下的文字会换行显示而不再滚动。这是 Scarlett 自己的设置，不受 Windows「动画效果」的影响。</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
+  <data name="ButtonControl" xml:space="preserve">
+    <value>按键控制</value>
+    <comment>ControllerPages.Owner.cs — the entry under the controller picture and its page: whether Scarlett or Armoury Crate controls the controller's buttons</comment>
+  </data>
+  <data name="WhoControlsTheButtons" xml:space="preserve">
+    <value>由谁控制按键</value>
+    <comment>ControllerPages.Owner.cs — heading over the choice between Scarlett and Armoury Crate</comment>
+  </data>
+  <data name="ScarlettControlsButtonsDescription" xml:space="preserve">
+    <value>使用 Scarlett 的控制器映射、背键、扳机和振动设置，Armoury Crate 控制性能时也一样。</value>
+    <comment>ControllerPages.Owner.cs — under the choice Scarlett (the default)</comment>
+  </data>
+  <data name="ArmouryCrateControlsButtonsDescription" xml:space="preserve">
+    <value>Armoury Crate 控制性能时，Scarlett 会把按键、背键、扳机、摇杆死区和振动都交给它。此时 Scarlett 的控制器映射、各游戏的映射、背键按键和第二功能都不起作用。它们会保留下来，切换回来后继续使用。</value>
+    <comment>ControllerPages.Owner.cs — under the choice Armoury Crate</comment>
+  </data>
+  <data name="ArmouryCrateButtonsNotBack" xml:space="preserve">
+    <value>如果按键和你在 Armoury Crate 中的设置不一致，请启动一个游戏，或在它的 Command Center 中切换控制模式。如果仍然不行，请重启设备。</value>
+    <comment>ControllerPages.Owner.cs — under Armoury Crate while it is chosen. Control mode is the name Armoury Crate uses in its own Command Center</comment>
+  </data>
+  <data name="ButtonsNeedArmouryCrateInControl" xml:space="preserve">
+    <value>性能目前不由 Armoury Crate 控制，因此按键由 Scarlett 控制。要在这里选择 Armoury Crate，请先在“设置 → 性能”中把性能控制交给它。</value>
+    <comment>ControllerPages.Owner.cs — why Armoury Crate can't be chosen while it doesn't have performance control</comment>
+  </data>
+  <data name="ButtonsHeldByApp0" xml:space="preserve">
+    <value>{0} 控制此设备时，按键由它控制。</value>
+    <comment>ControllerPages.Owner.cs — {0} is G-Helper or Handheld Companion</comment>
+  </data>
+  <data name="ArmouryCrateHasTheButtons" xml:space="preserve">
+    <value>按键由 Armoury Crate 控制</value>
+    <comment>ControllerMapEditor.cs — above the controller picture while Armoury Crate controls the buttons</comment>
+  </data>
+  <data name="SetInArmouryCrate" xml:space="preserve">
+    <value>在 Armoury Crate 中设置</value>
+    <comment>Controller panel, in-game menu — in place of a button's function or a trigger's setting while Armoury Crate controls the buttons</comment>
+  </data>
+  <data name="ButtonsSetInArmouryCrate" xml:space="preserve">
+    <value>按键由 Armoury Crate 控制，因此 Scarlett 的按键设置不起作用。可在“设置 → 控制器 → 按键控制”中更改。</value>
+    <comment>ControllerMap.cs, in-game menu — why a button, trigger, dead zone or vibration can't be changed while Armoury Crate controls the buttons. Button control is ButtonControl</comment>
+  </data>
+  <data name="SetupButtonsTitle" xml:space="preserve">
+    <value>由谁控制按键？</value>
+    <comment>OnboardingPage.xaml.cs — first-run setup on an Ally where Armoury Crate keeps performance control: the choice is Scarlett or Armoury Crate</comment>
+  </data>
+  <data name="SetupButtonsBody" xml:space="preserve">
+    <value>性能仍由 Armoury Crate 控制。之后可在“设置 → 控制器 → 按键控制”中更改。</value>
+    <comment>OnboardingPage.xaml.cs — under SetupButtonsTitle. Button control is ButtonControl</comment>
+  </data>
+  <data name="SetupButtonsScarlettDescription" xml:space="preserve">
+    <value>使用 Scarlett 的控制器映射，可用于所有游戏，也可按游戏设置，背键功能由你决定。</value>
+    <comment>OnboardingPage.xaml.cs — under the choice Scarlett (preselected), one line</comment>
+  </data>
+  <data name="SetupButtonsArmouryCrateDescription" xml:space="preserve">
+    <value>保留你在 Armoury Crate 中的布局，包括背键快捷键。Scarlett 的控制器映射不起作用。</value>
+    <comment>OnboardingPage.xaml.cs — under the choice Armoury Crate, one line. Paddle shortcuts: what a button does while a back paddle is held</comment>
+  </data>
+  <data name="ButtonsArmouryCrateOff" xml:space="preserve">
+    <value>Armoury Crate 已关闭，因此按键由 Scarlett 控制。要打开它，请在“设置 → 性能 → 性能控制”中先选择 Scarlett，再重新选择 Armoury Crate。</value>
+    <comment>ControllerPages.Owner.cs — why Armoury Crate can't be chosen while its services are switched off. The path is Settings, Performance, PerformanceControl</comment>
+  </data>
 </root>

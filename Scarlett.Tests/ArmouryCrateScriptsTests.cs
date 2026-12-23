@@ -16,6 +16,17 @@ namespace Scarlett.Tests
 
         private static string Change(bool enabled) => ArmouryCrateScripts.ChangeScript(enabled, Slot, Others);
 
+        [Fact]
+        public void ScarlettGetsAMomentToTakeItsMappingOffBeforeArmouryCrateStarts()
+        {
+            string on = Change(true), pause = $"Start-Sleep -Milliseconds {ArmouryCrateScripts.GiveBackPause}";
+            int at = on.IndexOf(pause, System.StringComparison.Ordinal);
+            Assert.True(at >= 0);
+            Assert.True(at < on.IndexOf("Step 'maker-on'", System.StringComparison.Ordinal));
+            // Switching it off has nothing to wait for.
+            Assert.DoesNotContain(pause, Change(false));
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

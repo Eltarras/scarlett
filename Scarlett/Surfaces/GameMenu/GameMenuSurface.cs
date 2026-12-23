@@ -4918,6 +4918,7 @@ namespace Scarlett.Surfaces
                     }
                     Row(body, RowKind.Button, L10n.Get("GlobalMap"), _ => "", () => MenuOpenControllerMap(null), null,
                         L10n.Get("MapGlobalDescription"), icon: "");
+                    if (ControllerMap.LeftToMaker) Note(body, L10n.Get("ButtonsSetInArmouryCrate"), noteColor);
                     // The touchpad: one switch for the device, the same as on the Adjust page under the controller picture.
                     if (ControllerPages.Touchpad is { } touchpad)
                         Row(body, RowKind.Switch, L10n.Get("Touchpad"), _ => ControllerPages.TouchpadValue(touchpad), null,
@@ -4955,9 +4956,10 @@ namespace Scarlett.Surfaces
                         foreach (var left in new[] { true, false })
                             Row(body, RowKind.Slider, L10n.Get(left ? "LeftTriggerActuation" : "RightTriggerActuation"), _ => ControllerPages.TriggerValue(tgame, left), null,
                                 dir => ControllerPages.AdjustTrigger(tgame, left, dir),
-                                left ? L10n.Get("HowFarYouPullBeforeItCountsAsFully") : null,
+                                ControllerMap.LeftToMaker ? L10n.Get("SetInArmouryCrate") : left ? L10n.Get("HowFarYouPullBeforeItCountsAsFully") : null,
+                                enabled: _ => !ControllerMap.LeftToMaker,
                                 fraction: _ => (left ? ControllerPages.TriggerPoints(tgame).Left : ControllerPages.TriggerPoints(tgame).Right) / 100.0);
-                        if (tgame != null)
+                        if (tgame != null && !ControllerMap.LeftToMaker)
                             Row(body, RowKind.Button, L10n.Get("UseTheDefaultTriggers"), _ => GameControllerMapping.TriggersOf(tgame, inherit: false) == null ? L10n.Get("InUse") : "",
                                 () => { SettingsStore.Data.GameTriggers.Remove(tgame.Key); SettingsStore.Save(); }, null, icon: "\uE72C");
                     }

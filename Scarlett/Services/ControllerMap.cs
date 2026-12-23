@@ -120,6 +120,8 @@ namespace Scarlett.Services
         static ControllerMap()
         {
             SettingsStore.Changed += () => Changed?.Invoke();
+            // Who controls the device decides who has the buttons (LeftToMaker), and that changes without a save too.
+            PowerService.ControlStatusChanged += () => Changed?.Invoke();
         }
 
         /// <summary>Something in the mappings changed (any settings save, or the map being edited). Refresh what is shown.</summary>
@@ -129,6 +131,13 @@ namespace Scarlett.Services
 
         /// <summary>Scarlett writes the controller chip here (ROG Ally, ROG Ally X, ROG Xbox Ally, ROG Xbox Ally X).</summary>
         public static bool ChipRemapping => GameControllerMapping.HardwareRemappingAvailable;
+
+        /// <summary>
+        /// Armoury Crate has the buttons (Settings → Controller, Button control): Scarlett's maps are kept but none of them
+        /// apply, so the panel says so instead of offering changes that would do nothing. The device buttons (Command
+        /// Center, Library…) and the Desktop map's other buttons aren't on the chip and stay Scarlett's.
+        /// </summary>
+        public static bool LeftToMaker => PowerService.MakerHasButtons;
 
         /// <summary>The 16 buttons in panel order (face, bumpers and triggers, stick clicks, D-pad, back paddles), with what the device has.</summary>
         public static IReadOnlyList<MapButton> Buttons() =>
@@ -685,10 +694,11 @@ namespace Scarlett.Services
 
         /// <summary>
         /// A button's Desktop map function can be changed here: the buttons the map covers, with the back paddles only
-        /// where Scarlett writes the controller chip (elsewhere the device's own software decides what they send).
+        /// where Scarlett writes the controller chip (elsewhere, and while Armoury Crate has the buttons, the device's own
+        /// software decides what they send).
         /// </summary>
         public static bool DesktopChangeable(GamepadInputId id) =>
-            Array.IndexOf(DesktopMap.Buttons, id) >= 0 && Exists(id) && (!SecondaryLayer.IsPaddle(id) || ChipRemapping);
+            Array.IndexOf(DesktopMap.Buttons, id) >= 0 && Exists(id) && (!SecondaryLayer.IsPaddle(id) || (ChipRemapping && !LeftToMaker));
 
         /// <summary>A button's function in the Desktop map: its own, or the default layout's.</summary>
         public static DesktopFunction GetDesktop(GamepadInputId id) => DesktopMap.Get(Desktop, id);

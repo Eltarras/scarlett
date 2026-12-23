@@ -229,7 +229,8 @@ namespace Scarlett.Services
             }
 
             // The hold button is seen as what the controller sends for it in this game's map (as secondary functions are).
-            var output = GameControllerMapping.OutputOf(game, settings.HoldButton);
+            // While Armoury Crate has the buttons Scarlett's map isn't on the controller: the button is itself.
+            var output = PowerService.MakerHasButtons ? settings.HoldButton : GameControllerMapping.OutputOf(game, settings.HoldButton);
             _holdMask = GameControllerMapping.Buttons.FirstOrDefault(b => b.Id == output).Mask;
             _gamePid = pid;
             _active = settings;
