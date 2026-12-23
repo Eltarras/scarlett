@@ -66,6 +66,12 @@ namespace Scarlett.Services
     internal sealed record LosslessLsfgSeen(int Version, string? Profile, bool Unknown);
 
     /// <summary>
+    /// What a game's start does with the frame generation chosen for it in Scarlett: write it to the profile the game shares
+    /// (Default), nothing as the game's own profile has it already, or nothing as that profile is set to something else.
+    /// </summary>
+    internal enum LosslessAtStart { Write, HasIt, LeaveAlone }
+
+    /// <summary>
     /// The LSFG version kept for one of Lossless Scaling's profiles, as its file can't say it while frame generation is
     /// off. <paramref name="Seen"/> is the version the file held when this was kept (0: none): once the file holds
     /// another one, the player changed it in Lossless Scaling and the file's counts (see <see cref="LosslessScalingRules.LsfgFor"/>).
@@ -343,18 +349,21 @@ namespace Scarlett.Services
         /// The profile Lossless Scaling uses for a game: the first whose Path or Filter (entries separated by ";") names
         /// the game's program, by file name or full path, or its window title; else the one titled Default; else the first.
         /// </summary>
-        private static XElement? ProfileFor(XElement? root, string? exePath, string? windowTitle)
+        private static XElement? ProfileFor(XElement? root, string? exePath, string? windowTitle) => FindProfile(root, exePath, windowTitle).Profile;
+
+        /// <summary><see cref="ProfileFor"/>, and whether it is the game's own: it names the game, and isn't only the one used for games without.</summary>
+        private static (XElement? Profile, bool Own) FindProfile(XElement? root, string? exePath, string? windowTitle)
         {
             var profiles = Element(root, "GameProfiles")?.Elements().Where(e => e.Name.LocalName == "Profile").ToList();
-            if (profiles == null || profiles.Count == 0) return null;
+            if (profiles == null || profiles.Count == 0) return (null, false);
             string? exeName = FileName(exePath);
             bool Same(string entry, string? what) => !string.IsNullOrWhiteSpace(what) && string.Equals(entry, what.Trim(), StringComparison.OrdinalIgnoreCase);
             foreach (var p in profiles)
             {
                 foreach (var entry in $"{Element(p, "Path")?.Value};{Element(p, "Filter")?.Value}".Split(';').Select(x => x.Trim()).Where(x => x.Length > 0))
-                    if (Same(entry, exeName) || Same(entry, exePath) || Same(entry, windowTitle)) return p;
+                    if (Same(entry, exeName) || Same(entry, exePath) || Same(entry, windowTitle)) return (p, true);
             }
-            return profiles.FirstOrDefault(p => string.Equals(Element(p, "Title")?.Value.Trim(), "Default", StringComparison.OrdinalIgnoreCase)) ?? profiles[0];
+            return (profiles.FirstOrDefault(p => string.Equals(Element(p, "Title")?.Value.Trim(), "Default", StringComparison.OrdinalIgnoreCase)) ?? profiles[0], false);
         }
 
         private static XDocument? ParseSettings(string? settingsXml)
@@ -458,6 +467,22 @@ namespace Scarlett.Services
                 || !int.TryParse(Value("LSFG3Multiplier"), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int x))
                 return (null, drawFps, title);
             return (x, drawFps, title);
+        }
+
+        /// <summary>
+        /// What Scarlett may do to Lossless Scaling's settings by itself as a game starts, with this multiplier and LSFG version
+        /// chosen for the game before. A profile of the game's own is never written then, only when the player chooses something
+        /// for that game: what it holds may have been set in Lossless Scaling since, or never have been Scarlett's (adaptive).
+        /// </summary>
+        public static LosslessAtStart AtStart(string? settingsXml, string? exePath, string? windowTitle, int multiplier, int lsfg)
+        {
+            if (multiplier == 0) return LosslessAtStart.LeaveAlone;
+            var (profile, own) = FindProfile(ParseSettings(settingsXml)?.Root, exePath, windowTitle);
+            if (profile == null) return LosslessAtStart.Write; // the write says why it can't
+            var seen = LsfgOf(profile);
+            if (seen.Unknown) return LosslessAtStart.LeaveAlone;
+            if (!own) return LosslessAtStart.Write;
+            return seen.Version == lsfg && FrameGenerationIn(settingsXml, exePath, windowTitle).Multiplier == multiplier ? LosslessAtStart.HasIt : LosslessAtStart.LeaveAlone;
         }
 
         /// <summary>

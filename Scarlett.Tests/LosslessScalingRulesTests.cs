@@ -677,5 +677,71 @@ namespace Scarlett.Tests
             Assert.Equal(6, LosslessScalingRules.TileChoiceAt(four, 3, 4));
             Assert.Equal(0, LosslessScalingRules.TileChoiceAt(LosslessScalingRules.TileChoices(3, false), 4, 2)); // not among them: Off
         }
+
+        // ── A game's own profile at its start ───────────────────────────
+
+        /// <summary>Default at LSFG 4 2×, and a profile that names Hades.</summary>
+        private static string WithOwn(string fg, string mode, int x, string drawFps = "false") => $"""
+            <Settings><GameProfiles>
+              <Profile><Title>Default</Title><FrameGeneration>LSFG4</FrameGeneration><LSFG3Mode1>FIXED</LSFG3Mode1><LSFG3Multiplier>2</LSFG3Multiplier><DrawFps>false</DrawFps></Profile>
+              <Profile><Title>Hades</Title><Path>hades.exe</Path><FrameGeneration>{fg}</FrameGeneration><LSFG3Mode1>{mode}</LSFG3Mode1><LSFG3Multiplier>{x}</LSFG3Multiplier><DrawFps>{drawFps}</DrawFps></Profile>
+            </GameProfiles></Settings>
+            """;
+
+        [Theory]
+        [InlineData("LSFG4", "ADAPTIVE", 2)] // adaptive stays adaptive, also with the same number beside it
+        [InlineData("LSFG3", "ADAPTIVE", 2)]
+        [InlineData("LSFG4", "FIXED", 3)]
+        [InlineData("LSFG3", "FIXED", 2)]
+        [InlineData("Off", "FIXED", 2)]
+        [InlineData("LSFG2", "FIXED", 2)]
+        [InlineData("LSFG5", "FIXED", 2)]
+        public void AStartLeavesAGamesOwnProfileAsItIs(string fg, string mode, int x) =>
+            Assert.Equal(LosslessAtStart.LeaveAlone, LosslessScalingRules.AtStart(WithOwn(fg, mode, x), HadesExe, "Hades", 2, 4));
+
+        [Fact]
+        public void AStartWithNothingChosenChangesNoProfile()
+        {
+            Assert.Equal(LosslessAtStart.LeaveAlone, LosslessScalingRules.AtStart(WithOwn("LSFG4", "ADAPTIVE", 2), HadesExe, "Hades", 0, 4));
+            Assert.Equal(LosslessAtStart.LeaveAlone, LosslessScalingRules.AtStart(WithOwn("LSFG4", "FIXED", 2), HadesExe, "Hades", 0, 4));
+            Assert.Equal(LosslessAtStart.LeaveAlone, LosslessScalingRules.AtStart(WithOwn("LSFG4", "FIXED", 2), @"C:\G\other.exe", "Other", 0, 4));
+        }
+
+        [Fact]
+        public void AChoiceForTheGameChangesItsOwnProfileAndTheNextStartFindsItThere()
+        {
+            string adaptive = WithOwn("LSFG4", "ADAPTIVE", 3);
+            var edit = LosslessScalingRules.WithFrameGeneration(adaptive, HadesExe, "Hades", 2, 4);
+            Assert.True(edit.Changed);
+            Assert.Equal("Hades", edit.Profile);
+            Assert.Equal(WithOwn("LSFG4", "FIXED", 2), edit.Xml); // Default untouched
+            Assert.Equal(LosslessAtStart.HasIt, LosslessScalingRules.AtStart(edit.Xml, HadesExe, "Hades", 2, 4));
+            // Set back to adaptive in Lossless Scaling afterwards: that is the player's, and stays.
+            Assert.Equal(LosslessAtStart.LeaveAlone, LosslessScalingRules.AtStart(adaptive, HadesExe, "Hades", 2, 4));
+        }
+
+        [Fact]
+        public void ItsOwnFrameCounterTurnedOnAgainStillCountsAsTheChoice() =>
+            Assert.Equal(LosslessAtStart.HasIt, LosslessScalingRules.AtStart(WithOwn("LSFG4", "FIXED", 2, drawFps: "true"), HadesExe, "Hades", 2, 4));
+
+        [Theory]
+        [InlineData("Off")]
+        [InlineData("LSFG4")]
+        public void AGameWithoutItsOwnProfileGetsItsChoiceAtTheStart(string fg)
+        {
+            Assert.Equal(LosslessAtStart.Write, LosslessScalingRules.AtStart(Generating(fg), HadesExe, "Hades", 3, 4));
+            Assert.Equal(LosslessAtStart.Write, LosslessScalingRules.AtStart(WithOwn("LSFG4", "ADAPTIVE", 2), @"C:\G\other.exe", "Other", 3, 4));
+        }
+
+        [Fact]
+        public void AStartNeverWritesOverAValueItDoesNotKnow() =>
+            Assert.Equal(LosslessAtStart.LeaveAlone, LosslessScalingRules.AtStart(Generating("LSFG5"), HadesExe, "Hades", 3, 4));
+
+        [Fact]
+        public void AProfileNamedByWindowTitleIsTheGamesOwnToo()
+        {
+            string byTitle = WithOwn("LSFG4", "ADAPTIVE", 2).Replace("<Path>hades.exe</Path>", "<Filter>Hades II;Hades</Filter>");
+            Assert.Equal(LosslessAtStart.LeaveAlone, LosslessScalingRules.AtStart(byTitle, @"C:\G\game.exe", "Hades", 2, 4));
+        }
     }
 }
