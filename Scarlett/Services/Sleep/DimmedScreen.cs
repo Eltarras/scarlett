@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 
 namespace Scarlett.Services.Sleep
 {
@@ -9,6 +10,9 @@ namespace Scarlett.Services.Sleep
     /// </summary>
     internal sealed class DimmedScreen
     {
+        /// <summary>For a screen left dark whose own brightness is lost: easy to see, and not glaring at night.</summary>
+        internal const int WhenLost = 50;
+
         private readonly Func<string> _file;
         private readonly Func<int?> _brightness;
         private readonly Action<int> _set;
@@ -27,7 +31,7 @@ namespace Scarlett.Services.Sleep
         {
             if (IsOff) return; // already off: keep the original brightness
             if (_brightness() is not int brightness) { DebugLogger.Log("[Sleep] brightness unknown; screen left on"); return; }
-            try { File.WriteAllText(_file(), brightness.ToString()); }
+            try { Save(brightness.ToString()); }
             catch (Exception ex) { DebugLogger.Log($"[Sleep] brightness not saved, screen left on: {ex.Message}"); return; }
             _set(0);
             DebugLogger.Log($"[Sleep] screen off (brightness {brightness}% → 0)");
@@ -40,10 +44,20 @@ namespace Scarlett.Services.Sleep
                 if (!IsOff) return;
                 bool known = int.TryParse(File.ReadAllText(_file()).Trim(), out int brightness);
                 if (known) _set(Math.Clamp(brightness, 0, 100));
+                // The file was damaged by a power cut. Lit means the screen never went dark: its brightness is the player's.
+                else if (_brightness() is not > 0) _set(WhenLost);
                 File.Delete(_file());
-                DebugLogger.Log($"[Sleep] screen on (brightness {(known ? brightness + "%" : "unknown")})");
+                DebugLogger.Log($"[Sleep] screen on (brightness {(known ? brightness + "%" : $"lost; {WhenLost}% if it was dark")})");
             }
             catch (Exception ex) { DebugLogger.Log($"[Sleep] screen not turned back on: {ex.Message}"); }
+        }
+
+        /// <summary>On the disk itself before this returns, not only in Windows' cache: the screen goes dark right after.</summary>
+        private void Save(string text)
+        {
+            using var file = new FileStream(_file(), FileMode.Create, FileAccess.Write, FileShare.Read);
+            file.Write(Encoding.ASCII.GetBytes(text));
+            file.Flush(flushToDisk: true);
         }
     }
 }
