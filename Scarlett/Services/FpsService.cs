@@ -401,31 +401,38 @@ namespace Scarlett.Services
         /// <summary>The frames a way of control judges the power limit by: the game's last second of them.</summary>
         internal static readonly TimeSpan PowerWindow = TimeSpan.FromSeconds(1);
 
+        /// <summary>The half of it that shows a fall first (<see cref="FrameTally.QuickRateOf"/>).</summary>
+        internal static readonly TimeSpan QuickWindow = TimeSpan.FromMilliseconds(500);
+
         /// <summary>
         /// The frame rate of a game known by its processes (<paramref name="pids"/>), over its frames of the last
         /// <see cref="PowerWindow"/> (so a change of the power limit shows a second later, whatever the frame rate): the
         /// process that owns the window in front (<paramref name="front"/>) when it presents, else the busiest of them.
         /// Null when none of them presents: whatever else is on screen (a browser, a launcher) is never taken for the
-        /// game. For the power limit's ways of control (Power.DynamicPowerControl).
+        /// game. Quick is the same process's rate over <see cref="QuickWindow"/>, its longest frame left out (null: too few
+        /// frames). For the power limit's ways of control (Power.DynamicPowerControl).
         /// </summary>
-        internal static double? RateOf(IReadOnlyCollection<int> pids, int front)
+        internal static (double Rate, double? Quick)? RateOf(IReadOnlyCollection<int> pids, int front)
         {
             if (pids.Count == 0) return null;
             lock (Gate)
             {
                 if (_trace is not { } trace || !trace.Running) return null;
                 long now = Stopwatch.GetTimestamp();
-                return trace.Read<double?>(t =>
+                return trace.Read<(double, double?)?>(t =>
                 {
                     t.Prune(now);
                     (double Rate, int Frames)? best = null;
+                    int from = 0;
                     foreach (int pid in pids)
                     {
                         if (t.RateOf(pid, now, PowerWindow, 5) is not { } rate) continue;
-                        if (pid == front) return rate.Rate;
-                        if (best == null || rate.Frames > best.Value.Frames) best = rate;
+                        if (best != null && pid != front && rate.Frames <= best.Value.Frames) continue;
+                        best = rate;
+                        from = pid;
+                        if (pid == front) break;
                     }
-                    return best?.Rate;
+                    return best is { } found ? (found.Rate, t.QuickRateOf(from, now, QuickWindow, 5)) : ((double, double?)?)null;
                 });
             }
         }
