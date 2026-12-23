@@ -160,7 +160,8 @@ namespace Scarlett.Surfaces
         private void Regroup()
         {
             // The service filtered to has no friends left: its chip is gone, so everyone shows again. Signed out of, it stays, as the way back in.
-            if (Filter is FriendService only && SignInTo == null && !_people().Any(p => p.Service == only)) Filter = null;
+            // With nobody left at all there are no chips either, and the page says what to do about every service.
+            if (Filter is FriendService only && !_people().Any(p => p.Service == only) && (SignInTo == null || _people().Count == 0)) Filter = null;
             // Steam friends' last games come after the friends themselves: until the player picks somebody, a first friend
             // without a game gives way to the one the games put on top, or the page would open partway down the list.
             var key = !_picked && Index == 0 && Selected?.ShownGame == null ? null : SelectedKey;
