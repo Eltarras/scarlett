@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Sleep no longer freezes Scarlett while a game is frozen.** With Enhanced sleep off, choosing Sleep with a game
+  held by Quick Resume, or held behind Scarlett or its menu, could leave Scarlett stuck on screen until that game was
+  closed. Scarlett no longer waits for it. Not tried on a handheld yet.
+
+- **A key held with a mapped button stays held.** A keyboard key that Scarlett types for a button (a sprint key, say)
+  was let go whenever a setting was saved, and on a ROG Ally every two minutes, and it stayed off until every mapped
+  button had been released. On an Ally, saving a setting can still cut short a key held with a back paddle. Not tried on
+  a handheld yet.
+
 - **Home no longer comes up over another game or app in your library, or over what you are doing in Scarlett, when an
   earlier game ends.** When a game you had started earlier ended while you played another, Scarlett came to the front
   over it, and when it ended while you were in Scarlett, Settings and any open panel closed. A game you resumed from
