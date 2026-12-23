@@ -443,6 +443,9 @@ namespace Scarlett.Pages
                 () => Services.Downloads.DownloadManager.Changed -= OnDownloadsChanged, "DownloadManager.Changed");
             Lifetime.On(() => Services.Downloads.DownloadManager.Finished += OnDownloadFinished,
                 () => Services.Downloads.DownloadManager.Finished -= OnDownloadFinished, "DownloadManager.Finished");
+            // Windows answered after a page was told that it hadn't yet: what stood in for the answer follows.
+            Action<string> secretAnswered = name => DispatcherQueue.TryEnqueue(() => OnSecretAnswered(name));
+            Lifetime.On(() => SecretStore.Answered += secretAnswered, () => SecretStore.Answered -= secretAnswered, "SecretStore.Answered");
             ApplySettings();
             Action libraryChanged = () => DispatcherQueue.TryEnqueue(Rebuild);
             Lifetime.On(() => LibraryService.Changed += libraryChanged, () => LibraryService.Changed -= libraryChanged, "LibraryService.Changed");
@@ -970,6 +973,23 @@ namespace Scarlett.Pages
             // The blades of the tabs shown, and the panel as wide as they leave it.
             _blades?.Show(VisibleTabs(), TabPlace(ShowingTab), animate: false);
             if (!IsTabVisible(ShowingTab)) ShowTab(_homeSurface);
+        }
+
+        /// <summary>Whether Windows keeps this secret is known now, and wasn't when it was asked for (<see cref="SecretStore.Answered"/>).</summary>
+        private void OnSecretAnswered(string name)
+        {
+            if (name == Services.Library.XboxFriends.SignInSecret)
+            {
+                _friendsFeed.XboxSignInAnswered();
+                _chatFeed.SignInAnswered();
+                PlayStats.XboxSignInAnswered();
+            }
+            else if (name == SecretStore.SteamGridDb && ArtworkService.ApiKey != null)
+            {
+                ArtworkService.KeyAnswered();
+                Rebuild();
+            }
+            ActiveSettings?.Refresh();
         }
 
         internal void ApplyOnboardingPreferences(bool epicLinked)

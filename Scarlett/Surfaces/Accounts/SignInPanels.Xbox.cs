@@ -17,6 +17,8 @@ namespace Scarlett.Surfaces
         internal void OpenXboxSignIn()
         {
             if (_settings.Active is not { } settings || ThemePreview.Holds(PreviewGate.SignIn)) return;
+            // Not "signed out": signing in now would replace a sign-in that may be there.
+            if (XboxFriends.SignInUnreadable) { _host.ShowToast(L10n.Format("WaitingFor0", "Windows")); return; }
             if (XboxFriends.SignedIn)
             {
                 _host.Confirm(PanelSide.Right, L10n.Get("SignOutXboxXboxFriendsLeave"), L10n.Get("SignOut"), () =>

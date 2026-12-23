@@ -203,6 +203,15 @@ namespace Scarlett.Services.Power
             return RunElevatedAsync(ChangeScript(enabled, scarlettWidget, others), onStep);
         }
 
+        private static volatile bool s_startBlocked;
+
+        /// <summary>
+        /// The last elevated script was kept from running: its file couldn't be written, Windows or security software refused
+        /// to start it, or the file was missing or changed by then (<see cref="ElevatedCommand.Blocked"/>). So what the player
+        /// is told doesn't blame the admin prompt. A caller that may fail before it gets that far clears it first.
+        /// </summary>
+        internal static bool StartBlocked { get => s_startBlocked; set => s_startBlocked = value; }
+
         // Where the handoff leaves its progress markers (under HKLM).
         private const string StepKey = @"SOFTWARE\Scarlett", StepValue = "ControlSwitchStep";
 
@@ -212,24 +221,20 @@ namespace Scarlett.Services.Power
         /// runs, starting with "approved" once the prompt is answered. An elevated process has no easy way to talk back,
         /// so the marker goes into HKLM\SOFTWARE\Scarlett: only an administrator can write there, and anyone can read it.
         /// A random number tags this run's markers, so one left from an earlier handoff is never taken for this one's.
-        /// The script goes in compressed (<see cref="ElevatedCommand"/>), so a long one still fits on the command line.
+        /// The script goes in through a file that is checked before it runs (<see cref="ElevatedCommand"/>).
         /// </summary>
         internal static async Task<bool> RunElevatedAsync(string script, Action<string>? onStep = null)
         {
+            StartBlocked = false;
             string nonce = Random.Shared.NextInt64(1, long.MaxValue).ToString(CultureInfo.InvariantCulture);
             string full = StepPrologue(nonce) + script;
-            string? arguments = ElevatedCommand.Arguments(full);
-            if (arguments == null)
-            {
-                DebugLogger.Log($"[Power] the handoff script ({full.Length} characters) is too long for Windows to start, even compressed");
-                return false;
-            }
-            DebugLogger.Log($"[Power] handoff script: {full.Length} characters, {arguments.Length} on the command line");
+            using var staged = ElevatedScripts.Stage(full, "[Power] handoff");
+            if (staged == null) { StartBlocked = true; return false; }
             try
             {
                 // Off the UI thread: Process.Start doesn't return until the admin prompt is answered, and pumps messages
                 // meanwhile, so the caller's handler (a controller press) would still be running under the prompt.
-                using var process = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", arguments)
+                using var process = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", staged.Arguments)
                 {
                     UseShellExecute = true,
                     Verb = "runas",
@@ -238,12 +243,14 @@ namespace Scarlett.Services.Power
                 if (process == null) return false;
                 if (onStep == null) await process.WaitForExitAsync();
                 else await WatchStepsAsync(process, nonce, onStep);
-                DebugLogger.Log($"[Power] device control handoff exited with {process.ExitCode}");
+                StartBlocked = ElevatedCommand.Blocked(null, process.ExitCode);
+                DebugLogger.Log($"[Power] device control handoff exited with {process.ExitCode}{(StartBlocked ? ": the script file was missing or changed, so nothing ran" : "")}");
                 return process.ExitCode == 0;
             }
             catch (System.ComponentModel.Win32Exception ex)
             {
-                DebugLogger.Log($"[Power] could not start the elevated handoff ({ex.NativeErrorCode})");
+                StartBlocked = ElevatedCommand.Blocked(ex.NativeErrorCode, null);
+                DebugLogger.Log($"[Power] could not start the elevated handoff ({ex.NativeErrorCode}{(StartBlocked ? ": blocked by Windows or security software" : "")})");
                 return false;
             }
         }
