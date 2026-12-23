@@ -443,7 +443,9 @@ namespace Scarlett.Services
                 }
                 finally { CloseHandle(h); }
             }
-            if (!QuickResumeRules.FreezeHolds(windowPid, entry.Pids, missed, pid => StartTicks(pid) != 0))
+            bool holds = QuickResumeRules.FreezeHolds(windowPid, entry.Pids, missed, pid => StartTicks(pid) != 0);
+            missed.RemoveAll(pid => StartTicks(pid) == 0); // the log names those that run on
+            if (!holds)
             {
                 if (entry.Pids.Count > 0)
                 {
