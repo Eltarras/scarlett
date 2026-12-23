@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using Xunit;
 
@@ -20,22 +19,6 @@ namespace Scarlett.Tests
     /// </summary>
     public sealed class ElevatedScriptRunTests : ScriptFolder
     {
-        private string Add(string path, string text = "keep")
-        {
-            string file = Path.GetFullPath(Path.Combine(ProgramFiles, path.Replace('/', Path.DirectorySeparatorChar)));
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            File.WriteAllText(file, text);
-            return file;
-        }
-
-        private void AddOld(string path) => File.SetLastWriteTimeUtc(Add(path), new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-
-        /// <summary>The files under Program Files, with forward slashes, in order.</summary>
-        private string[] Files() => Directory.GetFiles(ProgramFiles, "*", SearchOption.AllDirectories)
-            .Select(f => Path.GetRelativePath(ProgramFiles, f).Replace(Path.DirectorySeparatorChar, '/')).OrderBy(f => f, StringComparer.Ordinal).ToArray();
-
-        private static string[] Sorted(params string[] files) => files.OrderBy(f => f, StringComparer.Ordinal).ToArray();
-
         /// <summary>Checks a script and runs it; returns its exit code and what it printed.</summary>
         private (int Code, string Output) Run(string script, string? stubs = null, string? at = null) => HarmlessScript.Run(_root, script, stubs, at);
 
@@ -48,26 +31,13 @@ namespace Scarlett.Tests
                 if ($Class -eq 'Win32_PnPSignedDriver') { [pscustomobject]@{ InfName = 'oem42.inf'; DeviceName = 'AMD Radeon'; DriverVersion = '32.0.1.1' } }
                 else { [pscustomobject]@{ HardwareID = @('PCI\VEN_1002&DEV_150E') } }
             }
-            function pnputil.exe { if ($args[2] -ne $dir) { exit 95 }; Set-Content -LiteralPath (Join-Path $dir 'oem42.inf') -Value 'PCI\VEN_1002&DEV_150E'; $global:LASTEXITCODE = {{(exportWorks ? 0 : 5)}} }
+            function New-Object { if ($args[0] -ne 'Threading.Mutex') { exit 94 }; [pscustomobject]@{} | Add-Member ScriptMethod WaitOne { $true } -PassThru }
+            function Start-Sleep { }
+            function pnputil.exe { if ($args[0] -ne '/export-driver' -or $args[2] -ne $dir) { exit 95 }; Set-Content -LiteralPath (Join-Path $dir 'oem42.inf') -Value 'PCI\VEN_1002&DEV_150E'; $global:LASTEXITCODE = {{(exportWorks ? 0 : 5)}} }
             function Get-AuthenticodeSignature { [pscustomobject]@{ Status = 'Valid'; SignerCertificate = [pscustomobject]@{ Subject = 'CN=ASUSTeK, O=ASUSTeK Computer Inc., C=TW' } } }
             function Start-Process { [pscustomobject]@{ ExitCode = 0 } }
             function Add-Type { exit 96 }
             """;
-
-        private static string Manifest(string device) => JsonSerializer.Serialize(new { instanceId = device, infFile = "oem1.inf" });
-
-        private static readonly string[] SomebodyElses =
-        {
-            "Other App/app.exe", "Scarlett/legion-power.ps1", "Scarlett/HidHide/cleanup.ps1", "Scarlett/Drivers/another-run/a.exe", "Scarlett/DriverBackups/note.txt",
-            "Scarlett/DriverResults/old.log", "Scarlett/DriverResults/new.txt", "Scarlett/DriverResults/kept/old.txt",
-        };
-
-        private void AddDriverFolders()
-        {
-            foreach (string file in SomebodyElses) AddOld(file);
-            Add("Scarlett/DriverResults/new.txt");
-            AddOld("Scarlett/DriverResults/old.txt");
-        }
 
         [FactOnWindows]
         public void InstallingADriverTakesOnlyItsCopyOldResultsAndTheSameDevicesBackup()
@@ -92,7 +62,7 @@ namespace Scarlett.Tests
             // The new backup's folder has a name of its own each time.
             var made = files.Where(f => f.StartsWith("Scarlett/DriverBackups/", StringComparison.Ordinal) && !Regex.IsMatch(f, "/(20260101-000000-|note)")).ToList();
             Assert.Equal(new[] { "backup.json", "oem42.inf" }, made.Select(f => f.Split('/')[^1]).OrderBy(f => f, StringComparer.Ordinal));
-            Assert.Equal(Sorted(SomebodyElses.Concat(new[] { other + "/backup.json", other + "/oem2.inf", garbled + "/backup.json", bare + "/oem3.inf", result }).ToArray()),
+            Assert.Equal(Sorted(SomebodyElses.Concat(new[] { other + "/backup.json", other + "/oem2.inf", garbled + "/backup.json", bare + "/oem3.inf", result })),
                 files.Except(made).ToArray());
             Assert.True(File.Exists(download), "The app's own download went with the checked copy.");
         }
@@ -110,7 +80,7 @@ namespace Scarlett.Tests
             Assert.True(code == 0, output);
             string result = $"Scarlett/DriverResults/{ElevatedScripts.Run:D}.txt";
             Assert.Contains("0.backup=failed 5", File.ReadAllLines(Path.Combine(ProgramFiles, result)));
-            Assert.Equal(Sorted(SomebodyElses.Append(other + "/backup.json").Append(result).ToArray()), Files());
+            Assert.Equal(Sorted(SomebodyElses.Append(other + "/backup.json").Append(result)), Files());
         }
 
         [FactOnWindows]
@@ -124,7 +94,7 @@ namespace Scarlett.Tests
             Assert.True(code == 0, output);
             string result = $"Scarlett/DriverResults/{ElevatedScripts.Run:D}.txt";
             Assert.Contains("0=12", File.ReadAllLines(Path.Combine(ProgramFiles, result)));
-            Assert.Equal(Sorted(SomebodyElses.Append(result).ToArray()), Files());
+            Assert.Equal(Sorted(SomebodyElses.Append(result)), Files());
         }
 
         [FactOnWindows]
@@ -133,7 +103,7 @@ namespace Scarlett.Tests
             AddDriverFolders();
             var (code, output) = Run(ElevatedScripts.DriverPutBack, DriverStubs(exportWorks: true));
             Assert.True(code == 41, $"exit code {code}: {output}");
-            Assert.Equal(Sorted(SomebodyElses.Append($"Scarlett/DriverResults/{ElevatedScripts.Run:D}.txt").ToArray()), Files());
+            Assert.Equal(Sorted(SomebodyElses.Append($"Scarlett/DriverResults/{ElevatedScripts.Run:D}.txt")), Files());
         }
 
         // ── The screen-off set-up and HidHide ────────────────────────────
@@ -171,7 +141,7 @@ namespace Scarlett.Tests
             Add("Scarlett/VirtualDisplay/more/a.txt");
             var (code, output) = Run(PanelOffRemoval());
             Assert.True(code == 0 && !output.Contains("failed", StringComparison.Ordinal), output);
-            Assert.Equal(Sorted("Other App/app.exe", "Scarlett/legion-power.ps1", "Scarlett/VirtualDisplay2/a.txt", "Scarlett/HidHide/cleanup.ps1", "VirtualDisplay/a.txt"), Files());
+            Assert.Equal(Sorted(new[] { "Other App/app.exe", "Scarlett/legion-power.ps1", "Scarlett/VirtualDisplay2/a.txt", "Scarlett/HidHide/cleanup.ps1", "VirtualDisplay/a.txt" }), Files());
         }
 
         [FactOnWindows]
@@ -193,7 +163,7 @@ namespace Scarlett.Tests
             string script = PanelOffSetupScript.SetupBody(@"C:\Assets", @"HANDHELD\player", 1920, 1080)!;
             var (code, output) = Run(Line(script, "$folder = ") + "\n" + Part(script, "Get-ChildItem -LiteralPath $folder -Force", "Remove-Item"));
             Assert.True(code == 0, output);
-            Assert.Equal(Sorted("Other App/app.exe", "Scarlett/legion-power.ps1", "Scarlett/VirtualDisplay/setup.log", "Scarlett/VirtualDisplay/setup.old.log"), Files());
+            Assert.Equal(Sorted(new[] { "Other App/app.exe", "Scarlett/legion-power.ps1", "Scarlett/VirtualDisplay/setup.log", "Scarlett/VirtualDisplay/setup.old.log" }), Files());
         }
 
         [FactOnWindows]
@@ -205,7 +175,7 @@ namespace Scarlett.Tests
             var (code, output) = Run(Line(script, "$folder = ") + "\n" + Part(script, "Remove-Item -LiteralPath $folder", "if ((Test-Path -LiteralPath $parent)"),
                 at: Path.Combine(ProgramFiles, "Scarlett", "HidHide", "cleanup.ps1"));
             Assert.True(code == 0, output);
-            Assert.Equal(Sorted("Other App/app.exe", "HidHide/HidHideCLI.exe", "Scarlett/legion-power.ps1", "Scarlett/VirtualDisplay/switch.ps1"), Files());
+            Assert.Equal(Sorted(new[] { "Other App/app.exe", "HidHide/HidHideCLI.exe", "Scarlett/legion-power.ps1", "Scarlett/VirtualDisplay/switch.ps1" }), Files());
         }
     }
 }

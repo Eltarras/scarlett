@@ -221,16 +221,16 @@ namespace Scarlett.Tests
             # The commands a script may use as they are, since they change nothing, with the parameters it may give them.
             $harmless = @{
                 'Join-Path' = ''; 'Split-Path' = ''; 'Test-Path' = 'LiteralPath'; 'Get-Item' = 'LiteralPath Force'
-                'Get-ChildItem' = 'LiteralPath Filter File Directory Force'; 'Get-Content' = 'LiteralPath Raw'
+                'Get-ChildItem' = 'LiteralPath Filter File Directory Force Recurse'; 'Get-Content' = 'LiteralPath Raw'
                 'Get-FileHash' = 'LiteralPath Algorithm'; 'Select-String' = 'LiteralPath SimpleMatch Quiet'
-                'Where-Object' = ''; 'ForEach-Object' = ''; 'Select-Object' = 'First'; 'Out-Null' = ''
+                'Where-Object' = ''; 'ForEach-Object' = ''; 'Select-Object' = 'First'; 'Sort-Object' = 'Descending'; 'Out-Null' = ''; 'Add-Member' = 'PassThru'
                 'ConvertFrom-Json' = ''; 'ConvertTo-Json' = ''; 'Get-Date' = ''; 'Get-Command' = ''
             }
-            $methods = @('ToString', 'Substring', 'Trim', 'StartsWith', 'AddDays')
-            $statics = @('[IO.Path]::GetFileName', '[guid]::NewGuid', '[Runtime.InteropServices.Marshal]::GetLastWin32Error')
-            # From a type the script itself compiles: with a stand-in for Add-Type there is no such type to call.
-            if ($stubs -contains 'Add-Type') { $statics += '[ScarlettNewDev]::UpdateDriverForPlugAndPlayDevices' }
-            $types = @('string', 'int', 'ordered', 'pscustomobject', 'void', 'ref')
+            $methods = @('ToString', 'Substring', 'Trim', 'StartsWith', 'AddDays', 'Split', 'IndexOf', 'WaitOne', 'WaitForExit')
+            $statics = @('[IO.Path]::GetFileName', '[IO.Path]::GetPathRoot', '[IO.File]::ReadAllText', '[regex]::Escape', '[Diagnostics.Stopwatch]::StartNew', '[guid]::NewGuid', '[Runtime.InteropServices.Marshal]::GetLastWin32Error')
+            # From types the script itself compiles: with a stand-in for Add-Type there is no such type to call.
+            if ($stubs -contains 'Add-Type') { $statics += '[ScarlettNewDev]::UpdateDriverForPlugAndPlayDevices', '[Scarlett.Awake]::SetThreadExecutionState' }
+            $types = @('string', 'int', 'uint32', 'ordered', 'pscustomobject', 'void', 'ref')
             $never = @('TypeDefinitionAst', 'BaseCtorInvokeMemberExpressionAst', 'UsingStatementAst', 'ConfigurationDefinitionAst', 'DynamicKeywordStatementAst', 'AttributeAst')
             # Setting one of these fails, and the script goes on with what PowerShell has in it ($home: the user's folder).
             $fixed = @(Get-Variable | Where-Object { "$($_.Options)" -match 'ReadOnly|Constant' } | ForEach-Object { $_.Name }) + 'PSDefaultParameterValues'
@@ -280,10 +280,17 @@ namespace Scarlett.Tests
                 return $true
             }
 
-            # At the top level, or straight in the block a top-level call of the script's own function is given (RunItem 0 { function Discard ... }).
+            # Folders for temporary files, which no command here uses, and PowerShell's own modules, set in just these words.
+            function IsHarmlessVariable($v) {
+                @('env:ProgramFiles', 'env:TEMP', 'env:TMP') -contains $v.VariablePath.UserPath -or $v.Parent.Extent.Text -eq '$env:PSModulePath = Join-Path $PSHOME ''Modules'''
+            }
+
+            # At the top level, or in a try there, or straight in the block a top-level call of the script's own function is given (RunItem 0 { function Discard ... }).
             function AtTop($f) {
-                if ((Kind $f.Parent) -ne 'NamedBlockAst') { return $false }
-                $holder = $f.Parent.Parent.Parent
+                $block = $f.Parent
+                if ((Kind $block.Parent) -eq 'TryStatementAst' -and [object]::ReferenceEquals($block.Parent.Body, $block)) { $block = $block.Parent.Parent }
+                if ((Kind $block) -ne 'NamedBlockAst') { return $false }
+                $holder = $block.Parent.Parent
                 if (-not $holder) { return $true }
                 $call = $holder.Parent
                 return ((Kind $call) -eq 'CommandAst' -and $own -contains $call.GetCommandName() -and (Kind $call.Parent.Parent) -eq 'NamedBlockAst' -and -not $call.Parent.Parent.Parent.Parent)
@@ -355,7 +362,7 @@ namespace Scarlett.Tests
                         'VariableExpressionAst' {
                             if ($a.Splatted) { Refuse $a 'parameters only known when it runs' }
                             if ((Plain $a) -eq 'PSDefaultParameterValues') { Refuse $a 'parameters for commands, also for the ones the test''s functions call' }
-                            if ($a.VariablePath.IsDriveQualified -and $a.VariablePath.UserPath -ne 'env:ProgramFiles') { Refuse $a 'a variable that is a drive''s' }
+                            if ($a.VariablePath.IsDriveQualified -and -not (IsHarmlessVariable $a)) { Refuse $a 'a variable that is a drive''s' }
                         }
                         'AssignmentStatementAst' {
                             if (HasMember $a.Left) { Refuse $a 'a property set on an object' }
@@ -366,9 +373,10 @@ namespace Scarlett.Tests
                         'UnaryExpressionAst' { if ("$($a.TokenKind)" -match 'PlusPlus|MinusMinus' -and (HasMember $a.Child)) { Refuse $a 'a property set on an object' } }
                         'TypeConstraintAst' {
                             $type = $a.TypeName.FullName
-                            if ($types -notcontains $type -and -not ($type -eq 'scriptblock' -and (Kind $a.Parent) -eq 'ParameterAst')) { Refuse $a "a conversion to [$type]" }
+                            # A catch only names what it catches.
+                            if ($types -notcontains $type -and (Kind $a.Parent) -ne 'CatchClauseAst' -and -not ($type -eq 'scriptblock' -and (Kind $a.Parent) -eq 'ParameterAst')) { Refuse $a "a conversion to [$type]" }
                         }
-                        'BinaryExpressionAst' { if ("$($a.Operator)" -eq 'As') { Refuse $a 'a conversion with -as' } }
+                        'BinaryExpressionAst' { if ("$($a.Operator)" -eq 'As' -and -not ($a.Right.Extent.Text -eq '[type]' -and (Kind $a.Left) -eq 'StringConstantExpressionAst')) { Refuse $a 'a conversion with -as' } }
                     }
                 }
                 $checked++

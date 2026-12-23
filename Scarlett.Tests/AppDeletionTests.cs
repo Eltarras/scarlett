@@ -208,8 +208,7 @@ namespace Scarlett.Tests
             ["Scarlett/Plugins/PluginStore.cs"] = new[] { "Directory.Delete(target, recursive: true)" },
             // One clip in the cache folder, its name kept to letters, digits and _. Read only, no test.
             ["Scarlett/Services/ClipRecorder.cs"] = new[] { "Directory.Delete(dir, recursive: true)" },
-            // A Steam game's own folder; it moves to SteamGameFolder, with SteamGameFolderTests.
-            ["Scarlett/Services/Downloads/Uninstaller.cs"] = new[] { "Directory.Delete(g.InstallDir, recursive: true)" },
+            // A Steam game's own folder: SteamGameFolderTests.
             ["Scarlett/Services/Downloads/SteamGameFolder.cs"] = new[] { "root.Delete(recursive: true)" },
             // The installer's own temporary folder, made by that run. Read only, no test.
             ["Installer/Setup.cs"] = new[] { "Directory.Delete(_work, true)" },

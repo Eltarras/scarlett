@@ -69,6 +69,7 @@ namespace Scarlett.Tests
             yield return new("DriverScripts.cs", "Windows Update's driver", DriverScripts.InstallBatch(new[] { new DriverBatchItem(
                 Offer(DriverSource.WindowsUpdate, null) with { Package = Offer(DriverSource.WindowsUpdate, null).Package with { UpdateId = Run.ToString() } }, null) }, Run, null)!);
             yield return new("DriverScripts.cs", "a driver put back", DriverPutBack);
+            yield return new("DriverScripts.Repair.cs", "a graphics driver repaired", DriverRepair(@"C:\Drivers\a.exe", new string('A', 64), @"C:\Drivers\hold.txt"));
 
             const string assets = @"C:\Program Files\WindowsApps\Scarlett_1.0.0.0_x64__abc\Assets\VirtualDisplay";
             string body = PanelOffSetupScript.SetupBody(assets, User, 1920, 1080)!;
@@ -100,6 +101,13 @@ namespace Scarlett.Tests
 
         /// <summary>Putting a kept driver back, from a backup of a name that <see cref="ElevatedScriptRunTests"/> never makes.</summary>
         internal static string DriverPutBack => DriverScripts.RollBack("20260101-000000-ffffffff", Run)!;
+
+        /// <summary>The graphics driver deleted and installed again from Lenovo's package, downloaded to <paramref name="file"/>.</summary>
+        internal static string DriverRepair(string file, string sha256, string hold)
+        {
+            var offer = Offer(DriverSource.Lenovo, sha256);
+            return DriverScripts.Repair(offer.Package, offer.Device, file, Run, hold)!;
+        }
 
         private static DriverOffer Offer(DriverSource source, string? sha256) => new(
             new DriverPackage(source, DriverKind.Graphics, "AMD Graphics Driver", "32.0.1.2", null, "https://dlcdnets.asus.com/a.exe", sha256, 1, "/S", true, Array.Empty<string>()),
@@ -167,21 +175,29 @@ namespace Scarlett.Tests
         /// <summary>The values a variable is given in a script (a foreach's list as "in …"), "parameter" for a function's own.</summary>
         internal static IEnumerable<string> ValuesOf(string script, string variable)
         {
-            foreach (string raw in script.Split('\n'))
+            string[] lines = script.Split('\n').Select(Uncommented).ToArray();
+            for (int i = 0; i < lines.Length; i++)
             {
-                string line = Uncommented(raw);
+                string line = lines[i];
                 foreach (Match m in Regex.Matches(line, @"(?<!"")\$(script:|global:)?" + variable + @"\s*(\+?=(?!=)|in\b)\s*", RegexOptions.IgnoreCase))
                 {
-                    int from = m.Index + m.Length;
-                    yield return (m.Groups[2].Value is var how && how != "=" ? how + " " : "") + Normal(line[from..End(line, from)]);
+                    // To the end of the statement, which can be lines further down.
+                    string value = line[(m.Index + m.Length)..];
+                    int end = End(value, 0, out bool open);
+                    for (int next = i + 1; open && next < lines.Length; next++) end = End(value += " " + lines[next], 0, out open);
+                    yield return (m.Groups[2].Value is var how && how != "=" ? how + " " : "") + Normal(value[..end]);
                 }
                 if (Regex.IsMatch(line, @"^function [^{]*\([^{]*\$" + variable + @"\b[^{]*\)\s*\{", RegexOptions.IgnoreCase)) yield return "parameter";
             }
         }
 
         /// <summary>Where the statement at <paramref name="from"/> ends: a semicolon, a pipe or a closing bracket that isn't its own.</summary>
-        private static int End(string line, int from)
+        private static int End(string line, int from) => End(line, from, out _);
+
+        /// <param name="open">The line ended inside a bracket, so the statement goes on.</param>
+        private static int End(string line, int from, out bool open)
         {
+            open = false;
             int depth = 0;
             char quote = '\0';
             for (int i = from; i < line.Length; i++)
@@ -193,6 +209,7 @@ namespace Scarlett.Tests
                 else if (c is ')' or '}' or ']') { if (depth-- == 0) return i; }
                 else if (depth == 0 && (c is ';' or '|')) return i;
             }
+            open = depth > 0 && quote == '\0';
             return line.Length;
         }
 

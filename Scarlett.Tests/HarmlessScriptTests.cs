@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Xunit;
 
@@ -19,6 +21,43 @@ namespace Scarlett.Tests
             // TEMP can be in Windows' short form (RUNNER~1). A full path of a folder that exists has the long names, as PowerShell gives them.
             _root = Path.GetFullPath(root);
         }
+
+        /// <summary>Writes a file below Program Files, with the folders it needs.</summary>
+        protected string Add(string path, string text = "keep")
+        {
+            string file = Path.GetFullPath(Path.Combine(ProgramFiles, path.Replace('/', Path.DirectorySeparatorChar)));
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, text);
+            return file;
+        }
+
+        /// <summary>The files under Program Files, with forward slashes, in order.</summary>
+        protected string[] Files() => Directory.GetFiles(ProgramFiles, "*", SearchOption.AllDirectories)
+            .Select(f => Path.GetRelativePath(ProgramFiles, f).Replace(Path.DirectorySeparatorChar, '/')).OrderBy(f => f, StringComparer.Ordinal).ToArray();
+
+        protected static string[] Sorted(IEnumerable<string> files) => files.OrderBy(f => f, StringComparer.Ordinal).ToArray();
+
+        // ── The driver scripts' folders ──────────────────────────────────
+
+        private static readonly DateTime LongAgo = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        /// <summary>What no driver script may take. The files are old, so none stays only for being new; the folder another-run is today's.</summary>
+        protected static readonly string[] SomebodyElses =
+        {
+            "Other App/app.exe", "Scarlett/legion-power.ps1", "Scarlett/HidHide/cleanup.ps1", "Scarlett/Drivers/another-run/a.exe", "Scarlett/Drivers/note.txt", "Scarlett/DriverBackups/note.txt",
+            "Scarlett/DriverResults/old.log", "Scarlett/DriverResults/new.txt", "Scarlett/DriverResults/kept/old.txt",
+        };
+
+        /// <summary>Those, with an old result file and an old run's folder, which every driver script clears away.</summary>
+        protected void AddDriverFolders()
+        {
+            foreach (string file in SomebodyElses.Append("Scarlett/DriverResults/old.txt")) File.SetLastWriteTimeUtc(Add(file), LongAgo);
+            Add("Scarlett/DriverResults/new.txt");
+            Directory.SetLastWriteTimeUtc(Path.GetDirectoryName(Add("Scarlett/Drivers/ended-run/a.exe"))!, LongAgo);
+        }
+
+        /// <summary>A kept driver's backup.json.</summary>
+        protected static string Manifest(string device, string version = "") => JsonSerializer.Serialize(new { instanceId = device, infFile = "oem1.inf", version });
 
         public void Dispose()
         {
@@ -65,6 +104,8 @@ namespace Scarlett.Tests
                 ("[IO.Directory]::Delete($folder, $true)", "[IO.Directory]::Delete"),
                 ("[Diagnostics.Process]::Start('cmd')", "[Diagnostics.Process]::Start"),
                 (@"[Microsoft.Win32.Registry]::LocalMachine.DeleteSubKeyTree('SOFTWARE\Scarlett')", ".DeleteSubKeyTree()"),
+                ("[IO.File]::WriteAllText($folder, 'x')", "[IO.File]::WriteAllText"),
+                ("[Scarlett.Awake]::Delete($folder)", "[Scarlett.Awake]::Delete"),
                 ("(Get-Item -LiteralPath $folder).Delete()", ".Delete()"),
                 ("(Get-Item -LiteralPath $folder).Replace('a', 'b')", ".Replace()"),
                 ("$name = 'Delete'\n(Get-Item -LiteralPath $folder).$name()", "a method whose name is only known when it runs"),
@@ -75,6 +116,7 @@ namespace Scarlett.Tests
                 ("$x = Get-Item -LiteralPath $folder\n$x.IsReadOnly++", "a property set on an object"),
                 ("function W([IO.StreamWriter]$w) { }\nW 'a.txt'", "a conversion to [IO.StreamWriter]"),
                 ("'a.txt' -as [IO.StreamWriter]", "a conversion with -as"),
+                ("$folder -as [type]", "a conversion with -as"),
                 ("class Mine { }", "a TypeDefinition"),
                 // Read-only names keep what PowerShell has in them.
                 ("$home = Join-Path $folder 'a'\nRemove-Item -LiteralPath $home -Recurse", "$home can't be set"),
@@ -84,6 +126,8 @@ namespace Scarlett.Tests
                 (@"$env:ProgramFiles = 'C:\Program Files'", "ProgramFiles is the test's to set"),
                 (@"${C:\a.txt} = 'x'", "a variable that is a drive's"),
                 ("${function:Remove-Item} = { }", "a variable that is a drive's"),
+                ("$env:PSModulePath = $folder", "a variable that is a drive's"),
+                ("$env:Path = $folder", "a variable that is a drive's"),
                 // Functions that take a command's place only some of the time, or the test's.
                 ("function Outer { function Restart-Computer { } }\nRestart-Computer", "already has a Restart-Computer"),
                 ("Restart-Computer\nfunction Restart-Computer { }", "already has a Restart-Computer"),
@@ -92,6 +136,8 @@ namespace Scarlett.Tests
                 ("function InTestFolder { 'anything' }", "already has a InTestFolder"),
                 ("function global:Remove-Item { }", "a function whose name the check cannot follow"),
                 ("if ($folder) { function Mine { } }", "a function inside something else"),
+                ("try { } catch { function Mine { } }", "a function inside something else"),
+                ("if ($folder) { try { function Mine { } } catch { } }", "a function inside something else"),
                 ("function Mine { [Alias('Remove-Item')] param() }", "a Attribute"),
                 // What the test's own Remove-Item and the others couldn't see.
                 (@"Microsoft.PowerShell.Management\Remove-Item -LiteralPath $folder", "started by its path"),
