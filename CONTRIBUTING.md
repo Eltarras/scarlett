@@ -28,8 +28,8 @@ From the repository root, run the tests on Windows, macOS, or Linux with the .NE
 dotnet test Scarlett.Tests/Scarlett.Tests.csproj --configuration Release
 ```
 
-The test project compiles the launcher's platform-independent Library code directly from `Scarlett/`.
-It covers cross-store grouping, renamed and hidden games, search, store filters, and sorting. The
+The test project compiles the launcher's platform-independent code directly from `Scarlett/`. A bug fix comes with a
+test that fails without it: [Scarlett.Tests/README.md](Scarlett.Tests/README.md) says where a test goes and how. The
 [Build workflow](.github/workflows/build.yml) runs these tests and the translation checker, then
 builds the launcher and widget on Windows.
 
