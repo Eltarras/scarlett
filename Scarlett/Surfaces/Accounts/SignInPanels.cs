@@ -78,6 +78,7 @@ namespace Scarlett.Surfaces
         {
             var settings = _settings.Active;
             var origin = settings?.ActivePage;
+            var place = _host.Place;
             _host.ShowToast(L10n.Get("CheckingYourEpicAccount"), NoticeKind.Working);
             try
             {
@@ -96,6 +97,8 @@ namespace Scarlett.Surfaces
 
             _host.HideToast();
             if (settings != null && (settings != _settings.Active || settings.ActivePage != origin)) return;
+            // Outside Settings (Download on a game's page) as well: not over a screen the player went on to, nor twice.
+            if (settings == null && !place.Equals(_host.Place)) return;
 
             bool launcher = Legendary.LauncherSignInFound;
             var panel = new PadPanel(PanelSide.Full, "Epic Games", L10n.Get("SignIn"), settingsRows: settings != null);

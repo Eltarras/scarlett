@@ -153,75 +153,77 @@ namespace Scarlett.Services
             catch (Exception ex) { DebugLogger.Log($"[Keyboard] toggle failed: {ex.Message}"); }
         }
 
-        /// <summary>How often a waiting shortcut looks whether the keys are up, and how long it waits for them at most.</summary>
-        private const int KeysUpPollMs = 30, KeysUpWaitMs = 10_000;
-        /// <summary>
-        /// How long after the last key came up the keyboard is opened: Windows closes it on that key coming up, and has to
-        /// have seen that first.
-        /// </summary>
-        private const int KeysUpSettleMs = 150;
+        /// <summary>How often a waiting shortcut looks whether the keys are up.</summary>
+        private const int KeysUpPollMs = 30;
 
-        /// <summary>Bumped by every <see cref="ToggleOnceKeysAreUp"/>; a wait that is no longer the latest stops.</summary>
+        /// <summary>A shortcut's keyboard waiting for a paddle to be let go. UI thread.</summary>
+        private static readonly KeyboardShortcutWait ShortcutWait = new();
+        /// <summary>Bumped when a wait starts; the timer of an earlier wait stops.</summary>
         private static int _shortcut;
-        private static bool _shortcutWaiting;
 
         /// <summary>
         /// The toggle for a button shortcut (a device button, a secondary function, a Desktop map button). A keyboard
         /// that is up closes at once. One that isn't opens once <paramref name="keysHeld"/> says no more (the back
         /// paddles' stand-in keys are up) and a moment has passed: Windows closes the touch keyboard when a hardware key
         /// is let go, so opening it under a held paddle loses it again the moment the paddle is released. The shortcut
-        /// pressed again while the first press still waits takes that press back. Gives up when the keys stay down for
-        /// <see cref="KeysUpWaitMs"/>. UI thread.
+        /// pressed again while the first press still waits keeps the request, as nothing has shown yet. Gives up when the
+        /// keys stay down for <see cref="KeyboardShortcutWait.GiveUpMs"/> after the last press. UI thread.
         /// </summary>
         public static void ToggleOnceKeysAreUp(Func<bool> keysHeld)
         {
-            int shortcut = ++_shortcut;
-            if (_shortcutWaiting)
-            {
-                // Pressed twice under the same held paddle: open, then close again. Nothing is left to do.
-                _shortcutWaiting = false;
-                DebugLogger.Log("[Keyboard] shortcut pressed again while waiting for the paddle: not opened");
-                return;
-            }
             bool showing = WindowShowing(out string how);
-            if (showing || !keysHeld())
+            bool held;
+            try { held = keysHeld(); }
+            catch { held = false; }
+            switch (ShortcutWait.Press(showing, held, Environment.TickCount64))
             {
-                DebugLogger.Log($"[Keyboard] shortcut: {(showing ? "closing" : "opening")} ({how})");
-                Toggle();
-                return;
+                case KeyboardShortcutWait.PressResult.Toggle:
+                    DebugLogger.Log($"[Keyboard] shortcut: {(showing ? "closing" : "opening")} ({how})");
+                    Toggle();
+                    return;
+                case KeyboardShortcutWait.PressResult.StillWaiting:
+                    DebugLogger.Log("[Keyboard] shortcut pressed again while waiting for the paddle: still opening once it is let go");
+                    return;
             }
             var queue = DispatcherQueue.GetForCurrentThread();
-            if (queue == null) { Toggle(); return; }
+            if (queue == null) { ShortcutWait.Stop(); Toggle(); return; }
             DebugLogger.Log($"[Keyboard] shortcut with a paddle held: opening once it is let go ({how})");
-            _shortcutWaiting = true;
-            long started = Environment.TickCount64;
-            long? upSince = null;
+            int shortcut = ++_shortcut;
+            try { StartShortcutTimer(queue, shortcut, keysHeld); }
+            catch (Exception ex)
+            {
+                // No timer means nothing would ever end the wait, and every later press would only "keep" it.
+                ShortcutWait.Stop();
+                DebugLogger.Log($"[Keyboard] waiting for the paddle failed ({ex.Message}); opening now");
+                Toggle();
+            }
+        }
+
+        /// <summary>Looks every <see cref="KeysUpPollMs"/> whether the paddle is up, for the wait <paramref name="shortcut"/> started.</summary>
+        private static void StartShortcutTimer(DispatcherQueue queue, int shortcut, Func<bool> keysHeld)
+        {
             var timer = queue.CreateTimer();
             timer.Interval = TimeSpan.FromMilliseconds(KeysUpPollMs);
             timer.Tick += (t, _) =>
             {
-                if (shortcut != _shortcut) { t.Stop(); return; }
-                long now = Environment.TickCount64;
+                if (shortcut != _shortcut || !ShortcutWait.Waiting) { t.Stop(); return; }
                 bool held;
                 try { held = keysHeld(); }
                 catch { held = false; }
-                if (held)
+                switch (ShortcutWait.Look(held, Environment.TickCount64))
                 {
-                    upSince = null;
-                    if (now - started < KeysUpWaitMs) return;
-                    t.Stop();
-                    _shortcutWaiting = false;
-                    DebugLogger.Log("[Keyboard] the paddle stayed held: not opened");
-                    return;
+                    case KeyboardShortcutWait.LookResult.GiveUp:
+                        t.Stop();
+                        DebugLogger.Log("[Keyboard] the paddle stayed held: not opened");
+                        return;
+                    case KeyboardShortcutWait.LookResult.Open:
+                        t.Stop();
+                        // Something else may have opened it meanwhile: the toggle would close that.
+                        if (WindowShowing(out string then)) { DebugLogger.Log($"[Keyboard] already up after the paddle was let go ({then})"); return; }
+                        DebugLogger.Log("[Keyboard] paddle let go: opening");
+                        Toggle();
+                        return;
                 }
-                upSince ??= now;
-                if (now - upSince < KeysUpSettleMs) return;
-                t.Stop();
-                _shortcutWaiting = false;
-                // Something else may have opened it meanwhile: the toggle would close that.
-                if (WindowShowing(out string then)) { DebugLogger.Log($"[Keyboard] already up after the paddle was let go ({then})"); return; }
-                DebugLogger.Log("[Keyboard] paddle let go: opening");
-                Toggle();
             };
             timer.Start();
         }

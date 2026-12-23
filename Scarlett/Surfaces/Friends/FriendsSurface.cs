@@ -457,6 +457,36 @@ namespace Scarlett.Surfaces
 
         private Border? Row(int index) => index >= 0 && index < _rows.Count ? _rows[index] : null;
 
+        /// <summary>
+        /// Rest while playing (ShellPage.Rest.cs), with the tab hidden: the rows and the panel's friend go, and with them
+        /// the friends' pictures and the games' art. The page is built again ahead (WarmSoon), or as it next shows. An open
+        /// conversation is left as it is; one with something not sent yet is put aside, as for another friend.
+        /// </summary>
+        internal void ReleaseArt()
+        {
+            if (_spotlight == null || _list == null || _banner == null || _body == null || _host.IsShowing(this) || Chatting) return;
+            _changes++; // a build ahead under way starts over
+            _builtKey = null;
+            _thumbs.Clear();
+            _rows.Clear();
+            _statuses.Clear();
+            _rowMessages.Clear();
+            _more = _notice = null;
+            _ringRow = _fillRow = -1;
+            _scroll = null;
+            _list.Children.Clear();
+            PutChatAside();
+            _settle?.Stop();
+            _bodyFor = _shownPerson = _statusText = _artFor = null;
+            _status = null;
+            _bannerArt = null;
+            _playLabel = _chatLabel = null;
+            _shade = null;
+            _banner.Children.Clear();
+            _body.Children.Clear();
+            _host.WarmSoon(this);
+        }
+
         /// <summary>Keep the selected friend about a third of the way down the list, and load the game pictures around them.</summary>
         private void Follow(ScrollViewer scroll)
         {

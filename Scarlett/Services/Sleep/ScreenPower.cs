@@ -15,9 +15,12 @@ namespace Scarlett.Services.Sleep
     {
         private const string FileName = "sleep-brightness";
 
+        /// <summary>The screen is "off" for download mode (or was when Scarlett ended): its brightness 0 is not the player's.</summary>
+        public static bool IsOff => File.Exists(StateFile);
+
         public static void TurnOff()
         {
-            if (File.Exists(StateFile)) return; // already off: keep the original brightness
+            if (IsOff) return; // already off: keep the original brightness
             if (ScreenBrightness.Get() is not int brightness) { DebugLogger.Log("[Sleep] brightness unknown; screen left on"); return; }
             try { File.WriteAllText(StateFile, brightness.ToString()); }
             catch (Exception ex) { DebugLogger.Log($"[Sleep] brightness not saved, screen left on: {ex.Message}"); return; }
@@ -30,7 +33,7 @@ namespace Scarlett.Services.Sleep
         {
             try
             {
-                if (!File.Exists(StateFile)) return;
+                if (!IsOff) return;
                 bool known = int.TryParse(File.ReadAllText(StateFile).Trim(), out int brightness);
                 if (known) ScreenBrightness.Set(Math.Clamp(brightness, 0, 100));
                 File.Delete(StateFile);

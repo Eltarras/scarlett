@@ -282,6 +282,8 @@ are factors, and `overlineSpacing`, `menuBlur` and `menuBlurRecorded` are rounde
 | `gameMenu.quickPowerTileHeight` | 140 | Command Center: the Wide Power tile's height |
 | `gameMenu.quickSliderKnobSize` | 14 | Command Center: a Wide slider's thumb |
 | `gameMenu.quickSliderBarHeight` | 6 | Command Center: a Wide slider's bar |
+| `gameMenu.levelColumnWidth` | 52 | the brightness and volume sliders down the left of Quick access and the in-game menu: their column |
+| `gameMenu.levelTrackWidth` | 14 | the brightness and volume sliders: each track's width |
 | `achievementPopup.edge`, `achievementPopup.side` | 28, 24 | the achievement pop-up: its distance from the screen's edges |
 | `keyPicker.keySize`, `keyPicker.gap` | 58, 6 | the key picker: a key's size and the gap between keys |
 | `shell.contentTop`, `shell.contentBottom` | 76, 52 | the room the shell's header and hints take above and below the Library, Game Pass, Store and Friends (the Library and Friends sit 4 lower). A theme that moves the header or the hints sets these: the four tabs' views keep this room whether or not the theme lays them out. Home places itself (its own layout's margins) |

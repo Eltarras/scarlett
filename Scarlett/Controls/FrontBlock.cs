@@ -154,13 +154,15 @@ namespace Scarlett.Controls
             _layout = columns.Select(c => (c.Kind, c.Cards.Count)).ToArray();
             Height = FrontNavigation.Height;
             ColumnSpacing = FrontNavigation.Gap;
+            SizeChanged -= OnSizeChanged;
+            SizeChanged += OnSizeChanged;
 
             foreach (var column in columns)
             {
                 int c = _targets.Count;
                 ColumnDefinitions.Add(new ColumnDefinition
                 {
-                    Width = column.Kind == FrontColumnKind.Feature ? new GridLength(1, GridUnitType.Star) : new GridLength(276),
+                    Width = column.Kind == FrontColumnKind.Feature ? new GridLength(1, GridUnitType.Star) : new GridLength(SideWidthNow(columns.Count(side => side.Kind != FrontColumnKind.Feature))),
                 });
                 var targets = new List<Target>();
                 TextBlock? title = null;
@@ -204,6 +206,19 @@ namespace Scarlett.Controls
             // Glows go first so every glow sits behind every card; otherwise a neighbour's glow would tint a card's art.
             for (int i = 0; i < glows.Count; i++) Children.Insert(i, glows[i]);
             SetRingVisible(_visibleRing);
+        }
+
+        private double SideWidthNow(int sides) => _layout.Any(c => c.Kind == FrontColumnKind.Feature)
+            ? FrontNavigation.SideWidthIn(ActualWidth, sides) : FrontNavigation.SideWidth;
+
+        private void OnSizeChanged(object sender, SizeChangedEventArgs e) => FitColumns();
+
+        /// <summary>The side columns as wide as the block has room for, after its width changed.</summary>
+        private void FitColumns()
+        {
+            double side = SideWidthNow(_layout.Count(c => c.Kind != FrontColumnKind.Feature));
+            foreach (var column in ColumnDefinitions)
+                if (column.Width.IsAbsolute && column.Width.Value != side) column.Width = new GridLength(side);
         }
 
         private static FrameworkElement PlaceGlow(FrameworkElement glow, int column, VerticalAlignment alignment, double height)
@@ -466,6 +481,12 @@ namespace Scarlett.Controls
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             At(row, text, 1);
             At(row, accent, 2);
+            // In a narrowed column (FrontNavigation.SideWidthIn) the picture is a square, which leaves the name its room.
+            row.SizeChanged += (_, e) =>
+            {
+                double picture = e.NewSize.Width < 220 ? 50 : 88;
+                if (wide.Width != picture) wide.Width = picture;
+            };
             var border = Ring(row, Theming.Shape.RadiusMedium);
             border.Height = FrontNavigation.RowHeight;
             return self = new Target(border, card, next =>
