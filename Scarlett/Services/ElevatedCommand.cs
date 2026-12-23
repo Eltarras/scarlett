@@ -33,8 +33,10 @@ namespace Scarlett.Services
     /// <para>
     /// It used to go on the command line, compressed and in Base64, because Windows caps that at 32,767 characters and
     /// the longest handoff is about 33,000. A hidden PowerShell unpacking Base64 is also what malware looks like:
-    /// Microsoft Defender blocked it as Trojan:Win32/ClickFix.DBU!MTB, so no admin prompt came and the switch to Scarlett
-    /// failed with error 5. A readable script in a file hides nothing from security software, and has no length limit.
+    /// Microsoft Defender blocked it as Trojan:Win32/ClickFix.DBU!MTB, and the switch to Scarlett failed with error 5. With
+    /// Windows' usual setting the admin prompt appears and the refusal comes once it is approved; where Windows gives admin
+    /// rights without asking, no prompt is seen at all. A readable script in a file hides nothing from security software,
+    /// and has no length limit.
     /// </para>
     /// Kept apart from the callers so it can be checked without Windows. The app goes through <see cref="ElevatedScripts"/>.
     /// </summary>
@@ -76,26 +78,29 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Reads the file, checks it and dot-sources it, so its functions and variables live where they would have at the
-        /// top of the command and its <c>exit</c> ends PowerShell with its code. A file that can't be read has no hash, so
-        /// it ends the same way as a wrong one. Works in Windows PowerShell 5.1.
+        /// top of the command and its <c>exit</c> ends PowerShell with its code. The script runs only inside the branch for
+        /// a matching hash, so nothing runs if the check itself fails. A file that can't be read has no hash, so it ends
+        /// the same way as a wrong one. Works in Windows PowerShell 5.1.
         /// </summary>
         internal static string? Loader(string file, string sha256)
         {
             if (!PanelOffSetupScript.ValidFolder(file) || sha256.Length != 64 || !sha256.All(char.IsAsciiHexDigit)) return null;
             return $"$scarlettBytes = [IO.File]::ReadAllBytes('{PanelOffSetupScript.Quote(file)}'); "
                 + "$scarlettHash = -join ([Security.Cryptography.SHA256]::Create().ComputeHash($scarlettBytes) | ForEach-Object { $_.ToString('X2') }); "
-                + $"if ($scarlettHash -ne '{sha256.ToUpperInvariant()}') {{ exit {MismatchExit} }}; "
+                + $"if ($scarlettHash -eq '{sha256.ToUpperInvariant()}') {{ "
                 + "$scarlettScript = [scriptblock]::Create((New-Object System.Text.UTF8Encoding($false)).GetString($scarlettBytes)); "
                 + "Remove-Variable scarlettBytes, scarlettHash; "
-                + ". $scarlettScript";
+                + $". $scarlettScript }} else {{ exit {MismatchExit} }}";
         }
 
         /// <summary>
-        /// Whether <paramref name="startError"/>, the Win32 error of a start that failed, means Windows or security
-        /// software refused to start it, rather than the player declining the prompt (1223): access denied (what
-        /// Defender's block gives), a virus found (225, 226), or blocked by policy (1260).
+        /// Whether the script was kept from running by something other than the player declining the prompt (1223).
+        /// <paramref name="startError"/>, the Win32 error of a start that failed: access denied (what Defender's block
+        /// gives), a virus found (225, 226), or blocked by policy (1260). <paramref name="exitCode"/>, PowerShell's own:
+        /// the file was missing or changed (<see cref="MismatchExit"/>), as when security software removed it.
         /// </summary>
-        internal static bool Blocked(int? startError) => startError is 5 or 225 or 226 or 1260;
+        internal static bool Blocked(int? startError, int? exitCode) =>
+            startError is 5 or 225 or 226 or 1260 || exitCode == MismatchExit;
 
         private static void RemoveLeftOver(string folder)
         {
