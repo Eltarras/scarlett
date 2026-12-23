@@ -342,7 +342,7 @@ namespace Scarlett.Services.Library
             var map = new Dictionary<string, StoreGame>();
             foreach (var i in await Answer(steam))
             {
-                var g = FromSteam(i.Id, i.Title, ParsePrice(i.Price), i.Price, i.OriginalPrice);
+                var g = FromSteam(i.Id, i.Title, i.PriceAmount ?? ParsePrice(i.Price), i.Price, i.OriginalPrice);
                 if (!g.IsHardware) map.TryAdd(g.Key, g);
             }
             foreach (var i in await Answer(xbox))
@@ -412,7 +412,7 @@ namespace Scarlett.Services.Library
                 o.Price = i.PriceAmount ?? ParsePrice(i.Price);
                 o.PriceText = i.Price;
                 o.RegularText = i.OriginalPrice;
-                o.Regular = ParsePrice(i.OriginalPrice);
+                o.Regular = StorePrice.Parse(i.OriginalPrice, i.Price, i.PriceAmount);
             }
             if (!g.OwnDetails) g.Description ??= i.Description; // a "No match" pick stays bare
             g.HeroUrl ??= i.HeroUrl;
@@ -573,13 +573,7 @@ namespace Scarlett.Services.Library
 
         // ── helpers ─────────────────────────────────────────────────────
 
-        public static decimal? ParsePrice(string? text)
-        {
-            if (string.IsNullOrWhiteSpace(text)) return null;
-            if (text.Contains("Free", StringComparison.OrdinalIgnoreCase)) return 0;
-            var digits = Regex.Match(text, @"\d+([.,]\d{1,2})?").Value.Replace(',', '.');
-            return decimal.TryParse(digits, NumberStyles.Number, CultureInfo.InvariantCulture, out var d) ? d : null;
-        }
+        public static decimal? ParsePrice(string? text) => StorePrice.Parse(text);
 
         private static string Money(int cents, string currency)
         {

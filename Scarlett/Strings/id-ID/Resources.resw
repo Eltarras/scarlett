@@ -5168,6 +5168,13 @@
     <value>Copot pemasangannya dari Epic Games Launcher</value>
     <comment>Uninstaller.cs: after "Couldn't uninstall {game}: ". The new Epic launcher installed the game, so only it can uninstall it.</comment>
   </data>
+  <data name="UninstallItFromSteam" xml:space="preserve">
+    <value>Copot pemasangannya dari Steam</value>
+    <comment>Uninstaller.cs: after "Couldn't uninstall {game}: ". Steam's record of the game doesn't say which folder is its own, so only Steam can uninstall it.</comment>
+  </data>
+  <data name="SteamDidntCloseNothingUninstalled" xml:space="preserve">
+    <value>Steam tidak tertutup, jadi tidak ada yang dihapus instalannya. Tutup Steam, lalu coba lagi.</value>
+  </data>
   <data name="TheGameSPackageWasnTFound" xml:space="preserve">
     <value>Paket pemasangan game tidak ditemukan</value>
     <comment>Uninstaller.cs</comment>

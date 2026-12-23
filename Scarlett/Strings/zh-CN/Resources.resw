@@ -5174,6 +5174,13 @@ X / Y · X / Y
     <value>请在 Epic Games 启动器中卸载</value>
     <comment>Uninstaller.cs: after "Couldn't uninstall {game}: ". The new Epic launcher installed the game, so only it can uninstall it.</comment>
   </data>
+  <data name="UninstallItFromSteam" xml:space="preserve">
+    <value>请在 Steam 中卸载</value>
+    <comment>Uninstaller.cs: after "Couldn't uninstall {game}: ". Steam's record of the game doesn't say which folder is its own, so only Steam can uninstall it.</comment>
+  </data>
+  <data name="SteamDidntCloseNothingUninstalled" xml:space="preserve">
+    <value>Steam 未能关闭，因此未卸载任何内容。请关闭 Steam，然后重试。</value>
+  </data>
   <data name="TheGameSPackageWasnTFound" xml:space="preserve">
     <value>未找到该游戏的安装包</value>
     <comment>Uninstaller.cs</comment>

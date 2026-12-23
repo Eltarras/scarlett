@@ -5169,6 +5169,13 @@
     <value>Uninstall it from the Epic Games Launcher</value>
     <comment>Uninstaller.cs: after "Couldn't uninstall {game}: ". The new Epic launcher installed the game, so only it can uninstall it.</comment>
   </data>
+  <data name="UninstallItFromSteam" xml:space="preserve">
+    <value>Uninstall it from Steam</value>
+    <comment>Uninstaller.cs: after "Couldn't uninstall {game}: ". Steam's record of the game doesn't say which folder is its own, so only Steam can uninstall it.</comment>
+  </data>
+  <data name="SteamDidntCloseNothingUninstalled" xml:space="preserve">
+    <value>Steam didn’t close, so nothing was uninstalled. Close Steam, then try again.</value>
+  </data>
   <data name="TheGameSPackageWasnTFound" xml:space="preserve">
     <value>The game’s package wasn’t found</value>
     <comment>Uninstaller.cs</comment>

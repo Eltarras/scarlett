@@ -22,7 +22,7 @@ namespace Scarlett.Services.Library
 
         private static List<Game> _games = new();
         private static Dictionary<string, long> _played = new(); // our own launch times, key → unix seconds
-        private static readonly SemaphoreSlim _scanLock = new(1, 1);
+        private static readonly ScanTurns _scans = new();
         private static readonly List<FileSystemWatcher> _watchers = new();
         private static Timer? _debounce;
 
@@ -191,10 +191,14 @@ namespace Scarlett.Services.Library
             }
         }
 
-        public static async Task RefreshAsync()
+        /// <summary>Re-scan the stores. While a scan runs, another follows it (<see cref="ScanTurns"/>): it may have passed what changed.</summary>
+        public static Task RefreshAsync() =>
+            DevPreview.FrozenHome ? Task.CompletedTask // demo recording: keep the copied library
+            : _scans.Ask(ScanAsync);
+
+        private static async Task ScanAsync()
         {
-            if (DevPreview.FrozenHome) return; // demo recording: keep the copied library
-            if (!await _scanLock.WaitAsync(0)) return; // a scan is already running
+            await _scans.WaitAsync();
             try
             {
                 var sw = Stopwatch.StartNew();
@@ -218,7 +222,7 @@ namespace Scarlett.Services.Library
             }
             finally
             {
-                _scanLock.Release();
+                _scans.Done();
             }
         }
 

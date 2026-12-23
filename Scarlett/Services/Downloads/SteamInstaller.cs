@@ -105,12 +105,21 @@ namespace Scarlett.Services.Downloads
             long totalHint = 0;
             var remote = new RemoteProgress(_remote, appId);
             Stopwatch? stopped = null;
+            var poll = new SteamManifestPoll();
             while (true)
             {
                 ct.ThrowIfCancellationRequested();
                 await Task.Delay(1500, ct);
-                if (!File.Exists(manifest)) throw new InvalidOperationException(L10n.Get("SteamRemovedTheInstall"));
-                var text = File.ReadAllText(manifest);
+                // Steam may be writing the file just now: then the next look tells.
+                string? text = null;
+                Exception? failed = null;
+                bool there = File.Exists(manifest);
+                try { if (there) text = File.ReadAllText(manifest); }
+                catch (FileNotFoundException) { there = false; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { failed = ex; }
+                if (poll.Unreadable(failed != null)) throw failed!;
+                if (poll.Removed(there)) throw new InvalidOperationException(L10n.Get("SteamRemovedTheInstall"));
+                if (text == null) continue;
                 var st = VdfNode.Parse(text).Child("AppState");
                 int.TryParse(st?.Get("StateFlags"), out var flags);
                 if (flags == 4) return; // fully installed
