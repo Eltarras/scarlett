@@ -52,7 +52,7 @@ namespace Scarlett.Services.Devices
         internal string? KeepPattern => KeepInterfaces.Length == 0 ? null
             : $@"&MI_({string.Join("|", KeepInterfaces.Select(mi => mi.ToString("X2")))})(\\|$)";
 
-        /// <summary>Ids aren't words: with Turkish settings "mi" and "MI" would else be different.</summary>
+        /// <summary>Ids aren't words: with Turkish settings "mi" and "MI" would else be different (they are to -match).</summary>
         private const RegexOptions AnyCase = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
         /// <summary>A HID instance id is the gamepad's XInput collection on this controller.</summary>
