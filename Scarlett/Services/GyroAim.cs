@@ -128,9 +128,9 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The app that keeps Mouse controls off in a game the player chose them for: as <see cref="ControllerHolder"/>,
-        /// but Armoury Crate gives way there. It leaves the controller a controller in a game (its Desktop mode, which
-        /// makes it a mouse of its own, sends no controller buttons that Scarlett could act on as well), and the player
-        /// said for this one game who has it. Any other app keeps it, running beside Armoury Crate or alone.
+        /// but Armoury Crate gives way there: it leaves the controller a controller in a game, and the player said for
+        /// this one game who has it. In its Desktop mode Armoury Crate makes the controller a mouse of its own; how the two
+        /// get on then isn't known yet (it needs a try on an Ally). Any other app keeps it, running beside Armoury Crate or alone.
         /// </summary>
         public static string? ChosenGameHolder(ControlStatus status, int? gHelperControllerMode) =>
             Holders(status, gHelperControllerMode).Where(app => app.Id != ControlSoftware.ArmouryCrate).Select(app => app.Name).FirstOrDefault();
