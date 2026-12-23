@@ -7628,6 +7628,178 @@
     <value>Digunakan di aplikasi selain game: penunjuk, gulir, dan tombol.</value>
     <comment>ShellPage.ControllerPanel.cs</comment>
   </data>
+  <data name="GameControls" xml:space="preserve">
+    <value>Kontrol</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsDetail" xml:space="preserve">
+    <value>Bawaan, Kontrol mouse, atau tata letak Steam</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwn" xml:space="preserve">
+    <value>Bawaan game</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwnDetail" xml:space="preserve">
+    <value>Game menerima kontroler apa adanya. Perubahan di mapping kontrolernya tetap berlaku.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControls" xml:space="preserve">
+    <value>Kontrol mouse</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsDetail" xml:space="preserve">
+    <value>Kontroler berfungsi sebagai mouse dan keyboard di game ini. Untuk game yang dibuat untuk mouse, seperti game membangun kota, dan untuk browser yang ditambahkan ke tab Game.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsIn0" xml:space="preserve">
+    <value>Kontrol mouse di {0}</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsPillOn0" xml:space="preserve">
+    <value>Tata letak {0} · tahan Menu untuk melihatnya</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsPillAntiCheat0" xml:space="preserve">
+    <value>Nonaktif: {0} memiliki anti-cheat</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsAntiCheat" xml:space="preserve">
+    <value>Game ini memiliki anti-cheat, yang dapat menganggap input mouse dan keyboard dari sebuah program sebagai kecurangan.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsAntiCheatSteam" xml:space="preserve">
+    <value>Game ini memiliki anti-cheat, yang dapat menganggap input mouse dan keyboard dari sebuah program sebagai kecurangan. Tata letak Steam adalah cara yang lebih aman, jika aturan game mengizinkannya.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsActTwice" xml:space="preserve">
+    <value>Steam mencantumkan dukungan kontroler untuk game ini, jadi satu tombol bisa bekerja dua kali: di game dan sebagai mouse atau keyboard.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsUnchecked" xml:space="preserve">
+    <value>Scarlett tidak dapat memeriksa apakah game ini memiliki anti-cheat. Biarkan nonaktif di game online.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="SteamLayout" xml:space="preserve">
+    <value>Tata letak Steam</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="SteamLayoutDetail" xml:space="preserve">
+    <value>Membuka tata letak game di Steam, tempat kamu memilih dari komunitas atau membuat sendiri. Perubahan di mapping kontroler game ini di Scarlett tetap berlaku bersamanya.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayout" xml:space="preserve">
+    <value>Tata letak</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilder" xml:space="preserve">
+    <value>Membangun kota</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilderDetail" xml:space="preserve">
+    <value>Stik kanan menggerakkan penunjuk, stik kiri menggerakkan peta (W A S D). RT untuk klik, LT klik kanan, A adalah Spasi, B adalah Esc, LB dan RB memperbesar dengan roda mouse, dan D-pad berisi 1 sampai 4.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDown" xml:space="preserve">
+    <value>Tampilan atas</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDownDetail" xml:space="preserve">
+    <value>Stik kiri untuk berjalan (W A S D) dan stik kanan membidik di sekitar karakter. RT untuk klik, LT klik kanan, A adalah Spasi, X adalah R, Y adalah F, LB dan RB adalah Q dan E.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktop" xml:space="preserve">
+    <value>Sama seperti desktop</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktopDetail" xml:space="preserve">
+    <value>Mapping desktop, seperti di aplikasi selain game. Untuk browser atau pemutar yang ditambahkan ke tab Game.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChangeTo0" xml:space="preserve">
+    <value>Ganti ke {0}? Tombol dan stik yang kamu ubah kembali ke tata letaknya.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutUse" xml:space="preserve">
+    <value>Ganti</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChanges" xml:space="preserve">
+    <value>Perubahanmu</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtons" xml:space="preserve">
+    <value>Tombol</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtonsDetail" xml:space="preserve">
+    <value>Atur fungsi setiap tombol di game ini, pada gambar kontroler.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseStickAim" xml:space="preserve">
+    <value>Membidik di sekitar karakter</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseAimReach" xml:space="preserve">
+    <value>Jarak dari karakter</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReachDetail" xml:space="preserve">
+    <value>Seberapa jauh penunjuk dari karakter. 100% mencapai tepi layar terdekat.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterX" xml:space="preserve">
+    <value>Karakter, kiri atau kanan</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterY" xml:space="preserve">
+    <value>Karakter, atas atau bawah</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterDetail" xml:space="preserve">
+    <value>Posisi karakter dari tengah layar. Ubah jika bidikan melenceng ke satu sisi.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReturns" xml:space="preserve">
+    <value>Penunjuk kembali ke karakter saat dilepas</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutReset" xml:space="preserve">
+    <value>Kembali ke tata letak</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutResetDetail" xml:space="preserve">
+    <value>Setiap tombol dan stik mengikuti tata letak. Kecepatan dan bidikan tetap.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseFunctionLayout0" xml:space="preserve">
+    <value>{0} (tata letak)</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseWheelUp" xml:space="preserve">
+    <value>Roda ke atas</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseWheelDown" xml:space="preserve">
+    <value>Roda ke bawah</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseControlsGames" xml:space="preserve">
+    <value>Game dengan Kontrol mouse</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsOffer" xml:space="preserve">
+    <value>Steam tidak mencantumkan dukungan kontroler untuk game ini  ·  tekan X untuk Kontrol mouse</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOn0" xml:space="preserve">
+    <value>Kontrol mouse aktif: {0}  ·  tekan X untuk mengganti</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOff" xml:space="preserve">
+    <value>Kontrol mouse nonaktif  ·  tekan X untuk mengaktifkan</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
   <data name="OutsideGames" xml:space="preserve">
     <value>Di luar game</value>
     <comment>ShellPage.ControllerPanel.cs — map chooser section above the Desktop map</comment>
@@ -10787,176 +10959,20 @@
     <value>Belum masuk ke Steam</value>
     <comment>SteamWait.cs — before SteamStartsWhen: signing in to Steam in Scarlett would start the download now</comment>
   </data>
-  <data name="GameControls" xml:space="preserve">
-    <value>Kontrol</value>
-    <comment>ControllerPages.GameControls.cs</comment>
+  <data name="0NeedsAnUpdateBeforeItStarts" xml:space="preserve">
+    <value>{0} perlu diperbarui sebelum bisa dimulai</value>
+    <comment>LaunchSurface.cs — asked after Play; {0} = the game. The button is UpdateNow</comment>
   </data>
-  <data name="GameControlsDetail" xml:space="preserve">
-    <value>Bawaan, Kontrol mouse, atau tata letak Steam</value>
-    <comment>ControllerPages.GameControls.cs</comment>
+  <data name="0IsStillUpdating" xml:space="preserve">
+    <value>{0} masih diperbarui. Lihat Pustaka → Unduhan.</value>
+    <comment>LaunchSurface.cs — Play pressed while the game's update is downloading; {0} = the game</comment>
   </data>
-  <data name="GameControlsOwn" xml:space="preserve">
-    <value>Bawaan game</value>
-    <comment>ControllerPages.GameControls.cs</comment>
+  <data name="EpicSignInKept0FromStarting" xml:space="preserve">
+    <value>Tidak dapat masuk ke Epic, jadi {0} tidak dimulai. Periksa koneksi, atau masuk lagi di Pengaturan → Akun.</value>
+    <comment>LaunchSurface.cs — {0} = the game</comment>
   </data>
-  <data name="GameControlsOwnDetail" xml:space="preserve">
-    <value>Game menerima kontroler apa adanya. Perubahan di mapping kontrolernya tetap berlaku.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControls" xml:space="preserve">
-    <value>Kontrol mouse</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsDetail" xml:space="preserve">
-    <value>Kontroler berfungsi sebagai mouse dan keyboard di game ini. Untuk game yang dibuat untuk mouse, seperti game membangun kota, dan untuk browser yang ditambahkan ke tab Game.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsIn0" xml:space="preserve">
-    <value>Kontrol mouse di {0}</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsPillOn0" xml:space="preserve">
-    <value>Tata letak {0} · tahan Menu untuk melihatnya</value>
-    <comment>DesktopControlsService.cs — the pill over the game</comment>
-  </data>
-  <data name="MouseControlsPillAntiCheat0" xml:space="preserve">
-    <value>Nonaktif: {0} memiliki anti-cheat</value>
-    <comment>DesktopControlsService.cs — the pill over the game</comment>
-  </data>
-  <data name="MouseControlsAntiCheat" xml:space="preserve">
-    <value>Game ini memiliki anti-cheat, yang dapat menganggap input mouse dan keyboard dari sebuah program sebagai kecurangan.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsAntiCheatSteam" xml:space="preserve">
-    <value>Game ini memiliki anti-cheat, yang dapat menganggap input mouse dan keyboard dari sebuah program sebagai kecurangan. Tata letak Steam adalah cara yang lebih aman, jika aturan game mengizinkannya.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsActTwice" xml:space="preserve">
-    <value>Steam mencantumkan dukungan kontroler untuk game ini, jadi satu tombol bisa bekerja dua kali: di game dan sebagai mouse atau keyboard.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsUnchecked" xml:space="preserve">
-    <value>Scarlett tidak dapat memeriksa apakah game ini memiliki anti-cheat. Biarkan nonaktif di game online.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayout" xml:space="preserve">
-    <value>Tata letak Steam</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="SteamLayoutDetail" xml:space="preserve">
-    <value>Membuka tata letak game di Steam, tempat kamu memilih dari komunitas atau membuat sendiri. Perubahan di mapping kontroler game ini di Scarlett tetap berlaku bersamanya.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayout" xml:space="preserve">
-    <value>Tata letak</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutCityBuilder" xml:space="preserve">
-    <value>Membangun kota</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseLayoutCityBuilderDetail" xml:space="preserve">
-    <value>Stik kanan menggerakkan penunjuk, stik kiri menggerakkan peta (W A S D). RT untuk klik, LT klik kanan, A adalah Spasi, B adalah Esc, LB dan RB memperbesar dengan roda mouse, dan D-pad berisi 1 sampai 4.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutTopDown" xml:space="preserve">
-    <value>Tampilan atas</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseLayoutTopDownDetail" xml:space="preserve">
-    <value>Stik kiri untuk berjalan (W A S D) dan stik kanan membidik di sekitar karakter. RT untuk klik, LT klik kanan, A adalah Spasi, X adalah R, Y adalah F, LB dan RB adalah Q dan E.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutSameAsDesktop" xml:space="preserve">
-    <value>Sama seperti desktop</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseLayoutSameAsDesktopDetail" xml:space="preserve">
-    <value>Mapping desktop, seperti di aplikasi selain game. Untuk browser atau pemutar yang ditambahkan ke tab Game.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutChangeTo0" xml:space="preserve">
-    <value>Ganti ke {0}? Tombol dan stik yang kamu ubah kembali ke tata letaknya.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutUse" xml:space="preserve">
-    <value>Ganti</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutChanges" xml:space="preserve">
-    <value>Perubahanmu</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseButtons" xml:space="preserve">
-    <value>Tombol</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseButtonsDetail" xml:space="preserve">
-    <value>Atur fungsi setiap tombol di game ini, pada gambar kontroler.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseStickAim" xml:space="preserve">
-    <value>Membidik di sekitar karakter</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseAimReach" xml:space="preserve">
-    <value>Jarak dari karakter</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseAimReachDetail" xml:space="preserve">
-    <value>Seberapa jauh penunjuk dari karakter. 100% mencapai tepi layar terdekat.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseAimCenterX" xml:space="preserve">
-    <value>Karakter, kiri atau kanan</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseAimCenterY" xml:space="preserve">
-    <value>Karakter, atas atau bawah</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseAimCenterDetail" xml:space="preserve">
-    <value>Posisi karakter dari tengah layar. Ubah jika bidikan melenceng ke satu sisi.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseAimReturns" xml:space="preserve">
-    <value>Penunjuk kembali ke karakter saat dilepas</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutReset" xml:space="preserve">
-    <value>Kembali ke tata letak</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseLayoutResetDetail" xml:space="preserve">
-    <value>Setiap tombol dan stik mengikuti tata letak. Kecepatan dan bidikan tetap.</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseFunctionLayout0" xml:space="preserve">
-    <value>{0} (tata letak)</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseWheelUp" xml:space="preserve">
-    <value>Roda ke atas</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseWheelDown" xml:space="preserve">
-    <value>Roda ke bawah</value>
-    <comment>DesktopMapNames.cs</comment>
-  </data>
-  <data name="MouseControlsGames" xml:space="preserve">
-    <value>Game dengan Kontrol mouse</value>
-    <comment>ControllerPages.GameControls.cs</comment>
-  </data>
-  <data name="MouseControlsOffer" xml:space="preserve">
-    <value>Steam tidak mencantumkan dukungan kontroler untuk game ini  ·  tekan X untuk Kontrol mouse</value>
-    <comment>LaunchSurface.cs — one line on the loading screen</comment>
-  </data>
-  <data name="MouseControlsOfferOn0" xml:space="preserve">
-    <value>Kontrol mouse aktif: {0}  ·  tekan X untuk mengganti</value>
-    <comment>LaunchSurface.cs — one line on the loading screen</comment>
-  </data>
-  <data name="MouseControlsOfferOff" xml:space="preserve">
-    <value>Kontrol mouse nonaktif  ·  tekan X untuk mengaktifkan</value>
-    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  <data name="EpicCouldntStart0" xml:space="preserve">
+    <value>Pengunduh Epic tidak dapat memulai {0}. Coba lagi, atau mulai ulang Scarlett.</value>
+    <comment>LaunchSurface.cs — Epic's downloader didn't start the game, for a reason Scarlett doesn't know; {0} = the game</comment>
   </data>
 </root>
