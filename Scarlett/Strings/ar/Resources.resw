@@ -11243,4 +11243,48 @@ X / Y · X / Y
     <value>جارٍ تحديث {0}. راجع المكتبة ← التنزيلات.</value>
     <comment>A notification; {0} = the game</comment>
   </data>
+  <data name="UpdateGamesAutomatically" xml:space="preserve">
+    <value>تحديث الألعاب تلقائيًا</value>
+    <comment>Settings → Library, a switch</comment>
+  </data>
+  <data name="UpdateGamesAutomaticallyDescription" xml:space="preserve">
+    <value>ألعاب Steam وEpic، فقط أثناء الشحن وعندما لا تلعب. يتيح زر الطاقة إكمال التحديثات والشاشة مطفأة.</value>
+    <comment>Settings → Library, under the switch</comment>
+  </data>
+  <data name="AutomaticUpdates" xml:space="preserve">
+    <value>التحديثات التلقائية</value>
+    <comment>≡ Options of a game</comment>
+  </data>
+  <data name="AutomaticUpdatesGameDescription" xml:space="preserve">
+    <value>هل يحدّث Scarlett هذه اللعبة أثناء الشحن</value>
+    <comment>≡ Options of a game</comment>
+  </data>
+  <data name="AutoUpdateAlways" xml:space="preserve">
+    <value>دائمًا</value>
+    <comment>A game's automatic updates, a choice</comment>
+  </data>
+  <data name="AutoUpdateNever" xml:space="preserve">
+    <value>أبدًا</value>
+    <comment>A game's automatic updates, a choice</comment>
+  </data>
+  <data name="AutoUpdateNormalOn" xml:space="preserve">
+    <value>كما في الإعدادات ← المكتبة: قيد التشغيل</value>
+    <comment>A game's automatic updates, under Use normal</comment>
+  </data>
+  <data name="AutoUpdateNormalOff" xml:space="preserve">
+    <value>كما في الإعدادات ← المكتبة: متوقف</value>
+    <comment>A game's automatic updates, under Use normal</comment>
+  </data>
+  <data name="AutoUpdateAlwaysDetail" xml:space="preserve">
+    <value>أثناء الشحن وعندما لا تلعب</value>
+    <comment>A game's automatic updates, under Always</comment>
+  </data>
+  <data name="AutoUpdateNeverDetail" xml:space="preserve">
+    <value>فقط عندما تضغط على تحديث</value>
+    <comment>A game's automatic updates, under Never</comment>
+  </data>
+  <data name="AutoUpdateNeverSteamDetail" xml:space="preserve">
+    <value>فقط عندما تضغط على تحديث. قد يقوم Steam بذلك من تلقاء نفسه.</value>
+    <comment>A game's automatic updates, under Never, for a Steam game</comment>
+  </data>
 </root>

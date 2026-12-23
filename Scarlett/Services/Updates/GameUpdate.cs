@@ -50,6 +50,18 @@ namespace Scarlett.Services.Updates
         public static List<GameUpdate> ForUpdateAll(IEnumerable<GameUpdate> updates, Func<string, bool> open) =>
             updates.Where(u => u.Phase != GameUpdatePhase.Working && !open(u.Key)).ToList();
 
+        /// <summary>How long it has to be quiet (nobody playing, awake) before updates start by themselves.</summary>
+        public static readonly TimeSpan QuietFor = TimeSpan.FromMinutes(5);
+
+        /// <summary>Whether updates may run by themselves now.</summary>
+        public static bool MayUpdateByItself(bool playing, bool pluggedIn, bool metered, bool batterySaver) =>
+            !playing && pluggedIn && !metered && !batterySaver;
+
+        /// <summary>
+        /// The free space an update by itself asks for: the download and 5 GB beside it, or 10 GB when its size isn't known.
+        /// </summary>
+        public static long RoomNeeded(long bytes) => bytes > 0 ? bytes + (5L << 30) : 10L << 30;
+
         /// <summary>
         /// Epic's updates from what the last check found, for the games Scarlett installed. An entry whose game has moved to
         /// another version since (or is gone) is over. A game whose update was cut off has a mix of old and new files,

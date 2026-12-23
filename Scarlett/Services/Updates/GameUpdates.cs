@@ -45,6 +45,7 @@ namespace Scarlett.Services.Updates
         {
             _ui = ui;
             LibraryService.ScanFinished += () => _ = RefreshAsync();
+            StartAutomatic(ui);
 #if DEBUG
             if (Pretending) ui.TryEnqueue(() => _ = RefreshAsync()); // a frozen Home is never scanned
 #endif
@@ -222,8 +223,10 @@ namespace Scarlett.Services.Updates
         {
             if (Job(game) is { } going) return going;
             Unskip(game);
-            return DownloadManager.Update(game, new StoreItem { Id = game.SourceId, Title = game.Name, Source = game.Source }, together);
+            return DownloadManager.Update(game, ItemOf(game), together);
         }
+
+        private static StoreItem ItemOf(Game game) => new() { Id = game.SourceId, Title = game.Name, Source = game.Source };
 
         /// <summary>The updates Update all would start now.</summary>
         public static List<Game> Startable()

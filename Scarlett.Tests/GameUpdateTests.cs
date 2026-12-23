@@ -127,6 +127,22 @@ namespace Scarlett.Tests
             Assert.True(GameUpdateRules.CheckDue(Hours(48), now));
         }
 
+        [Theory]
+        [InlineData(false, true, false, false, true)]
+        [InlineData(true, true, false, false, false)]  // someone plays
+        [InlineData(false, false, false, false, false)] // on battery
+        [InlineData(false, true, true, false, false)]  // paid by use, or no connection
+        [InlineData(false, true, false, true, false)]  // battery saver
+        public void UpdatesRunByThemselvesOnlyOnTheChargerWithNobodyPlaying(bool playing, bool pluggedIn, bool metered, bool saver, bool may) =>
+            Assert.Equal(may, GameUpdateRules.MayUpdateByItself(playing, pluggedIn, metered, saver));
+
+        [Fact]
+        public void AnUpdateByItselfLeavesRoomOnTheDrive()
+        {
+            Assert.Equal((3L << 30) + (5L << 30), GameUpdateRules.RoomNeeded(3L << 30));
+            Assert.Equal(10L << 30, GameUpdateRules.RoomNeeded(0)); // Epic doesn't tell the size before
+        }
+
         [Fact]
         public void UpdateAllLeavesOutOpenGamesAndTheOnesTheStoreIsAt()
         {

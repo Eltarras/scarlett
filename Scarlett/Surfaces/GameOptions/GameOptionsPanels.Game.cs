@@ -212,6 +212,39 @@ namespace Scarlett.Surfaces
             _host.OpenPanel(p);
         }
 
+        /// <summary>The game's own choice about updates by themselves, in words.</summary>
+        private static string AutoUpdateName(bool? own) =>
+            L10n.Get(own switch { true => "AutoUpdateAlways", false => "AutoUpdateNever", _ => "GamePresetUseNormal" });
+
+        /// <summary>≡ Options → Automatic updates: as Settings says, always or never.</summary>
+        private void OpenAutoUpdate(Game g)
+        {
+            var options = (PadPanel)_host.TopPanel!;
+            bool? chosen = GameUpdates.OwnChoice(g);
+            var p = new PadPanel(PanelSide.Right, L10n.Get("AutomaticUpdates"), g.Name, 440);
+            PadRow Row(bool? own, string glyph, string detail) => new()
+            {
+                Label = AutoUpdateName(own),
+                Detail = L10n.Get(detail),
+                Glyph = own == chosen ? "\uE73E" : glyph,
+                Invoke = () =>
+                {
+                    if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+                    GameUpdates.Choose(g, own);
+                    p.Back?.Invoke();
+                    options.List.RefreshValues();
+                },
+            };
+            p.List.SetRows(new[]
+            {
+                Row(null, "\uE713", SettingsStore.Data.AutoGameUpdates ? "AutoUpdateNormalOn" : "AutoUpdateNormalOff"),
+                Row(true, "\uE896", "AutoUpdateAlwaysDetail"),
+                Row(false, "\uE711", g.Source == GameSource.Steam ? "AutoUpdateNeverSteamDetail" : "AutoUpdateNeverDetail"),
+            }, chosen switch { null => 0, true => 1, false => 2 });
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
+            _host.OpenPanel(p);
+        }
+
         private void EditLaunchOptions(Game game)
         {
             var panel = (PadPanel)_host.TopPanel!;

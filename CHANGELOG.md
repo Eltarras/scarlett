@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Games update by themselves while you charge.** On the charger, with nobody playing, on a connection that isn't paid
+  by use and with room on the drive, Scarlett installs updates of Steam games and of Epic games installed through it.
+  Starting a game or pulling the charger sets them aside. Steam's need Steam to be running. The power button lets them finish with the screen off, as it
+  does downloads. On by default: Settings → Library → **Update games automatically**, or per game in Options →
+  **Automatic updates**. Not tried with real updates or on a handheld yet.
+
 - **Games: see which ones have an update, and update them from Scarlett.** Library has a new **Updates** row with the
   games Steam, Epic and Windows have an update for: update one, all of them, or skip a version. Covers with an update
   carry a mark, and where a game can't start without it, Play on its page says **Update**. Updates run in Library →
