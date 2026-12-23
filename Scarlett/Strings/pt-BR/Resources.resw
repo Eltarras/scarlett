@@ -11115,4 +11115,8 @@ Menu · M    Exibir · V</value>
     <value>Só quando você pressiona Atualizar. A Steam ainda pode fazer isso por conta própria.</value>
     <comment>A game's automatic updates, under Never, for a Steam game</comment>
   </data>
+  <data name="WindowsHasntBegunTheUpdate" xml:space="preserve">
+    <value>O Windows ainda não começou a atualização. Ele ainda pode fazer isso por conta própria.</value>
+    <comment>Why an update of an Xbox game failed</comment>
+  </data>
 </root>

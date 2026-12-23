@@ -11287,4 +11287,8 @@ X / Y · X / Y
     <value>فقط عندما تضغط على تحديث. قد يقوم Steam بذلك من تلقاء نفسه.</value>
     <comment>A game's automatic updates, under Never, for a Steam game</comment>
   </data>
+  <data name="WindowsHasntBegunTheUpdate" xml:space="preserve">
+    <value>لم يبدأ Windows التحديث بعد. قد يقوم به من تلقاء نفسه لاحقًا.</value>
+    <comment>Why an update of an Xbox game failed</comment>
+  </data>
 </root>

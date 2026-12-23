@@ -1,5 +1,4 @@
 using Scarlett.Services.Library;
-using Scarlett.Services.Power;
 using Scarlett.Services.Updates;
 using System;
 using System.Diagnostics;
@@ -25,6 +24,12 @@ namespace Scarlett.Services.Downloads
         private readonly SteamInstaller _follow = new();
         private (string User, ulong Instance)? _remote;
 
+        /// <summary>What Steam reads and writes at least in <see cref="BeginsWithin"/> when it is at work.</summary>
+        private const long AtWork = 4L << 20;
+
+        /// <summary>Waits until Steam's window may come up: nobody plays, the game is closed and nothing else downloads (<see cref="UpdateInstaller"/>).</summary>
+        internal Func<DownloadJob, Action, CancellationToken, Task>? TurnAgain { get; set; }
+
         public bool CanPause => false;
 
         public async Task RunAsync(DownloadJob job, Action report, CancellationToken ct)
@@ -44,7 +49,7 @@ namespace Scarlett.Services.Downloads
             if (!await BeginsAsync(job, report, appId, before, started ? SteamTakes + BeginsWithin : BeginsWithin, ct))
             {
                 if (!byPlayer) throw new InvalidOperationException(L10n.Get("SteamDidntBeginTheUpdate"));
-                await WaitForNoGameAsync(job, report, ct);
+                if (TurnAgain != null) await TurnAgain(job, report, ct);
                 DebugLogger.Log($"[SteamUpdate] {appId}: Steam didn't begin; using validate");
                 await Windows.System.Launcher.LaunchUriAsync(new Uri("steam://validate/" + appId));
                 if (!await BeginsAsync(job, report, appId, before, SteamTakes + BeginsWithin, ct))
@@ -80,15 +85,20 @@ namespace Scarlett.Services.Downloads
             }
         }
 
-        /// <summary>Whether Steam shows, in the game's manifest, that it is at work on the update (or done with it).</summary>
+        /// <summary>
+        /// Whether Steam shows that it is at work on the update (or done with it): the game's manifest changes, or it says so
+        /// already and Steam is busy with files. The manifest alone can be left saying so with nothing going on, and Steam
+        /// doesn't write it while it downloads.
+        /// </summary>
         private static async Task<bool> BeginsAsync(DownloadJob job, Action report, string appId, string before, TimeSpan within, CancellationToken ct)
         {
             var waited = Stopwatch.StartNew();
+            long traffic = SteamInstaller.SteamTraffic();
             while (true)
             {
                 string now = Flags(appId, out int flags);
                 if (SteamUpdate.Finished(flags) || SteamUpdate.Working(flags) && now != before) return true;
-                if (waited.Elapsed > within) return SteamUpdate.Working(flags);
+                if (waited.Elapsed > within) return SteamUpdate.Working(flags) && SteamInstaller.SteamTraffic() - traffic > AtWork;
                 job.State = DownloadState.Starting;
                 job.Message = L10n.Get("WaitingForSteam");
                 report();
@@ -103,20 +113,6 @@ namespace Scarlett.Services.Downloads
             string Field(string name) => fields.TryGetValue(name, out var value) ? value : "";
             flags = SteamUpdate.Flags(Field("StateFlags"));
             return $"{flags}/{Field("BytesDownloaded")}/{Field("BytesStaged")}/{Field("TargetBuildID")}";
-        }
-
-        /// <summary>Steam's window may come up: not over a game being played.</summary>
-        private static async Task WaitForNoGameAsync(DownloadJob job, Action report, CancellationToken ct)
-        {
-            while (PowerService.ForegroundGame is { } playing)
-            {
-                job.WaitingFor = playing.Name;
-                job.WaitingForSuspended = false;
-                job.State = DownloadState.WaitingForGame;
-                report();
-                await Task.Delay(5000, ct);
-            }
-            job.WaitingFor = null;
         }
 
         public void Pause(DownloadJob job) { }

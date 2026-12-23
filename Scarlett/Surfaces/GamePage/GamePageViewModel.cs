@@ -95,6 +95,8 @@ namespace Scarlett.Surfaces
         private List<GameCopy> _copies = new();
         /// <summary>The buttons last worked out, and the state they were for: asked again only when the state changes or the page is built.</summary>
         private Shown? _shown;
+        /// <summary>The button the cursor was on when the buttons changed under it, until <see cref="KeepColumnInRange"/> finds it again.</summary>
+        private string? _under;
         private IReadOnlyList<GamePageMedia> _media = Array.Empty<GamePageMedia>();
         /// <summary>The Performance strip's tiles as the view last gave them (<see cref="ShowPerformance"/>), with what A on each does.</summary>
         private IReadOnlyList<(string Id, Action Press)> _performance = Array.Empty<(string, Action)>();
@@ -147,14 +149,14 @@ namespace Scarlett.Surfaces
             });
             Act(Previous, _ => Zone switch
             {
-                GamePageZone.Actions when Column > 0 => Set(() => Column--),
+                GamePageZone.Actions when Column > 0 => Set(() => { Column--; _under = null; }),
                 GamePageZone.Performance when PerformanceIndex > 0 => Set(() => PerformanceIndex--),
                 GamePageZone.Media => StepMedia(-1),
                 _ => false,
             });
             Act(Next, _ => Zone switch
             {
-                GamePageZone.Actions when Column < Actions.Count - 1 => Set(() => Column++),
+                GamePageZone.Actions when Column < Actions.Count - 1 => Set(() => { Column++; _under = null; }),
                 GamePageZone.Performance when PerformanceIndex < _performance.Count - 1 => Set(() => PerformanceIndex++),
                 GamePageZone.Media => StepMedia(+1),
                 _ => false,
@@ -271,6 +273,7 @@ namespace Scarlett.Surfaces
             var before = Note();
             _copies = new List<GameCopy>();
             _shown = null;
+            _under = null;
             IsOpen = true;
             Entry = entry;
             Product = product;
@@ -298,6 +301,7 @@ namespace Scarlett.Surfaces
         public void Rebuild(Game? preferred)
         {
             var before = Note();
+            if (_shown is { } last && Column < last.Ids.Count) _under ??= last.Ids[Column];
             var previousCopy = IsOpen ? Current : null;
             var launchGame = LaunchGame;
             _shown = null;
@@ -389,11 +393,19 @@ namespace Scarlett.Surfaces
             Tell(before);
         }
 
-        /// <summary>The buttons changed (a download started or ended): the one picked stays in range.</summary>
+        /// <summary>
+        /// The buttons changed (a download started or ended, an update was found): the one picked stays the same one when it is
+        /// still there, otherwise in range.
+        /// </summary>
         public void KeepColumnInRange()
         {
             var before = Note();
-            Column = Math.Clamp(Column, 0, Math.Max(0, Actions.Count - 1));
+            var actions = Actions;
+            int at = -1;
+            for (int i = 0; i < actions.Count && _under != null; i++)
+                if (actions[i] == _under) at = i;
+            _under = null;
+            Column = at >= 0 ? at : Math.Clamp(Column, 0, Math.Max(0, actions.Count - 1));
             Tell(before);
         }
 
@@ -439,6 +451,7 @@ namespace Scarlett.Surfaces
             var ids = new List<string>(buttons.Count + 1);
             if (!state.Downloading) ids.Add(Primary);
             foreach (var button in buttons) ids.Add(button.Id);
+            if (_shown is { } last && Column < last.Ids.Count) _under ??= last.Ids[Column];
             return _shown = new Shown(state, ids, buttons);
         }
 

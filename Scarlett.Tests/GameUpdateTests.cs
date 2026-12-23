@@ -144,6 +144,41 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void SteamSaysTheSizeOnlyOfAnUpdateItIsAt()
+        {
+            static (long, long) Size(string flags, string stage, string staged) => SteamUpdate.Size(name => name switch
+            {
+                "StateFlags" => flags, "BytesToStage" => stage, "BytesStaged" => staged, "BytesToDownload" => "900", "BytesDownloaded" => "300", _ => null,
+            });
+            Assert.Equal((0L, 0L), Size("6", "5000", "1000")); // due, not begun
+            Assert.Equal((5000L, 1000L), Size("1030", "5000", "1000"));
+            Assert.Equal((900L, 300L), Size("1030", "0", "0"));
+        }
+
+        [Fact]
+        public void AnUpdateSteamLetsLieIsGivenUp()
+        {
+            var stall = new SteamStall();
+            var at = new DateTime(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);
+            bool Look(double seconds, string manifest = "a", ulong downloaded = 0, long traffic = 0)
+            {
+                bool stuck = false;
+                for (var until = at.AddSeconds(seconds); at < until;) stuck = stall.Stuck(at = at.AddSeconds(2), manifest, downloaded, traffic);
+                return stuck;
+            }
+            Assert.False(Look(290));
+            Assert.True(Look(20));
+            Assert.False(Look(2, traffic: SteamStall.AtWork)); // Steam checks files
+            Assert.False(Look(290, traffic: SteamStall.AtWork));
+            Assert.False(Look(2, "b", traffic: SteamStall.AtWork));
+            at = at.AddHours(8); // the device slept
+            Assert.False(Look(290, "b", traffic: SteamStall.AtWork));
+            stall.Rest(); // a game was played
+            Assert.False(Look(290, "b", traffic: SteamStall.AtWork));
+            Assert.True(Look(20, "b", traffic: SteamStall.AtWork));
+        }
+
+        [Fact]
         public void UpdateAllLeavesOutOpenGamesAndTheOnesTheStoreIsAt()
         {
             var a = new GameUpdate("steam:1", GameSource.Steam, "1", null, 0, true);

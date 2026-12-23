@@ -11628,4 +11628,8 @@
     <value>Only when you press Update. Steam may still do it by itself.</value>
     <comment>A game's automatic updates, under Never, for a Steam game</comment>
   </data>
+  <data name="WindowsHasntBegunTheUpdate" xml:space="preserve">
+    <value>Windows hasn't begun the update yet. It may still do it by itself.</value>
+    <comment>Why an update of an Xbox game failed</comment>
+  </data>
 </root>

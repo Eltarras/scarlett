@@ -11369,4 +11369,8 @@ Menu · M    View · V</value>
     <value>Solo quando premi Aggiorna. Steam potrebbe comunque farlo da solo.</value>
     <comment>A game's automatic updates, under Never, for a Steam game</comment>
   </data>
+  <data name="WindowsHasntBegunTheUpdate" xml:space="preserve">
+    <value>Windows non ha ancora iniziato l'aggiornamento. Potrebbe farlo da solo.</value>
+    <comment>Why an update of an Xbox game failed</comment>
+  </data>
 </root>

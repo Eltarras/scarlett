@@ -80,6 +80,22 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void PauseAllHoldsAnUpdateThatWaitsForItsTurn()
+        {
+            // The queue let it start, but it waits for its game or for a free turn, and takes that by itself.
+            var waits = Started(DownloadState.Queued) with { Waits = true };
+            Assert.Equal(-1, DownloadQueue.Next(new[] { waits }));
+            Assert.True(DownloadQueue.PausesAny(new[] { waits }));
+            Assert.True(DownloadQueue.PausesAny(new[] { waits with { State = DownloadState.WaitingForGame } }));
+            Assert.Equal(DownloadState.Queued, DownloadQueue.WorkState(waits));
+
+            var held = waits with { Held = true };
+            Assert.False(DownloadQueue.PausesAny(new[] { held }));
+            Assert.True(DownloadQueue.ResumesAll(new[] { held }));
+            Assert.Equal(DownloadState.Paused, DownloadQueue.WorkState(held));
+        }
+
+        [Fact]
         public void TheListPutsWhatRunsFirstThenTheQueueAsItStands()
         {
             var states = new Dictionary<string, DownloadState>

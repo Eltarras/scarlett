@@ -274,7 +274,8 @@ namespace Scarlett.Services.Downloads
             long baseline = SteamBytesWritten();
             long lastWritten = 0;
             var lastTime = DateTime.UtcNow;
-            long totalHint = 0;
+            long totalHint = 0, already = 0;
+            var stall = new Updates.SteamStall(); // for an update only
             var remote = new RemoteProgress(_remote, appId);
             Stopwatch? stopped = null;
             var poll = new SteamManifestPoll();
@@ -329,6 +330,7 @@ namespace Scarlett.Services.Downloads
                     waiting: !pausedInSteam && app.InSteamsQueue && app.BytesDownloadRate == 0 && (app.BytesToDownload == 0 || app.BytesDownloaded < app.BytesToDownload), app.BytesDownloaded))
                 {
                     var game = GameOf(running);
+                    stall.Rest();
                     // Behind another in Steam's queue: that one may be what it waits for, and it mustn't jump ahead.
                     if (app.QueuePosition > 0) { ShowHeld(running, game, SteamWaitReason.QueuedInSteam); continue; }
                     ShowHeld(running, game);
@@ -338,6 +340,15 @@ namespace Scarlett.Services.Downloads
                     var resumed = await SteamRemoteClient.SetUpdateStateAsync(_remote!.Value.User, _remote.Value.Instance, appId, resume: true, ct);
                     DebugLogger.Log($"[SteamRemote] {appId}: Steam holds it while {job.WaitingFor ?? "a game"} ({running}) is suspended (paused {app.DownloadPaused}, queue {app.QueuePosition}, downloading {app.NumDownloading}); asked it to go on: {resumed.Status}, {resumed.Detail}");
                     continue;
+                }
+                if (_update)
+                {
+                    if (running != 0 || !Online()) stall.Rest();
+                    else if (stall.Stuck(DateTime.UtcNow, text, app?.BytesDownloaded ?? 0, SteamTraffic()))
+                    {
+                        DebugLogger.Log($"[Steam] {job.Title}: nothing of the update has moved for {Updates.SteamStall.After.TotalMinutes:0} minutes (flags {flags})");
+                        throw new InvalidOperationException(L10n.Get("SteamDidntBeginTheUpdate"));
+                    }
                 }
                 if (app is { BytesToDownload: > 0 })
                 {
@@ -354,6 +365,11 @@ namespace Scarlett.Services.Downloads
                     continue;
                 }
 
+                if (totalHint == 0 && _update)
+                {
+                    var fields = SteamRemoteData.ManifestFields(text);
+                    (totalHint, already) = Updates.SteamUpdate.Size(name => fields.TryGetValue(name, out var value) ? value : null);
+                }
                 if (totalHint == 0) totalHint = TotalFromContentLog(logPath, appId, startedAt);
                 long written = Math.Max(0, SteamBytesWritten() - baseline);
                 if (baseline == 0) { baseline = SteamBytesWritten(); written = 0; } // Steam wasn't up yet
@@ -374,11 +390,11 @@ namespace Scarlett.Services.Downloads
                 if (totalHint > 0)
                 {
                     job.BytesTotal = totalHint;
-                    job.BytesDone = Math.Min(written, totalHint);
+                    job.BytesDone = Math.Min(already + written, totalHint);
                     // Everything Steam's processes wrote to disk (decompressed files, and its own small writes).
                     job.BytesKind = "steam disk writes";
                     job.WrittenBytes = null;
-                    job.Progress = Math.Min(0.99, (double)written / totalHint);
+                    job.Progress = Math.Min(0.99, (double)job.BytesDone / totalHint);
                     job.State = DownloadState.Downloading;
                 }
                 else
@@ -437,12 +453,17 @@ namespace Scarlett.Services.Downloads
         private static extern bool GetProcessIoCounters(IntPtr process, out IoCounters counters);
 
         /// <summary>Total bytes written by Steam's processes so far.</summary>
-        private static long SteamBytesWritten()
+        private static long SteamBytesWritten() => SteamBytes(c => c.WriteBytes);
+
+        /// <summary>Total bytes Steam's processes have read and written so far: checking files only reads.</summary>
+        internal static long SteamTraffic() => SteamBytes(c => c.ReadBytes + c.WriteBytes);
+
+        private static long SteamBytes(Func<IoCounters, ulong> of)
         {
             long total = 0;
             foreach (var p in Process.GetProcessesByName("steam"))
             {
-                try { if (GetProcessIoCounters(p.Handle, out var c)) total += (long)c.WriteBytes; }
+                try { if (GetProcessIoCounters(p.Handle, out var c)) total += (long)of(c); }
                 catch { }
                 finally { p.Dispose(); }
             }

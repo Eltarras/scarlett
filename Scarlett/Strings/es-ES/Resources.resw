@@ -5299,4 +5299,8 @@
     <value>Solo cuando pulsas Actualizar. Steam aún puede hacerlo por su cuenta.</value>
     <comment>A game's automatic updates, under Never, for a Steam game</comment>
   </data>
+  <data name="WindowsHasntBegunTheUpdate" xml:space="preserve">
+    <value>Windows aún no ha empezado la actualización. Puede que lo haga por su cuenta.</value>
+    <comment>Why an update of an Xbox game failed</comment>
+  </data>
 </root>

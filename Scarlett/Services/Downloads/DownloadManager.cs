@@ -58,7 +58,9 @@ namespace Scarlett.Services.Downloads
         internal bool Held { get; set; }
         /// <summary>Paused when the player chose Resume all: it goes on when its turn comes.</summary>
         internal bool InTurn { get; set; }
-        internal QueueEntry Entry => new(State, Started, Held, CanPause, InTurn);
+        internal QueueEntry Entry => new(State, Started, Held, CanPause, InTurn, Waits);
+        /// <summary>An update that waits for its game or its turn, the queue having let it start.</summary>
+        internal bool Waits => Updates != null && Started && !Begun;
 
         /// <summary>Time left at the current speed, or null when unknown.</summary>
         public TimeSpan? Remaining => BytesPerSecond > 1024 && BytesTotal > BytesDone
@@ -189,6 +191,19 @@ namespace Scarlett.Services.Downloads
             }), game, together, automatic);
         }
 
+        /// <summary>
+        /// The game is about to be uninstalled: an update of it that hasn't begun is dropped. False when one is at its files.
+        /// </summary>
+        internal static bool LetGoForUninstall(Game game)
+        {
+            foreach (var job in _jobs.Where(j => j.Active && j.Updates?.Key == game.Key).ToList())
+            {
+                if (job.Begun) return false;
+                Cancel(job);
+            }
+            return true;
+        }
+
         /// <summary>An update that waited for its game may begin: no other download runs, and the queue isn't held.</summary>
         internal static bool MayBegin(DownloadJob job) => !_held && !job.Held
             && !_jobs.Any(j => j != job && j.State is DownloadState.Starting or DownloadState.Downloading or DownloadState.Installing);
@@ -253,7 +268,7 @@ namespace Scarlett.Services.Downloads
             foreach (var job in _jobs)
             {
                 job.InTurn = false;
-                if (!job.Started) job.Held = true;
+                if (!job.Started || job.Waits) job.Held = true;
             }
             foreach (var job in _jobs.ToList()) Pause(job);
             Raise();

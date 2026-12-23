@@ -35,6 +35,11 @@ namespace Scarlett.Surfaces
                 _host.ShowToast(L10n.Format("Uninstalling0", running.Name), NoticeKind.Working);
                 return;
             }
+            if (!DownloadManager.LetGoForUninstall(g))
+            {
+                _host.ShowToast(L10n.Format("0IsStillUpdating", g.Name), NoticeKind.Error);
+                return;
+            }
             _uninstalling = g;
             _gamePage.Close();
             _host.ShowToast(L10n.Format("Uninstalling0", g.Name), NoticeKind.Working);

@@ -13,17 +13,46 @@ namespace Scarlett.Services.Downloads
     /// downloads go on; it then takes its turn when none of them runs. The launch looks at <see cref="DownloadJob.Begun"/>
     /// the other way round, so the two never overlap (both decide on the UI thread).
     /// </summary>
-    internal sealed class UpdateInstaller(Game game, IInstaller inner) : IInstaller
+    internal sealed class UpdateInstaller : IInstaller
     {
         /// <summary>A launch cancelled on the loading screen may still go through, so one counts for a while after it was seen.</summary>
         private static readonly TimeSpan LaunchCounts = TimeSpan.FromSeconds(60);
+        private static DateTime? _launchCancelled;
+
+        private readonly Game _game;
+        private readonly IInstaller _inner;
         private DateTime? _launchSeen;
         private bool _paused;
+        /// <summary>The store's own part has started. <see cref="DownloadJob.Begun"/> is let go again while that waits its turn.</summary>
+        private bool _running;
 
-        public bool CanPause => inner.CanPause;
+        public UpdateInstaller(Game game, IInstaller inner)
+        {
+            _game = game;
+            _inner = inner;
+            if (inner is SteamUpdater steam) steam.TurnAgain = (job, report, ct) => TakeTurnAsync(job, report, nobodyPlays: true, ct);
+        }
+
+        /// <summary>The player left a loading screen; the game may come up all the same.</summary>
+        internal static void LaunchCancelled() => _launchCancelled = DateTime.UtcNow;
+
+        public bool CanPause => _inner.CanPause;
 
         public async Task RunAsync(DownloadJob job, Action report, CancellationToken ct)
         {
+            await TakeTurnAsync(job, report, nobodyPlays: false, ct);
+            _running = true;
+            await _inner.RunAsync(job, report, ct);
+        }
+
+        /// <summary>
+        /// Waits until the game is closed and nothing else downloads, then takes the turn (<see cref="DownloadJob.Begun"/>).
+        /// Ends the update when the game has been uninstalled meanwhile.
+        /// </summary>
+        /// <param name="nobodyPlays">No other game may be played either: the store's window may come up.</param>
+        private async Task TakeTurnAsync(DownloadJob job, Action report, bool nobodyPlays, CancellationToken ct)
+        {
+            job.Begun = false;
             job.State = DownloadState.Starting; // its place in the queue is taken while the processes are looked through
             job.Message = null;
             bool said = false;
@@ -33,17 +62,24 @@ namespace Scarlett.Services.Downloads
                 bool open = Open();
                 if (!open)
                 {
-                    bool files = await Task.Run(() => FilesInUse(game), ct);
+                    var (installed, files) = await Task.Run(() => (Installed(_game), FilesInUse(_game)), ct);
+                    ct.ThrowIfCancellationRequested(); // cancelled while they were looked through
+                    if (!installed)
+                    {
+                        DebugLogger.Log($"[Updates] {job.Title} isn't installed any more: not updated");
+                        throw new OperationCanceledException();
+                    }
                     open = Open() || files;
                 }
+                string? other = nobodyPlays && !open ? PowerService.ForegroundGame?.Name : null;
                 // From here to the store's first step nothing is awaited: no launch and no other download comes between.
-                if (!open && !_paused && !Launching() && DownloadManager.MayBegin(job)) break;
+                if (!open && other == null && !_paused && !Launching() && Uninstaller.Uninstalling != _game.Key && DownloadManager.MayBegin(job)) break;
                 if (_paused) job.State = DownloadState.Paused;
-                else if (open)
+                else if (open || other != null)
                 {
-                    if (!said) { said = true; DebugLogger.Log($"[Updates] {job.Title} waits for the game to close"); }
-                    job.WaitingFor = game.Name;
-                    job.WaitingForSuspended = QuickResume.IsSuspended(game.Key);
+                    if (!said) { said = true; DebugLogger.Log($"[Updates] {job.Title} waits for {(open ? "the game" : "another game")} to close"); }
+                    job.WaitingFor = other ?? _game.Name;
+                    job.WaitingForSuspended = open && QuickResume.IsSuspended(_game.Key);
                     job.State = DownloadState.WaitingForGame;
                 }
                 else
@@ -52,23 +88,28 @@ namespace Scarlett.Services.Downloads
                     job.State = DownloadState.Queued;
                 }
                 report();
-                await Task.Delay(open ? 5000 : 2000, ct);
+                await Task.Delay(open || other != null ? 5000 : 2000, ct);
             }
             job.WaitingFor = null;
             job.WaitingForSuspended = false;
             job.Begun = true;
             job.State = DownloadState.Starting; // the slot is its own before the store has done anything
-            await inner.RunAsync(job, report, ct);
         }
 
+        /// <summary>Still installed. Only Epic's downloader would install a game again that is gone; the others find no update.</summary>
+        private static bool Installed(Game game) =>
+            game.Source != GameSource.Epic || LegendaryInstallCheck.IsInstalled(Legendary.ReadInstalledJson(), game.SourceId, System.IO.Directory.Exists);
+
         /// <summary>The game is running or suspended: known without looking through the processes.</summary>
-        private bool Open() => PowerService.ForegroundGame?.Key == game.Key || QuickResume.IsSuspended(game.Key);
+        private bool Open() => PowerService.ForegroundGame?.Key == _game.Key || QuickResume.IsSuspended(_game.Key);
 
         /// <summary>A game is starting (this one, for all that is known here).</summary>
         private bool Launching()
         {
             if (SteamInstaller.GameLaunching?.Invoke() == true) _launchSeen = DateTime.UtcNow;
-            return _launchSeen is { } seen && (DateTime.UtcNow - seen).Duration() < LaunchCounts;
+            return Lately(_launchSeen) || Lately(_launchCancelled);
+
+            static bool Lately(DateTime? at) => at is { } seen && (DateTime.UtcNow - seen).Duration() < LaunchCounts;
         }
 
         /// <summary>
@@ -81,15 +122,15 @@ namespace Scarlett.Services.Downloads
         public void Pause(DownloadJob job)
         {
             _paused = true;
-            if (job.Begun) inner.Pause(job);
+            if (_running) _inner.Pause(job);
         }
 
         public void Resume(DownloadJob job)
         {
             _paused = false;
-            if (job.Begun) inner.Resume(job);
+            if (_running) _inner.Resume(job);
         }
 
-        public void Cancel(DownloadJob job) { if (job.Begun) inner.Cancel(job); }
+        public void Cancel(DownloadJob job) { if (_running) _inner.Cancel(job); }
     }
 }
