@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -106,14 +108,18 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void ADarkScreenThatIsNotThereYetIsTriedAgainAtTheNextStart()
+        public void ABrightnessHeldByAnotherProgramForAMomentIsNotLost()
         {
-            File.WriteAllText(FilePath, "");
-            new DimmedScreen(() => FilePath, () => null, _ => { }).TurnOn(); // docked, with the built-in screen off
-            _brightness = 0; // undocked
-            Screen.TurnOn();
-            Assert.Equal(50, _brightness);
-            Assert.False(File.Exists(FilePath));
+            File.WriteAllText(FilePath, "70");
+            _brightness = 0;
+            var held = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.None);
+            // Threads of its own: a busy pool would let go too late.
+            var turnOn = new Thread(() => Screen.TurnOn());
+            turnOn.Start();
+            Thread.Sleep(50);
+            held.Dispose();
+            turnOn.Join();
+            Assert.Equal(70, _brightness);
         }
 
         [Theory]
