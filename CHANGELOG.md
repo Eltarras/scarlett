@@ -302,6 +302,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   it off to leave games running. Games with anti-cheat are never held and keep running. Not tried on a handheld yet.
   Reported by heksesang on Discord.
 
+- **A game started from the Library comes first on Home.** Sometimes Home kept showing the game you had played before,
+  and the one you had just played was missing until Scarlett was restarted. Its page could be holding an older record of
+  the game than Home, and only that one was marked as played. Reported by [kyleconrad](https://github.com/kyleconrad) in
+  [#335](https://github.com/Eltarras/scarlett/issues/335).
+
 - **ROG Ally: the fans no longer stay capped on Automatic after Windows starts.** With Scarlett in control and the fan
   mode on Automatic, Scarlett never told the firmware which mode to run, so the fans kept the profile the device
   started in (about 4,400 rpm at most on a ROG Xbox Ally X, even at 90 °C) until another fan mode was picked and

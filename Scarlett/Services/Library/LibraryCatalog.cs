@@ -113,6 +113,18 @@ namespace Scarlett.Services.Library
             return entries.Values.ToList();
         }
 
+        /// <summary>
+        /// A game was started: played now, in the library's own copy as well as the one it was started from. They can be two
+        /// objects: every scan makes new ones, and a scan that found nothing new doesn't have the screens built again, so a
+        /// page goes on holding the game from before it. Home and Recently played order by the library's copy.
+        /// </summary>
+        public static void MarkPlayed(Game launched, IEnumerable<Game> library, long at)
+        {
+            launched.LastPlayed = at;
+            foreach (var game in library)
+                if (game.Key == launched.Key) game.LastPlayed = at;
+        }
+
         public static LibraryEntry? FindByTitle(IEnumerable<LibraryEntry> entries, string title)
         {
             var key = TitleKey(title);
