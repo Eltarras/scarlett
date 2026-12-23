@@ -540,9 +540,11 @@ namespace Scarlett.Pages
         {
             // Not while a game runs: the Windows Update scan is heavy. The next hourly tick checks instead.
             if (!Services.Drivers.DriverUpdates.Supported || PowerService.ForegroundGame != null) return;
+            SayDriversAfterRestart(await Services.Drivers.DriverUpdates.AfterRestartAsync());
             await Services.Drivers.DriverUpdates.CheckAsync();
             UpdateUpdateDot();
             ActiveSettings?.Refresh();
+            Services.Drivers.DriverUpdates.FetchSoon(); // so installing is one press
             var d = SettingsStore.Data;
             var fresh = Services.Drivers.DriverUpdates.Offers.Where(o => !d.DriversAnnounced.Contains(o.Key)).ToList();
             if (fresh.Count == 0) return;
@@ -552,6 +554,23 @@ namespace Scarlett.Pages
             ShowToast(fresh.Count == 1
                 ? L10n.Format("DriverUpdateAvailable0", fresh[0].Package.Title)
                 : L10n.Format("DriverUpdatesAvailable0", fresh.Count));
+        }
+
+        /// <summary>
+        /// The first time after the restart a driver asked for: what the handheld really runs now, a driver that doesn't
+        /// work first. Says so even with update messages off: it is the end of something the player started.
+        /// </summary>
+        private void SayDriversAfterRestart(IReadOnlyList<Services.Drivers.DriverAfterRestart> drivers)
+        {
+            if (drivers.Count == 0) return;
+            var said = drivers.OrderByDescending(a => a.Verdict).Select(a => a.Verdict switch
+            {
+                Services.Drivers.DriverVerdict.Problem => L10n.Format(a.Kept != null ? "DriverAfterRestartProblem0" : "DriverAfterRestartProblemNoneKept0", a.Title),
+                Services.Drivers.DriverVerdict.Missing => L10n.Format("DriverAfterRestartMissing0", a.Title),
+                Services.Drivers.DriverVerdict.Unchanged => L10n.Format("DriverAfterRestartUnchanged01", a.Title, a.Now),
+                _ => L10n.Format("DriverAfterRestartRunning01", a.Title, a.Now),
+            });
+            ShowToast(string.Join(" ", said), drivers.All(a => a.Verdict == Services.Drivers.DriverVerdict.Running) ? NoticeKind.Info : NoticeKind.Error);
         }
 
         /// <summary>
@@ -572,8 +591,10 @@ namespace Scarlett.Pages
             else if (failed.Count > 0)
             {
                 kind = NoticeKind.Error;
-                parts.Add(o.Results.Count == 1 ? UpdatesSettingsRows.DriverResultText(failed[0].Result) : L10n.Format("DriversPartlyInstalled01", ok, o.Results.Count));
+                parts.Add(o.Results.Count == 1 ? UpdatesSettingsRows.DriverResultText(failed[0].Result, failed[0].Now) : L10n.Format("DriversPartlyInstalled01", ok, o.Results.Count));
             }
+            else if (ok == 1 && !o.PutBack && !o.RestartNeeded && o.Results.First(r => Ok(r.Result)) is { Now: { } now } one)
+                parts.Add(L10n.Format("DriverAfterRestartRunning01", one.Name, now));
             else if (ok == 1) parts.Add(L10n.Format(o.PutBack ? "DriverPutBack0" : "DriverInstalled0", o.Results.First(r => Ok(r.Result)).Name));
             else if (ok > 1) parts.Add(L10n.Format("DriversInstalled0", ok));
             if (o.Held > 0)
