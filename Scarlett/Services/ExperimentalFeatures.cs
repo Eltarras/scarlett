@@ -39,6 +39,12 @@ namespace Scarlett.Services
         /// already under way is still seen to its end. Driver updates are on both channels.
         /// </summary>
         GraphicsDriverRepair,
+        /// <summary>
+        /// Power limits that go higher for a short while, based on the maker's own software, and all that comes with it: Stop
+        /// boosting, the makers' own watts for the power levels, Lenovo's own modes for a Legion Go's. Off, every limit is
+        /// level and every level has the watts it had in 0.2.8 (docs of <see cref="Power.PowerBoost"/>).
+        /// </summary>
+        PowerBoost,
     }
 
     internal static partial class ExperimentalFeatures
