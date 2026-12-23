@@ -972,6 +972,85 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ABoostLeftByALostWriteIsNotTakenForTheLimitWithoutIt()
+        {
+            var firmware = FakeFirmware.Healthy(12);
+            var rig = new Rig(firmware);
+            PutBoost(rig);
+            // The same watts without boost, and that write gets no answer.
+            firmware.SilentAfter = firmware.Requests.Count;
+            Assert.Equal(LimitOutcome.NoAnswer, rig.Put(7).Outcome);
+            (firmware.SilentAfter, firmware.Spl, firmware.Sppt, firmware.Fppt) = (null, 7, 15, 20);
+            firmware.Clear();
+            Assert.Equal(LimitOutcome.Held, rig.Put(7, verify: true).Outcome);
+            Assert.Equal(new[] { "state", "watts 7" }, firmware.Requests);
+            Assert.Equal((7u, 7u, 7u), (firmware.Spl, firmware.Sppt, firmware.Fppt));
+            firmware.Clear();
+            rig.Put(7, verify: true);
+            Assert.Equal(new[] { "state" }, firmware.Requests);
+        }
+
+        [Fact]
+        public void ABoostWhoseWriteWasLostIsWrittenAgain()
+        {
+            var firmware = FakeFirmware.Healthy(7);
+            var rig = new Rig(firmware);
+            rig.Put(7);
+            firmware.SilentAfter = firmware.Requests.Count;
+            Assert.Equal(LimitOutcome.NoAnswer, PutBoost(rig).Outcome);
+            (firmware.SilentAfter, firmware.Spl, firmware.Sppt, firmware.Fppt) = (null, 7, 7, 7);
+            firmware.Clear();
+            Assert.Equal(LimitOutcome.Held, PutBoost(rig, verify: true).Outcome);
+            Assert.Equal(new[] { "state", "limits 7 15 20" }, firmware.Requests);
+        }
+
+        [Fact]
+        public void ALateReadBackAfterABoostWaitsForTheLevelLimit()
+        {
+            var firmware = FakeFirmware.Healthy(12);
+            var rig = new Rig(firmware);
+            PutBoost(rig);
+            firmware.Lag = true;
+            firmware.Clear();
+            Assert.Equal(LimitOutcome.Held, rig.Put(7).Outcome);
+            Assert.Equal(new[] { "watts 7", "state" }, firmware.Requests);
+            Assert.Equal(7u, firmware.Fppt);
+        }
+
+        [Fact]
+        public void AfterABoostTheFirmwaresOwnFitIsTakenOnTheSecondWrite()
+        {
+            // A Go 2 at low battery: 25 / 25 / 30 W whatever is written.
+            var firmware = FakeFirmware.Healthy(12);
+            var rig = new Rig(firmware);
+            LimitResult Put(string request, bool verify = false) =>
+                rig.Recovery.Put(25, LenovoFirmware.ModePerformance, verify, rangeKnown: true, () => (25, LenovoFirmware.ModePerformance), null, null, _ => request);
+            Put("limits 25 34 38");
+            firmware.Floor = 25;
+            firmware.Clear();
+            Assert.Equal(LimitOutcome.Held, Put("watts 25").Outcome);
+            Assert.Equal(new[] { "watts 25", "state", "watts 25" }, firmware.Requests);
+            Assert.Equal((25u, 25u, 30u), (firmware.Spl, firmware.Sppt, firmware.Fppt));
+            // Settled: the checks only read, and the next write isn't doubled.
+            firmware.Clear();
+            Assert.Equal(LimitOutcome.Held, Put("watts 25", verify: true).Outcome);
+            Assert.Equal(LimitOutcome.Held, Put("watts 25").Outcome);
+            Assert.Equal(new[] { "state", "watts 25" }, firmware.Requests);
+        }
+
+        [Fact]
+        public void WithoutAnyBoostHigherSlowAndFastLimitsAreTakenAsBefore()
+        {
+            // Stable: nothing ever boosts, so the firmware's own fit is held at the first write.
+            var firmware = FakeFirmware.Healthy(12);
+            firmware.Floor = 25;
+            var rig = new Rig(firmware);
+            Assert.Equal(LimitOutcome.Held, rig.Put(25).Outcome);
+            Assert.Equal(LimitOutcome.Held, rig.Put(25, verify: true).Outcome);
+            Assert.Equal(new[] { "watts 25", "state" }, firmware.Requests);
+        }
+
+        [Fact]
         public void ABatteryStepIsACrossingOfFivePoints()
         {
             Assert.False(LegionLimitRecovery.BatteryStep(null, 50));
