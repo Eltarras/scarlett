@@ -10403,6 +10403,24 @@ X / Y · X / Y
   <data name="FriendsOnlineCount" xml:space="preserve">
     <value>{0} متصلون</value>
   </data>
+  <data name="FriendsSignInAgain" xml:space="preserve">
+    <value>سجّل الدخول إلى {0} مجددًا</value>
+  </data>
+  <data name="FriendsSignInEnded" xml:space="preserve">
+    <value>انتهى تسجيل الدخول</value>
+  </data>
+  <data name="FriendsSignInAgainBody" xml:space="preserve">
+    <value>أنهت {0} تسجيل الدخول، لذا لا يمكن عرض أصدقائك هناك. سجّل الدخول مجددًا من الإعدادات ← الحسابات.</value>
+  </data>
+  <data name="FriendsNotRead" xml:space="preserve">
+    <value>تعذّر تحميل أصدقاء {0}</value>
+  </data>
+  <data name="FriendsTryingAgain" xml:space="preserve">
+    <value>ستتم إعادة المحاولة تلقائيًا</value>
+  </data>
+  <data name="FriendsNoneOn" xml:space="preserve">
+    <value>لا أصدقاء على {0}</value>
+  </data>
   <data name="FriendsMore" xml:space="preserve">
     <value>العثور على المزيد من الأصدقاء</value>
   </data>

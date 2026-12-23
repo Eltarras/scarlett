@@ -10914,6 +10914,24 @@
     <value>{0} online</value>
     <comment>Beside the Friends title: how many friends are online and not in a game</comment>
   </data>
+  <data name="FriendsSignInAgain" xml:space="preserve">
+    <value>Sign in to {0} again</value>
+  </data>
+  <data name="FriendsSignInEnded" xml:space="preserve">
+    <value>The sign-in has ended</value>
+  </data>
+  <data name="FriendsSignInAgainBody" xml:space="preserve">
+    <value>{0} ended the sign-in, so your friends there can't be shown. Sign in again under Settings → Accounts.</value>
+  </data>
+  <data name="FriendsNotRead" xml:space="preserve">
+    <value>Couldn't load {0} friends</value>
+  </data>
+  <data name="FriendsTryingAgain" xml:space="preserve">
+    <value>Trying again on its own</value>
+  </data>
+  <data name="FriendsNoneOn" xml:space="preserve">
+    <value>No friends on {0}</value>
+  </data>
   <data name="FriendsMore" xml:space="preserve">
     <value>Find more friends</value>
     <comment>Friends page: the last line of the list, while a service isn't signed in to</comment>

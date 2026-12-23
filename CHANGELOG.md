@@ -12,7 +12,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   be shown yet. The Friends tab's icon counts the unread conversations, and a new message is announced while Scarlett
   is in front (Settings → Home → **Message pop-ups**). Nothing is checked while you play. Epic friends are now listed
   under Status unknown, as Epic doesn't say who is online, instead of Offline, and an empty page says what to do and has
-  a button for it. The Xbox sign-in this uses isn't approved by Microsoft. Not tried on a handheld yet.
+  a button for it. When a service's sign-in has ended, or its friends couldn't be loaded, a line over the list says so and
+  what to do, instead of those friends just missing. The Xbox sign-in this uses isn't approved by Microsoft. Not tried on a handheld yet.
 
 - **Themes: the Friends tab has a title part and a messages action.** `friends.title` is the page's name and counts, and
   `friends.chat` opens the messages with the friend picked. Layouts without them keep working.

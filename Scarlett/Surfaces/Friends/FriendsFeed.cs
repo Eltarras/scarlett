@@ -46,11 +46,22 @@ namespace Scarlett.Surfaces
         /// <summary>At least one service answered with a friends list.</summary>
         public bool AnyLinked => _steamLinked || _epicLinked || _xboxLinked;
 
-        /// <summary>No service gave a list, and at least one the player is signed in to couldn't be read (the connection, or the service).</summary>
-        public bool Unreachable { get; private set; }
+        /// <summary>What came of asking each service the last time.</summary>
+        public IReadOnlyDictionary<FriendService, FriendServiceState> States { get; private set; } = new Dictionary<FriendService, FriendServiceState>();
 
-        /// <summary>The services the player isn't signed in to here, for the page's offer to sign in. Not one that merely didn't answer.</summary>
-        public IReadOnlyList<FriendService> SignedOut { get; private set; } = Array.Empty<FriendService>();
+        /// <summary>The services the player isn't signed in to here, for the page's offer to sign in. Not one that merely didn't answer, or whose sign-in ended.</summary>
+        public IReadOnlyList<FriendService> SignedOut => FriendsStatus.With(States, FriendServiceState.SignedOut);
+
+        private string? _statesLogged;
+
+        private void SetStates(Dictionary<FriendService, FriendServiceState> states)
+        {
+            States = states;
+            string line = string.Join(", ", states.Select(s => $"{s.Key} {s.Value}"));
+            if (line == _statesLogged) return;
+            _statesLogged = line;
+            DebugLogger.Log($"[Friends] {line}");
+        }
 
         /// <summary>A friend's name by their key, for a message's notice; null when they aren't on the list.</summary>
         public string? NameOf(string key)
@@ -75,9 +86,9 @@ namespace Scarlett.Surfaces
 #if DEBUG
             if (DevPreview.FriendsFile is string preview)
             {
-                (var linked, _people) = FriendsPreview.Read(preview);
+                (var linked, _people, var states) = FriendsPreview.Read(preview);
                 (_steamLinked, _epicLinked, _xboxLinked) = (linked.Contains(FriendService.Steam), linked.Contains(FriendService.Epic), linked.Contains(FriendService.Xbox));
-                SignedOut = Enum.GetValues<FriendService>().Where(s => !linked.Contains(s)).ToList();
+                SetStates(states);
                 Loaded = true;
                 Changed?.Invoke();
                 return;
@@ -101,15 +112,16 @@ namespace Scarlett.Surfaces
                 _xboxLinked = xbox != null;
 
                 // Xbox and Epic say "no list" for a sign-in that couldn't be renewed too: signed out only once it is gone.
-                xboxFailed |= xbox == null && XboxFriends.SignedIn;
+                bool xboxSignedIn = XboxFriends.SignedIn;
+                xboxFailed |= xbox == null && (xboxSignedIn || XboxFriends.SignInUnreadable);
                 bool epicSignedIn = Legendary.IsInstalled && File.Exists(Path.Combine(Legendary.ConfigDir, "user.json"));
                 epicFailed |= epic == null && epicSignedIn;
-                var signedOut = new List<FriendService>();
-                if (steam == null && user == null) signedOut.Add(FriendService.Steam);
-                if (epic == null && !epicSignedIn) signedOut.Add(FriendService.Epic);
-                if (xbox == null && !XboxFriends.SignedIn) signedOut.Add(FriendService.Xbox);
-                SignedOut = signedOut;
-                Unreachable = !AnyLinked && (steamFailed || epicFailed || xboxFailed);
+                SetStates(new()
+                {
+                    [FriendService.Steam] = FriendsStatus.Of(user != null, lost: false, steamFailed, steam?.Count, _lastKnown.IsFresh(FriendService.Steam, now)),
+                    [FriendService.Epic] = FriendsStatus.Of(epicSignedIn, lost: false, epicFailed, epic?.Count, _lastKnown.IsFresh(FriendService.Epic, now)),
+                    [FriendService.Xbox] = FriendsStatus.Of(xboxSignedIn, XboxFriends.SignInLost, xboxFailed, xbox?.Count, _lastKnown.IsFresh(FriendService.Xbox, now)),
+                });
                 Show();
                 // Steam friends' last games take a page each, one after another: everyone is on the page meanwhile.
                 if (steam != null && await RefreshSteamRecentAsync(steam)) Show();

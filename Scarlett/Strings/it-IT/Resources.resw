@@ -8430,6 +8430,24 @@ Menu · M    View · V</value>
   <data name="FriendsOnlineCount" xml:space="preserve">
     <value>{0} online</value>
   </data>
+  <data name="FriendsSignInAgain" xml:space="preserve">
+    <value>Accedi di nuovo a {0}</value>
+  </data>
+  <data name="FriendsSignInEnded" xml:space="preserve">
+    <value>L'accesso è scaduto</value>
+  </data>
+  <data name="FriendsSignInAgainBody" xml:space="preserve">
+    <value>{0} ha chiuso l'accesso, quindi i tuoi amici lì non possono essere mostrati. Accedi di nuovo in Impostazioni → Account.</value>
+  </data>
+  <data name="FriendsNotRead" xml:space="preserve">
+    <value>Impossibile caricare gli amici di {0}</value>
+  </data>
+  <data name="FriendsTryingAgain" xml:space="preserve">
+    <value>Nuovo tentativo automatico</value>
+  </data>
+  <data name="FriendsNoneOn" xml:space="preserve">
+    <value>Nessun amico su {0}</value>
+  </data>
   <data name="FriendsMore" xml:space="preserve">
     <value>Trova altri amici</value>
   </data>

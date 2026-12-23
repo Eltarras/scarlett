@@ -10111,6 +10111,24 @@ Menu · M    Exibir · V</value>
   <data name="FriendsOnlineCount" xml:space="preserve">
     <value>{0} online</value>
   </data>
+  <data name="FriendsSignInAgain" xml:space="preserve">
+    <value>Entre no {0} de novo</value>
+  </data>
+  <data name="FriendsSignInEnded" xml:space="preserve">
+    <value>O login expirou</value>
+  </data>
+  <data name="FriendsSignInAgainBody" xml:space="preserve">
+    <value>{0} encerrou o login, então seus amigos de lá não podem ser mostrados. Entre de novo em Configurações → Contas.</value>
+  </data>
+  <data name="FriendsNotRead" xml:space="preserve">
+    <value>Não foi possível carregar os amigos: {0}</value>
+  </data>
+  <data name="FriendsTryingAgain" xml:space="preserve">
+    <value>Nova tentativa automática</value>
+  </data>
+  <data name="FriendsNoneOn" xml:space="preserve">
+    <value>Nenhum amigo: {0}</value>
+  </data>
   <data name="FriendsMore" xml:space="preserve">
     <value>Encontrar mais amigos</value>
   </data>

@@ -4313,6 +4313,24 @@
   <data name="FriendsOnlineCount" xml:space="preserve">
     <value>{0} en línea</value>
   </data>
+  <data name="FriendsSignInAgain" xml:space="preserve">
+    <value>Vuelve a iniciar sesión en {0}</value>
+  </data>
+  <data name="FriendsSignInEnded" xml:space="preserve">
+    <value>La sesión ha terminado</value>
+  </data>
+  <data name="FriendsSignInAgainBody" xml:space="preserve">
+    <value>{0} ha cerrado la sesión y no se pueden mostrar tus amigos de allí. Vuelve a iniciar sesión en Ajustes → Cuentas.</value>
+  </data>
+  <data name="FriendsNotRead" xml:space="preserve">
+    <value>No se pudieron cargar los amigos de {0}</value>
+  </data>
+  <data name="FriendsTryingAgain" xml:space="preserve">
+    <value>Se reintentará automáticamente</value>
+  </data>
+  <data name="FriendsNoneOn" xml:space="preserve">
+    <value>No tienes amigos en {0}</value>
+  </data>
   <data name="FriendsMore" xml:space="preserve">
     <value>Encontrar más amigos</value>
   </data>

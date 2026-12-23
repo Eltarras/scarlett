@@ -10504,6 +10504,24 @@
   <data name="FriendsOnlineCount" xml:space="preserve">
     <value>{0} online</value>
   </data>
+  <data name="FriendsSignInAgain" xml:space="preserve">
+    <value>Masuk lagi ke {0}</value>
+  </data>
+  <data name="FriendsSignInEnded" xml:space="preserve">
+    <value>Sesi masuk telah berakhir</value>
+  </data>
+  <data name="FriendsSignInAgainBody" xml:space="preserve">
+    <value>{0} mengakhiri sesi masuk, jadi teman Anda di sana tidak dapat ditampilkan. Masuk lagi di Pengaturan → Akun.</value>
+  </data>
+  <data name="FriendsNotRead" xml:space="preserve">
+    <value>Tidak dapat memuat teman {0}</value>
+  </data>
+  <data name="FriendsTryingAgain" xml:space="preserve">
+    <value>Akan dicoba lagi otomatis</value>
+  </data>
+  <data name="FriendsNoneOn" xml:space="preserve">
+    <value>Tidak ada teman di {0}</value>
+  </data>
   <data name="FriendsMore" xml:space="preserve">
     <value>Temukan teman lain</value>
   </data>

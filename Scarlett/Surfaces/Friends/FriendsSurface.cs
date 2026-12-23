@@ -62,6 +62,10 @@ namespace Scarlett.Surfaces
         /// <summary>The list's last line, an offer to sign in to the services that aren't, and whether the cursor is on it.</summary>
         private Border? _more;
         private bool _onMore;
+        /// <summary>The line over the list about a service whose friends are missing (FriendsStatus.Notice), and the cursor on it.</summary>
+        private Border? _notice;
+        private bool _onNotice;
+        private bool OnFriend => !_onMore && !_onNotice;
         /// <summary>The rows' game pictures still to load: only near the cursor or where the list was scrolled to.</summary>
         private readonly Dictionary<int, (Border Tile, string Game)> _thumbs = new();
         private string? _builtKey;
@@ -114,7 +118,7 @@ namespace Scarlett.Surfaces
 
         public string Id => "friends";
         public FrameworkElement View => _view;
-        public string? FocusId => _onMore ? "friends:more" : _model.SelectedKey;
+        public string? FocusId => _onMore ? "friends:more" : _onNotice ? "friends:notice" : _model.SelectedKey;
 
         public void Activate()
         {
@@ -302,7 +306,9 @@ namespace Scarlett.Surfaces
 
         private string RestKey() => $"{FeedKey()}|{_model.ContentKey(messages: false)}";
 
-        private string FeedKey() => $"{_feed.Loaded}|{_feed.AnyLinked}|{_feed.Unreachable}|{string.Join(",", _feed.SignedOut)}";
+        // Only the states that the page says something about: a list kept from minutes ago looks like one just read.
+        private string FeedKey() => $"{_feed.Loaded}|{_feed.AnyLinked}|{string.Join(",", _feed.States.Where(s =>
+            s.Value is not (FriendServiceState.Listed or FriendServiceState.Kept or FriendServiceState.NoList)))}";
 
         /// <summary>Set the words of the time-bearing lines that read differently now, on the page as built.</summary>
         private void UpdateTimes()
@@ -329,14 +335,18 @@ namespace Scarlett.Surfaces
                 case PadButton.RT: if (_model.Run(FriendsViewModel.FilterNext)) Filtered(); return true;
                 case PadButton.B: _host.GoHome(); return true;
                 case PadButton.Up when _onMore: _onMore = false; break;
+                case PadButton.Up when _onNotice: _host.Leave(button); return true;
                 case PadButton.Up when _model.Run(FriendsViewModel.SelectPrevious): break;
+                case PadButton.Up when _notice != null: _onNotice = true; break;
                 case PadButton.Up: _host.Leave(button); return true;
                 case PadButton.Down when _onMore: return true;
+                case PadButton.Down when _onNotice: _onNotice = false; break;
                 case PadButton.Down when _model.Run(FriendsViewModel.SelectNext): break;
                 case PadButton.Down when _more != null && _model.List.Count > 0: _onMore = true; break;
                 case PadButton.Down: return true;
                 case PadButton.A when _onMore: _host.OpenAccounts(); return true;
-                case PadButton.X or PadButton.Y when _onMore: return true;
+                case PadButton.A when _onNotice: PressNotice(); return true;
+                case PadButton.X or PadButton.Y when !OnFriend: return true;
                 case PadButton.A: _model.Run(FriendsViewModel.Play); return true;
                 case PadButton.X: if (_model.Run(FriendsViewModel.Chat)) UiSound.Play(ElementSoundKind.Invoke); return true;
                 case PadButton.Y: _model.Run(FriendsViewModel.Profile); return true;
@@ -353,6 +363,7 @@ namespace Scarlett.Surfaces
             if (_chat is { Active: true } chat) { chat.AddHints(hints, _shortHints); return; }
             if (_nobodyButton != null) hints.Add(("A", L10n.Get("Select")));
             else if (_onMore) hints.Add(("A", L10n.Get("FriendsOpenAccounts")));
+            else if (_onNotice) hints.Add(("A", NoticeWords().Button));
             else if (_model.Selected is Person p)
             {
                 if (p.ShownGame is string game) hints.Add(("A", _shortHints ? GameVerb(game) : GameLabel(game)));
@@ -379,7 +390,7 @@ namespace Scarlett.Surfaces
             long t = FrameProbe.Stamp();
             bool showing = _host.IsShowing(this);
             bool focused = _host.HasFocus(this);
-            int index = _onMore ? -1 : _model.Index;
+            int index = OnFriend ? _model.Index : -1;
             // While the conversation has the controller the row keeps its fill and the ring is in there.
             int ring = focused && _chat is not { Active: true } ? index : -1;
             var fillColor = Palette.LightAt(Theming.Opacity.Fill);
@@ -406,6 +417,11 @@ namespace Scarlett.Surfaces
                 more.BorderBrush = focused && _onMore ? Palette.FocusRingBrush : NoRing;
                 more.Background = _onMore ? _fill : null;
             }
+            if (_notice is { } notice)
+            {
+                notice.BorderBrush = focused && _onNotice ? Palette.FocusRingBrush : NoRing;
+                notice.Background = _onNotice ? _fill : null;
+            }
             if (_nobodyButton is { } nobody) nobody.Button.BorderBrush = focused ? Palette.FocusRingBrush : NoRing;
             _chat?.RefreshFocus();
             if (showing && _rows.Count > 0 && _scroll is { } scroll)
@@ -429,14 +445,14 @@ namespace Scarlett.Surfaces
         {
             if (scroll != _scroll || _model.Index >= _rows.Count || scroll.Content is not UIElement list || scroll.ViewportHeight <= 0) return;
             LoadThumbs(_model.Index);
-            var row = _onMore && _more != null ? _more : _rows[_model.Index];
+            var row = _onMore && _more != null ? _more : _onNotice && _notice != null ? _notice : _rows[_model.Index];
             double y = row.TransformToVisual(list).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
             scroll.ChangeView(null, Math.Max(0, y - scroll.ViewportHeight * 0.35), null, false);
         }
 
         private void Filtered()
         {
-            _onMore = false;
+            _onMore = _onNotice = false;
             Build();
             UiSound.Play(ElementSoundKind.MoveNext);
         }
@@ -469,8 +485,9 @@ namespace Scarlett.Surfaces
 
             ShowTitle();
             ShowNobody();
-            _more = null;
+            _more = _notice = null;
             if (_feed.SignedOut.Count == 0) _onMore = false;
+            if (FriendsStatus.Notice(_feed.States) == null) _onNotice = false;
             _thumbs.Clear();
             _rows.Clear();
             _statuses.Clear();
@@ -492,12 +509,14 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>A line of the list: a group's header (its title, green for new messages), a friend's row, or the offer to sign in to more services.</summary>
-        private readonly record struct FriendLine(string Header, bool Green, Person? Person, bool More = false);
+        private readonly record struct FriendLine(string Header, bool Green, Person? Person, bool More = false, bool Notice = false);
 
         /// <summary>The list's lines in order: each group's header and its friends, then the services that aren't signed in to.</summary>
         private List<FriendLine> Lines()
         {
             var lines = new List<FriendLine>();
+            // First, not after everyone else: a service's friends that are missing look like friends that are gone.
+            if (_model.List.Count > 0 && FriendsStatus.Notice(_feed.States) != null) lines.Add(new FriendLine("", false, null, Notice: true));
             foreach (var (section, people) in _model.Sections)
             {
                 string title = L10n.Get(section switch
@@ -511,12 +530,14 @@ namespace Scarlett.Surfaces
                 lines.Add(new FriendLine($"{title} · {people.Count}", section == FriendSection.NewMessages, null));
                 foreach (var p in people) lines.Add(new FriendLine("", false, p));
             }
+            if (lines.Count > 0 && _model.Filter == null)
+                foreach (var service in FriendsStatus.With(_feed.States, FriendServiceState.Empty)) lines.Add(new FriendLine(L10n.Format("FriendsNoneOn", service), false, null));
             if (lines.Count > 0 && _feed.SignedOut.Count > 0) lines.Add(new FriendLine("", false, null, More: true));
             return lines;
         }
 
         /// <summary>A line's view: the header's words, the friend's row (which <see cref="_rows"/> takes in), or the offer to sign in.</summary>
-        private FrameworkElement Line(FriendLine line) => line.Person is { } p ? FriendRow(p, _rows.Count) : line.More ? MoreRow() : new TextBlock
+        private FrameworkElement Line(FriendLine line) => line.Person is { } p ? FriendRow(p, _rows.Count) : line.More ? MoreRow() : line.Notice ? NoticeRow() : new TextBlock
         {
             Text = line.Header, FontSize = TypeRamp.Label, FontWeight = TypeRamp.SemiBold, Margin = new Thickness(10, 10, 0, 4),
             Foreground = line.Green ? Palette.AccentBrush : new SolidColorBrush(Palette.TextSecondary),
@@ -611,7 +632,7 @@ namespace Scarlett.Surfaces
             view.Tapped += (_, _) =>
             {
                 EndChat();
-                _onMore = false;
+                _onMore = _onNotice = false;
                 // Leaving the conversation may have moved the rows (a message that came in it unread).
                 int now = _model.List.ToList().FindIndex(f => f.Key == p.Key);
                 if (now >= 0) _model.Run(FriendsViewModel.SelectAt, now);
@@ -633,32 +654,66 @@ namespace Scarlett.Surfaces
             return view;
         }
 
+        /// <summary>What the line over the list says, what it means, and what A does there.</summary>
+        private (string Title, string Short, string Body, string Button) NoticeWords()
+        {
+            if (FriendsStatus.Notice(_feed.States) is not var (state, services)) return ("", "", "", "");
+            string names = string.Join(", ", services);
+            return state == FriendServiceState.SignInLost
+                ? (L10n.Format("FriendsSignInAgain", names), L10n.Get("FriendsSignInEnded"), L10n.Format("FriendsSignInAgainBody", names), L10n.Get("FriendsOpenAccounts"))
+                : (L10n.Format("FriendsNotRead", names), L10n.Get("FriendsTryingAgain"), L10n.Get("FriendsUnreachableBody"), L10n.Get("TryAgain"));
+        }
+
+        private void PressNotice()
+        {
+            UiSound.Play(ElementSoundKind.Invoke);
+            if (FriendsStatus.Notice(_feed.States)?.State == FriendServiceState.SignInLost) _host.OpenAccounts();
+            else TryAgain();
+        }
+
+        /// <summary>The list's first line while a service's friends are missing: its sign-in ended, or its list couldn't be read.</summary>
+        private Border NoticeRow()
+        {
+            var words = NoticeWords();
+            _notice = OfferRow("\uE7BA", words.Title, words.Short); // Warning
+            _notice.Margin = new Thickness(0, 6, 0, 0);
+            _notice.Tapped += (_, _) => PressNotice();
+            return _notice;
+        }
+
         /// <summary>The list's last line while a service isn't signed in to: "Find more friends", and which.</summary>
         private Border MoreRow()
+        {
+            _more = OfferRow("\uE710", L10n.Get("FriendsMore"), L10n.Format("FriendsNotSignedIn", string.Join(", ", _feed.SignedOut)));
+            _more.Margin = new Thickness(0, 10, 0, 0);
+            _more.Tapped += (_, _) => _host.OpenAccounts();
+            return _more;
+        }
+
+        /// <summary>A line of the list that isn't a friend: something to do, drawn like a friend's row.</summary>
+        private static Border OfferRow(string glyph, string title, string detail)
         {
             var row = new Grid { ColumnSpacing = 10, Padding = new Thickness(8, 5, 8, 5), MinHeight = 46 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition());
             var plus = new Grid { Width = 34, Height = 34 };
             plus.Children.Add(new Ellipse { Fill = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill)) });
-            plus.Children.Add(new FontIcon { Glyph = "\uE710", FontSize = TypeRamp.Body });
+            plus.Children.Add(new FontIcon { Glyph = glyph, FontSize = TypeRamp.Body });
             row.Children.Add(plus);
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(new TextBlock { Text = L10n.Get("FriendsMore"), FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            text.Children.Add(new TextBlock { Text = title, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             text.Children.Add(new TextBlock
             {
-                Text = L10n.Format("FriendsNotSignedIn", string.Join(", ", _feed.SignedOut)), FontSize = TypeRamp.Label,
+                Text = detail, FontSize = TypeRamp.Label,
                 Foreground = new SolidColorBrush(Palette.TextSecondary), TextTrimming = TextTrimming.CharacterEllipsis,
             });
             Grid.SetColumn(text, 1);
             row.Children.Add(text);
-            _more = new Border
+            return new Border
             {
                 CornerRadius = Theming.Shape.CornerLarge, BorderThickness = Theming.Shape.FocusRingThickness, BorderBrush = NoRing, Child = row,
-                Background = new SolidColorBrush(Colors.Transparent), Margin = new Thickness(0, 10, 0, 0),
+                Background = new SolidColorBrush(Colors.Transparent),
             };
-            _more.Tapped += (_, _) => _host.OpenAccounts();
-            return _more;
         }
 
         /// <summary>The pictures of the games beside the rows from a little before <paramref name="around"/> to a screen after it.</summary>

@@ -58,6 +58,14 @@ namespace Scarlett.Services.Library
             return string.IsNullOrEmpty(first) ? error : $"{error} ({first})";
         }
 
+        /// <summary>Whether a refused renewal means the sign-in itself is over (expired, revoked, a changed password), so the player has to sign in again.</summary>
+        internal static bool EndsSignIn(string body)
+        {
+            using var doc = TryParse(body);
+            return doc?.RootElement is { ValueKind: JsonValueKind.Object } root && root.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String
+                && e.GetString() is "invalid_grant" or "interaction_required" or "login_required" or "consent_required";
+        }
+
         /// <summary>The answer as JSON, or null when it is empty or isn't JSON (a page from a proxy, a captive portal).</summary>
         internal static JsonDocument? TryParse(string body)
         {

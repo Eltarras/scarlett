@@ -10529,6 +10529,24 @@ X / Y · X / Y
   <data name="FriendsOnlineCount" xml:space="preserve">
     <value>{0} 人在线</value>
   </data>
+  <data name="FriendsSignInAgain" xml:space="preserve">
+    <value>重新登录 {0}</value>
+  </data>
+  <data name="FriendsSignInEnded" xml:space="preserve">
+    <value>登录已失效</value>
+  </data>
+  <data name="FriendsSignInAgainBody" xml:space="preserve">
+    <value>{0} 已结束登录，因此无法显示该平台的好友。请在“设置 → 账户”中重新登录。</value>
+  </data>
+  <data name="FriendsNotRead" xml:space="preserve">
+    <value>无法加载 {0} 好友</value>
+  </data>
+  <data name="FriendsTryingAgain" xml:space="preserve">
+    <value>将自动重试</value>
+  </data>
+  <data name="FriendsNoneOn" xml:space="preserve">
+    <value>{0} 上没有好友</value>
+  </data>
   <data name="FriendsMore" xml:space="preserve">
     <value>查找更多好友</value>
   </data>

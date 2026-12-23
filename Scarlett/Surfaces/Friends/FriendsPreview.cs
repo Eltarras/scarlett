@@ -13,19 +13,24 @@ namespace Scarlett.Surfaces
     /// LocalState (DevPreview.FriendsFile): <c>{ "linked": ["steam", "xbox"], "people": [{ "service": "steam", "name": "…",
     /// "online": true, "game": "…", "lastGame": "…", "hoursAgo": 3, "avatar": "…", "unread": true,
     /// "messages": [{ "mine": false, "text": "…", "minutesAgo": 5 }] }] }</c>. A service in "linked" counts as signed in;
-    /// "people" may be empty. Read again at every refresh. Messages (<see cref="PreviewChat"/>) never leave the device: what
+    /// "lost" lists services whose sign-in ended and "failed" those that couldn't be read. "people" may be empty. Read again at every refresh. Messages (<see cref="PreviewChat"/>) never leave the device: what
     /// is sent only appears here.
     /// </summary>
     internal static class FriendsPreview
     {
-        public static (HashSet<FriendService> Linked, List<Person> People) Read(string file)
+        public static (HashSet<FriendService> Linked, List<Person> People, Dictionary<FriendService, FriendServiceState> States) Read(string file)
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(file));
-            var linked = new HashSet<FriendService>();
+            HashSet<FriendService> Services(string name)
+            {
+                var found = new HashSet<FriendService>();
+                if (doc.RootElement.TryGetProperty(name, out var services))
+                    foreach (var s in services.EnumerateArray())
+                        if (Enum.TryParse<FriendService>(s.GetString(), ignoreCase: true, out var service)) found.Add(service);
+                return found;
+            }
+            var (linked, lost, failed) = (Services("linked"), Services("lost"), Services("failed"));
             var people = new List<Person>();
-            if (doc.RootElement.TryGetProperty("linked", out var services))
-                foreach (var s in services.EnumerateArray())
-                    if (Enum.TryParse<FriendService>(s.GetString(), ignoreCase: true, out var service)) linked.Add(service);
             if (doc.RootElement.TryGetProperty("people", out var list))
                 foreach (var p in list.EnumerateArray())
                 {
@@ -36,7 +41,9 @@ namespace Scarlett.Surfaces
                         p.TryGetProperty("hoursAgo", out var h) && h.TryGetDouble(out double hours) ? DateTimeOffset.UtcNow.AddHours(-hours) : null)
                     { StatusKnown = service != FriendService.Epic });
                 }
-            return (linked, people);
+            var states = Enum.GetValues<FriendService>().ToDictionary(s => s, s => FriendsStatus.Of(linked.Contains(s) || failed.Contains(s), lost.Contains(s),
+                failed.Contains(s), linked.Contains(s) ? people.Count(p => p.Service == s) : null, keptFresh: false));
+            return (linked, people, states);
         }
     }
 

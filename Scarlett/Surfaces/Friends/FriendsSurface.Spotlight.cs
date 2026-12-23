@@ -69,7 +69,7 @@ namespace Scarlett.Surfaces
         private void ShowSpotlight()
         {
             if (_spotlight == null || _banner == null || _body == null) return;
-            if (_onMore || _model.Selected is not Person p)
+            if (!OnFriend || _model.Selected is not Person p)
             {
                 PutChatAside();
                 _bodyFor = null;
@@ -84,6 +84,13 @@ namespace Scarlett.Surfaces
                 {
                     var (view, button) = Message("\uE716", L10n.Get("FriendsMore"), L10n.Format("FriendsMoreBody", string.Join(", ", _feed.SignedOut)), L10n.Get("FriendsOpenAccounts"), _host.OpenAccounts);
                     // The cursor is on the row in the list; the button says what A does there.
+                    button.BorderBrush = NoRing;
+                    _body.Children.Add(view);
+                }
+                else if (_onNotice)
+                {
+                    var words = NoticeWords();
+                    var (view, button) = Message("\uE7BA", words.Title, words.Body, words.Button, PressNotice);
                     button.BorderBrush = NoRing;
                     _body.Children.Add(view);
                 }
@@ -112,7 +119,7 @@ namespace Scarlett.Surfaces
             timer.IsRepeating = false;
             timer.Tick += (_, _) =>
             {
-                if (_onMore || _model.Selected is not Person p || !_host.IsShowing(this)) return;
+                if (!OnFriend || _model.Selected is not Person p || !_host.IsShowing(this)) return;
                 LoadBannerArt(p);
                 if (Chatting) return;
                 AttachChat(p);
@@ -210,7 +217,7 @@ namespace Scarlett.Surfaces
         {
             if (_banner is not { } banner || _body is not { } body || _spotlight is not { ActualHeight: > 0 } panel) return;
             bool typing = _chat?.Typing == true;
-            bool person = _model.Selected != null && !_onMore;
+            bool person = _model.Selected != null && OnFriend;
             banner.Visibility = person && !typing ? Visibility.Visible : Visibility.Collapsed;
             double height = panel.ActualHeight;
             var fit = SpotlightFit.For(panel.ActualWidth, height, Chatting);
@@ -430,11 +437,16 @@ namespace Scarlett.Surfaces
                 _nobody.Children.Add(Message("\uE716", null, L10n.Get("CheckingYourFriends"), null, null).View);
                 return;
             }
-            var (title, text, label, press) = _feed.AnyLinked
-                ? (L10n.Get("NoFriendsToShowYet"), L10n.Get("FriendsNoneBody"), L10n.Get("TryAgain"), (Action)TryAgain)
-                : _feed.Unreachable
-                    ? (L10n.Get("FriendsUnreachableTitle"), L10n.Get("FriendsUnreachableBody"), L10n.Get("TryAgain"), TryAgain)
-                    : (L10n.Get("FriendsSignInTitle"), L10n.Get("FriendsSignInBody"), L10n.Get("FriendsOpenAccounts"), _host.OpenAccounts);
+            // Missing friends come before "no friends": a service that answered with nobody doesn't speak for the others.
+            var notice = FriendsStatus.Notice(_feed.States)?.State;
+            var again = NoticeWords();
+            var (title, text, label, press) = notice == FriendServiceState.SignInLost
+                ? (again.Title, again.Body, again.Button, (Action)_host.OpenAccounts)
+                : notice == FriendServiceState.Failed
+                ? (L10n.Get("FriendsUnreachableTitle"), L10n.Get("FriendsUnreachableBody"), L10n.Get("TryAgain"), TryAgain)
+                : _feed.AnyLinked
+                ? (L10n.Get("NoFriendsToShowYet"), L10n.Get("FriendsNoneBody"), L10n.Get("TryAgain"), TryAgain)
+                : (L10n.Get("FriendsSignInTitle"), L10n.Get("FriendsSignInBody"), L10n.Get("FriendsOpenAccounts"), _host.OpenAccounts);
             var (view, button) = Message("\uE716", title, text, label, press);
             _nobody.Children.Add(view);
             _nobodyButton = (button, press);
