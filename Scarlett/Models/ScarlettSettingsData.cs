@@ -91,6 +91,11 @@ namespace Scarlett.Models
         /// </summary>
         public string? AchievementPopups { get; set; } = "auto";
         /// <summary>
+        /// Xbox messages in Scarlett are turned off (XboxChat). On otherwise for anyone signed in to Xbox here: they use the
+        /// sign-in the player already made.
+        /// </summary>
+        public bool XboxChatOff { get; set; }
+        /// <summary>
         /// The notice for a friend's new message: "off", or "outside-games" (while Scarlett is in front). Anything else counts
         /// as "outside-games" (MessagePopupRule.ModeFor).
         /// </summary>
@@ -99,8 +104,8 @@ namespace Scarlett.Models
         public string? AchievementPopupStyle { get; set; } = "capsule";
         /// <summary>Where it shows over the game: "top-left", "top", "top-right", "bottom-left", "bottom" or "bottom-right".</summary>
         public string? AchievementPopupPosition { get; set; } = "bottom";
-        /// <summary>Kept in the Credential Locker, not in the settings file. Saved with SecretStore.Set, which says when Windows refuses it.</summary>
-        [JsonIgnore] public string? SteamGridDbApiKey => Scarlett.Services.SecretStore.Get("SteamGridDB");
+        /// <summary>Kept in the Credential Locker, not in the settings file. Saved with SecretStore.SetAsync, which says when Windows refuses it. Null too while Windows hasn't said (SecretStore.Unreadable).</summary>
+        [JsonIgnore] public string? SteamGridDbApiKey => Scarlett.Services.SecretStore.Get("SteamGridDB") ?? LegacySteamGridDbApiKey;
         public string? LinkedSteamId { get; set; }
         public Dictionary<GamepadInputId, int> DefaultControllerMap { get; set; } = new();
         public Dictionary<string, Dictionary<GamepadInputId, int>> GameControllerMaps { get; set; } = new();
@@ -208,7 +213,7 @@ namespace Scarlett.Models
         /// <summary>Games (by Game.Key) Mouse controls were offered for as they started: once each.</summary>
         public List<string> MouseControlsOffered { get; set; } = new();
         /// <summary>Optional: local-currency prices for Epic / GOG in the unified store. Kept and saved as the SteamGridDB key.</summary>
-        [JsonIgnore] public string? IsThereAnyDealKey => Scarlett.Services.SecretStore.Get("IsThereAnyDeal");
+        [JsonIgnore] public string? IsThereAnyDealKey => Scarlett.Services.SecretStore.Get("IsThereAnyDeal") ?? LegacyIsThereAnyDealKey;
         /// <summary>Keys saved in plain text by older versions; moved to the Credential Locker on load.</summary>
         [JsonPropertyName("SteamGridDbApiKey"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? LegacySteamGridDbApiKey { get; set; }

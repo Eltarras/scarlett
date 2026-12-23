@@ -542,6 +542,7 @@ namespace Scarlett.Services.Library
         /// <summary>Local-currency prices for every store via IsThereAnyDeal (needs a free API key in Settings).</summary>
         private static async Task IsThereAnyDealAsync(StoreGame g)
         {
+            await SecretStore.ReadAsync(SecretStore.IsThereAnyDeal);
             var key = SettingsStore.Clean(SettingsStore.Data.IsThereAnyDealKey);
             if (key == null) return;
             string? id = null;

@@ -824,7 +824,7 @@ namespace Scarlett.Layout
                 new[] { "livingroom.quick-settings", "livingroom.running-games", "livingroom.running-game.actions", "livingroom.display" },
                 new[]
                 {
-                    "livingroom.quick-settings.open", "livingroom.running-games.open", "livingroom.running-game.open", "livingroom.audio-output",
+                    "livingroom.quick-settings.open", "livingroom.running-games.open", "livingroom.running-game.open",
                     "livingroom.launcher-display", "livingroom.wifi", "livingroom.bluetooth", "livingroom.controllers", "livingroom.game.return",
                     "livingroom.game.ask-close", "livingroom.game.force-close", "livingroom.display.select", "livingroom.checkout.open",
                 }.Select(Optional).ToArray()),
