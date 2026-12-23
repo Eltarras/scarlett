@@ -22,7 +22,7 @@ namespace Scarlett.Services
     internal static class DualSenseInput
     {
         private static readonly object Lock = new();
-        private static readonly Dictionary<IntPtr, BackgroundGamepad.Reading> Readings = new();
+        private static readonly Dictionary<IntPtr, PadReading> Readings = new();
         private static readonly Dictionary<IntPtr, Device?> Devices = new();
         private static WndProc? _proc;
         private static IntPtr _window;
@@ -54,7 +54,7 @@ namespace Scarlett.Services
         private const GamepadButtons Chord = GamepadButtons.Menu | GamepadButtons.View;
 
         /// <summary>Every pad's latest state, combined (as BackgroundGamepad.Current does for Xbox pads).</summary>
-        internal static BackgroundGamepad.Reading Current
+        internal static PadReading Current
         {
             get
             {
@@ -72,7 +72,7 @@ namespace Scarlett.Services
                         lt = Math.Max(lt, r.LeftTrigger);
                         rt = Math.Max(rt, r.RightTrigger);
                     }
-                    return new BackgroundGamepad.Reading(buttons, x, y, lt, rt, rx, ry);
+                    return new PadReading(buttons, x, y, lt, rt, rx, ry);
                 }
             }
         }
@@ -195,9 +195,13 @@ namespace Scarlett.Services
             if (msg == 0x00FF /* WM_INPUT */)
             {
                 long started = Stopwatch.GetTimestamp();
-                try { Read(lParam); }
-                catch (Exception ex) { if (_reportErrors++ < 3) DebugLogger.Log($"[Pad] dualsense report failed: {ex.Message}"); }
-                BackgroundGamepad.Offer(lParam); // Xbox-compatible pads decode their own reports through here
+                // Fetched once, for both readers.
+                if (RawReports.TryRead(Fetch(lParam), out var reports))
+                {
+                    try { Read(reports); }
+                    catch (Exception ex) { if (_reportErrors++ < 3) DebugLogger.Log($"[Pad] dualsense report failed: {ex.Message}"); }
+                    BackgroundGamepad.Offer(reports); // Xbox-compatible pads decode their own reports through here
+                }
                 CountReport(started);
             }
             return DefWindowProc(hwnd, msg, wParam, lParam);
@@ -223,38 +227,37 @@ namespace Scarlett.Services
             _reportTicks = 0;
         }
 
-        private static void Read(IntPtr handle)
-        {
-            uint size = 0, header = (uint)Marshal.SizeOf<RAWINPUTHEADER>();
-            GetRawInputData(handle, RidInput, IntPtr.Zero, ref size, header);
-            if (size == 0) return;
-            var buffer = Marshal.AllocHGlobal((int)size);
-            try
-            {
-                if (GetRawInputData(handle, RidInput, buffer, ref size, header) != size) return;
-                var head = Marshal.PtrToStructure<RAWINPUTHEADER>(buffer);
-                if (head.dwType != 2 /* RIM_TYPEHID */) return;
-                if (DeviceFor(head.hDevice) is not { } device) return;
+        // The message being read. Only the listener's thread touches it.
+        private static byte[] _message = new byte[256];
 
-                int sizeHid = Marshal.ReadInt32(buffer, (int)header);
-                int count = Marshal.ReadInt32(buffer, (int)header + 4);
-                if (sizeHid <= 0 || count <= 0) return;
-                var report = new byte[sizeHid];
-                // The latest report is the last one in the batch.
-                Marshal.Copy(buffer + (int)header + 8 + sizeHid * (count - 1), report, 0, sizeHid);
-                var (reading, guide, chord) = device.Decode(report);
-                lock (Lock) Readings[head.hDevice] = reading;
-                if (guide) Interlocked.Exchange(ref _guideSeen, 1);
-                if (chord) Interlocked.Exchange(ref _chordSeen, 1);
-                if (InUse(reading)) UserActivity.Note();
+        /// <summary>A raw input message's bytes, in a buffer the next one reuses. Empty when it can't be read.</summary>
+        private static ReadOnlySpan<byte> Fetch(IntPtr handle)
+        {
+            uint size = (uint)_message.Length;
+            uint got = GetRawInputData(handle, RidInput, _message, ref size, (uint)RawReports.HeaderSize);
+            if (got == uint.MaxValue)
+            {
+                // Too small for this one: ask how large it is, once.
+                size = 0;
+                GetRawInputData(handle, RidInput, null, ref size, (uint)RawReports.HeaderSize);
+                if (size <= _message.Length) return default;
+                _message = new byte[size];
+                got = GetRawInputData(handle, RidInput, _message, ref size, (uint)RawReports.HeaderSize);
+                if (got == uint.MaxValue) return default;
             }
-            finally { Marshal.FreeHGlobal(buffer); }
+            return _message.AsSpan(0, (int)got);
         }
 
-        /// <summary>A reading that shows the pad in use: a button, a trigger or a stick past a small dead zone.</summary>
-        private static bool InUse(BackgroundGamepad.Reading r) =>
-            r.Buttons != 0 || r.LeftTrigger > 0.3 || r.RightTrigger > 0.3
-            || Math.Abs(r.X) > 0.12 || Math.Abs(r.Y) > 0.12 || Math.Abs(r.RightX) > 0.12 || Math.Abs(r.RightY) > 0.12;
+        private static void Read(RawReports reports)
+        {
+            if (DeviceFor(reports.Device) is not { } device) return;
+            // The latest report is the last one in the batch.
+            var (reading, guide, chord) = device.Decode(reports.Latest.ToArray());
+            lock (Lock) Readings[reports.Device] = reading;
+            if (guide) Interlocked.Exchange(ref _guideSeen, 1);
+            if (chord) Interlocked.Exchange(ref _chordSeen, 1);
+            if (reading.InUse) UserActivity.Note();
+        }
 
         private static Device? DeviceFor(IntPtr handle)
         {
@@ -400,7 +403,7 @@ namespace Scarlett.Services
                 DebugLogger.Log($"[Pad] dualsense values: {string.Join(", ", layout)}");
             }
 
-            public (BackgroundGamepad.Reading Reading, bool Guide, bool Chord) Decode(byte[] report)
+            public (PadReading Reading, bool Guide, bool Chord) Decode(byte[] report)
             {
                 _report = report;
                 GamepadButtons buttons = 0;
@@ -445,7 +448,7 @@ namespace Scarlett.Services
                     DebugLogger.Log($"[Pad] dualsense input: usages [{string.Join(",", _usages[..shown])}] hat {Value(0x39)?.Value} stick {x:0.00},{y:0.00} right stick {rx:0.00},{ry:0.00} triggers {lt:0.00},{rt:0.00} -> {buttons}");
                 }
                 _wasMoved = moved;
-                return (new BackgroundGamepad.Reading(buttons, x, y, lt, rt, rx, ry), guide, chord);
+                return (new PadReading(buttons, x, y, lt, rt, rx, ry), guide, chord);
             }
 
             private (int Value, (int Min, int Max) Range)? Value(ushort usage, ushort page = 0x01)
@@ -485,9 +488,6 @@ namespace Scarlett.Services
         private struct RAWINPUTDEVICE { public ushort usUsagePage, usUsage; public uint dwFlags; public IntPtr hwndTarget; }
 
         [StructLayout(LayoutKind.Sequential)]
-        private struct RAWINPUTHEADER { public uint dwType, dwSize; public IntPtr hDevice, wParam; }
-
-        [StructLayout(LayoutKind.Sequential)]
         private struct HIDD_ATTRIBUTES { public uint Size; public ushort VendorId, ProductId, VersionNumber; }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -506,7 +506,7 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern bool DestroyWindow(IntPtr hwnd);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandle(string? name);
         [DllImport("user32.dll", SetLastError = true)] private static extern bool RegisterRawInputDevices(RAWINPUTDEVICE[] devices, uint count, uint size);
-        [DllImport("user32.dll")] private static extern uint GetRawInputData(IntPtr handle, uint command, IntPtr data, ref uint size, uint headerSize);
+        [DllImport("user32.dll")] private static extern uint GetRawInputData(IntPtr handle, uint command, [Out] byte[]? data, ref uint size, uint headerSize);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern uint GetRawInputDeviceInfo(IntPtr device, uint command, IntPtr data, ref uint size);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern IntPtr CreateFile(string fileName, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
