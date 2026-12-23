@@ -670,7 +670,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>  
 <data name="GameLogosDescription" xml:space="preserve">
-    <value>Mostra il logo del gioco come titolo nella Home. Disattiva per mostrare il titolo testuale.</value>
+    <value>Mostra il logo del gioco come titolo nella Home e nelle pagine dei giochi. Disattiva per mostrare il titolo testuale.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>  
 <data name="GameName" xml:space="preserve">
@@ -700,7 +700,35 @@
 <data name="GamesShownDescription" xml:space="preserve">
     <value>Scegli quanti giochi recenti verranno visualizzati in Home.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>  
+  </data>
+<data name="OpeningGames" xml:space="preserve">
+    <value>Apertura dei giochi</value>
+    <comment>Settings → Home, section heading</comment>
+</data>
+<data name="PressAOnAGame" xml:space="preserve">
+    <value>Quando premi A su un gioco</value>
+    <comment>Settings → Home; A is the controller button</comment>
+</data>
+<data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>Nella Home e nella Raccolta, per i giochi e le applicazioni chiusi. L'altra scelta è sempre in ≡ Opzioni.</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+</data>
+<data name="PressAOpensPage" xml:space="preserve">
+    <value>Apri la sua pagina</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+</data>
+<data name="PressAStarts" xml:space="preserve">
+    <value>Avvialo</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+</data>
+<data name="GamePage" xml:space="preserve">
+    <value>Pagina del gioco</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+</data>
+<data name="AppPage" xml:space="preserve">
+    <value>Pagina dell'applicazione</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
+</data>  
 <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>Giochi con il proprio mapping</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
@@ -2240,6 +2268,18 @@
   <data name="StopBoostingNotChanged" xml:space="preserve">
     <value>Impossibile modificare “Senza picchi di potenza”.</value>
     <comment>Toast: Stop boosting couldn't be changed</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
+    <value>Sperimentale. Cosa usano Silenzioso, Prestazioni e Turbo. Lenovo: i watt delle modalità Silenziosa, Bilanciata e Prestazioni di Lenovo. ASUS: 13, 17 e 25 W, come sulla ROG Ally. Con la batteria, un livello non modificato usa la modalità di Lenovo, con i suoi picchi e il suo colore del tasto di accensione. Tutto il resto usa la modalità Personalizzata di Lenovo e il tasto diventa viola. Cambia un livello qui sotto per impostarne i watt.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
+  </data>
+  <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
+    <value>Cosa usano Silenzioso, Prestazioni e Turbo. Lenovo: i watt delle modalità Silenziosa, Bilanciata e Prestazioni di Lenovo. ASUS: 13, 17 e 25 W, come sulla ROG Ally. Con la batteria, un livello non modificato usa la modalità di Lenovo, con i suoi picchi e il suo colore del tasto di accensione. Tutto il resto usa la modalità Personalizzata di Lenovo e il tasto diventa viola. Cambia un livello qui sotto per impostarne i watt.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsSupportedDescription on the Experimental channel, where levels boost (Legion Go 2)</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
+    <value>I watt a cui il chip si stabilizza. Con la batteria, i livelli di Lenovo li superano per poco tempo, nelle modalità di Lenovo. “Senza picchi di potenza”, nelle stesse impostazioni, lo disattiva.</value>
+    <comment>FeatureSteps.Legion.cs — LegionPowerLevelsPreview on the Experimental channel, where levels boost</comment>
   </data>
   <data name="BoostsUpTo0" xml:space="preserve">
     <value>picchi fino a {0} W</value>
@@ -5073,7 +5113,7 @@ Menu · M    View · V</value>
     <comment>LibraryService.cs</comment>
   </data>  
 <data name="MinimalUiDescription" xml:space="preserve">
-    <value>Nascondi la pillola dello store e il testo Riprendi a giocare</value>
+    <value>Nascondi il testo Riprendi a giocare nella Home e le etichette sopra il nome del gioco che ne indicano la provenienza, nella Home e nelle pagine dei giochi.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>  
 <data name="ExperimentalLegionDescription" xml:space="preserve">
@@ -8312,7 +8352,7 @@ Menu · M    View · V</value>
   
     <comment>PerformanceSettingsRows.cs — the Power levels preset that uses the ROG Ally's 13 / 17 / 25 W (brand name)</comment></data>
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>Sperimentale. Cosa usano Silenzioso, Prestazioni e Turbo. Lenovo: i watt delle modalità Silenziosa, Bilanciata e Prestazioni di Lenovo. ASUS: 13, 17 e 25 W, come sulla ROG Ally. Con la batteria, un livello non modificato usa la modalità di Lenovo, con i suoi picchi e il suo colore del tasto di accensione. Tutto il resto usa la modalità Personalizzata di Lenovo e il tasto diventa viola. Cambia un livello qui sotto per impostarne i watt.</value>
+    <value>Sperimentale. Cosa usano Silenzioso, Prestazioni e Turbo. Lenovo: i watt delle modalità Silenziosa, Bilanciata e Prestazioni di Lenovo. ASUS: 13, 17 e 25 W, come sulla ROG Ally. Ogni livello resta esattamente ai suoi watt, senza picchi oltre, nella modalità Personalizzata di Lenovo con la tua modalità ventola. Cambia un livello qui sotto per impostarne i watt. Il tasto di accensione diventa viola.</value>
   
     <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go; Quiet, Balanced and Performance are Lenovo's mode names</comment></data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
@@ -8649,7 +8689,7 @@ Menu · M    View · V</value>
   
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment></data>
   <data name="LegionPowerLevelsPreview" xml:space="preserve">
-    <value>I watt a cui il chip si stabilizza. Con la batteria, i livelli di Lenovo li superano per poco tempo, nelle modalità di Lenovo. “Senza picchi di potenza”, nelle stesse impostazioni, lo disattiva.</value>
+    <value>Ogni livello resta esattamente a questi watt, senza picchi oltre, nella modalità Personalizzata di Lenovo con la tua modalità ventola. Il tasto di accensione diventa viola.</value>
   
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment></data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">
@@ -10296,7 +10336,7 @@ Menu · M    View · V</value>
     <comment>LegionChargeLimit.cs — Charge limit row detail on a Legion Go 2 (fully supported)</comment>
   </data>
   <data name="LegionPowerLevelsSupportedDescription" xml:space="preserve">
-    <value>Cosa usano Silenzioso, Prestazioni e Turbo. Lenovo: i watt delle modalità Silenziosa, Bilanciata e Prestazioni di Lenovo. ASUS: 13, 17 e 25 W, come sulla ROG Ally. Con la batteria, un livello non modificato usa la modalità di Lenovo, con i suoi picchi e il suo colore del tasto di accensione. Tutto il resto usa la modalità Personalizzata di Lenovo e il tasto diventa viola. Cambia un livello qui sotto per impostarne i watt.</value>
+    <value>Cosa usano Silenzioso, Prestazioni e Turbo. Lenovo: i watt delle modalità Silenziosa, Bilanciata e Prestazioni di Lenovo. ASUS: 13, 17 e 25 W, come sulla ROG Ally. Ogni livello resta esattamente ai suoi watt, senza picchi oltre, nella modalità Personalizzata di Lenovo con la tua modalità ventola. Cambia un livello qui sotto per impostarne i watt. Il tasto di accensione diventa viola.</value>
     <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go 2 (fully supported); Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
   </data>
   <data name="LegionControlSupportedBody" xml:space="preserve">

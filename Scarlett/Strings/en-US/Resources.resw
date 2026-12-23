@@ -630,7 +630,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameLogosDescription" xml:space="preserve">
-    <value>Show the game's logo as its title on Home. Turn off to show the name in plain text.</value>
+    <value>Show the game's logo as its title on Home and on game pages. Turn off to show the name in plain text.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameName" xml:space="preserve">
@@ -660,6 +660,34 @@
   <data name="GamesShownDescription" xml:space="preserve">
     <value>Choose how many recent games appear on the Home shelf.</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OpeningGames" xml:space="preserve">
+    <value>Opening games</value>
+    <comment>Settings → Home, section heading</comment>
+  </data>
+  <data name="PressAOnAGame" xml:space="preserve">
+    <value>When you press A on a game</value>
+    <comment>Settings → Home; A is the controller button</comment>
+  </data>
+  <data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>On Home and in the Library, for games and apps that are closed. The other choice is always under ≡ Options.</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+  </data>
+  <data name="PressAOpensPage" xml:space="preserve">
+    <value>Open its page</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="PressAStarts" xml:space="preserve">
+    <value>Start it</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="GamePage" xml:space="preserve">
+    <value>Game page</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+  </data>
+  <data name="AppPage" xml:space="preserve">
+    <value>App page</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
   </data>
   <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>Games with their own map</value>
@@ -2326,7 +2354,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="MinimalUiDescription" xml:space="preserve">
-    <value>Hide the source pill and the standalone Jump back in heading on Home.</value>
+    <value>Hide the standalone Jump back in heading on Home, and the labels above a game's name that say where it's from, on Home and on game pages.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ExperimentalDeviceName" xml:space="preserve">
@@ -3461,6 +3489,18 @@
   <data name="StopBoostingNotChanged" xml:space="preserve">
     <value>Stop boosting couldn't be changed.</value>
     <comment>Toast: Stop boosting couldn't be changed</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
+    <value>Experimental. What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. On battery, a level left as Lenovo has it runs in Lenovo's own mode, with its boost and its power button color. Everything else runs in Lenovo's Custom mode, and the power button shows purple. Change a level below to set its watts.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
+  </data>
+  <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
+    <value>What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. On battery, a level left as Lenovo has it runs in Lenovo's own mode, with its boost and its power button color. Everything else runs in Lenovo's Custom mode, and the power button shows purple. Change a level below to set its watts.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsSupportedDescription on the Experimental channel, where levels boost (Legion Go 2)</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
+    <value>The watts the chip settles at. On battery, Lenovo's levels boost above them for a short while, in Lenovo's own modes. Stop boosting, in the same settings, turns that off.</value>
+    <comment>FeatureSteps.Legion.cs — LegionPowerLevelsPreview on the Experimental channel, where levels boost</comment>
   </data>
   <data name="BoostsUpTo0" xml:space="preserve">
     <value>boosts up to {0} W</value>
@@ -8178,7 +8218,7 @@
     <comment>PerformanceSettingsRows.cs — the Power levels preset that uses the ROG Ally's 13 / 17 / 25 W (brand name)</comment>
   </data>
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>Experimental. What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. On battery, a level left as Lenovo has it runs in Lenovo's own mode, with its boost and its power button color. Everything else runs in Lenovo's Custom mode, and the power button shows purple. Change a level below to set its watts.</value>
+    <value>Experimental. What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. Each level holds exactly its watts, with no boost above them, in Lenovo's Custom mode with your fan mode. Change a level below to set its watts. The power button shows purple.</value>
     <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go; Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
   </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
@@ -8486,7 +8526,7 @@
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
   <data name="LegionPowerLevelsPreview" xml:space="preserve">
-    <value>The watts the chip settles at. On battery, Lenovo's levels boost above them for a short while, in Lenovo's own modes. Stop boosting, in the same settings, turns that off.</value>
+    <value>Each level holds exactly these watts, with no boost above them, in Lenovo's Custom mode with your fan mode. The power button shows purple.</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">
@@ -10510,7 +10550,7 @@
     <comment>LegionChargeLimit.cs — Charge limit row detail on a Legion Go 2 (fully supported)</comment>
   </data>
   <data name="LegionPowerLevelsSupportedDescription" xml:space="preserve">
-    <value>What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. On battery, a level left as Lenovo has it runs in Lenovo's own mode, with its boost and its power button color. Everything else runs in Lenovo's Custom mode, and the power button shows purple. Change a level below to set its watts.</value>
+    <value>What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. Each level holds exactly its watts, with no boost above them, in Lenovo's Custom mode with your fan mode. Change a level below to set its watts. The power button shows purple.</value>
     <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go 2 (fully supported); Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
   </data>
   <data name="LegionControlSupportedBody" xml:space="preserve">

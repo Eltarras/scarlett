@@ -9,7 +9,8 @@ using Scarlett.Theming;
 namespace Scarlett.Pages
 {
     // 0.2.9's page: power levels boost for a while, based on the maker's own software, where Scarlett held them exactly
-    // before. Everyone who updates gets it, so everyone is told once, with the way back beside it.
+    // before. On the Experimental channel only: everyone there who updates gets it, so everyone is told once, with the way
+    // back beside it. Someone who switches to that channel later is told then (ShellPage.PowerChannelChanged).
     internal sealed partial class FeatureSteps
     {
         /// <summary>The answer: true to stop boosting. Null until answered.</summary>
@@ -20,7 +21,7 @@ namespace Scarlett.Pages
         /// after the update): the page comes only once, so it comes now.
         /// </summary>
         internal bool PowerBoostCanRun(bool livingRoom) =>
-            !livingRoom && (_preview || (PowerService.Supported && PowerService.ScarlettControl && (PowerService.CanBoost || PowerService.HelperNeedsRenewal)));
+            !livingRoom && (_preview || (PowerBoost.Offered(ExperimentalFeatures.Channel) && PowerService.Supported && PowerService.ScarlettControl && (PowerService.CanBoost || PowerService.HelperNeedsRenewal)));
 
         private UIElement RenderPowerBoost()
         {

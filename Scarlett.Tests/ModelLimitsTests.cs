@@ -12,7 +12,7 @@ namespace Scarlett.Tests
         [Theory]
         [InlineData("RC71LA", 7, 30)]  // ROG Ally
         [InlineData("RC72LA", 7, 35)]  // ROG Ally X
-        [InlineData("RC73YA", 6, 20)]  // ROG Xbox Ally
+        [InlineData("RC73YA", 7, 20)]  // ROG Xbox Ally
         [InlineData("RC73XA", 5, 35)]  // ROG Xbox Ally X
         [InlineData("RC74XA", 5, 35)]  // ROG Xbox Ally X20
         public void NoLimitLeavesAnAllysOwnRange(string board, int lowest, int highest)
@@ -53,16 +53,17 @@ namespace Scarlett.Tests
             Assert.Equal(8, levels.Count);
             Assert.All(levels, m => Assert.True(m.Watts.Length == 3 && m.Watts[0] < m.Watts[1] && m.Watts[1] < m.Watts[2],
                 $"{m.Name}: the levels don't rise: {string.Join(" / ", m.Watts)}"));
-            Assert.Empty(levels.SelectMany(m => m.Watts.Where(w => w < m.Min || w > m.Max).Select(w => $"{m.Name}: {w} W, its range is {m.Min}-{m.Max} W")));
-            Assert.All(AllyModel.Models, m => Assert.InRange(m.LevelsOn(PowerSource.Plugged)[2], m.TurboWatts, m.MaxWatts));
+            var outside = levels.SelectMany(m => m.Watts.Where(w => w < m.Min || w > m.Max).Select(w => $"{m.Name}: {w} W, its range is {m.Min}-{m.Max} W"));
+            // The one exception, meant that way (AllyPowerLevels): it has the other Allys' 25 W, and is held to its 20 W wherever it is used.
+            Assert.Equal(new[] { "ROG Xbox Ally: 25 W, its range is 7-20 W" }, outside);
         }
 
         [Fact]
-        public void TheXboxAllysLevelsAreItsOwn()
+        public void TheXboxAllysLevelsStayApartOnceItsTurboIsHeldToItsRange()
         {
             var ally = AllyModel.Match("ASUSTeK COMPUTER INC.", "", "", "RC73YA")!;
-            foreach (var source in new[] { PowerSource.Battery, PowerSource.Plugged })
-                Assert.Equal(new[] { 6, 15, 20 }, PowerLevelRules.Watts(ally.LevelsOn(source), null, ally.MinWatts, ally.MaxWatts));
+            var own = new[] { ally.SilentWatts, ally.PerformanceWatts, ally.TurboWatts };
+            Assert.Equal(new[] { 13, 17, 20 }, PowerLevelRules.Watts(own, null, ally.MinWatts, ally.MaxWatts));
         }
 
         [Fact]

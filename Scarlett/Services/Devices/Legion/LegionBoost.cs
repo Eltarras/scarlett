@@ -21,6 +21,10 @@ namespace Scarlett.Services.Devices
         /// </summary>
         internal static bool TableStandsOn(PowerSource source) => source == PowerSource.Battery;
 
+        /// <summary>Lenovo's limits to use on a power source for a player on this channel: none on Stable (<see cref="PowerBoost.Offered"/>) or where <see cref="TableStandsOn"/> says no.</summary>
+        internal static BoostTable? Usable(BoostTable? read, PowerSource source, UpdateChannel channel) =>
+            PowerBoost.Offered(channel) && TableStandsOn(source) ? read : null;
+
         /// <summary>
         /// Lenovo's limits from the helper's "caps" answer, or null when a value is missing (an older helper) or they make no
         /// sense: in every mode steady, slow and fast must rise, and no mode may be below the one before.
