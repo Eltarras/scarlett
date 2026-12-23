@@ -10894,6 +10894,51 @@
     <value>Not sent</value>
     <comment>Under a message the service refused, or took and never listed</comment>
   </data>
+  <data name="ChatPicture" xml:space="preserve">
+    <value>Picture</value>
+  </data>
+  <data name="ChatSticker" xml:space="preserve">
+    <value>Sticker</value>
+  </data>
+  <data name="ChatClip" xml:space="preserve">
+    <value>Clip or screenshot</value>
+  </data>
+  <data name="ChatVoice" xml:space="preserve">
+    <value>Voice message</value>
+  </data>
+  <data name="ChatGame" xml:space="preserve">
+    <value>Game or invite</value>
+  </data>
+  <data name="ChatSeeIn0" xml:space="preserve">
+    <value>See it in {0}'s own app</value>
+  </data>
+  <data name="ChatTyping0" xml:space="preserve">
+    <value>{0} is typing…</value>
+  </data>
+  <data name="ChatNotAllowed0" xml:space="preserve">
+    <value>Not sent: {0} didn't allow it. Privacy settings may be why.</value>
+  </data>
+  <data name="ChatTooFast" xml:space="preserve">
+    <value>Not sent: too many messages at once. Wait a little.</value>
+  </data>
+  <data name="ChatStoppedRefused0" xml:space="preserve">
+    <value>{0} refused</value>
+  </data>
+  <data name="ChatStoppedTooMuch0" xml:space="preserve">
+    <value>{0} says it was asked too often</value>
+  </data>
+  <data name="ChatStoppedSignIn0" xml:space="preserve">
+    <value>{0} no longer takes your sign-in</value>
+  </data>
+  <data name="ChatStoppedElsewhere0" xml:space="preserve">
+    <value>Your {0} chat is open somewhere else</value>
+  </data>
+  <data name="ChatStoppedNoAnswer0" xml:space="preserve">
+    <value>{0} can't be reached</value>
+  </data>
+  <data name="ChatStoppedBody" xml:space="preserve">
+    <value>Scarlett stopped and won't try again by itself.</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
     <comment>Notice for a new message. {0} is the friend's name, {1} the message</comment>

@@ -434,7 +434,7 @@ namespace Scarlett.Tests
             public readonly Queue<ChatPage?> Pages = new();
             public readonly List<string?> Asked = new();
             public readonly List<string> Sent = new();
-            public TaskCompletionSource<bool>? Send;
+            public TaskCompletionSource<ChatSend>? Send;
             public int Closed, Typing;
             public DateTimeOffset Now = Noon.AddMinutes(30);
             public readonly ChatViewModel Model;
@@ -446,7 +446,7 @@ namespace Scarlett.Tests
                 var friend = new Person(FriendService.Xbox, Kai, "Kai", null, true, null, null, null);
                 Model = new ChatViewModel(friend, () => Me, new[] { "Want to play?", "Give me 5 min", "GG", "On my way" },
                     c => { Asked.Add(c); return Task.FromResult(Pages.Count > 0 ? Pages.Dequeue() : null); },
-                    t => { Sent.Add(t); Send = new TaskCompletionSource<bool>(); return Send.Task; },
+                    t => { Sent.Add(t); Send = new TaskCompletionSource<ChatSend>(); return Send.Task; },
                     () => Closed++, () => Typing++, () => Now);
             }
         }
@@ -458,7 +458,7 @@ namespace Scarlett.Tests
         {
             int opened = 0, sent = 0, typing = 0;
             var friend = new Person(FriendService.Steam, "76561198000000001", "Kai", null, true, null, null, null);
-            var model = new ChatViewModel(friend, () => Me, new[] { "GG" }, _ => Task.FromResult<ChatPage?>(null), _ => { sent++; return Task.FromResult(true); },
+            var model = new ChatViewModel(friend, () => Me, new[] { "GG" }, _ => Task.FromResult<ChatPage?>(null), _ => { sent++; return Task.FromResult(ChatSend.Accepted); },
                 () => { }, () => typing++, () => Noon, openService: () => opened++);
             Assert.Equal(ChatRowKind.Open, Assert.Single(model.Row).Kind);
             Assert.False(model.Run(ChatViewModel.FocusNext));
@@ -474,7 +474,7 @@ namespace Scarlett.Tests
         {
             var model = new Harness().Model;
             Assert.Equal(
-                new[] { "chat.draft", "chat.focus", "chat.friend", "chat.lines", "chat.more", "chat.row", "chat.sending", "chat.status" },
+                new[] { "chat.draft", "chat.focus", "chat.friend", "chat.lines", "chat.more", "chat.row", "chat.sending", "chat.status", "chat.stopped", "chat.typing" },
                 model.FeedIds.OrderBy(id => id, StringComparer.Ordinal));
             Assert.Equal(
                 new[] { "chat.close", "chat.draft.set", "chat.focus.next", "chat.focus.previous", "chat.focus.set", "chat.older", "chat.press",
@@ -517,7 +517,7 @@ namespace Scarlett.Tests
             // One at a time, so they arrive in order.
             Assert.False(h.Model.Run(ChatViewModel.Press));
 
-            h.Send!.SetResult(true);
+            h.Send!.SetResult(ChatSend.Accepted);
             await h.Model.LastSend;
             await h.Model.LastRead;
             Assert.False(h.Model.Sending);
@@ -533,7 +533,7 @@ namespace Scarlett.Tests
             h.Model.NotDelivered += () => notDelivered++;
             await h.Model.LoadAsync();
             h.Model.Run(ChatViewModel.Press); // "Want to play?"
-            h.Send!.SetResult(true);
+            h.Send!.SetResult(ChatSend.Accepted);
             await h.Model.LastSend;
             var mine = h.Model.Lines[^1];
             Assert.True(mine.Mine);
@@ -552,7 +552,7 @@ namespace Scarlett.Tests
             await h.Model.LoadAsync();
             h.Model.Run(ChatViewModel.SetDraft, "see you at 8");
             h.Model.Run(ChatViewModel.Send);
-            h.Send!.SetResult(true);
+            h.Send!.SetResult(ChatSend.Accepted);
             await h.Model.LastSend;
             Assert.Equal(ChatLineState.Unconfirmed, h.Model.Lines[^1].State);
             Assert.Equal("", h.Model.Draft); // not offered again: it may well have arrived
@@ -571,7 +571,7 @@ namespace Scarlett.Tests
             await h.Model.LoadAsync();
             h.Model.Run(ChatViewModel.SetDraft, "see you at 8");
             h.Model.Run(ChatViewModel.Send);
-            h.Send!.SetResult(true);
+            h.Send!.SetResult(ChatSend.Accepted);
             await h.Model.LastSend;
             Assert.Equal(ChatLineState.Failed, Assert.Single(h.Model.Lines).State);
             Assert.Equal("see you at 8", h.Model.Draft);
@@ -591,7 +591,7 @@ namespace Scarlett.Tests
             await h.Model.LoadAsync();
             h.Model.Run(ChatViewModel.FocusAt, 2);
             h.Model.Run(ChatViewModel.Press);
-            h.Send!.SetResult(true);
+            h.Send!.SetResult(ChatSend.Accepted);
             await h.Model.LastSend;
             Assert.Equal(new[] { ChatLineState.Sent, ChatLineState.Failed }, h.Model.Lines.Select(l => l.State));
         }
@@ -604,7 +604,7 @@ namespace Scarlett.Tests
             await h.Model.LoadAsync();
             h.Model.Run(ChatViewModel.FocusAt, 2);
             h.Model.Run(ChatViewModel.Press);
-            h.Send!.SetResult(true);
+            h.Send!.SetResult(ChatSend.Accepted);
             await h.Model.LastSend;
             Assert.Equal(new[] { "m1", "m2" }, h.Model.Lines.Select(l => l.Id));
         }
@@ -627,7 +627,7 @@ namespace Scarlett.Tests
         {
             var answers = new List<TaskCompletionSource<ChatPage?>>();
             var model = new ChatViewModel(new Person(FriendService.Xbox, Kai, "Kai", null, true, null, null, null), () => Me, new[] { "GG" },
-                _ => { answers.Add(new()); return answers[^1].Task; }, _ => Task.FromResult(true), () => { }, () => { }, () => Noon);
+                _ => { answers.Add(new()); return answers[^1].Task; }, _ => Task.FromResult(ChatSend.Accepted), () => { }, () => { }, () => Noon);
             var slow = model.RefreshAsync();
             var later = model.RefreshAsync();
             answers[1].SetResult(Page(null, Msg("m1", Kai, 0), Msg("m2", Kai, 1)));
@@ -648,7 +648,7 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { "see you at 8" }, h.Sent);
             Assert.Equal("", h.Model.Draft);
 
-            h.Send!.SetResult(false);
+            h.Send!.SetResult(ChatSend.Failed);
             await h.Model.LastSend;
             Assert.Equal(ChatLineState.Failed, Assert.Single(h.Model.Lines).State);
             Assert.Equal("see you at 8", h.Model.Draft);

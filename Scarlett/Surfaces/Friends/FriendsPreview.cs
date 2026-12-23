@@ -80,14 +80,40 @@ namespace Scarlett.Surfaces
         }
 
         public Task<ChatPage?> ConversationAsync(string friendId, string? continuation) =>
-            Task.FromResult<ChatPage?>(new ChatPage(Conversations().FirstOrDefault(c => c.Friend == friendId).Messages ?? new(), null));
+            _refuses && !(_refuses = false) ? throw new ChatRefusedException(ChatStop.Refused, "demo") : Task.FromResult<ChatPage?>(new ChatPage(Conversations().FirstOrDefault(c => c.Friend == friendId).Messages ?? new(), null));
 
         public Task<ChatSend> SendAsync(string friendId, string text)
         {
             if (text.Contains("fail", StringComparison.OrdinalIgnoreCase)) return Task.FromResult(ChatSend.Failed);
+            if (text.Contains("blocked", StringComparison.OrdinalIgnoreCase)) return Task.FromResult(ChatSend.NotAllowed);
+            if (text.Contains("stop", StringComparison.OrdinalIgnoreCase)) _refuses = true;
+            if (text.Contains("answer", StringComparison.OrdinalIgnoreCase)) _ = AnswerAsync(friendId);
             if (!text.Contains("lost", StringComparison.OrdinalIgnoreCase))
                 _sent.Add((friendId, new ChatMessage("sent-" + _sent.Count, Player, DateTimeOffset.UtcNow, text, false)));
             return Task.FromResult(ChatSend.Accepted);
+        }
+
+        // "answer" in a message sent: the friend types, and a message arrives. "stop": the next read is refused, once.
+        private Action<ChatEvent>? _said;
+        private bool _refuses;
+
+        public bool HasLive => Can.Read;
+
+        public async Task LiveAsync(Action<ChatEvent> said, System.Threading.CancellationToken ct)
+        {
+            _said = said;
+            said(new ChatEvent(ChatEventKind.Connected));
+            await Task.Delay(System.Threading.Timeout.Infinite, ct);
+        }
+
+        private async Task AnswerAsync(string friend)
+        {
+            await Task.Delay(1000);
+            _said?.Invoke(new ChatEvent(ChatEventKind.Typing, friend));
+            await Task.Delay(4000);
+            var message = new ChatMessage("sent-" + _sent.Count, friend, DateTimeOffset.UtcNow, "On my way 🎮", false);
+            _sent.Add((friend, message));
+            _said?.Invoke(new ChatEvent(ChatEventKind.Message, friend, Message: message));
         }
 
         private List<(string Friend, bool Unread, List<ChatMessage> Messages)> Conversations()
@@ -109,7 +135,8 @@ namespace Scarlett.Surfaces
                         var at = Started.AddMinutes(-(m.TryGetProperty("minutesAgo", out var ago) ? ago.GetDouble() : 0));
                         bool mine = m.TryGetProperty("mine", out var own) && own.ValueKind == JsonValueKind.True;
                         messages.Add(new ChatMessage($"{friend}-{messages.Count}", mine ? Player : friend, at, m.TryGetProperty("text", out var t) ? t.GetString() : null,
-                            m.TryGetProperty("other", out var o) && o.ValueKind == JsonValueKind.True));
+                            m.TryGetProperty("other", out var o) && o.ValueKind == JsonValueKind.True,
+                            m.TryGetProperty("extra", out var x) && Enum.TryParse<ChatExtra>(x.GetString(), out var extra) ? extra : ChatExtra.None));
                     }
                 messages.AddRange(_sent.Where(s => s.Friend == friend).Select(s => s.Message));
                 list.Add((friend, p.TryGetProperty("unread", out var u) && u.ValueKind == JsonValueKind.True, messages));

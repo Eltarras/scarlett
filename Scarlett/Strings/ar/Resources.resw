@@ -10388,6 +10388,51 @@ X / Y · X / Y
   <data name="ChatCouldntSend" xml:space="preserve">
     <value>لم تُرسل</value>
   </data>
+  <data name="ChatPicture" xml:space="preserve">
+    <value>صورة</value>
+  </data>
+  <data name="ChatSticker" xml:space="preserve">
+    <value>ملصق</value>
+  </data>
+  <data name="ChatClip" xml:space="preserve">
+    <value>مقطع أو لقطة شاشة</value>
+  </data>
+  <data name="ChatVoice" xml:space="preserve">
+    <value>رسالة صوتية</value>
+  </data>
+  <data name="ChatGame" xml:space="preserve">
+    <value>لعبة أو دعوة</value>
+  </data>
+  <data name="ChatSeeIn0" xml:space="preserve">
+    <value>شاهدها في تطبيق {0}</value>
+  </data>
+  <data name="ChatTyping0" xml:space="preserve">
+    <value>{0} يكتب الآن…</value>
+  </data>
+  <data name="ChatNotAllowed0" xml:space="preserve">
+    <value>لم تُرسل: لم يسمح {0} بذلك. قد يكون السبب إعدادات الخصوصية.</value>
+  </data>
+  <data name="ChatTooFast" xml:space="preserve">
+    <value>لم تُرسل: رسائل كثيرة دفعة واحدة. انتظر قليلاً.</value>
+  </data>
+  <data name="ChatStoppedRefused0" xml:space="preserve">
+    <value>رفض {0} الطلب</value>
+  </data>
+  <data name="ChatStoppedTooMuch0" xml:space="preserve">
+    <value>يقول {0} إن الطلبات كثيرة جدًا</value>
+  </data>
+  <data name="ChatStoppedSignIn0" xml:space="preserve">
+    <value>لم يعد {0} يقبل تسجيل دخولك</value>
+  </data>
+  <data name="ChatStoppedElsewhere0" xml:space="preserve">
+    <value>محادثة {0} مفتوحة في مكان آخر</value>
+  </data>
+  <data name="ChatStoppedNoAnswer0" xml:space="preserve">
+    <value>يتعذر الوصول إلى {0}</value>
+  </data>
+  <data name="ChatStoppedBody" xml:space="preserve">
+    <value>توقف Scarlett ولن يحاول مجددًا من تلقاء نفسه.</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>

@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Windows.Storage;
 
@@ -18,6 +19,11 @@ namespace Scarlett.Surfaces
     /// something new and what is unread, for the Friends page and the tab's badge. Messages are kept in memory only; the
     /// one file here holds when each conversation was last opened (friend to time, no text). Shared by the pages the
     /// session builds; lives on the UI thread.
+    /// <para>
+    /// While the Friends page shows, a service that offers it is connected to instead, and messages arrive by themselves
+    /// (<see cref="ChatLiveRule"/>). A service that refuses is left alone (<see cref="StopOf"/>) until the player presses
+    /// Try again: no reads, no connection, nothing sent.
+    /// </para>
     /// </summary>
     internal sealed class ChatFeed
     {
@@ -35,7 +41,27 @@ namespace Scarlett.Surfaces
             public DateTimeOffset LastRead = DateTimeOffset.MinValue;
             public int Failures;
             public bool Reading;
+            public ChatStop Stop;
+
+            /// <summary>The live connection, wanted or standing; null without one.</summary>
+            public CancellationTokenSource? Live;
+            /// <summary>It stands: messages arrive by themselves.</summary>
+            public bool LiveUp;
+            public DateTimeOffset LiveSince;
+            public string? LiveAccount;
+            public int LiveFailures;
+            /// <summary>When the last connection ended, for how long to leave it.</summary>
+            public DateTimeOffset LiveEnded = DateTimeOffset.MinValue;
+            /// <summary>The service doesn't give this sign-in a live connection: messages are asked for instead, until Scarlett is started again.</summary>
+            public bool NoLive;
+            /// <summary>Something changed that only the inbox tells.</summary>
+            public bool Again;
+            /// <summary>For what waits for the connection: true once it stands, false when it won't.</summary>
+            public TaskCompletionSource<bool> Up = new(TaskCreationOptions.RunContinuationsAsynchronously);
         }
+
+        /// <summary>A read waits this long for the live connection it needs.</summary>
+        private static readonly TimeSpan LivePatience = TimeSpan.FromSeconds(25);
 
         private readonly List<Line> _lines;
         private readonly DispatcherQueueTimer _timer;
@@ -48,12 +74,14 @@ namespace Scarlett.Surfaces
         private readonly object _saving = new();
         private volatile int _saves;
         private string? _open;
-        private bool _inFront;
+        private bool _inFront, _showing;
+        private readonly DispatcherQueue _dispatcher;
 
         public ChatFeed(DispatcherQueue dispatcher, IEnumerable<IChatService> services)
         {
             var opened = LoadOpened() ?? new Dictionary<string, long>(StringComparer.Ordinal);
             _lines = services.Select(s => new Line { Service = s, Inbox = new ChatInbox(opened) }).ToList();
+            _dispatcher = dispatcher;
             _timer = dispatcher.CreateTimer();
             _timer.Interval = MessagePopupRule.InFrontEvery;
             _timer.IsRepeating = true;
@@ -69,6 +97,9 @@ namespace Scarlett.Surfaces
         /// <summary>The inbox of this service was read: the conversation open on it reads itself again.</summary>
         public event Action<FriendService>? Read;
 
+        /// <summary>Something arrived over a live connection for the friend with this key: a message, one taken back, or typing.</summary>
+        public event Action<string, ChatEvent>? Arrived;
+
         /// <summary>
         /// The conversation open on the Friends page (a friend's key), or null. It doesn't count as unread while it is open;
         /// what arrived and couldn't be shown there does again once it is closed.
@@ -80,6 +111,7 @@ namespace Scarlett.Surfaces
             {
                 if (_open == value) return;
                 _open = value;
+                SetPace();
                 Changed?.Invoke();
             }
         }
@@ -119,7 +151,38 @@ namespace Scarlett.Surfaces
                 _timer.Start();
                 Look(nudged: true);
             }
-            else _timer.Stop();
+            else
+            {
+                _timer.Stop();
+                foreach (var line in _lines) Disconnect(line);
+            }
+        }
+
+        /// <summary>The Friends page shows, or was left: live connections stand only while it does.</summary>
+        public void SetShowing(bool showing)
+        {
+            if (showing == _showing) return;
+            _showing = showing;
+            // Failures of an earlier visit don't hold this one up.
+            if (showing) foreach (var line in _lines) line.LiveFailures = 0;
+            SetPace();
+            if (showing) Look(nudged: true);
+            else foreach (var line in _lines) Disconnect(line);
+        }
+
+        /// <summary>Why nothing is asked of a service at the moment; None while all is well.</summary>
+        public ChatStop StopOf(FriendService service) => LineOf(service)?.Stop ?? ChatStop.None;
+
+        /// <summary>The player wants a service asked again that refused.</summary>
+        public void TryAgain(FriendService service)
+        {
+            if (LineOf(service) is not { Stop: not ChatStop.None } line) return;
+            DebugLogger.Log($"[Chat] {service}: the player asks again");
+            line.Stop = ChatStop.None;
+            line.Failures = line.LiveFailures = 0;
+            line.LastRead = DateTimeOffset.MinValue;
+            Changed?.Invoke();
+            Look(nudged: true);
         }
 
         /// <summary>The Friends page opened: the inboxes are read soon rather than in up to 30 s.</summary>
@@ -138,7 +201,8 @@ namespace Scarlett.Surfaces
         /// </summary>
         public async Task<ChatPage?> ReadAsync(Person p, string? continuation)
         {
-            if (!_inFront || LineOf(p.Service)?.Service is not { Can.Read: true } service) return null;
+            if (!_inFront || LineOf(p.Service) is not { Service: { Can.Read: true } service, Stop: ChatStop.None } line) return null;
+            if (service.NeedsLive && !await StandsAsync(line)) return null;
             var listed = Peek(p)?.At;
             int number = ++_reads;
             try
@@ -153,6 +217,11 @@ namespace Scarlett.Surfaces
                 }
                 return page;
             }
+            catch (ChatRefusedException ex)
+            {
+                Stop(line, ex);
+                return null;
+            }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Chat] {p.ServiceName} conversation read failed: {Describe(ex)}");
@@ -160,9 +229,9 @@ namespace Scarlett.Surfaces
             }
         }
 
-        /// <summary>Sends a text message, on the player's press only. True when the service took it or may have: the conversation says then.</summary>
-        public async Task<bool> SendAsync(Person p, string text) =>
-            LineOf(p.Service)?.Service is { Can.Send: true } service && await service.SendAsync(p.Id, text) != ChatSend.Failed;
+        /// <summary>Sends a text message once, on the player's press only. Taken or not known, the conversation says whether it is there.</summary>
+        public async Task<ChatSend> SendAsync(Person p, string text) =>
+            LineOf(p.Service) is { Service: { Can.Send: true } service, Stop: ChatStop.None } ? await service.SendAsync(p.Id, text) : ChatSend.Failed;
 
         /// <summary>The conversation open here was read and ends on <paramref name="last"/>: up to there it's seen.</summary>
         public void Saw(Person p, ChatMessage? last)
@@ -189,20 +258,168 @@ namespace Scarlett.Surfaces
                 if (!line.Service.Can.Read) continue;
                 if (!line.Service.SignedIn)
                 {
+                    Disconnect(line);
                     if (line.Inbox.Baselined || line.Account != null) Forget(line, null);
                     continue;
                 }
-                if (!line.Reading && MessagePopupRule.Due(_inFront, asleep, now - line.LastRead, line.Failures, nudged)) _ = ReadInboxAsync(line);
+                KeepLive(line, asleep, now);
+                if (line.Reading || line.Stop != ChatStop.None || (line.Service.NeedsLive && !line.LiveUp)) continue;
+                if (MessagePopupRule.Due(_inFront, asleep, now - line.LastRead, line.Failures, nudged || line.Again, EveryOf(line))) _ = ReadInboxAsync(line);
             }
         }
+
+        private TimeSpan EveryOf(Line line) => ChatLiveRule.InboxEvery(line.LiveUp, _open != null && LineOfKey(_open) == line);
+
+        /// <summary>The timer looks as often as the quickest service needs.</summary>
+        private void SetPace()
+        {
+            var every = _lines.Any(l => l.Service.Can.Read && !l.LiveUp && (EveryOf(l) < MessagePopupRule.InFrontEvery || (_showing && l.Service.HasLive && !l.NoLive)))
+                ? ChatLiveRule.OpenEvery : MessagePopupRule.InFrontEvery;
+            if (_timer.Interval != every) _timer.Interval = every;
+        }
+
+        // ── The live connection ─────────────────────────────────────────
+
+        /// <summary>Connects where that is wanted and isn't so yet, and lets go where it no longer is.</summary>
+        private void KeepLive(Line line, bool asleep, DateTimeOffset now)
+        {
+            if (!line.Service.HasLive) return;
+            bool wanted = ChatLiveRule.Wanted(_inFront, _showing, asleep, line.Service.SignedIn, line.Stop, line.NoLive);
+            if (!wanted || (line.Live != null && line.LiveAccount != line.Service.Me)) Disconnect(line);
+            if (!wanted || line.Live != null || line.LiveFailures >= ChatLiveRule.MostFailures || now - line.LiveEnded < ChatLiveRule.Rest(line.LiveFailures)) return;
+            _ = LiveAsync(line);
+        }
+
+        private void Disconnect(Line line)
+        {
+            if (line.Live is not { } live) return;
+            line.Live = null;
+            live.Cancel(); // the connection closes itself; what it still says isn't listened to (LiveAsync)
+            Ended(line);
+        }
+
+        private void Ended(Line line)
+        {
+            line.LiveUp = false;
+            line.LiveEnded = DateTimeOffset.UtcNow;
+            line.Up.TrySetResult(false);
+            line.Up = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            SetPace();
+        }
+
+        private async Task LiveAsync(Line line)
+        {
+            string service = line.Service.Service.ToString();
+            using var live = new CancellationTokenSource();
+            line.Live = live;
+            line.LiveAccount = line.Service.Me;
+            line.LiveUp = false;
+            string ended = "closed";
+            ChatRefusedException? refused = null;
+            try
+            {
+                await line.Service.LiveAsync(e => _dispatcher.TryEnqueue(() => { if (line.Live == live) Heard(line, e); }), live.Token);
+            }
+            catch (ChatRefusedException ex) { refused = ex; }
+            catch (Exception ex) { ended = Describe(ex); }
+            // The page was left, or a game started: over as it should be.
+            if (line.Live != live) return;
+            line.Live = null;
+            bool held = line.LiveUp && DateTimeOffset.UtcNow - line.LiveSince >= ChatLiveRule.Held;
+            line.LiveFailures = held ? 0 : line.LiveFailures + 1;
+            Ended(line);
+            if (refused is { LiveOnly: true })
+            {
+                line.NoLive = true;
+                DebugLogger.Log($"[Chat] {service}: {refused.Message}; messages are asked for instead");
+                SetPace();
+            }
+            else if (refused != null) Stop(line, refused);
+            else
+            {
+                DebugLogger.Log($"[Chat] {service} live connection ended after {(held ? "a while" : "a moment")}: {ended}");
+                if (held) Look(nudged: false);
+                // Without it messages are still asked for; where they can't be, the player is told.
+                else if (line.LiveFailures >= ChatLiveRule.MostFailures && line.Service.NeedsLive)
+                    Stop(line, new ChatRefusedException(ChatStop.NoAnswer, "not connected after several tries"));
+            }
+        }
+
+        /// <summary>The live connection said something.</summary>
+        private void Heard(Line line, ChatEvent e)
+        {
+            var service = line.Service.Service;
+            if (e.Kind == ChatEventKind.Connected)
+            {
+                line.LiveUp = true;
+                line.LiveSince = DateTimeOffset.UtcNow;
+                line.Up.TrySetResult(true);
+                DebugLogger.Log($"[Chat] {service}: messages arrive live");
+                SetPace();
+                // What came while there was no connection.
+                foreach (var key in KeysOf(line)) _pages[key] = (_pages[key].Page, null);
+                line.Again = true;
+                if (!line.Reading) _ = ReadInboxAsync(line);
+                return;
+            }
+            string? friend = e.FriendId ?? line.Inbox.FriendOf(e.ConversationId);
+            if (e.Kind == ChatEventKind.InboxChanged || friend == null)
+            {
+                line.Again = true;
+                Look(nudged: false);
+                return;
+            }
+            string named = service.ToString().ToLowerInvariant() + ":" + friend;
+            if (e is { Kind: ChatEventKind.Message, Message: { } message })
+            {
+                if (_pages.TryGetValue(named, out var known) && known.Page.Messages.All(m => m.Id != message.Id))
+                    _pages[named] = (known.Page with { Messages = known.Page.Messages.Append(message).OrderBy(m => m.At).ToList() },
+                        known.Newest is { } newest && newest < message.At ? message.At : known.Newest);
+                bool news = line.Inbox.Arrived(service, friend, e.ConversationId, message);
+                Arrived?.Invoke(named, e);
+                if (news && _inFront && IsFriend(named) && line.Inbox.With(named) is { } conversation) NewMessage?.Invoke(conversation);
+                Changed?.Invoke();
+                return;
+            }
+            if (e.Kind == ChatEventKind.Deleted)
+            {
+                if (_pages.TryGetValue(named, out var known)) _pages[named] = (known.Page with { Messages = known.Page.Messages.Where(m => m.Id != e.MessageId).ToList() }, known.Newest);
+                line.Again |= line.Inbox.With(named)?.Last?.Id == e.MessageId;
+            }
+            Arrived?.Invoke(named, e);
+        }
+
+        /// <summary>For a service that does everything over its connection: whether that stands, or comes to in time.</summary>
+        private async Task<bool> StandsAsync(Line line)
+        {
+            if (line.LiveUp) return true;
+            KeepLive(line, asleep: false, DateTimeOffset.UtcNow);
+            var up = line.Up.Task;
+            return await Task.WhenAny(up, Task.Delay(LivePatience)) == up && await up;
+        }
+
+        /// <summary>The service refused: nothing more is asked of it.</summary>
+        private void Stop(Line line, ChatRefusedException why)
+        {
+            if (line.Stop != ChatStop.None) return;
+            line.Stop = why.Why;
+            DebugLogger.Log($"[Chat] {line.Service.Service} stopped ({why.Why}): {why.Message}");
+            Disconnect(line);
+            Changed?.Invoke();
+        }
+
+        private Line? LineOfKey(string key) => _lines.FirstOrDefault(l => key.StartsWith(l.Service.Service.ToString().ToLowerInvariant() + ":", StringComparison.Ordinal));
+
+        private List<string> KeysOf(Line line) => _pages.Keys.Where(k => LineOfKey(k) == line).ToList();
 
         /// <summary>Signed out, or another account: what was known of the inbox is the other account's.</summary>
         private void Forget(Line line, string? account)
         {
             line.Inbox.Reset();
             line.Account = account;
-            string prefix = line.Service.Service.ToString().ToLowerInvariant() + ":";
-            foreach (var key in _pages.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).ToList())
+            line.Stop = ChatStop.None; // the refusal was of the sign-in before
+            line.NoLive = false;
+            foreach (var key in KeysOf(line))
             {
                 _pages.Remove(key);
                 _covered.Remove(key);
@@ -213,6 +430,7 @@ namespace Scarlett.Surfaces
         private async Task ReadInboxAsync(Line line)
         {
             line.Reading = true;
+            line.Again = false;
             line.LastRead = DateTimeOffset.UtcNow;
             string service = line.Service.Service.ToString();
             try
@@ -237,6 +455,7 @@ namespace Scarlett.Surfaces
                 Changed?.Invoke();
                 if (_inFront) Read?.Invoke(line.Service.Service);
             }
+            catch (ChatRefusedException ex) { Stop(line, ex); }
             catch (Exception ex)
             {
                 line.Failures++;
@@ -246,7 +465,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>What went wrong, for the log. Only the services' own exceptions say more than their type: those are written here without text or names.</summary>
-        private static string Describe(Exception ex) => ex is System.Net.Http.HttpRequestException or InvalidDataException ? $"{ex.GetType().Name} {ex.Message}" : ex.GetType().Name;
+        private static string Describe(Exception ex) => ex is System.Net.Http.HttpRequestException or InvalidDataException or IOException ? $"{ex.GetType().Name} {ex.Message}" : ex.GetType().Name;
 
         private static Dictionary<string, long>? LoadOpened()
         {

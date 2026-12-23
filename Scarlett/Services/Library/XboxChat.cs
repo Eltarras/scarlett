@@ -7,6 +7,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Scarlett.Services.Library
@@ -24,9 +25,20 @@ namespace Scarlett.Services.Library
         public ChatAbilities Can { get; } = new(Read: true, Send: true, History: true, Unread: true, ChatText.MaxLength);
         public bool SignedIn => XboxFriends.SignedIn;
         public string? Me => XboxFriends.Xuid;
+        public bool HasLive => true;
 
         private const string Base = "https://xblmessaging.xboxlive.com/network/Xbox/users/me";
         private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
+
+        /// <summary>Answers in a row that didn't take the sign-in: the first may be a token grown old, which the next call renews.</summary>
+        private int _unauthorized;
+
+        public async Task LiveAsync(Action<ChatEvent> said, CancellationToken ct)
+        {
+            if (!XboxFriends.SignedIn || await XboxFriends.AuthorizationAsync() is not string auth || XboxFriends.Xuid is not string me)
+                throw new InvalidDataException("no Xbox Live token");
+            await new XboxLiveMessages(Http).RunAsync(me, auth, said, ct);
+        }
 
         private static string Language => CultureInfo.CurrentUICulture.Name is { Length: > 0 } l ? l : "en-US";
 
@@ -90,7 +102,14 @@ namespace Scarlett.Services.Library
                 bool accepted = response.IsSuccessStatusCode && XboxMessageData.SentId(body) != null;
                 // Which fields the answer has, never their values: they could echo the message or name people.
                 DebugLogger.Log($"[Chat] Xbox send: {(int)response.StatusCode}, {(accepted ? "message id given" : "no message id")}, answer {XboxMessageData.Shape(body)}");
-                return accepted ? ChatSend.Accepted : response.IsSuccessStatusCode ? ChatSend.Unanswered : ChatSend.Failed;
+                return accepted ? ChatSend.Accepted : response.IsSuccessStatusCode ? ChatSend.Unanswered : response.StatusCode switch
+                {
+                    HttpStatusCode.Forbidden => ChatSend.NotAllowed,
+                    HttpStatusCode.TooManyRequests => ChatSend.TooFast,
+                    // Something between here and there gave up waiting: it may have gone through.
+                    HttpStatusCode.RequestTimeout or HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout => ChatSend.Unanswered,
+                    _ => ChatSend.Failed,
+                };
             }
             catch (Exception ex)
             {
@@ -110,14 +129,24 @@ namespace Scarlett.Services.Library
             return request;
         }
 
-        private static async Task<string> SendAsync(HttpRequestMessage request, string what)
+        private async Task<string> SendAsync(HttpRequestMessage request, string what)
         {
             using var response = await Http.SendAsync(request);
             var body = await response.Content.ReadAsStringAsync();
             // A token Xbox Live no longer takes: the next call renews it.
             if (response.StatusCode == HttpStatusCode.Unauthorized) XboxFriends.ForgetToken();
+            int refused = response.StatusCode == HttpStatusCode.Unauthorized ? ++_unauthorized : _unauthorized = 0;
             if (!response.IsSuccessStatusCode)
-                throw new HttpRequestException($"{what}: {(int)response.StatusCode}, answer {XboxMessageData.Shape(body)}", null, response.StatusCode);
+            {
+                string answer = $"{what}: {(int)response.StatusCode}, answer {XboxMessageData.Shape(body)}";
+                throw response.StatusCode switch
+                {
+                    HttpStatusCode.Forbidden => new ChatRefusedException(ChatStop.Refused, answer),
+                    HttpStatusCode.TooManyRequests => new ChatRefusedException(ChatStop.TooMuch, answer),
+                    HttpStatusCode.Unauthorized when refused > 1 => new ChatRefusedException(ChatStop.SignInEnded, answer),
+                    _ => new HttpRequestException(answer, null, response.StatusCode),
+                };
+            }
             return body;
         }
     }

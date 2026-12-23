@@ -10096,6 +10096,51 @@ Menu · M    Exibir · V</value>
   <data name="ChatCouldntSend" xml:space="preserve">
     <value>Não enviada</value>
   </data>
+  <data name="ChatPicture" xml:space="preserve">
+    <value>Imagem</value>
+  </data>
+  <data name="ChatSticker" xml:space="preserve">
+    <value>Figurinha</value>
+  </data>
+  <data name="ChatClip" xml:space="preserve">
+    <value>Clipe ou captura</value>
+  </data>
+  <data name="ChatVoice" xml:space="preserve">
+    <value>Mensagem de voz</value>
+  </data>
+  <data name="ChatGame" xml:space="preserve">
+    <value>Jogo ou convite</value>
+  </data>
+  <data name="ChatSeeIn0" xml:space="preserve">
+    <value>Veja no app do {0}</value>
+  </data>
+  <data name="ChatTyping0" xml:space="preserve">
+    <value>{0} está digitando…</value>
+  </data>
+  <data name="ChatNotAllowed0" xml:space="preserve">
+    <value>Não enviada: {0} não permitiu. Pode ser pelas configurações de privacidade.</value>
+  </data>
+  <data name="ChatTooFast" xml:space="preserve">
+    <value>Não enviada: mensagens demais de uma vez. Espere um pouco.</value>
+  </data>
+  <data name="ChatStoppedRefused0" xml:space="preserve">
+    <value>{0} recusou</value>
+  </data>
+  <data name="ChatStoppedTooMuch0" xml:space="preserve">
+    <value>{0} diz que recebeu pedidos demais</value>
+  </data>
+  <data name="ChatStoppedSignIn0" xml:space="preserve">
+    <value>{0} não aceita mais seu login</value>
+  </data>
+  <data name="ChatStoppedElsewhere0" xml:space="preserve">
+    <value>Seu chat do {0} está aberto em outro lugar</value>
+  </data>
+  <data name="ChatStoppedNoAnswer0" xml:space="preserve">
+    <value>Não foi possível acessar {0}</value>
+  </data>
+  <data name="ChatStoppedBody" xml:space="preserve">
+    <value>O Scarlett parou e não tentará de novo sozinho.</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>

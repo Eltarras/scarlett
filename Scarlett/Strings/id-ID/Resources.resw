@@ -10489,6 +10489,51 @@
   <data name="ChatCouldntSend" xml:space="preserve">
     <value>Tidak terkirim</value>
   </data>
+  <data name="ChatPicture" xml:space="preserve">
+    <value>Gambar</value>
+  </data>
+  <data name="ChatSticker" xml:space="preserve">
+    <value>Stiker</value>
+  </data>
+  <data name="ChatClip" xml:space="preserve">
+    <value>Klip atau tangkapan layar</value>
+  </data>
+  <data name="ChatVoice" xml:space="preserve">
+    <value>Pesan suara</value>
+  </data>
+  <data name="ChatGame" xml:space="preserve">
+    <value>Game atau undangan</value>
+  </data>
+  <data name="ChatSeeIn0" xml:space="preserve">
+    <value>Lihat di aplikasi {0}</value>
+  </data>
+  <data name="ChatTyping0" xml:space="preserve">
+    <value>{0} sedang mengetik…</value>
+  </data>
+  <data name="ChatNotAllowed0" xml:space="preserve">
+    <value>Tidak terkirim: {0} tidak mengizinkannya. Mungkin karena pengaturan privasi.</value>
+  </data>
+  <data name="ChatTooFast" xml:space="preserve">
+    <value>Tidak terkirim: terlalu banyak pesan sekaligus. Tunggu sebentar.</value>
+  </data>
+  <data name="ChatStoppedRefused0" xml:space="preserve">
+    <value>{0} menolak</value>
+  </data>
+  <data name="ChatStoppedTooMuch0" xml:space="preserve">
+    <value>{0} mengatakan terlalu sering diminta</value>
+  </data>
+  <data name="ChatStoppedSignIn0" xml:space="preserve">
+    <value>{0} tidak lagi menerima info masuk Anda</value>
+  </data>
+  <data name="ChatStoppedElsewhere0" xml:space="preserve">
+    <value>Obrolan {0} Anda terbuka di tempat lain</value>
+  </data>
+  <data name="ChatStoppedNoAnswer0" xml:space="preserve">
+    <value>{0} tidak dapat dihubungi</value>
+  </data>
+  <data name="ChatStoppedBody" xml:space="preserve">
+    <value>Scarlett berhenti dan tidak akan mencoba lagi sendiri.</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>

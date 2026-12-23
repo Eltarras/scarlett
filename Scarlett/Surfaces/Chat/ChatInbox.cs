@@ -108,6 +108,21 @@ namespace Scarlett.Surfaces
             return !_opened.TryGetValue(key, out var opened) || last.At.ToUnixTimeMilliseconds() > opened;
         }
 
+        /// <summary>
+        /// A message that arrived by itself, put on the conversation as the inbox last listed it. True when it is news.
+        /// Never before the first poll: that one is the silent baseline.
+        /// </summary>
+        public bool Arrived(FriendService service, string friendId, string? conversationId, ChatMessage message)
+        {
+            if (!Baselined) return false;
+            var before = With(service.ToString().ToLowerInvariant() + ":" + friendId);
+            if (before?.Last is { } last && last.At > message.At) return false; // late, after a newer one
+            return Update(new[] { new ChatConversation(service, friendId, before?.Id ?? conversationId ?? friendId, ServiceRead: false, before?.Muted ?? false, message) }, Me).Count > 0;
+        }
+
+        /// <summary>The friend of a conversation known only by its own id; null when the inbox hasn't listed it.</summary>
+        public string? FriendOf(string? conversationId) => conversationId == null ? null : _conversations.Values.FirstOrDefault(c => c.Id == conversationId)?.FriendId;
+
         /// <summary>The conversation the inbox last listed with this friend; null for none.</summary>
         public ChatConversation? With(string key) => _conversations.GetValueOrDefault(key);
 
@@ -149,11 +164,12 @@ namespace Scarlett.Surfaces
         /// (<paramref name="nudged"/>, coming back to Scarlett or opening Friends: 10 s after it), and after failures later
         /// each time, up to 5 minutes, so a service that is down isn't hammered.
         /// </summary>
-        public static bool Due(bool inFront, bool asleep, TimeSpan since, int failures, bool nudged)
+        /// <param name="every">Another pace than <see cref="InFrontEvery"/> (<see cref="ChatLiveRule.InboxEvery"/>).</param>
+        public static bool Due(bool inFront, bool asleep, TimeSpan since, int failures, bool nudged, TimeSpan? every = null)
         {
             if (!inFront || asleep) return false;
             // A little slack: the timer's 30 s and the read's 30 s shouldn't miss each other by a few milliseconds.
-            if (since < (nudged ? TimeSpan.FromSeconds(10) : InFrontEvery - TimeSpan.FromSeconds(2))) return false;
+            if (since < (nudged ? TimeSpan.FromSeconds(10) : (every ?? InFrontEvery) - TimeSpan.FromSeconds(2))) return false;
             return failures == 0 || since >= TimeSpan.FromSeconds(Math.Min(300, 30 * (1 << Math.Min(failures, 4))));
         }
     }

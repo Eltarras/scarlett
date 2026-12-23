@@ -8415,6 +8415,51 @@ Menu · M    View · V</value>
   <data name="ChatCouldntSend" xml:space="preserve">
     <value>Non inviato</value>
   </data>
+  <data name="ChatPicture" xml:space="preserve">
+    <value>Immagine</value>
+  </data>
+  <data name="ChatSticker" xml:space="preserve">
+    <value>Sticker</value>
+  </data>
+  <data name="ChatClip" xml:space="preserve">
+    <value>Clip o screenshot</value>
+  </data>
+  <data name="ChatVoice" xml:space="preserve">
+    <value>Messaggio vocale</value>
+  </data>
+  <data name="ChatGame" xml:space="preserve">
+    <value>Gioco o invito</value>
+  </data>
+  <data name="ChatSeeIn0" xml:space="preserve">
+    <value>Guardalo nell'app di {0}</value>
+  </data>
+  <data name="ChatTyping0" xml:space="preserve">
+    <value>{0} sta scrivendo…</value>
+  </data>
+  <data name="ChatNotAllowed0" xml:space="preserve">
+    <value>Non inviato: {0} non lo ha consentito. Forse per le impostazioni sulla privacy.</value>
+  </data>
+  <data name="ChatTooFast" xml:space="preserve">
+    <value>Non inviato: troppi messaggi insieme. Aspetta un po'.</value>
+  </data>
+  <data name="ChatStoppedRefused0" xml:space="preserve">
+    <value>{0} ha rifiutato</value>
+  </data>
+  <data name="ChatStoppedTooMuch0" xml:space="preserve">
+    <value>{0} dice che le richieste sono troppe</value>
+  </data>
+  <data name="ChatStoppedSignIn0" xml:space="preserve">
+    <value>{0} non accetta più il tuo accesso</value>
+  </data>
+  <data name="ChatStoppedElsewhere0" xml:space="preserve">
+    <value>La tua chat di {0} è aperta altrove</value>
+  </data>
+  <data name="ChatStoppedNoAnswer0" xml:space="preserve">
+    <value>{0} non è raggiungibile</value>
+  </data>
+  <data name="ChatStoppedBody" xml:space="preserve">
+    <value>Scarlett si è fermato e non riproverà da solo.</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>

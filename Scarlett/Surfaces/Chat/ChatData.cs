@@ -4,13 +4,17 @@ using System.Text;
 
 namespace Scarlett.Surfaces
 {
+    /// <summary>What a message holds besides text, as far as the service says: named on the page, not shown there.</summary>
+    internal enum ChatExtra { None, Picture, Sticker, Clip, Voice, Game }
+
     /// <summary>
     /// One message in a conversation, as Scarlett shows it. Messages are only ever kept in memory while Scarlett runs.
     /// </summary>
     /// <param name="SenderId">The sender's id on the service (an Xbox XUID).</param>
     /// <param name="Text">The message's text parts; null when it has none.</param>
     /// <param name="HasOther">It also has parts that aren't text (a picture, a link card, a game clip): Scarlett can't show those yet.</param>
-    internal sealed record ChatMessage(string Id, string SenderId, DateTimeOffset At, string? Text, bool HasOther)
+    /// <param name="Extra">What the first of those is, when it is known.</param>
+    internal sealed record ChatMessage(string Id, string SenderId, DateTimeOffset At, string? Text, bool HasOther, ChatExtra Extra = ChatExtra.None)
     {
         public bool HasText => !string.IsNullOrEmpty(Text);
     }

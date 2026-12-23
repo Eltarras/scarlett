@@ -93,10 +93,13 @@ namespace Scarlett.Services.Library
 
             var text = new StringBuilder();
             bool other = false;
+            var extra = ChatExtra.None;
             foreach (var part in parts)
             {
                 if (part.ValueKind != JsonValueKind.Object) { other = true; continue; }
-                if (Str(part, "contentType") is string kind && kind.Equals("text", StringComparison.OrdinalIgnoreCase))
+                string kind = Str(part, "contentType")?.ToLowerInvariant() ?? "";
+                // A link is its address, a mention its words: both are read as text.
+                if (kind is "text" or "directmention" || (kind == "weblink" && Str(part, "text") != null))
                 {
                     if (part.TryGetProperty("text", out var t) && t.ValueKind == JsonValueKind.String && t.GetString() is { Length: > 0 } s)
                     {
@@ -104,11 +107,24 @@ namespace Scarlett.Services.Library
                         text.Append(s);
                     }
                 }
-                else other = true;
+                else
+                {
+                    other = true;
+                    if (extra == ChatExtra.None) extra = ExtraOf(kind);
+                }
             }
             if (text.Length == 0 && !other) return null;
-            return new ChatMessage(id, sender, at, text.Length > 0 ? text.ToString() : null, other);
+            return new ChatMessage(id, sender, at, text.Length > 0 ? text.ToString() : null, other, extra);
         }
+
+        private static ChatExtra ExtraOf(string kind) => kind switch
+        {
+            "image" => ChatExtra.Picture,
+            "feeditem" => ChatExtra.Clip,
+            "voice" => ChatExtra.Voice,
+            "title" => ChatExtra.Game,
+            _ => ChatExtra.None,
+        };
 
         /// <summary>The body of a text message, as community tools send it: <c>{"parts":[{"contentType":"text","version":0,"text":"…"}]}</c>.</summary>
         public static string SendBody(string text)

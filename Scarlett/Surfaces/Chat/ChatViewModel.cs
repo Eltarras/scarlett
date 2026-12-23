@@ -10,11 +10,13 @@ namespace Scarlett.Surfaces
 
     /// <summary>A line of the conversation as the screen shows it, oldest first.</summary>
     /// <param name="Mine">The player wrote it: shown on the right.</param>
-    internal sealed record ChatLine(string Id, bool Mine, string? Text, bool HasOther, DateTimeOffset At, ChatLineState State);
+    /// <param name="Extra">What it holds besides text, when that is known.</param>
+    /// <param name="Why">For one that wasn't sent: what the service said.</param>
+    internal sealed record ChatLine(string Id, bool Mine, string? Text, bool HasOther, DateTimeOffset At, ChatLineState State, ChatExtra Extra = ChatExtra.None, ChatSend Why = ChatSend.Failed);
 
-    internal enum ChatRowKind { Reply, Type, Send, Open }
+    internal enum ChatRowKind { Reply, Type, Send, Open, Retry }
 
-    /// <summary>A place on the reply row: a quick reply, the message box, or Send (only while the box has text). On a service Scarlett can't send on, the one place opens the service's own chat.</summary>
+    /// <summary>A place on the reply row: a quick reply, the message box, or Send (only while the box has text). On a service Scarlett can't send on, the one place opens the service's own chat. While nothing is asked of the service (<see cref="ChatStop"/>), Try again and that.</summary>
     internal sealed record ChatRowItem(ChatRowKind Kind, string Text);
 
     internal enum ChatStatus { Loading, Ready, Failed }
@@ -29,7 +31,8 @@ namespace Scarlett.Surfaces
     {
         // Data feeds
         public const string FriendFeed = "chat.friend", LinesFeed = "chat.lines", RowFeed = "chat.row", FocusFeed = "chat.focus",
-            DraftFeed = "chat.draft", StatusFeed = "chat.status", SendingFeed = "chat.sending", MoreFeed = "chat.more";
+            DraftFeed = "chat.draft", StatusFeed = "chat.status", SendingFeed = "chat.sending", MoreFeed = "chat.more",
+            StoppedFeed = "chat.stopped", TypingFeed = "chat.typing";
 
         // Actions
         public const string FocusPrevious = "chat.focus.previous", FocusNext = "chat.focus.next", FocusAt = "chat.focus.set",
@@ -51,13 +54,16 @@ namespace Scarlett.Surfaces
         private readonly Func<string?> _whoAmI;
         private readonly IReadOnlyList<string> _quickReplies;
         private readonly Func<string?, Task<ChatPage?>> _read;
-        private readonly Func<string, Task<bool>> _send;
+        private readonly Func<string, Task<ChatSend>> _send;
         private readonly Action _close, _beginTyping;
-        private readonly Action? _openService;
+        private readonly Action? _openService, _retry, _openStopped;
         private readonly Func<DateTimeOffset> _now;
 
         /// <summary>From the service, oldest first.</summary>
         private List<ChatMessage> _received = new();
+
+        /// <summary>Messages that arrived by themselves: the last read begun by then. That one and those before may not have them yet.</summary>
+        private readonly Dictionary<string, int> _arrived = new(StringComparer.Ordinal);
 
         /// <summary>A message sent from here that the conversation doesn't list yet.</summary>
         private sealed class Outgoing
@@ -74,6 +80,7 @@ namespace Scarlett.Surfaces
             /// <summary>Typed, not a quick reply: its words go back in the box when it isn't sent.</summary>
             public required bool Typed;
             public ChatLineState State = ChatLineState.Sending;
+            public ChatSend Why = ChatSend.Failed;
         }
 
         private readonly List<Outgoing> _outgoing = new();
@@ -86,12 +93,14 @@ namespace Scarlett.Surfaces
         /// <param name="me">The player's id on the service, as of now: their messages go on the right.</param>
         /// <param name="quickReplies">"Want to play?", "Give me 5 min", … in the player's language.</param>
         /// <param name="read">A page of the conversation: the newest (null) or the one before a continuation. Null when it couldn't be read.</param>
-        /// <param name="send">Sends a text message. True when the service took it.</param>
+        /// <param name="send">Sends a text message, once.</param>
         /// <param name="close">Back to Friends.</param>
         /// <param name="beginTyping">Focuses the message box and brings up the keyboard.</param>
         /// <param name="openService">For a service Scarlett can only read: opens its own chat, to reply there. Nothing is sent from here then.</param>
+        /// <param name="retry">Asks a service again that refused (<see cref="Stopped"/>).</param>
+        /// <param name="openStopped">Opens the service's own chat while Scarlett's is stopped; null when it has none.</param>
         public ChatViewModel(Person friend, Func<string?> me, IReadOnlyList<string> quickReplies, Func<string?, Task<ChatPage?>> read,
-            Func<string, Task<bool>> send, Action close, Action beginTyping, Func<DateTimeOffset>? now = null, Action? openService = null)
+            Func<string, Task<ChatSend>> send, Action close, Action beginTyping, Func<DateTimeOffset>? now = null, Action? openService = null, Action? retry = null, Action? openStopped = null)
         {
             Friend = friend;
             _whoAmI = me;
@@ -102,6 +111,8 @@ namespace Scarlett.Surfaces
             _beginTyping = beginTyping;
             _now = now ?? (() => DateTimeOffset.UtcNow);
             _openService = openService;
+            _retry = retry;
+            _openStopped = openStopped;
 
             AddFeed(FriendFeed, () => Friend);
             AddFeed(LinesFeed, () => Lines);
@@ -111,13 +122,15 @@ namespace Scarlett.Surfaces
             AddFeed(StatusFeed, () => Status);
             AddFeed(SendingFeed, () => Sending);
             AddFeed(MoreFeed, () => HasOlder);
+            AddFeed(StoppedFeed, () => Stopped);
+            AddFeed(TypingFeed, () => FriendTyping);
 
             AddAction(FocusPrevious, _ => Focus > 0 && SetFocus(Focus - 1));
             AddAction(FocusNext, _ => Focus < Row.Count - 1 && SetFocus(Focus + 1));
             AddAction(FocusAt, arg => arg is int i && SetFocus(i));
             AddAction(Press, _ => PressFocused());
             AddAction(Send, _ => SendText(Draft, fromDraft: true));
-            AddAction(Type, _ => { if (_openService != null) return OpenService(); _beginTyping(); return true; });
+            AddAction(Type, _ => { if (Stopped != ChatStop.None) return false; if (_openService != null) return OpenService(); _beginTyping(); return true; });
             AddAction(SetDraft, arg => SetDraftText(arg as string));
             AddAction(Older, _ => { if (!CanLoadOlder) return false; LastOlder = LoadOlderAsync(); return true; });
             AddAction(Reload, _ => { LastRead = RefreshAsync(); return true; });
@@ -148,6 +161,12 @@ namespace Scarlett.Surfaces
 
         public bool CanLoadOlder => _continuation != null && !_loadingOlder && Status == ChatStatus.Ready;
 
+        /// <summary>Nothing is asked of the service until the player presses Try again, and nothing can be sent.</summary>
+        public ChatStop Stopped { get; private set; }
+
+        /// <summary>The friend is typing, as far as the service says.</summary>
+        public bool FriendTyping { get; private set; }
+
         /// <summary>The place on <see cref="Row"/> the cursor is on.</summary>
         public int Focus { get; private set; }
 
@@ -169,6 +188,8 @@ namespace Scarlett.Surfaces
         {
             get
             {
+                if (Stopped != ChatStop.None)
+                    return _openStopped != null ? new[] { new ChatRowItem(ChatRowKind.Retry, ""), new ChatRowItem(ChatRowKind.Open, "") } : new[] { new ChatRowItem(ChatRowKind.Retry, "") };
                 if (_openService != null) return new[] { new ChatRowItem(ChatRowKind.Open, "") };
                 var row = _quickReplies.Select(r => new ChatRowItem(ChatRowKind.Reply, r)).ToList();
                 row.Add(new ChatRowItem(ChatRowKind.Type, Draft));
@@ -184,9 +205,9 @@ namespace Scarlett.Surfaces
             get
             {
                 string? me = _whoAmI();
-                var lines = _received.Select(m => new ChatLine(m.Id, m.SenderId == me, m.Text, m.HasOther, m.At, ChatLineState.Sent)).ToList();
+                var lines = _received.Select(m => new ChatLine(m.Id, m.SenderId == me, m.Text, m.HasOther, m.At, ChatLineState.Sent, m.Extra)).ToList();
                 foreach (var o in _outgoing)
-                    lines.Add(new ChatLine("out:" + o.Number, true, o.Text, false, o.At, o.State));
+                    lines.Add(new ChatLine("out:" + o.Number, true, o.Text, false, o.At, o.State, Why: o.Why));
                 return lines;
             }
         }
@@ -194,11 +215,46 @@ namespace Scarlett.Surfaces
         /// <summary>The newest message from the service (not one only sent from here): what the conversation ends on.</summary>
         public ChatMessage? Newest => _received.LastOrDefault();
 
+        /// <summary>The service refused, or is asked again (<see cref="ChatStop.None"/>). What was typed stays.</summary>
+        public void SetStopped(ChatStop stop)
+        {
+            if (stop == Stopped) return;
+            Stopped = stop;
+            FriendTyping = false;
+            Focus = stop == ChatStop.None ? TypeIndex : 0;
+            Changed?.Invoke();
+        }
+
+        public void SetTyping(bool typing)
+        {
+            if (typing == FriendTyping || (typing && Stopped != ChatStop.None)) return;
+            FriendTyping = typing;
+            Changed?.Invoke();
+        }
+
+        /// <summary>A message that came by itself, the friend's or the player's own.</summary>
+        public void Take(ChatMessage message)
+        {
+            if (_received.Any(m => m.Id == message.Id)) return;
+            _arrived[message.Id] = _reads;
+            _received = _received.Append(message).OrderBy(m => m.At).ToList();
+            if (message.SenderId != _whoAmI()) FriendTyping = false;
+            Settle();
+            Changed?.Invoke();
+            if (Status == ChatStatus.Ready) NewestRead?.Invoke();
+        }
+
+        /// <summary>A message was taken back.</summary>
+        public void Remove(string id)
+        {
+            if (_received.RemoveAll(m => m.Id == id) > 0) Changed?.Invoke();
+        }
+
         /// <summary>Shows a page read earlier while <see cref="LoadAsync"/> asks again.</summary>
         public void Show(ChatPage page)
         {
             if (Status == ChatStatus.Ready) return;
-            Merge(page.Messages, newest: true);
+            Merge(page.Messages, newest: true, _reads);
             _continuation = page.Continuation;
             Status = ChatStatus.Ready;
             Changed?.Invoke();
@@ -232,10 +288,10 @@ namespace Scarlett.Surfaces
             // older ones to be read again, rather than a gap nobody sees.
             if (!first && page.Continuation != null && _received.Count > 0 && !page.Messages.Any(m => _received.Any(r => r.Id == m.Id)))
             {
-                _received = new();
+                _received = _received.Where(m => _arrived.TryGetValue(m.Id, out int read) && number <= read).ToList();
                 first = true;
             }
-            Merge(page.Messages, newest: true);
+            Merge(page.Messages, newest: true, number);
             if (first) _continuation = page.Continuation;
             Status = ChatStatus.Ready;
             // Not checked when they were sent, and this page doesn't have them either.
@@ -255,23 +311,29 @@ namespace Scarlett.Surfaces
             _loadingOlder = false;
             if (page != null && _continuation == asked)
             {
-                Merge(page.Messages, newest: false);
+                Merge(page.Messages, newest: false, _reads);
                 // The same token again would ask for the same page forever.
                 _continuation = page.Continuation != asked ? page.Continuation : null;
             }
             Changed?.Invoke();
         }
 
-        private void Merge(IReadOnlyList<ChatMessage> page, bool newest)
+        /// <param name="number">The read the page is from (<see cref="_arrived"/>).</param>
+        private void Merge(IReadOnlyList<ChatMessage> page, bool newest, int number)
         {
             var ids = new HashSet<string>(page.Select(m => m.Id), StringComparer.Ordinal);
             DateTimeOffset? from = newest && page.Count > 0 ? page.Min(m => m.At) : null;
-            // The newest page covers its own time: what it no longer lists there was deleted.
-            var kept = _received.Where(m => !ids.Contains(m.Id) && !(from is DateTimeOffset start && m.At >= start)).ToList();
+            // The newest page covers its own time: what it no longer lists there was deleted, unless it came after the page was asked for.
+            var kept = _received.Where(m => !ids.Contains(m.Id) && (!(from is DateTimeOffset start && m.At >= start) || (_arrived.TryGetValue(m.Id, out int read) && number <= read))).ToList();
             var added = new HashSet<string>(StringComparer.Ordinal);
             kept.AddRange(page.Where(m => added.Add(m.Id)));
             _received = kept.OrderBy(m => m.At).ToList();
+            Settle();
+        }
 
+        /// <summary>What was sent from here and the service now lists isn't shown twice.</summary>
+        private void Settle()
+        {
             // Listed, so sent, even one marked otherwise before: the service's line takes its place, one for each.
             foreach (var o in _outgoing.ToList())
             {
@@ -304,13 +366,14 @@ namespace Scarlett.Surfaces
                 case ChatRowKind.Reply: return SendText(item.Text, fromDraft: false);
                 case ChatRowKind.Send: return SendText(Draft, fromDraft: true);
                 case ChatRowKind.Open: return OpenService();
+                case ChatRowKind.Retry: _retry?.Invoke(); return true;
                 default: _beginTyping(); return true;
             }
         }
 
         private bool OpenService()
         {
-            _openService!();
+            (Stopped != ChatStop.None ? _openStopped : _openService)?.Invoke();
             return true;
         }
 
@@ -318,7 +381,7 @@ namespace Scarlett.Surfaces
         private bool SendText(string? raw, bool fromDraft)
         {
             string text = ChatText.Clean(raw);
-            if (text.Length == 0 || Sending || _openService != null) return false;
+            if (text.Length == 0 || Sending || _openService != null || Stopped != ChatStop.None) return false;
             // Sending a refused message again: the new attempt replaces it.
             int failed = _outgoing.FindIndex(o => o.State == ChatLineState.Failed && o.Text == text);
             if (failed >= 0) _outgoing.RemoveAt(failed);
@@ -339,12 +402,13 @@ namespace Scarlett.Surfaces
 
         private async Task SendAsync(Outgoing o)
         {
-            bool taken;
-            try { taken = await _send(o.Text); }
-            catch { taken = false; }
+            ChatSend answer;
+            try { answer = await _send(o.Text); }
+            catch { answer = ChatSend.Failed; }
             if (!_outgoing.Contains(o)) return; // a read has listed it meanwhile
-            if (!taken)
+            if (answer is not (ChatSend.Accepted or ChatSend.Unanswered))
             {
+                o.Why = answer;
                 MarkNotSent(o);
                 // Sent with the Send button and the cursor hasn't moved since: one press tries again.
                 if (o.Typed && Draft == o.Text && Focus == TypeIndex) Focus = Row.Count - 1;

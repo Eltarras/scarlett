@@ -16,6 +16,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   has its own filter ("Xbox: sign in"), which takes you to its account. When a service's sign-in has ended, or its friends couldn't be loaded, a line over the list says so and
   what to do, instead of those friends just missing. The Xbox sign-in this uses isn't approved by Microsoft. Not tried on a handheld yet.
 
+- **Friends: Xbox messages arrive by themselves while the page is open.** While you are on Friends, Scarlett connects to
+  Xbox's live messages, so a reply shows as it comes instead of up to 30 seconds later. If Xbox doesn't give Scarlett that
+  connection, an open conversation is checked every 15 seconds instead. It ends when you leave the page or a game takes the
+  screen. Pictures, clips and voice messages are now named, a friend whose settings don't allow messages is told apart
+  from other failures, and when a service refuses, Scarlett stops asking it and says so, with a button to try again. The
+  live connection is unofficial, and hasn't been tried with a real account yet.
+
 - **Themes: the Friends tab has a title part and a messages action.** `friends.title` is the page's name and counts, and
   `friends.chat` opens the messages with the friend picked. Layouts without them keep working.
 
