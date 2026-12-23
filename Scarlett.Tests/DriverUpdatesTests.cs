@@ -103,8 +103,26 @@ namespace Scarlett.Tests
         [InlineData("AMD_8.07.16.2041_I2C_1.2.0.130_PSP_5.46.0.0", "PSP", "5.46.0.0")]
         [InlineData("V3.6.2.1438Sub1", null, "3.6.2.1438")]
         [InlineData("RTK_6.0.10016.1;Nahimic_5.0.7.1", "RTK", "6.0.10016.1")]
+        [InlineData("V3.4.2", null, "3.4.2")]
+        [InlineData("MTK_26.40", "MTK", "26.40")]
         public void VersionsAreReadFromTheCatalogsWritings(string text, string? label, string expected) =>
             Assert.Equal(Version.Parse(expected), DriverVersion.Parse(text, label));
+
+        [Theory]
+        [InlineData("828.92 MB", 869185617L)]
+        [InlineData("1.5 GB", 1610612736L)]
+        [InlineData("512KB", 524288L)]
+        [InlineData("unknown", null)]
+        public void TheDownloadsSizeIsReadAsTheMakersWriteIt(string text, long? bytes) => Assert.Equal(bytes, CatalogRules.Size(text));
+
+        [Fact]
+        public void ALenovoDriverWithItsReadmeListedFirstIsStillOffered()
+        {
+            string item = LenovoItem("AMD VGA Driver for Windows 11 (64-bit)", "AMD_32.0.23033.5002");
+            string withReadme = item.Replace("\"Files\": [ {", "\"Files\": [ { \"Name\": \"Readme\", \"TypeString\": \"TXT README\", \"Size\": \"4 KB\", \"URL\": \"https://download.lenovo.com/consumer/mobiles/xfvg077fvy5wxkh0.txt\" }, {");
+            Assert.NotEqual(item, withReadme);
+            Assert.EndsWith(".exe", Assert.Single(LenovoCatalog.Parse(Lenovo(withReadme)).Drivers).Url);
+        }
 
         [Fact]
         public void MissingVersionPartsCountAsZero()

@@ -5,12 +5,14 @@ using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
@@ -151,7 +153,9 @@ namespace Scarlett.Surfaces
             int launchId = ++_launchId;
             bool handedOver = false;
             string? failure = null;
+            LegendaryRefusal? refusal = null;
             bool showSteam = false; // Steam needs its sign-in for the game's account: its window comes up once the page is back
+            int refusedAs = -1;     // a LegendaryRefusal once Epic's downloader said it won't start the game (from its own thread)
             string lastStep = "";
             var coveredBy = new HashSet<IntPtr>();
             var switched = new LauncherSwitch();
@@ -177,7 +181,7 @@ namespace Scarlett.Surfaces
                 {
                     _model.Advance(step, _model.Progress);
                     GpStageText.Text = _model.Stage;
-                });
+                }, reason => Volatile.Write(ref refusedAs, (int)reason));
                 monitor = new LaunchMonitor(g, started, launchedAt);
                 // Compare by key: the library refreshes while a game starts (last played changes), which
                 // replaces the Game objects; that must not end the loading screen.
@@ -187,6 +191,11 @@ namespace Scarlett.Surfaces
                     await Task.Delay(350);
                     var stage = await Task.Run(monitor.Poll);
                     if (!Still()) break;
+                    if (Volatile.Read(ref refusedAs) is int reason and >= 0)
+                    {
+                        refusal = (LegendaryRefusal)reason;
+                        break;
+                    }
                     if (stage.Failure != null)
                     {
                         failure = stage.Failure;
@@ -347,7 +356,8 @@ namespace Scarlett.Surfaces
                     {
                         // Gave up or cancelled: return to the game page.
                         _gamePage.ShowPageAgain();
-                        if (failure != null)
+                        if (refusal is { } why) TellRefusal(g, why);
+                        else if (failure != null)
                         {
                             _host.ShowToast(failure, NoticeKind.Error);
                             if (showSteam) SteamAccountSwitch.ShowSteam();
@@ -360,6 +370,27 @@ namespace Scarlett.Surfaces
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Legendary didn't start the game: say why. One that is out of date can be updated from here, in its own folder,
+        /// through the same downloads as an install; it isn't started by itself afterwards.
+        /// </summary>
+        private void TellRefusal(Game g, LegendaryRefusal why)
+        {
+            if (why != LegendaryRefusal.OutOfDate)
+            {
+                _host.ShowToast(why == LegendaryRefusal.SignIn
+                    ? L10n.Format("EpicSignInKept0FromStarting", g.Name) : L10n.Format("EpicCouldntStart0", g.Name), NoticeKind.Error);
+                return;
+            }
+            var item = new StoreItem { Id = g.SourceId, Title = g.Name, Source = g.Source, CoverUrl = g.LocalCover, HeroUrl = g.LocalHero };
+            if (DownloadManager.Find(item) is { Active: true })
+            {
+                _host.ShowToast(L10n.Format("0IsStillUpdating", g.Name), NoticeKind.Error);
+                return;
+            }
+            _host.Confirm(PanelSide.Full, L10n.Format("0NeedsAnUpdateBeforeItStarts", g.Name), L10n.Get("UpdateNow"), () => DownloadManager.Start(item));
         }
 
         /// <summary>

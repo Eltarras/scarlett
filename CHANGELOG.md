@@ -15,6 +15,20 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   blaming the prompt. The switch to Scarlett was tried on a Legion Go 2; the other steps were not
   ([#394](https://github.com/Eltarras/scarlett/issues/394)).
 
+- **Fixed: an Epic game that needed an update didn't start and nothing said why.** Epic's games don't start until they
+  are up to date. For a game installed through Scarlett the loading screen ran on until it gave up. It now says the game
+  needs an update and offers it, and says so when it couldn't sign in to Epic. The update runs in Library → Downloads and
+  can be paused. Not tried with a real update yet.
+
+- **Fixed: an Epic game left the Library while the Epic launcher was updating it.** It stays now, and Play opens the
+  launcher, which shows the update. Not tried on a handheld yet.
+
+- **The game page says who made a game, when, and what it is.** Beside the About heading: the developer, the year and
+  up to three genres, from the store the description comes from (Steam, Xbox or GOG). Games described by LaunchBox show
+  the year. What the store doesn't have is left out: Xbox has its genres only in English, and GOG in English, Spanish
+  and Chinese, so in other languages the line goes without them. The year is the one the store gives, so a re-release
+  can show its own. Suggested by Sami on Discord.
+
 - **Friends: a new page, with messages.** Your friends are on the left, those with new messages first, and the one you
   pick is on the right under a banner of their game with the last messages between you. **X** opens the conversation:
   answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as not

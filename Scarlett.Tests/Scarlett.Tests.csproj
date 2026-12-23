@@ -81,6 +81,7 @@
     <Compile Include="../Scarlett/Services/LegionHandheld.cs" Link="Services/LegionHandheld.cs" />
     <Compile Include="../Scarlett/Services/ExperimentalFeatures.cs" Link="Services/ExperimentalFeatures.cs" />
     <Compile Include="../Scarlett/Services/UpdateCheck.Releases.cs" Link="Services/UpdateCheck.Releases.cs" />
+    <Compile Include="../Scarlett/Services/UpdateInstallers.cs" Link="Services/UpdateInstallers.cs" />
     <Compile Include="../Scarlett/Services/AllyButtonGestures.cs" Link="Services/AllyButtonGestures.cs" />
     <Compile Include="../Scarlett/Services/HoldShortcuts.cs" Link="Services/HoldShortcuts.cs" />
     <Compile Include="../Scarlett/Services/DeviceButtons.cs" Link="Services/DeviceButtons.cs" />
@@ -191,6 +192,7 @@
     <Compile Include="../Scarlett/Services/FrameLimiter/LimiterDecision.cs" Link="FrameLimiter/LimiterDecision.cs" />
     <Compile Include="../Scarlett/Services/FrameLimiter/SmartAppControl.cs" Link="FrameLimiter/SmartAppControl.cs" />
     <Compile Include="../Scarlett/Services/Downloads/LegendaryInstallCheck.cs" Link="Downloads/LegendaryInstallCheck.cs" />
+    <Compile Include="../Scarlett/Services/Downloads/LegendaryLaunchCheck.cs" Link="Downloads/LegendaryLaunchCheck.cs" />
     <Compile Include="../Scarlett/Services/Downloads/DownloadFailure.cs" Link="Downloads/DownloadFailure.cs" />
     <Compile Include="../Scarlett/Services/Downloads/DownloadQueue.cs" Link="Downloads/DownloadQueue.cs" />
     <Compile Include="../Scarlett/Services/Downloads/PauseGate.cs" Link="Downloads/PauseGate.cs" />
@@ -256,6 +258,7 @@
     <Compile Include="../Scarlett/Services/Library/SteamAppInfo.cs" Link="Library/SteamAppInfo.cs" />
     <Compile Include="../Scarlett/Services/Library/EpicNewLauncher.cs" Link="Library/EpicNewLauncher.cs" />
     <Compile Include="../Scarlett/Services/Library/GameMetadata.cs" Link="Library/GameMetadata.cs" />
+    <Compile Include="../Scarlett/Services/Library/GameFacts.cs" Link="Library/GameFacts.cs" />
     <Compile Include="../Scarlett/Services/Library/LaunchBoxMetadataIndex.cs" Link="Library/LaunchBoxMetadataIndex.cs" />
     <Compile Include="../Scarlett/Services/Library/GogGalaxy.cs" Link="Library/GogGalaxy.cs" />
     <Compile Include="../Scarlett/Services/Library/Vdf.cs" Link="Library/Vdf.cs" />
@@ -297,6 +300,13 @@
     <Compile Include="../Scarlett/Services/DesktopPointer.cs" Link="Services/DesktopPointer.cs" />
     <Compile Include="../Scarlett/Services/DesktopAimAssist.cs" Link="Services/DesktopAimAssist.cs" />
     <Compile Include="../Scarlett/Services/Library/AchievementRules.cs" Link="Library/AchievementRules.cs" />
+    <!-- What the stores' own files and answers say is installed, owned and played, and a downloaded update. -->
+    <Compile Include="../Scarlett/Services/Library/SteamManifest.cs" Link="Library/SteamManifest.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamCommunity.Pages.cs" Link="Library/SteamCommunity.Pages.cs" />
+    <Compile Include="../Scarlett/Services/Library/EpicManifest.cs" Link="Library/EpicManifest.cs" />
+    <Compile Include="../Scarlett/Services/Library/XboxPackageNames.cs" Link="Library/XboxPackageNames.cs" />
+    <Compile Include="../Scarlett/Services/Library/GameLaunchOptions.Programs.cs" Link="Library/GameLaunchOptions.Programs.cs" />
+    <Compile Include="../Scarlett/Services/UpdateCheck.Download.cs" Link="Services/UpdateCheck.Download.cs" />
     <Compile Include="../Scarlett/HostApi/HostEvent.cs" Link="HostApi/HostEvent.cs" />
     <Compile Include="../Scarlett/HostApi/EventBus.cs" Link="HostApi/EventBus.cs" />
     <Compile Include="../Scarlett/HostApi/GameInfo.cs" Link="HostApi/GameInfo.cs" />
@@ -400,5 +410,17 @@
   <!-- The theme preview's gate (docs/theme-packages.md, section 4): PluginRuntime asks it before a plugin's handlers run. -->
   <ItemGroup>
     <Compile Include="../Scarlett/Surfaces/Themes/ThemePreview.cs" Link="Surfaces/ThemePreview.cs" />
+  </ItemGroup>
+  <!-- Power, game presets and sleep: what is saved before a risky change and put back after it, also after a crash. -->
+  <ItemGroup>
+    <Compile Include="../Scarlett/Services/PresetSwitch.cs" Link="Services/PresetSwitch.cs" />
+    <Compile Include="../Scarlett/Services/SafeStartRecord.cs" Link="Services/SafeStartRecord.cs" />
+    <Compile Include="../Scarlett/Services/Power/BoostPlans.cs" Link="Power/BoostPlans.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/DimmedScreen.cs" Link="Sleep/DimmedScreen.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/ControllerOffSwitch.cs" Link="Sleep/ControllerOffSwitch.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/OwnSleepTimeout.cs" Link="Sleep/OwnSleepTimeout.cs" />
+    <Compile Include="../Scarlett/Services/Devices/HoldFlag.cs" Link="Devices/HoldFlag.cs" />
+    <Compile Include="../Scarlett/Services/Devices/HeldControllerPower.cs" Link="Devices/HeldControllerPower.cs" />
+    <Compile Include="../Scarlett/Services/Devices/IHandheld.cs" Link="Devices/IHandheld.cs" />
   </ItemGroup>
 </Project>

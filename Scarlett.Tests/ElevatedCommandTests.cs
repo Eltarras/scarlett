@@ -71,19 +71,17 @@ namespace Scarlett.Tests
             }
         }
 
-        /// <summary>Runs the arguments with powershell.exe (not elevated) and returns its output, its errors and its exit code.</summary>
+        /// <summary>
+        /// Runs the arguments with Windows PowerShell (not elevated) and returns its output, its errors and its exit code.
+        /// By the command line the app builds, so <see cref="HarmlessScript"/> can't go in front: only for the scripts written
+        /// out here, which print and end, never for one of the app's.
+        /// </summary>
         private static (string Output, string Errors, int ExitCode) Run(string arguments)
         {
-            using var process = Process.Start(new ProcessStartInfo("powershell.exe", arguments)
-            {
-                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
-                StandardOutputEncoding = new System.Text.UTF8Encoding(false),
-            })!;
-            // Both streams at once: reading one to the end first could leave PowerShell stuck writing the other.
-            var error = process.StandardError.ReadToEndAsync();
-            string output = process.StandardOutput.ReadToEnd();
-            process.WaitForExit();
-            return (output.Trim(), error.GetAwaiter().GetResult(), process.ExitCode);
+            var (code, output, errors) = TestPowerShell.Run(
+                new ProcessStartInfo(TestPowerShell.Program, arguments) { StandardOutputEncoding = new System.Text.UTF8Encoding(false), WorkingDirectory = AppContext.BaseDirectory },
+                "The command line", TestPowerShell.Limit);
+            return (output.Trim(), errors, code);
         }
 
         /// <summary>
@@ -140,10 +138,9 @@ namespace Scarlett.Tests
             Assert.Contains("O''Neil", ElevatedCommand.Arguments(@"C:\Users\O'Neil\a.ps1", Hash)!, StringComparison.Ordinal);
         }
 
-        [Fact]
+        [FactOnWindows]
         public void TheCheckParses()
         {
-            if (!OperatingSystem.IsWindows()) return;
             Assert.Equal("", LegionScriptsTests.ParseErrors(ElevatedCommand.Loader(ScriptFile, Hash)!));
         }
 
@@ -163,10 +160,9 @@ namespace Scarlett.Tests
         }
 
         /// <summary>The longest handoffs go into the file as they are, and the file goes when the run is over.</summary>
-        [Fact]
+        [FactOnWindows]
         public void TheFileHoldsTheScriptUnchangedUntilItIsDisposed()
         {
-            if (!OperatingSystem.IsWindows()) return;
             using var folder = new TestFolder();
             foreach (string script in new[] { LegionHandoff(), "# Ünïcödé → kept\r\n" + LongestHandoff() })
             {
@@ -181,10 +177,9 @@ namespace Scarlett.Tests
             }
         }
 
-        [Fact]
+        [FactOnWindows]
         public void AFileLeftBehindGoesTheNextDayAndARunningOneStays()
         {
-            if (!OperatingSystem.IsWindows()) return;
             using var folder = new TestFolder();
             using var running = ElevatedCommand.Stage("exit 0", folder.Path)!;
             string old = Path.Combine(folder.Path, "old.ps1"), other = Path.Combine(folder.Path, "old.txt");
@@ -200,10 +195,9 @@ namespace Scarlett.Tests
         }
 
         /// <summary>Run (not elevated): a file another program changed, or removed, never runs.</summary>
-        [Fact]
+        [FactOnWindows]
         public void AChangedOrMissingFileNeverRuns()
         {
-            if (!OperatingSystem.IsWindows()) return;
             using var folder = new TestFolder();
             using var staged = ElevatedCommand.Stage("[Console]::Out.Write('ran'); exit 7", folder.Path)!;
             Assert.Equal(("ran", 7), (Run(staged.Arguments).Output, Run(staged.Arguments).ExitCode));
@@ -218,10 +212,9 @@ namespace Scarlett.Tests
         }
 
         /// <summary>Run (not elevated): a profile folder can hold a space, an apostrophe, a dollar sign and any letter.</summary>
-        [Fact]
+        [FactOnWindows]
         public void AnOddFolderNameWorks()
         {
-            if (!OperatingSystem.IsWindows()) return;
             using var folder = new TestFolder("Zoë O'Neil’s $HOME `(1) Євген");
             using var staged = ElevatedCommand.Stage("[Console]::Out.Write('ran'); exit 7", folder.Path)!;
             var run = Run(staged.Arguments);
@@ -234,10 +227,9 @@ namespace Scarlett.Tests
         /// anything besides output (such as progress while it prepares modules on a fresh machine) to stderr as CLIXML:
         /// only error records there fail the test.
         /// </summary>
-        [Fact]
+        [FactOnWindows]
         public void PowerShellRunsTheScriptAndKeepsItsExitCode()
         {
-            if (!OperatingSystem.IsWindows()) return;
             const string script = """
                 $ErrorActionPreference = 'Stop'
                 function Step($s) { [Console]::Out.Write("step $s;") }
@@ -258,10 +250,9 @@ namespace Scarlett.Tests
         /// Run (not elevated): a script with both kinds of quote, a backslash before a quote, <c>$</c> that must not be
         /// expanded early, and text outside ASCII comes through as written, and its <c>exit 7</c> is PowerShell's code.
         /// </summary>
-        [Fact]
+        [FactOnWindows]
         public void QuotesDollarsAndNonAsciiSurviveAndTheExitCodeReturns()
         {
-            if (!OperatingSystem.IsWindows()) return;
             const string script = """
                 $name = 'Zoë "quoted" \" end'
                 $literal = '$notExpanded'
