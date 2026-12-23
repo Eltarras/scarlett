@@ -6,6 +6,10 @@
     <IsTestProject>true</IsTestProject>
     <!-- Device detection reads the Windows registry. These tests only exercise matching. -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- xunit runs tests on the thread pool, and those that wait for PowerShell hold a thread for seconds. The pool starts
+         with one thread per processor and adds about two a second, so on a small machine the pipe and HTTP tests beside
+         them waited over 5 seconds and failed (ThreadPoolTests). -->
+    <ThreadPoolMinThreads>64</ThreadPoolMinThreads>
   </PropertyGroup>
 
   <ItemGroup>
