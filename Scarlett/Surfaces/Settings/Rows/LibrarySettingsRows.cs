@@ -62,9 +62,10 @@ namespace Scarlett.Surfaces
             return [.. rows];
         }
 
-        /// <summary>Whether games are updated without asking (library.updates).</summary>
+        /// <summary>Whether games are updated without asking (library.updates). Experimental channel only.</summary>
         private PadRow[] UpdateRows()
         {
+            if (!ExperimentalFeatures.IsOn(ExperimentalFeature.AutomaticGameUpdates)) return [];
             var d = SettingsStore.Data;
             return
             [

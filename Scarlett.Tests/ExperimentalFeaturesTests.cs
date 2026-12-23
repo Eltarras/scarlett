@@ -21,13 +21,14 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void ListsTheZeroPointTwoPointEightSplit()
+        public void ListsWhatIsHeldBackFromStable()
         {
-            // The features held back from Stable in 0.2.8. A feature graduates by leaving this list (and the enum).
+            // Since 0.2.8, and automatic game updates since 0.2.9. A feature graduates by leaving this list (and the enum).
             Assert.Equal(new[]
             {
                 ExperimentalFeature.SteamAccountPerGame, ExperimentalFeature.DiscordTiles, ExperimentalFeature.FrameTimeOverlay,
                 ExperimentalFeature.PcXboxButtonQuickAccess, ExperimentalFeature.XboxButtonSetup,
+                ExperimentalFeature.AutomaticGameUpdates,
             }, ExperimentalFeatures.All);
         }
 

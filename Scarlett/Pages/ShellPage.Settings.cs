@@ -182,6 +182,7 @@ namespace Scarlett.Pages
                 // experimental features add (in-game menu rows, Quick access tiles, Home's lists) is laid out again.
                 case nameof(ScarlettSettingsData.UpdateChannel):
                     _ = UpdateChannelChangedAsync();
+                    Services.Updates.GameUpdates.FollowChannel();
                     RefreshGameMenuPerformance();
                     Rebuild();
                     break;

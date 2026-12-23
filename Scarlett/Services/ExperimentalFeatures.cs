@@ -34,6 +34,11 @@ namespace Scarlett.Services
         /// stays as it is: nothing is offered, removed or uninstalled.
         /// </summary>
         XboxButtonSetup,
+        /// <summary>
+        /// Games' updates that start by themselves on the charger (Settings → Library → Update games automatically, and a
+        /// game's own choice in its Options). Updating by hand isn't part of it.
+        /// </summary>
+        AutomaticGameUpdates,
     }
 
     internal static partial class ExperimentalFeatures

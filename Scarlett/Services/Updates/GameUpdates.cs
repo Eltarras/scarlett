@@ -45,7 +45,7 @@ namespace Scarlett.Services.Updates
         {
             _ui = ui;
             LibraryService.ScanFinished += () => _ = RefreshAsync();
-            StartAutomatic(ui);
+            FollowChannel();
 #if DEBUG
             if (Pretending) ui.TryEnqueue(() => _ = RefreshAsync()); // a frozen Home is never scanned
 #endif

@@ -17,6 +17,7 @@ namespace Scarlett.Services.Updates
     /// playing, over a connection that isn't paid by use. They go through the downloads like the player's own, so the power
     /// button lets them finish with the screen off as it does any download. A game starting, the charger pulled out or the
     /// connection changing sets them aside until it is quiet again. Steam's and Epic's only: Windows updates its own.
+    /// On the Experimental channel only: on Stable there is no timer, and nothing here is offered.
     /// </summary>
     internal static partial class GameUpdates
     {
@@ -28,8 +29,34 @@ namespace Scarlett.Services.Updates
         /// <summary>Not again by itself before then: it is done, it failed, or the player stopped it.</summary>
         private static readonly Dictionary<string, DateTimeOffset> NotBefore = new();
 
+        private static bool AutomaticOffered => ExperimentalFeatures.IsOn(ExperimentalFeature.AutomaticGameUpdates);
+
+        /// <summary>At the start, and when the player changes the update channel: looks around on Experimental, and on Stable not at all.</summary>
+        internal static void FollowChannel()
+        {
+            if (_ui == null || AutomaticOffered == (_automatic != null)) return;
+            if (AutomaticOffered) StartAutomatic(_ui);
+            else StopAutomatic();
+        }
+
+        /// <summary>
+        /// What hasn't begun leaves the downloads. One that has would leave a game that can't start: it is an ordinary
+        /// download from here on, which the player can pause, resume or cancel.
+        /// </summary>
+        private static void StopAutomatic()
+        {
+            _automatic!.Stop();
+            _automatic = null;
+            foreach (var job in AutomaticJobs)
+            {
+                if (job.Begun) job.Automatic = job.SetAside = false;
+                else Drop(job);
+            }
+        }
+
         private static void StartAutomatic(DispatcherQueue ui)
         {
+            _busyUntil = _lookedAt = DateTimeOffset.UtcNow;
             _automatic = ui.CreateTimer();
             _automatic.Interval = Look;
             _automatic.Tick += (_, _) =>
@@ -53,14 +80,15 @@ namespace Scarlett.Services.Updates
         {
             // One that is paused or waits for its game has nothing to give way with.
             var interval = AutomaticJobs.Any(j => j.State is not (DownloadState.Paused or DownloadState.WaitingForGame)) ? LookWhileUpdating : Look;
-            if (_automatic!.Interval == interval) return;
-            _automatic.Stop();
-            _automatic.Interval = interval;
-            _automatic.Start();
+            if (_automatic is not { } timer || timer.Interval == interval) return; // none: the channel is Stable now
+            timer.Stop();
+            timer.Interval = interval;
+            timer.Start();
         }
 
         private static void LookOnce()
         {
+            if (!AutomaticOffered) return;
             var now = DateTimeOffset.UtcNow;
             // A long gap between two looks: the device slept in between (or the clock was changed).
             bool woke = (now - _lookedAt).Duration() > Look * 3;
@@ -207,9 +235,9 @@ namespace Scarlett.Services.Updates
 
         // ── Per game ────────────────────────────────────────────────────
 
-        /// <summary>The games Scarlett can update by itself: Steam's, and Epic's installed through Scarlett.</summary>
-        public static bool CanUpdateItself(Game game) =>
-            game.Source == GameSource.Steam || game.Source == GameSource.Epic && Legendary.IsInstalled;
+        /// <summary>The games Scarlett can update by itself: Steam's, and Epic's installed through Scarlett. None on Stable.</summary>
+        public static bool CanUpdateItself(Game game) => AutomaticOffered
+            && (game.Source == GameSource.Steam || game.Source == GameSource.Epic && Legendary.IsInstalled);
 
         /// <summary>The game's own choice (≡ Options → Automatic updates); null: as the setting says.</summary>
         public static bool? OwnChoice(Game game) => SettingsStore.Data.GameAutoUpdate.TryGetValue(game.Key, out bool own) ? own : null;
