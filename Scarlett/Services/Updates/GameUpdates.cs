@@ -24,7 +24,7 @@ namespace Scarlett.Services.Updates
         private static DispatcherQueue? _ui;
         private static Dictionary<string, GameUpdate> _all = new();
         private static Dictionary<string, GameUpdate> _xbox = new();
-        private static DateTimeOffset _failedAt;
+        private static DateTimeOffset _failedAt, _xboxReadAt;
         private static int _turn;
         private static bool _ticking;
         /// <summary>Games the player chose to play without their update: once each.</summary>
@@ -106,10 +106,15 @@ namespace Scarlett.Services.Updates
         private static bool Due() => GameUpdateRules.CheckDue(CheckedAt ?? 0, DateTimeOffset.UtcNow)
             && (DateTimeOffset.UtcNow - _failedAt).Duration() > TryAgainAfter;
 
-        /// <summary>The player opened the list: looked at anew when it is a day old, on battery too.</summary>
+        /// <summary>
+        /// The player opened the list: looked at anew when it is a day old, on battery too. Else only Windows' queue is read, so
+        /// an update Windows has finished meanwhile doesn't stay listed; not again within a minute, as the list is built often.
+        /// </summary>
         public static void CheckIfDue()
         {
-            if (Due() && !Checking && PowerService.ForegroundGame == null) _ui?.TryEnqueue(() => _ = CheckAsync(byPlayer: false));
+            if (Checking || PowerService.ForegroundGame != null) return;
+            if (Due()) _ui?.TryEnqueue(() => _ = CheckAsync(byPlayer: false));
+            else if ((DateTimeOffset.UtcNow - _xboxReadAt).Duration() > TimeSpan.FromMinutes(1)) _ui?.TryEnqueue(() => _ = ReadXboxAsync(ask: false));
         }
 
         /// <summary>
@@ -175,6 +180,7 @@ namespace Scarlett.Services.Updates
 
         private static async Task ReadXboxAsync(bool ask)
         {
+            _xboxReadAt = DateTimeOffset.UtcNow;
             var games = LibraryService.Games.Concat(LibraryService.Apps).Where(g => g.Source == GameSource.Xbox).ToList();
             if (games.Count == 0) return;
             if (ask) await XboxUpdates.AskAsync(games.Where(g => !IsOpen(g.Key)).ToList());
