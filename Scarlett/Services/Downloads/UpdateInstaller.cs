@@ -9,8 +9,9 @@ namespace Scarlett.Services.Downloads
 {
     /// <summary>
     /// An update of an installed game: the store's own way of doing it, kept back until the game is closed. A game that runs,
-    /// is suspended in Quick Resume or is just starting is never updated, and while the update waits for that the other
-    /// downloads go on; it then takes its turn when none of them runs. The launch looks at <see cref="DownloadJob.Begun"/>
+    /// is suspended in Quick Resume or is just starting is never updated. While the game is open the other downloads go on, and
+    /// the update then waits its turn in the queue. While any game is starting it keeps its place there, and what comes after
+    /// it waits too. The launch looks at <see cref="DownloadJob.Begun"/>
     /// the other way round, so the two never overlap (both decide on the UI thread).
     /// </summary>
     internal sealed class UpdateInstaller : IInstaller
