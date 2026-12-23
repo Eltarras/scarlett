@@ -162,10 +162,11 @@ namespace Scarlett.Services.Library
         /// <summary>
         /// For the log: whether a conversation as Xbox Live gave it has a message it took, and what could keep it from being
         /// shown (another conversation, an entry that isn't read, a mark that hides older ones, an old page). Only yes, no,
-        /// counts and older or newer: never an id, a name or a text.
+        /// counts, ages, how long the ids are, and older or newer: never an id, a name or a text.
         /// </summary>
-        public static string SentCheck(string json, string messageId, string? conversationId)
+        public static string SentCheck(string json, string messageId, string? conversationId, string? me, DateTimeOffset now, out bool found)
         {
+            found = false;
             using var doc = TryParse(json);
             if (doc?.RootElement is not { ValueKind: JsonValueKind.Object } root) return "not readable";
             string? read = Id(root, "conversationId");
@@ -174,9 +175,15 @@ namespace Scarlett.Services.Library
             var ids = messages.Select(m => Id(m, "messageId")).ToList();
             int at = ids.IndexOf(messageId);
             string listed = at < 0 ? "no" : Bool(messages[at], "isDeleted") == true ? "yes, as deleted" : ParseMessage(messages[at]) == null ? "yes, but it can't be read" : "yes";
+            found = at >= 0;
+            var newest = messages.OrderBy(m => Time(m, "timestamp")).LastOrDefault(m => Time(m, "timestamp") != null);
+            string last = newest.ValueKind != JsonValueKind.Object ? "none"
+                : $"{Against(Id(newest, "messageId"))}, from {(me == null ? "unknown" : Id(newest, "sender") == me ? "the player" : "the friend")}, {Math.Round((now - Time(newest, "timestamp")!.Value).TotalMinutes, 1).ToString(CultureInfo.InvariantCulture)} min old, id {Kind(Id(newest, "messageId"))}";
             string folder = Str(root, "folder")?.ToLowerInvariant() switch { "primary" => "primary", "secondary" => "secondary", "unspecified" => "unspecified", null => "none", _ => "other" };
-            return $"listed {listed}, same conversation {same}, {messages.Count} messages, newest {Against(ids.Where(i => ulong.TryParse(i, out _)).MaxBy(i => ulong.Parse(i!)))}"
+            return $"listed {listed}, same conversation {same}, {messages.Count} messages, newest {last}, id given {Kind(messageId)}"
                 + $", delete mark {Against(Id(root, "deleteHorizon"))}, folder {folder}, more pages {(Str(root, "continuationToken") != null ? "yes" : "no")}";
+
+            static string Kind(string? id) => id == null ? "missing" : $"{id.Length} {(id.All(char.IsAsciiDigit) ? "digits" : "characters")}";
 
             // Ids grow with time. Too long for a double, so compared as whole numbers.
             string Against(string? id) => !ulong.TryParse(id, out ulong other) || !ulong.TryParse(messageId, out ulong given) ? "unknown"

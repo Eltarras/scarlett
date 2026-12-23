@@ -74,7 +74,7 @@ namespace Scarlett.Surfaces
             _model = new ChatViewModel(friend, () => service.Me, quick, continuation => feed.ReadAsync(friend, continuation, Account),
                 text => feed.SendAsync(friend, text, Account), closed, BeginTyping, openService: openService, retry: () => feed.TryAgain(friend.Service),
                 openStopped: service.WebChat(friend.Id) is string own ? () => WebChatPanel.Open(host, own, friend) : null,
-                maxLength: service.Can.Send ? service.Can.MaxLength : ChatText.MaxLength, rewrites: service.Can.Rewrites, sentId: () => feed.LastSentId(friend));
+                maxLength: service.Can.Send ? service.Can.MaxLength : ChatText.MaxLength, rewrites: service.Can.Rewrites, sentId: () => feed.LastSentId(friend), follow: true);
             _model.NewestRead += () => { if (_active) MarkSeen(); };
             // The player may have gone on to another friend, or another tab: a message that didn't go must not go unnoticed.
             _model.NotSent += () => { if (!_active) host.ShowFriendToast(L10n.Format("ChatNotSentTo0", friend.Name), NoticeKind.Error); };

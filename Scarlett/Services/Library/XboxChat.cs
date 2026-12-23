@@ -161,8 +161,11 @@ namespace Scarlett.Services.Library
         /// <summary>The last message Xbox Live took for a friend, to find it again in the conversation. In memory only.</summary>
         private sealed record Sent(string Id, string? Conversation, long Tick)
         {
-            /// <summary>What was last logged about it, so a conversation read again and again says it once.</summary>
-            public string? Said;
+            /// <summary>Lines logged about it: enough for its first minutes, not one for every read after that.</summary>
+            public int Said;
+            /// <summary>Whether it was listed at the last look, and how often it was looked for by the conversation's own id.</summary>
+            public bool Listed;
+            public int ByConversation;
         }
 
         private readonly Dictionary<string, Sent> _sent = new(StringComparer.Ordinal);
@@ -172,23 +175,53 @@ namespace Scarlett.Services.Library
         /// <summary>Logs whether the conversation has the message Xbox Live took, and if not, what could hide it. No ids, names or texts.</summary>
         private void CheckSent(string xuid, string body)
         {
-            string found;
+            Sent? sent;
             long age;
+            bool ask = false;
+            string found;
             lock (_sent)
             {
-                if (!_sent.TryGetValue(xuid, out var sent) || (age = Environment.TickCount64 - sent.Tick) > 10 * 60_000) return;
-                found = XboxMessageData.SentCheck(body, sent.Id, sent.Conversation);
-                if (found == sent.Said) return;
-                sent.Said = found;
+                if (!_sent.TryGetValue(xuid, out sent) || (age = Environment.TickCount64 - sent.Tick) > 10 * 60_000) return;
+                found = XboxMessageData.SentCheck(body, sent.Id, sent.Conversation, XboxFriends.Xuid, DateTimeOffset.UtcNow, out bool listed);
+                if (sent.Said >= 8 && listed == sent.Listed) return;
+                sent.Said++;
+                sent.Listed = listed;
+                // Asked for the other way too, once soon and once after most of a minute.
+                if (!listed && sent.Conversation != null && age >= (sent.ByConversation == 0 ? 5_000 : 50_000) && sent.ByConversation < 2)
+                {
+                    sent.ByConversation++;
+                    ask = true;
+                }
             }
             DebugLogger.Log($"[Chat] Xbox conversation {age / 1000} s after the send: {found}");
+            if (ask) _ = CheckByConversationAsync(sent);
         }
 
-        private static HttpRequestMessage Request(HttpMethod method, string url, string auth)
+        /// <summary>
+        /// Reads the conversation Xbox Live says it put the message in, by that id instead of the friend's (contract 2, as
+        /// public clients ask for it), only to log whether the message is there. After a refusal it isn't asked again.
+        /// </summary>
+        private async Task CheckByConversationAsync(Sent sent)
+        {
+            try
+            {
+                if (await AuthorizationAsync() is not string auth) return;
+                using var request = Request(HttpMethod.Get, $"{Base}/conversations/OneToOne/{Uri.EscapeDataString(sent.Conversation!)}?maxItems=20", auth, contract: "2");
+                using var response = await Http.SendAsync(request);
+                var body = await response.Content.ReadAsStringAsync();
+                if (!response.IsSuccessStatusCode) lock (_sent) sent.ByConversation = 2;
+                DebugLogger.Log($"[Chat] Xbox conversation by its own id, {(Environment.TickCount64 - sent.Tick) / 1000} s after the send: "
+                    + (response.IsSuccessStatusCode ? XboxMessageData.SentCheck(body, sent.Id, sent.Conversation, XboxFriends.Xuid, DateTimeOffset.UtcNow, out _)
+                        : $"{(int)response.StatusCode}, answer {XboxMessageData.Shape(body)}"));
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Chat] Xbox conversation by its own id: {ex.GetType().Name}"); }
+        }
+
+        private static HttpRequestMessage Request(HttpMethod method, string url, string auth, string contract = "1")
         {
             var request = new HttpRequestMessage(method, url);
             request.Headers.TryAddWithoutValidation("Authorization", auth);
-            request.Headers.Add("x-xbl-contract-version", "1");
+            request.Headers.Add("x-xbl-contract-version", contract);
             request.Headers.TryAddWithoutValidation("Accept-Language", Language);
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             return request;
