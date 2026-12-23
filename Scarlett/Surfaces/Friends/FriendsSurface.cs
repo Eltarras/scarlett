@@ -670,7 +670,8 @@ namespace Scarlett.Surfaces
         private void PressNotice()
         {
             UiSound.Play(ElementSoundKind.Invoke);
-            if (FriendsStatus.Notice(_feed.States)?.State == FriendServiceState.SignInLost) OpenAccounts();
+            // The service the notice names, whichever others could be signed in to as well.
+            if (FriendsStatus.Notice(_feed.States) is (FriendServiceState.SignInLost, var services)) _host.OpenAccounts(services[0]);
             else TryAgain();
         }
 

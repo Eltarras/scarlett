@@ -7438,6 +7438,9 @@ Menu · M    View · V</value>
     <value>Questo account Microsoft non ha ancora accettato le condizioni di Xbox. Accedi una volta a xbox.com per accettarle, poi riprova.</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916234</comment>
   </data>
+  <data name="XboxSignInNotSaved" xml:space="preserve">
+    <value>Microsoft ha accettato l’accesso, ma Windows non è riuscito a salvarlo. Riprova.</value>
+  </data>
   <data name="XboxSignInRegion" xml:space="preserve">
     <value>Xbox Live non è disponibile nel paese o nell’area di questo account Microsoft.</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916235</comment>

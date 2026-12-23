@@ -29,7 +29,7 @@ namespace Scarlett.Surfaces
         /// <summary>The games owned, loaded again after a sign-in.</summary>
         private readonly LibraryFeed _libraryFeed;
 
-        /// <summary>Friends, refreshed after a Steam link or an Xbox sign-in or sign-out.</summary>
+        /// <summary>Friends, refreshed after a Steam link, an Epic sign-in, or an Xbox sign-in or sign-out.</summary>
         private readonly FriendsFeed _friendsFeed;
 
         /// <summary>The shell's frame, where Scarlett's browser is put while Steam's sign-in is read from it.</summary>
@@ -86,6 +86,7 @@ namespace Scarlett.Surfaces
                     _epicSignedIn = true;
                     _settings.Active?.Refresh();
                     _ = _libraryFeed.LoadOwnedAsync(force: true);
+                    RefreshFriends();
                     _host.ShowToast(L10n.Get("SignedInToEpicGames"));
                     after?.Invoke();
                     return;
@@ -119,6 +120,13 @@ namespace Scarlett.Surfaces
                 launcher ? L10n.Get("UseTheEpicLauncherSignInOrTheWebsite") : L10n.Get("ChooseHowToConnectYourEpicAccount"));
         }
 
+        /// <summary>Friends asks its services again now: until it does, it still says the account isn't signed in.</summary>
+        private void RefreshFriends()
+        {
+            _friendsFeed.RefreshSoon();
+            _ = _friendsFeed.RefreshAsync();
+        }
+
         private bool _epicSigningIn;
 
         /// <summary>Runs one Epic sign-in method; on success closes the sign-in <paramref name="pages"/> that are still open.</summary>
@@ -144,6 +152,7 @@ namespace Scarlett.Surfaces
                 }
                 _settings.Active?.Refresh();
                 _ = _libraryFeed.LoadOwnedAsync(force: true);
+                RefreshFriends();
                 _host.ShowToast(L10n.Get("SignedInToEpicGamesSyncingYourLibrary"));
                 after?.Invoke();
             }

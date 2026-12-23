@@ -9787,6 +9787,9 @@ X / Y · X / Y
     <value>لم يقبل حساب Microsoft هذا شروط Xbox بعد. سجّل الدخول مرة واحدة على xbox.com لقبولها، ثم حاول مرة أخرى.</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916234</comment>
   </data>
+  <data name="XboxSignInNotSaved" xml:space="preserve">
+    <value>قبلت Microsoft تسجيل الدخول، لكن تعذّر على Windows حفظه. حاول مرة أخرى.</value>
+  </data>
   <data name="XboxSignInRegion" xml:space="preserve">
     <value>خدمة Xbox Live غير متوفرة في بلد أو منطقة حساب Microsoft هذا.</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916235</comment>

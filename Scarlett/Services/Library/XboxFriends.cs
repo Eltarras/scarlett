@@ -199,7 +199,10 @@ namespace Scarlett.Services.Library
                 throw new XboxSignInException(XboxSignInProblem.Refused, ex.Message, ex);
             }
             if (!SecretStore.Set(RefreshSecret, refreshToken))
-                throw new XboxSignInException(XboxSignInProblem.Refused, "Windows couldn't save the sign-in");
+            {
+                DebugLogger.Log("[Xbox] sign-in: accepted, but Windows couldn't save it");
+                throw new XboxSignInException(XboxSignInProblem.NotSaved, null); // null: Microsoft said nothing against it
+            }
             SecretStore.Set(LostSecret, null);
             DebugLogger.Log($"[Xbox] sign-in: done; gamertag {(Gamertag != null ? "known" : "not given")}, Xbox user id {(SecretStore.Get(XuidSecret) != null ? "known" : "not known yet")}");
         }
