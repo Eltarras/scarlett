@@ -3327,6 +3327,9 @@
     <value>Esta cuenta Microsoft aún no ha aceptado los términos de Xbox. Inicia sesión una vez en xbox.com para aceptarlos y vuelve a intentarlo.</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916234</comment>
   </data>
+  <data name="XboxSignInNotSaved" xml:space="preserve">
+    <value>Microsoft aceptó el inicio de sesión, pero Windows no pudo guardarlo. Inténtalo de nuevo.</value>
+  </data>
   <data name="XboxSignInRegion" xml:space="preserve">
     <value>Xbox Live no está disponible en el país o región de esta cuenta Microsoft.</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916235</comment>

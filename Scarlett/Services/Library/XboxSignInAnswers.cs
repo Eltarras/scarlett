@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace Scarlett.Services.Library
 {
     /// <summary>Why an Xbox sign-in ended without signing in, for the page to say.</summary>
-    internal enum XboxSignInProblem { Unreachable, Expired, Declined, NoXboxProfile, XboxTerms, Region, FamilyNeeded, Refused }
+    internal enum XboxSignInProblem { Unreachable, Expired, Declined, NoXboxProfile, XboxTerms, Region, FamilyNeeded, Refused, NotSaved }
 
     /// <summary>An Xbox sign-in that ended without signing in. <see cref="Said"/> has Microsoft's or Xbox Live's own words.</summary>
     internal sealed class XboxSignInException : Exception

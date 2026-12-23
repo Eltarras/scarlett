@@ -9537,6 +9537,9 @@ X / Y · X / Y
     <value>此 Microsoft 帐户尚未接受 Xbox 条款。请先在 xbox.com 登录一次以接受条款，然后重试。</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916234</comment>
   </data>
+  <data name="XboxSignInNotSaved" xml:space="preserve">
+    <value>Microsoft 已接受登录，但 Windows 无法保存。请重试。</value>
+  </data>
   <data name="XboxSignInRegion" xml:space="preserve">
     <value>此 Microsoft 帐户所在的国家或地区无法使用 Xbox Live。</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916235</comment>

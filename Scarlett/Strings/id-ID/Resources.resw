@@ -9512,6 +9512,9 @@
     <value>Akun Microsoft ini belum menyetujui ketentuan Xbox. Masuk sekali di xbox.com untuk menyetujuinya, lalu coba lagi.</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916234</comment>
   </data>
+  <data name="XboxSignInNotSaved" xml:space="preserve">
+    <value>Microsoft menerima proses masuk, tetapi Windows tidak dapat menyimpannya. Coba lagi.</value>
+  </data>
   <data name="XboxSignInRegion" xml:space="preserve">
     <value>Xbox Live tidak tersedia di negara atau wilayah akun Microsoft ini.</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916235</comment>
