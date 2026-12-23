@@ -70,7 +70,11 @@ namespace Scarlett.Services
     /// off. <paramref name="Seen"/> is the version the file held when this was kept (0: none): once the file holds
     /// another one, the player changed it in Lossless Scaling and the file's counts (see <see cref="LosslessScalingRules.LsfgFor"/>).
     /// </summary>
-    public sealed record LosslessLsfgChoice(int Version, int Seen);
+    public sealed record LosslessLsfgChoice(int Version, int Seen)
+    {
+        /// <summary>As the settings file is read: a value missing there is 0, which counts as none kept (LSFG 3).</summary>
+        public LosslessLsfgChoice() : this(0, 0) { }
+    }
 
     /// <summary>
     /// Lossless Scaling (a separate app, sold on Steam) for the in-game menu: where it installs, the shortcut its settings
