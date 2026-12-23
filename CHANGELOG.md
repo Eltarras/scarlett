@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: right after a restart, Scarlett could stop responding and be closed by Windows.** Windows' store for sign-ins
+  and keys can take a minute or more to answer then, and Scarlett waited for it before it drew anything. Now it starts
+  without waiting: friends, messages, achievements and Settings say they are checking and follow once Windows answers.
+  Until then nobody counts as signed out and no key as missing. Not tried on a handheld yet.
+
 - **Fixed: an Epic game that needed an update didn't start and nothing said why.** Epic's games don't start until they
   are up to date. For a game installed through Scarlett the loading screen ran on until it gave up. It now says the game
   needs an update and offers it, and says so when it couldn't sign in to Epic. The update runs in Library → Downloads and

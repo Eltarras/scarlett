@@ -95,6 +95,17 @@ namespace Scarlett.Surfaces
             RefreshSoon();
         }
 
+        /// <summary>Windows hadn't said whether there is an Xbox sign-in when the friends were last read.</summary>
+        private bool _xboxNotKnown;
+
+        /// <summary>Windows says now whether there is one: the friends are read again if they were read without knowing.</summary>
+        public void XboxSignInAnswered()
+        {
+            if (!_xboxNotKnown) return;
+            RefreshSoon();
+            _ = RefreshAsync();
+        }
+
         public async Task RefreshAsync()
         {
             var now = DateTimeOffset.UtcNow;
@@ -133,8 +144,9 @@ namespace Scarlett.Surfaces
                 steamFailed |= steam == null && user != null && _lastKnown.Has(FriendService.Steam, user);
                 // Xbox and Epic say "no list" for a sign-in that couldn't be renewed too: signed out only once it is gone.
                 bool xboxSignedIn = XboxFriends.SignedIn;
-                // Windows couldn't say whether there is a sign-in: only a failure where Xbox friends have been seen before.
-                bool xboxUnknown = XboxFriends.SignInUnreadable && _seen!.Keys.Any(k => k.StartsWith("xbox:", StringComparison.Ordinal));
+                // Windows hasn't said whether there is a sign-in: only a failure where Xbox friends have been seen before.
+                _xboxNotKnown = xbox == null && XboxFriends.SignInUnreadable;
+                bool xboxUnknown = _xboxNotKnown && _seen!.Keys.Any(k => k.StartsWith("xbox:", StringComparison.Ordinal));
                 xboxFailed |= xbox == null && (xboxSignedIn || xboxUnknown);
                 bool epicSignedIn = Legendary.IsInstalled && File.Exists(Path.Combine(Legendary.ConfigDir, "user.json"));
                 epicFailed |= epic == null && epicSignedIn;
@@ -142,12 +154,12 @@ namespace Scarlett.Surfaces
                 {
                     [FriendService.Steam] = FriendsStatus.Of(user != null, lost: false, steamFailed, steam?.Count, _lastKnown.IsFresh(FriendService.Steam, user, now)),
                     [FriendService.Epic] = FriendsStatus.Of(epicSignedIn, lost: false, epicFailed, epic?.Count, _lastKnown.IsFresh(FriendService.Epic, null, now)),
-                    [FriendService.Xbox] = FriendsStatus.Of(xboxSignedIn, XboxFriends.SignInLost, xboxFailed, xbox?.Count, _lastKnown.IsFresh(FriendService.Xbox, null, now)),
+                    [FriendService.Xbox] = FriendsStatus.Of(xboxSignedIn, XboxFriends.SignInLost, xboxFailed, xbox?.Count, _lastKnown.IsFresh(FriendService.Xbox, null, now), known: !_xboxNotKnown),
                 });
                 failed = new();
                 if (steamFailed) failed.Add(FriendService.Steam);
                 if (epicFailed) failed.Add(FriendService.Epic);
-                if (xboxFailed) failed.Add(FriendService.Xbox);
+                if (xboxFailed || _xboxNotKnown) failed.Add(FriendService.Xbox);
 
                 var steamPeople = steam?.Select(f => new Person(FriendService.Steam, f.Id, f.Name, f.Avatar, f.Online, f.Game, null, null)).ToList();
                 // Epic doesn't say who's online or what they play, only when they were last online.

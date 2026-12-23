@@ -23,6 +23,7 @@ namespace Scarlett.Services.Library
         public FriendService Service => FriendService.Xbox;
         public ChatAbilities Can { get; } = new(Read: true, Send: true, History: true, Unread: true, ChatText.MaxLength);
         public bool SignedIn => XboxFriends.SignedIn;
+        public bool SignInUnreadable => XboxFriends.SignInUnreadable;
         public string? Me => XboxFriends.Xuid;
 
         private const string Base = "https://xblmessaging.xboxlive.com/network/Xbox/users/me";
