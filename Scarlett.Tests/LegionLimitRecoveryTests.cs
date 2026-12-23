@@ -380,6 +380,25 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ALaterFailureStartsTheHelperAgainOnceMore()
+        {
+            var rig = new Rig(FakeFirmware.LatchedOn(curableByMode: false));
+            Assert.Equal(LimitOutcome.NotApplied, rig.Put(7, restart: rig.Firmware.Restart).Outcome);
+            Assert.Equal(1, rig.Firmware.Restarts);
+            // The firmware takes the limit again, which ends the episode.
+            rig.Firmware.Latched = false;
+            rig.Firmware.At(80);
+            Assert.Equal(LimitOutcome.Held, rig.Put(7, verify: true, restart: rig.Firmware.Restart).Outcome);
+            Assert.Equal(1, rig.Firmware.Restarts);
+            // The fault again: this time only starting the helper again cures it.
+            rig.Firmware.Latched = rig.Firmware.RestartCures = true;
+            (rig.Firmware.Spl, rig.Firmware.Sppt, rig.Firmware.Fppt) = (35u, 37u, 45u);
+            rig.Firmware.At(200);
+            Assert.Equal(LimitOutcome.Held, rig.Put(7, restart: rig.Firmware.Restart).Outcome);
+            Assert.Equal(2, rig.Firmware.Restarts);
+        }
+
+        [Fact]
         public void TheRecoveryTakesTheNewestLimitPartWay()
         {
             // A newer limit from the moment Custom mode is left: the write after it carries it, and it is judged by it.

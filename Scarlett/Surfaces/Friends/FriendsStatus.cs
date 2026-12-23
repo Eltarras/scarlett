@@ -8,6 +8,8 @@ namespace Scarlett.Surfaces
     {
         /// <summary>Not signed in to here.</summary>
         SignedOut,
+        /// <summary>Windows hasn't said yet whether there is a sign-in here. Nothing is said about it, and no sign-in offered.</summary>
+        NotKnown,
         /// <summary>The service ended the sign-in, not the player: only they can start it again. Known for Xbox only.</summary>
         SignInLost,
         /// <summary>Signed in, but the list couldn't be read, and there is none from the last minutes to show instead.</summary>
@@ -29,11 +31,13 @@ namespace Scarlett.Surfaces
     internal static class FriendsStatus
     {
         /// <param name="failed">It couldn't be asked or read, with the player signed in.</param>
+        /// <param name="known">Whether there is a sign-in is known at all.</param>
         /// <param name="count">The friends it listed, or null without a list.</param>
         /// <param name="keptFresh">Friends from its last answer are shown, and that was minutes ago.</param>
-        public static FriendServiceState Of(bool signedIn, bool lost, bool failed, int? count, bool keptFresh) =>
+        public static FriendServiceState Of(bool signedIn, bool lost, bool failed, int? count, bool keptFresh, bool known = true) =>
             count is int n ? n > 0 ? FriendServiceState.Listed : FriendServiceState.Empty
             : failed ? keptFresh ? FriendServiceState.Kept : FriendServiceState.Failed
+            : !known ? FriendServiceState.NotKnown
             : signedIn ? FriendServiceState.NoList
             : lost ? FriendServiceState.SignInLost : FriendServiceState.SignedOut;
 

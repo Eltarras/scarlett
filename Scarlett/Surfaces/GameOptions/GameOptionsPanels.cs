@@ -158,7 +158,9 @@ namespace Scarlett.Surfaces
         internal void RegisterGameActions()
         {
             // A game of the library.
-            AddGameAction("play", 0, null, g => new PadRow { Label = g.IsApp ? L10n.Get("Open") : L10n.Get("Play"), Glyph = "\uE768", Invoke = () => { _host.CloseAllPanels(); if (_gamePage.LaunchGame == g) _launch.Launch(); else _gamePage.OpenGame(g); } });
+            AddGameAction("play", 0, null, g => new PadRow { Label = g.IsApp ? L10n.Get("Open") : L10n.Get("Play"), Glyph = "\uE768", Invoke = () => { _host.CloseAllPanels(); if (_gamePage.LaunchGame == g) _launch.Launch(); else _host.StartGame(g); } });
+            // Its page, wherever A starts the game instead (Settings → Home); not on the page itself.
+            AddGameAction("page", 50, g => _gamePage.LaunchGame != g, g => new PadRow { Label = g.IsApp ? L10n.Get("AppPage") : L10n.Get("GamePage"), Glyph = "\uE8A5", Invoke = () => { _host.CloseAllPanels(); _gamePage.OpenGame(g); } });
             // The game's preset (power, frame rate, display, graphics): its editor. Still "power" by id, the row it replaced,
             // so plugins placed around it stay where they were. On a PC without power control it holds the display mode
             // and the frame rate limit.
@@ -172,7 +174,7 @@ namespace Scarlett.Surfaces
             });
             // Desktop controls in place of the game's own controls: for a browser added to the Games tab, so Quick Resume can
             // switch to it. Apps have them on already (and off from the layout card).
-            AddGameAction("desktopControls", 200, g => !g.IsApp, ControllerPages.DesktopInGameRow);
+            AddGameAction("desktopControls", 200, g => !g.IsApp, g => ControllerPages.ControlsRow(g, _host.OpenGameControls));
             // Freeze, Esc or neither while the menu or Scarlett is in front: for a stream or an online game. Apps are never paused.
             AddGameAction("whenScarlettOpen", 250, g => !g.IsApp, g => new PadRow
             {
@@ -246,7 +248,7 @@ namespace Scarlett.Surfaces
             });
 
             // A game of a store: play the copy installed, follow its download, or get it.
-            AddStoreAction("playInstalled", 0, t => t.Installed != null, t => new PadRow { Label = L10n.Get("Play"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _gamePage.OpenGame(t.Installed!); } });
+            AddStoreAction("playInstalled", 0, t => t.Installed != null, t => new PadRow { Label = L10n.Get("Play"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _host.StartGame(t.Installed!); } });
             AddStoreAction("storePageStore", 50, t => StorePageFor(t) != null, StorePageRow);
             AddStoreAction("downloadStatus", 100, t => t.Installed == null && t.Job is { Active: true }, t => new PadRow { Label = L10n.Get("Status"), Value = () => t.Job!.Status });
             AddStoreAction("pauseDownload", 200, t => t.Installed == null && t.Job is { Active: true, CanPause: true }, t =>

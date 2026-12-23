@@ -606,7 +606,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameLogosDescription" xml:space="preserve">
-    <value>Gunakan logo game sebagai judul di Beranda. Jika dinonaktifkan, nama game akan ditampilkan sebagai teks biasa.</value>
+    <value>Gunakan logo game sebagai judul di Beranda dan di halaman game. Jika dinonaktifkan, nama game akan ditampilkan sebagai teks biasa.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameName" xml:space="preserve">
@@ -636,6 +636,34 @@
   <data name="GamesShownDescription" xml:space="preserve">
     <value>Pilih berapa banyak game terbaru yang ditampilkan di bilah Beranda.</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OpeningGames" xml:space="preserve">
+    <value>Membuka game</value>
+    <comment>Settings → Home, section heading</comment>
+  </data>
+  <data name="PressAOnAGame" xml:space="preserve">
+    <value>Saat Anda menekan A pada game</value>
+    <comment>Settings → Home; A is the controller button</comment>
+  </data>
+  <data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>Di Beranda dan di Pustaka, untuk game dan aplikasi yang tertutup. Pilihan lainnya selalu ada di ≡ Opsi.</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+  </data>
+  <data name="PressAOpensPage" xml:space="preserve">
+    <value>Buka halamannya</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="PressAStarts" xml:space="preserve">
+    <value>Mulai</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="GamePage" xml:space="preserve">
+    <value>Halaman game</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+  </data>
+  <data name="AppPage" xml:space="preserve">
+    <value>Halaman aplikasi</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
   </data>
   <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>Game dengan Mapping Khusus</value>
@@ -1014,10 +1042,6 @@
   <data name="MoveBetweenOptionsPreviewWhereSuspended" xml:space="preserve">
     <value>Pindah antar opsi untuk melihat pratinjau lokasi game yang ditangguhkan di Beranda.</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="MoveUp" xml:space="preserve">
-    <value>Pindah ke Atas</value>
-    <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="NavigationSounds" xml:space="preserve">
     <value>Suara Navigasi</value>
@@ -2271,7 +2295,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="MinimalUiDescription" xml:space="preserve">
-    <value>Sembunyikan label sumber dan judul "Lanjut Bermain" terpisah di Beranda.</value>
+    <value>Sembunyikan judul "Lanjut Bermain" terpisah di Beranda, serta label di atas nama game yang menunjukkan asalnya, di Beranda dan di halaman game.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ExperimentalDeviceName" xml:space="preserve">
@@ -4579,10 +4603,6 @@
     <value>Output Audio</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="SwitchBetweenTheTvSpeakersAndHeadphones" xml:space="preserve">
-    <value>Beralih antara TV, speaker, dan headphone.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="LauncherDisplay" xml:space="preserve">
     <value>Layar Peluncur</value>
     <comment>ShellPage.LivingRoom.cs</comment>
@@ -4639,16 +4659,8 @@
     <value> · Layar Utama</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="CurrentOutput" xml:space="preserve">
-    <value>Output Saat Ini</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="CouldnTSwitchAudioTrySoundSettings" xml:space="preserve">
     <value>Tidak dapat mengganti perangkat audio. Coba buka Pengaturan Suara Windows.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="WindowsSoundSettings" xml:space="preserve">
-    <value>Pengaturan Suara Windows</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
   <data name="WindowsHasNoWiFiAdapter" xml:space="preserve">
@@ -7377,9 +7389,25 @@
     <value>Penghitung frame tidak disiapkan: izin administrator ditolak.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FrameCounterSetupNoAccess" xml:space="preserve">
-    <value>Penghitung frame tidak disiapkan: Windows tidak memberi akun Anda akses ke peristiwa grafis.</value>
+  <data name="FrameCounterSetupStopped" xml:space="preserve">
+    <value>Penghitung frame tidak disiapkan: sesuatu di perangkat ini menghentikan penyiapan, kemungkinan besar perangkat lunak keamanan atau pembatasan PowerShell. Izinkan di sana, lalu coba lagi.</value>
+    <comment>ShellPage.OverlaySettings.cs — the approved setup command was stopped before it was done</comment>
+  </data>
+  <data name="FrameCounterSetupRefused" xml:space="preserve">
+    <value>Penghitung frame tidak disiapkan: Windows menolak mengubah izinnya, meski sudah Anda setujui. Perangkat lunak keamanan atau kebijakan mungkin melindunginya.</value>
+    <comment>ShellPage.OverlaySettings.cs — the command ran, and Windows refused the change</comment>
+  </data>
+  <data name="FrameCounterSetupStillRefused" xml:space="preserve">
+    <value>Penyiapan berhasil, tetapi Windows masih belum mengizinkan Scarlett membaca frame. Mulai ulang perangkat, lalu coba lagi.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupBusy" xml:space="preserve">
+    <value>Penghitung frame tidak tersedia saat ini: Windows tidak dapat memulai perekaman peristiwa lain. Tutup overlay dan aplikasi pemantauan lain, atau mulai ulang, lalu coba lagi.</value>
+    <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
+  </data>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>Penghitung frame tidak disiapkan. Kirimkan detailnya kepada kami dengan Laporkan masalah di Pengaturan → Pembaruan dan Tentang.</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>Siapkan Tidur Lanjutan</value>
@@ -7632,6 +7660,170 @@
   <data name="DesktopMapDescription" xml:space="preserve">
     <value>Digunakan di aplikasi selain game: penunjuk, gulir, dan tombol.</value>
     <comment>ShellPage.ControllerPanel.cs</comment>
+  </data>
+  <data name="GameControls" xml:space="preserve">
+    <value>Kontrol</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsDetail" xml:space="preserve">
+    <value>Bawaan atau Kontrol mouse</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwn" xml:space="preserve">
+    <value>Bawaan game</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwnDetail" xml:space="preserve">
+    <value>Game menerima kontroler apa adanya. Perubahan di mapping kontrolernya tetap berlaku.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControls" xml:space="preserve">
+    <value>Kontrol mouse</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsDetail" xml:space="preserve">
+    <value>Kontroler berfungsi sebagai mouse dan keyboard di game ini. Untuk game yang dibuat untuk mouse, seperti game membangun kota, dan untuk browser yang ditambahkan ke tab Game.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsIn0" xml:space="preserve">
+    <value>Kontrol mouse di {0}</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsPillOn0" xml:space="preserve">
+    <value>Tata letak {0} · tahan Menu untuk melihatnya</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsPillAntiCheat0" xml:space="preserve">
+    <value>Nonaktif: {0} memiliki anti-cheat</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsAntiCheat" xml:space="preserve">
+    <value>Game ini memiliki anti-cheat, yang dapat menganggap input mouse dan keyboard dari sebuah program sebagai kecurangan.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsActTwice" xml:space="preserve">
+    <value>Steam mencantumkan dukungan kontroler untuk game ini, jadi satu tombol bisa bekerja dua kali: di game dan sebagai mouse atau keyboard.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsSteamInput" xml:space="preserve">
+    <value>Jika Steam Input aktif untuk game ini, satu tombol bisa bekerja dua kali. Kamu bisa menonaktifkannya di Steam, di properti game pada bagian Kontroler.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsUnchecked" xml:space="preserve">
+    <value>Scarlett tidak dapat memeriksa apakah game ini memiliki anti-cheat. Biarkan nonaktif di game online.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayout" xml:space="preserve">
+    <value>Tata letak</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilder" xml:space="preserve">
+    <value>Membangun kota</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilderDetail" xml:space="preserve">
+    <value>Stik kanan menggerakkan penunjuk, stik kiri menggerakkan peta (W A S D). RT untuk klik, LT klik kanan, A adalah Spasi, B adalah Esc, LB dan RB memperbesar dengan roda mouse, dan D-pad berisi 1 sampai 4.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDown" xml:space="preserve">
+    <value>Tampilan atas</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDownDetail" xml:space="preserve">
+    <value>Stik kiri untuk berjalan (W A S D) dan stik kanan membidik di sekitar karakter. RT untuk klik, LT klik kanan, A adalah Spasi, X adalah R, Y adalah F, LB dan RB adalah Q dan E. Penunjuk tetap di sekitar karakter: di menu, gunakan trackpad atau layar sentuh, atau atur stik kanan ke Penunjuk.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktop" xml:space="preserve">
+    <value>Sama seperti desktop</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktopDetail" xml:space="preserve">
+    <value>Mapping desktop, seperti di aplikasi selain game. Untuk browser atau pemutar yang ditambahkan ke tab Game.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChangeTo0" xml:space="preserve">
+    <value>Ganti ke {0}? Tombol dan stik yang kamu ubah kembali ke tata letaknya.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutUse" xml:space="preserve">
+    <value>Ganti</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChanges" xml:space="preserve">
+    <value>Perubahanmu</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtons" xml:space="preserve">
+    <value>Tombol</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtonsDetail" xml:space="preserve">
+    <value>Atur fungsi setiap tombol di game ini, pada gambar kontroler.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseStickAim" xml:space="preserve">
+    <value>Membidik di sekitar karakter</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseAimReach" xml:space="preserve">
+    <value>Jarak dari karakter</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReachDetail" xml:space="preserve">
+    <value>Seberapa jauh penunjuk dari karakter. 100% mencapai tepi layar terdekat.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterX" xml:space="preserve">
+    <value>Karakter, kiri atau kanan</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterY" xml:space="preserve">
+    <value>Karakter, atas atau bawah</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterDetail" xml:space="preserve">
+    <value>Posisi karakter dari tengah layar. Ubah jika bidikan melenceng ke satu sisi.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReturns" xml:space="preserve">
+    <value>Penunjuk kembali ke karakter saat dilepas</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutReset" xml:space="preserve">
+    <value>Kembali ke tata letak</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutResetDetail" xml:space="preserve">
+    <value>Setiap tombol dan stik mengikuti tata letak. Kecepatan dan bidikan tetap.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseFunctionLayout0" xml:space="preserve">
+    <value>{0} (tata letak)</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseWheelUp" xml:space="preserve">
+    <value>Roda ke atas</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseWheelDown" xml:space="preserve">
+    <value>Roda ke bawah</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseControlsGames" xml:space="preserve">
+    <value>Game dengan Kontrol mouse</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsOffer" xml:space="preserve">
+    <value>Steam tidak mencantumkan dukungan kontroler untuk game ini  ·  tekan X untuk Kontrol mouse</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOn0" xml:space="preserve">
+    <value>Kontrol mouse aktif: {0}  ·  tekan X untuk mengganti</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOff" xml:space="preserve">
+    <value>Kontrol mouse nonaktif  ·  tekan X untuk mengaktifkan</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
   </data>
   <data name="OutsideGames" xml:space="preserve">
     <value>Di luar game</value>
@@ -10542,15 +10734,6 @@
   <data name="ChatBack" xml:space="preserve">
     <value>Kembali ke teman</value>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>Obrolan Steam</value>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>Balas di obrolan Steam</value>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>Pesan dengan {0} ada di obrolan Steam, yang terbuka di sini di Scarlett.</value>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>Scarlett belum bisa menampilkan pesan {0}.</value>
   </data>
@@ -10608,11 +10791,170 @@
   <data name="ChatUnconfirmed" xml:space="preserve">
     <value>Belum dikonfirmasi</value>
   </data>
+  <data name="ChatUnlisted0" xml:space="preserve">
+    <value>Belum dikonfirmasi: {0} menerimanya, tetapi tidak menampilkannya. Periksa di {0} sebelum mengirimnya lagi.</value>
+  </data>
+  <data name="ChatNotConfirmedTo0" xml:space="preserve">
+    <value>Pesanmu ke {0} belum dikonfirmasi</value>
+  </data>
   <data name="ChatNotSentTo0" xml:space="preserve">
     <value>Pesan Anda ke {0} tidak terkirim</value>
   </data>
   <data name="ChatCouldntSend" xml:space="preserve">
     <value>Tidak terkirim</value>
+  </data>
+  <data name="ChatPicture" xml:space="preserve">
+    <value>Gambar</value>
+  </data>
+  <data name="ChatSticker" xml:space="preserve">
+    <value>Stiker</value>
+  </data>
+  <data name="ChatClip" xml:space="preserve">
+    <value>Klip atau tangkapan layar</value>
+  </data>
+  <data name="ChatVoice" xml:space="preserve">
+    <value>Pesan suara</value>
+  </data>
+  <data name="ChatGame" xml:space="preserve">
+    <value>Game atau undangan</value>
+  </data>
+  <data name="ChatSeeIn0" xml:space="preserve">
+    <value>Lihat di aplikasi {0}</value>
+  </data>
+  <data name="ChatTyping0" xml:space="preserve">
+    <value>{0} sedang mengetik…</value>
+  </data>
+  <data name="ChatNotAllowed0" xml:space="preserve">
+    <value>Tidak terkirim: {0} tidak mengizinkannya. Mungkin karena pengaturan privasi.</value>
+  </data>
+  <data name="ChatTooFast" xml:space="preserve">
+    <value>Tidak terkirim: terlalu banyak pesan sekaligus. Tunggu sebentar.</value>
+  </data>
+  <data name="ChatStoppedRefused0" xml:space="preserve">
+    <value>{0} tidak mengizinkan Scarlett membuka obrolanmu</value>
+  </data>
+  <data name="ChatStoppedTooMuch0" xml:space="preserve">
+    <value>{0} mengatakan terlalu sering diminta</value>
+  </data>
+  <data name="ChatStoppedSignIn0" xml:space="preserve">
+    <value>{0} tidak lagi menerima info masuk Anda</value>
+  </data>
+  <data name="ChatStoppedElsewhere0" xml:space="preserve">
+    <value>Obrolan {0} Anda terbuka di tempat lain</value>
+  </data>
+  <data name="ChatStoppedNoAnswer0" xml:space="preserve">
+    <value>{0} tidak dapat dihubungi</value>
+  </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>Scarlett terlalu sering terhubung ke {0}. Coba lagi dalam satu jam</value>
+  </data>
+  <data name="ChatStoppedBody" xml:space="preserve">
+    <value>Scarlett berhenti dan tidak akan mencoba lagi sendiri.</value>
+  </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>Obrolan Steam (eksperimental)</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>Baca dan balas teman Steam di halaman Teman. Tidak resmi, dan tidak diizinkan oleh ketentuan Steam.</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>Tautkan akun Steam-mu dulu</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>Mengobrol dengan teman Steam di Scarlett</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>Tidak resmi, dan tidak diizinkan oleh ketentuan Steam</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>Steam dapat membatasi akun yang memakainya. Kami tidak mengetahui kasus seperti itu. Fitur ini bisa berhenti berfungsi kapan saja.</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>Teman melihatmu online di Steam selama halaman Teman terbuka</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>Juga jika kamu sebelumnya memilih Tak Terlihat. Kamu bisa mematikannya di bawah; pesan mungkin tidak akan masuk.</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>Juga jika kamu sebelumnya memilih Tak Terlihat. Kamu bisa mengubahnya di Pengaturan → Akun.</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>Memakai login Steam yang sudah ada</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>Scarlett tidak menyimpan kata sandi, kunci baru, atau pesan: hanya kapan kamu terakhir membuka percakapan.</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>Terhubung hanya selama halaman Teman terbuka</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>Tidak pernah saat kamu bermain. Kamu bisa mematikannya lagi di sini.</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>Tampilkan aku online di Steam</value>
+  </data>
+  <data name="EpicChatExperimental" xml:space="preserve">
+    <value>Obrolan Epic (eksperimental)</value>
+  </data>
+  <data name="EpicChatDescription" xml:space="preserve">
+    <value>Baca dan balas teman Epic di halaman Teman. Tidak resmi, dan tidak disetujui oleh Epic.</value>
+  </data>
+  <data name="EpicChatNeedsAccount" xml:space="preserve">
+    <value>Masuk ke Epic Games dulu</value>
+  </data>
+  <data name="EpicChatTitle" xml:space="preserve">
+    <value>Mengobrol dengan teman Epic di Scarlett</value>
+  </data>
+  <data name="EpicChatRisk" xml:space="preserve">
+    <value>Tidak resmi, dan tidak disetujui oleh Epic</value>
+  </data>
+  <data name="EpicChatRiskBody" xml:space="preserve">
+    <value>Epic dapat membatasi akun yang memakainya. Kami tidak mengetahui kasus seperti itu. Fitur ini bisa berhenti berfungsi kapan saja.</value>
+  </data>
+  <data name="EpicChatKey" xml:space="preserve">
+    <value>Pesan pertamamu menambahkan kunci ke akun Epic-mu</value>
+  </data>
+  <data name="EpicChatKeyBody" xml:space="preserve">
+    <value>Epic memerlukannya untuk menerima pesan. Kunci ini tidak bisa dihapus: habis sendiri setelah 60 hari. Selama kamu terus menulis, kunci baru ditambahkan kira-kira setiap 30 hari. Membaca tidak menambahkan apa pun.</value>
+  </data>
+  <data name="EpicChatStored" xml:space="preserve">
+    <value>Kunci disimpan di penyimpanan aman Windows</value>
+  </data>
+  <data name="EpicChatStoredBody" xml:space="preserve">
+    <value>Mematikan ini menghapusnya dari sana, sehingga tidak ada yang bisa memakainya. Scarlett tidak menyimpan pesan, hanya kapan kamu terakhir membuka percakapan.</value>
+  </data>
+  <data name="EpicChatOpenBody" xml:space="preserve">
+    <value>Tidak pernah saat kamu bermain. Filter kata Epic tidak diterapkan di sini. Kamu bisa mematikannya lagi di sini.</value>
+  </data>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>Filter kata Epic tidak diterapkan di sini. Kamu bisa mematikan obrolan ini lagi di Pengaturan → Akun.</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>Scarlett tidak akan mencoba lagi sendiri. Coba lagi nanti, atau mengobrol di aplikasi {0}.</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>Masuk lagi ke {0} di Pengaturan → Akun, lalu coba lagi.</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>Kamu atau orang tuamu bisa mengubahnya di akun {0}. Setelah itu, coba lagi.</value>
+  </data>
+  <data name="EpicChatKeyNotDeleted" xml:space="preserve">
+    <value>Obrolan Epic mati, tetapi Windows tidak dapat menghapus kuncinya. Nyalakan lalu matikan lagi untuk mencoba sekali lagi.</value>
+  </data>
+  <data name="ChatStoppedOff0" xml:space="preserve">
+    <value>Obrolan teks nonaktif di pengaturan {0} Anda</value>
+  </data>
+  <data name="XboxChat" xml:space="preserve">
+    <value>Obrolan Xbox</value>
+  </data>
+  <data name="XboxChatDescription" xml:space="preserve">
+    <value>Baca dan balas teman Xbox di halaman Teman. Tidak resmi, dan tidak disetujui oleh Microsoft.</value>
+  </data>
+  <data name="XboxChatNeedsAccount" xml:space="preserve">
+    <value>Masuk ke Xbox terlebih dahulu</value>
+  </data>
+  <data name="XboxChatIsOff" xml:space="preserve">
+    <value>Obrolan Xbox mati. Kamu bisa menyalakannya di Pengaturan → Akun.</value>
   </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
@@ -10807,5 +11149,13 @@
   <data name="EpicCouldntStart0" xml:space="preserve">
     <value>Pengunduh Epic tidak dapat memulai {0}. Coba lagi, atau mulai ulang Scarlett.</value>
     <comment>LaunchSurface.cs — Epic's downloader didn't start the game, for a reason Scarlett doesn't know; {0} = the game</comment>
+  </data>
+  <data name="DownloadFirst" xml:space="preserve">
+    <value>Unduh lebih dulu</value>
+    <comment>Downloads page: button on a waiting download (and Y on the controller). It starts before the other waiting ones, once the running download is through; the running one isn't interrupted. Not 'Download now'.</comment>
+  </data>
+  <data name="DownloadIsNext" xml:space="preserve">
+    <value>Berikutnya</value>
+    <comment>Downloads page: mark on the waiting download that starts after the running one. Short.</comment>
   </data>
 </root>

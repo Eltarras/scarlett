@@ -776,10 +776,12 @@ namespace Scarlett.Layout
                     // "With a prompt", "when offered" and "while it shows" depend on the launch, not on the layout.
                     Required("launch.cancel"), Required("launch.prompt.previous"), Required("launch.prompt.next"),
                     Required("launch.prompt.answer"), Required("launch.window.show"), Required("launch.window.back"),
+                    // Offered on the hint line for a game without controller support; the game's options have it too.
+                    Optional("launch.mouse-controls"),
                 },
                 Part("launch.stage"), Part("launch.progress"),
                 Part("launch.prompt", true, "launch.prompt.previous", "launch.prompt.next", "launch.prompt.answer", "launch.cancel",
-                    "launch.window.show", "launch.window.back"),
+                    "launch.window.show", "launch.window.back", "launch.mouse-controls"),
                 Part("launch.hint")),
 
             // Settings' frame below its head: the categories in a column (the rail layout) or as tiles (the hub layout), each
@@ -822,7 +824,7 @@ namespace Scarlett.Layout
                 new[] { "livingroom.quick-settings", "livingroom.running-games", "livingroom.running-game.actions", "livingroom.display" },
                 new[]
                 {
-                    "livingroom.quick-settings.open", "livingroom.running-games.open", "livingroom.running-game.open", "livingroom.audio-output",
+                    "livingroom.quick-settings.open", "livingroom.running-games.open", "livingroom.running-game.open",
                     "livingroom.launcher-display", "livingroom.wifi", "livingroom.bluetooth", "livingroom.controllers", "livingroom.game.return",
                     "livingroom.game.ask-close", "livingroom.game.force-close", "livingroom.display.select", "livingroom.checkout.open",
                 }.Select(Optional).ToArray()),

@@ -20,12 +20,17 @@
     <PackageReference Include="JsonSchema.Net" Version="7.4.0" />
     <!-- The plugin runtime's engine, as the app has it (PluginRuntimeTests). -->
     <PackageReference Include="Jint" Version="4.18.2" />
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.6.2" />
   </ItemGroup>
 
   <!-- Compile the launcher's platform-independent sources without loading WinUI. -->
   <ItemGroup>
     <Compile Include="../Scarlett/Services/ControllerMenuShortcut.cs" Link="Services/ControllerMenuShortcut.cs" />
     <Compile Include="../Scarlett/Services/HatSwitch.cs" Link="Services/HatSwitch.cs" />
+    <Compile Include="../Scarlett/Services/RawReports.cs" Link="Services/RawReports.cs" />
+    <Compile Include="../Scarlett/Services/PadReportLoop.cs" Link="Services/PadReportLoop.cs" />
+    <Compile Include="../Scarlett/Services/PadReadings.cs" Link="Services/PadReadings.cs" />
+    <Compile Include="../Scarlett/Services/FrozenLookPace.cs" Link="Services/FrozenLookPace.cs" />
     <Compile Include="../Scarlett/Services/DualSense.cs" Link="Services/DualSense.cs" />
     <Compile Include="../Scarlett/Services/PadFace.cs" Link="Services/PadFace.cs" />
     <Compile Include="../Scarlett/Services/WindowsControllerShortcuts.cs" Link="Services/WindowsControllerShortcuts.cs" />
@@ -61,6 +66,7 @@
     <Compile Include="../Scarlett/Controls/GridFit.cs" Link="Controls/GridFit.cs" />
     <Compile Include="../Scarlett/Controls/RingGlide.cs" Link="Controls/RingGlide.cs" />
     <Compile Include="../Scarlett/Controls/ListEdits.cs" Link="Controls/ListEdits.cs" />
+    <Compile Include="../Scarlett/Controls/PadRowFocus.cs" Link="Controls/PadRowFocus.cs" />
     <Compile Include="../Scarlett/Controls/HintPool.cs" Link="Controls/HintPool.cs" />
     <Compile Include="../Scarlett/Controls/ShelfWindow.cs" Link="Controls/ShelfWindow.cs" />
     <Compile Include="../Scarlett/Controls/ArtDecode.cs" Link="Controls/ArtDecode.cs" />
@@ -73,6 +79,7 @@
     <Compile Include="../Scarlett/Services/Library/Emulation/*.cs" LinkBase="Library/Emulation" />
     <Compile Include="../Scarlett/Services/AmdSoftwareRules.cs" Link="Services/AmdSoftwareRules.cs" />
     <Compile Include="../Scarlett/Services/SafeFile.cs" Link="Services/SafeFile.cs" />
+    <Compile Include="../Scarlett/Services/SecretCache.cs" Link="Services/SecretCache.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverCatalog.cs" Link="Services/Drivers/DriverCatalog.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverScripts.Repair.cs" Link="Services/Drivers/DriverScripts.Repair.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverChecks.cs" Link="Services/Drivers/DriverChecks.cs" />
@@ -81,6 +88,7 @@
     <Compile Include="../Scarlett/Services/LegionHandheld.cs" Link="Services/LegionHandheld.cs" />
     <Compile Include="../Scarlett/Services/ExperimentalFeatures.cs" Link="Services/ExperimentalFeatures.cs" />
     <Compile Include="../Scarlett/Services/UpdateCheck.Releases.cs" Link="Services/UpdateCheck.Releases.cs" />
+    <Compile Include="../Scarlett/Services/UpdateInstallers.cs" Link="Services/UpdateInstallers.cs" />
     <Compile Include="../Scarlett/Services/AllyButtonGestures.cs" Link="Services/AllyButtonGestures.cs" />
     <Compile Include="../Scarlett/Services/HoldShortcuts.cs" Link="Services/HoldShortcuts.cs" />
     <Compile Include="../Scarlett/Services/DeviceButtons.cs" Link="Services/DeviceButtons.cs" />
@@ -243,9 +251,16 @@
     <Compile Include="../Scarlett/Surfaces/Chat/ChatData.cs" Link="Surfaces/ChatData.cs" />
     <Compile Include="../Scarlett/Surfaces/Chat/ChatInbox.cs" Link="Surfaces/ChatInbox.cs" />
     <Compile Include="../Scarlett/Surfaces/Chat/ChatService.cs" Link="Surfaces/ChatService.cs" />
+    <Compile Include="../Scarlett/Surfaces/Chat/ChatLive.cs" Link="Surfaces/ChatLive.cs" />
+    <Compile Include="../Scarlett/Services/Library/ChatSocket.cs" Link="Library/ChatSocket.cs" />
+    <Compile Include="../Scarlett/Services/Library/XboxLiveMessages.cs" Link="Library/XboxLiveMessages.cs" />
     <Compile Include="../Scarlett/Surfaces/Chat/ChatViewModel.cs" Link="Surfaces/ChatViewModel.cs" />
     <Compile Include="../Scarlett/Services/Library/XboxMessageData.cs" Link="Library/XboxMessageData.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamChatData.cs" Link="Library/SteamChatData.cs" />
+    <Compile Include="../Scarlett/Services/Library/EpicChatData.cs" Link="Library/EpicChatData.cs" />
+    <Compile Include="../Scarlett/Services/Library/EpicChatSession.cs" Link="Library/EpicChatSession.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamWire.cs" Link="Library/SteamWire.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamChatSession.cs" Link="Library/SteamChatSession.cs" />
     <Compile Include="../Scarlett/Surfaces/Friends/FriendsLastKnown.cs" Link="Surfaces/FriendsLastKnown.cs" />
     <Compile Include="../Scarlett/Surfaces/Friends/SpotlightFit.cs" Link="Surfaces/SpotlightFit.cs" />
     <Compile Include="../Scarlett/Surfaces/Friends/FriendsStatus.cs" Link="Surfaces/FriendsStatus.cs" />
@@ -275,6 +290,8 @@
     <Compile Include="../Scarlett/Surfaces/Library/LibraryCollections.cs" Link="Surfaces/LibraryCollections.cs" />
     <Compile Include="../Scarlett/Surfaces/Home/HomeViewModel.cs" Link="Surfaces/HomeViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Home/HomeShelves.cs" Link="Surfaces/HomeShelves.cs" />
+    <Compile Include="../Scarlett/Surfaces/GamePage/GamePageLook.cs" Link="Surfaces/GamePageLook.cs" />
+    <Compile Include="../Scarlett/Surfaces/Home/GamePress.cs" Link="Surfaces/GamePress.cs" />
     <Compile Include="../Scarlett/Surfaces/GamePage/GamePageViewModel.cs" Link="Surfaces/GamePageViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/GamePage/GamePerformanceStrip.cs" Link="Surfaces/GamePerformanceStrip.cs" />
     <Compile Include="../Scarlett/Surfaces/LivingRoom/LivingRoomViewModel.cs" Link="Surfaces/LivingRoomViewModel.cs" />
@@ -299,8 +316,20 @@
     <Compile Include="../Scarlett/Services/DesktopMap.cs" Link="Services/DesktopMap.cs" />
     <Compile Include="../Scarlett/Services/DesktopControls.cs" Link="Services/DesktopControls.cs" />
     <Compile Include="../Scarlett/Services/DesktopPointer.cs" Link="Services/DesktopPointer.cs" />
+    <Compile Include="../Scarlett/Models/GameMouseControls.cs" Link="Models/GameMouseControls.cs" />
+    <Compile Include="../Scarlett/Services/MouseControls/MouseLayouts.cs" Link="MouseControls/MouseLayouts.cs" />
+    <Compile Include="../Scarlett/Services/MouseControls/StickAim.cs" Link="MouseControls/StickAim.cs" />
+    <Compile Include="../Scarlett/Services/MouseControls/SteamControls.cs" Link="MouseControls/SteamControls.cs" />
+    <Compile Include="../Scarlett/Services/MouseControls/GameControlsRules.cs" Link="MouseControls/GameControlsRules.cs" />
     <Compile Include="../Scarlett/Services/DesktopAimAssist.cs" Link="Services/DesktopAimAssist.cs" />
     <Compile Include="../Scarlett/Services/Library/AchievementRules.cs" Link="Library/AchievementRules.cs" />
+    <!-- What the stores' own files and answers say is installed, owned and played, and a downloaded update. -->
+    <Compile Include="../Scarlett/Services/Library/SteamManifest.cs" Link="Library/SteamManifest.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamCommunity.Pages.cs" Link="Library/SteamCommunity.Pages.cs" />
+    <Compile Include="../Scarlett/Services/Library/EpicManifest.cs" Link="Library/EpicManifest.cs" />
+    <Compile Include="../Scarlett/Services/Library/XboxPackageNames.cs" Link="Library/XboxPackageNames.cs" />
+    <Compile Include="../Scarlett/Services/Library/GameLaunchOptions.Programs.cs" Link="Library/GameLaunchOptions.Programs.cs" />
+    <Compile Include="../Scarlett/Services/UpdateCheck.Download.cs" Link="Services/UpdateCheck.Download.cs" />
     <Compile Include="../Scarlett/HostApi/HostEvent.cs" Link="HostApi/HostEvent.cs" />
     <Compile Include="../Scarlett/HostApi/EventBus.cs" Link="HostApi/EventBus.cs" />
     <Compile Include="../Scarlett/HostApi/GameInfo.cs" Link="HostApi/GameInfo.cs" />
@@ -381,6 +410,7 @@
     <Compile Include="../Scarlett/Layout/LaunchLayout.cs" Link="Layout/LaunchLayout.cs" />
     <Compile Include="../Scarlett/Layout/CarouselWindow.cs" Link="Layout/CarouselWindow.cs" />
     <Compile Include="../Scarlett/Layout/HomeRowScroll.cs" Link="Layout/HomeRowScroll.cs" />
+    <Compile Include="../Scarlett/Layout/HomeRowRingMove.cs" Link="Layout/HomeRowRingMove.cs" />
     <Compile Include="../tools/theme-check/ThemeSchemas.cs" Link="ThemeCheck/ThemeSchemas.cs" />
     <Compile Include="../tools/theme-check/ThemeCheck.cs" Link="ThemeCheck/ThemeCheck.cs" />
     <Compile Include="../tools/theme-check/PluginTool.cs" Link="ThemeCheck/PluginTool.cs" />
@@ -404,5 +434,17 @@
   <!-- The theme preview's gate (docs/theme-packages.md, section 4): PluginRuntime asks it before a plugin's handlers run. -->
   <ItemGroup>
     <Compile Include="../Scarlett/Surfaces/Themes/ThemePreview.cs" Link="Surfaces/ThemePreview.cs" />
+  </ItemGroup>
+  <!-- Power, game presets and sleep: what is saved before a risky change and put back after it, also after a crash. -->
+  <ItemGroup>
+    <Compile Include="../Scarlett/Services/PresetSwitch.cs" Link="Services/PresetSwitch.cs" />
+    <Compile Include="../Scarlett/Services/SafeStartRecord.cs" Link="Services/SafeStartRecord.cs" />
+    <Compile Include="../Scarlett/Services/Power/BoostPlans.cs" Link="Power/BoostPlans.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/DimmedScreen.cs" Link="Sleep/DimmedScreen.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/ControllerOffSwitch.cs" Link="Sleep/ControllerOffSwitch.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/OwnSleepTimeout.cs" Link="Sleep/OwnSleepTimeout.cs" />
+    <Compile Include="../Scarlett/Services/Devices/HoldFlag.cs" Link="Devices/HoldFlag.cs" />
+    <Compile Include="../Scarlett/Services/Devices/HeldControllerPower.cs" Link="Devices/HeldControllerPower.cs" />
+    <Compile Include="../Scarlett/Services/Devices/IHandheld.cs" Link="Devices/IHandheld.cs" />
   </ItemGroup>
 </Project>

@@ -282,5 +282,30 @@ namespace Scarlett.Services.Sleep
         /// two get through, so a few beats over a long sleep still count as asleep.
         /// </summary>
         public static bool WasAwake(int beats, double minutes) => beats >= 3 && beats >= minutes / 2;
+
+        /// <summary>A sleep this long outlasted the hibernate timeout it had (0: it had none).</summary>
+        public static bool TimeoutPassed(int timeoutSeconds, double minutes) => timeoutSeconds > 0 && minutes * 60 >= timeoutSeconds;
+
+        /// <summary>
+        /// A finished sleep as it is remembered. <paramref name="applied"/>: the timeouts in the plans as it began; the one
+        /// for the power source it began on counted. <paramref name="hibernated"/>: Windows' own record
+        /// (<see cref="Hibernated"/>), or null to go by the time.
+        /// </summary>
+        public static SleepRecord Record(DateTime start, double minutes, bool onBattery, double? startPercent, bool wokeOnBattery, double? endPercent,
+            HibernateTimes? applied, bool? hibernated)
+        {
+            int timeoutSeconds = Math.Max(0, applied == null ? 0 : onBattery ? applied.Dc : applied.Ac ?? 0);
+            return new SleepRecord
+            {
+                Start = start,
+                Minutes = minutes,
+                OnBattery = onBattery,
+                WokeOnBattery = wokeOnBattery,
+                StartPercent = startPercent,
+                EndPercent = endPercent,
+                TimeoutSeconds = timeoutSeconds,
+                Hibernated = hibernated ?? TimeoutPassed(timeoutSeconds, minutes),
+            };
+        }
     }
 }

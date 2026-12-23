@@ -630,7 +630,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameLogosDescription" xml:space="preserve">
-    <value>Show the game's logo as its title on Home. Turn off to show the name in plain text.</value>
+    <value>Show the game's logo as its title on Home and on game pages. Turn off to show the name in plain text.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameName" xml:space="preserve">
@@ -660,6 +660,34 @@
   <data name="GamesShownDescription" xml:space="preserve">
     <value>Choose how many recent games appear on the Home shelf.</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OpeningGames" xml:space="preserve">
+    <value>Opening games</value>
+    <comment>Settings → Home, section heading</comment>
+  </data>
+  <data name="PressAOnAGame" xml:space="preserve">
+    <value>When you press A on a game</value>
+    <comment>Settings → Home; A is the controller button</comment>
+  </data>
+  <data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>On Home and in the Library, for games and apps that are closed. The other choice is always under ≡ Options.</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+  </data>
+  <data name="PressAOpensPage" xml:space="preserve">
+    <value>Open its page</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="PressAStarts" xml:space="preserve">
+    <value>Start it</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="GamePage" xml:space="preserve">
+    <value>Game page</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+  </data>
+  <data name="AppPage" xml:space="preserve">
+    <value>App page</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
   </data>
   <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>Games with their own map</value>
@@ -1044,10 +1072,6 @@
   <data name="MoveBetweenOptionsPreviewWhereSuspended" xml:space="preserve">
     <value>Move between the options to preview where your suspended games appear on Home.</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="MoveUp" xml:space="preserve">
-    <value>Move up</value>
-    <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="NavigationSounds" xml:space="preserve">
     <value>Navigation sounds</value>
@@ -2326,7 +2350,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="MinimalUiDescription" xml:space="preserve">
-    <value>Hide the source pill and the standalone Jump back in heading on Home.</value>
+    <value>Hide the standalone Jump back in heading on Home, and the labels above a game's name that say where it's from, on Home and on game pages.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ExperimentalDeviceName" xml:space="preserve">
@@ -4233,6 +4257,10 @@
     <value>Not changed (the admin prompt was declined or failed)</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="NotChangedBlockedBySecurity" xml:space="preserve">
+    <value>Not changed (Windows or your security software blocked it)</value>
+    <comment>ControlSwitchFlow.cs: antivirus or a Windows policy stopped the admin step from running, before or after its prompt</comment>
+  </data>
   <data name="EasiestTakesOverTheLaunchersSignIn" xml:space="preserve">
     <value>Easiest: takes over the launcher’s sign-in on this device, nothing to type. The launcher signs out.</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -4581,10 +4609,6 @@
     <value>Audio output</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="SwitchBetweenTheTvSpeakersAndHeadphones" xml:space="preserve">
-    <value>Switch between the TV, speakers, and headphones.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="LauncherDisplay" xml:space="preserve">
     <value>Launcher display</value>
     <comment>ShellPage.LivingRoom.cs</comment>
@@ -4641,16 +4665,8 @@
     <value> · Main display</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="CurrentOutput" xml:space="preserve">
-    <value>Current output</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="CouldnTSwitchAudioTrySoundSettings" xml:space="preserve">
     <value>Couldn’t switch audio. Try Windows sound settings.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="WindowsSoundSettings" xml:space="preserve">
-    <value>Windows sound settings</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
   <data name="WindowsHasNoWiFiAdapter" xml:space="preserve">
@@ -6710,9 +6726,25 @@
     <value>Frame counter not set up: the admin prompt was declined.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FrameCounterSetupNoAccess" xml:space="preserve">
-    <value>Frame counter not set up: Windows didn't give your account access to the graphics events.</value>
+  <data name="FrameCounterSetupStopped" xml:space="preserve">
+    <value>Frame counter not set up: something on this device stopped the setup, most likely security software or a PowerShell restriction. Allow it there, then try again.</value>
+    <comment>ShellPage.OverlaySettings.cs — the approved setup command was stopped before it was done</comment>
+  </data>
+  <data name="FrameCounterSetupRefused" xml:space="preserve">
+    <value>Frame counter not set up: Windows refused to change its permissions, even with your approval. Security software or a policy may be protecting them.</value>
+    <comment>ShellPage.OverlaySettings.cs — the command ran, and Windows refused the change</comment>
+  </data>
+  <data name="FrameCounterSetupStillRefused" xml:space="preserve">
+    <value>The setup went through, but Windows still doesn't let Scarlett read frames. Restart the device, then try again.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupBusy" xml:space="preserve">
+    <value>Frame counter not available right now: Windows can't start another recording of its events. Close other overlays and monitoring apps, or restart, then try again.</value>
+    <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
+  </data>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>Frame counter not set up. Send us the details with Report a problem in Settings → Updates and about.</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>Set up Enhanced sleep</value>
@@ -6965,6 +6997,170 @@
   <data name="DesktopMapDescription" xml:space="preserve">
     <value>Used in apps that aren't games: pointer, scroll and keys.</value>
     <comment>ShellPage.ControllerPanel.cs</comment>
+  </data>
+  <data name="GameControls" xml:space="preserve">
+    <value>Controls</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsDetail" xml:space="preserve">
+    <value>Its own or mouse controls</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwn" xml:space="preserve">
+    <value>Game's own</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwnDetail" xml:space="preserve">
+    <value>The game gets the controller as it is. Changes in its controller map still apply.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControls" xml:space="preserve">
+    <value>Mouse controls</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsDetail" xml:space="preserve">
+    <value>The controller works as mouse and keyboard in this game. For games made for a mouse, such as city builders, and for a browser added to the Games tab.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsIn0" xml:space="preserve">
+    <value>Mouse controls in {0}</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsPillOn0" xml:space="preserve">
+    <value>{0} layout · hold Menu for the layout</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsPillAntiCheat0" xml:space="preserve">
+    <value>Off: {0} has anti-cheat</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsAntiCheat" xml:space="preserve">
+    <value>This game has anti-cheat, which can take a program's mouse and keyboard input for cheating.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsActTwice" xml:space="preserve">
+    <value>Steam lists controller support for this game, so a button may act twice: once in the game and once as mouse or keyboard.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsSteamInput" xml:space="preserve">
+    <value>If Steam Input is on for this game, a button may act twice. You can turn it off in Steam, in the game's properties under Controller.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsUnchecked" xml:space="preserve">
+    <value>Scarlett couldn't check this game for anti-cheat. Leave this off in online games.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayout" xml:space="preserve">
+    <value>Layout</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilder" xml:space="preserve">
+    <value>City builder</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilderDetail" xml:space="preserve">
+    <value>The right stick moves the pointer, the left stick the map (W A S D). RT clicks, LT is a right click, A is Space, B is Esc, the bumpers zoom with the wheel, and the D-pad has 1 to 4.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDown" xml:space="preserve">
+    <value>Top-down</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDownDetail" xml:space="preserve">
+    <value>The left stick walks (W A S D) and the right stick aims around the character. RT clicks, LT is a right click, A is Space, X is R, Y is F, the bumpers are Q and E. The pointer stays around the character: in menus use the trackpad or touchscreen, or set the right stick to Pointer.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktop" xml:space="preserve">
+    <value>Same as desktop</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktopDetail" xml:space="preserve">
+    <value>The Desktop map, as in apps that aren't games. For a browser or player added to the Games tab.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChangeTo0" xml:space="preserve">
+    <value>Change to {0}? The buttons and sticks you changed go back to the layout's.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutUse" xml:space="preserve">
+    <value>Change</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChanges" xml:space="preserve">
+    <value>Your changes</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtons" xml:space="preserve">
+    <value>Buttons</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtonsDetail" xml:space="preserve">
+    <value>Set what each button does in this game, on the controller picture.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseStickAim" xml:space="preserve">
+    <value>Aim around the character</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseAimReach" xml:space="preserve">
+    <value>Distance from the character</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReachDetail" xml:space="preserve">
+    <value>How far from the character the pointer sits. 100% reaches the nearer edge of the screen.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterX" xml:space="preserve">
+    <value>Character, left or right</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterY" xml:space="preserve">
+    <value>Character, up or down</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterDetail" xml:space="preserve">
+    <value>Where the character stands, from the middle of the screen. Change it if the aim is off to one side.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReturns" xml:space="preserve">
+    <value>Pointer back to the character when let go</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutReset" xml:space="preserve">
+    <value>Back to the layout</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutResetDetail" xml:space="preserve">
+    <value>Every button and stick does what the layout has. Speeds and aim stay.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseFunctionLayout0" xml:space="preserve">
+    <value>{0} (layout)</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseWheelUp" xml:space="preserve">
+    <value>Wheel up</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseWheelDown" xml:space="preserve">
+    <value>Wheel down</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseControlsGames" xml:space="preserve">
+    <value>Games with Mouse controls</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsOffer" xml:space="preserve">
+    <value>Steam lists no controller support for this game  ·  press X for Mouse controls</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOn0" xml:space="preserve">
+    <value>Mouse controls on: {0}  ·  press X to change</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOff" xml:space="preserve">
+    <value>Mouse controls off  ·  press X to turn them on</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
   </data>
   <data name="OutsideGames" xml:space="preserve">
     <value>Outside games</value>
@@ -11113,18 +11309,6 @@
     <value>Back to friends</value>
     <comment>Hint for B in a conversation: back to the list of friends</comment>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>Steam chat</value>
-    <comment>Friends page: X on a Steam friend, opens Steam's own chat page inside Scarlett</comment>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>Reply in Steam chat</value>
-    <comment>Button under a Steam conversation that can only be read here; opens Steam's own chat page</comment>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>Messages with {0} are in Steam's own chat, which opens here in Scarlett.</value>
-    <comment>Friends page, in place of the messages with a Steam friend. {0} is their name</comment>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>Scarlett can't show {0} messages yet.</value>
     <comment>Friends page, in place of the messages with a friend on a service Scarlett has no messages for. {0} is the service (Epic)</comment>
@@ -11201,6 +11385,12 @@
     <value>Not confirmed yet</value>
     <comment>Under a message the service took while the conversation couldn't be read, so it isn't known yet whether it arrived</comment>
   </data>
+  <data name="ChatUnlisted0" xml:space="preserve">
+    <value>Not confirmed: {0} took it but doesn't list it. Check in {0} before sending it again.</value>
+  </data>
+  <data name="ChatNotConfirmedTo0" xml:space="preserve">
+    <value>Your message to {0} isn't confirmed</value>
+  </data>
   <data name="ChatNotSentTo0" xml:space="preserve">
     <value>Your message to {0} wasn't sent</value>
     <comment>Notice when a message didn't go and the player is elsewhere by then. {0} is the friend's name</comment>
@@ -11208,6 +11398,159 @@
   <data name="ChatCouldntSend" xml:space="preserve">
     <value>Not sent</value>
     <comment>Under a message the service refused, or took and never listed</comment>
+  </data>
+  <data name="ChatPicture" xml:space="preserve">
+    <value>Picture</value>
+  </data>
+  <data name="ChatSticker" xml:space="preserve">
+    <value>Sticker</value>
+  </data>
+  <data name="ChatClip" xml:space="preserve">
+    <value>Clip or screenshot</value>
+  </data>
+  <data name="ChatVoice" xml:space="preserve">
+    <value>Voice message</value>
+  </data>
+  <data name="ChatGame" xml:space="preserve">
+    <value>Game or invite</value>
+  </data>
+  <data name="ChatSeeIn0" xml:space="preserve">
+    <value>See it in {0}'s own app</value>
+  </data>
+  <data name="ChatTyping0" xml:space="preserve">
+    <value>{0} is typing…</value>
+  </data>
+  <data name="ChatNotAllowed0" xml:space="preserve">
+    <value>Not sent: {0} didn't allow it. Privacy settings may be why.</value>
+  </data>
+  <data name="ChatTooFast" xml:space="preserve">
+    <value>Not sent: too many messages at once. Wait a little.</value>
+  </data>
+  <data name="ChatStoppedRefused0" xml:space="preserve">
+    <value>{0} didn't let Scarlett into your chat</value>
+  </data>
+  <data name="ChatStoppedTooMuch0" xml:space="preserve">
+    <value>{0} says it was asked too often</value>
+  </data>
+  <data name="ChatStoppedSignIn0" xml:space="preserve">
+    <value>{0} no longer takes your sign-in</value>
+  </data>
+  <data name="ChatStoppedElsewhere0" xml:space="preserve">
+    <value>Your {0} chat is open somewhere else</value>
+  </data>
+  <data name="ChatStoppedNoAnswer0" xml:space="preserve">
+    <value>{0} can't be reached</value>
+  </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>Scarlett connected to {0} too often. Try again in an hour</value>
+  </data>
+  <data name="ChatStoppedBody" xml:space="preserve">
+    <value>Scarlett stopped and won't try again by itself.</value>
+  </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>Steam chat (experimental)</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>Read and answer Steam friends on the Friends page. Unofficial, and not allowed by Steam's terms.</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>Link your Steam account first</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>Chat with Steam friends in Scarlett</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>Unofficial, and not allowed by Steam's terms</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>Steam could limit an account that uses it. We know of no such case. It may stop working at any time.</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>Friends see you online on Steam while the Friends page is open</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>Also if you had chosen Invisible. You can turn that off below; messages may then not arrive.</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>Also if you had chosen Invisible. You can change that in Settings → Accounts.</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>Uses the Steam sign-in you already have</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>Scarlett saves no new password or key, and no messages: only when you last opened a conversation.</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>Connected only while the Friends page is open</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>Never while you play. You can turn it off again here.</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>Show me as online on Steam</value>
+  </data>
+  <data name="EpicChatExperimental" xml:space="preserve">
+    <value>Epic chat (experimental)</value>
+  </data>
+  <data name="EpicChatDescription" xml:space="preserve">
+    <value>Read and answer Epic friends on the Friends page. Unofficial, and not approved by Epic.</value>
+  </data>
+  <data name="EpicChatNeedsAccount" xml:space="preserve">
+    <value>Sign in to Epic Games first</value>
+  </data>
+  <data name="EpicChatTitle" xml:space="preserve">
+    <value>Chat with Epic friends in Scarlett</value>
+  </data>
+  <data name="EpicChatRisk" xml:space="preserve">
+    <value>Unofficial, and not approved by Epic</value>
+  </data>
+  <data name="EpicChatRiskBody" xml:space="preserve">
+    <value>Epic could limit an account that uses it. We know of no such case. It may stop working at any time.</value>
+  </data>
+  <data name="EpicChatKey" xml:space="preserve">
+    <value>Your first message adds a key to your Epic account</value>
+  </data>
+  <data name="EpicChatKeyBody" xml:space="preserve">
+    <value>Epic needs it to accept messages. It can't be removed: it runs out by itself after 60 days. While you keep writing, a new one is added about every 30 days. Reading adds nothing.</value>
+  </data>
+  <data name="EpicChatStored" xml:space="preserve">
+    <value>The key is kept in Windows' safe storage</value>
+  </data>
+  <data name="EpicChatStoredBody" xml:space="preserve">
+    <value>Turning this off deletes it there, so nobody can use it. Scarlett saves no messages, only when you last opened a conversation.</value>
+  </data>
+  <data name="EpicChatOpenBody" xml:space="preserve">
+    <value>Never while you play. Epic's word filter isn't applied here. You can turn it off again here.</value>
+  </data>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>Epic's word filter isn't applied here. You can turn this off again in Settings → Accounts.</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>Scarlett won't ask again by itself. Try again later, or chat in {0}'s own app.</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>Sign in to {0} again in Settings → Accounts, then try again.</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>You or a parent can change that in your {0} account. Then try again.</value>
+  </data>
+  <data name="EpicChatKeyNotDeleted" xml:space="preserve">
+    <value>Epic chat is off, but Windows couldn't delete its key. Turn it on and off again to try once more.</value>
+  </data>
+  <data name="ChatStoppedOff0" xml:space="preserve">
+    <value>Text chat is off in your {0} settings</value>
+  </data>
+  <data name="XboxChat" xml:space="preserve">
+    <value>Xbox chat</value>
+  </data>
+  <data name="XboxChatDescription" xml:space="preserve">
+    <value>Read and answer Xbox friends on the Friends page. Unofficial, and not approved by Microsoft.</value>
+  </data>
+  <data name="XboxChatNeedsAccount" xml:space="preserve">
+    <value>Sign in to Xbox first</value>
+  </data>
+  <data name="XboxChatIsOff" xml:space="preserve">
+    <value>Xbox chat is off. You can turn it on in Settings → Accounts.</value>
   </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
@@ -11419,5 +11762,13 @@
   <data name="EpicCouldntStart0" xml:space="preserve">
     <value>Epic's downloader couldn't start {0}. Try again, or restart Scarlett.</value>
     <comment>LaunchSurface.cs — Epic's downloader didn't start the game, for a reason Scarlett doesn't know; {0} = the game</comment>
+  </data>
+  <data name="DownloadFirst" xml:space="preserve">
+    <value>Download first</value>
+    <comment>Downloads page: button on a waiting download (and Y on the controller). It starts before the other waiting ones, once the running download is through; the running one isn't interrupted. Not 'Download now'.</comment>
+  </data>
+  <data name="DownloadIsNext" xml:space="preserve">
+    <value>Next</value>
+    <comment>Downloads page: mark on the waiting download that starts after the running one. Short.</comment>
   </data>
 </root>

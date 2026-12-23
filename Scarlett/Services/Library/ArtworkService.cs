@@ -178,7 +178,28 @@ namespace Scarlett.Services.Library
             catch (Exception ex) { DebugLogger.Log($"[Art] thumbnail cleanup failed: {ex.Message}"); }
         });
 
-        public static string? ApiKey => SettingsStore.Clean(SettingsStore.Data.SteamGridDbApiKey);
+        /// <summary>
+        /// The player's SteamGridDB key, or null for none. While Windows hasn't said whether there is one, null too, and it
+        /// counts as a request that failed: art looked for meanwhile isn't noted as not found (<see cref="RememberMiss"/>).
+        /// </summary>
+        public static string? ApiKey
+        {
+            get
+            {
+                if (SettingsStore.Clean(SettingsStore.Data.SteamGridDbApiKey) is { } key) return key;
+                if (KeyNotKnown) RequestFailed();
+                return null;
+            }
+        }
+
+        /// <summary>Windows hasn't said whether there is a key.</summary>
+        public static bool KeyNotKnown => SecretStore.Unreadable(SecretStore.SteamGridDb);
+
+        /// <summary>Windows says now whether there is a key: with one, the banners are looked for.</summary>
+        internal static void KeyAnswered()
+        {
+            if (ApiKey != null) FillHeroesSoon(FillAgainDelay);
+        }
 
         // ── Banner fill ─────────────────────────────────────────────────
 
@@ -325,14 +346,15 @@ namespace Scarlett.Services.Library
             var xbox = XboxChoiceAsync(game, kind, search);
             var steam = SteamChoiceAsync(game, kind, search);
             var launchBox = LaunchBoxChoicesAsync(kind, search ?? game.MatchName);
-            bool hasKey = ApiKey != null;
+            await SecretStore.ReadAsync(SecretStore.SteamGridDb);
+            bool hasKey = ApiKey != null, notKnown = KeyNotKnown;
             int rejectedBefore = Volatile.Read(ref _sgdbKeyRejections), failedBefore = Volatile.Read(ref _sgdbFailures);
             var community = !hasKey ? Task.FromResult(new List<ArtChoice>())
                 : search == null ? SgdbPickerChoicesAsync(game, kind) : SgdbSearchChoicesAsync(search, kind);
             var choices = await community;
             // Counted over the search's own time, so a background banner fill's request can count too: it asks the same
             // site with the same key, so what it met holds for this search as well.
-            var sgdb = !hasKey ? SgdbSearchState.NoKey
+            var sgdb = !hasKey ? notKnown ? SgdbSearchState.Unreachable : SgdbSearchState.NoKey
                 : Volatile.Read(ref _sgdbKeyRejections) != rejectedBefore ? SgdbSearchState.KeyRejected
                 : Volatile.Read(ref _sgdbFailures) != failedBefore && choices.Count == 0 ? SgdbSearchState.Unreachable
                 : SgdbSearchState.Searched;

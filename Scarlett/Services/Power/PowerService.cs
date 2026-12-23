@@ -418,7 +418,8 @@ namespace Scarlett.Services.Power
             // Taking the device also gives the access the frame counter and Enhanced sleep need (the player into
             // Performance Log Users, and on the Allys without an Xbox button the power button permission), so whoever
             // takes device control is never asked again for those. It can't fail the handoff (see HandoffScript).
-            string access = scarlett ? Sleep.PowerButtonAccessService.HandoffScript() : "";
+            string accessRun = FpsSetup.NewRun();
+            string access = scarlett ? Sleep.PowerButtonAccessService.HandoffScript(accessRun) : "";
             string script = access.Length == 0 ? others : others.Length == 0 ? access : others + "\n" + access;
             bool makerOn = !scarlett && into.Maker;
             DebugLogger.Log($"[Power] handing control from {(ScarlettControl ? "Scarlett" : owner.Name)} to {(scarlett ? "Scarlett" : into.Name)}");
@@ -426,7 +427,11 @@ namespace Scarlett.Services.Power
             void OnStep(string marker) { if (ControlSoftware.StepFor(marker) is { } step) steps.Reach(step); }
             // Handing back works without a backend too: only Armoury Crate was ever switched off on such a device.
             if (!await (Backend?.SetOemSoftwareEnabledAsync(makerOn, scarlett, script, OnStep)
-                ?? ArmouryCrateServices.SetEnabledAsync(makerOn, scarlettWidget: !makerOn, script, OnStep))) return false;
+                ?? ArmouryCrateServices.SetEnabledAsync(makerOn, scarlettWidget: !makerOn, script, OnStep)))
+            {
+                if (access.Length > 0) FpsService.HandoffEnded(accessRun, finished: false);
+                return false;
+            }
             if (target == ControlSoftware.GHelper)
             {
                 // Still G-Helper's step: the handoff only asked its task to start it.
@@ -444,7 +449,11 @@ namespace Scarlett.Services.Power
             SettingsStore.Data.DeviceControlApp = scarlett ? owner.Id : target;
             SettingsStore.Save();
             Backend?.ControlChanged();
-            if (access.Length > 0) Sleep.PowerButtonAccessService.AccessChanged("Scarlett took device control");
+            if (access.Length > 0)
+            {
+                Sleep.PowerButtonAccessService.AccessChanged("Scarlett took device control");
+                FpsService.HandoffEnded(accessRun, finished: true);
+            }
             // CPU boost is Scarlett's only while it controls performance: the power plans get their own values back.
             if (!scarlett) CpuBoost.Release();
             await ControlApps.RefreshAsync();
@@ -883,6 +892,12 @@ namespace Scarlett.Services.Power
         internal static bool DynamicLimitStands(int chosen, DateTime at) =>
             LimitInForce
             && PowerWays.MayDecide(chosen, _applied, at - _limitSince, DynamicSettle);
+
+        /// <summary>
+        /// Whether <paramref name="chosen"/> is the limit in force, however short: the next write may follow, but a frame
+        /// rate read now may still be the limit's before (<see cref="DynamicLimitStands"/>). UI thread.
+        /// </summary>
+        internal static bool DynamicLimitInForce(int chosen) => LimitInForce && chosen == _applied;
 
         /// <summary>The limit asked for is the chip's now: no plan switch under way, no write on its way, and read back where the backend reads back.</summary>
         internal static bool LimitInForce => Backend is { Busy: false, WritePending: false, LimitConfirmed: true };

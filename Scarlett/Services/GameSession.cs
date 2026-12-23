@@ -198,6 +198,16 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// Press or release a key by its place on the keyboard (a set 1 scan code) instead of its letter, as a game's W A S D
+        /// are meant. False when Windows refused it.
+        /// </summary>
+        internal static bool SetScanKey(ushort scan, bool down)
+        {
+            var input = new INPUT { type = 1, ki = new KEYBDINPUT { wScan = scan, dwFlags = 8u /*SCANCODE*/ | (down ? 0u : 2u) } };
+            return SendOneInput(1, ref input, InputSize) == 1;
+        }
+
+        /// <summary>
         /// Move the mouse by a relative amount (gyro aiming), injected the same way as the mapped keys. Games that read
         /// raw mouse input get these counts as they are; the desktop cursor follows Windows' pointer speed. False when
         /// Windows refused it (a game running as administrator doesn't take input from Scarlett). Called a few hundred

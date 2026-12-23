@@ -1,67 +1,84 @@
 using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Scarlett.Services.Library
 {
     /// <summary>
-    /// Steam messages with friends, read with the sign-in in SteamCommunity.cs. Reading only: Steam takes messages over
-    /// the connection its own chat uses, not over the Web API, so the page offers Steam's chat to answer. Written from
-    /// public descriptions of the service and not yet tried with a real account: whether Steam takes this sign-in's token
-    /// here is unknown.
+    /// Steam messages with friends, over the connection Steam's own web chat uses (<see cref="SteamChatSession"/>), with the
+    /// sign-in in SteamCommunity.cs. Experimental and off until the player turns it on (Settings → Accounts → Steam chat, or
+    /// beside a Steam friend), after being told that Steam's terms don't allow it: while off nothing is asked of Steam's
+    /// chat. Everything goes over that one connection, which stands only while the Friends page shows.
     /// </summary>
     internal sealed class SteamChat : IChatService
     {
         internal const string Base = "https://api.steampowered.com/IFriendMessagesService/";
-        /// <summary>The conversations, newest first: the inbox.</summary>
+        /// <summary>The conversations, newest first. Only ChatCheck asks this way.</summary>
         internal const string SessionsQuery = "GetActiveMessageSessions/v1/?lastmessage_since=0&only_sessions_with_messages=true";
         private const int PageSize = 30;
 
+        private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+        private static readonly ChatAbilities Off = new(Read: false, Send: false, History: false, Unread: false, MaxLength: 0),
+            // The longest Steam takes isn't published; its own page stops at 5000 and reports say 2048.
+            On = new(Read: true, Send: true, History: true, Unread: true, MaxLength: 2000, Rewrites: true);
+
+        private volatile SteamChatSession? _session;
+        private Action<ChatEvent>? _said;
+
         public FriendService Service => FriendService.Steam;
-        /// <summary>
-        /// Off until the one read-only check (ChatCheck) has shown on a real account that Steam answers it. While off, no
-        /// message is asked for and the page goes straight to Steam's own chat page.
-        /// </summary>
-        private const bool ReadingChecked = false;
+        public ChatAbilities Can => TurnedOn ? On : Off;
+        public string? Me => Account;
 
-        public ChatAbilities Can { get; } = new(Read: ReadingChecked, Send: false, History: true, Unread: true, MaxLength: 0);
-        public string? Me => SettingsStore.Data.LinkedSteamId;
-        public bool SignedIn => Me is string me && SteamCommunity.HasUsableToken(me);
+        /// <summary>Only on the Experimental channel. On Stable it is as off, and what the player chose is kept.</summary>
+        internal static bool Offered => ChatSwitches.Steam && ExperimentalFeatures.IsOn(ExperimentalFeature.SteamChat);
 
-        public string? WebChat(string friendId) => SteamChatData.Account(friendId) == null ? null : "https://steamcommunity.com/chat/friend/" + friendId;
+        /// <summary>The player turned it on, for the Steam account linked now.</summary>
+        internal static bool TurnedOn => Offered && Account is string linked && SettingsStore.Data.SteamChatAccount == linked;
 
-        public async Task<IReadOnlyList<ChatConversation>?> InboxAsync()
+        /// <summary>The Steam account linked, which it would be turned on for.</summary>
+        internal static string? Account =>
+#if DEBUG
+            DevPreview.FriendsFile != null ? "demo-me" :
+#endif
+            SettingsStore.Data.LinkedSteamId;
+        public bool SignedIn => Me != null;
+        public bool HasLive => true;
+        public bool NeedsLive => true;
+
+        public bool CanTurnOn => Offered && Account != null && !TurnedOn;
+
+        public async Task LiveAsync(Action<ChatEvent> said, CancellationToken ct)
         {
-            // Without a usable token at hand the call would renew the sign-in by loading pages: not for a background read.
-            if (Me is not string me || !SteamCommunity.HasUsableToken(me)) return null;
-            var body = await GetAsync(me, SessionsQuery, "sessions");
-            return body == null ? null : SteamChatData.ParseSessions(body, me) ?? throw new InvalidDataException("Steam's message sessions couldn't be read");
-        }
-
-        public async Task<ChatPage?> ConversationAsync(string friendId, string? continuation)
-        {
-            if (Me is not string me || SteamChatData.Account(friendId) == null) return null;
-            string query = $"GetRecentMessages/v1/?steamid1={me}&steamid2={friendId}&count={PageSize}&most_recent_conversation=false&bbcode_format=false";
-            if (SteamChatData.Continuation(continuation) is var (time, ordinal)) query += FormattableString.Invariant($"&time_last={time}&ordinal_last={ordinal}");
-            var body = await GetAsync(me, query, "messages");
-            return body == null ? null : SteamChatData.ParseMessages(body) ?? throw new InvalidDataException("Steam's messages couldn't be read");
-        }
-
-        public Task<ChatSend> SendAsync(string friendId, string text) => Task.FromResult(ChatSend.Failed);
-
-        /// <summary>Null while signed out. The token goes in the address, as for the other Web API calls, so the address is never logged.</summary>
-        private static async Task<string?> GetAsync(string me, string query, string what)
-        {
-            var result = await SteamCommunity.WebApiAsync(me, token => new HttpRequestMessage(HttpMethod.Get, Base + query + "&access_token=" + Uri.EscapeDataString(token)));
-            return result.Status switch
+            if (!Can.Read || Me is not string me) return;
+            var session = new SteamChatSession(Http);
+            _said = said;
+            _session = session;
+            try
             {
-                SteamCommunity.WebApiStatus.Ok => result.Body,
-                SteamCommunity.WebApiStatus.NotSignedIn => null,
-                _ => throw new HttpRequestException($"Steam {what}: {result.Detail}"),
-            };
+                await session.RunAsync(async c => await SteamCommunity.ChatLogonAsync(me, c) ?? throw new ChatRefusedException(ChatStop.SignInEnded, "Steam chat: no sign-in to use"),
+                    online: !SettingsStore.Data.SteamChatKeepStatus, said, ct);
+            }
+            finally { if (_session == session) _session = null; }
+        }
+
+        public async Task<IReadOnlyList<ChatConversation>?> InboxAsync() =>
+            Me is string me && _session is { } session ? await session.InboxAsync(me) : null;
+
+        public async Task<ChatPage?> ConversationAsync(string friendId, string? continuation) =>
+            SteamChatData.Account(friendId) != null && _session is { } session ? await session.ConversationAsync(friendId, continuation, PageSize) : null;
+
+        public async Task<ChatSend> SendAsync(string friendId, string text)
+        {
+            if (!Can.Send || SteamChatData.Account(friendId) == null || text.Length == 0 || _session is not { } session) return ChatSend.Failed;
+            var said = _said;
+            var (end, message, result) = await session.SendAsync(friendId, text);
+            DebugLogger.Log($"[Chat] Steam send: {end}, result {result}");
+            // Steam said where it stands in the conversation: that is the message, whatever Steam makes of its words.
+            if (message != null) said?.Invoke(new ChatEvent(ChatEventKind.Message, friendId, Message: message));
+            return end;
         }
     }
 }

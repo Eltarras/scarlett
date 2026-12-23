@@ -19,9 +19,10 @@ namespace Scarlett.Services.Drivers
 
         /// <summary>
         /// Only on a Legion Go 2, whose package was read to have one graphics driver and a switch that only unpacks it. An
-        /// Ally's comes from ASUS in another installer, which hasn't been.
+        /// Ally's comes from ASUS in another installer, which hasn't been. And on the Experimental channel only
+        /// (<see cref="DriverChecks.RepairOffered"/>); a repair already under way is seen to its end on either.
         /// </summary>
-        public static bool CanRepair => Device.Value is { Source: DriverSource.Lenovo, Model: "83N0" or "83N1" }
+        public static bool CanRepair => Device.Value is { } device && DriverChecks.RepairOffered(ExperimentalFeatures.Channel, device.Source, device.Model)
             && Graphics is { } gpu && DriverChecks.Makers(gpu.InfName) && GraphicsListed is { Url: not null, Sha256: not null };
 
         /// <summary>

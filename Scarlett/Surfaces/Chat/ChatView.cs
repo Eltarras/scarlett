@@ -20,8 +20,7 @@ namespace Scarlett.Surfaces
     /// While friends are browsed it only shows the last messages, its replies dimmed; <see cref="Enter"/> (X on the friend)
     /// gives it the controller. The newest message is at the bottom; Up and Down scroll, Up at the top reads older ones.
     /// Left and Right move along the quick replies, the message box and Send; A sends or starts typing, Y types, B goes
-    /// back to the friends. While typing, Enter sends and B stops typing (the text stays). On a service Scarlett can only
-    /// read, one button in their place opens the service's own chat.
+    /// back to the friends. While typing, Enter sends and B stops typing (the text stays).
     /// </summary>
     internal sealed class ChatView
     {
@@ -43,11 +42,19 @@ namespace Scarlett.Surfaces
         private readonly ScrollViewer? _repliesScroll;
         private readonly List<Border> _replyChips = new();
         private readonly TextBox? _box;
-        private readonly Border? _boxFrame, _sendChip, _openChip;
+        private readonly Border? _boxFrame, _sendChip;
         private readonly FrameworkElement? _typeGlyph;
+        /// <summary>While the service refused: what happened, over the messages, and Try again in the replies' place.</summary>
+        private readonly Border _stopNote;
+        private readonly TextBlock _stopTitle, _stopBody;
+        private readonly StackPanel _stopRow = new() { Orientation = Orientation.Horizontal, Spacing = 8, Visibility = Visibility.Collapsed };
+        private readonly List<Border> _stopChips = new();
+        private DispatcherQueueTimer? _typingEnds;
+        /// <summary>Services say again every few seconds that a friend is typing, and nothing when they stop.</summary>
+        private static readonly TimeSpan TypingLasts = TimeSpan.FromSeconds(11);
 
         private string? _linesKey, _firstLineId;
-        private bool _loadingOlder, _asked, _active;
+        private bool _loadingOlder, _asked, _active, _compact;
         private int _shownFocus;
         /// <summary>Where to put the scroll once the lines are laid out: at the end, or as far from the end as before.</summary>
         private (bool ToEnd, double FromBottom)? _pendingScroll;
@@ -59,16 +66,23 @@ namespace Scarlett.Surfaces
             _host = host;
             _feed = feed;
             Friend = friend;
+            Account = service.Me;
             _enter = enter;
             var quick = new[] { L10n.Get("ChatQuickWantToPlay"), L10n.Get("ChatQuickFiveMinutes"), L10n.Get("ChatQuickGG"), L10n.Get("ChatQuickOnMyWay") };
-            Action? openService = service.Can.Send ? null : () => WebChatPanel.Open(host, service.WebChat(friend.Id), friend);
-            _model = new ChatViewModel(friend, () => service.Me, quick, continuation => feed.ReadAsync(friend, continuation),
-                text => feed.SendAsync(friend, text), closed, BeginTyping, openService: openService);
+            _model = new ChatViewModel(friend, () => service.Me, quick, continuation => feed.ReadAsync(friend, continuation, Account),
+                text => feed.SendAsync(friend, text, Account), closed, BeginTyping, retry: () => feed.TryAgain(friend.Service),
+                maxLength: service.Can.Send ? service.Can.MaxLength : ChatText.MaxLength, rewrites: service.Can.Rewrites, sentId: () => feed.LastSentId(friend), follow: true);
             _model.NewestRead += () => { if (_active) MarkSeen(); };
             // The player may have gone on to another friend, or another tab: a message that didn't go must not go unnoticed.
             _model.NotSent += () => { if (!_active) host.ShowFriendToast(L10n.Format("ChatNotSentTo0", friend.Name), NoticeKind.Error); };
-            _model.NotDelivered += () => DebugLogger.Log($"[Chat] {friend.ServiceName}: the conversation never listed a message sent from here, shown as not sent");
+            _model.NotListed += state =>
+            {
+                bool taken = state == ChatLineState.Unlisted;
+                DebugLogger.Log($"[Chat] {friend.ServiceName}: the conversation doesn't list a message sent from here, shown as {(taken ? "not confirmed" : "not sent")}");
+                if (taken && !_active) host.ShowFriendToast(L10n.Format("ChatNotConfirmedTo0", friend.Name), NoticeKind.Error);
+            };
 
+            _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             _root.RowDefinitions.Add(new RowDefinition());
             _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             _scroll = new ScrollViewer
@@ -82,103 +96,157 @@ namespace Scarlett.Surfaces
             {
                 if (_scroll.ScrollableHeight > 0 && _scroll.ScrollableHeight - _scroll.VerticalOffset <= Math.Max(40, e.PreviousSize.Height - e.NewSize.Height + 40)) ToEnd();
             };
+            Grid.SetRow(_scroll, 1);
             _root.Children.Add(_scroll);
             _note = new TextBlock
             {
                 FontSize = TypeRamp.Body, Foreground = new SolidColorBrush(Palette.TextSecondary), TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(32, 12, 32, 12),
             };
+            Grid.SetRow(_note, 1);
             _root.Children.Add(_note);
-            Grid.SetRow(_bottom, 1);
+            Grid.SetRow(_bottom, 2);
             _root.Children.Add(_bottom);
 
-            if (openService != null)
-            {
-                _openChip = Chip(Label(L10n.Get("ChatSteamReply"), TypeRamp.SemiBold), BoxHeight);
-                _openChip.HorizontalAlignment = HorizontalAlignment.Left;
-                _openChip.Tapped += (_, _) => { _enter(false); _model.Run(ChatViewModel.Press); };
-                _bottom.Children.Add(_openChip);
-            }
-            else
-            {
-                var replies = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-                for (int i = 0; i < quick.Length; i++)
-                {
-                    int index = i;
-                    var chip = Chip(Label(quick[i], TypeRamp.Regular), ChipHeight);
-                    // The first touch gives the conversation the controller; it doesn't also send.
-                    chip.Tapped += (_, _) =>
-                    {
-                        bool was = _active;
-                        _enter(false);
-                        _model.Run(ChatViewModel.FocusAt, index);
-                        if (was) _model.Run(ChatViewModel.Press);
-                        RefreshFocus();
-                    };
-                    _replyChips.Add(chip);
-                    replies.Children.Add(chip);
-                }
-                _repliesScroll = new ScrollViewer
-                {
-                    Content = replies, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollMode = ScrollMode.Enabled,
-                    VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                };
-                _bottom.Children.Add(_repliesScroll);
+            _stopTitle = new TextBlock { FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, TextWrapping = TextWrapping.Wrap };
+            var said = new StackPanel { Spacing = 2 };
+            said.Children.Add(_stopTitle);
+            said.Children.Add(_stopBody = new TextBlock { FontSize = TypeRamp.BodySmall, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.TextSecondary) });
+            var stop = new Grid { ColumnSpacing = 12 };
+            stop.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            stop.ColumnDefinitions.Add(new ColumnDefinition());
+            stop.Children.Add(new FontIcon { Glyph = "\uE7BA", FontSize = TypeRamp.Title, Foreground = new SolidColorBrush(Palette.DangerText), VerticalAlignment = VerticalAlignment.Center });
+            Grid.SetColumn(said, 1);
+            stop.Children.Add(said);
+            _stopNote = new Border { Child = stop, Padding = new Thickness(20, 10, 20, 10), Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill)), Visibility = Visibility.Collapsed };
+            _root.Children.Add(_stopNote);
+            StopChip(L10n.Get("TryAgain"));
+            _bottom.Children.Add(_stopRow);
 
-                string placeholder = L10n.Format("ChatMessage0", friend.Name);
-                _box = new TextBox
+            var replies = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            for (int i = 0; i < quick.Length; i++)
+            {
+                int index = i;
+                var chip = Chip(Label(quick[i], TypeRamp.Regular), ChipHeight);
+                // The first touch gives the conversation the controller; it doesn't also send.
+                chip.Tapped += (_, _) =>
                 {
-                    MaxLength = Math.Min(ChatText.MaxLength, service.Can.MaxLength), PlaceholderText = placeholder, AcceptsReturn = false, TextWrapping = TextWrapping.NoWrap,
-                    FontSize = TypeRamp.Body, VerticalAlignment = VerticalAlignment.Center, Background = new SolidColorBrush(Colors.Transparent), BorderThickness = new Thickness(0),
-                };
-                SearchBoxChrome.Apply(_box); // the frame around it is the box
-                // These are words, unlike the names searched for.
-                _box.IsSpellCheckEnabled = _box.IsTextPredictionEnabled = true;
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_box, placeholder);
-                _box.TextChanged += (_, _) => { if (_model.Run(ChatViewModel.SetDraft, _box.Text)) RefreshRow(); };
-                _box.KeyDown += OnBoxKey;
-                _box.GotFocus += (_, _) =>
-                {
-                    _enter(true);
-                    _model.Run(ChatViewModel.FocusAt, _model.TypeIndex);
-                    _host.TypingBegan();
-                    TypingChanged?.Invoke();
+                    bool was = _active;
+                    _enter(false);
+                    _model.Run(ChatViewModel.FocusAt, index);
+                    if (was) _model.Run(ChatViewModel.Press);
                     RefreshFocus();
                 };
-                _box.LostFocus += (_, _) => { TypingChanged?.Invoke(); RefreshFocus(); };
-                var content = new Grid { ColumnSpacing = 8, Padding = new Thickness(10, 0, 10, 0) };
-                content.ColumnDefinitions.Add(new ColumnDefinition());
-                content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                content.Children.Add(_box);
-                _typeGlyph = PadPanel.Glyph("Y");
-                _typeGlyph.Margin = new Thickness(0, 0, 4, 0);
-                Grid.SetColumn(_typeGlyph, 1);
-                content.Children.Add(_typeGlyph);
-                _boxFrame = Chip(content, BoxHeight);
-                _boxFrame.Padding = new Thickness(0);
-                _boxFrame.HorizontalAlignment = HorizontalAlignment.Stretch;
-
-                var send = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-                send.Children.Add(new FontIcon { Glyph = "\uE724", FontSize = TypeRamp.Body, VerticalAlignment = VerticalAlignment.Center });
-                send.Children.Add(Label(L10n.Get("ChatSend"), TypeRamp.SemiBold));
-                _sendChip = Chip(send, BoxHeight);
-                _sendChip.Visibility = Visibility.Collapsed;
-                _sendChip.Tapped += (_, _) => { _enter(false); _model.Run(ChatViewModel.Send); RefreshFocus(); };
-
-                var row = new Grid { ColumnSpacing = 8 };
-                row.ColumnDefinitions.Add(new ColumnDefinition());
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                row.Children.Add(_boxFrame);
-                Grid.SetColumn(_sendChip, 1);
-                row.Children.Add(_sendChip);
-                _bottom.Children.Add(row);
+                _replyChips.Add(chip);
+                replies.Children.Add(chip);
             }
+            _repliesScroll = new ScrollViewer
+            {
+                Content = replies, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollMode = ScrollMode.Enabled,
+                VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            };
+            _bottom.Children.Add(_repliesScroll);
+
+            string placeholder = L10n.Format("ChatMessage0", friend.Name);
+            _box = new TextBox
+            {
+                MaxLength = service.Can.MaxLength, PlaceholderText = placeholder, AcceptsReturn = false, TextWrapping = TextWrapping.NoWrap,
+                FontSize = TypeRamp.Body, VerticalAlignment = VerticalAlignment.Center, Background = new SolidColorBrush(Colors.Transparent), BorderThickness = new Thickness(0),
+            };
+            SearchBoxChrome.Apply(_box); // the frame around it is the box
+            // These are words, unlike the names searched for.
+            _box.IsSpellCheckEnabled = _box.IsTextPredictionEnabled = true;
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_box, placeholder);
+            _box.TextChanged += (_, _) => { if (_model.Run(ChatViewModel.SetDraft, _box.Text)) RefreshRow(); };
+            _box.KeyDown += OnBoxKey;
+            _box.GotFocus += (_, _) =>
+            {
+                _enter(true);
+                _model.Run(ChatViewModel.FocusAt, _model.TypeIndex);
+                _host.TypingBegan();
+                TypingChanged?.Invoke();
+                RefreshFocus();
+            };
+            _box.LostFocus += (_, _) => { TypingChanged?.Invoke(); RefreshFocus(); };
+            var content = new Grid { ColumnSpacing = 8, Padding = new Thickness(10, 0, 10, 0) };
+            content.ColumnDefinitions.Add(new ColumnDefinition());
+            content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            content.Children.Add(_box);
+            _typeGlyph = PadPanel.Glyph("Y");
+            _typeGlyph.Margin = new Thickness(0, 0, 4, 0);
+            Grid.SetColumn(_typeGlyph, 1);
+            content.Children.Add(_typeGlyph);
+            _boxFrame = Chip(content, BoxHeight);
+            _boxFrame.Padding = new Thickness(0);
+            _boxFrame.HorizontalAlignment = HorizontalAlignment.Stretch;
+
+            var send = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            send.Children.Add(new FontIcon { Glyph = "\uE724", FontSize = TypeRamp.Body, VerticalAlignment = VerticalAlignment.Center });
+            send.Children.Add(Label(L10n.Get("ChatSend"), TypeRamp.SemiBold));
+            _sendChip = Chip(send, BoxHeight);
+            _sendChip.Visibility = Visibility.Collapsed;
+            _sendChip.Tapped += (_, _) => { _enter(false); _model.Run(ChatViewModel.Send); RefreshFocus(); };
+
+            var row = new Grid { ColumnSpacing = 8 };
+            row.ColumnDefinitions.Add(new ColumnDefinition());
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.Children.Add(_boxFrame);
+            Grid.SetColumn(_sendChip, 1);
+            row.Children.Add(_sendChip);
+            _bottom.Children.Add(row);
             _bottom.Opacity = BrowsingOpacity;
             _model.Changed += OnChanged;
         }
 
+        private void StopChip(string label)
+        {
+            int index = _stopChips.Count;
+            var chip = Chip(Label(label, TypeRamp.SemiBold), BoxHeight);
+            chip.Tapped += (_, _) => { _enter(false); _model.Run(ChatViewModel.FocusAt, index); _model.Run(ChatViewModel.Press); };
+            _stopChips.Add(chip);
+            _stopRow.Children.Add(chip);
+        }
+
+        /// <summary>Whether the service refused, as the feed knows it now. Asked again, the conversation is read again.</summary>
+        public void ShowStop()
+        {
+            var stop = _feed.StopOf(Friend.Service);
+            var before = _model.Stopped;
+            // Something was open over the page meanwhile: what came is seen only now.
+            if (_active && _asked) MarkSeen();
+            if (stop == before) return;
+            if (stop != ChatStop.None) StopTyping("the service refused");
+            _model.SetStopped(stop);
+            if (stop == ChatStop.None && (_asked || _active)) Ask();
+        }
+
+        /// <summary>Something came over the live connection for this friend.</summary>
+        public void Arrived(ChatEvent e)
+        {
+            switch (e.Kind)
+            {
+                case ChatEventKind.Message when e.Message is { } message: _model.Take(message); break;
+                case ChatEventKind.Deleted when e.MessageId is { } id: _model.Remove(id); break;
+                case ChatEventKind.Typing:
+                    if (_typingEnds == null)
+                    {
+                        _typingEnds = _root.DispatcherQueue.CreateTimer();
+                        _typingEnds.Interval = TypingLasts;
+                        _typingEnds.IsRepeating = false;
+                        _typingEnds.Tick += (_, _) => _model.SetTyping(false);
+                    }
+                    _typingEnds.Stop();
+                    _typingEnds.Start();
+                    _model.SetTyping(true);
+                    break;
+            }
+        }
+
         public FrameworkElement View => _root;
         public Person Friend { get; }
+
+        /// <summary>The player's account on the service this conversation is with.</summary>
+        public string? Account { get; }
 
         /// <summary>The conversation has the controller.</summary>
         public bool Active => _active;
@@ -207,6 +275,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         public void Preview()
         {
+            ShowStop();
             if (_feed.Known(Friend.Key) is { } known) _model.Show(known);
             if ((_feed.Peek(Friend) != null && _feed.IsStale(Friend)) || _model.HasUnconfirmed) Ask();
             RenderLines();
@@ -220,10 +289,17 @@ namespace Scarlett.Surfaces
             _active = true;
             _bottom.Opacity = 1;
             _feed.OpenKey = Friend.Key;
+            ShowStop();
             if (!_asked || _feed.IsStale(Friend) || _model.HasUnconfirmed) Ask();
             else MarkSeen();
             RenderLines();
             RefreshRow();
+        }
+
+        public void CursorOnBox()
+        {
+            _model.Run(ChatViewModel.FocusAt, _model.TypeIndex);
+            RefreshFocus();
         }
 
         /// <summary>Back to the friends, or the page was left. What was typed stays in the box while the friend is picked.</summary>
@@ -288,7 +364,7 @@ namespace Scarlett.Surfaces
             }
             var row = _model.Row;
             var kind = _model.Focus < row.Count ? row[_model.Focus].Kind : ChatRowKind.Type;
-            hints.Add(("A", L10n.Get(kind switch { ChatRowKind.Open => "ChatSteamReply", ChatRowKind.Type => "ChatType", _ => "ChatSend" })));
+            hints.Add(("A", L10n.Get(kind switch { ChatRowKind.Retry => "TryAgain", ChatRowKind.Type => "ChatType", _ => "ChatSend" })));
             if (kind is ChatRowKind.Reply or ChatRowKind.Send) hints.Add(("Y", L10n.Get("ChatType")));
             hints.Add(("↑↓", L10n.Get("ChatScroll")));
             hints.Add(("B", L10n.Get(brief ? "Back" : "ChatBack")));
@@ -303,7 +379,7 @@ namespace Scarlett.Surfaces
             for (int i = 0; i < _replyChips.Count; i++) Ring(_replyChips[i], cursor && !typing && i == focus);
             if (_boxFrame != null) Ring(_boxFrame, cursor && (typing || focus == _model.TypeIndex));
             if (_sendChip != null) Ring(_sendChip, cursor && !typing && focus == _model.TypeIndex + 1);
-            if (_openChip != null) Ring(_openChip, cursor);
+            for (int i = 0; i < _stopChips.Count; i++) Ring(_stopChips[i], cursor && i == focus);
             // Keep the focused quick reply in view when the row is wider than the panel.
             if (focus != _shownFocus && focus < _replyChips.Count) _replyChips[focus].StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true });
             _shownFocus = focus;
@@ -368,12 +444,29 @@ namespace Scarlett.Surfaces
         /// <summary>Read here: not unread any more, and the inbox's next answer with this message isn't news.</summary>
         private void MarkSeen()
         {
-            if (_model.Status != ChatStatus.Ready) return;
+            if (_model.Status != ChatStatus.Ready || _feed.Covered) return;
             _feed.Saw(Friend, _model.Newest);
         }
 
         private void RefreshRow()
         {
+            bool stopped = _model.Stopped != ChatStop.None;
+            _stopNote.Visibility = _stopRow.Visibility = stopped ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var part in _bottom.Children)
+                if (part != _stopRow && part != _repliesScroll) part.Visibility = stopped ? Visibility.Collapsed : Visibility.Visible;
+            if (_repliesScroll != null) _repliesScroll.Visibility = stopped || _compact ? Visibility.Collapsed : Visibility.Visible;
+            if (stopped) _stopBody.Text = _model.Stopped switch
+            {
+                ChatStop.Refused => L10n.Format("ChatStoppedRefusedBody0", Friend.ServiceName),
+                ChatStop.SignInEnded => L10n.Format("ChatStoppedSignInBody0", Friend.ServiceName),
+                ChatStop.TurnedOff => L10n.Format("ChatStoppedOffBody0", Friend.ServiceName),
+                _ => L10n.Get("ChatStoppedBody"),
+            };
+            if (stopped) _stopTitle.Text = L10n.Format(_model.Stopped switch
+            {
+                ChatStop.TooMuch => "ChatStoppedTooMuch0", ChatStop.SignInEnded => "ChatStoppedSignIn0", ChatStop.Elsewhere => "ChatStoppedElsewhere0",
+                ChatStop.NoAnswer => "ChatStoppedNoAnswer0", ChatStop.Often => "ChatStoppedOften0", ChatStop.TurnedOff => "ChatStoppedOff0", _ => "ChatStoppedRefused0",
+            }, Friend.ServiceName);
             double opacity = _model.Sending ? 0.5 : 1;
             foreach (var chip in _replyChips) chip.Opacity = opacity;
             if (_sendChip != null)
@@ -402,7 +495,8 @@ namespace Scarlett.Surfaces
         /// <summary>While typing there is room only for the messages and the box: the quick replies step aside.</summary>
         public void Compact(bool on)
         {
-            if (_repliesScroll != null) _repliesScroll.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+            _compact = on;
+            if (_repliesScroll != null) _repliesScroll.Visibility = on || _model.Stopped != ChatStop.None ? Visibility.Collapsed : Visibility.Visible;
             if (_typeGlyph != null) _typeGlyph.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
             _pendingScroll = (true, 0);
         }
@@ -412,7 +506,7 @@ namespace Scarlett.Surfaces
         private void RenderLines()
         {
             var lines = _model.Lines;
-            string key = $"{_model.Status}|{_asked}|{_active}|{_model.HasOlder}|{_loadingOlder}|" + string.Join(",", lines.Select(l => l.Id + ":" + l.State));
+            string key = $"{_model.Status}|{_asked}|{_active}|{_model.HasOlder}|{_loadingOlder}|{_model.Stopped}|{_model.FriendTyping}|" + string.Join(",", lines.Select(l => $"{l.Id}:{l.State}:{l.Text?.GetHashCode() ?? 0}"));
             if (key == _linesKey) return;
             bool first = _lines.Children.Count == 0;
             _linesKey = key;
@@ -422,7 +516,7 @@ namespace Scarlett.Surfaces
             {
                 _lines.Children.Clear();
                 _firstLineId = null;
-                _note.Text = !_asked ? L10n.Get("ChatNoRecent") : _model.Status switch
+                _note.Text = _model.Stopped != ChatStop.None ? "" : !_asked ? L10n.Get("ChatNoRecent") : _model.Status switch
                 {
                     ChatStatus.Loading => L10n.Get("ChatLoading"),
                     ChatStatus.Failed => L10n.Get("ChatCouldntLoad"),
@@ -456,20 +550,39 @@ namespace Scarlett.Surfaces
                 bool endsRun = after == null || after.Mine != line.Mine || after.At - line.At > RunGap;
                 _lines.Children.Add(Line(line, startsRun, endsRun));
             }
+            if (_model.FriendTyping)
+                _lines.Children.Add(new TextBlock
+                {
+                    Text = L10n.Format("ChatTyping0", Friend.Name), FontSize = TypeRamp.Caption, FontStyle = Windows.UI.Text.FontStyle.Italic,
+                    Foreground = new SolidColorBrush(Palette.TextTertiary), Margin = new Thickness(4, 4, 4, 0), TextTrimming = TextTrimming.CharacterEllipsis,
+                });
             // Also once laid out, for when the lines' size didn't change (SizeChanged then doesn't come).
             _root.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, ApplyPendingScroll);
         }
 
-        private static FrameworkElement Line(ChatLine line, bool startsRun, bool endsRun)
+        private FrameworkElement Line(ChatLine line, bool startsRun, bool endsRun)
         {
             var align = line.Mine ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             var stack = new StackPanel { Spacing = 3, HorizontalAlignment = align, Margin = new Thickness(0, startsRun ? 6 : 0, 0, 0) };
             var ink = new SolidColorBrush(line.Mine ? Palette.TextOnAccent : Palette.Text);
             var body = new StackPanel { Spacing = 4 };
             // Each message reads in its own direction, whatever language Scarlett is in.
-            if (line.Text is string text)
+            if ((line.Text is { Length: > ChatText.MostShown } whole ? whole[..ChatText.MostShown] + "…" : line.Text) is string text)
                 body.Children.Add(new TextBlock { Text = text, FontSize = TypeRamp.Body, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.DetectFromContent, Foreground = ink });
-            if (line.HasOther)
+            if (line.HasOther && ExtraWords(line.Extra) is var (glyph, what))
+            {
+                var named = new Grid { ColumnSpacing = 10 };
+                named.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                named.ColumnDefinitions.Add(new ColumnDefinition());
+                named.Children.Add(new FontIcon { Glyph = glyph, FontSize = TypeRamp.Title, Foreground = ink, VerticalAlignment = VerticalAlignment.Center });
+                var words = new StackPanel();
+                words.Children.Add(new TextBlock { Text = what, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, TextWrapping = TextWrapping.Wrap, Foreground = ink });
+                words.Children.Add(new TextBlock { Text = L10n.Format("ChatSeeIn0", Friend.ServiceName), FontSize = TypeRamp.Caption, TextWrapping = TextWrapping.Wrap, Foreground = ink, Opacity = 0.7 });
+                Grid.SetColumn(words, 1);
+                named.Children.Add(words);
+                body.Children.Add(named);
+            }
+            else if (line.HasOther)
                 body.Children.Add(new TextBlock
                 {
                     Text = L10n.Get("ChatUnsupported"), FontSize = TypeRamp.BodySmall, FontStyle = Windows.UI.Text.FontStyle.Italic,
@@ -484,17 +597,34 @@ namespace Scarlett.Surfaces
             {
                 ChatLineState.Sending => L10n.Get("ChatSending"),
                 ChatLineState.Unconfirmed => L10n.Get("ChatUnconfirmed"),
-                ChatLineState.Failed => L10n.Get("ChatCouldntSend"),
+                ChatLineState.Unlisted => L10n.Format("ChatUnlisted0", Friend.ServiceName),
+                ChatLineState.Failed => line.Why switch
+                {
+                    ChatSend.NotAllowed => L10n.Format("ChatNotAllowed0", Friend.ServiceName),
+                    ChatSend.TooFast => L10n.Get("ChatTooFast"),
+                    _ => L10n.Get("ChatCouldntSend"),
+                },
                 _ => endsRun ? When(line.At) : null,
             };
             if (under != null)
                 stack.Children.Add(new TextBlock
                 {
-                    Text = under, FontSize = TypeRamp.Caption, HorizontalAlignment = align, Margin = new Thickness(4, 0, 4, 0),
+                    Text = under, FontSize = TypeRamp.Caption, HorizontalAlignment = align, Margin = new Thickness(4, 0, 4, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = BubbleWidth,
                     Foreground = new SolidColorBrush(line.State == ChatLineState.Failed ? Palette.DangerText : Palette.TextTertiary),
                 });
             return stack;
         }
+
+        /// <summary>The icon and words for what a message holds besides text; null for something unknown.</summary>
+        private static (string Glyph, string Words)? ExtraWords(ChatExtra extra) => extra switch
+        {
+            ChatExtra.Picture => ("\uEB9F", L10n.Get("ChatPicture")),
+            ChatExtra.Sticker => ("\uE76E", L10n.Get("ChatSticker")),
+            ChatExtra.Clip => ("\uE714", L10n.Get("ChatClip")),
+            ChatExtra.Voice => ("\uE720", L10n.Get("ChatVoice")),
+            ChatExtra.Game => ("\uE7FC", L10n.Get("ChatGame")),
+            _ => null,
+        };
 
         /// <summary>"14:05" today, "Mon 14:05" this week, "3 Dec" before that.</summary>
         public static string When(DateTimeOffset at)
