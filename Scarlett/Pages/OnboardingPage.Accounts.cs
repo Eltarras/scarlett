@@ -48,10 +48,12 @@ namespace Scarlett.Pages
 
             page.Children.Add(DetailRow(L10n.Get("XboxAndGamePass"), L10n.Get("UsesTheAccountSignedInToTheXboxApp"), "\uE713",
                 Text(DetectXboxApp() ? L10n.Get("XboxAppDetected") : L10n.Get("XboxAppNotDetected"), 14, Muted)));
+            if (XboxFriends.SignInUnreadable) _ = ShowAgainOnceAnsweredAsync(XboxFriends.SignInSecret, page);
             // The Xbox account itself (friends and achievements), as Settings → Accounts signs in to it.
             if (XboxFriends.Available)
                 page.Children.Add(DetailRow(L10n.Get("XboxFriends"), L10n.Get("SetupXboxAccountDetail"), "\uE77B",
-                    XboxFriends.SignedIn ? Text(L10n.Get("Linked"), 14, Muted) : MakeButton(L10n.Get("SignInToXbox"), () => ShowAccount(AccountPage.Xbox))));
+                    XboxFriends.SignedIn ? Text(L10n.Get("Linked"), 14, Muted)
+                    : XboxFriends.SignInUnreadable ? Text(L10n.Get("Checking"), 14, Muted) : MakeButton(L10n.Get("SignInToXbox"), () => ShowAccount(AccountPage.Xbox))));
             AddAction(L10n.Get("Continue"), Next, primary: true);
             AddBack();
             return page;
