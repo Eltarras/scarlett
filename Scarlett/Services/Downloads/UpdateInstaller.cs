@@ -73,7 +73,7 @@ namespace Scarlett.Services.Downloads
                 }
                 string? other = nobodyPlays && !open ? PowerService.ForegroundGame?.Name : null;
                 // From here to the store's first step nothing is awaited: no launch and no other download comes between.
-                if (!open && other == null && !_paused && !Launching() && Uninstaller.Uninstalling != _game.Key && DownloadManager.MayBegin(job)) break;
+                if (!open && other == null && !_paused && !Launching() && Uninstaller.Uninstalling == null && DownloadManager.MayBegin(job)) break;
                 if (_paused) job.State = DownloadState.Paused;
                 else if (open || other != null)
                 {

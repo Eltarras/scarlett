@@ -62,11 +62,13 @@ namespace Scarlett.Services.Updates
 
     /// <summary>
     /// Whether Steam has let an update lie: nothing in the game's manifest, in Steam's own figures or in what Steam reads and
-    /// writes has moved for five minutes. Waiting on would keep the downloads behind it from ever starting.
+    /// writes has moved for a while. Waiting on would keep the downloads behind it from ever starting.
     /// </summary>
-    internal sealed class SteamStall
+    /// <param name="after">How long is too long.</param>
+    internal sealed class SteamStall(TimeSpan after)
     {
-        public static readonly TimeSpan After = TimeSpan.FromMinutes(5);
+        /// <summary>Given up after <see cref="GivenUp"/>; with a game open, taken to be held back for it after <see cref="HeldBack"/>.</summary>
+        public static readonly TimeSpan GivenUp = TimeSpan.FromMinutes(5), HeldBack = TimeSpan.FromSeconds(45);
         /// <summary>A longer gap between two looks: the device slept.</summary>
         private static readonly TimeSpan Slept = TimeSpan.FromSeconds(30);
         /// <summary>Steam reads and writes a little all the time; from this much between two looks on it is at work.</summary>
@@ -85,7 +87,7 @@ namespace Scarlett.Services.Updates
             bool moved = _since == null || (now - _looked).Duration() > Slept || _seen != (manifest, downloaded) || Math.Abs(traffic - _traffic) >= AtWork;
             (_looked, _seen, _traffic) = (now, (manifest, downloaded), traffic);
             if (moved) _since = now;
-            return now - _since > After;
+            return now - _since > after;
         }
     }
 }
