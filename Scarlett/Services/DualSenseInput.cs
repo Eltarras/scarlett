@@ -129,15 +129,11 @@ namespace Scarlett.Services
                     RefreshPresence(); // a pad already plugged in at start counts from here, before its first press
                 }
                 else PostMessage(hwnd, WmQuit, IntPtr.Zero, IntPtr.Zero); // stopped while starting
-                int result;
-                while ((result = GetMessage(out var msg, IntPtr.Zero, 0, 0)) > 0)
-                {
-                    TranslateMessage(ref msg);
-                    DispatchMessage(ref msg);
-                }
+                using var queue = new MessageQueue();
+                PadReportLoop.Run(queue, _rest);
                 // Every Xbox pad and PlayStation pad report comes through this loop: if it ends without a Stop,
                 // the pads are deaf until the app restarts, so say why it ended.
-                if (result < 0) DebugLogger.Log($"[Pad] dualsense listener ended: GetMessage failed ({Marshal.GetLastWin32Error()})");
+                if (queue.Error != 0) DebugLogger.Log($"[Pad] dualsense listener ended: GetMessage failed ({queue.Error})");
             }
             catch (Exception ex)
             {
@@ -160,6 +156,73 @@ namespace Scarlett.Services
             }
         }
 
+        // Whether the pads are at rest. Only the listener's thread touches it.
+        private static readonly PadRest _rest = new(Environment.TickCount64);
+
+        // The controller that was unplugged last, and when.
+        private static IntPtr _left;
+        private static long _leftAt;
+
+        /// <summary>
+        /// A report left over from a controller unplugged a moment ago: a button it shows down would stay down. Only for a
+        /// moment, so a controller that comes back under the same handle is heard whatever Windows says about it.
+        /// </summary>
+        private static bool JustLeft(IntPtr device) => device == _left && Environment.TickCount64 - _leftAt < 100;
+
+        /// <summary>
+        /// The listener thread's messages and the timer it waits with. A high-resolution waitable timer: an ordinary one
+        /// comes back up to 15.6 ms late unless timeBeginPeriod speeds up Windows' clock for everything, which would cost
+        /// more than the waits save.
+        /// </summary>
+        private sealed class MessageQueue : IPadReportQueue, IDisposable
+        {
+            private readonly IntPtr _timer = CreateWaitableTimerExW(IntPtr.Zero, null, CreateWaitableTimerHighResolution, TimerAllAccess);
+
+            /// <summary>Why GetMessage failed; 0 when it didn't.</summary>
+            public int Error { get; private set; }
+
+            public long Now => Environment.TickCount64;
+
+            public bool HandleNext()
+            {
+                int result = GetMessage(out var msg, IntPtr.Zero, 0, 0);
+                if (result < 0) Error = Marshal.GetLastWin32Error();
+                if (result <= 0) return false;
+                Handle(ref msg);
+                return true;
+            }
+
+            public bool HandleWaiting()
+            {
+                while (PeekMessage(out var msg, IntPtr.Zero, 0, 0, 1 /* PM_REMOVE */))
+                {
+                    if (msg.message == WmQuit) return false;
+                    Handle(ref msg);
+                }
+                return true;
+            }
+
+            private static void Handle(ref MSG msg)
+            {
+                TranslateMessage(ref msg);
+                DispatchMessage(ref msg);
+            }
+
+            public double Collect()
+            {
+                long started = Stopwatch.GetTimestamp();
+                long due = -PadRest.WaitMs * TimeSpan.TicksPerMillisecond;
+                if (_timer == IntPtr.Zero || !SetWaitableTimer(_timer, ref due, 0, IntPtr.Zero, IntPtr.Zero, false)) return -1;
+                WaitForSingleObject(_timer, 16); // never held up by the timer, whatever becomes of it
+                return Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            }
+
+            public void Dispose()
+            {
+                if (_timer != IntPtr.Zero) CloseHandle(_timer);
+            }
+        }
+
         private static void RegisterDevices(IntPtr hwnd)
         {
             var devices = new[]
@@ -175,13 +238,13 @@ namespace Scarlett.Services
         {
             if (msg == 0x00FE /* WM_INPUT_DEVICE_CHANGE */)
             {
-                // GIDC_ARRIVAL is 0, GIDC_REMOVAL is 1 and GIDC_REMOVAL_NOREPLACE is 2: a pad unplugged, or
-                // glitched off its USB port for a moment, sends 1. Its last reading has to go with it: Current
+                // GIDC_ARRIVAL is 1 and GIDC_REMOVAL is 2. A pad unplugged, or glitched off its USB port for a moment,
+                // sends 2, and 1 when it is back: either way it starts afresh. Its last reading has to go with it: Current
                 // combines every reading it holds, so one left behind with a button down (the pad's release
                 // report never lands) keeps that button down for good, and ControllerInput's priming — which
                 // waits for the reading to empty before it lets presses through — never lifts: the pad goes
                 // dead in the app while Windows and every other app still see it fine.
-                if (wParam.ToInt64() is 1 or 2 /* GIDC_REMOVAL, GIDC_REMOVAL_NOREPLACE */)
+                if (wParam.ToInt64() is 1 or 2 /* GIDC_ARRIVAL, GIDC_REMOVAL */)
                 {
                     lock (Lock)
                     {
@@ -190,17 +253,24 @@ namespace Scarlett.Services
                     }
                     BackgroundGamepad.Forget(lParam); // it hears the same reports, so it forgets the pad with us
                 }
+                _rest.Changed(lParam, Environment.TickCount64);
+                // Its last reports may still be waiting (this message is handed out before them): not read any more.
+                bool left = wParam.ToInt64() == 2 /* GIDC_REMOVAL; an arrival is 1 */;
+                _left = left ? lParam : _left == lParam ? IntPtr.Zero : _left;
+                if (left) _leftAt = Environment.TickCount64;
                 RefreshPresence(); // a pad arrived or left: the screens' button faces follow
             }
             if (msg == 0x00FF /* WM_INPUT */)
             {
                 long started = Stopwatch.GetTimestamp();
                 // Fetched once, for both readers.
-                if (RawReports.TryRead(Fetch(lParam), out var reports))
+                bool inUse = false;
+                if (RawReports.TryRead(Fetch(lParam), out var reports) && !JustLeft(reports.Device))
                 {
-                    try { Read(reports); }
+                    try { inUse = Read(reports); }
                     catch (Exception ex) { if (_reportErrors++ < 3) DebugLogger.Log($"[Pad] dualsense report failed: {ex.Message}"); }
-                    BackgroundGamepad.Offer(reports); // Xbox-compatible pads decode their own reports through here
+                    inUse |= BackgroundGamepad.Offer(reports); // Xbox-compatible pads decode their own reports through here
+                    _rest.Heard(reports.Device, inUse, Environment.TickCount64);
                 }
                 CountReport(started);
             }
@@ -221,7 +291,9 @@ namespace Scarlett.Services
             double seconds = Stopwatch.GetElapsedTime(_countedSince, now).TotalSeconds;
             if (seconds < CountedMinutes * 60) return;
             DebugLogger.Log(FormattableString.Invariant(
-                $"[Pad] listener: {_reportCount} reports in {seconds:F0} s ({_reportCount / seconds:F0} a second), {_reportTicks * 1000.0 / Stopwatch.Frequency:F1} ms spent on them"));
+                $"[Pad] listener: {_reportCount} reports in {seconds:F0} s ({_reportCount / seconds:F0} a second), {_reportTicks * 1000.0 / Stopwatch.Frequency:F1} ms spent on them; "
+                + $"at rest: {_rest.Waits} waits of {(_rest.Waits > 0 ? _rest.WaitedMs / _rest.Waits : 0):F1} ms, longest {_rest.LongestMs:F1} ms, given up {_rest.GivenUp} times"));
+            _rest.ResetCounts();
             _countedSince = now;
             _reportCount = 0;
             _reportTicks = 0;
@@ -248,15 +320,17 @@ namespace Scarlett.Services
             return _message.AsSpan(0, (int)got);
         }
 
-        private static void Read(RawReports reports)
+        /// <returns>The report shows the pad in use.</returns>
+        private static bool Read(RawReports reports)
         {
-            if (DeviceFor(reports.Device) is not { } device) return;
+            if (DeviceFor(reports.Device) is not { } device) return false;
             // The latest report is the last one in the batch.
             var (reading, guide, chord) = device.Decode(reports.Latest.ToArray());
             lock (Lock) Readings[reports.Device] = reading;
             if (guide) Interlocked.Exchange(ref _guideSeen, 1);
             if (chord) Interlocked.Exchange(ref _chordSeen, 1);
             if (reading.InUse) UserActivity.Note();
+            return reading.InUse || guide;
         }
 
         private static Device? DeviceFor(IntPtr handle)
@@ -499,7 +573,8 @@ namespace Scarlett.Services
         [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern IntPtr CreateWindowEx(uint exStyle, string cls, string name, uint style, int x, int y, int w, int h, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr param);
         [DllImport("user32.dll")] private static extern IntPtr DefWindowProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
-        [DllImport("user32.dll")] private static extern int GetMessage(out MSG msg, IntPtr hwnd, uint min, uint max);
+        [DllImport("user32.dll", SetLastError = true)] private static extern int GetMessage(out MSG msg, IntPtr hwnd, uint min, uint max);
+        [DllImport("user32.dll")] private static extern bool PeekMessage(out MSG msg, IntPtr hwnd, uint min, uint max, uint remove);
         [DllImport("user32.dll")] private static extern bool TranslateMessage(ref MSG msg);
         [DllImport("user32.dll")] private static extern IntPtr DispatchMessage(ref MSG msg);
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
@@ -510,6 +585,10 @@ namespace Scarlett.Services
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern uint GetRawInputDeviceInfo(IntPtr device, uint command, IntPtr data, ref uint size);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern IntPtr CreateFile(string fileName, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
+        private const uint CreateWaitableTimerHighResolution = 0x00000002, TimerAllAccess = 0x001F0003;
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr CreateWaitableTimerExW(IntPtr attributes, string? name, uint flags, uint access);
+        [DllImport("kernel32.dll")] private static extern bool SetWaitableTimer(IntPtr timer, ref long due, int period, IntPtr routine, IntPtr argument, bool resume);
+        [DllImport("kernel32.dll")] private static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
         [DllImport("kernel32.dll", SetLastError = true)] private static extern bool CloseHandle(IntPtr handle);
         [DllImport("hid.dll")] private static extern bool HidD_GetAttributes(IntPtr handle, ref HIDD_ATTRIBUTES attributes);
         [DllImport("hid.dll")] private static extern int HidP_GetCaps(IntPtr preparsed, byte[] caps);

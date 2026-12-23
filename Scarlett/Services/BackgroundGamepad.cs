@@ -180,11 +180,15 @@ namespace Scarlett.Services
         /// joystick classes, since Raw Input delivers a class to no more than one window per process. Decoded into
         /// <see cref="Readings"/> while any feature has this listening, and dropped otherwise, as before.
         /// </summary>
-        internal static void Offer(RawReports reports)
+        /// <returns>
+        /// The report shows the controller in use, or may: sticks, triggers and the D-pad aren't read for every watch. False
+        /// while nobody listens.
+        /// </returns>
+        internal static bool Offer(RawReports reports)
         {
-            if (!_active) return;
-            try { Read(reports); }
-            catch (Exception ex) { if (_logged++ < 3) DebugLogger.Log($"[Pad] report failed: {ex.Message}"); }
+            if (!_active) return false;
+            try { return Read(reports); }
+            catch (Exception ex) { if (_logged++ < 3) DebugLogger.Log($"[Pad] report failed: {ex.Message}"); return true; }
         }
 
         /// <summary>
@@ -201,9 +205,9 @@ namespace Scarlett.Services
             }
         }
 
-        private static void Read(RawReports reports)
+        private static bool Read(RawReports reports)
         {
-            if (DeviceFor(reports.Device) is not { } device) return;
+            if (DeviceFor(reports.Device) is not { } device) return false;
             // Every report of the batch: a tap can begin and end inside one.
             if (_probeInput)
                 for (int i = 0; i < reports.Count; i++) device.Probe(reports[i].ToArray());
@@ -214,7 +218,8 @@ namespace Scarlett.Services
                     if (device.Pressed(reports[i].ToArray(), XboxButtonUsage)) Interlocked.Exchange(ref _xboxPressed, 1);
             }
             // The latest report is the last one in the batch.
-            var reading = device.Reports.Read(reports.Latest, _menuInput || _gyroInput || _desktopInput || _idleInput || _frontInput);
+            bool full = _menuInput || _gyroInput || _desktopInput || _idleInput || _frontInput;
+            var reading = device.Reports.Read(reports.Latest, full);
             if (_xboxInput && device.HasXboxButton)
             {
                 bool xbox = device.Pressed(device.Reports.Report, XboxButtonUsage);
@@ -224,11 +229,12 @@ namespace Scarlett.Services
             bool wake;
             lock (Lock)
             {
-                if (!_active) return;
+                if (!_active) return false;
                 wake = Readings.Store(reports.Device, reading);
             }
             if (wake && _desktopInput) Arrived.Set();
             if (reading.InUse) UserActivity.Note();
+            return !full || reading.InUse || Volatile.Read(ref _xboxDown) != 0;
         }
 
         private static Device? DeviceFor(IntPtr handle)
