@@ -328,41 +328,42 @@ Down and B from the header into the grid. Nothing else moves the cursor out of a
   "variants": {
     "default": {
       "type": "grid",
-      "columns": [430, "*"],
-      "columnSpacing": 28,
+      "rows": ["auto", "*"],
+      "rowSpacing": 14,
       "focus": { "start": "main" },
       "children": [
-        { "type": "grid", "rows": ["auto", "*"], "rowSpacing": 12, "children": [
-          { "type": "part", "name": "friends.filters", "alignY": "center" },
-          { "type": "part", "name": "friends.list", "id": "main", "row": 1 } ] },
-        { "type": "part", "name": "friends.spotlight", "column": 1 }
+        { "type": "grid", "columns": ["*", "auto"], "columnSpacing": 16, "children": [
+          { "type": "part", "name": "friends.title", "alignY": "center" },
+          { "type": "part", "name": "friends.filters", "column": 1, "alignY": "center" } ] },
+        { "type": "grid", "row": 1, "columns": [380, "*"], "columnSpacing": 16, "children": [
+          { "type": "part", "name": "friends.list", "id": "main" },
+          { "type": "part", "name": "friends.spotlight", "column": 1 } ] }
       ]
     }
   }
 }
 ```
 
-This is the package's `layouts/friends.json`, with exactly the numbers `FriendsSurface` built its page with. The root
-`grid` is `FriendsView` (the tab's view, which keeps its margins in the XAML): the list's column 430 wide, 28 from the
-panel. In it, the chips in a row as tall as they need, centred down it, 12 over the list.
+This is the package's `layouts/friends.json`. The root `grid` is `FriendsView` (the tab's view, which keeps its margins
+in the XAML): the title and the chips in a row as tall as they need, 14 over the list, 380 wide, and the panel, 16 from it.
 
-- The screen has more than the design's first table said, and no empty part of its own: `friends.filters` is LT, a
-  chip per service with how many friends it shows, and RT (shown once there are friends); `friends.list` is the list
-  as a whole, with its Playing now, Online and Offline sections, its rows and its scrolling; `friends.spotlight` is the
-  panel beside it, with the picked friend's game, art and who they are, or, while nobody is picked, the message that
-  stands in for an empty tab (checking, nobody yet, or link Steam, Epic or Xbox in Settings). There is no sign-in
-  prompt or chat on the tab.
+- `friends.title` is the page's name and how many friends are playing and online (added in December 2026: a layout from
+  before it, without it, stays good); `friends.filters` is LT, a chip per service with how many friends it shows, and RT;
+  `friends.list` is the list as a whole, with its New messages, Playing now, Online, Offline and Status unknown sections,
+  its rows, its scrolling and, last, the offer to sign in to more services; `friends.spotlight` is the panel beside it,
+  with the picked friend under a banner of their game and the messages with them (`ChatView`). While there is nobody to
+  list, the tab hides the parts and shows what to do about it over the whole view, whatever the layout.
 - The tab is built in code, not in ShellPage.xaml, and only when it is first shown or warmed, so it is arranged then:
-  the first time its page is built, `FriendsSurface` makes the three parts (a horizontal stack for the chips, a grid
-  that holds the list's scroll, and the panel with its corners and colour) and arranges them with
+  the first time its page is built, `FriendsSurface` makes the parts and arranges them with
   `SurfaceArrangement.Draw`, logged once as `[Layout] friends: … ms`. Every build after that fills the same parts
-  again: the chips and the panel's contents are made again, and so is the list's scroll, which starts at the top and
-  scrolls to the pick as before. The layout is resolved when the tab is made (`LayoutSources.Resolve`, section 8),
-  since the cursor needs its regions before the tab is first shown, so the log line's resolve shows as 0.
+  again: the chips are made again, and so is the list's scroll, which starts at the top and scrolls to the pick; the
+  panel is changed only where the picked friend did. The layout is resolved when the tab is made (`LayoutSources.Resolve`,
+  section 8), since the cursor needs its regions before the tab is first shown, so the log line's resolve shows as 0.
 - Its one region is the list (`main`, `FriendsLayout.Focus`). It names no moves, as the tab made none: Up from the
   first friend goes on to the header's last button, Down past the last friend and Left and Right go nowhere, B goes
   Home by the tab's own code, and the header's Down and B come back to the list. The list carries every action the
-  controller runs there (Up and Down, A, Y, LT and RT). `FriendsLayout.Check` holds a layout to the list's ID and the
+  controller runs there (Up and Down, A, X, Y, LT and RT). A conversation opened with X has the controller until B, by the
+  tab's own code: the cursor stays on the list for the shell. `FriendsLayout.Check` holds a layout to the list's ID and the
   start.
 - For the recipe below: a screen built in code gets its parts from its own code at the moment it builds its page, and
   keeps them; a piece that its code made again on every build (here the list's scroll) goes inside a part that is
@@ -655,9 +656,9 @@ from the game page's, because it is arranged differently and a part belongs to o
       "focus": { "start": "main" },
       "children": [
         { "type": "grid", "columns": ["*", "auto", 360], "columnSpacing": 18, "children": [
-          { "type": "stack", "orientation": "horizontal", "spacing": 12, "children": [
+          { "type": "grid", "columns": ["auto", "*"], "columnSpacing": 12, "children": [
             { "type": "part", "name": "gamepass.title", "alignY": "center" },
-            { "type": "part", "name": "gamepass.count" } ] },
+            { "type": "part", "name": "gamepass.count", "column": 1 } ] },
           { "type": "part", "name": "gamepass.allGames", "column": 1, "alignY": "center" },
           { "type": "searchBar", "id": "search", "column": 2, "width": 360, "typed": "gamepass.search", "down": "main", "back": "main" } ] },
         { "type": "shelves", "id": "main", "row": 1, "items": "gamepass.shelves", "activate": "gamepass.open", "x": "gamepass.all", "up": "search" },
@@ -669,10 +670,10 @@ from the game page's, because it is arranged differently and a part belongs to o
 }
 ```
 
-This is the package's `layouts/game-pass.json`, with exactly the numbers ShellPage.xaml had. The root `grid` is
+This is the package's `layouts/game-pass.json`, with the numbers ShellPage.xaml had. The root `grid` is
 `GamePassView` (the tab's view, which keeps its own margins in the XAML): a row 44 high over the shelves, 10 apart. In
-that row, in columns of what is left, what it needs and 360, 18 apart, are the title and the count (in a row, 12 apart,
-the title centred down it), X All games (centred down the row) and the search bar, 360 wide. The search results share
+that row, in columns of what is left, what it needs and 360, 18 apart, are the title and the count (12 apart, the title
+centred down the row, the count cut with dots where there is little room), X All games (centred down the row) and the search bar, 360 wide. The search results share
 the shelves' cell, and the loading spinner sits in the middle of both rows. (The XAML also had the spinner span two
 columns of a grid that has one, which changed nothing, so the layout doesn't say it.)
 
@@ -720,7 +721,7 @@ actions but no parts: they take tokens only.
 | Library | `rail` on `library.sections`, `searchBar`, `library.sort`, `library.count`, `coverGrid` on `library.tiles`, `library.downloads` |
 | Game Pass | `gamepass.title`, `gamepass.count`, `gamepass.allGames`, `searchBar`, `shelves`, `gamepass.results` (the search results in the shelves' place: a part, not a `coverGrid`, see "Scarlett Default's Game Pass"), `gamepass.loading` |
 | Store | `store.title`, `store.status`, `searchBar`, `shelves` (the XAML's rail was never shown, so it isn't a piece: see "Scarlett Default's Store") |
-| Friends | `friends.filters` (LT, the service chips, RT), `friends.list` (the sections and rows), `friends.spotlight` (the picked friend's game and who they are, or the message while nobody is picked; the design's `friends.empty` is this panel's own message) |
+| Friends | `friends.title` (the name and the counts), `friends.filters` (LT, the service chips, RT), `friends.list` (the sections and rows), `friends.spotlight` (the picked friend, their game and the messages with them; the design's `friends.empty` is the tab's own message over the parts) |
 | Game page | `gamepage.art`, `gamepage.back`, `gamepage.title` (chips, logo or name, status), `gamepage.buttons`, `gamepage.download`, `gamepage.launch` (where the loading screen goes), `gamepage.performance` (the Performance strip, optional), `gamepage.media`, `gamepage.description`, `hints` |
 | Media viewer | `mediaviewer.stage`, `hints` |
 | Loading screen | `launch.stage`, `launch.progress`, `launch.prompt` (a relayed prompt and its buttons), `launch.hint` |
@@ -945,6 +946,9 @@ As built in step 4, part B (`Scarlett/Layout/FocusManager.cs`, free of XAML and 
   region's: Home's buttons take the cursor from the header while the hero shows a game, but from the row and the strip
   only while the row's pick is a game, and those two differ on the Full library tile once the hero shows a Quick
   Resume card. Decision 7's "a region can say when it takes the cursor" couldn't give both, so it is built this way.
+  A list or carousel the layout draws itself that has no items (and no trailing node) is passed by: the next target is
+  tried, and with none left the move goes on from the list the same way. `back` takes the first showing target, items or
+  not.
 - **Where the cursor starts and lands.** A variant's root says where the cursor starts (`"focus": { "start": "row" }`)
   and, optionally, where it lands coming in from the frame, by move (`"enter": { "down": [...], "back": [...] }`,
   targets as a move's); a move it doesn't name lands on the start. Landing on a region by Left puts the cursor on its

@@ -9,23 +9,6 @@ using System.Linq;
 
 namespace Scarlett.Services
 {
-    /// <summary>What a slot holds, as people choose it.</summary>
-    internal enum FunctionKind
-    {
-        /// <summary>Untouched: the button itself (primary) or nothing (secondary).</summary>
-        Default,
-        /// <summary>The button sends nothing.</summary>
-        Nothing,
-        /// <summary>Another controller button (primary only, written to the controller chip).</summary>
-        ControllerButton,
-        /// <summary>A keyboard key or combination (a KeyCombo value).</summary>
-        Keyboard,
-        /// <summary>A Windows action (a HoldShortcuts action id; secondary only).</summary>
-        WindowsAction,
-        /// <summary>Back paddles' primary only: the paddle switches the other buttons to their secondary function while held.</summary>
-        SecondaryFunction,
-    }
-
     /// <summary>A button's two slots.</summary>
     internal enum MapSlot { Primary, Secondary }
 
@@ -33,19 +16,6 @@ namespace Scarlett.Services
     internal enum ButtonGroup { Face, BumpersAndTriggers, StickClicks, DPad, BackPaddles }
 
     // The device buttons (Command Center, Library…) come after the back paddles: see ControllerMap.DeviceButtons.cs.
-
-    /// <summary>One function a slot can hold. Make them with the static members (ButtonFunction.Keyboard(…) etc.).</summary>
-    internal readonly record struct ButtonFunction(FunctionKind Kind, GamepadInputId Button = GamepadInputId.Nothing, int Key = 0, string? Action = null)
-    {
-        public static ButtonFunction Default => new(FunctionKind.Default);
-        public static ButtonFunction None => new(FunctionKind.Nothing);
-        public static ButtonFunction Secondary => new(FunctionKind.SecondaryFunction);
-        public static ButtonFunction Controller(GamepadInputId button) => new(FunctionKind.ControllerButton, button);
-        /// <summary>keyCombo: a virtual-key code, with KeyCombo modifier flags for a combination (what KeyPicker.Picked gives).</summary>
-        public static ButtonFunction Keyboard(int keyCombo) => new(FunctionKind.Keyboard, Key: keyCombo);
-        /// <summary>action: one of <see cref="ControllerMap.WindowsActions"/>.</summary>
-        public static ButtonFunction Windows(string action) => new(FunctionKind.WindowsAction, Action: action);
-    }
 
     /// <summary>Whether something is possible; ReasonKey (a resource key, for L10n.Get) says why not, or adds a note.</summary>
     internal readonly record struct Availability(bool Available, string? ReasonKey = null)
@@ -158,7 +128,7 @@ namespace Scarlett.Services
         public static PrimaryState GetPrimary(Game? map, GamepadInputId id)
         {
             var (stored, isDefault, alongside) = StoredPrimary(map, id);
-            bool inherited = map != null && OwnPad(map, id) == null && OwnKey(map, id) == null;
+            bool inherited = map != null && !Primaries(SettingsStore.Data).IsOwn(map.Key, id);
             if (GameControllerMapping.IsSecondaryPaddle(id))
                 return new PrimaryState(ButtonFunction.Secondary, false, false, 0, stored);
             return new PrimaryState(stored, isDefault, inherited, alongside, null);
@@ -177,36 +147,17 @@ namespace Scarlett.Services
             var options = Options(map, id, MapSlot.Primary);
             if (!options.Slot.Available || !options.For(function.Kind).Available) return false;
             bool paddle = SecondaryLayer.IsPaddle(id);
-            var self = Self(id);
             var data = SettingsStore.Data;
             switch (function.Kind)
             {
                 case FunctionKind.SecondaryFunction:
                     SecondaryLayer.SetPaddle(data.SecondaryPaddles, id, true);
                     break;
-                case FunctionKind.Default:
-                    // A game's map only needs its own setting when the default map changes the button.
-                    if (map == null || StoredPrimary(null, id).IsDefault) { WritePad(map, id, null); WriteKey(map, id, null); }
-                    else { if (ChipRemapping) WritePad(map, id, self); WriteKey(map, id, 0); }
-                    break;
-                case FunctionKind.Nothing:
-                    WritePad(map, id, GamepadInputId.Nothing);
-                    WriteKey(map, id, map == null ? null : 0);
-                    break;
-                case FunctionKind.ControllerButton:
-                    if (!options.Outputs.Contains(function.Button)) return false;
-                    WritePad(map, id, function.Button);
-                    WriteKey(map, id, map == null ? null : 0);
-                    break;
-                case FunctionKind.Keyboard:
-                    if (KeyCombo.Key(function.Key) == 0) return false;
-                    // A paddle types only the key (the chip types it, or F13 / F14 that Scarlett turns into it); a front
-                    // button stays itself and the key is typed alongside it in games.
-                    if (paddle || map == null || ChipRemapping) WritePad(map, id, paddle ? GamepadInputId.Nothing : self);
-                    WriteKey(map, id, function.Key);
-                    break;
-                default:
+                case FunctionKind.ControllerButton when !options.Outputs.Contains(function.Button):
                     return false;
+                default:
+                    if (!Primaries(data).Set(map?.Key, id, function, StoredPrimary(null, id).IsDefault, ChipRemapping)) return false;
+                    break;
             }
             if (paddle && function.Kind != FunctionKind.SecondaryFunction)
                 SecondaryLayer.SetPaddle(data.SecondaryPaddles, id, false);
@@ -218,8 +169,7 @@ namespace Scarlett.Services
         public static bool UsePrimaryDefault(Game map, GamepadInputId id)
         {
             if (!Changeable(id)) return false;
-            WritePad(map, id, null);
-            WriteKey(map, id, null);
+            Primaries(SettingsStore.Data).Follow(map.Key, id);
             SettingsStore.Save();
             return true;
         }
@@ -748,40 +698,13 @@ namespace Scarlett.Services
 
         // ------------------------------------------------------------------ storage
 
-        private static GamepadInputId Self(GamepadInputId id) => SecondaryLayer.IsPaddle(id) ? GamepadInputId.Nothing : id;
+        /// <summary>The primaries' part of the settings: which buttons and keys the maps give each button.</summary>
+        private static ButtonMaps Primaries(ScarlettSettingsData data) =>
+            new(data.DefaultPadRemap, data.GamePadRemaps, data.DefaultControllerMap, data.GameControllerMaps);
 
         /// <summary>The primary as stored (ignoring a Secondary-function role).</summary>
-        private static (ButtonFunction Function, bool IsDefault, int Alongside) StoredPrimary(Game? map, GamepadInputId id)
-        {
-            var output = GameControllerMapping.OutputOf(map, id);
-            int key = GameControllerMapping.KeyOf(map, id);
-            if (KeyCombo.Key(key) == 0) key = 0;
-            var self = Self(id);
-            if (output != self) return output == GamepadInputId.Nothing
-                ? (ButtonFunction.None, false, 0)
-                : (ButtonFunction.Controller(output), false, key);
-            if (key != 0) return (ButtonFunction.Keyboard(key), false, 0);
-            return (SecondaryLayer.IsPaddle(id) ? ButtonFunction.None : ButtonFunction.Default, true, 0);
-        }
-
-        private static GamepadInputId? OwnPad(Game map, GamepadInputId id) =>
-            SettingsStore.Data.GamePadRemaps.TryGetValue(map.Key, out var own) && own.TryGetValue(id, out var o) ? o : null;
-
-        private static int? OwnKey(Game map, GamepadInputId id) =>
-            SettingsStore.Data.GameControllerMaps.TryGetValue(map.Key, out var own) && own.TryGetValue(id, out var k) ? k : null;
-
-        /// <summary>value: an output; null = remove (follow the default, or the button itself in the default map). Does not save.</summary>
-        private static void WritePad(Game? map, GamepadInputId id, GamepadInputId? value)
-        {
-            var settings = SettingsStore.Data;
-            Dictionary<GamepadInputId, GamepadInputId> pads;
-            if (map == null) pads = settings.DefaultPadRemap;
-            else if (!settings.GamePadRemaps.TryGetValue(map.Key, out pads!))
-                settings.GamePadRemaps[map.Key] = pads = new Dictionary<GamepadInputId, GamepadInputId>();
-            if (value is { } v && !(map == null && v == Self(id))) pads[id] = v;
-            else pads.Remove(id);
-            if (map != null && pads.Count == 0) settings.GamePadRemaps.Remove(map.Key);
-        }
+        private static (ButtonFunction Function, bool IsDefault, int Alongside) StoredPrimary(Game? map, GamepadInputId id) =>
+            ButtonMaps.Read(id, GameControllerMapping.OutputOf(map, id), GameControllerMapping.KeyOf(map, id));
 
         private static Dictionary<GamepadInputId, SecondaryFunction>? OwnSecondaries(Game map) =>
             SettingsStore.Data.GameSecondaryFunctions.TryGetValue(map.Key, out var own) ? own : null;
@@ -798,18 +721,6 @@ namespace Scarlett.Services
                 settings.GameSecondaryFunctions[map.Key] = own = new Dictionary<GamepadInputId, SecondaryFunction>();
             SecondaryLayer.Set(own, id, value, gameMap: true);
             if (own.Count == 0) settings.GameSecondaryFunctions.Remove(map.Key);
-        }
-
-        /// <summary>key: a KeyCombo value; 0 = nothing in this game's map; null = remove (follow the default). Does not save.</summary>
-        private static void WriteKey(Game? map, GamepadInputId id, int? key)
-        {
-            var settings = SettingsStore.Data;
-            var keys = settings.DefaultControllerMap;
-            if (map != null && !settings.GameControllerMaps.TryGetValue(map.Key, out keys!))
-                settings.GameControllerMaps[map.Key] = keys = new Dictionary<GamepadInputId, int>();
-            if (key is int value && (value != 0 || map != null)) keys[id] = value;
-            else keys.Remove(id);
-            if (map != null && keys.Count == 0) settings.GameControllerMaps.Remove(map.Key);
         }
     }
 }

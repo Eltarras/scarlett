@@ -27,27 +27,15 @@ namespace Scarlett.Services.Library
         public static event Action<Game, Achievement, bool>? LiveUnlocked;
 
         /// <summary>The record, read from disk on first use. Only under <see cref="_ledgerLock"/>.</summary>
-        private static AchievementLedgerData Ledger => _ledger ??= LoadLedger();
+        private static AchievementLedgerData Ledger => _ledger ??=
+            SafeFile.Read(LedgerPath, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.AchievementLedgerData)) ?? new();
 
-        private static AchievementLedgerData LoadLedger()
-        {
-            try
-            {
-                if (File.Exists(LedgerPath))
-                    return JsonSerializer.Deserialize(File.ReadAllText(LedgerPath), ScarlettJsonContext.Default.AchievementLedgerData) ?? new();
-            }
-            catch (Exception ex) { DebugLogger.Log($"[Achievements] read {Path.GetFileName(LedgerPath)} failed: {ex.Message}"); }
-            return new();
-        }
-
-        /// <summary>Written whole to a second file first, so the record is never left half-written. Under <see cref="_ledgerLock"/>.</summary>
+        /// <summary>Under <see cref="_ledgerLock"/>.</summary>
         private static void SaveLedger()
         {
             try
             {
-                var temp = LedgerPath + ".new";
-                File.WriteAllText(temp, JsonSerializer.Serialize(Ledger, ScarlettJsonContext.Default.AchievementLedgerData));
-                File.Move(temp, LedgerPath, overwrite: true);
+                SafeFile.Write(LedgerPath, JsonSerializer.Serialize(Ledger, ScarlettJsonContext.Default.AchievementLedgerData));
             }
             catch (Exception ex) { DebugLogger.Log($"[Achievements] save {Path.GetFileName(LedgerPath)} failed: {ex.Message}"); }
         }
