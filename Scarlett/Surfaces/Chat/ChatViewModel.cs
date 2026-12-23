@@ -303,7 +303,7 @@ namespace Scarlett.Surfaces
             if (first) _continuation = page.Continuation;
             Status = ChatStatus.Ready;
             // Not checked when they were sent, and this page doesn't have them either.
-            foreach (var o in _outgoing.Where(o => o.State == ChatLineState.Unconfirmed && number > o.ReadsBefore).ToList()) MarkNotDelivered(o);
+            foreach (var o in _outgoing.Where(o => o.State == ChatLineState.Unconfirmed && number > o.ReadsBefore).ToList()) if (!Rewritten(o)) MarkNotDelivered(o);
             Changed?.Invoke();
             NewestRead?.Invoke();
             return true;
@@ -365,6 +365,18 @@ namespace Scarlett.Surfaces
             return _received.FirstOrDefault(m => me != null && m.SenderId == me && m.Text == o.Text && m.At >= o.NotBefore && !o.Before.Contains(m.Id));
         }
 
+        /// <summary>
+        /// Before a message counts as not sent: whether it is there in the service's own words (Steam writes links and some
+        /// words its own way). Then that line takes its place, instead of the player being offered to send it twice.
+        /// </summary>
+        private bool Rewritten(Outgoing o)
+        {
+            string? me = _whoAmI();
+            if (me == null || !_received.Any(m => m.SenderId == me && m.At >= o.NotBefore && !o.Before.Contains(m.Id) && ChatText.CouldBe(m, o.Text))) return false;
+            _outgoing.Remove(o);
+            return true;
+        }
+
         private bool PressFocused()
         {
             var row = Row;
@@ -399,7 +411,7 @@ namespace Scarlett.Surfaces
             {
                 Number = ++_sent, Text = text, At = _now(), Typed = fromDraft,
                 NotBefore = Status != ChatStatus.Ready ? _now() - ClockSlack : Newest?.At ?? DateTimeOffset.MinValue,
-                Before = _received.Where(m => m.SenderId == me && m.Text == text).Select(m => m.Id).ToHashSet(StringComparer.Ordinal),
+                Before = _received.Where(m => m.SenderId == me && ChatText.CouldBe(m, text)).Select(m => m.Id).ToHashSet(StringComparer.Ordinal),
             };
             _outgoing.Add(sending);
             if (fromDraft) Draft = "";
@@ -435,7 +447,10 @@ namespace Scarlett.Surfaces
                 read = await reading;
                 if (!_outgoing.Contains(o)) return;
             }
-            if (read) MarkNotDelivered(o);
+            if (read)
+            {
+                if (!Rewritten(o)) MarkNotDelivered(o);
+            }
             else o.State = ChatLineState.Unconfirmed; // nobody knows yet: the next read that works says
             Changed?.Invoke();
         }

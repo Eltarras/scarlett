@@ -45,6 +45,8 @@ namespace Scarlett.Services.Library
         private ulong _me;
         private uint _session;
         private volatile bool _up;
+        /// <summary>Steam took the logon, so leaving says goodbye.</summary>
+        private volatile bool _loggedOn;
 
         /// <summary>
         /// Connects and says what happens until cancelled or the connection ends. Throws <see cref="ChatRefusedException"/>
@@ -85,7 +87,9 @@ namespace Scarlett.Services.Library
                             if (result != 1) throw Refused(result, "logon", final: true);
                             _session = (uint)(frame.Header.Number(SteamFrame.HeaderSession) ?? 0);
                             // Without this Steam may deliver nothing. No name goes with it: one would rename the player.
-                            if (online) await SendAsync(SteamFrame.ChangeStatus, Header(), new ProtoWriter().Number(1, 1).ToArray(), ct).ConfigureAwait(false);
+                            _loggedOn = true;
+                            if (online) await SendAsync(SteamFrame.ChangeStatus, Header(), new ProtoWriter().Number(1, 1).ToArray(), stop.Token).ConfigureAwait(false);
+                            if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
                             _up = true;
                             beating = BeatAsync(TimeSpan.FromSeconds(Math.Clamp((int)(answer.Number(3) ?? 27), 5, 27)), over.Token);
                             said(new ChatEvent(ChatEventKind.Connected));
@@ -111,7 +115,7 @@ namespace Scarlett.Services.Library
         {
             try
             {
-                if (!_up) return;
+                if (!_loggedOn) return;
                 _up = false; // nothing more is asked or sent
                 using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(2));
                 await socket.SendBinaryAsync(SteamFrame.Write(SteamFrame.LogOff, Header().ToArray(), []), limit.Token).ConfigureAwait(false);

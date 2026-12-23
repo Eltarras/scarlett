@@ -288,8 +288,19 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>Sends a text message once, on the player's press only. Taken or not known, the conversation says whether it is there.</summary>
-        public async Task<ChatSend> SendAsync(Person p, string text) =>
-            LineOf(p.Service) is { Service: { Can.Send: true } service, Stop: ChatStop.None } ? await service.SendAsync(p.Id, text) : ChatSend.Failed;
+        public async Task<ChatSend> SendAsync(Person p, string text)
+        {
+            if (LineOf(p.Service) is not { Service: { Can.Send: true } service, Stop: ChatStop.None } line) return ChatSend.Failed;
+            // Pressed while it still connects: the message waits for that, as sending, instead of failing at once.
+            if (service.NeedsLive && !await StandsAsync(line)) return ChatSend.Failed;
+            try { return line.Stop == ChatStop.None ? await service.SendAsync(p.Id, text) : ChatSend.Failed; }
+            catch (ChatRefusedException ex)
+            {
+                // Said before anything was sent.
+                Stop(line, ex);
+                return ChatSend.Failed;
+            }
+        }
 
         /// <summary>The conversation open here was read and ends on <paramref name="last"/>: up to there it's seen.</summary>
         public void Saw(Person p, ChatMessage? last)
@@ -474,6 +485,8 @@ namespace Scarlett.Surfaces
         private async Task<bool> StandsAsync(Line line)
         {
             if (line.LiveUp) return true;
+            // Never a reason to connect by itself: with the screen off, or the page left, a read that is still due finds none.
+            if (Asleep || !_inFront || !Shows) return false;
             KeepLive(line, asleep: false, DateTimeOffset.UtcNow);
             var up = line.Up.Task;
             return await Task.WhenAny(up, Task.Delay(LivePatience)) == up && await up;

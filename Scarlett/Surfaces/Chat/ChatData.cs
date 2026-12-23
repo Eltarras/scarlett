@@ -49,6 +49,24 @@ namespace Scarlett.Surfaces
             return s[..cut].TrimEnd();
         }
 
+        /// <summary>
+        /// Whether a message may be <paramref name="sent"/> in the service's own form: every word of it in the same order,
+        /// with more between them (a link's address), or something else in place of a link's words.
+        /// </summary>
+        public static bool CouldBe(ChatMessage message, string sent)
+        {
+            if (message.Text == sent) return true;
+            if (message.Text == null) return message.HasOther && sent.Contains("://", StringComparison.Ordinal);
+            var words = message.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            int at = 0;
+            foreach (var word in sent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+            {
+                while (at < words.Length && words[at] != word) at++;
+                if (at++ >= words.Length) return false;
+            }
+            return true;
+        }
+
         /// <summary>A one-line preview for a toast or a pop-up: whitespace and line breaks folded, cut at about <paramref name="max"/> characters.</summary>
         public static string Preview(string? text, int max = 60)
         {

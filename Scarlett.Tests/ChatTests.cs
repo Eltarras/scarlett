@@ -564,6 +564,22 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { "m1", "m2" }, h.Model.Lines.Select(l => l.Id));
         }
 
+        [Theory]
+        [InlineData("look example.com now", "look example.com (http://example.com) now", true)]
+        [InlineData("see you at 8", "see you at 9", false)]
+        public async Task AMessageTheServiceWritesItsOwnWayIsNotOfferedAgain(string sent, string listed, bool same)
+        {
+            var page = Page(null, Msg("m2", Me, 30, listed));
+            var h = new Harness(Page(null), page, page);
+            await h.Model.LoadAsync();
+            h.Model.Run(ChatViewModel.SetDraft, sent);
+            h.Model.Run(ChatViewModel.Send);
+            h.Send!.SetResult(ChatSend.Unanswered);
+            await h.Model.LastSend;
+            Assert.Equal(same ? "" : sent, h.Model.Draft);
+            Assert.Equal(same ? 1 : 2, h.Model.Lines.Count);
+        }
+
         [Fact]
         public async Task AMessageListedLateIsSentAfterAllAndLeavesTheBox()
         {

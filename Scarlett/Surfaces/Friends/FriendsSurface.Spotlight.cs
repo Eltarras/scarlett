@@ -11,7 +11,6 @@ using Scarlett.Services.Library;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
@@ -351,7 +350,8 @@ namespace Scarlett.Surfaces
         private void AttachChat(Person p)
         {
             if (_chat != null || _body is not { } body || _chatFeed.For(p.Service) is not { Can.Read: true } service) return;
-            if (!_kept.Remove(p.Key, out _chat))
+            // One put aside under another account isn't this one's conversation.
+            if (!_kept.Remove(p.Key, out _chat) || _chat.Account != service.Me)
             {
                 _chat = new ChatView(_host, _chatFeed, p, service, enter: typing => OpenChat(p, typing), closed: EndChat);
                 _chat.TypingChanged += SizeForTyping;
@@ -372,19 +372,20 @@ namespace Scarlett.Surfaces
             if (chat.HasUnsent) _kept[chat.Friend.Key] = chat;
         }
 
-        /// <summary>A service's chat was turned on or off in Settings: its conversations go, with what was typed in them.</summary>
+        /// <summary>
+        /// A service's chat was turned on or off in Settings: its conversations go from the page. One with something in it
+        /// that wasn't sent is put aside, there again if chat is turned back on.
+        /// </summary>
         private void ChatTurned(FriendService service)
         {
             _chatFeed.SettingChanged(service);
-            foreach (var key in _kept.Where(k => k.Value.Friend.Service == service).Select(k => k.Key).ToList()) _kept.Remove(key);
-            if (_chat?.Friend.Service == service)
-            {
-                EndChat();
-                _chat = null;
-                _body?.Children.Clear();
-            }
+            if (_chat?.Friend.Service == service) PutChatAside();
             _bodyFor = null;
-            if (!_host.IsShowing(this)) return;
+            if (!_host.IsShowing(this))
+            {
+                _builtKey = null; // what it says about messages is the setting before
+                return;
+            }
             ShowSpotlight();
             _settle?.Start();
             _host.UpdateFooter();

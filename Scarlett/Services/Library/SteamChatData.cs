@@ -150,8 +150,8 @@ namespace Scarlett.Services.Library
 
         // ── Steam's markup, as words ────────────────────────────────────
 
-        /// <summary>Markup that only changes how words look.</summary>
-        private static readonly HashSet<string> Looks = new(StringComparer.OrdinalIgnoreCase) { "b", "i", "u", "strike", "h1", "h2", "h3", "spoiler", "code", "pre", "quote", "noparse", "filteredurl" };
+        /// <summary>Markup around words that only changes how they look. Not "[b]" or "[i]", which chat shows as they are written.</summary>
+        private static readonly HashSet<string> Looks = new(StringComparer.OrdinalIgnoreCase) { "spoiler", "code", "pre", "quote", "filteredurl" };
         /// <summary>Cards made of a link.</summary>
         private static readonly HashSet<string> Cards = new(StringComparer.OrdinalIgnoreCase) { "og", "youtube", "tweet", "oembed", "steamstore", "publishedfile", "broadcast", "inviteurl" };
 
@@ -174,6 +174,7 @@ namespace Scarlett.Services.Library
             var words = new System.Text.StringBuilder();
             bool other = false;
             var extra = ChatExtra.None;
+            var around = new List<string>(); // opened and still to be closed
             for (int i = 0; i < text.Length;)
             {
                 if (text[i] == '\\' && i + 1 < text.Length && text[i + 1] == '[')
@@ -188,12 +189,20 @@ namespace Scarlett.Services.Library
                     continue;
                 }
                 bool link = name.Equals("url", StringComparison.OrdinalIgnoreCase), emoticon = name.Equals("emoticon", StringComparison.OrdinalIgnoreCase);
-                if (Looks.Contains(name) || (closing && (link || emoticon || Cards.Contains(name) || ExtraOf(name) != null)))
+                int close = closing ? -1 : text.IndexOf("[/" + name + "]", end, StringComparison.OrdinalIgnoreCase);
+                if (closing || Looks.Contains(name))
                 {
-                    i = end;
+                    // Markup only as a pair: alone it is something the friend wrote.
+                    int opened = around.FindLastIndex(a => a.Equals(name, StringComparison.OrdinalIgnoreCase));
+                    if (closing ? opened >= 0 : close >= 0)
+                    {
+                        if (closing) around.RemoveAt(opened);
+                        else around.Add(name);
+                        i = end;
+                    }
+                    else words.Append(text[i++]);
                     continue;
                 }
-                int close = closing ? -1 : text.IndexOf("[/" + name + "]", end, StringComparison.OrdinalIgnoreCase);
                 string inside = close < 0 ? "" : text[end..close];
                 int after = close < 0 ? end : close + name.Length + 3;
                 if (link)
@@ -203,7 +212,11 @@ namespace Scarlett.Services.Library
                     words.Append(said.Length == 0 || said == address ? address : $"{said} ({address})");
                 }
                 else if (emoticon) words.Append(':').Append(inside).Append(':');
-                else if (Cards.Contains(name)) words.Append(Address(value) ?? Address(inside) ?? "");
+                else if (Cards.Contains(name))
+                {
+                    if ((Address(value) ?? Address(inside)) is { } to) words.Append(to);
+                    else other = true; // only a number, say: that there is something, not nothing at all
+                }
                 else if (ExtraOf(name) is { } kind)
                 {
                     if (!other) extra = kind;

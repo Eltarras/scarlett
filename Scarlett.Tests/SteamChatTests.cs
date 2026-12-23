@@ -75,7 +75,10 @@ namespace Scarlett.Tests
         [InlineData("[url=https://example.com/a]my page[/url] look", "my page (https://example.com/a) look", false, 0)]
         [InlineData("[emoticon]steamhappy[/emoticon] hi", ":steamhappy: hi", false, 0)]
         [InlineData("\\[not markup]", "[not markup]", false, 0)]
-        [InlineData("[b]bold[/b] [unknown]x[/unknown] a[0]", "bold [unknown]x[/unknown] a[0]", false, 0)]
+        [InlineData("a[i] = b[i] [b]x[/b] [unknown]y[/unknown] a[0]", "a[i] = b[i] [b]x[/b] [unknown]y[/unknown] a[0]", false, 0)]
+        [InlineData("[code]x[1][/code] and [code] alone, or [/quote]", "x[1] and [code] alone, or [/quote]", false, 0)]
+        [InlineData("[steamstore]440[/steamstore]", null, true, 0)]
+        [InlineData("[steamstore]https://store.steampowered.com/app/440[/steamstore]", "https://store.steampowered.com/app/440", false, 0)]
         [InlineData("[img src=https://example.com/x.png][/img]", null, true, 1)]
         [InlineData("[sticker type=\"cat\" limit=\"0\"][/sticker]", null, true, 2)]
         [InlineData("[", "[", false, 0)]
@@ -233,7 +236,7 @@ namespace Scarlett.Tests
             if (why is ChatStop stop) Assert.Equal(stop, Assert.IsType<ChatRefusedException>(ex).Why);
             else Assert.IsType<IOException>(ex);
             Assert.Empty(said);
-            Assert.Equal(1, steam.Logons);
+            Assert.Single(steam.Got); // the logon, and nothing after the no
             Assert.DoesNotContain("NONCE", ex!.Message);
         }
 

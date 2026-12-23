@@ -67,6 +67,7 @@ namespace Scarlett.Surfaces
             _host = host;
             _feed = feed;
             Friend = friend;
+            Account = service.Me;
             _enter = enter;
             var quick = new[] { L10n.Get("ChatQuickWantToPlay"), L10n.Get("ChatQuickFiveMinutes"), L10n.Get("ChatQuickGG"), L10n.Get("ChatQuickOnMyWay") };
             Action? openService = service.Can.Send ? null : () => WebChatPanel.Open(host, service.WebChat(friend.Id), friend);
@@ -252,6 +253,9 @@ namespace Scarlett.Surfaces
 
         public FrameworkElement View => _root;
         public Person Friend { get; }
+
+        /// <summary>The player's account on the service this conversation is with.</summary>
+        public string? Account { get; }
 
         /// <summary>The conversation has the controller.</summary>
         public bool Active => _active;
@@ -499,7 +503,7 @@ namespace Scarlett.Surfaces
         private void RenderLines()
         {
             var lines = _model.Lines;
-            string key = $"{_model.Status}|{_asked}|{_active}|{_model.HasOlder}|{_loadingOlder}|{_model.Stopped}|{_model.FriendTyping}|" + string.Join(",", lines.Select(l => l.Id + ":" + l.State));
+            string key = $"{_model.Status}|{_asked}|{_active}|{_model.HasOlder}|{_loadingOlder}|{_model.Stopped}|{_model.FriendTyping}|" + string.Join(",", lines.Select(l => $"{l.Id}:{l.State}:{l.Text?.GetHashCode() ?? 0}"));
             if (key == _linesKey) return;
             bool first = _lines.Children.Count == 0;
             _linesKey = key;

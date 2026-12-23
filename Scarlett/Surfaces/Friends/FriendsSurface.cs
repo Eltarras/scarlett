@@ -123,7 +123,8 @@ namespace Scarlett.Surfaces
             host.Lifetime.On(() => chatFeed.Arrived += arrived, () => chatFeed.Arrived -= arrived, "ChatFeed.Arrived (friends)");
             host.Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e =>
             {
-                if (e.Setting is nameof(ScarlettSettingsData.SteamChatAccount) or nameof(ScarlettSettingsData.SteamChatKeepStatus)) ChatTurned(FriendService.Steam);
+                if (e.Setting == nameof(ScarlettSettingsData.SteamChatAccount)) ChatTurned(FriendService.Steam);
+                else if (e.Setting == nameof(ScarlettSettingsData.SteamChatKeepStatus)) _chatFeed.SettingChanged(FriendService.Steam);
             }), "setting.changed (friends)");
             host.Lifetime.Defer(() => { _settle?.Stop(); EndChat(); chatFeed.SetShowing(false); }, "the Friends page's conversation");
         }
