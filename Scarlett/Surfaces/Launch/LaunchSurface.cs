@@ -7,6 +7,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
+using Scarlett.Services.Updates;
 using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
@@ -124,6 +125,18 @@ namespace Scarlett.Surfaces
             {
                 if (_homeFeed.TryReturnToRunning(g)) { _gamePage.Close(); return; }
                 DebugLogger.Log($"[Launch] {g.Name} has no window left: starting it");
+            }
+            // Not while its update is at its files. One that was cut off has some new files and some old ones: finish it first.
+            if (GameUpdates.Installing(g))
+            {
+                _host.ShowToast(L10n.Format("0IsStillUpdating", g.Name), NoticeKind.Error);
+                return;
+            }
+            if (GameUpdates.For(g) is { Phase: GameUpdatePhase.Interrupted })
+            {
+                if (GameUpdates.Job(g) != null) _host.ShowToast(L10n.Format("0IsStillUpdating", g.Name), NoticeKind.Error);
+                else _host.Confirm(PanelSide.Full, L10n.Format("TheUpdateOf0WasCutOff", g.Name), L10n.Get("ContinueUpdate"), () => _host.UpdateGame(g));
+                return;
             }
             // Steam must switch to this game's own account (its Options → Steam account), and another Steam game would end
             // with Steam: ask first, and start this one once that has closed.
@@ -384,13 +397,13 @@ namespace Scarlett.Surfaces
                     ? L10n.Format("EpicSignInKept0FromStarting", g.Name) : L10n.Format("EpicCouldntStart0", g.Name), NoticeKind.Error);
                 return;
             }
-            var item = new StoreItem { Id = g.SourceId, Title = g.Name, Source = g.Source, CoverUrl = g.LocalCover, HeroUrl = g.LocalHero };
-            if (DownloadManager.Find(item) is { Active: true })
+            GameUpdates.EpicRefused(g);
+            if (GameUpdates.Job(g) != null)
             {
                 _host.ShowToast(L10n.Format("0IsStillUpdating", g.Name), NoticeKind.Error);
                 return;
             }
-            _host.Confirm(PanelSide.Full, L10n.Format("0NeedsAnUpdateBeforeItStarts", g.Name), L10n.Get("UpdateNow"), () => DownloadManager.Start(item));
+            _host.Confirm(PanelSide.Full, L10n.Format("0NeedsAnUpdateBeforeItStarts", g.Name), L10n.Get("UpdateNow"), () => _host.UpdateGame(g));
         }
 
         /// <summary>

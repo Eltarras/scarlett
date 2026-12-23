@@ -2276,12 +2276,13 @@ namespace Scarlett.Surfaces
             }
         }
 
-        /// <summary>The hero's main button follows the focused game's state.</summary>
-        private void UpdatePlayButton()
+        /// <summary>The hero's main button follows the focused game's state, and says when the game needs an update before it starts.</summary>
+        internal void UpdatePlayButton()
         {
             if (HeroGame is not Game g) return;
             var state = HomeFeed.RunState(g);
-            ShowPlay(state switch { GameRunState.Running => L10n.Get("ReturnToGame"), GameRunState.Suspended => L10n.Get("Resume"), _ => L10n.Get("Play") },
+            ShowPlay(state switch { GameRunState.Running => L10n.Get("ReturnToGame"), GameRunState.Suspended => L10n.Get("Resume"),
+                _ => L10n.Get(Services.Updates.GameUpdates.For(g) is { Needed: true } ? "UpdateGame" : "Play") },
                 running: state == GameRunState.Running);
         }
 

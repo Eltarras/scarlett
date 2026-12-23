@@ -249,6 +249,20 @@ namespace Scarlett.Services.Downloads
             return TakenMeanwhile(appId);
         }
 
+        /// <summary>
+        /// Follows an update Steam has begun (<see cref="SteamUpdater"/>) until nothing of it is left. The game counts as
+        /// installed all along, so what ends an install or says that Steam gave up reads differently here.
+        /// </summary>
+        internal Task FollowUpdateAsync(DownloadJob job, Action report, string steam, string appId, string manifest, (string User, ulong Instance)? remote, CancellationToken ct)
+        {
+            _remote = remote;
+            _update = true;
+            return MonitorAsync(job, report, steam, appId, manifest, ct);
+        }
+
+        /// <summary>This follows an update of an installed game, not an install.</summary>
+        private bool _update;
+
         /// <summary>Until the manifest says installed. Progress as below; on the remote route Steam's own figures when it gives them.</summary>
         private async Task MonitorAsync(DownloadJob job, Action report, string steam, string appId, string manifest, CancellationToken ct)
         {
@@ -292,11 +306,11 @@ namespace Scarlett.Services.Downloads
                 if (text == null) continue;
                 var st = VdfNode.Parse(text).Child("AppState");
                 int.TryParse(st?.Get("StateFlags"), out var flags);
-                if (flags == 4) return; // fully installed
+                if (_update ? Updates.SteamUpdate.Finished(flags) : flags == 4) return; // fully installed
 
                 // Steam gave up (it keeps the game paused in its own queue): say why instead of sitting at 0%.
                 // A full disk is final; anything else gets a minute in case Steam picks it up again by itself.
-                if (SteamRemoteData.SteamGaveUp(text) is int result)
+                if (SteamRemoteData.SteamGaveUp(text, _update) is int result)
                 {
                     stopped ??= Stopwatch.StartNew();
                     if (result == SteamRemoteData.DiskFull || stopped.Elapsed > TimeSpan.FromSeconds(60))
@@ -588,7 +602,7 @@ namespace Scarlett.Services.Downloads
         /// The game's manifest in any Steam library (the running Steam picks the library), or nulls. Steam's own comes
         /// before one Scarlett wrote, which may be in another library.
         /// </summary>
-        private static (string? Path, string? Text) ReadManifest(string appId)
+        internal static (string? Path, string? Text) ReadManifest(string appId)
         {
             (string? Path, string? Text) ours = (null, null);
             foreach (var dir in GameSources.SteamAppsFolders())
@@ -641,7 +655,7 @@ namespace Scarlett.Services.Downloads
             return false;
         }
 
-        private static bool SteamRunning()
+        internal static bool SteamRunning()
         {
             var steams = Process.GetProcessesByName("steam");
             foreach (var p in steams) p.Dispose();

@@ -424,11 +424,11 @@ namespace Scarlett.Tests
             LibraryCollections.Register(registry, LibraryCollections.Point, () => LibraryCatalog.Build(_games, new List<Game>(), new Dictionary<GameSource, List<StoreItem>>()),
                 Array.Empty<Game>, Array.Empty<Game>, _ => null, key => key);
             var model = new LibraryViewModel(registry, LibraryCollections.Point, () => LibraryCatalog.Build(_games, new List<Game>(), new Dictionary<GameSource, List<StoreItem>>()),
-                Array.Empty<Game>, () => new List<(Game, AchievementGameSummary)>(), () => 0, _ => { }, _ => { }, _ => { }, () => { }, _ => { }, () => { });
+                Array.Empty<Game>, () => new List<(Game, AchievementGameSummary)>(), () => 0, () => 0, _ => { }, _ => { }, _ => { }, () => { }, _ => { }, () => { });
             var list = List("example.plugin", PluginListKind.Collection, "picks", Id(2), "g-ffffffffffffffff", Id(0));
             Assert.True(PluginPoints.AddCollection(registry, list, Resolve, place: 0));
             model.LayOut();
-            Assert.Equal(new[] { "installed", "allGames", "emulated", "achievements", "example.plugin/picks", "apps", "downloads" }, model.Sections);
+            Assert.Equal(new[] { "installed", "allGames", "emulated", "achievements", "example.plugin/picks", "apps", "updates", "downloads" }, model.Sections);
             Assert.False(model.IsBuiltIn("example.plugin/picks"));
             Assert.Equal("picks title", model.Collection("example.plugin/picks")!.Label());
             Assert.Equal(2, model.Count("example.plugin/picks"));

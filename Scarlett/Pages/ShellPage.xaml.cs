@@ -230,7 +230,7 @@ namespace Scarlett.Pages
             _gamePage = new GamePageSurface(this, _contributions, _libraryFeed, _storeFeed, new GamePageParts
             {
                 GamePageOverlay = GamePageOverlay, GpArtHost = GpArtHost, GpArt = GpArt, GpLogo = GpLogo, GpBack = GpBack, GpBackText = GpBackText,
-                GpTitleBlock = GpTitleBlock, GpTitle = GpTitle, GpStatus = GpStatus, GpChips = GpChips, GpActions = GpActions, GpPrimary = GpPrimary,
+                GpTitleBlock = GpTitleBlock, GpTitle = GpTitle, GpStatus = GpStatus, GpChips = GpChips, GpActions = GpActions, GpPrimary = GpPrimary, GpUpdate = GpUpdate, GpUpdateText = GpUpdateText,
                 GpPrimaryGlyph = GpPrimaryGlyph, GpPrimaryGlyphText = GpPrimaryGlyphText, GpPrimaryText = GpPrimaryText,
                 GpStore = GpStore, GpStoreIcon = GpStoreIcon, GpStoreText = GpStoreText, GpMore = GpMore, GpDownload = GpDownload,
                 GpDlTitle = GpDlTitle, GpDlDetail = GpDlDetail, GpDlBar = GpDlBar, GpDlPause = GpDlPause, GpDlPauseText = GpDlPauseText,
@@ -431,6 +431,9 @@ namespace Scarlett.Pages
             Action chargeRefused = () => { ShowToast(L10n.Get("ChargeLimitNotChanged"), NoticeKind.Error); _settings.Refresh(); };
             Lifetime.On(() => CommandCenterBridge.ChargeLimitRefused += chargeRefused, () => CommandCenterBridge.ChargeLimitRefused -= chargeRefused, "CommandCenterBridge.ChargeLimitRefused");
             if (first) Services.Downloads.DownloadManager.Init(DispatcherQueue);
+            if (first) Services.Updates.GameUpdates.Init(DispatcherQueue);
+            Lifetime.On(() => Services.Updates.GameUpdates.Changed += OnGameUpdatesChanged,
+                () => Services.Updates.GameUpdates.Changed -= OnGameUpdatesChanged, "GameUpdates.Changed");
             SteamCommunity.RenewSession = _signIn.RenewSteamSessionAsync;
             Lifetime.Defer(() => SteamCommunity.RenewSession = null, "SteamCommunity.RenewSession");
             Services.Downloads.SteamInstaller.GameLaunching = () => LaunchUnderWay;
@@ -469,7 +472,11 @@ namespace Scarlett.Pages
 
         private void OnDownloadFinished(Services.Downloads.DownloadJob job)
         {
-            if (job.State == Services.Downloads.DownloadState.Done) ShowToast(L10n.Format("0IsReadyToPlay", job.Title));
+            if (job.Updates != null)
+            {
+                if (job.Notice is { } notice) ShowToast(notice.Text, notice.Failed ? NoticeKind.Error : NoticeKind.Info);
+            }
+            else if (job.State == Services.Downloads.DownloadState.Done) ShowToast(L10n.Format("0IsReadyToPlay", job.Title));
             else if (job.Failure == Services.Downloads.DownloadFailure.DiskSpace) ShowToast(L10n.Format("DownloadFailedDiskSpace", job.Title), NoticeKind.Error);
             else ShowToast(L10n.Format("0CouldnTBeInstalled", job.Title), NoticeKind.Error);
         }
@@ -557,6 +564,7 @@ namespace Scarlett.Pages
         private async Task AnnounceUpdateAsync()
         {
             _ = AnnounceDriversAsync();
+            _ = Services.Updates.GameUpdates.TickAsync();
             _ = Surfaces.Themes.CatalogueAnnouncer.AnnounceAsync(ShowToast, UpdateUpdateDot);
             var state = await UpdateCheck.CheckAsync();
             UpdateUpdateDot();

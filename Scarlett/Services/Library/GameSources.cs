@@ -79,10 +79,15 @@ namespace Scarlett.Services.Library
             "228980", "1070560", "1391110", "1628350", "1493710", "2180100", "961940", "1826330", "250820", "1887720", "2805730", "3658110",
         };
 
+        /// <summary>The updates Steam's manifests spoke of at the last scan, by game key.</summary>
+        internal static IReadOnlyDictionary<string, Updates.GameUpdate> SteamUpdates { get; private set; } = new Dictionary<string, Updates.GameUpdate>();
+
         private static IEnumerable<Game> ScanSteam()
         {
             var steam = SteamPath();
             if (steam == null) yield break;
+            var updates = new Dictionary<string, Updates.GameUpdate>();
+            bool? running = null; // looked up for the first game with an update
             var cache = Path.Combine(steam, "appcache", "librarycache");
             var info = SteamAppInfo.All(steam);
 
@@ -107,6 +112,10 @@ namespace Scarlett.Services.Library
                     // StateFlags bit 4 = fully installed
                     if (!int.TryParse(st.Get("StateFlags"), out var flags) || (flags & 4) == 0) continue;
 
+                    if (Updates.SteamUpdate.Due(flags)
+                        && Updates.SteamUpdate.Read(id, st.Get, running ??= Downloads.SteamInstaller.SteamRunning()) is { } update)
+                        updates[update.Key] = update;
+
                     var installDir = Path.Combine(appsDir, "common", st.Get("installdir") ?? "");
                     long.TryParse(st.Get("LastPlayed"), out var lastPlayed);
                     var artDir = Path.Combine(cache, id);
@@ -130,6 +139,7 @@ namespace Scarlett.Services.Library
                     };
                 }
             }
+            SteamUpdates = updates;
         }
 
         /// <summary>Steam stores art either directly in the app folder or in hashed subfolders.</summary>

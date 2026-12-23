@@ -162,6 +162,31 @@ namespace Scarlett.Services.Downloads
             return code == 0 && await IsSignedInAsync();
         }
 
+        /// <summary>
+        /// Asks Epic which of the games installed through Legendary have a newer version (<see cref="Updates.EpicUpdateCheck"/>):
+        /// a sign-in and one list for all of them, no game's files.
+        /// </summary>
+        internal static async Task<Dictionary<string, Updates.KeptUpdate>?> CheckUpdatesAsync()
+        {
+            var (code, stdout, stderr) = await RunFullAsync("list-installed --check-updates --csv");
+            var found = Updates.EpicUpdateCheck.Read(code, stdout, stderr);
+            DebugLogger.Log(found == null ? $"[Legendary] update check didn't happen (exit {code})" : $"[Legendary] update check: {found.Count} with an update");
+            return found;
+        }
+
+        /// <summary>
+        /// Legendary kept this game's unfinished download, which it deletes once it is through: of an installed game, some
+        /// files are the new version's and some the old one's.
+        /// </summary>
+        internal static bool HalfDone(string appName) => File.Exists(Path.Combine(ConfigDir, "tmp", appName + ".resume"));
+
+        /// <summary>Drops that record, once Legendary has ended the download well.</summary>
+        internal static void ForgetHalfDone(string appName)
+        {
+            try { File.Delete(Path.Combine(ConfigDir, "tmp", appName + ".resume")); }
+            catch (Exception ex) { DebugLogger.Log($"[Legendary] the download record of {appName} couldn't be deleted: {ex.Message}"); }
+        }
+
         private static readonly Regex ProgressLine = new(@"Progress:\s*([\d.]+)%", RegexOptions.Compiled);
         private static readonly Regex DownloadedLine = new(@"Downloaded:\s*([\d.]+)\s*(\w+)", RegexOptions.Compiled);
         private static readonly Regex SpeedLine = new(@"\+ Download\s*-\s*([\d.]+)\s*(\w+)/s", RegexOptions.Compiled);

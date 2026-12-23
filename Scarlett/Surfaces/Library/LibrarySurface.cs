@@ -22,14 +22,14 @@ using System.Threading.Tasks;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// The Library tab: a rail of collections (games, emulated games, apps, hidden) with Achievements and Downloads among
-    /// them, beside a grid of tiles with a search bar and Sort and filter above it, or Downloads' list of downloads. The view for
+    /// The Library tab: a rail of collections (games, emulated games, apps, hidden) with Achievements, Updates and
+    /// Downloads among them, beside a grid of tiles with a search bar and Sort and filter above it, or the list of updates or downloads. The view for
     /// <see cref="LibraryViewModel"/>; the titles come from <see cref="LibraryFeed"/>. The game page, panels and the
     /// achievements a tile opens are the shell's, reached through <see cref="IShellHost"/>.
     /// </summary>
-    internal sealed class LibrarySurface : ISurface, ISearchable, IArtSurface, IRailSurface, IOptionsSurface, IWarmSurface, IFocusSurface, ILayoutSurface
+    internal sealed partial class LibrarySurface : ISurface, ISearchable, IArtSurface, IRailSurface, IOptionsSurface, IWarmSurface, IFocusSurface, ILayoutSurface
     {
-        /// <summary>Its grid, the search bar above it (hidden in Downloads) and the rail of sections on its left, as its layout names them.</summary>
+        /// <summary>Its grid, the search bar above it (hidden in Updates and Downloads) and the rail of sections on its left, as its layout names them.</summary>
         public FocusGraph Focus { get; }
 
         /// <summary>The regions a theme's Library layout draws itself (a list or carousel of its tiles); null under Scarlett Default.</summary>
@@ -118,7 +118,7 @@ namespace Scarlett.Surfaces
                 () => LibraryService.Apps.Where(a => !LibraryService.IsHidden(a)), () => LibraryService.Hidden, PlayStats.SecondsPlayed,
                 L10n.Get, () => (feed.Entries, LibraryService.Apps, LibraryService.Hidden, System.Threading.Interlocked.Read(ref _playVersion)));
             _model = new LibraryViewModel(registry, ShellContributions.LibraryCollections, () => feed.Entries, () => LibraryService.Hidden,
-                () => SettingsStore.Data.HidePlayStats ? null : AchievementGamesInLibrary(), () => DownloadManager.Jobs.Count,
+                () => SettingsStore.Data.HidePlayStats ? null : AchievementGamesInLibrary(), () => Services.Updates.GameUpdates.Listed().Count, () => DownloadManager.Jobs.Count,
                 host.OpenEntry, host.OpenGame, host.OpenAchievements, host.OpenRecentUnlocks, host.OpenAddProgram, host.OpenAddEmulated,
                 LibraryViewModel.SortNamed(SettingsStore.Data.LibrarySort),
                 sort => { SettingsStore.Data.LibrarySort = sort.ToString(); SettingsStore.Save(); });
@@ -152,10 +152,10 @@ namespace Scarlett.Surfaces
         public string Id => "library";
         public FrameworkElement View => _view;
 
-        public string? FocusId => InDownloads ? FocusedJob?.Item.Id : LibraryViewModel.TileKey(_grid.Current?.Tag);
+        public string? FocusId => InDownloads ? FocusedJob?.Item.Id : InUpdates ? FocusedUpdate?.Key : LibraryViewModel.TileKey(_grid.Current?.Tag);
 
         /// <summary>What's under the cursor, for ≡ Options: a game, an owned store copy, or a download's game.</summary>
-        public object? OptionsItem => InDownloads ? FocusedJob?.Item : _grid.Current?.Tag is LibraryEntry le ? (object?)le.Primary ?? le.Owned.FirstOrDefault()
+        public object? OptionsItem => InDownloads ? (object?)FocusedJob?.Updates ?? FocusedJob?.Item : InUpdates ? FocusedUpdate : _grid.Current?.Tag is LibraryEntry le ? (object?)le.Primary ?? le.Owned.FirstOrDefault()
             : _grid.Current?.Tag is AchievementTile tile ? tile.Game : _grid.Current?.Tag;
 
         private bool InDownloads => _host.IsShowing(this) && _model.Section == LibraryViewModel.Downloads;
@@ -333,7 +333,8 @@ namespace Scarlett.Surfaces
                     BuildGrid(_warmListing!, _warmFocusKey);
                     WarmBuilt();
                     // A download's count that changed after the rail was drawn (written in place only once the page is built).
-                    UpdateDownloadsCount();
+                    UpdateRailCount(LibraryViewModel.Updates);
+                    UpdateRailCount(LibraryViewModel.Downloads);
                     return false;
                 default:
                     _warmNext = WarmPiece.Start;
@@ -356,13 +357,14 @@ namespace Scarlett.Surfaces
             {
                 case PadButton.LT: StepSection(LibraryViewModel.PreviousSection); break;
                 case PadButton.RT: StepSection(LibraryViewModel.NextSection); break;
-                case PadButton.X when !InDownloads && _model.HasSort: OpenSortAndFilter(); break;
-                case PadButton.Y when !InDownloads: _host.BeginSearch(); break;
-                case PadButton.B when !InDownloads && _search.Query.Length > 0: _search.Clear(); break;
+                case PadButton.X when !InList && _model.HasSort: OpenSortAndFilter(); break;
+                case PadButton.Y when !InList: _host.BeginSearch(); break;
+                case PadButton.B when !InList && _search.Query.Length > 0: _search.Clear(); break;
                 case PadButton.B: _host.GoHome(); break;
                 default:
                     // Up from the top reaches the search bar (the header in Downloads, where it hides); Left reaches the rail.
                     if (InDownloads) { if (!DownloadInput(b)) _host.Leave(b); }
+                    else if (InUpdates) { if (!UpdateInput(b)) _host.Leave(b); }
                     else
                     {
                         bool plays = PlaysHere;
@@ -379,6 +381,7 @@ namespace Scarlett.Surfaces
 
         public void AddHints(List<(string Glyph, string Label)> hints)
         {
+            if (InUpdates) { AddUpdateHints(hints); return; }
             if (InDownloads)
             {
                 hints.Add(("A", _dlCol == 0 && FocusedJob is { NeedsSteamSignIn: true } waiting ? waiting.SteamSignInLabel : L10n.Get("PauseResume"))); hints.Add(("X", L10n.Get("Cancel")));
@@ -400,6 +403,7 @@ namespace Scarlett.Surfaces
             _search.Selected = _host.SearchHasCursor(this);
             _grid.SetRingVisible(_host.CursorInContent);
             if (InDownloads) UpdateDownloadRows();
+            else if (InUpdates) RefreshUpdateRows();
             _drawn?.ShowCursor(_host, this);
         }
 
@@ -411,7 +415,7 @@ namespace Scarlett.Surfaces
 
         public void Present(bool browsing, bool launcher)
         {
-            _grid.SetActive(browsing && !InDownloads, keepArtwork: launcher);
+            _grid.SetActive(browsing && !InList, keepArtwork: launcher);
             if (browsing && _dirty) Build();
             // Plugins' collections show the games they last gave; each plugin is asked for a fresh list in the background.
             if (browsing && !_browsing) _plugins.ShowLists(Plugins.PluginListKind.Collection);
@@ -463,10 +467,10 @@ namespace Scarlett.Surfaces
             Build();
         }
 
-        /// <summary>Back to the games when Downloads is in view (the Library button goes to the games).</summary>
+        /// <summary>Back to the games when Updates or Downloads is in view (the Library button goes to the games).</summary>
         public void LeaveDownloads()
         {
-            if (!InDownloads) return;
+            if (!InList) return;
             _model.Run(LibraryViewModel.SelectSection, 0);
             _dirty = true;
             _changes++;
@@ -487,18 +491,19 @@ namespace Scarlett.Surfaces
                 else Build();
                 return;
             }
-            UpdateDownloadsCount();
+            if (InUpdates && !_dirty && _host.LauncherIsActive) RefreshUpdateRows();
+            UpdateRailCount(LibraryViewModel.Downloads);
         }
 
-        /// <summary>The rail's Downloads count, written in place (when the rail isn't waiting to be drawn anew anyway).</summary>
-        private void UpdateDownloadsCount()
+        /// <summary>The rail's count of a list, written in place (when the rail isn't waiting to be drawn anew anyway).</summary>
+        private void UpdateRailCount(string section)
         {
             if (_dirty || _railRows.Count != _model.Sections.Count) return;
             int row = -1;
             for (int i = 0; i < _model.Sections.Count; i++)
-                if (_model.Sections[i] == LibraryViewModel.Downloads) { row = i; break; }
+                if (_model.Sections[i] == section) { row = i; break; }
             if (row < 0) return;
-            int count = _model.Count(LibraryViewModel.Downloads);
+            int count = _model.Count(section);
             string? text = count == 0 ? null : count.ToString();
             SetRailCount(row, text);
             // Kept in step with what's drawn, so the next rail build compares with it.
@@ -531,6 +536,7 @@ namespace Scarlett.Surfaces
             switch (id)
             {
                 case LibraryViewModel.Achievements: return L10n.Get("Achievements");
+                case LibraryViewModel.Updates: return L10n.Get("Updates");
                 case LibraryViewModel.Downloads: return L10n.Get("Downloads");
             }
             try { return _model.Collection(id)?.Label() ?? id; }
@@ -556,9 +562,9 @@ namespace Scarlett.Surfaces
             foreach (var id in _model.Sections)
             {
                 if (id == LibraryViewModel.Apps) lines.Add(new(L10n.Get("Apps"), null, true));
-                if (id == LibraryViewModel.Downloads) lines.Add(new(L10n.Get("Manage"), null, true));
+                if (id == LibraryViewModel.Updates) lines.Add(new(L10n.Get("Manage"), null, true));
                 int count = _model.Count(id);
-                lines.Add(new(Label(id), id == LibraryViewModel.Downloads && count == 0 ? null : count.ToString(), false));
+                lines.Add(new(Label(id), id is LibraryViewModel.Updates or LibraryViewModel.Downloads && count == 0 ? null : count.ToString(), false));
             }
             if (SameRail(lines))
             {
@@ -686,8 +692,8 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The rail, and the grid or Downloads in its place, for the picked entry. Returns whether the grid follows (it
-        /// doesn't in Downloads, whose list is drawn here).
+        /// The rail, and the grid or Updates' or Downloads' list in its place, for the picked entry. Returns whether the grid
+        /// follows (it doesn't with a list, which is drawn here).
         /// </summary>
         private bool BuildHead()
         {
@@ -695,15 +701,16 @@ namespace Scarlett.Surfaces
             var section = _model.Section ?? LibraryViewModel.Installed;
             BuildRail();
 
-            bool downloads = section == LibraryViewModel.Downloads;
-            _grid.SetActive(!downloads);
-            _grid.Visibility = downloads ? Visibility.Collapsed : Visibility.Visible;
-            _downloadsScroll.Visibility = downloads ? Visibility.Visible : Visibility.Collapsed;
-            _sortHint.Visibility = downloads ? Visibility.Collapsed : Visibility.Visible;
-            _search.Visibility = downloads ? Visibility.Collapsed : Visibility.Visible;
+            bool list = section is LibraryViewModel.Updates or LibraryViewModel.Downloads;
+            _grid.SetActive(!list);
+            _grid.Visibility = list ? Visibility.Collapsed : Visibility.Visible;
+            _downloadsScroll.Visibility = list ? Visibility.Visible : Visibility.Collapsed;
+            _sortHint.Visibility = list ? Visibility.Collapsed : Visibility.Visible;
+            _search.Visibility = list ? Visibility.Collapsed : Visibility.Visible;
             _host.UpdateFooter();
-            if (!downloads) return true;
-            BuildDownloads();
+            if (!list) return true;
+            if (section == LibraryViewModel.Updates) BuildUpdates();
+            else BuildDownloads();
             return false;
         }
 
@@ -921,7 +928,7 @@ namespace Scarlett.Surfaces
             {
                 Title = g.Name, Tag = g, Badge = L10n.Get("Hidden"), Opacity = 0.7, Cartridge = LibraryFeed.CartridgeFor(g), Artwork = () => LibraryFeed.TileArtAsync(g),
             },
-            Game g => new CoverItem { Title = g.Name, Tag = g, Artwork = () => LibraryFeed.CoverArtAsync(g) },
+            Game g => new CoverItem { HasUpdate = HasUpdate(g), Title = g.Name, Tag = g, Artwork = () => LibraryFeed.CoverArtAsync(g) },
             AchievementTile a => new CoverItem
             {
                 Title = a.Game.Name, Tag = a,
@@ -934,7 +941,7 @@ namespace Scarlett.Surfaces
             },
             LibraryEntry e => new CoverItem
             {
-                Title = e.Name, Tag = e, Opacity = e.Installed ? 1 : 0.45, Badge = e.Installed ? "" : L10n.Get("NotInstalled"),
+                HasUpdate = HasUpdate(e), Title = e.Name, Tag = e, Opacity = e.Installed ? 1 : 0.45, Badge = e.Installed ? "" : L10n.Get("NotInstalled"),
                 StoreIcons = e.Sources.Where(LibraryFeed.StoreIconUrls.ContainsKey).Select(MakeStoreIcon).ToList(),
                 Artwork = e.Primary is Game game ? () => LibraryFeed.CoverArtAsync(game) : e.Owned.FirstOrDefault() is StoreItem owned
                     ? () => ArtworkService.StoreArtAsync(owned.CoverUrl, e.MatchName, ArtKind.Cover, $"store_{owned.Source}_{owned.Id}_cover") : null,
@@ -1115,14 +1122,15 @@ namespace Scarlett.Surfaces
                     Background = new SolidColorBrush(Palette.ArtPlaceholder), Children = { art },
                 };
                 var url = job.Item.HeroUrl ?? job.Item.CoverUrl;
-                if (url != null)
+                if (job.Updates is { } installed) ShowWideArt(installed, art, big ? 640 : 256);
+                else if (url != null)
                     _ = ArtworkService.GetUrlAsync(url, $"store_{job.Source}_{job.Item.Id}_{(job.Item.HeroUrl != null ? "hero" : "cover")}")
                         .ContinueWith(t => _view.DispatcherQueue.TryEnqueue(() => { if (t.Result != null) art.Source = new BitmapImage { UriSource = new Uri(t.Result), DecodePixelWidth = big ? 640 : 256 }; }), TaskScheduler.Default);
 
                 var status = new TextBlock { FontSize = big ? TypeRamp.BodyLarge : TypeRamp.BodySmall, Opacity = 0.8, TextTrimming = TextTrimming.CharacterEllipsis };
                 var progress = new ProgressBar { Height = big ? 6 : 4, Minimum = 0, Maximum = 1, Foreground = new SolidColorBrush(Palette.OverlayLight), Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Strong)) };
                 var info = new StackPanel { Spacing = big ? 10 : 6, VerticalAlignment = VerticalAlignment.Center };
-                info.Children.Add(new TextBlock { Text = job.Item.Source == GameSource.Xbox ? "Xbox" : job.Item.Source.ToString(), FontSize = TypeRamp.Label, Opacity = 0.6 });
+                info.Children.Add(new TextBlock { Text = (job.Item.Source == GameSource.Xbox ? "Xbox" : job.Item.Source.ToString()) + (job.Updates != null ? " · " + L10n.Get("UpdateGame") : ""), FontSize = TypeRamp.Label, Opacity = 0.6 });
                 info.Children.Add(new TextBlock { Text = job.Title, FontSize = big ? TypeRamp.TitleLarge : TypeRamp.Subtitle, FontWeight = TypeRamp.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
                 info.Children.Add(status);
                 info.Children.Add(progress);
@@ -1227,6 +1235,7 @@ namespace Scarlett.Surfaces
                     return true;
                 case PadButton.A or PadButton.X when job != null:
                     if (!job.Active) DownloadManager.Remove(job);
+                    else if (job.Updates != null) _host.StopUpdate(job);
                     else _host.Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", job.Title), L10n.Get("CancelDownload"), () => DownloadManager.Cancel(job));
                     return true;
                 // Before "move up": a job that failed for space may never have started.

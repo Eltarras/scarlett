@@ -57,12 +57,12 @@ namespace Scarlett.Services.Library
                 WorkingDirectory = Path.GetDirectoryName(exe) ?? "",
             };
 
-        internal static string LegendaryCommand(Game game, string options)
+        internal static string LegendaryCommand(Game game, string options, bool skipVersionCheck = false)
         {
             // AppName comes from the Epic manifest. Keep it a single argument and put game options after the separator.
             if (game.SourceId.Length == 0 || !game.SourceId.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-'))
                 throw new InvalidOperationException(L10n.Get("LaunchOptionsUnavailable"));
-            return $"launch -- {game.SourceId} {options}";
+            return $"launch{(skipVersionCheck ? " --skip-version-check" : "")} -- {game.SourceId} {options}";
         }
 
         private static string Append(string? defaults, string? options) =>

@@ -13,6 +13,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Services.Updates;
 using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
@@ -35,6 +36,8 @@ namespace Scarlett.Surfaces
         public required StackPanel GpTitleBlock, GpChips, GpActions;
         public required Border GpPrimary, GpPrimaryGlyph;
         public required TextBlock GpPrimaryGlyphText, GpPrimaryText;
+        public required Border GpUpdate;
+        public required TextBlock GpUpdateText;
         public required Border GpStore;
         public required Image GpStoreIcon;
         public required TextBlock GpStoreText;
@@ -127,10 +130,11 @@ namespace Scarlett.Surfaces
                 new GamePageAction<Border>(ui.GpStore, OpenCopyPicker),
                 new GamePageAction<Border>(ui.GpMore, () => _host.OpenOptions()),
                 new GamePageAction<Border>(ui.GpDlPause, TogglePageDownload),
-                new GamePageAction<Border>(ui.GpDlCancel, () => { if (CurrentJob is DownloadJob j) CancelPageDownload(j); }));
+                new GamePageAction<Border>(ui.GpDlCancel, () => { if (CurrentJob is DownloadJob j) CancelPageDownload(j); }),
+                new GamePageAction<Border>(ui.GpUpdate, UpdateShownGame));
             _model = new GamePageViewModel(() => library.Entries, g => QuickResume.IsSuspended(g.Key),
                 item => DownloadManager.Find(item) is { Active: true }, () => host.Launching, PagePrimary,
-                GamePageViewModel.Buttons(registry, ShellContributions.GamePageActions), layout);
+                GamePageViewModel.Buttons(registry, ShellContributions.GamePageActions), layout, UpdateOf);
             Viewer = new MediaViewerSurface(host, _model, ui);
             BuildPerformanceStrip(layout);
 
@@ -139,6 +143,7 @@ namespace Scarlett.Surfaces
             GpLogo.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             GpBack.Tapped += GpBack_Tapped;
             GpPrimary.Tapped += GpPrimary_Tapped;
+            GpUpdate.Tapped += (_, _) => UpdateShownGame();
             GpStore.Tapped += GpStore_Tapped;
             GpMore.Tapped += GpMore_Tapped;
             GpDlPause.Tapped += GpDlPause_Tapped;
@@ -177,6 +182,8 @@ namespace Scarlett.Surfaces
         private Border GpPrimaryGlyph => _ui.GpPrimaryGlyph;
         private TextBlock GpPrimaryGlyphText => _ui.GpPrimaryGlyphText;
         private TextBlock GpPrimaryText => _ui.GpPrimaryText;
+        private Border GpUpdate => _ui.GpUpdate;
+        private TextBlock GpUpdateText => _ui.GpUpdateText;
         private Border GpStore => _ui.GpStore;
         private Image GpStoreIcon => _ui.GpStoreIcon;
         private TextBlock GpStoreText => _ui.GpStoreText;
@@ -221,7 +228,28 @@ namespace Scarlett.Surfaces
         public StoreGame? Product => _model.Product;
 
         private GameCopy? CurrentCopy => _model.Current;
-        private DownloadJob? CurrentJob => CurrentCopy?.Item is StoreItem i && DownloadManager.Find(i) is { Active: true } j ? j : null;
+        private DownloadJob? CurrentJob => CurrentCopy switch
+        {
+            { Item: StoreItem i } => DownloadManager.Find(i) is { Active: true } j ? j : null,
+            { Game: Game g } when UpdateOf(g) == GamePageUpdate.Installing => GameUpdates.Job(g),
+            _ => null,
+        };
+
+        /// <summary>
+        /// How an installed game's update shows here. In the downloads, it is the page's download once it has begun, or when
+        /// the game doesn't start without it; one that waits for the game to be closed leaves the page as it is.
+        /// </summary>
+        private static GamePageUpdate UpdateOf(Game g)
+        {
+            var update = GameUpdates.For(g);
+            bool open = GameUpdates.IsOpen(g.Key);
+            if (GameUpdates.Job(g) is { } job) return job.Begun || !open && update is { Needed: true } ? GamePageUpdate.Installing : GamePageUpdate.None;
+            if (update == null) return GamePageUpdate.None;
+            if (open) return GamePageUpdate.Offered;
+            return update.Phase == GameUpdatePhase.Interrupted ? GamePageUpdate.CutOff : update.Needed ? GamePageUpdate.Needed : GamePageUpdate.Offered;
+        }
+
+        private void UpdateShownGame() { if (CurrentCopy?.Game is Game g) _host.UpdateGame(g); }
 
         /// <summary>The game's own page in the store of the copy picked, for "View on {store}" (X, ≡ Options); null when the page is closed or that store has none.</summary>
         internal StorePageInfo? CurrentStorePage => _model.IsOpen ? StorePageOf(CurrentCopy) : null;
@@ -606,10 +634,13 @@ namespace Scarlett.Surfaces
             t = Lap("page:refresh:chips", t);
 
             // Status line
-            GpStatus.Text = downloading ? L10n.Format("InstallingFrom0YouCanLeaveThisPage", StoreName(c!.Source))
+            GpStatus.Text = downloading ? L10n.Format(job!.Updates != null ? "UpdatingFrom0YouCanLeaveThisPage" : "InstallingFrom0YouCanLeaveThisPage", StoreName(c!.Source))
                 : c?.State switch
                 {
                     CopyState.Installed when QuickResume.IsSuspended(c.Game!.Key) => L10n.Get("SuspendedWithQuickResumePicksUpWhereYouLeft"),
+                    CopyState.Installed when _model.MainButton == GamePageButton.ContinueUpdate => L10n.Get("UpdateWasCutOff"),
+                    CopyState.Installed when _model.MainButton == GamePageButton.Update && GameUpdates.For(c.Game!) is { } needed =>
+                        L10n.Format("NeedsAnUpdateToStart0", UpdateText.Status(c.Game!, needed)),
                     CopyState.Installed => (c.Game!.LastPlayed > 0 ? L10n.Get("LastPlayed2") + RelativeTime.Ago(c.Game.LastPlayed) : L10n.Get("InstalledNotPlayedYet"))
                                            + (!SettingsStore.Data.HidePlayStats && PlayStats.Describe(c.Game) is string played ? L10n.Format("0Played", played) : ""),
                     CopyState.Owned => L10n.Get("InYourLibraryNotInstalled"),
@@ -636,12 +667,17 @@ namespace Scarlett.Surfaces
                 GamePageButton.Resume => L10n.Get("Resume"),
                 GamePageButton.Open => L10n.Get("Open"),
                 GamePageButton.Play => L10n.Get("Play"),
+                GamePageButton.Update => L10n.Get("UpdateGame"),
+                GamePageButton.ContinueUpdate => L10n.Get("ContinueUpdate"),
                 GamePageButton.Install => L10n.Get("Install"),
                 GamePageButton.InstallWithGamePass => L10n.Get("InstallWithGamePass"),
                 GamePageButton.GetForFree => L10n.Get("GetForFree"),
                 GamePageButton.Buy => L10n.Get("Buy") + (c?.Offer?.PriceText is string price ? " · " + price : ""),
                 _ => L10n.Get("NotAvailable"),
             };
+
+            GpUpdate.Visibility = _model.State.Update ? Visibility.Visible : Visibility.Collapsed;
+            if (_model.State.Update && c?.Game is Game updatable && GameUpdates.For(updatable) is { } offered) GpUpdateText.Text = UpdateText.Button(updatable, offered);
 
             t = Lap("page:refresh:button", t);
 
@@ -958,6 +994,9 @@ namespace Scarlett.Surfaces
                 case CopyState.Installed when c.Game != null && QuickResume.IsSuspended(c.Game.Key):
                     await _host.ResumeSuspendedAsync(c.Game);
                     break;
+                case CopyState.Installed when c.Game != null && _model.MainButton is GamePageButton.Update or GamePageButton.ContinueUpdate:
+                    UpdateShownGame();
+                    break;
                 case CopyState.Installed:
                     _host.Launch();
                     break;
@@ -985,8 +1024,11 @@ namespace Scarlett.Surfaces
             Refresh();
         }
 
-        private void CancelPageDownload(DownloadJob j) =>
+        private void CancelPageDownload(DownloadJob j)
+        {
+            if (j.Updates != null) { _host.StopUpdate(j); return; }
             _host.Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", j.Title), L10n.Get("CancelDownload"), () => { DownloadManager.Cancel(j); Refresh(); });
+        }
 
         /// <summary>The store picker: every copy (play / install from a store, or buy), cheapest first for buying.</summary>
         private void OpenCopyPicker()

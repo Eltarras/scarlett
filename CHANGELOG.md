@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Games: see which ones have an update, and update them from Scarlett.** Library has a new **Updates** row with the
+  games Steam, Epic and Windows have an update for: update one, all of them, or skip a version. Covers with an update
+  carry a mark, and where a game can't start without it, Play on its page says **Update**. Updates run in Library →
+  Downloads, never while the game is open or suspended; Scarlett offers to close it first, and says when it is ready
+  rather than starting it. Epic is asked once a day on the charger, or with **Check now**, and never while you play.
+  Steam can take days to notice an update. Games from GOG, Ubisoft, EA and Battle.net are still updated by their own
+  launchers. Not tried with real updates or on a handheld yet.
+
 - **Fixed: an Epic game that needed an update didn't start and nothing said why.** Epic's games don't start until they
   are up to date. For a game installed through Scarlett the loading screen ran on until it gave up. It now says the game
   needs an update and offers it, and says so when it couldn't sign in to Epic. The update runs in Library → Downloads and

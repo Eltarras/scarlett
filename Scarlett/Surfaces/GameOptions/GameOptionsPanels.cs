@@ -5,6 +5,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Services.Updates;
 using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
@@ -159,6 +160,34 @@ namespace Scarlett.Surfaces
         {
             // A game of the library.
             AddGameAction("play", 0, null, g => new PadRow { Label = g.IsApp ? L10n.Get("Open") : L10n.Get("Play"), Glyph = "\uE768", Invoke = () => { _host.CloseAllPanels(); if (_gamePage.LaunchGame == g) _launch.Launch(); else _gamePage.OpenGame(g); } });
+            // Its update: started, stopped, let pass, or (Epic, which refuses to start an old version) played without.
+            AddGameAction("update", 20, g => GameUpdates.Of(g) != null || GameUpdates.Job(g) != null, g => new PadRow
+            {
+                Label = L10n.Get(GameUpdates.Job(g) != null ? "StopUpdate" : "UpdateGame"),
+                Detail = GameUpdates.Job(g)?.Status ?? (GameUpdates.Of(g) is { } update ? UpdateText.Status(g, update) : null),
+                Glyph = "\uE896",
+                Invoke = () => { _host.CloseAllPanels(); _host.UpdateGame(g); },
+            });
+            AddGameAction("playWithoutUpdate", 40, g => g.Source == GameSource.Epic && GameUpdates.Job(g) == null && !GameUpdates.IsOpen(g.Key)
+                && GameUpdates.For(g) is { Phase: GameUpdatePhase.Waiting }, g => new PadRow
+            {
+                Label = L10n.Get("PlayWithoutUpdate"),
+                Detail = L10n.Get("PlayWithoutUpdateDetail"),
+                Glyph = "\uE768",
+                Invoke = () =>
+                {
+                    _host.CloseAllPanels();
+                    GameUpdates.PlayAnyway(g);
+                    _host.StartGame(g);
+                },
+            });
+            AddGameAction("skipUpdate", 60, g => GameUpdates.Job(g) == null && GameUpdates.For(g) is { Phase: not GameUpdatePhase.Interrupted }, g => new PadRow
+            {
+                Label = L10n.Get("SkipThisUpdate"),
+                Detail = L10n.Get("SkipThisUpdateDetail"),
+                Glyph = "\uE893",
+                Invoke = () => { _host.CloseAllPanels(); _host.SkipUpdate(g); },
+            });
             // The game's preset (power, frame rate, display, graphics): its editor. Still "power" by id, the row it replaced,
             // so plugins placed around it stay where they were. On a PC without power control it holds the display mode
             // and the frame rate limit.

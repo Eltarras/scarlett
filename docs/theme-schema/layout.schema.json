@@ -1937,6 +1937,7 @@
         "gamepage.primary",
         "gamepage.options",
         "gamepage.store",
+        "gamepage.update",
         "gamepage.download.pause",
         "gamepage.download.cancel",
         "gamepage.activate",

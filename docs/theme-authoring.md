@@ -952,7 +952,7 @@ yet.
 | --- | --- | --- |
 | `library.count` | the count above the grid | no |
 | `library.sort` | X Sort and filter | no |
-| `library.downloads` | Downloads' list, shown in the grid's place while Downloads is picked (the cursor stays on the grid's region) | no |
+| `library.downloads` | the list of Updates or Downloads, shown in the grid's place while one of them is picked (the cursor stays on the grid's region) | no |
 
 Smart primitives: `rail`, `searchBar`, `coverGrid` (the Library's own). Feeds: `library.sections`, `library.section`,
 `library.counts`, `library.tiles` (a list of items: games, one per tile the grid shows), `library.sort`,
@@ -1060,6 +1060,7 @@ Smart primitives: `hints` (the page's own hint bar). Feeds: `gamepage.title`, `g
 | --- | --- | --- |
 | `gamepage.primary`, `gamepage.options`, `gamepage.activate` | | yes |
 | `gamepage.store` | | yes (with more than one copy) |
+| `gamepage.update` | | no (≡ Options has it too) |
 | `gamepage.download.pause`, `gamepage.download.cancel` | | yes (while it downloads) |
 | `gamepage.previous`, `.next`, `.up`, `.down` | | yes |
 | `gamepage.copy.select`, `gamepage.media.select` | place | no |

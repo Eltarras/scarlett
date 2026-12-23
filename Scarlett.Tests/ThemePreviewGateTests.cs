@@ -58,6 +58,11 @@ namespace Scarlett.Tests
             // Installing: a store's game, a download's controls, drivers, Scarlett's own update and repair, the frame counter.
             (PreviewGate.Install, "Scarlett/Pages/ShellPage.Search.cs", "private async Task GetStoreItemAsync(StoreItem s)"),
             (PreviewGate.Install, "Scarlett/Surfaces/Library/LibrarySurface.cs", "private bool DownloadInput(PadButton b)"),
+            (PreviewGate.Install, "Scarlett/Surfaces/Library/LibrarySurface.Updates.cs", "private static void UpdateAll()"),
+            (PreviewGate.Install, "Scarlett/Surfaces/Library/LibrarySurface.Updates.cs", "private async Task CheckNowAsync()"),
+            (PreviewGate.Install, "Scarlett/Pages/ShellPage.Updates.cs", "void IShellHost.UpdateGame(Game game)"),
+            (PreviewGate.Install, "Scarlett/Pages/ShellPage.Updates.cs", "void IShellHost.SkipUpdate(Game game)"),
+            (PreviewGate.Install, "Scarlett/Pages/ShellPage.Updates.cs", "private void StopUpdate(DownloadJob job)"),
             (PreviewGate.Install, "Scarlett/Surfaces/GamePage/GamePageSurface.cs", "private void TogglePageDownload()"),
             (PreviewGate.Install, "Scarlett/Surfaces/GameOptions/GameOptionsPanels.cs", "internal void RegisterGameActions()"),
             (PreviewGate.Install, "Scarlett/Surfaces/Settings/Rows/UpdatesSettingsRows.Drivers.cs", "private void StartInstall(IReadOnlyList<DriverOffer> offers)"),

@@ -44,6 +44,14 @@ namespace Scarlett.Services.Downloads
         /// <summary>The button for that: "Sign in again" when the sign-in has expired, else "Sign in".</summary>
         internal string SteamSignInLabel => L10n.Get(WaitReason == SteamWaitReason.SignInExpired ? "SignInAgain" : "SignIn");
         internal bool Started { get; set; }
+        /// <summary>The installed game this updates; null for an install.</summary>
+        internal Game? Updates { get; init; }
+        /// <summary>One of several started with Update all: one notice says how they went, once the last is through.</summary>
+        internal bool Together { get; init; }
+        /// <summary>The update has begun with the game's files: the game can't be started until it is through.</summary>
+        internal bool Begun { get; set; }
+        /// <summary>What to tell the player once it is through; null for nothing.</summary>
+        internal (string Text, bool Failed)? Notice { get; set; }
         /// <summary>Pause all found it waiting its turn: it doesn't start until the player sets the queue going again.</summary>
         internal bool Held { get; set; }
         /// <summary>Paused when the player chose Resume all: it goes on when its turn comes.</summary>
@@ -160,11 +168,33 @@ namespace Scarlett.Services.Downloads
             catch (Exception ex) { DebugLogger.Log($"[Downloads] looking for waiting Steam downloads failed: {ex.Message}"); }
         }
 
-        private static DownloadJob Add(StoreItem item, IInstaller installer)
+        /// <summary>Updates an installed game through its store, once it is closed (<see cref="UpdateInstaller"/>).</summary>
+        /// <param name="together">One of several started at once: they share one notice.</param>
+        internal static DownloadJob Update(Game game, StoreItem item, bool together)
         {
-            var job = new DownloadJob { Item = item, Installer = installer };
+            if (Find(item) is DownloadJob existing && existing.Active) return existing;
+            _jobs.RemoveAll(j => !j.Active && j.Updates?.Key == game.Key); // one that failed before
+#if DEBUG
+            if (Scarlett.Services.Updates.GameUpdates.Pretending)
+                return Add(item, new UpdateInstaller(game, new Scarlett.Services.Updates.GameUpdates.PretendInstaller(game.Key)), game, together);
+#endif
+            return Add(item, new UpdateInstaller(game, item.Source switch
+            {
+                GameSource.Steam => new SteamUpdater(byPlayer: true),
+                GameSource.Epic => new EpicInstaller(),
+                _ => new XboxInstaller(updateFamily: game.SourceId),
+            }), game, together);
+        }
+
+        /// <summary>An update that waited for its game may begin: no other download runs, and the queue isn't held.</summary>
+        internal static bool MayBegin(DownloadJob job) => !_held && !job.Held
+            && !_jobs.Any(j => j != job && j.State is DownloadState.Starting or DownloadState.Downloading or DownloadState.Installing);
+
+        private static DownloadJob Add(StoreItem item, IInstaller installer, Game? updates = null, bool together = false)
+        {
+            var job = new DownloadJob { Item = item, Installer = installer, Updates = updates, Together = together };
             _jobs.Add(job);
-            DebugLogger.Log($"[Downloads] queued {item.Source} {item.Id} ({item.Title})");
+            DebugLogger.Log($"[Downloads] queued {(updates != null ? "update of " : "")}{item.Source} {item.Id} ({item.Title})");
             Pump();
             Raise();
             return job;
@@ -266,7 +296,8 @@ namespace Scarlett.Services.Downloads
         {
             if (job.State != DownloadState.Failed) return;
             _jobs.Remove(job);
-            Start(job.Item);
+            if (job.Updates is { } game) Update(game, job.Item, together: false);
+            else Start(job.Item);
         }
 
         public static void Remove(DownloadJob job)
@@ -302,6 +333,7 @@ namespace Scarlett.Services.Downloads
             if (job.State is DownloadState.Done or DownloadState.Canceled) _jobs.Remove(job); // finished downloads leave the queue
             Pump();
             Raise();
+            if (job.Updates != null) { EndUpdate(job); return; }
             if (job.State is DownloadState.Done or DownloadState.Failed)
                 _ui?.TryEnqueue(() =>
                 {
@@ -315,6 +347,45 @@ namespace Scarlett.Services.Downloads
             }
             else if (job.State == DownloadState.Failed)
                 Notify(L10n.Format("0CouldnTBeInstalled", job.Title), job.Message ?? L10n.Get("SomethingWentWrong"));
+        }
+
+        private static int _togetherDone, _togetherFailed;
+
+        /// <summary>An update is through, failed or was cancelled: says so where there is something to say, and looks at the library again.</summary>
+        private static void EndUpdate(DownloadJob job)
+        {
+            job.Notice = UpdateNotice(job);
+            if (job.Notice is { } notice)
+            {
+                _ui?.TryEnqueue(() =>
+                {
+                    try { Finished?.Invoke(job); }
+                    catch (Exception ex) { DebugLogger.Log($"[CRASH] update finished: {ex}"); }
+                });
+                Notify(notice.Text, !job.Together && notice.Failed ? job.Message ?? L10n.Get("SomethingWentWrong") : "");
+            }
+            if (job.Begun) _ = Scarlett.Services.Updates.GameUpdates.AfterUpdateAsync(job);
+        }
+
+        /// <summary>
+        /// "X is updated and ready to play", or that it failed. For several started with Update all, one line about all of
+        /// them once none is left waiting; one kept back by its open game doesn't hold that up.
+        /// </summary>
+        private static (string Text, bool Failed)? UpdateNotice(DownloadJob job)
+        {
+            bool done = job.State == DownloadState.Done, failed = job.State == DownloadState.Failed;
+            if (!job.Together)
+                return done ? (L10n.Format("0IsUpdatedAndReady", job.Title), false)
+                    : failed ? (L10n.Format("0CouldntBeUpdated", job.Title), true) : null;
+            if (done) _togetherDone++;
+            if (failed) _togetherFailed++;
+            if (_jobs.Any(j => j != job && j.Together && j.Active && j.State != DownloadState.WaitingForGame)) return null;
+            var (updated, not) = (_togetherDone, _togetherFailed);
+            _togetherDone = _togetherFailed = 0;
+            if (updated + not == 0) return null;
+            string text = updated == 0 ? "" : updated == 1 ? L10n.Get("OneGameWasUpdated") : L10n.Format("0GamesWereUpdated", updated);
+            if (not > 0) text = (text + " " + L10n.Format(not == 1 ? "OneUpdateFailed" : "0UpdatesFailed", not)).Trim();
+            return (text, not > 0);
         }
 
         public static void Pause(DownloadJob job)
@@ -348,9 +419,10 @@ namespace Scarlett.Services.Downloads
             if (!job.Started)
             {
                 // One restored after a restart has its manifest on the disk already.
-                if (job.Source == GameSource.Steam) SteamInstaller.RemoveOurUntouchedStub(job.Item.Id);
+                if (job.Source == GameSource.Steam && job.Updates == null) SteamInstaller.RemoveOurUntouchedStub(job.Item.Id);
                 _jobs.Remove(job);
                 Raise();
+                if (job.Updates != null) EndUpdate(job);
                 return;
             }
             job.Installer.Cancel(job);

@@ -1,0 +1,137 @@
+using Scarlett.Services.Library;
+using Scarlett.Services.Power;
+using Scarlett.Services.Updates;
+using System;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Scarlett.Services.Downloads
+{
+    /// <summary>
+    /// An update Steam has noticed, brought forward: the running Steam (started quietly when it is closed) is asked to go on
+    /// with it, and then followed as an install is. Steam does the work and keeps its own rules about games being played.
+    /// Nothing here restarts Steam, writes a manifest or removes anything.
+    /// </summary>
+    /// <param name="byPlayer">
+    /// The player pressed Update. Only then "validate" is used when Steam doesn't begin: it does begin at once, but may bring
+    /// up Steam's window and check every file first.
+    /// </param>
+    internal sealed class SteamUpdater(bool byPlayer) : IInstaller
+    {
+        /// <summary>How long Steam gets to come up and be reachable, and then to show that it has begun.</summary>
+        private static readonly TimeSpan SteamTakes = TimeSpan.FromSeconds(60), BeginsWithin = TimeSpan.FromSeconds(25);
+
+        private readonly SteamInstaller _follow = new();
+        private (string User, ulong Instance)? _remote;
+
+        public bool CanPause => false;
+
+        public async Task RunAsync(DownloadJob job, Action report, CancellationToken ct)
+        {
+            var steam = GameSources.SteamPath() ?? throw new InvalidOperationException(L10n.Get("SteamIsnTInstalled"));
+            string appId = job.Item.Id;
+            string manifest = SteamInstaller.ReadManifest(appId).Path ?? throw new InvalidOperationException(L10n.Get("SteamRemovedTheInstall"));
+
+            job.State = DownloadState.Starting;
+            bool started = !SteamInstaller.SteamRunning();
+            job.Message = L10n.Get(started ? "StartingSteamInTheBackground" : "WaitingForSteam");
+            report();
+            if (started) SteamInstaller.StartSteamSilently(steam);
+
+            string before = Flags(appId, out _);
+            await AskAsync(appId, retry: started, ct);
+            if (!await BeginsAsync(job, report, appId, before, started ? SteamTakes + BeginsWithin : BeginsWithin, ct))
+            {
+                if (!byPlayer) throw new InvalidOperationException(L10n.Get("SteamDidntBeginTheUpdate"));
+                await WaitForNoGameAsync(job, report, ct);
+                DebugLogger.Log($"[SteamUpdate] {appId}: Steam didn't begin; using validate");
+                await Windows.System.Launcher.LaunchUriAsync(new Uri("steam://validate/" + appId));
+                if (!await BeginsAsync(job, report, appId, before, SteamTakes + BeginsWithin, ct))
+                    throw new InvalidOperationException(L10n.Get("SteamDidntBeginTheUpdate"));
+            }
+            await _follow.FollowUpdateAsync(job, report, steam, appId, manifest, _remote, ct);
+        }
+
+        /// <summary>
+        /// Asks the running Steam to go on with the update, as Resume in its own list does. Needs Steam signed in in
+        /// Scarlett; without it Steam goes on by its own plan. A Steam just started is asked until it can be reached.
+        /// </summary>
+        private async Task AskAsync(string appId, bool retry, CancellationToken ct)
+        {
+            var waited = Stopwatch.StartNew();
+            while (true)
+            {
+                if (SteamRemoteClient.Account is not string user) { DebugLogger.Log($"[SteamUpdate] {appId}: no Steam account to ask with"); return; }
+                var sessions = await SteamRemoteClient.SessionsAsync(user, ct);
+                if (sessions.Value != null && SteamRemoteData.MatchThisPc(sessions.Value, Environment.MachineName).InstanceId is ulong instance)
+                {
+                    var asked = await SteamRemoteClient.SetUpdateStateAsync(user, instance, appId, resume: true, ct);
+                    DebugLogger.Log($"[SteamUpdate] {appId}: asked Steam to go on: {asked.Status}, {asked.Detail}");
+                    if (asked.Status == SteamRemoteStatus.Ok) _remote = (user, instance);
+                    return;
+                }
+                if (!retry || sessions.Status == SteamRemoteStatus.NotSignedIn || waited.Elapsed > SteamTakes)
+                {
+                    DebugLogger.Log($"[SteamUpdate] {appId}: Steam couldn't be asked ({sessions.Status}, {sessions.Detail})");
+                    return;
+                }
+                await Task.Delay(5000, ct);
+            }
+        }
+
+        /// <summary>Whether Steam shows, in the game's manifest, that it is at work on the update (or done with it).</summary>
+        private static async Task<bool> BeginsAsync(DownloadJob job, Action report, string appId, string before, TimeSpan within, CancellationToken ct)
+        {
+            var waited = Stopwatch.StartNew();
+            while (true)
+            {
+                string now = Flags(appId, out int flags);
+                if (SteamUpdate.Finished(flags) || SteamUpdate.Working(flags) && now != before) return true;
+                if (waited.Elapsed > within) return SteamUpdate.Working(flags);
+                job.State = DownloadState.Starting;
+                job.Message = L10n.Get("WaitingForSteam");
+                report();
+                await Task.Delay(1500, ct);
+            }
+        }
+
+        /// <summary>The manifest's state with its byte counts, to see whether anything has moved.</summary>
+        private static string Flags(string appId, out int flags)
+        {
+            var fields = SteamRemoteData.ManifestFields(SteamInstaller.ReadManifest(appId).Text);
+            string Field(string name) => fields.TryGetValue(name, out var value) ? value : "";
+            flags = SteamUpdate.Flags(Field("StateFlags"));
+            return $"{flags}/{Field("BytesDownloaded")}/{Field("BytesStaged")}/{Field("TargetBuildID")}";
+        }
+
+        /// <summary>Steam's window may come up: not over a game being played.</summary>
+        private static async Task WaitForNoGameAsync(DownloadJob job, Action report, CancellationToken ct)
+        {
+            while (PowerService.ForegroundGame is { } playing)
+            {
+                job.WaitingFor = playing.Name;
+                job.WaitingForSuspended = false;
+                job.State = DownloadState.WaitingForGame;
+                report();
+                await Task.Delay(5000, ct);
+            }
+            job.WaitingFor = null;
+        }
+
+        public void Pause(DownloadJob job) { }
+        public void Resume(DownloadJob job) { }
+
+        /// <summary>Asks Steam to leave the update for later. The game stays installed: this is never an uninstall.</summary>
+        public void Cancel(DownloadJob job)
+        {
+            if (_remote is not { } remote) return;
+            string appId = job.Item.Id;
+            _ = Task.Run(async () =>
+            {
+                var result = await SteamRemoteClient.SetUpdateStateAsync(remote.User, remote.Instance, appId, resume: false);
+                DebugLogger.Log($"[SteamUpdate] {appId}: asked Steam to pause: {result.Status}, {result.Detail}");
+            });
+        }
+    }
+}

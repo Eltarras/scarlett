@@ -87,7 +87,7 @@ namespace Scarlett.Tests
             LibraryCollections.Register(registry, LibraryCollections.Point, () => LibraryCatalog.Build(games, hidden, owned), () => new List<Game>(),
                 () => hidden, _ => null, key => key);
             return new LibraryViewModel(registry, LibraryCollections.Point, () => LibraryCatalog.Build(games, hidden, owned), () => hidden,
-                () => new List<(Game Game, AchievementGameSummary Summary)>(), () => 0, _ => { }, _ => { }, _ => { }, () => { }, _ => { }, () => { });
+                () => new List<(Game Game, AchievementGameSummary Summary)>(), () => 0, () => 0, _ => { }, _ => { }, _ => { }, () => { }, _ => { }, () => { });
         }
 
         private static GamePageViewModel GamePageModel()
@@ -96,7 +96,7 @@ namespace Scarlett.Tests
             var point = new ContributionPoint<GamePageAction<string>, GamePageState>(GamePageViewModel.PointId);
             GamePageAction<string> Button(string id) => new(id, () => { });
             GamePageViewModel.AddBuiltInButtons(registry, point, Button(GamePageViewModel.ChooseStore), Button(GamePageViewModel.Options),
-                Button(GamePageViewModel.PauseDownload), Button(GamePageViewModel.CancelDownload));
+                Button(GamePageViewModel.PauseDownload), Button(GamePageViewModel.CancelDownload), Button(GamePageViewModel.Update));
             return new GamePageViewModel(() => new List<LibraryEntry>(), _ => false, _ => false, () => false, () => { },
                 GamePageViewModel.Buttons(registry, point), GamePageLayout.LastResort());
         }

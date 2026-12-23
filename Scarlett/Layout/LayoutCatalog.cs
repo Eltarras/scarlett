@@ -637,6 +637,7 @@ namespace Scarlett.Layout
             new ActionSpec("gamepage.options", !viewer),
             // "Yes, with more than one copy" and "Yes, while it downloads" depend on the game, not on the layout.
             new ActionSpec("gamepage.store", !viewer),
+            Optional("gamepage.update"), // also in ≡ Options
             new ActionSpec("gamepage.download.pause", !viewer),
             new ActionSpec("gamepage.download.cancel", !viewer),
             new ActionSpec("gamepage.activate", !viewer),
@@ -752,7 +753,7 @@ namespace Scarlett.Layout
             // loading screen is a surface of its own ("launch"), drawn inside the page's gamepage.launch.
             Surface("game-page", GamePageFeeds, GamePageActions(viewer: false),
                 Part("gamepage.art"), Part("gamepage.back"), Part("gamepage.title"),
-                Part("gamepage.buttons", true, "gamepage.primary", "gamepage.store", "gamepage.options", "gamepage.download.pause",
+                Part("gamepage.buttons", true, "gamepage.primary", "gamepage.update", "gamepage.store", "gamepage.options", "gamepage.download.pause",
                     "gamepage.download.cancel", "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
                 Part("gamepage.download"), Part("gamepage.launch"),
                 Part("gamepage.performance", true, "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
