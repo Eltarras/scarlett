@@ -86,6 +86,11 @@ namespace Scarlett.Tests
                         (Spl, Sppt, Fppt) = to switch { 1 => (7u, 15u, 20u), 2 => (15u, 20u, 25u), _ => (20u, 25u, 30u) };
                         if (LoseWattsAnswerAfterMode) _loseNextWatts = true;
                         return $"ok mode now {Mode}";
+                    case "limits":
+                        uint before = Mode;
+                        Mode = LenovoFirmware.ModeCustom;
+                        (Spl, Sppt, Fppt) = (uint.Parse(words[1]), uint.Parse(words[2]), uint.Parse(words[3]));
+                        return $"ok limits asked {words[1]} was {before} spl {Spl} sppt {Sppt} fppt {Fppt}";
                     case "watts":
                         uint watts = Ceiling is uint ceiling ? Math.Min(uint.Parse(words[1]), ceiling) : uint.Parse(words[1]);
                         uint was = Mode;
@@ -933,6 +938,37 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { "watts 7", "state", "watts 7", "state", "state", "mode 1", "watts 7", "state", "state", "mode 1" },
                 rig.Firmware.Requests);
             Assert.DoesNotContain(rig.Log, l => l.StartsWith("the firmware's range changed", StringComparison.Ordinal));
+        }
+
+        // ── Limits that boost ───────────────────────────────────────────
+
+        private static LimitResult PutBoost(Rig rig, bool verify = false) =>
+            rig.Recovery.Put(7, LenovoFirmware.ModeQuiet, verify, rangeKnown: true, () => (7, LenovoFirmware.ModeQuiet), null, null, _ => "limits 7 15 20");
+
+        [Fact]
+        public void ABoostIsWrittenAsItsThreeLimitsAndHeld()
+        {
+            var rig = new Rig(FakeFirmware.Healthy(12));
+            var result = PutBoost(rig);
+            Assert.Equal(LimitOutcome.Held, result.Outcome);
+            Assert.Equal((7u, 15u, 20u), (result.Spl, result.Sppt, result.Fppt));
+            Assert.Equal(new[] { "limits 7 15 20" }, rig.Firmware.Requests);
+        }
+
+        [Fact]
+        public void ACheckThatFindsTheBoostGoneWritesItAgain()
+        {
+            var rig = new Rig(FakeFirmware.Healthy(12));
+            PutBoost(rig);
+            rig.Firmware.Clear();
+            PutBoost(rig, verify: true);
+            Assert.Equal(new[] { "state" }, rig.Firmware.Requests);
+            // The helper took it off (a dropped connection it took for Scarlett's end): the same steady limit, no boost.
+            (rig.Firmware.Sppt, rig.Firmware.Fppt) = (7, 7);
+            rig.Firmware.Clear();
+            PutBoost(rig, verify: true);
+            Assert.Equal(new[] { "state", "limits 7 15 20" }, rig.Firmware.Requests);
+            Assert.Equal(15u, rig.Firmware.Sppt);
         }
 
         [Fact]

@@ -182,6 +182,10 @@ namespace Scarlett.Services.Devices
         private bool _rangeUnknownSaid;
         // The firmware queue's only: the limits last read.
         private uint? _spl, _sppt, _fppt;
+        /// <summary>The request that writes a limit, as the call under way has it.</summary>
+        private Func<int, string> _request = watts => $"watts {watts}";
+        /// <summary>The boost limits read back from the last write that boosted: a check that reads others writes again. Null: it didn't boost.</summary>
+        private (uint? Slow, uint? Fast)? _boost;
 
         /// <param name="call">One helper request, answered in its protocol ("ok …" / "error …"), or null for no answer.</param>
         /// <param name="wait">Wait this many milliseconds.</param>
@@ -227,11 +231,13 @@ namespace Scarlett.Services.Devices
         /// takes it. <paramref name="restartHelper"/> starts the helper again (null where the firmware is reached another
         /// way). <paramref name="rereadRange"/> reads the firmware's range again (true when it differs from the one read
         /// before), after which <paramref name="newest"/> gives the limit fitted to the fresh range; null where it can't be
-        /// read again. Runs on the firmware queue.
+        /// read again. <paramref name="request"/> gives the request that writes a limit ("watts 12", or "limits 12 21 26" for
+        /// one that boosts); null: "watts". Runs on the firmware queue.
         /// </summary>
         internal LimitResult Put(int target, uint fallback, bool verify, bool rangeKnown, Func<(int Target, uint Fallback)?> newest, Func<bool>? restartHelper,
-            Func<bool>? rereadRange = null)
+            Func<bool>? rereadRange = null, Func<int, string>? request = null)
         {
+            _request = request ?? (watts => $"watts {watts}");
             var tally = new Tally { Target = target };
             bool notApplied;
             lock (_gate) notApplied = _notApplied;
@@ -296,7 +302,7 @@ namespace Scarlett.Services.Devices
             {
                 var state = ReadState();
                 if (!state.Answered || state.Mode == null) return Result(LimitOutcome.NoAnswer, tally);
-                if (state.Mode == LenovoFirmware.ModeCustom && state.Spl == Expected(target)) return Result(LimitOutcome.Held, tally, full: state.Full);
+                if (state.Mode == LenovoFirmware.ModeCustom && state.Spl == Expected(target) && (_boost is not { } boost || boost == (state.Sppt, state.Fppt))) return Result(LimitOutcome.Held, tally, full: state.Full);
                 _log($"the firmware no longer has Scarlett's limit (mode {state.Mode}, sustained limit {Text(state.Spl)}): writing {target} W again");
             }
 
@@ -748,10 +754,11 @@ namespace Scarlett.Services.Devices
             return (true, LegionHelperProtocol.Number(values, "mode"), spl, sppt, fppt, LegionHelperProtocol.Number(values, "full"));
         }
 
-        /// <summary>One "watts" request (the helper enters Custom mode first when the firmware is in another), logged.</summary>
+        /// <summary>One "watts" or "limits" request (the helper enters Custom mode first when the firmware is in another), logged.</summary>
         private (bool Ok, bool Held, uint? Spl, uint? Sppt, uint? Fppt) Write(int target, Tally tally)
         {
-            string? answer = _call($"watts {target}");
+            string request = _request(target);
+            string? answer = _call(request);
             tally.Wrote = true;
             tally.Answered = answer != null;
             tally.Target = target;
@@ -760,8 +767,9 @@ namespace Scarlett.Services.Devices
             uint? was = LegionHelperProtocol.Number(values, "was");
             uint? spl = LegionHelperProtocol.Number(values, "spl"), sppt = LegionHelperProtocol.Number(values, "sppt"), fppt = LegionHelperProtocol.Number(values, "fppt");
             if (ok) Remember(spl, sppt, fppt);
+            _boost = ok && request.StartsWith("limits ", StringComparison.Ordinal) ? (sppt, fppt) : null;
             bool held = ok && Takes(Expected(target), spl, sppt, fppt);
-            _log($"{target} W: {(answer == null ? "no answer" : !ok ? answer : $"mode was {was}, reads {spl}/{sppt}/{fppt} W{(held ? "" : " (not what was written)")}")}");
+            _log($"{request[(request.IndexOf(' ') + 1)..].Replace(' ', '/')} W: {(answer == null ? "no answer" : !ok ? answer : $"mode was {was}, reads {spl}/{sppt}/{fppt} W{(held ? "" : " (not what was written)")}")}");
             if (!ok) return (false, false, null, null, null);
             bool own;
             lock (_gate)

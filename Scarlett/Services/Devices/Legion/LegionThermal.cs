@@ -38,6 +38,8 @@ namespace Scarlett.Services.Devices
             SettingsStore.Save();
             DebugLogger.Log($"[Legion] fan mode → {choice} (experimental)");
             LegionFirmware.ApplyFan(choice);
+            // After it: the factory curve goes back in Custom mode, before a level may leave that mode.
+            LegionPower.FanChoiceChanged();
             return null;
         }
     }

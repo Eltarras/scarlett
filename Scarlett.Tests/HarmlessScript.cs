@@ -241,7 +241,7 @@ namespace Scarlett.Tests
                 'ConvertFrom-Json' = ''; 'ConvertTo-Json' = ''; 'Get-Date' = ''; 'Get-Command' = ''
             }
             $methods = @('ToString', 'Substring', 'Trim', 'StartsWith', 'AddDays', 'Split', 'IndexOf', 'WaitOne', 'WaitForExit')
-            $statics = @('[IO.Path]::GetFileName', '[IO.Path]::GetPathRoot', '[IO.File]::ReadAllText', '[regex]::Escape', '[Diagnostics.Stopwatch]::StartNew', '[guid]::NewGuid', '[Runtime.InteropServices.Marshal]::GetLastWin32Error')
+            $statics = @('[IO.Path]::GetFileName', '[IO.Path]::GetPathRoot', '[IO.File]::ReadAllText', '[regex]::Escape', '[Math]::Max', '[Math]::Min', '[Diagnostics.Stopwatch]::StartNew', '[guid]::NewGuid', '[Runtime.InteropServices.Marshal]::GetLastWin32Error')
             # From types the script itself compiles: with a stand-in for Add-Type there is no such type to call.
             if ($stubs -contains 'Add-Type') { $statics += '[ScarlettNewDev]::UpdateDriverForPlugAndPlayDevices', '[Scarlett.Awake]::SetThreadExecutionState' }
             $types = @('string', 'int', 'uint32', 'ordered', 'pscustomobject', 'void', 'ref')
