@@ -1550,7 +1550,7 @@
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="ScarlettUsesXboxSignOnlyShow" xml:space="preserve">
-    <value>Scarlett 仅使用您的 Xbox 登录来显示 Xbox 好友及其正在玩的游戏，以及您的 Xbox 成就。此登录方式未获 Microsoft 批准，因此可能停止工作。</value>
+    <value>Scarlett 使用您的 Xbox 登录来显示 Xbox 好友及其正在玩的游戏、您与他们的消息和您的 Xbox 成就，并发送您写的消息。此登录方式未获 Microsoft 批准，因此可能停止工作。</value>
     <comment>ShellPage.XboxSignIn.cs</comment>
   </data>
   <data name="Search" xml:space="preserve">
@@ -2253,7 +2253,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="XboxFriendsDescription" xml:space="preserve">
-    <value>登录 Xbox 后，可在好友页面查看您的 Xbox 好友，并查看您的 Xbox 成就。此登录方式未获 Microsoft 批准，可能停止工作。Xbox 游戏仍使用 Xbox 应用的账户。</value>
+    <value>登录 Xbox 后，可在好友页面查看您的 Xbox 好友并给他们发消息，还可查看您的 Xbox 成就。此登录方式未获 Microsoft 批准，可能停止工作。Xbox 游戏仍使用 Xbox 应用的账户。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="XboxModeIsnTTurnedOn" xml:space="preserve">
@@ -3983,10 +3983,6 @@ X / Y · X / Y
   </data>
   <data name="NoFriendsToShowYet" xml:space="preserve">
     <value>还没有好友可显示。</value>
-    <comment>ShellPage.Friends.cs</comment>
-  </data>
-  <data name="LinkSteamEpicOrXboxInSettings" xml:space="preserve">
-    <value>在「设置 → 账户」中关联 Steam、Epic 或 Xbox，就能在这里看到好友。</value>
     <comment>ShellPage.Friends.cs</comment>
   </data>
   <data name="Fps" xml:space="preserve">
@@ -9871,6 +9867,9 @@ X / Y · X / Y
     <value>此 Microsoft 帐户尚未接受 Xbox 条款。请先在 xbox.com 登录一次以接受条款，然后重试。</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916234</comment>
   </data>
+  <data name="XboxSignInNotSaved" xml:space="preserve">
+    <value>Microsoft 已接受登录，但 Windows 无法保存。请重试。</value>
+  </data>
   <data name="XboxSignInRegion" xml:space="preserve">
     <value>此 Microsoft 帐户所在的国家或地区无法使用 Xbox Live。</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916235</comment>
@@ -10830,9 +10829,161 @@ X / Y · X / Y
     <value>关闭 Scarlett 的动画：高亮框和主页的游戏行会直接移动而不再滑动，选中行上放不下的文字会换行显示而不再滚动。这是 Scarlett 自己的设置，不受 Windows「动画效果」的影响。</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
-  <data name="FriendsUnreachable" xml:space="preserve">
-    <value>无法加载好友。请检查网络连接，然后重新打开此页面。</value>
-    <comment>FriendsSurface.cs: the Friends page when no service could be read, though at least one is signed in</comment>
+  <data name="Chat" xml:space="preserve">
+    <value>聊天</value>
+  </data>
+  <data name="ChatBack" xml:space="preserve">
+    <value>返回好友</value>
+  </data>
+  <data name="ChatSteam" xml:space="preserve">
+    <value>Steam 聊天</value>
+  </data>
+  <data name="ChatSteamReply" xml:space="preserve">
+    <value>在 Steam 聊天中回复</value>
+  </data>
+  <data name="ChatSteamOnly" xml:space="preserve">
+    <value>与 {0} 的消息在 Steam 自己的聊天中，可直接在 Scarlett 里打开。</value>
+  </data>
+  <data name="ChatNotHere" xml:space="preserve">
+    <value>Scarlett 暂时无法显示 {0} 的消息。</value>
+  </data>
+  <data name="ChatNoRecent" xml:space="preserve">
+    <value>没有最近的消息。</value>
+  </data>
+  <data name="ChatMessage0" xml:space="preserve">
+    <value>给 {0} 发消息</value>
+  </data>
+  <data name="ChatNewMessage" xml:space="preserve">
+    <value>新消息</value>
+  </data>
+  <data name="ChatQuickWantToPlay" xml:space="preserve">
+    <value>一起玩吗？</value>
+  </data>
+  <data name="ChatQuickFiveMinutes" xml:space="preserve">
+    <value>等我 5 分钟</value>
+  </data>
+  <data name="ChatQuickGG" xml:space="preserve">
+    <value>GG</value>
+  </data>
+  <data name="ChatQuickOnMyWay" xml:space="preserve">
+    <value>马上来</value>
+  </data>
+  <data name="ChatType" xml:space="preserve">
+    <value>输入</value>
+  </data>
+  <data name="ChatSend" xml:space="preserve">
+    <value>发送</value>
+  </data>
+  <data name="ChatScroll" xml:space="preserve">
+    <value>滚动</value>
+  </data>
+  <data name="ChatLoading" xml:space="preserve">
+    <value>正在加载消息…</value>
+  </data>
+  <data name="ChatCouldntLoad" xml:space="preserve">
+    <value>无法加载消息。请检查网络连接。</value>
+  </data>
+  <data name="ChatEmpty" xml:space="preserve">
+    <value>还没有与 {0} 的消息。</value>
+  </data>
+  <data name="ChatLoadingOlder" xml:space="preserve">
+    <value>正在加载更早的消息…</value>
+  </data>
+  <data name="ChatOlderAbove" xml:space="preserve">
+    <value>按上键查看更早的消息</value>
+  </data>
+  <data name="ChatUnsupported" xml:space="preserve">
+    <value>Scarlett 暂时无法显示的内容</value>
+  </data>
+  <data name="ChatSending" xml:space="preserve">
+    <value>正在发送…</value>
+  </data>
+  <data name="ChatUnconfirmed" xml:space="preserve">
+    <value>尚未确认</value>
+  </data>
+  <data name="ChatNotSentTo0" xml:space="preserve">
+    <value>给 {0} 的消息未发送</value>
+  </data>
+  <data name="ChatCouldntSend" xml:space="preserve">
+    <value>未发送</value>
+  </data>
+  <data name="ChatToast" xml:space="preserve">
+    <value>{0}：{1}</value>
+  </data>
+  <data name="NewMessages" xml:space="preserve">
+    <value>新消息</value>
+  </data>
+  <data name="StatusUnknown" xml:space="preserve">
+    <value>状态未知</value>
+  </data>
+  <data name="FriendsPlayingCount" xml:space="preserve">
+    <value>{0} 人在玩</value>
+  </data>
+  <data name="FriendsOnlineCount" xml:space="preserve">
+    <value>{0} 人在线</value>
+  </data>
+  <data name="FriendsSignInAgain" xml:space="preserve">
+    <value>重新登录 {0}</value>
+  </data>
+  <data name="FriendsSignInEnded" xml:space="preserve">
+    <value>登录已失效</value>
+  </data>
+  <data name="FriendsSignInAgainBody" xml:space="preserve">
+    <value>{0} 已结束登录，因此无法显示该平台的好友。请在“设置 → 账户”中重新登录。</value>
+  </data>
+  <data name="FriendsNotRead" xml:space="preserve">
+    <value>无法加载 {0} 好友</value>
+  </data>
+  <data name="FriendsNotReadBody" xml:space="preserve">
+    <value>Scarlett 会继续重试。如果一直如此，请检查网络连接，或在“设置 → 账户”中退出后重新登录。</value>
+  </data>
+  <data name="FriendsSignInChip" xml:space="preserve">
+    <value>{0}：登录</value>
+  </data>
+  <data name="FriendsSignInToBody" xml:space="preserve">
+    <value>你尚未在 Scarlett 中登录 {0}，因此无法显示那里的好友。请在“设置 → 账户”中登录。</value>
+  </data>
+  <data name="FriendsTryingAgain" xml:space="preserve">
+    <value>将自动重试</value>
+  </data>
+  <data name="FriendsNoneOn" xml:space="preserve">
+    <value>{0} 上没有好友</value>
+  </data>
+  <data name="FriendsMore" xml:space="preserve">
+    <value>查找更多好友</value>
+  </data>
+  <data name="FriendsNotSignedIn" xml:space="preserve">
+    <value>未登录：{0}</value>
+  </data>
+  <data name="FriendsMoreBody" xml:space="preserve">
+    <value>在“设置 → 账户”中登录，即可同时查看以下平台的好友：{0}。</value>
+  </data>
+  <data name="FriendsOpenAccounts" xml:space="preserve">
+    <value>打开账户</value>
+  </data>
+  <data name="FriendsSignInTitle" xml:space="preserve">
+    <value>在这里查看好友</value>
+  </data>
+  <data name="FriendsSignInBody" xml:space="preserve">
+    <value>在“设置 → 账户”中登录 Steam、Epic 或 Xbox，查看谁在线以及他们在玩什么。</value>
+  </data>
+  <data name="FriendsNoneBody" xml:space="preserve">
+    <value>您在 Steam、Epic 或 Xbox 上添加的好友会显示在这里。</value>
+  </data>
+  <data name="FriendsUnreachableTitle" xml:space="preserve">
+    <value>无法加载好友</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>重试</value>
+  </data>
+  <data name="MessagePopups" xml:space="preserve">
+    <value>消息弹窗</value>
+  </data>
+  <data name="MessagePopupsDescription" xml:space="preserve">
+    <value>好友给您发消息时，在 Scarlett 中显示通知。不会在游戏画面上显示：游戏期间 Scarlett 不检查消息。</value>
+  </data>
+  <data name="MessagePopupsOutsideGames" xml:space="preserve">
+    <value>游戏外</value>
   </data>
   <data name="RestWhilePlaying" xml:space="preserve">
     <value>游戏时休息（实验性）</value>

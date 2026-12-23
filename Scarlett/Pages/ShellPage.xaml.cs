@@ -106,6 +106,7 @@ namespace Scarlett.Pages
             _storeFeed = session.StoreFeed;
             _gamePassFeed = session.GamePassFeed;
             _friendsFeed = session.FriendsFeed;
+            InitChat(session.ChatFeed);
             _contributions = session.Contributions;
             InitializeComponent();
             PlaceTabViews();
@@ -338,7 +339,7 @@ namespace Scarlett.Pages
             // Icons, as the in-game menu's tabs: the current one at full strength, the others dimmed.
             foreach (var tab in _tabs)
             {
-                var icon = TabIcon(tab.Value);
+                var icon = TabIconWithBadge(tab.Value);
                 icon.Opacity = 0.55;
                 icon.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
                 var button = new Border { Background = Palette.Paint(Palette.Clear), Padding = new Thickness(8, 6, 8, 6), Child = icon };
@@ -761,6 +762,7 @@ namespace Scarlett.Pages
             // Another app took the screen from the menu over Home: it closes, so it isn't still open when Scarlett is
             // next in front, or counted as a menu while a game has the screen.
             if (!foreground && _launcherForeground && HomeMenuOpen) _gameMenu.HideGameMenu();
+            if (!foreground && WebChatPanel.Showing is { } chatPage && _panels.Contains(chatPage)) _panels.CloseAbove(_panels.ToList().IndexOf(chatPage));
             _launcherForeground = foreground;
             RefreshPresentation();
             NoteStartInFront();
@@ -785,6 +787,7 @@ namespace Scarlett.Pages
             else if (!launcher) _clock.Stop();
             if (launcher) ResumeWarmingTabs(); // stopped itself while Scarlett wasn't in front
             _tour.Present(launcher);
+            _chatFeed.SetInFront(launcher); // friends' messages are read only while Scarlett is in front
 
             // The loading screen is up while something else (the game, Xbox's launch screen, a launcher) has the focus:
             // only the controller's raw reports reach Scarlett then, so B (cancel) and Y (show the window) still work.
@@ -848,6 +851,7 @@ namespace Scarlett.Pages
             // have the controller while one is open, otherwise the screen on top (the menu, while it is open: nothing opens
             // over it but panels).
             if (_surfaces.Covered) { _surfaces.Route(b); return; }
+            if (TypingInput(b)) return;
             if (CatalogSearchInput(b)) return;
             if (LayoutRegionInput(b)) return;
             switch (b)

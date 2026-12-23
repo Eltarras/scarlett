@@ -1017,9 +1017,10 @@ and `"start": "main"`.
 
 | Part | What it is | Takes the cursor | Its own buttons run |
 | --- | --- | --- | --- |
+| `friends.title` (may be left out) | the page's name, and how many friends are playing and online | no | |
 | `friends.filters` | LT, a chip per service, RT | no | |
-| `friends.list` | the list with its sections, rows and scrolling | yes | `friends.select.previous`, `.next`, `friends.select`, `friends.play`, `friends.profile`, `friends.filter.previous`, `.next` |
-| `friends.spotlight` | the picked friend's game and who they are, or the message while nobody is picked | no | |
+| `friends.list` | the list with its sections, rows and scrolling | yes | `friends.select.previous`, `.next`, `friends.select`, `friends.play`, `friends.chat`, `friends.profile`, `friends.filter.previous`, `.next` |
+| `friends.spotlight` | the picked friend under a banner of their game, and the messages with them | no | |
 
 Feeds: `friends.people`, `friends.playing`, `friends.online`, `friends.offline` (each a list of items: friends),
 `friends.filters`, `friends.filter`, `friends.selected` (one item: the picked friend, or none) and
@@ -1030,11 +1031,12 @@ Feeds: `friends.people`, `friends.playing`, `friends.online`, `friends.offline` 
 | `friends.select.previous`, `friends.select.next` | | yes |
 | `friends.select` | place | no |
 | `friends.play` | | yes |
+| `friends.chat` | | no |
 | `friends.profile` | | no |
 | `friends.filter.previous`, `friends.filter.next` | | no |
 | `friends.filter.set` | service, or none | no |
 
-What its code needs: every part placed exactly once; `friends.list` with the ID `main`; and `"start": "main"`.
+What its code needs: every part placed exactly once (`friends.title` once or not at all); `friends.list` with the ID `main`; and `"start": "main"`.
 
 ### Game page (`game-page`, `layouts/game-page.json`)
 

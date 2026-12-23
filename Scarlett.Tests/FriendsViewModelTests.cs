@@ -90,7 +90,7 @@ namespace Scarlett.Tests
             Assert.Equal(
                 new[]
                 {
-                    "friends.filter.next", "friends.filter.previous", "friends.filter.set", "friends.play", "friends.profile", "friends.select",
+                    "friends.chat", "friends.filter.next", "friends.filter.previous", "friends.filter.set", "friends.play", "friends.profile", "friends.select",
                     "friends.select.next", "friends.select.previous",
                 },
                 model.ActionIds.OrderBy(id => id, StringComparer.Ordinal));
@@ -109,6 +109,50 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void FriendsWithNewMessagesComeFirstOnceAndStayWhileTheirConversationIsOpen()
+        {
+            var peeks = new Dictionary<string, ChatPeek>
+            {
+                ["steam:bo"] = new("m1", "Ready?", Now.AddMinutes(-5), Unread: true),
+                ["xbox:cy"] = new("m2", "GG", Now.AddMinutes(-1), Unread: true),
+                ["steam:ann"] = new("m3", "Later", Now, Unread: false),
+            };
+            var opened = new List<string>();
+            var model = new FriendsViewModel(() => new[] { Steam("Ann", online: true, game: "Celeste"), Steam("Bo"), Xbox("Cy", online: true) },
+                _ => { }, _ => { }, p => peeks.GetValueOrDefault(p.Key), p => { opened.Add(p.Name); return true; });
+            model.Refresh();
+
+            // The newest message first; nobody is listed twice, and the feeds a theme reads still have everyone.
+            Assert.Equal(new[] { "Cy", "Bo", "Ann" }, model.List.Select(p => p.Name));
+            Assert.Equal(new[] { FriendSection.NewMessages, FriendSection.Playing }, model.Sections.Select(s => s.Section));
+            Assert.Equal(new[] { "Cy" }, model.Online.Select(p => p.Name));
+
+            // Cy's conversation is opened, so it is read: they stay where they are until the page is left.
+            Assert.True(model.Run(FriendsViewModel.SelectAt, 0));
+            Assert.True(model.Run(FriendsViewModel.Chat));
+            Assert.Equal(new[] { "Cy" }, opened);
+            model.Held = "xbox:cy";
+            peeks["xbox:cy"] = peeks["xbox:cy"] with { Unread = false };
+            string held = model.ContentKey();
+            model.Refresh();
+            Assert.Equal(new[] { "Cy", "Bo", "Ann" }, model.List.Select(p => p.Name));
+            model.Held = null;
+            Assert.NotEqual(held, model.ContentKey());
+            model.Refresh();
+            Assert.Equal(new[] { "Bo", "Ann", "Cy" }, model.List.Select(p => p.Name));
+            Assert.Equal("Cy", model.Selected?.Name); // the cursor went with them
+        }
+
+        [Fact]
+        public void FriendsOnAServiceThatDoesntSayWhoIsOnlineAreNotCalledOffline()
+        {
+            var eve = new Person(FriendService.Epic, "eve", "Eve", null, false, null, null, Now.AddHours(-1)) { StatusKnown = false };
+            var h = new Harness(eve, Steam("Bo"), Steam("Ann", online: true));
+            Assert.Equal(new[] { "Ann", "Bo", "Eve" }, h.Names);
+            Assert.Equal(new[] { FriendSection.Online, FriendSection.Offline, FriendSection.Unknown }, h.Model.Sections.Select(s => s.Section));
+        }
+
+        [Fact]
         public void TheSameFriendStaysSelectedWhenARefreshMovesThem()
         {
             var h = new Harness(Steam("Ann", online: true), Steam("Bo", online: true), Steam("Cy", online: true));
@@ -120,6 +164,33 @@ namespace Scarlett.Tests
             Assert.Equal(0, h.Model.Index);
             Assert.Equal("Cy", h.Model.Selected?.Name);
             Assert.Equal("steam:cy", h.Model.SelectedKey);
+        }
+
+        [Fact]
+        public void ThePageOpensOnAGameEvenWhenTheGamesComeAfterTheFriends()
+        {
+            var h = new Harness(Steam("Ann"), Steam("Bo"), Steam("Cy"));
+            Assert.Equal("Ann", h.Model.Selected?.Name);
+            h.People[2] = Steam("Cy", last: "Celeste", hoursAgo: 3);
+            h.Model.Refresh();
+            Assert.Equal(0, h.Model.Index);
+            Assert.Equal("Cy", h.Model.Selected?.Name);
+            // One with a game stays, or A could start another friend's game than the one just read.
+            h.People[1] = Steam("Bo", online: true, game: "Hades");
+            h.Model.Refresh();
+            Assert.Equal("Cy", h.Model.Selected?.Name);
+        }
+
+        [Fact]
+        public void AFriendThePlayerWentBackToStaysWhenTheGamesCome()
+        {
+            var h = new Harness(Steam("Ann"), Steam("Bo"), Steam("Cy"));
+            Assert.True(h.Model.Run(FriendsViewModel.SelectNext));
+            Assert.True(h.Model.Run(FriendsViewModel.SelectPrevious));
+            h.People[2] = Steam("Cy", last: "Celeste", hoursAgo: 3);
+            h.Model.Refresh();
+            Assert.Equal("Ann", h.Model.Selected?.Name);
+            Assert.Equal(1, h.Model.Index);
         }
 
         [Fact]

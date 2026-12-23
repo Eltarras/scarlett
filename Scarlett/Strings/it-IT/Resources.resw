@@ -1346,7 +1346,7 @@
     <comment>Keep the numbered placeholders when translating.  ShellPage.Library.cs</comment>
   </data>  
 <data name="XboxFriendsDescription" xml:space="preserve">
-    <value>Accedi a Xbox per vedere i tuoi amici e i giochi con cui giocano nella pagina Amici. Questo accesso non è approvato da Microsoft e potrebbe smettere di funzionare, tuttavia i giochi continueranno ad usare l'account dell'app Xbox.</value>
+    <value>Accedi a Xbox per vedere i tuoi amici e i giochi con cui giocano nella pagina Amici e per inviare loro messaggi. Questo accesso non è approvato da Microsoft e potrebbe smettere di funzionare, tuttavia i giochi continueranno ad usare l'account dell'app Xbox.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>  
 <data name="Yes" xml:space="preserve">
@@ -4709,7 +4709,7 @@ Menu · M    View · V</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>  
 <data name="ScarlettUsesXboxSignOnlyShow" xml:space="preserve">
-    <value>Scarlett usa il tuo accesso Xbox solo per mostrare i tuoi amici Xbox, cosa giocano e i tuoi traguardi Xbox. Questo accesso non è approvato da Microsoft, quindi potrebbe smettere di funzionare.</value>
+    <value>Scarlett usa il tuo accesso Xbox per mostrare i tuoi amici Xbox, a cosa giocano, i messaggi con loro e i tuoi obiettivi Xbox, e per inviare i messaggi che scrivi. Questo accesso non è approvato da Microsoft, quindi potrebbe smettere di funzionare.</value>
     <comment>ShellPage.XboxSignIn.cs</comment>
   </data>  
 <data name="Search" xml:space="preserve">
@@ -5682,10 +5682,6 @@ Menu · M    View · V</value>
   </data>  
 <data name="NoFriendsToShowYet" xml:space="preserve">
     <value>Ancora nessun amico da mostrare.</value>
-    <comment>ShellPage.Friends.cs</comment>
-  </data>  
-<data name="LinkSteamEpicOrXboxInSettings" xml:space="preserve">
-    <value>Collega Steam, Epic o Xbox in Impostazioni → Account per vedere qui i tuoi amici.</value>
     <comment>ShellPage.Friends.cs</comment>
   </data>  
 <data name="Fps" xml:space="preserve">
@@ -9931,6 +9927,9 @@ Menu · M    View · V</value>
     <value>Questo account Microsoft non ha ancora accettato le condizioni di Xbox. Accedi una volta a xbox.com per accettarle, poi riprova.</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916234</comment>
   </data>
+  <data name="XboxSignInNotSaved" xml:space="preserve">
+    <value>Microsoft ha accettato l’accesso, ma Windows non è riuscito a salvarlo. Riprova.</value>
+  </data>
   <data name="XboxSignInRegion" xml:space="preserve">
     <value>Xbox Live non è disponibile nel paese o nell’area di questo account Microsoft.</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916235</comment>
@@ -10890,9 +10889,161 @@ Menu · M    View · V</value>
     <value>Disattiva le animazioni di Scarlett: l'evidenziazione e la riga della Home si spostano subito invece di scivolare, e il testo che non entra nella riga selezionata va a capo invece di scorrere. È un'impostazione di Scarlett; gli Effetti animazione di Windows non la cambiano.</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
-  <data name="FriendsUnreachable" xml:space="preserve">
-    <value>Impossibile caricare i tuoi amici. Controlla la connessione a Internet e riapri questa pagina.</value>
-    <comment>FriendsSurface.cs: the Friends page when no service could be read, though at least one is signed in</comment>
+  <data name="Chat" xml:space="preserve">
+    <value>Chat</value>
+  </data>
+  <data name="ChatBack" xml:space="preserve">
+    <value>Torna agli amici</value>
+  </data>
+  <data name="ChatSteam" xml:space="preserve">
+    <value>Chat di Steam</value>
+  </data>
+  <data name="ChatSteamReply" xml:space="preserve">
+    <value>Rispondi nella chat di Steam</value>
+  </data>
+  <data name="ChatSteamOnly" xml:space="preserve">
+    <value>I messaggi con {0} sono nella chat di Steam, che si apre qui in Scarlett.</value>
+  </data>
+  <data name="ChatNotHere" xml:space="preserve">
+    <value>Scarlett non può ancora mostrare i messaggi di {0}.</value>
+  </data>
+  <data name="ChatNoRecent" xml:space="preserve">
+    <value>Nessun messaggio recente.</value>
+  </data>
+  <data name="ChatMessage0" xml:space="preserve">
+    <value>Scrivi a {0}</value>
+  </data>
+  <data name="ChatNewMessage" xml:space="preserve">
+    <value>Nuovo messaggio</value>
+  </data>
+  <data name="ChatQuickWantToPlay" xml:space="preserve">
+    <value>Giochiamo?</value>
+  </data>
+  <data name="ChatQuickFiveMinutes" xml:space="preserve">
+    <value>Dammi 5 minuti</value>
+  </data>
+  <data name="ChatQuickGG" xml:space="preserve">
+    <value>GG</value>
+  </data>
+  <data name="ChatQuickOnMyWay" xml:space="preserve">
+    <value>Arrivo</value>
+  </data>
+  <data name="ChatType" xml:space="preserve">
+    <value>Scrivi</value>
+  </data>
+  <data name="ChatSend" xml:space="preserve">
+    <value>Invia</value>
+  </data>
+  <data name="ChatScroll" xml:space="preserve">
+    <value>Scorri</value>
+  </data>
+  <data name="ChatLoading" xml:space="preserve">
+    <value>Caricamento dei messaggi…</value>
+  </data>
+  <data name="ChatCouldntLoad" xml:space="preserve">
+    <value>Impossibile caricare i messaggi. Controlla la connessione.</value>
+  </data>
+  <data name="ChatEmpty" xml:space="preserve">
+    <value>Ancora nessun messaggio con {0}.</value>
+  </data>
+  <data name="ChatLoadingOlder" xml:space="preserve">
+    <value>Caricamento dei messaggi precedenti…</value>
+  </data>
+  <data name="ChatOlderAbove" xml:space="preserve">
+    <value>Premi su per i messaggi precedenti</value>
+  </data>
+  <data name="ChatUnsupported" xml:space="preserve">
+    <value>Qualcosa che Scarlett non può ancora mostrare</value>
+  </data>
+  <data name="ChatSending" xml:space="preserve">
+    <value>Invio…</value>
+  </data>
+  <data name="ChatUnconfirmed" xml:space="preserve">
+    <value>Non ancora confermato</value>
+  </data>
+  <data name="ChatNotSentTo0" xml:space="preserve">
+    <value>Il tuo messaggio a {0} non è stato inviato</value>
+  </data>
+  <data name="ChatCouldntSend" xml:space="preserve">
+    <value>Non inviato</value>
+  </data>
+  <data name="ChatToast" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="NewMessages" xml:space="preserve">
+    <value>Nuovi messaggi</value>
+  </data>
+  <data name="StatusUnknown" xml:space="preserve">
+    <value>Stato sconosciuto</value>
+  </data>
+  <data name="FriendsPlayingCount" xml:space="preserve">
+    <value>{0} in gioco</value>
+  </data>
+  <data name="FriendsOnlineCount" xml:space="preserve">
+    <value>{0} online</value>
+  </data>
+  <data name="FriendsSignInAgain" xml:space="preserve">
+    <value>Accedi di nuovo a {0}</value>
+  </data>
+  <data name="FriendsSignInEnded" xml:space="preserve">
+    <value>L'accesso è scaduto</value>
+  </data>
+  <data name="FriendsSignInAgainBody" xml:space="preserve">
+    <value>{0} ha chiuso l'accesso, quindi i tuoi amici lì non possono essere mostrati. Accedi di nuovo in Impostazioni → Account.</value>
+  </data>
+  <data name="FriendsNotRead" xml:space="preserve">
+    <value>Impossibile caricare gli amici di {0}</value>
+  </data>
+  <data name="FriendsNotReadBody" xml:space="preserve">
+    <value>Scarlett continuerà a riprovare. Se il problema resta, controlla la connessione a Internet oppure esci e accedi di nuovo in Impostazioni → Account.</value>
+  </data>
+  <data name="FriendsSignInChip" xml:space="preserve">
+    <value>{0}: accedi</value>
+  </data>
+  <data name="FriendsSignInToBody" xml:space="preserve">
+    <value>Non hai eseguito l'accesso a {0} in Scarlett, quindi i tuoi amici lì non possono essere mostrati. Accedi in Impostazioni → Account.</value>
+  </data>
+  <data name="FriendsTryingAgain" xml:space="preserve">
+    <value>Nuovo tentativo automatico</value>
+  </data>
+  <data name="FriendsNoneOn" xml:space="preserve">
+    <value>Nessun amico su {0}</value>
+  </data>
+  <data name="FriendsMore" xml:space="preserve">
+    <value>Trova altri amici</value>
+  </data>
+  <data name="FriendsNotSignedIn" xml:space="preserve">
+    <value>Accesso non effettuato: {0}</value>
+  </data>
+  <data name="FriendsMoreBody" xml:space="preserve">
+    <value>Accedi in Impostazioni → Account per vedere anche i tuoi amici di: {0}.</value>
+  </data>
+  <data name="FriendsOpenAccounts" xml:space="preserve">
+    <value>Apri Account</value>
+  </data>
+  <data name="FriendsSignInTitle" xml:space="preserve">
+    <value>Vedi qui i tuoi amici</value>
+  </data>
+  <data name="FriendsSignInBody" xml:space="preserve">
+    <value>Accedi a Steam, Epic o Xbox in Impostazioni → Account per vedere chi è online e a cosa gioca.</value>
+  </data>
+  <data name="FriendsNoneBody" xml:space="preserve">
+    <value>Qui compaiono gli amici che aggiungi su Steam, Epic o Xbox.</value>
+  </data>
+  <data name="FriendsUnreachableTitle" xml:space="preserve">
+    <value>Impossibile caricare i tuoi amici</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Riprova</value>
+  </data>
+  <data name="MessagePopups" xml:space="preserve">
+    <value>Avvisi dei messaggi</value>
+  </data>
+  <data name="MessagePopupsDescription" xml:space="preserve">
+    <value>Un avviso in Scarlett quando un amico ti invia un messaggio. Mai sopra un gioco: Scarlett non controlla i messaggi mentre giochi.</value>
+  </data>
+  <data name="MessagePopupsOutsideGames" xml:space="preserve">
+    <value>Fuori dai giochi</value>
   </data>
   <data name="RestWhilePlaying" xml:space="preserve">
     <value>Riposo durante il gioco (sperimentale)</value>

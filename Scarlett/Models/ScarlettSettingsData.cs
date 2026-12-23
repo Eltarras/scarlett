@@ -90,6 +90,11 @@ namespace Scarlett.Models
         /// Epic games started through Legendary) or "always". Anything else counts as "auto" (AchievementPopupRule.ModeFor).
         /// </summary>
         public string? AchievementPopups { get; set; } = "auto";
+        /// <summary>
+        /// The notice for a friend's new message: "off", or "outside-games" (while Scarlett is in front). Anything else counts
+        /// as "outside-games" (MessagePopupRule.ModeFor).
+        /// </summary>
+        public string? MessagePopups { get; set; } = "outside-games";
         /// <summary>How the pop-up looks: "capsule", "card", "chip" or "tile" (AchievementPopupLook.StyleFor).</summary>
         public string? AchievementPopupStyle { get; set; } = "capsule";
         /// <summary>Where it shows over the game: "top-left", "top", "top-right", "bottom-left", "bottom" or "bottom-right".</summary>

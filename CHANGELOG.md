@@ -5,6 +5,20 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Friends: a new page, with messages.** Your friends are on the left, those with new messages first, and the one you
+  pick is on the right under a banner of their game with the last messages between you. **X** opens the conversation:
+  answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as not
+  sent unless Xbox really lists it. Steam friends' messages open on Steam's own chat page inside Scarlett; Epic's can't
+  be shown yet. The Friends tab's icon counts the unread conversations, and a new message is announced while Scarlett
+  is in front (Settings → Home → **Message pop-ups**). Nothing is checked while you play. Epic friends are now listed
+  under Status unknown, as Epic doesn't say who is online, instead of Offline, and an empty page says what to do and has
+  a button for it. A service you aren't signed in to
+  has its own filter ("Xbox: sign in"), which takes you to its account. When a service's sign-in has ended, or its friends couldn't be loaded, a line over the list says so and
+  what to do, instead of those friends just missing. The Xbox sign-in this uses isn't approved by Microsoft. Not tried on a handheld yet.
+
+- **Themes: the Friends tab has a title part and a messages action.** `friends.title` is the page's name and counts, and
+  `friends.chat` opens the messages with the friend picked. Layouts without them keep working.
+
 - **Fixed: Steam's questions couldn't be answered while a game was starting.** Offline, Steam asks whether to play
   without syncing before it starts the game. Going to Steam with Task View put the loading screen straight back over
   it. Steam now stays in front when you go to it, and Y goes back to the loading screen. Y also shows the question
@@ -186,6 +200,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   there. A long name under it ends in "…" instead of being cut through a letter. And when Steam, Epic or Xbox doesn't
   answer once, its friends stay in the list instead of disappearing until the next try (after ten minutes they show as
   offline), and the page says it couldn't reach them rather than asking you to link an account you have linked.
+  Signing in to Epic Games also loads your Epic friends at once.
 
 - **Less work when the cursor moves to the header, the Library's rail or a search bar.** Each such move redrew the
   highlight of every tab, also of those that weren't on screen. Now only the tab you see (and one still sliding in or

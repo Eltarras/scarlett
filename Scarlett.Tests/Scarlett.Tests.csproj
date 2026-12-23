@@ -237,7 +237,17 @@
     <Compile Include="../Scarlett/HostApi/ContributionRegistry.cs" Link="HostApi/ContributionRegistry.cs" />
     <Compile Include="../Scarlett/Surfaces/SurfaceModel.cs" Link="Surfaces/SurfaceModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Friends/FriendsViewModel.cs" Link="Surfaces/FriendsViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/Chat/ChatData.cs" Link="Surfaces/ChatData.cs" />
+    <Compile Include="../Scarlett/Surfaces/Chat/ChatInbox.cs" Link="Surfaces/ChatInbox.cs" />
+    <Compile Include="../Scarlett/Surfaces/Chat/ChatService.cs" Link="Surfaces/ChatService.cs" />
+    <Compile Include="../Scarlett/Surfaces/Chat/ChatViewModel.cs" Link="Surfaces/ChatViewModel.cs" />
+    <Compile Include="../Scarlett/Services/Library/XboxMessageData.cs" Link="Library/XboxMessageData.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamChatData.cs" Link="Library/SteamChatData.cs" />
     <Compile Include="../Scarlett/Surfaces/Friends/FriendsLastKnown.cs" Link="Surfaces/FriendsLastKnown.cs" />
+    <Compile Include="../Scarlett/Surfaces/Friends/SpotlightFit.cs" Link="Surfaces/SpotlightFit.cs" />
+    <Compile Include="../Scarlett/Surfaces/Friends/FriendsStatus.cs" Link="Surfaces/FriendsStatus.cs" />
+    <Compile Include="../Scarlett/Surfaces/Friends/FriendsRefreshPace.cs" Link="Surfaces/FriendsRefreshPace.cs" />
+    <Compile Include="../Scarlett/Services/Library/XboxFriendsData.cs" Link="Library/XboxFriendsData.cs" />
     <Compile Include="../Scarlett/Services/Library/StoreGame.cs" Link="Library/StoreGame.cs" />
     <Compile Include="../Scarlett/Services/Library/StorePage.cs" Link="Library/StorePage.cs" />
     <Compile Include="../Scarlett/Services/Library/StoreProductKind.cs" Link="Library/StoreProductKind.cs" />
