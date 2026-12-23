@@ -361,6 +361,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   one on a desktop PC, and the new row has not been tried on a PC yet. Game Bar opening on the Xbox button was reported
   by heksesang and mirotaro on Discord, and in report SR-W9ALH.
 
+- **Fixed: Quick Resume with a game that has no window yet.** When a game was frozen while it was still starting, for
+  example as the device went to sleep, and Windows refused to freeze or wake the game itself, its launcher or crash
+  handler was enough for Scarlett. The game could then stay frozen with nothing left in Quick Resume to wake it, or keep
+  running unseen. Found by reading the code, not reported by anyone, and not tried on a handheld yet.
+
 - **Fixed: a game's page at a larger Interface size.** With Settings → Appearance → Interface size at 110% or 125%, the
   Performance strip that 0.2.8 added to a game's page was drawn over the Play button. A game's page now fits the
   height it has, as Home does: the title and the buttons move up first, then the logo, and last the description and the

@@ -134,6 +134,23 @@ namespace Scarlett.Tests
             Assert.Equal(order, string.Join(" ", tried));
         }
 
+        [Theory]
+        [InlineData(2, "RSR", "2 1 3")]
+        [InlineData(0, "RSS", "2 1 3")]
+        public void AFreezeThatIsUndoneLetsGoOfAllThatCanBe(int window, string outcomes, string order)
+        {
+            // There is no entry for it: what isn't let go now stays frozen for good.
+            var game = Game("a", 1, 2, 3);
+            game.WindowPid = window;
+            var tried = new List<int>();
+            Assert.False(LetGo(game, pid => pid == 2 ? 6000 : 40, i =>
+            {
+                tried.Add(game.Pids[i]);
+                return outcomes[i] == 'R' ? Thaw.Running : Thaw.Stuck;
+            }, inPart: true));
+            Assert.Equal(order, string.Join(" ", tried));
+        }
+
         // ── Room for the next game ──────────────────────────────────
 
         [Theory]

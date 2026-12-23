@@ -57,13 +57,16 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The game counts as frozen: something of it is, and the process with its window is among that. Without that one the
-        /// game would keep running unseen behind a Quick Resume entry.
+        /// game would keep running unseen behind a Quick Resume entry. A game without a window (still starting, as the device
+        /// goes to sleep) is taken to be the process with the most memory: launchers and crash handlers hold far less.
         /// </summary>
         /// <param name="windowPid">The process with the game's window, or 0 when it has none.</param>
         /// <param name="frozen">The processes that were frozen, with the memory each holds.</param>
         /// <param name="missed">Those Windows didn't let Scarlett freeze; 0 for one that has ended or can't be read.</param>
         internal static bool FreezeHolds(uint windowPid, IReadOnlyCollection<(int Pid, long Commit)> frozen, IReadOnlyCollection<(int Pid, long Commit)> missed) =>
-            frozen.Count > 0 && (windowPid == 0 || frozen.Any(p => p.Pid == windowPid));
+            frozen.Count > 0 && (windowPid != 0
+                ? frozen.Any(p => p.Pid == windowPid)
+                : frozen.Max(p => p.Commit) >= missed.Select(p => p.Commit).DefaultIfEmpty(0).Max());
 
         /// <summary>What came of letting one frozen process go.</summary>
         internal enum Thaw
@@ -77,25 +80,29 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Lets the game's processes go with <paramref name="thaw"/> (by index in <see cref="SuspendedGame.Pids"/>). False
-        /// when the one with its window (any of them, if that isn't known) is still there but couldn't be: nothing was let
-        /// go then, and the game stays frozen as it was.
+        /// Lets the game's processes go with <paramref name="thaw"/> (by index in <see cref="SuspendedGame.Pids"/>), the one
+        /// with its window first. Where that isn't known, the one with the most memory that hasn't ended stands for it. False
+        /// when that one is still there but couldn't be let go: nothing was then, and the game stays frozen as it was.
         /// </summary>
         /// <param name="commit">The memory a process holds, by ID; 0 when it can't be read.</param>
-        internal static bool LetGo(SuspendedGame game, Func<int, long> commit, Func<int, Thaw> thaw)
+        /// <param name="inPart">Let go of all that can be, whatever is stuck: for a freeze that is undone and leaves no entry.</param>
+        internal static bool LetGo(SuspendedGame game, Func<int, long> commit, Func<int, Thaw> thaw, bool inPart = false)
         {
-            // The window's process first: with it stuck, the others are better left frozen beside it.
+            // The game itself first: with it stuck, the others are better left frozen beside it.
             int window = game.WindowPid == 0 ? -1 : game.Pids.IndexOf(game.WindowPid);
-            if (window >= 0 && thaw(window) == Thaw.Stuck) return false;
-            int running = 0, stuck = 0;
-            for (int i = 0; i < game.Pids.Count; i++)
+            var order = Enumerable.Range(0, game.Pids.Count);
+            order = window >= 0 ? order.OrderBy(i => i != window) : order.OrderByDescending(i => commit(game.Pids[i]));
+            bool decided = false, letGo = true;
+            foreach (int i in order)
             {
-                if (i == window) continue;
                 var came = thaw(i);
-                if (came == Thaw.Running) running++;
-                else if (came == Thaw.Stuck) stuck++;
+                if (decided || (came == Thaw.Gone && i != window)) continue;
+                decided = true;
+                if (came != Thaw.Stuck) continue;
+                letGo = false;
+                if (!inPart) break;
             }
-            return game.WindowPid != 0 || stuck == 0 || running > 0;
+            return letGo;
         }
 
         // ── Room for the next game ──────────────────────────────────
