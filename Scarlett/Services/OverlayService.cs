@@ -81,12 +81,10 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Whether a style can show an item: the frame time graph needs Compact's or Full's room, and is on the
-        /// Experimental channel only (ExperimentalFeature.FrameTimeOverlay). On Stable it is neither offered nor drawn,
-        /// but stays in a style's saved items (it is kept in <see cref="Catalog"/> so <see cref="Toggle"/> keeps it).
+        /// Whether a style can show an item: the frame time graph needs Compact's or Full's room. In the other styles it
+        /// is neither offered nor drawn.
         /// </summary>
-        public static bool ItemOffered(string style, string item) => item != FrameTimeGraph.ItemId
-            || (ExperimentalFeatures.IsOn(ExperimentalFeature.FrameTimeOverlay) && FrameTimeGraph.DrawnIn(style));
+        public static bool ItemOffered(string style, string item) => item != FrameTimeGraph.ItemId || FrameTimeGraph.DrawnIn(style);
 
         /// <summary>Whether the frame time graph is drawn in this style now.</summary>
         private static bool GraphIn(string style) => ItemOffered(style, FrameTimeGraph.ItemId) && ItemsFor(style).Contains(FrameTimeGraph.ItemId);

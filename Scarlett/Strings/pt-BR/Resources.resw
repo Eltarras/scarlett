@@ -630,7 +630,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameLogosDescription" xml:space="preserve">
-    <value>Mostra o logo do jogo como título no Início. Desative para mostrar o nome em texto simples.</value>
+    <value>Mostra o logo do jogo como título no Início e nas páginas dos jogos. Desative para mostrar o nome em texto simples.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameName" xml:space="preserve">
@@ -660,6 +660,34 @@
   <data name="GamesShownDescription" xml:space="preserve">
     <value>Escolha quantos jogos recentes aparecem na prateleira do Início.</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OpeningGames" xml:space="preserve">
+    <value>Abrir jogos</value>
+    <comment>Settings → Home, section heading</comment>
+  </data>
+  <data name="PressAOnAGame" xml:space="preserve">
+    <value>Ao pressionar A em um jogo</value>
+    <comment>Settings → Home; A is the controller button</comment>
+  </data>
+  <data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>No Início e na Biblioteca, para jogos e apps fechados. A outra opção está sempre em ≡ Opções.</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+  </data>
+  <data name="PressAOpensPage" xml:space="preserve">
+    <value>Abrir a página dele</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="PressAStarts" xml:space="preserve">
+    <value>Iniciar</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="GamePage" xml:space="preserve">
+    <value>Página do jogo</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+  </data>
+  <data name="AppPage" xml:space="preserve">
+    <value>Página do app</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
   </data>
   <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>Jogos com mapa próprio</value>
@@ -1044,10 +1072,6 @@
   <data name="MoveBetweenOptionsPreviewWhereSuspended" xml:space="preserve">
     <value>Alterne entre as opções para ver onde os jogos suspensos aparecem no Início.</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="MoveUp" xml:space="preserve">
-    <value>Mover para cima</value>
-    <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="NavigationSounds" xml:space="preserve">
     <value>Sons de navegação</value>
@@ -2325,7 +2349,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="MinimalUiDescription" xml:space="preserve">
-    <value>Oculta o selo de origem e o título Continue jogando separado no Início.</value>
+    <value>Oculta o título Continue jogando separado no Início e os selos acima do nome do jogo que indicam de onde ele é, no Início e nas páginas dos jogos.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ExperimentalDeviceName" xml:space="preserve">
@@ -10957,5 +10981,13 @@ Menu · M    Exibir · V</value>
   <data name="EpicCouldntStart0" xml:space="preserve">
     <value>O programa de download da Epic não conseguiu iniciar {0}. Tente de novo ou reinicie o Scarlett.</value>
     <comment>LaunchSurface.cs — Epic's downloader didn't start the game, for a reason Scarlett doesn't know; {0} = the game</comment>
+  </data>
+  <data name="DownloadFirst" xml:space="preserve">
+    <value>Baixar primeiro</value>
+    <comment>Downloads page: button on a waiting download (and Y on the controller). It starts before the other waiting ones, once the running download is through; the running one isn't interrupted. Not 'Download now'.</comment>
+  </data>
+  <data name="DownloadIsNext" xml:space="preserve">
+    <value>Próximo</value>
+    <comment>Downloads page: mark on the waiting download that starts after the running one. Short.</comment>
   </data>
 </root>

@@ -630,7 +630,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameLogosDescription" xml:space="preserve">
-    <value>Show the game's logo as its title on Home. Turn off to show the name in plain text.</value>
+    <value>Show the game's logo as its title on Home and on game pages. Turn off to show the name in plain text.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameName" xml:space="preserve">
@@ -660,6 +660,34 @@
   <data name="GamesShownDescription" xml:space="preserve">
     <value>Choose how many recent games appear on the Home shelf.</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OpeningGames" xml:space="preserve">
+    <value>Opening games</value>
+    <comment>Settings → Home, section heading</comment>
+  </data>
+  <data name="PressAOnAGame" xml:space="preserve">
+    <value>When you press A on a game</value>
+    <comment>Settings → Home; A is the controller button</comment>
+  </data>
+  <data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>On Home and in the Library, for games and apps that are closed. The other choice is always under ≡ Options.</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+  </data>
+  <data name="PressAOpensPage" xml:space="preserve">
+    <value>Open its page</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="PressAStarts" xml:space="preserve">
+    <value>Start it</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="GamePage" xml:space="preserve">
+    <value>Game page</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+  </data>
+  <data name="AppPage" xml:space="preserve">
+    <value>App page</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
   </data>
   <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>Games with their own map</value>
@@ -1044,10 +1072,6 @@
   <data name="MoveBetweenOptionsPreviewWhereSuspended" xml:space="preserve">
     <value>Move between the options to preview where your suspended games appear on Home.</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="MoveUp" xml:space="preserve">
-    <value>Move up</value>
-    <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="NavigationSounds" xml:space="preserve">
     <value>Navigation sounds</value>
@@ -2326,7 +2350,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="MinimalUiDescription" xml:space="preserve">
-    <value>Hide the source pill and the standalone Jump back in heading on Home.</value>
+    <value>Hide the standalone Jump back in heading on Home, and the labels above a game's name that say where it's from, on Home and on game pages.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ExperimentalDeviceName" xml:space="preserve">
@@ -11474,5 +11498,13 @@
   <data name="EpicCouldntStart0" xml:space="preserve">
     <value>Epic's downloader couldn't start {0}. Try again, or restart Scarlett.</value>
     <comment>LaunchSurface.cs — Epic's downloader didn't start the game, for a reason Scarlett doesn't know; {0} = the game</comment>
+  </data>
+  <data name="DownloadFirst" xml:space="preserve">
+    <value>Download first</value>
+    <comment>Downloads page: button on a waiting download (and Y on the controller). It starts before the other waiting ones, once the running download is through; the running one isn't interrupted. Not 'Download now'.</comment>
+  </data>
+  <data name="DownloadIsNext" xml:space="preserve">
+    <value>Next</value>
+    <comment>Downloads page: mark on the waiting download that starts after the running one. Short.</comment>
   </data>
 </root>

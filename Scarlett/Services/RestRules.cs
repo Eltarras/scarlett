@@ -28,6 +28,10 @@ namespace Scarlett.Services
         /// </summary>
         internal const long MostGapMs = 5_000;
 
+        /// <summary>Whether Scarlett rests at all: chosen in Settings, and on the Experimental channel only (<see cref="ExperimentalFeature.RestWhilePlaying"/>).</summary>
+        internal static bool On(bool chosen, UpdateChannel channel) =>
+            chosen && ExperimentalFeatures.IsOn(ExperimentalFeature.RestWhilePlaying, channel);
+
         private long _since = -1, _last;
         private bool _rested, _inScarlett = true;
 

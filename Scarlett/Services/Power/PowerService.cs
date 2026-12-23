@@ -890,6 +890,12 @@ namespace Scarlett.Services.Power
             LimitInForce
             && PowerWays.MayDecide(chosen, _applied, at - _limitSince, DynamicSettle);
 
+        /// <summary>
+        /// Whether <paramref name="chosen"/> is the limit in force, however short: the next write may follow, but a frame
+        /// rate read now may still be the limit's before (<see cref="DynamicLimitStands"/>). UI thread.
+        /// </summary>
+        internal static bool DynamicLimitInForce(int chosen) => LimitInForce && chosen == _applied;
+
         /// <summary>The limit asked for is the chip's now: no plan switch under way, no write on its way, and read back where the backend reads back.</summary>
         internal static bool LimitInForce => Backend is { Busy: false, WritePending: false, LimitConfirmed: true };
 
