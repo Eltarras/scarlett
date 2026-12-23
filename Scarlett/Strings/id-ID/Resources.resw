@@ -10415,4 +10415,20 @@
     <value>Mematikan animasi Scarlett: sorotan dan baris Beranda langsung berpindah tanpa meluncur, dan teks yang tidak muat di baris yang dipilih turun ke baris berikutnya, bukan bergulir. Ini pengaturan Scarlett sendiri; Efek animasi Windows tidak mengubahnya.</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
+  <data name="SignInExpired" xml:space="preserve">
+    <value>Sesi masuk kedaluwarsa</value>
+    <comment>AccountsSettingsRows.cs — a store account's state, in place of Linked</comment>
+  </data>
+  <data name="SignInAgain" xml:space="preserve">
+    <value>Masuk lagi</value>
+    <comment>AccountsSettingsRows.cs — the action (Y) on an account whose sign-in has expired</comment>
+  </data>
+  <data name="SteamSignInExpiredDetail" xml:space="preserve">
+    <value>Pustaka Steam terakhir yang diketahui masih ditampilkan. Masuk lagi untuk memperbaruinya.</value>
+    <comment>AccountsSettingsRows.cs — under Steam account while its sign-in has expired</comment>
+  </data>
+  <data name="SteamSignInExpiredNotice" xml:space="preserve">
+    <value>Sesi masuk Steam Anda telah kedaluwarsa. Masuk lagi di Pengaturan → Akun.</value>
+    <comment>SignInPanels.Steam.cs — a notice once after start; Settings → Accounts as those pages are named</comment>
+  </data>
 </root>

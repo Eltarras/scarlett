@@ -30,6 +30,9 @@ namespace Scarlett.Surfaces
         private DateTimeOffset _nextRefresh;
         private bool _refreshing;
 
+        /// <summary>Steam's friends page answered in this refresh, with a list or without one (a private list).</summary>
+        private bool _steamAnswered;
+
         private DateTimeOffset _nextSteamSession, _nextSteamRecent;
         private readonly Dictionary<string, (string Game, DateTimeOffset? When)> _steamRecent = new();
 
@@ -50,6 +53,13 @@ namespace Scarlett.Surfaces
         /// <summary>The next <see cref="RefreshAsync"/> asks the services even if the last was under 2 minutes ago.</summary>
         public void RefreshSoon() => _nextRefresh = DateTimeOffset.MinValue;
 
+        /// <summary>The player signed in to Steam again: the next refresh reads the new sign-in, and friends' games with it.</summary>
+        public void SteamSignedInAgain()
+        {
+            _nextSteamSession = _nextSteamRecent = DateTimeOffset.MinValue;
+            RefreshSoon();
+        }
+
         public async Task RefreshAsync()
         {
             var now = DateTimeOffset.UtcNow;
@@ -60,10 +70,12 @@ namespace Scarlett.Surfaces
             {
                 LoadHistory();
                 string? user = SettingsStore.Data.LinkedSteamId ?? SteamCommunity.LocalUserId();
-                var steamTask = user == null ? Task.FromResult<IReadOnlyList<SteamCommunity.Friend>?>(null) : SafeAsync(SteamCommunity.FriendsAsync(user), "Steam");
+                _steamAnswered = false;
+                var steamTask = user == null ? Task.FromResult<IReadOnlyList<SteamCommunity.Friend>?>(null) : SafeAsync(SteamFriendsAsync(user), "Steam");
                 var epicTask = SafeAsync(EpicFriends.FriendsAsync(), "Epic");
                 var xboxTask = SafeAsync(XboxFriends.FriendsAsync(), "Xbox");
                 var steam = await steamTask;
+                await ReadSteamSessionAsync(now);
                 if (steam != null) await RefreshSteamRecentAsync(steam);
                 var epic = await epicTask;
                 var xbox = await xboxTask;
@@ -124,6 +136,24 @@ namespace Scarlett.Surfaces
             return recent == null ? null : L10n.Format("0PlayedRecentlyOn1", recent.Name, recent.ServiceName);
         }
 
+        private async Task<IReadOnlyList<SteamCommunity.Friend>?> SteamFriendsAsync(string user)
+        {
+            var friends = await SteamCommunity.FriendsAsync(user);
+            _steamAnswered = true;
+            return friends;
+        }
+
+        /// <summary>
+        /// Every 6 hours while linked, once Steam can be reached: Steam's sign-in from Scarlett's browser. The Library's
+        /// owned games need it too, so it is read even when the friends list is private and gave nothing.
+        /// </summary>
+        private async Task ReadSteamSessionAsync(DateTimeOffset now)
+        {
+            if (!_steamAnswered || now < _nextSteamSession || SettingsStore.Data.LinkedSteamId == null) return;
+            _nextSteamSession = now.AddHours(6);
+            await _loadSteamSession();
+        }
+
         /// <summary>
         /// Each Steam friend's most recent game from their profile, every 30 minutes. Uses the steamcommunity.com
         /// sign-in left in Scarlett's browser by the Steam link: Steam shows friends' games to friends only by default.
@@ -131,11 +161,6 @@ namespace Scarlett.Surfaces
         private async Task RefreshSteamRecentAsync(IReadOnlyList<SteamCommunity.Friend> friends)
         {
             var now = DateTimeOffset.UtcNow;
-            if (now >= _nextSteamSession && SettingsStore.Data.LinkedSteamId != null)
-            {
-                _nextSteamSession = now.AddHours(6);
-                await _loadSteamSession();
-            }
             if (now < _nextSteamRecent) return;
             _nextSteamRecent = now.AddMinutes(30);
             int found = 0;
