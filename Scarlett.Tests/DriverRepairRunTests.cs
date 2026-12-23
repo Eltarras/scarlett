@@ -42,7 +42,8 @@ namespace Scarlett.Tests
                 $global:on = 'oem42.inf'
                 $global:onVersion = '32.0.1.1'
                 function Checkpoint-Computer { }
-                function Start-Sleep { }
+                # It waits for the device by the clock: a repair that never sees it would go round for a minute.
+                function Start-Sleep { $global:slept++; if ($global:slept -gt 50) { exit 96 } }
                 function Add-Type { }
                 function taskkill.exe { exit 93 }
                 function New-Object {
@@ -52,6 +53,7 @@ namespace Scarlett.Tests
                 }
                 function Get-AuthenticodeSignature { [pscustomobject]@{ Status = 'Valid'; SignerCertificate = [pscustomobject]@{ Subject = 'CN=AMD, O=Advanced Micro Devices Inc., C=US' } } }
                 function Get-CimInstance([string]$Class, [string]$Filter) {
+                    if ($Filter -ne 'DeviceID=''{{Device.Replace(@"\", @"\\")}}''') { exit 92 }
                     if ($Class -eq 'Win32_PnPSignedDriver') { [pscustomobject]@{ InfName = $global:on; DeviceName = 'AMD Radeon'; DriverVersion = $global:onVersion } }
                     else { [pscustomobject]@{ HardwareID = @('{{Id}}'); CompatibleID = @('PCI\VEN_1002'); ConfigManagerErrorCode = 0 } }
                 }
@@ -59,7 +61,7 @@ namespace Scarlett.Tests
                     {{stored}}
                 }
                 function Get-PnpDevice { [pscustomobject]@{ InstanceId = '{{Device}}' }; [pscustomobject]@{ InstanceId = '{{OtherId}}\6&1' } }
-                function Get-PnpDeviceProperty { [pscustomobject]@{ Data = $(if ($global:wrong -eq 'shared') { 'oem42.inf' } else { 'oem47.inf' }) } }
+                function Get-PnpDeviceProperty([string]$InstanceId) { [pscustomobject]@{ Data = $(if ($InstanceId -eq '{{Device}}' -or $global:wrong -eq 'shared') { 'oem42.inf' } else { 'oem47.inf' }) } }
                 function Start-Process {
                     if ("$args" -notlike '*/EXTRACT=YES*') { exit 95 }
                     New-Item -ItemType Directory -Path $open -Force | Out-Null
@@ -68,6 +70,7 @@ namespace Scarlett.Tests
                 }
                 function pnputil.exe {
                     Add-Content -LiteralPath (Join-Path $global:test 'pnputil.txt') -Value "$args"
+                    if (@('/export-driver', '/delete-driver', '/add-driver', '/scan-devices') -notcontains $args[0]) { exit 91 }
                     $global:LASTEXITCODE = 0
                     if ($args[0] -eq '/export-driver') {
                         if ($args[2] -ne $dir) { exit 95 }

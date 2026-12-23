@@ -32,11 +32,11 @@ namespace Scarlett.Tests
                 else { [pscustomobject]@{ HardwareID = @('PCI\VEN_1002&DEV_150E') } }
             }
             function New-Object { if ($args[0] -ne 'Threading.Mutex') { exit 94 }; [pscustomobject]@{} | Add-Member ScriptMethod WaitOne { $true } -PassThru }
-            function Start-Sleep { }
+            function Start-Sleep { $global:slept++; if ($global:slept -gt 50) { exit 96 } }
             function pnputil.exe { if ($args[0] -ne '/export-driver' -or $args[2] -ne $dir) { exit 95 }; Set-Content -LiteralPath (Join-Path $dir 'oem42.inf') -Value 'PCI\VEN_1002&DEV_150E'; $global:LASTEXITCODE = {{(exportWorks ? 0 : 5)}} }
             function Get-AuthenticodeSignature { [pscustomobject]@{ Status = 'Valid'; SignerCertificate = [pscustomobject]@{ Subject = 'CN=ASUSTeK, O=ASUSTeK Computer Inc., C=TW' } } }
             function Start-Process { [pscustomobject]@{ ExitCode = 0 } }
-            function Add-Type { exit 96 }
+            function Add-Type { exit 97 }
             """;
 
         [FactOnWindows]

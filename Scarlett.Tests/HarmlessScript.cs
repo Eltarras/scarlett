@@ -310,10 +310,17 @@ namespace Scarlett.Tests
                 return ((Kind $call) -eq 'CommandAst' -and $own -contains $call.GetCommandName() -and (Kind $call.Parent.Parent) -eq 'NamedBlockAst' -and -not $call.Parent.Parent.Parent.Parent)
             }
 
+            # Remembered: looking for a name PowerShell doesn't have is slow, and scripts share theirs.
+            $looked = @{}
+            function InPowerShell([string]$name) {
+                if (-not $looked.ContainsKey($name)) { $looked[$name] = $null -ne (Get-Command $name -ErrorAction SilentlyContinue) }
+                return $looked[$name]
+            }
+
             function CheckFunction($f) {
                 if ($stubs -contains $f.Name) { return } # counted below
                 if ($f.IsWorkflow -or $f.Name -notmatch '^[A-Za-z][\w-]*$') { Refuse $f 'a function whose name the check cannot follow' }
-                elseif ($guards.ContainsKey($f.Name) -or (Get-Command $f.Name -ErrorAction SilentlyContinue)) { Refuse $f "PowerShell or the test already has a $($f.Name), which would run wherever this one isn't in place" }
+                elseif ($guards.ContainsKey($f.Name) -or (InPowerShell $f.Name)) { Refuse $f "PowerShell or the test already has a $($f.Name), which would run wherever this one isn't in place" }
                 if (-not (AtTop $f)) { Refuse $f 'a function inside something else, which is only there some of the time' }
             }
 

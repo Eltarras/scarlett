@@ -19,10 +19,11 @@ namespace Scarlett.Tests
         /// <param name="Takes">What goes, and why that is Scarlett's to take.</param>
         /// <param name="Source">For a removal of "$_": the variable whose contents it goes through.</param>
         /// <param name="When">For a removal that is only right on a condition: what must be before it on its line.</param>
-        private sealed record Reviewed(string Builder, string Statement, string Takes, string? Source = null, string? When = null)
+        /// <param name="In">For a removal that is only right in one function of the script: its name.</param>
+        private sealed record Reviewed(string Builder, string Statement, string Takes, string? Source = null, string? When = null, string? In = null)
         {
-            public bool Is((string Statement, string Before, string Line) removal) =>
-                ElevatedScripts.Normal(Statement) == removal.Statement && (When == null || removal.Before.Contains(When, StringComparison.Ordinal));
+            public bool Is((string Statement, string Before, string Line, string? Function) removal) =>
+                ElevatedScripts.Normal(Statement) == removal.Statement && (When == null || removal.Before.Contains(When, StringComparison.Ordinal)) && (In == null || In == removal.Function);
         }
 
         private const string Drivers = "DriverScripts.cs", Repair = "DriverScripts.Repair.cs", PanelOff = "PanelOffSetupScript.cs", HidHide = "HidHideSetupScript.cs", PowerButton = "PowerButtonAccess.cs";
@@ -46,7 +47,7 @@ namespace Scarlett.Tests
             new(Drivers, "Remove-Item -LiteralPath $_.FullName -Recurse -Force", "the same device's earlier kept driver, once the new one is kept", Source: "backups", When: ".instanceId -eq $device) {"),
 
             .. DriverCleanUp(Repair),
-            new(Repair, "Remove-Item -LiteralPath $script:copy.dir -Recurse -Force -ErrorAction SilentlyContinue", "the copy this run made of the driver in use, when nothing was removed", When: "if ($script:copy) {"),
+            new(Repair, "Remove-Item -LiteralPath $script:copy.dir -Recurse -Force -ErrorAction SilentlyContinue", "the copy this run made of the driver in use, when nothing was removed", When: "if ($script:copy) {", In: "Stop-Repair"),
             new(Repair, "Remove-Item -LiteralPath $script:copy.dir -Recurse -Force -ErrorAction SilentlyContinue", "the same copy, once the new driver works", When: "if ($code -eq 0) {"),
             new(Repair, "Remove-Item -LiteralPath $d.FullName -Recurse -Force", "an earlier copy of the driver the device has now, once this run has its own",
                 When: "if ($m.instanceId -eq $device -and $m.version -eq $present.DriverVersion) {"),
@@ -95,7 +96,7 @@ namespace Scarlett.Tests
                 "such folders left by scripts that were ended, over a day old"),
             new(builder, "Get-ChildItem -LiteralPath $results -Filter *.txt -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-14) } | Remove-Item -Force -ErrorAction SilentlyContinue",
                 "result files of runs over two weeks old"),
-            new(builder, "Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue", "the backup folder this run just made, when Windows couldn't fill it", When: "if ($LASTEXITCODE -ne 0) {"),
+            new(builder, "Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue", "the backup folder this run just made, when Windows couldn't fill it", When: "if ($LASTEXITCODE -ne 0) {", In: "KeepCopy"),
         };
 
         /// <summary>Every value a variable in a removal may have, by builder. "parameter": the function's callers are reviewed above.</summary>
@@ -133,8 +134,8 @@ namespace Scarlett.Tests
                 // The device, and the drivers taken off it.
                 ["device"] = new[] { @"'PCI\VEN_1002&DEV_150E\4&1'", "parameter" },
                 ["filter"] = new[] { @"""DeviceID='"" + $device.Replace('\', '\\') + ""'""", @"""DeviceID='"" + $id.Replace('\', '\\') + ""'""" },
-                ["entity"] = new[] { "Get-CimInstance Win32_PnPEntity -Filter $filter" },
-                ["present"] = new[] { "Get-CimInstance Win32_PnPSignedDriver -Filter $filter", "parameter" },
+                ["entity"] = new[] { "Get-CimInstance Win32_PnPEntity -Filter $filter | Select-Object -First 1" },
+                ["present"] = new[] { "Get-CimInstance Win32_PnPSignedDriver -Filter $filter | Select-Object -First 1", "parameter" },
                 ["ids"] = new[] { "@(@($entity.HardwareID) + @($entity.CompatibleID) | Where-Object { $_ -match '&DEV_' })" },
                 ["id"] = new[] { "in $ids", "parameter" },
                 ["o"] = new[] { "in $old" },
@@ -145,7 +146,13 @@ namespace Scarlett.Tests
                 ["chip"] = new[] { "($device.Split('&') | Select-Object -First 2) -join '&'" },
                 ["others"] = new[] { "@($shown | Where-Object { -not $_.InstanceId.StartsWith($chip, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { (Get-PnpDeviceProperty -InstanceId $_.InstanceId -KeyName DEVPKEY_Device_DriverInfPath).Data } | Where-Object { $_ })" },
                 // What Shows and Names read: the INF they are given. KeepCopy and the unpacked package use the same names.
-                ["inf"] = new[] { "parameter", "$infs", "$infs[0]" },
+                ["inf"] = new[]
+                {
+                    "parameter", "$infs[0]",
+                    "$infs | Where-Object { $f = $_.FullName; @($hardware | Where-Object { $_ -and (Select-String -LiteralPath $f -SimpleMatch $_ -Quiet) }).Count -gt 0 } | Select-Object -First 1",
+                },
+                ["f"] = new[] { "$_.FullName" },
+                ["hardware"] = new[] { "parameter" },
                 ["infs"] = new[] { "@(Get-ChildItem -LiteralPath $dir -Filter *.inf -File)" },
                 ["text"] = new[] { "[IO.File]::ReadAllText($inf)", "[IO.File]::ReadAllText($new.FullName)" },
                 ["new"] = new[] { "$found[0]" },
@@ -170,7 +177,7 @@ namespace Scarlett.Tests
                 ["devices"] = new[] { "@(Vdd)" },
                 ["d"] = new[] { "in $devices", "VddById $id", "parameter" },
                 ["id"] = new[] { "parameter", "$device.InstanceId" },
-                ["device"] = new[] { "@(Vdd)", "@(Get-PnpDevice | Where-Object { $_.HardwareID -contains $vddId })" },
+                ["device"] = new[] { "@(Vdd) | Select-Object -First 1", "@(Get-PnpDevice | Where-Object { $_.HardwareID -contains $vddId }) | Select-Object -First 1" },
                 // The removal also reads VDDPATH into a $path of its own, which RemoveEmptyKey's parameter hides.
                 ["path"] = new[] { "parameter", "(Get-Item -LiteralPath $vendorKey).GetValue('VDDPATH')" },
             },
@@ -197,14 +204,41 @@ namespace Scarlett.Tests
         };
 
         /// <summary>
-        /// The scripts' functions that find what is removed, which the values above call: each with its whole line, or, of a
-        /// longer one, the line that decides. Of what KeepCopy gives back only the folder is ever removed.
+        /// The scripts' functions that find what is removed, which the values above call, whole: another line in one could
+        /// give back something else. Of what KeepCopy gives back only the folder is ever removed.
         /// </summary>
         private static readonly Dictionary<string, string> Finders = new()
         {
             ["Shows"] = @"function Shows([string]$inf) { [IO.File]::ReadAllText($inf) -match ""(?im)^[ \t]*ClassGUID[ \t]*=[ \t]*\{$display\}"" }",
-            ["Names"] = @"foreach ($id in $ids) { if ($text -match ('(?im),[ \t]*' + [regex]::Escape($id) + '[ \t]*(;.*)?\r?$')) { return $true } }",
-            ["KeepCopy"] = "if ($inf) { return [pscustomobject]@{ hardwareId = [string]$exact; inf = $inf.FullName; dir = $dir } }",
+            ["Names"] = """
+                function Names([string]$inf) {
+                $text = [IO.File]::ReadAllText($inf)
+                foreach ($id in $ids) { if ($text -match ('(?im),[ \t]*' + [regex]::Escape($id) + '[ \t]*(;.*)?\r?$')) { return $true } }
+                return $false
+                }
+                """,
+            ["KeepCopy"] = """
+                function KeepCopy([string]$device, $present, $hardware, [string]$name, [string]$by) {
+                $dir = Join-Path $backups ((Get-Date).ToString('yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+                New-Item -ItemType Directory -Path $dir -Force | Out-Null
+                & pnputil.exe /export-driver $present.InfName $dir | Out-Null
+                if ($LASTEXITCODE -ne 0) { Remove-Item -LiteralPath $dir -Recurse -Force; Result "backup=failed $LASTEXITCODE"; return $null }
+                $infs = @(Get-ChildItem -LiteralPath $dir -Filter *.inf -File)
+                $inf = $infs | Where-Object { $f = $_.FullName; @($hardware | Where-Object { $_ -and (Select-String -LiteralPath $f -SimpleMatch $_ -Quiet) }).Count -gt 0 } | Select-Object -First 1
+                if (-not $inf -and $infs.Count -eq 1) { $inf = $infs[0] }
+                $exact = $null
+                if ($inf) { $exact = $hardware | Where-Object { $_ -and (Select-String -LiteralPath $inf.FullName -SimpleMatch $_ -Quiet) } | Select-Object -First 1 }
+                if (-not $exact) { $exact = $hardware | Select-Object -First 1 }
+                [ordered]@{
+                title = $name; replacedBy = $by; device = $present.DeviceName; version = $present.DriverVersion
+                instanceId = $device; hardwareId = $exact; infFile = $(if ($inf) { $inf.Name } else { '' })
+                made = (Get-Date).ToString('o')
+                } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir 'backup.json') -Encoding UTF8
+                Result "backup=$dir"
+                if ($inf) { return [pscustomobject]@{ hardwareId = [string]$exact; inf = $inf.FullName; dir = $dir } }
+                return $null
+                }
+                """,
             ["TasksThere"] = "function TasksThere { @(foreach ($name in $taskNames) { Get-ScheduledTask -TaskName $name }) }",
             ["Vdd"] = "function Vdd { @(Get-PnpDevice -Class Display | Where-Object { $_.HardwareID -contains $vddId }) }",
             ["MttPackages"] = "function MttPackages { @(Get-WindowsDriver -Online | Where-Object { (Split-Path $_.OriginalFileName -Leaf) -ieq 'MttVDD.inf' } | ForEach-Object { $_.Driver }) }",
@@ -230,7 +264,7 @@ namespace Scarlett.Tests
                 foreach (var removal in ElevatedScripts.Removals(script.Text))
                 {
                     if (List.Any(r => r.Builder == script.Builder && r.Is(removal))) continue;
-                    problems.Add($"{script.Builder}, {script.Name}: a removal nobody reviewed{(List.Any(r => r.Builder == script.Builder && ElevatedScripts.Normal(r.Statement) == removal.Statement) ? " without its condition" : "")}: "
+                    problems.Add($"{script.Builder}, {script.Name}: a removal nobody reviewed{(List.Any(r => r.Builder == script.Builder && ElevatedScripts.Normal(r.Statement) == removal.Statement) ? " without its condition, or somewhere else in the script" : "")}: "
                         + $"{removal.Statement}\n    in: {removal.Line}");
                 }
             Assert.True(problems.Count == 0, string.Join("\n", problems.Distinct()) + WhatToDo);
@@ -268,8 +302,8 @@ namespace Scarlett.Tests
                             foreach (var inside in VariablesIn(value)) next.Enqueue(inside);
                             foreach (var (finder, reviewedText) in Finders.Where(f => Regex.IsMatch(value, $@"(?<![$\w.]){f.Key}\b")))
                             {
-                                var written = FunctionLines(script.Text, finder);
-                                if (!written.Contains(reviewedText)) problems.Add($"{at}: {finder} finds something nobody reviewed: {string.Join(" / ", written)}");
+                                string written = WholeFunction(script.Text, finder);
+                                if (written != reviewedText.ReplaceLineEndings("\n")) problems.Add($"{at}: {finder} isn't as it was reviewed, so it may find something else:\n{written}");
                                 foreach (var inside in finder == "KeepCopy" ? new[] { "dir" } : VariablesIn(reviewedText)) next.Enqueue(inside);
                             }
                         }
@@ -280,15 +314,15 @@ namespace Scarlett.Tests
             Assert.Matches(@"^HidHide_[0-9.]+_x64\.exe$", HidHideSetupScript.InstallerName);
         }
 
-        /// <summary>A function's lines, up to the bracket that closes it at the margin it started at. A function the script has twice has none.</summary>
-        private static List<string> FunctionLines(string script, string function)
+        /// <summary>A function without its comments, up to the bracket that closes it at the margin it started at. Nothing for one the script has twice: PowerShell uses the last.</summary>
+        private static string WholeFunction(string script, string function)
         {
             var lines = script.Replace("\r", "").Split('\n').ToList();
-            var starts = Enumerable.Range(0, lines.Count).Where(i => Regex.IsMatch(lines[i], $@"^\s*function {function}\b")).ToList();
-            if (starts.Count != 1) return new();
+            var starts = Enumerable.Range(0, lines.Count).Where(i => Regex.IsMatch(lines[i], $@"\bfunction {function}\b", RegexOptions.IgnoreCase)).ToList();
+            if (starts.Count != 1) return $"(the script has it {starts.Count} times)";
             string margin = Regex.Match(lines[starts[0]], @"^\s*").Value;
             int end = lines[starts[0]].TrimEnd().EndsWith('}') ? starts[0] : lines.FindIndex(starts[0], l => l == margin + "}");
-            return lines.Skip(starts[0]).Take(end - starts[0] + 1).Select(ElevatedScripts.Normal).ToList();
+            return string.Join("\n", lines.Skip(starts[0]).Take(end - starts[0] + 1).Select(l => ElevatedScripts.Normal(ElevatedScripts.Uncommented(l))).Where(l => l.Length > 0));
         }
 
         private static IEnumerable<string> VariablesIn(string text) =>
@@ -376,7 +410,7 @@ namespace Scarlett.Tests
         {
             var read = ElevatedScripts.All.Where(s => path.EndsWith("/" + s.Builder, StringComparison.Ordinal)).SelectMany(s => ElevatedScripts.Removals(s.Text)).Select(r => r.Statement).ToHashSet(StringComparer.Ordinal);
             foreach (string line in lines)
-                foreach (var (statement, _, _) in ElevatedScripts.Removals(WithConstants(line, path, sources)))
+                foreach (var (statement, _, _, _) in ElevatedScripts.Removals(WithConstants(line, path, sources)))
                 {
                     // The C#'s own File.Delete and the like, where the file builds no script.
                     if (statement.StartsWith('[') && !PowerShellFiles[path]) continue;

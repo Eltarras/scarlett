@@ -131,23 +131,29 @@ namespace Scarlett.Tests
         internal static readonly Regex Removal = new(
             @"(\b|(?<=\\n))(Remove-(?!(Variable|Event)\b)|Uninstall-|Unregister-(?!Event\b)|Clear-(?=(Item|ItemProperty|Content)\b))[A-Za-z]+|(?<!function )\b(RemoveEmptyKey|Retire)\b"
             + @"|(?<![\w.$/'-])(ri|rm|rd|rp|rmdir|del|erase)(\.exe)?\s+\S"
-            + @"|(\[[\w.]+\]::|\$[\w.:]+\.)(Delete\w*|RemoveAce\w*|RemoveAccessRule\w*|PurgeAccessRules)\(|\breg(\.exe)?['""]?\s+delete\b|'delete'|/(mir|purge)\b|'?/(delete-driver|remove-device)",
+            + @"|(\[[\w.]+\]::|\$[\w.:]+\.)(Delete\w*|RemoveAce\w*|RemoveAccessRule\w*|PurgeAccessRules)\(|\breg(\.exe)?['""]?\s+delete\b|(?<=\bpnputil(\.exe)?['""]?\s.*)[-/]d\b|'delete'|/(mir|purge)\b|'?/(delete-driver|remove-device)",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         /// <summary>
         /// Each removal in a script as its whole statement (with the pipeline that feeds it), what is before it on its line, and
-        /// the line; all as <see cref="Normal"/> has them.
+        /// the line; all as <see cref="Normal"/> has them. And the function it is in, or null.
         /// </summary>
-        internal static IEnumerable<(string Statement, string Before, string Line)> Removals(string script)
+        internal static IEnumerable<(string Statement, string Before, string Line, string? Function)> Removals(string script)
         {
-            foreach (string raw in script.Split('\n'))
+            var inside = new Stack<(string Name, string Margin)>();
+            foreach (string raw in script.Split('\n').Select(l => l.TrimEnd()))
             {
                 string line = Uncommented(raw);
+                var starts = Regex.Match(raw, @"^(\s*)function ([\w-]+)");
+                bool oneLine = starts.Success && line.EndsWith('}');
+                if (starts.Success && !oneLine) inside.Push((starts.Groups[2].Value, starts.Groups[1].Value));
+                string? function = oneLine ? starts.Groups[2].Value : inside.TryPeek(out var around) ? around.Name : null;
                 foreach (Match m in Removal.Matches(line))
                 {
                     int start = line[..m.Index].TrimEnd().EndsWith('|') ? 0 : m.Index;
-                    yield return (Normal(line[start..End(line, m.Index)]), Normal(line[..start]), Normal(line));
+                    yield return (Normal(line[start..End(line, m.Index)]), Normal(line[..start]), Normal(line), function);
                 }
+                if (inside.TryPeek(out var ends) && raw == ends.Margin + "}") inside.Pop();
             }
         }
 
@@ -156,7 +162,7 @@ namespace Scarlett.Tests
             Regex.Replace(Regex.Replace(statement, @"\s-ErrorAction\s+\w+", "", RegexOptions.IgnoreCase), @"\s+", " ").Trim();
 
         /// <summary>A script's line without its comment.</summary>
-        private static string Uncommented(string line) => Before(line, "#");
+        internal static string Uncommented(string line) => Before(line, "#");
 
         /// <summary>The line up to where a comment starts outside quotes, at the start or after a space.</summary>
         private static string Before(string line, string comment)
@@ -183,8 +189,8 @@ namespace Scarlett.Tests
                 {
                     // To the end of the statement, which can be lines further down.
                     string value = line[(m.Index + m.Length)..];
-                    int end = End(value, 0, out bool open);
-                    for (int next = i + 1; open && next < lines.Length; next++) end = End(value += " " + lines[next], 0, out open);
+                    int end = End(value, 0, out bool open, pipes: true);
+                    for (int next = i + 1; open && next < lines.Length; next++) end = End(value += " " + lines[next], 0, out open, pipes: true);
                     yield return (m.Groups[2].Value is var how && how != "=" ? how + " " : "") + Normal(value[..end]);
                 }
                 if (Regex.IsMatch(line, @"^function [^{]*\([^{]*\$" + variable + @"\b[^{]*\)\s*\{", RegexOptions.IgnoreCase)) yield return "parameter";
@@ -195,7 +201,8 @@ namespace Scarlett.Tests
         private static int End(string line, int from) => End(line, from, out _);
 
         /// <param name="open">The line ended inside a bracket, so the statement goes on.</param>
-        private static int End(string line, int from, out bool open)
+        /// <param name="pipes">Goes on past a pipe: what comes after it decides what the value is.</param>
+        private static int End(string line, int from, out bool open, bool pipes = false)
         {
             open = false;
             int depth = 0;
@@ -207,7 +214,7 @@ namespace Scarlett.Tests
                 if (c is '\'' or '"') quote = c;
                 else if (c is '(' or '{' or '[') depth++;
                 else if (c is ')' or '}' or ']') { if (depth-- == 0) return i; }
-                else if (depth == 0 && (c is ';' or '|')) return i;
+                else if (depth == 0 && (c == ';' || (c == '|' && !pipes))) return i;
             }
             open = depth > 0 && quote == '\0';
             return line.Length;
