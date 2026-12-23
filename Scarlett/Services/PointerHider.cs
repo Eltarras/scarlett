@@ -14,7 +14,9 @@ namespace Scarlett.Services
     /// any mouse input, and gyro aiming's movement (sent with SendInput) is mouse input: without this the arrow stayed in
     /// the middle of Scarlett's screens after gyro aiming until the screen was touched.
     /// PointerRules decides when (hidden after controller input and gyro movement, shown again as soon as a real mouse
-    /// moves or clicks over Scarlett; WinUI's pointer events on each window's root, see <see cref="Watch"/>, tell it).
+    /// moves or clicks over Scarlett). While Scarlett is in front the mouse's or trackpad's own movement tells it
+    /// (<see cref="RawMouse"/>): the parked pointer sits in a corner and can't follow most of it. Otherwise WinUI's pointer
+    /// events on each window's root do (<see cref="Watch"/>). A parked pointer comes back where it was before.
     /// Two layers, since neither can be checked from here alone:
     /// - Parking: the pointer is moved to a corner pixel of Scarlett's screen where the arrow is drawn off the screen
     ///   (PointerRules.ParkingSpot), only while one of Scarlett's own screens (ScarlettScreens) is the foreground window:
@@ -65,17 +67,26 @@ namespace Scarlett.Services
         /// first by every Apply, by showing, by a game coming to the front and on <see cref="Stop"/>).
         /// </summary>
         private static (int X, int Y)? _settledAt;
+        /// <summary>Where the pointer was before it was parked: where it comes back.</summary>
+        private static (int X, int Y)? _before;
+        /// <summary>A button showed the pointer while it was parked there: it comes back once the button is let go.</summary>
+        private static (int X, int Y)? _pressedAt;
         private static readonly int CursorInfoSize = Marshal.SizeOf<CursorInfo>();
 
         /// <summary>Start with the UI thread's dispatcher (MainWindow).</summary>
-        internal static void Init(DispatcherQueue dispatcher) => _dispatcher = dispatcher;
+        internal static void Init(DispatcherQueue dispatcher)
+        {
+            _dispatcher = dispatcher;
+            RawMouse.Moved = OnDeviceMoved;
+        }
 
         /// <summary>Hear real mouse movement and clicks over one of Scarlett's windows: called with the window's root element.</summary>
         internal static void Watch(UIElement root)
         {
             root.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler(OnPointerMoved), true);
             root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnPointerButton), true);
-            root.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler(OnPointerButton), true);
+            root.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(OnPointerReleased), true);
+            root.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler(OnPointerWheel), true);
         }
 
         /// <summary>A controller press reached Scarlett. UI thread.</summary>
@@ -162,23 +173,82 @@ namespace Scarlett.Services
         {
             _stopped = true;
             _settledAt = null;
+            RawMouse.Listen(false);
             RestoreCount();
             _hidden = false;
+        }
+
+        /// <summary>The mouse or trackpad itself moved, while one of Scarlett's windows is in front and the pointer hidden.</summary>
+        private static void OnDeviceMoved(int dx, int dy)
+        {
+            if (_stopped || !Rules.Hidden) return;
+            Rules.GyroSeen(Volatile.Read(ref _gyroAt));
+            bool parked = Rules.IsParked;
+            if (!Rules.MovedBy(dx, dy, Environment.TickCount64, out var moved)) return;
+            // Put back first, so the arrow is never seen in the corner.
+            Apply(true, $"mouse moved {moved.X},{moved.Y}{(parked ? BringBack(moved) : "")}", quiet: true);
         }
 
         private static void OnPointerMoved(object sender, PointerRoutedEventArgs e)
         {
             if (!Rules.Hidden || !IsMouse(e)) return;
             if (!GetCursorPos(out var at)) return;
+            long now = Environment.TickCount64;
             Rules.GyroSeen(Volatile.Read(ref _gyroAt));
-            Apply(Rules.MouseMoved(at.X, at.Y, Environment.TickCount64), "mouse moved", quiet: true);
+            bool gyro = Rules.GyroRecent(now);
+            // The device's own movement decides where it can be heard; a position is all there is over a game that stays in
+            // front, and from a mouse that only sends positions.
+            if (!gyro && RawMouse.Listening && !RawMouse.Absolute && ScarlettInFront()) return;
+            bool shown = Rules.MouseMoved(at.X, at.Y, now);
+            // Gyro's movement is parked away again. A mouse's isn't: starting over at the corner each time, small movements
+            // never added up to one that counts, and the trackpad seemed dead (Go 2, 2026-12-23).
+            if (shown || gyro) Apply(shown, "mouse moved", quiet: true);
         }
 
-        private static void OnPointerButton(object sender, PointerRoutedEventArgs e)
+        private static void OnPointerButton(object sender, PointerRoutedEventArgs e) => Pressed(e, "mouse button", released: false);
+
+        private static void OnPointerWheel(object sender, PointerRoutedEventArgs e) => Pressed(e, "mouse wheel", released: true);
+
+        private static void Pressed(PointerRoutedEventArgs e, string what, bool released)
         {
             if (!Rules.Hidden || !IsMouse(e)) return;
             Rules.GyroSeen(Volatile.Read(ref _gyroAt));
-            Apply(Rules.MouseButton(Environment.TickCount64), "mouse button", quiet: true);
+            bool parked = Rules.IsParked && GetCursorPos(out var at) && Rules.IsParkedAt(at.X, at.Y);
+            if (!Rules.MouseButton(Environment.TickCount64)) { Apply(false, what, quiet: true); return; }
+            string back = "";
+            // Not under a button that is still down: letting go elsewhere would be a drag to there.
+            if (parked && released) back = BringBack(default);
+            else if (parked && GetCursorPos(out var pressed)) _pressedAt = (pressed.X, pressed.Y);
+            Apply(true, what + back, quiet: true);
+        }
+
+        private static void OnPointerReleased(object sender, PointerRoutedEventArgs e)
+        {
+            if (_pressedAt is not { } pressed) return;
+            _pressedAt = null;
+            if (_stopped || Rules.Hidden || _desktopDriving || !GetCursorPos(out var at) || !PointerRules.NearCorner(at.X, at.Y, pressed)) return;
+            DebugLogger.Log($"[Pointer] mouse button let go{BringBack(default)}");
+        }
+
+        /// <summary>
+        /// Take the parked pointer back to where it was (or the middle of Scarlett's screen), moved on by what the finger
+        /// did meanwhile. What happened, for the log.
+        /// </summary>
+        private static string BringBack((int X, int Y) moved)
+        {
+            var front = GetForegroundWindow();
+            if (!ScarlettScreens.IsScreen(front)) return "; left where it is: Scarlett isn't in front";
+            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            var monitor = MonitorFromWindow(front, MonitorDefaultToNearest);
+            if (monitor == IntPtr.Zero || !GetMonitorInfo(monitor, ref info)) return "; left where it is: no monitor for Scarlett's window";
+            var (x, y) = PointerRules.ReturnSpot(_before, moved, info.Bounds.Left, info.Bounds.Top, info.Bounds.Right, info.Bounds.Bottom);
+            return SetCursorPos(x, y) ? $"; back at {x},{y}" : $"; not taken back to {x},{y} (error {Marshal.GetLastWin32Error()})";
+        }
+
+        private static bool ScarlettInFront()
+        {
+            var front = GetForegroundWindow();
+            return front != IntPtr.Zero && GetWindowThreadProcessId(front, out uint process) != 0 && process == (uint)Environment.ProcessId;
         }
 
         /// <summary>A mouse or touchpad; never touch or pen (Windows hides the pointer for those itself).</summary>
@@ -194,6 +264,9 @@ namespace Scarlett.Services
         private static void Apply(bool changed, string why, bool quiet)
         {
             if (_stopped) return;
+            // Heard only while it can bring the pointer back.
+            RawMouse.Listen(Rules.Hidden && !_desktopDriving);
+            if (Rules.Hidden) _pressedAt = null;
             _settledAt = null;
             if (_desktopDriving)
             {
@@ -243,8 +316,7 @@ namespace Scarlett.Services
             at = null;
             var front = GetForegroundWindow();
             // Only over Scarlett's own screens: a dialog shown for it (the program picker) is used as an app is.
-            if (front == IntPtr.Zero || GetWindowThreadProcessId(front, out uint process) == 0 || process != (uint)Environment.ProcessId
-                || !ScarlettScreens.IsScreen(front))
+            if (!ScarlettInFront() || !ScarlettScreens.IsScreen(front))
             {
                 what = "not parked: Scarlett isn't in front";
                 return false;
@@ -270,6 +342,8 @@ namespace Scarlett.Services
                 what = $"already parked at {x},{y}";
                 return false;
             }
+            // Where the player had it: not a pointer a mouse only nudged in the corner, nor one gyro just moved.
+            if (!PointerRules.NearCorner(from.X, from.Y, (x, y)) && !Rules.GyroRecent(Environment.TickCount64)) _before = (from.X, from.Y);
             if (!SetCursorPos(x, y))
             {
                 what = $"parking at {x},{y} failed (error {Marshal.GetLastWin32Error()})";

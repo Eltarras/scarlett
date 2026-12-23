@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: the trackpad seemed dead after using the controller.** Scarlett puts the mouse pointer away in a corner of the
+  screen while you use the controller, and put it back there after every small movement, so a quick flick or a slow drag
+  did nothing. Now any movement of a finger brings the pointer back at once, in every direction, where it was before.
+  Gyro aiming and a mouse's jitter still don't. Not tried on a handheld yet.
+
 - **Fixed: an Epic game that needed an update didn't start and nothing said why.** Epic's games don't start until they
   are up to date. For a game installed through Scarlett the loading screen ran on until it gave up. It now says the game
   needs an update and offers it, and says so when it couldn't sign in to Epic. The update runs in Library → Downloads and

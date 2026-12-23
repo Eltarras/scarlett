@@ -191,6 +191,156 @@ namespace Scarlett.Tests
             Assert.True(rules.Hidden);
         }
 
+        // The trackpad's own movement (MovedBy), with the pointer parked in the bottom-right corner: Go 2, 2026-12-23.
+
+        [Theory]
+        [InlineData(1, 0)]
+        [InlineData(-1, 0)]
+        [InlineData(0, 1)]
+        [InlineData(0, -1)]
+        [InlineData(1, 1)]
+        [InlineData(-1, -1)]
+        [InlineData(1, -1)]
+        [InlineData(-1, 1)]
+        public void AFlickOnTheTrackpadShowsTheParkedPointerInEveryDirection(int x, int y)
+        {
+            var rules = ParkedInTheCorner();
+            Assert.True(rules.MovedBy(6 * x, 6 * y, T, out var moved)); // the first report of a flick
+            Assert.Equal((6 * x, 6 * y), moved);
+            Assert.False(rules.Hidden);
+        }
+
+        [Theory]
+        [InlineData(1, 0)]
+        [InlineData(-1, 0)]
+        [InlineData(0, 1)]
+        [InlineData(0, -1)]
+        public void ASlowDragAddsUpAndNoneOfItIsLost(int x, int y)
+        {
+            var rules = ParkedInTheCorner();
+            Assert.False(rules.MovedBy(x, y, T, out _));
+            Assert.False(rules.MovedBy(x, y, T + 200, out _));
+            Assert.False(rules.MovedBy(x, y, T + 400, out _));
+            Assert.True(rules.MovedBy(x, y, T + 600, out var moved));
+            Assert.Equal((4 * x, 4 * y), moved);
+        }
+
+        [Fact]
+        public void AFlickOfThreeSmallReportsIsEnough()
+        {
+            // What the Go 2's log showed: a flick arriving in pieces of a few pixels within 50 ms.
+            var rules = ParkedInTheCorner();
+            Assert.False(rules.MovedBy(-1, -2, T, out _));
+            Assert.True(rules.MovedBy(-1, -2, T + 10, out var moved));
+            Assert.Equal((-2, -4), moved);
+        }
+
+        [Fact]
+        public void BeingParkedAgainMeanwhileDoesNotLoseTheMovementSoFar()
+        {
+            var rules = ParkedInTheCorner();
+            Assert.False(rules.MovedBy(2, 1, T, out _));
+            rules.Parked(1919, 1199);
+            Assert.True(rules.MovedBy(2, 1, T + 10, out var moved));
+            Assert.Equal((4, 2), moved);
+        }
+
+        [Fact]
+        public void AControllerPressStartsTheDragOver()
+        {
+            var rules = ParkedInTheCorner();
+            Assert.False(rules.MovedBy(3, 0, T, out _));
+            rules.Controller();
+            Assert.False(rules.MovedBy(3, 0, T + 10, out _));
+            Assert.True(rules.Hidden);
+        }
+
+        [Fact]
+        public void JitterThereAndBackNeverShows()
+        {
+            var rules = ParkedInTheCorner();
+            for (int i = 0; i < 200; i++)
+                Assert.False(rules.MovedBy(i % 2 == 0 ? 2 : -2, i % 2 == 0 ? -1 : 1, T + i * 8, out _));
+            Assert.True(rules.Hidden);
+        }
+
+        [Fact]
+        public void SingleStepsFarApartNeverShow()
+        {
+            var rules = ParkedInTheCorner();
+            for (int i = 0; i < 50; i++) Assert.False(rules.MovedBy(1, 0, T + i * 500, out _));
+            Assert.True(rules.Hidden);
+        }
+
+        [Fact]
+        public void GyroMovementNeverShowsAndDoesNotCountTowardsADrag()
+        {
+            var rules = ParkedInTheCorner();
+            Assert.False(rules.MovedBy(3, 0, T, out _));
+            rules.GyroSeen(T + 10);
+            Assert.False(rules.MovedBy(40, 25, T + 12, out _));
+            Assert.False(rules.MovedBy(40, 25, T + 409, out _)); // 399 ms after gyro
+            Assert.False(rules.MovedBy(3, 0, T + 410, out _));   // the trackpad counts again, from nothing
+            Assert.True(rules.Hidden);
+            Assert.True(rules.MovedBy(1, 0, T + 420, out var moved));
+            Assert.Equal((4, 0), moved);
+        }
+
+        [Fact]
+        public void AWindowOpeningUnderTheParkedPointerStillDoesNotShowIt()
+        {
+            var rules = ParkedInTheCorner();
+            for (int i = 0; i < 20; i++) Assert.False(rules.MouseMoved(1919, 1199, T + i * 100));
+            Assert.True(rules.Hidden);
+        }
+
+        [Fact]
+        public void TrackpadMovementWhileThePointerShowsChangesNothing()
+        {
+            var rules = new PointerRules();
+            Assert.False(rules.MovedBy(50, 50, T, out _));
+            Assert.False(rules.Hidden);
+        }
+
+        [Fact]
+        public void TheParkedPointerComesBackWhereItWasMovedOnByTheFinger()
+        {
+            Assert.Equal((610, 395), PointerRules.ReturnSpot((600, 400), (10, -5), 0, 0, 1920, 1200));
+        }
+
+        [Fact]
+        public void ItComesBackInTheMiddleWhenItWasNowhereOrOnAnotherScreen()
+        {
+            Assert.Equal((964, 600), PointerRules.ReturnSpot(null, (4, 0), 0, 0, 1920, 1200));
+            Assert.Equal((960, 600), PointerRules.ReturnSpot((2500, 400), (0, 0), 0, 0, 1920, 1200));
+            Assert.Equal((2880, 540), PointerRules.ReturnSpot((600, 400), (0, 0), 1920, 0, 3840, 1080));
+        }
+
+        [Fact]
+        public void ItComesBackOnTheScreenHoweverFarTheFingerWent()
+        {
+            Assert.Equal((1919, 0), PointerRules.ReturnSpot((1910, 5), (300, -300), 0, 0, 1920, 1200));
+        }
+
+        [Theory]
+        [InlineData(1919, 1199, true)]
+        [InlineData(1855, 1135, true)]
+        [InlineData(1854, 1199, false)]
+        [InlineData(1919, 1134, false)]
+        [InlineData(600, 400, false)]
+        public void APointerLeftByTheParkingIsNotWhereThePlayerHadIt(int x, int y, bool near)
+        {
+            Assert.Equal(near, PointerRules.NearCorner(x, y, (1919, 1199)));
+        }
+
+        private static PointerRules ParkedInTheCorner()
+        {
+            var rules = new PointerRules();
+            rules.Controller();
+            rules.Parked(1919, 1199);
+            return rules;
+        }
+
         [Fact]
         public void ParksBottomRightOnASingleMonitor()
         {
