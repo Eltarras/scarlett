@@ -59,6 +59,9 @@ namespace Scarlett.Pages
             if (!GameMenuOverGame && !QuickMenuOpen) _lastUse = _lastInput;
         }
 
+        /// <summary>Scarlett is in front, and nobody has pressed or touched anything for this long.</summary>
+        internal bool LeftAlone(TimeSpan quiet) => LauncherIsActive && Environment.TickCount64 - _lastInput >= quiet.TotalMilliseconds;
+
         void IShellHost.WarmSoon(IWarmSurface surface)
         {
             if (!_warmAgain.Contains(surface)) _warmAgain.Add(surface);

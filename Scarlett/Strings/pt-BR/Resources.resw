@@ -2316,6 +2316,22 @@
     <value>Inicia os jogos da GOG pelo GOG Galaxy, para que os saves na nuvem sincronizem e as atualizações sejam verificadas antes. Os jogos iniciam pelo próprio programa quando o Galaxy não está instalado. As opções definidas em Opções do jogo não valem quando um jogo inicia pelo Galaxy.</value>
     <comment>LibrarySettingsRows.cs</comment>
   </data>
+  <data name="LaunchersSection" xml:space="preserve">
+    <value>Launchers</value>
+    <comment>LibrarySettingsRows.cs — section over Preload game launchers</comment>
+  </data>
+  <data name="PreloadLaunchers" xml:space="preserve">
+    <value>Pré-carregar launchers de jogos</value>
+    <comment>LibrarySettingsRows.cs — setting: starts Steam, Ubisoft Connect and others ahead</comment>
+  </data>
+  <data name="PreloadLaunchersDescription" xml:space="preserve">
+    <value>Inicia-os em segundo plano um pouco depois do Scarlett, para o primeiro jogo abrir mais cedo. Usa mais memória. Só com o carregador.</value>
+    <comment>LibrarySettingsRows.cs — under Preload game launchers</comment>
+  </data>
+  <data name="PreloadOpenedWindow" xml:space="preserve">
+    <value>Abriu uma janela da última vez. Abra-o você mesmo uma vez e o Scarlett volta a iniciá-lo antes.</value>
+    <comment>LibrarySettingsRows.cs — note on a launcher that showed a window when it was started ahead</comment>
+  </data>
   <data name="LegendaryLaunchOptionsFailed" xml:space="preserve">
     <value>O Legendary não conseguiu iniciar este jogo com as opções salvas.</value>
     <comment>LibraryService.cs</comment>

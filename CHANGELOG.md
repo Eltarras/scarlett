@@ -414,6 +414,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   keeps it. This came up while looking into a report by Don_Mystery on Discord that secondary functions often don't
   work in games; whether it is what happened there isn't known yet. Not tried on a device yet.
 
+### Experimental channel
+
+Only on with Settings → Updates and about → Update channel set to Experimental.
+
+- **Preload game launchers: the first game doesn't wait for them.** With Settings → Library → **Preload game launchers**
+  on, Scarlett starts Steam and Ubisoft Connect quietly a while after it starts itself, one at a time, once nobody
+  presses anything. Each can be left out. It waits while a game runs or starts, while Scarlett downloads and when memory
+  is short, and for now it only does it on the charger. Launchers use memory while they run: Steam took 1.3 GB on a
+  Legion Go 2. One that opens a window goes behind Scarlett, and isn't started ahead again until you opened it yourself.
+  Scarlett never presses anything in a launcher and never closes one. Off by default. Not tried on a handheld yet.
+
 ## 0.2.8 (2026-12-17)
 
 - **Report a problem from Settings.** Settings → Updates and about → Troubleshooting → Report a problem sends a report

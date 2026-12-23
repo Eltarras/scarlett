@@ -2317,6 +2317,22 @@
     <value>Start GOG games through GOG Galaxy, so its cloud saves sync and its updates are checked first. Games start through their own program when Galaxy isn't installed. Options set under Game options don't apply when a game starts through Galaxy.</value>
     <comment>LibrarySettingsRows.cs</comment>
   </data>
+  <data name="LaunchersSection" xml:space="preserve">
+    <value>Launchers</value>
+    <comment>LibrarySettingsRows.cs — section over Preload game launchers</comment>
+  </data>
+  <data name="PreloadLaunchers" xml:space="preserve">
+    <value>Preload game launchers</value>
+    <comment>LibrarySettingsRows.cs — setting: starts Steam, Ubisoft Connect and others ahead</comment>
+  </data>
+  <data name="PreloadLaunchersDescription" xml:space="preserve">
+    <value>Starts them quietly a while after Scarlett, so the first game opens sooner. Uses more memory. Only on the charger.</value>
+    <comment>LibrarySettingsRows.cs — under Preload game launchers</comment>
+  </data>
+  <data name="PreloadOpenedWindow" xml:space="preserve">
+    <value>Opened a window last time. Open it once yourself, and Scarlett starts it ahead again.</value>
+    <comment>LibrarySettingsRows.cs — note on a launcher that showed a window when it was started ahead</comment>
+  </data>
   <data name="LegendaryLaunchOptionsFailed" xml:space="preserve">
     <value>Legendary could not launch this game with its saved options.</value>
     <comment>LibraryService.cs</comment>

@@ -6416,6 +6416,22 @@ Menu · M    View · V</value>
     <value>Accedi a Epic Games nelle impostazioni prima</value>
     <comment>Uninstaller.cs</comment>
   </data>
+  <data name="LaunchersSection" xml:space="preserve">
+    <value>Launcher</value>
+    <comment>LibrarySettingsRows.cs — section over Preload game launchers</comment>
+  </data>
+  <data name="PreloadLaunchers" xml:space="preserve">
+    <value>Precarica i launcher dei giochi</value>
+    <comment>LibrarySettingsRows.cs — setting: starts Steam, Ubisoft Connect and others ahead</comment>
+  </data>
+  <data name="PreloadLaunchersDescription" xml:space="preserve">
+    <value>Li avvia in background poco dopo Scarlett, così il primo gioco si apre prima. Usa più memoria. Solo con il caricatore.</value>
+    <comment>LibrarySettingsRows.cs — under Preload game launchers</comment>
+  </data>
+  <data name="PreloadOpenedWindow" xml:space="preserve">
+    <value>L'ultima volta ha aperto una finestra. Aprilo tu una volta e Scarlett tornerà ad avviarlo in anticipo.</value>
+    <comment>LibrarySettingsRows.cs — note on a launcher that showed a window when it was started ahead</comment>
+  </data>
   <data name="UninstallItInTheEpicGamesLauncher" xml:space="preserve">
     <value>Disinstallalo dall'Epic Games Launcher</value>
     <comment>Uninstaller.cs: after "Couldn't uninstall {game}: ". The new Epic launcher installed the game, so only it can uninstall it.</comment>

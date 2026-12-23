@@ -34,6 +34,8 @@ namespace Scarlett.Services
         /// stays as it is: nothing is offered, removed or uninstalled.
         /// </summary>
         XboxButtonSetup,
+        /// <summary>Settings → Library → Preload game launchers: Steam and others started quietly after Scarlett.</summary>
+        PreloadLaunchers,
     }
 
     internal static partial class ExperimentalFeatures
