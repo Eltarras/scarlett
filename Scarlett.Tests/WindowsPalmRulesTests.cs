@@ -45,8 +45,27 @@ namespace Scarlett.Tests
             Assert.Equal((0, 3), WindowsPalmRules.Next(off: true, current: 3, kept: 2, ours: false));
 
         [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        [InlineData(4)]
+        public void WhateverIsSwitchedOffCanBePutBack(int players)
+        {
+            var (write, keep) = WindowsPalmRules.Next(off: true, players, kept: null, ours: false);
+            Assert.Equal(0, write);
+            int? noted = WindowsPalmRules.Read(keep.ToString());
+            Assert.Equal((players, null), WindowsPalmRules.Next(off: false, current: 0, noted, ours: true));
+        }
+
+        [Fact]
+        public void AValueWindowsMayAddLaterIsLeftAlone() =>
+            Assert.Equal((null, null), WindowsPalmRules.Next(off: true, current: 5, kept: null, ours: false));
+
+        [Theory]
         [InlineData("2", 2)]
         [InlineData(" 3\n", 3)]
+        [InlineData("4", 4)] // least sensitive, the last one Windows has
+        [InlineData("5", null)]
         [InlineData("0", null)]
         [InlineData("7", null)]
         [InlineData("", null)]

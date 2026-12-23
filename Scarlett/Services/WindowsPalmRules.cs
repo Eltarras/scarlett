@@ -6,7 +6,8 @@ namespace Scarlett.Services
     /// </summary>
     internal static class WindowsPalmRules
     {
-        internal const int Off = 0, Highest = 3;
+        // Windows has five values: 0 "most sensitive" to 4 "least sensitive" (TOUCHPAD_SENSITIVITY_LEVEL).
+        internal const int Off = 0, Highest = 4;
 
         /// <param name="off">Scarlett wants it off now.</param>
         /// <param name="current">What Windows has.</param>
@@ -15,6 +16,8 @@ namespace Scarlett.Services
         /// <returns>The value to write (null: none), and what to go on remembering.</returns>
         internal static (int? Write, int? Keep) Next(bool off, int current, int? kept, bool ours)
         {
+            // One that Read wouldn't give back is never replaced.
+            if (current is < Off or > Highest) return (null, null);
             // Changed since by the player, in Windows' settings: theirs now. (Or by signing in again after a crash, which
             // undoes what Scarlett set: then a new run just notes it afresh.)
             if (current != Off && kept != null && (!off || ours)) return (null, null);
