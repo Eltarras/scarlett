@@ -4579,10 +4579,6 @@
     <value>Output Audio</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="SwitchBetweenTheTvSpeakersAndHeadphones" xml:space="preserve">
-    <value>Beralih antara TV, speaker, dan headphone.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="LauncherDisplay" xml:space="preserve">
     <value>Layar Peluncur</value>
     <comment>ShellPage.LivingRoom.cs</comment>
@@ -4639,16 +4635,8 @@
     <value> · Layar Utama</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="CurrentOutput" xml:space="preserve">
-    <value>Output Saat Ini</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="CouldnTSwitchAudioTrySoundSettings" xml:space="preserve">
     <value>Tidak dapat mengganti perangkat audio. Coba buka Pengaturan Suara Windows.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="WindowsSoundSettings" xml:space="preserve">
-    <value>Pengaturan Suara Windows</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
   <data name="WindowsHasNoWiFiAdapter" xml:space="preserve">
@@ -10608,11 +10596,74 @@
   <data name="ChatUnconfirmed" xml:space="preserve">
     <value>Belum dikonfirmasi</value>
   </data>
+  <data name="ChatUnlisted0" xml:space="preserve">
+    <value>Belum dikonfirmasi: {0} menerimanya, tetapi tidak menampilkannya. Periksa di {0} sebelum mengirimnya lagi.</value>
+  </data>
+  <data name="ChatNotConfirmedTo0" xml:space="preserve">
+    <value>Pesanmu ke {0} belum dikonfirmasi</value>
+  </data>
   <data name="ChatNotSentTo0" xml:space="preserve">
     <value>Pesan Anda ke {0} tidak terkirim</value>
   </data>
   <data name="ChatCouldntSend" xml:space="preserve">
     <value>Tidak terkirim</value>
+  </data>
+  <data name="ChatPicture" xml:space="preserve">
+    <value>Gambar</value>
+  </data>
+  <data name="ChatSticker" xml:space="preserve">
+    <value>Stiker</value>
+  </data>
+  <data name="ChatClip" xml:space="preserve">
+    <value>Klip atau tangkapan layar</value>
+  </data>
+  <data name="ChatVoice" xml:space="preserve">
+    <value>Pesan suara</value>
+  </data>
+  <data name="ChatGame" xml:space="preserve">
+    <value>Game atau undangan</value>
+  </data>
+  <data name="ChatSeeIn0" xml:space="preserve">
+    <value>Lihat di aplikasi {0}</value>
+  </data>
+  <data name="ChatTyping0" xml:space="preserve">
+    <value>{0} sedang mengetik…</value>
+  </data>
+  <data name="ChatNotAllowed0" xml:space="preserve">
+    <value>Tidak terkirim: {0} tidak mengizinkannya. Mungkin karena pengaturan privasi.</value>
+  </data>
+  <data name="ChatTooFast" xml:space="preserve">
+    <value>Tidak terkirim: terlalu banyak pesan sekaligus. Tunggu sebentar.</value>
+  </data>
+  <data name="ChatStoppedRefused0" xml:space="preserve">
+    <value>{0} menolak</value>
+  </data>
+  <data name="ChatStoppedTooMuch0" xml:space="preserve">
+    <value>{0} mengatakan terlalu sering diminta</value>
+  </data>
+  <data name="ChatStoppedSignIn0" xml:space="preserve">
+    <value>{0} tidak lagi menerima info masuk Anda</value>
+  </data>
+  <data name="ChatStoppedElsewhere0" xml:space="preserve">
+    <value>Obrolan {0} Anda terbuka di tempat lain</value>
+  </data>
+  <data name="ChatStoppedNoAnswer0" xml:space="preserve">
+    <value>{0} tidak dapat dihubungi</value>
+  </data>
+  <data name="ChatStoppedBody" xml:space="preserve">
+    <value>Scarlett berhenti dan tidak akan mencoba lagi sendiri.</value>
+  </data>
+  <data name="XboxChat" xml:space="preserve">
+    <value>Obrolan Xbox</value>
+  </data>
+  <data name="XboxChatDescription" xml:space="preserve">
+    <value>Baca dan balas teman Xbox di halaman Teman. Tidak resmi, dan tidak disetujui oleh Microsoft.</value>
+  </data>
+  <data name="XboxChatNeedsAccount" xml:space="preserve">
+    <value>Masuk ke Xbox terlebih dahulu</value>
+  </data>
+  <data name="XboxChatIsOff" xml:space="preserve">
+    <value>Obrolan Xbox mati. Kamu bisa menyalakannya di Pengaturan → Akun.</value>
   </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
@@ -10791,5 +10842,21 @@
   <data name="SteamNotSignedInShort" xml:space="preserve">
     <value>Belum masuk ke Steam</value>
     <comment>SteamWait.cs — before SteamStartsWhen: signing in to Steam in Scarlett would start the download now</comment>
+  </data>
+  <data name="0NeedsAnUpdateBeforeItStarts" xml:space="preserve">
+    <value>{0} perlu diperbarui sebelum bisa dimulai</value>
+    <comment>LaunchSurface.cs — asked after Play; {0} = the game. The button is UpdateNow</comment>
+  </data>
+  <data name="0IsStillUpdating" xml:space="preserve">
+    <value>{0} masih diperbarui. Lihat Pustaka → Unduhan.</value>
+    <comment>LaunchSurface.cs — Play pressed while the game's update is downloading; {0} = the game</comment>
+  </data>
+  <data name="EpicSignInKept0FromStarting" xml:space="preserve">
+    <value>Tidak dapat masuk ke Epic, jadi {0} tidak dimulai. Periksa koneksi, atau masuk lagi di Pengaturan → Akun.</value>
+    <comment>LaunchSurface.cs — {0} = the game</comment>
+  </data>
+  <data name="EpicCouldntStart0" xml:space="preserve">
+    <value>Pengunduh Epic tidak dapat memulai {0}. Coba lagi, atau mulai ulang Scarlett.</value>
+    <comment>LaunchSurface.cs — Epic's downloader didn't start the game, for a reason Scarlett doesn't know; {0} = the game</comment>
   </data>
 </root>

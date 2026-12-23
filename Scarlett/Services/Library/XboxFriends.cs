@@ -45,11 +45,30 @@ namespace Scarlett.Services.Library
         public static string? Gamertag { get; private set; }
 
         /// <summary>Microsoft ended the sign-in, not the player. Said for a week, or until they sign in again.</summary>
-        public static bool SignInLost => !SignedIn && long.TryParse(SecretStore.Get(LostSecret), out long at)
+        public static bool SignInLost => !SignedIn && !SignInUnreadable && long.TryParse(SecretStore.Get(LostSecret), out long at)
             && DateTimeOffset.UtcNow.ToUnixTimeSeconds() - at < LostIsSaidFor.TotalSeconds;
 
-        /// <summary>Windows couldn't say whether there is a sign-in: not the same as being signed out.</summary>
-        public static bool SignInUnreadable => SecretStore.Unreadable(RefreshSecret);
+        /// <summary>Windows hasn't said whether there is a sign-in, or couldn't: not the same as being signed out.</summary>
+        public static bool SignInUnreadable => Available && SecretStore.Unreadable(RefreshSecret);
+
+        /// <summary>As <see cref="SignInUnreadable"/>, for <see cref="Xuid"/>: null means "not known", not "nobody".</summary>
+        public static bool XuidUnreadable => SignInUnreadable || (SignedIn && SecretStore.Unreadable(XuidSecret));
+
+        /// <summary>As Scarlett starts. The sign-in itself comes last: once it is answered (<see cref="SignInSecret"/>), the rest is too.</summary>
+        internal static void PreloadSignIn()
+        {
+            if (Available) SecretStore.Preload(LostSecret, XuidSecret, RefreshSecret);
+        }
+
+        /// <summary>The sign-in's name in <see cref="SecretStore.Answered"/>.</summary>
+        internal const string SignInSecret = RefreshSecret;
+
+        /// <summary>Waits a few seconds for Windows to say whether there is a sign-in and whose; for work in the background.</summary>
+        internal static async Task SignInReadAsync()
+        {
+            if (!Available || (await SecretStore.ReadAsync(RefreshSecret)).State == SecretState.NotKnown) return;
+            await SecretStore.ReadAsync(SignedIn ? XuidSecret : LostSecret);
+        }
 
         /// <summary>The signed-in player's Xbox user id (XUID), or null while signed out or not known yet.</summary>
         public static string? Xuid => SignedIn ? SecretStore.Get(XuidSecret) : null;
@@ -143,7 +162,7 @@ namespace Scarlett.Services.Library
                         return;
                     }
                     string? error = doc != null ? Str(doc.RootElement, "error") : null;
-                    if ((int)response.StatusCode >= 500 || (error == null && doc == null))
+                    if (XboxSignInAnswers.SaysNothing((int)response.StatusCode, error, doc != null))
                     {
                         // Microsoft's own trouble (or a page from something between): as a dropped connection.
                         unreachable++;
@@ -167,12 +186,7 @@ namespace Scarlett.Services.Library
                     }
                     string said = XboxSignInAnswers.OAuthError(body) ?? $"HTTP {(int)response.StatusCode}";
                     DebugLogger.Log($"[Xbox] sign-in: ended by Microsoft at check {polls} ({(int)response.StatusCode}): {XboxSignInAnswers.Trim(body)}");
-                    throw new XboxSignInException(error switch
-                    {
-                        "authorization_declined" => XboxSignInProblem.Declined,
-                        "expired_token" => XboxSignInProblem.Expired,
-                        _ => XboxSignInProblem.Refused,
-                    }, said);
+                    throw new XboxSignInException(XboxSignInAnswers.EndProblem(error), said);
                 }
             }
             DebugLogger.Log($"[Xbox] sign-in: the code expired unused after {polls} checks (last answer: {lastAnswer ?? "none"})");
@@ -183,7 +197,7 @@ namespace Scarlett.Services.Library
         private static async Task SignInToXboxLiveAsync(string accessToken, string? refreshToken, CancellationToken ct)
         {
             if (refreshToken == null) throw new XboxSignInException(XboxSignInProblem.Refused, "no refresh token (offline_access) in the answer");
-            SecretStore.Set(XuidSecret, null);
+            _ = SecretStore.SetAsync(XuidSecret, null);
             _xsts = null;
             Gamertag = null;
             try { await XstsAsync(accessToken); }
@@ -198,20 +212,21 @@ namespace Scarlett.Services.Library
                 DebugLogger.Log($"[Xbox] sign-in: Xbox Live's answer couldn't be read: {Describe(ex)}");
                 throw new XboxSignInException(XboxSignInProblem.Refused, ex.Message, ex);
             }
-            if (!SecretStore.Set(RefreshSecret, refreshToken))
+            if (!await SecretStore.SetAsync(RefreshSecret, refreshToken))
             {
                 DebugLogger.Log("[Xbox] sign-in: accepted, but Windows couldn't save it");
                 throw new XboxSignInException(XboxSignInProblem.NotSaved, null); // null: Microsoft said nothing against it
             }
-            SecretStore.Set(LostSecret, null);
+            _ = SecretStore.SetAsync(LostSecret, null);
             DebugLogger.Log($"[Xbox] sign-in: done; gamertag {(Gamertag != null ? "known" : "not given")}, Xbox user id {(SecretStore.Get(XuidSecret) != null ? "known" : "not known yet")}");
         }
 
         public static void SignOut()
         {
-            SecretStore.Set(RefreshSecret, null);
-            SecretStore.Set(XuidSecret, null);
-            SecretStore.Set(LostSecret, null);
+            // It counts at once; Windows is told in the background.
+            _ = SecretStore.SetAsync(RefreshSecret, null);
+            _ = SecretStore.SetAsync(XuidSecret, null);
+            _ = SecretStore.SetAsync(LostSecret, null);
             _xsts = null;
             Gamertag = null;
         }
@@ -224,6 +239,7 @@ namespace Scarlett.Services.Library
         /// </summary>
         public static async Task<IReadOnlyList<XboxFriend>?> FriendsAsync()
         {
+            await SignInReadAsync();
             if (!SignedIn) { LogFriends(SignInUnreadable ? "the sign-in couldn't be read from Windows" : SignInLost ? "not asked, the sign-in has ended" : "not asked, signed out"); return null; }
             if (await AuthorizationAsync() is not string auth) { LogFriends("not asked, no Xbox Live token"); return null; }
             using var request = new HttpRequestMessage(HttpMethod.Get,
@@ -265,7 +281,7 @@ namespace Scarlett.Services.Library
             try
             {
                 if (_xsts is { } cached && cached.Expires > DateTimeOffset.UtcNow.AddMinutes(5)) return cached.Header;
-                if (SecretStore.Get(RefreshSecret) is not string refresh) return null;
+                if ((await SecretStore.ReadAsync(RefreshSecret)).Value is not string refresh) return null;
                 using var response = await Http.PostAsync(TokenUrl, Form(
                     ("grant_type", "refresh_token"), ("client_id", ClientId), ("refresh_token", refresh), ("scope", Scope)));
                 if (!response.IsSuccessStatusCode)
@@ -280,15 +296,14 @@ namespace Scarlett.Services.Library
                     if (over && same)
                     {
                         SignOut();
-                        SecretStore.Set(LostSecret, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString());
+                        _ = SecretStore.SetAsync(LostSecret, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString());
                     }
                     return null;
                 }
                 using var doc = await ReadAsync(response);
                 // Signed out, or in as someone else, while Microsoft was answering: this answer is the old sign-in's.
                 if (SecretStore.Get(RefreshSecret) != refresh) return null;
-                if (Str(doc.RootElement, "refresh_token") is string next && !SecretStore.Set(RefreshSecret, next))
-                    DebugLogger.Log("[Xbox] the renewed sign-in couldn't be saved; the one before is kept");
+                if (Str(doc.RootElement, "refresh_token") is string next) _ = KeepRenewedAsync(next);
                 return await XstsAsync(doc.RootElement.GetProperty("access_token").GetString()!);
             }
             catch (Exception ex)
@@ -297,6 +312,12 @@ namespace Scarlett.Services.Library
                 return null;
             }
             finally { Gate.Release(); }
+        }
+
+        /// <summary>In the background: the friends don't wait until Windows has stored it.</summary>
+        private static async Task KeepRenewedAsync(string refresh)
+        {
+            if (!await SecretStore.SetAsync(RefreshSecret, refresh)) DebugLogger.Log("[Xbox] the renewed sign-in couldn't be saved; the one before is kept");
         }
 
         /// <summary>
@@ -333,7 +354,7 @@ namespace Scarlett.Services.Library
 
         private static void KeepXuid(string xuid)
         {
-            if (SecretStore.Get(XuidSecret) != xuid) SecretStore.Set(XuidSecret, xuid);
+            if (SecretStore.Get(XuidSecret) != xuid) _ = SecretStore.SetAsync(XuidSecret, xuid);
         }
 
         /// <summary>
