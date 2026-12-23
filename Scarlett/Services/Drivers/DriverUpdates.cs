@@ -22,14 +22,14 @@ namespace Scarlett.Services.Drivers
 
     /// <summary>A driver's install as its row shows it: the step, how much is downloaded, and how it ended.</summary>
     /// <param name="Now">The version the device has since, as read after the installer.</param>
-    internal sealed record InstallState(InstallStep Step, double? Fraction = null, DriverScriptResult? Result = null, string? Now = null);
+    internal sealed record InstallState(InstallStep Step, double? Fraction = null, DriverScriptResult? Result = null, string? Now = null, int? Problem = null);
 
     /// <summary>A driver a restart finished: what the device has now.</summary>
     /// <param name="Kept">The driver from before, when the new one doesn't work and it can be put back.</param>
     internal sealed record DriverAfterRestart(string Title, string InstanceId, DriverVerdict Verdict, string Now, KeptDriver? Kept);
 
     /// <summary>An install ended: each driver's result by name, how many were held back and why, and whether a restart finishes it.</summary>
-    internal sealed record DriverBatchOutcome(IReadOnlyList<(string Name, DriverScriptResult Result, string? Now)> Results, int Held, DriverInstallBlock HeldFor, bool RestartNeeded, bool PutBack);
+    internal sealed record DriverBatchOutcome(IReadOnlyList<(string Name, DriverScriptResult Result, string? Now)> Results, int Held, DriverInstallBlock HeldFor, bool RestartNeeded, bool PutBack, bool Repair = false, bool RestorePoint = true, int? Problem = null);
 
     /// <summary>
     /// Settings → Updates and about → Drivers on a ROG Ally or Legion Go (design agreed with the user 2026-12-12): once a
@@ -510,6 +510,7 @@ namespace Scarlett.Services.Drivers
             if (put || restart)
             {
                 // What was said of the driver it replaces no longer holds.
+                lock (Gate) States.Remove(RepairKey);
                 if (restart) AwaitRestart(new() { Title = name, InstanceId = kept.InstanceId, Before = now, Offered = kept.Version, Judged = true, HadMakersDriver = true });
                 else Forget(kept.InstanceId);
                 SettingsStore.Save();
@@ -560,7 +561,7 @@ namespace Scarlett.Services.Drivers
             return list.OrderByDescending(k => k.Made).ToList();
         }
 
-        private static async Task<(DriverScriptResult Result, IReadOnlyDictionary<string, string> Lines)> RunAsync(string script, Guid run, string what, Action approved)
+        private static async Task<(DriverScriptResult Result, IReadOnlyDictionary<string, string> Lines)> RunAsync(string script, Guid run, string what, Action approved, Action? eachSecond = null)
         {
             if (ElevatedCommand.Arguments(script) is not { } arguments)
             {
@@ -574,12 +575,15 @@ namespace Scarlett.Services.Drivers
                 using var p = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", arguments)
                 {
                     UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
-                })).ConfigureAwait(false);
+                }));
                 if (p == null) startError = -1;
                 else
                 {
                     approved();
-                    await p.WaitForExitAsync().ConfigureAwait(false);
+                    var exited = p.WaitForExitAsync();
+                    if (eachSecond != null)
+                        while (await Task.WhenAny(exited, Task.Delay(1000)) != exited) eachSecond();
+                    await exited;
                     exitCode = p.ExitCode;
                 }
             }

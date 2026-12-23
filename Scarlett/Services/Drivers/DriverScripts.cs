@@ -18,6 +18,12 @@ namespace Scarlett.Services.Drivers
         EarlierPutBack, EarlierPutBackNeedsRestart,
         /// <summary>The device doesn't work, and the one before couldn't be put back.</summary>
         LeftBroken,
+        // A repair that ended before anything was removed (DriverScripts.Repair.cs).
+        NotUnpacked, NoRoom, NoCopy, SharedDriver, NotRemoved, HeldBack,
+        /// <summary>Its driver is added, and Windows puts it on the device at the restart.</summary>
+        FinishesAtRestart,
+        /// <summary>Another of these scripts is running.</summary>
+        Busy,
     }
 
     /// <summary>One driver of a batch: a maker's package the app downloaded and checked (<see cref="Downloaded"/>), or one Windows Update offers.</summary>
@@ -40,12 +46,13 @@ namespace Scarlett.Services.Drivers
     /// device's present driver package with pnputil into Program Files\Scarlett\DriverBackups (one kept per device), which
     /// <see cref="RollBack"/> installs again. A BIOS is never installed by any of them.
     /// </summary>
-    internal static class DriverScripts
+    internal static partial class DriverScripts
     {
         internal const string ScarlettFolder = "Scarlett";
         internal const string BackupsFolder = "DriverBackups";
         internal const string ResultsFolder = "DriverResults";
         internal const string StagingFolder = "Drivers";
+        internal const string ScriptMutex = @"Global\ScarlettDrivers";
         internal const string BackupManifest = "backup.json";
 
         private static readonly Regex InstanceIdChars = new(@"^[A-Za-z0-9\\&_.#{}\-]{1,200}$", RegexOptions.CultureInvariant);
@@ -98,6 +105,14 @@ namespace Scarlett.Services.Drivers
             (_, 23) => DriverScriptResult.EarlierPutBackNeedsRestart,
             (_, 22) => DriverScriptResult.LeftBroken,
             (_, 41) => DriverScriptResult.NoBackup,
+            (_, 50) => DriverScriptResult.NotUnpacked,
+            (_, 51) => DriverScriptResult.NoRoom,
+            (_, 52) => DriverScriptResult.NoCopy,
+            (_, 53) => DriverScriptResult.SharedDriver,
+            (_, 54) => DriverScriptResult.NotRemoved,
+            (_, 55) => DriverScriptResult.HeldBack,
+            (_, 56) => DriverScriptResult.FinishesAtRestart,
+            (_, 57) => DriverScriptResult.Busy,
             _ => DriverScriptResult.Failed,
         };
 
@@ -141,24 +156,8 @@ namespace Scarlett.Services.Drivers
             if (p.Source == DriverSource.WindowsUpdate || p.Sha256 is not { } sha || !Hex64.IsMatch(sha) || downloaded == null) return null;
             if (!CatalogRules.SafeArguments(p.Arguments) || p.Arguments.Trim().Length == 0) return null;
             if (Quoted(downloaded) is not { } file || ItemHeader(offer) is not { } header) return null;
-            var signers = string.Join(", ", AllowedSigners(p.Source, p.Kind).Select(s => Quoted(s)));
-            return header + $$"""
-                $source = {{file}}
-                $hash = '{{sha}}'
+            return header + CheckedCopy(p, sha, file) + $$"""
                 $arguments = {{Quoted(p.Arguments)}}
-                $signers = @({{signers}})
-                $stage = Join-Path $staging "$run-$item"
-                New-Item -ItemType Directory -Path $stage -Force | Out-Null
-                $file = Join-Path $stage ([IO.Path]::GetFileName($source))
-                function Discard { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue }
-                try { Copy-Item -LiteralPath $source -Destination $file -Force } catch { Discard; Fail 11 'copy' }
-                if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $hash) { Discard; Fail 12 'hash' }
-                $sig = Get-AuthenticodeSignature -LiteralPath $file
-                if ($sig.Status -ne 'Valid') { Discard; Fail 13 "signature $($sig.Status)" }
-                $org = ''
-                if ($sig.SignerCertificate.Subject -match '(?:^|,\s*)O=(?:"([^"]+)"|([^,]+))') { $org = (@($Matches[1], $Matches[2]) | Where-Object { $_ } | Select-Object -First 1).Trim() }
-                if (-not ($signers | Where-Object { $org.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) })) { Discard; Fail 14 "signer $org" }
-                Result "signer=$org"
                 Prepare
                 Result 'installing=1'
                 $process = Start-Process -FilePath $file -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
@@ -171,6 +170,29 @@ namespace Scarlett.Services.Drivers
 
                 """;
         }
+
+        /// <summary>
+        /// The maker's installer copied to where only administrators can write ($file, in $stage) and checked again there:
+        /// SHA-256, signature and signer. Discard removes the copy.
+        /// </summary>
+        private static string CheckedCopy(DriverPackage p, string sha, string file) => $$"""
+                $source = {{file}}
+                $hash = '{{sha}}'
+                $signers = @({{string.Join(", ", AllowedSigners(p.Source, p.Kind).Select(s => Quoted(s)))}})
+                $stage = Join-Path $staging "$run-$item"
+                New-Item -ItemType Directory -Path $stage -Force | Out-Null
+                $file = Join-Path $stage ([IO.Path]::GetFileName($source))
+                function Discard { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue }
+                try { Copy-Item -LiteralPath $source -Destination $file -Force } catch { Discard; Fail 11 'copy' }
+                if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $hash) { Discard; Fail 12 'hash' }
+                $sig = Get-AuthenticodeSignature -LiteralPath $file
+                if ($sig.Status -ne 'Valid') { Discard; Fail 13 "signature $($sig.Status)" }
+                $org = ''
+                if ($sig.SignerCertificate.Subject -match '(?:^|,\s*)O=(?:"([^"]+)"|([^,]+))') { $org = (@($Matches[1], $Matches[2]) | Where-Object { $_ } | Select-Object -First 1).Trim() }
+                if (-not ($signers | Where-Object { $org.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) })) { Discard; Fail 14 "signer $org" }
+                Result "signer=$org"
+
+                """;
 
         /// <summary>A driver Windows Update offers, by its update ID: Windows downloads and checks it itself.</summary>
         private static string? WindowsUpdateItem(DriverOffer offer)
@@ -261,6 +283,11 @@ namespace Scarlett.Services.Drivers
                 if (Test-Path -LiteralPath $d) { if ((Get-Item -LiteralPath $d -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { exit 10 } }
                 else { New-Item -ItemType Directory -Path $d -Force | Out-Null }
             }
+            # One at a time on this PC, also when Scarlett was closed and opened again while one ran. Windows drops it with the script.
+            $only = New-Object Threading.Mutex($false, '{{ScriptMutex}}')
+            try { if (-not $only.WaitOne(0)) { exit 57 } } catch [Threading.AbandonedMutexException] { }
+            # Left by a script that was ended.
+            Get-ChildItem -LiteralPath $staging -Directory -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-1) } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
             Get-ChildItem -LiteralPath $results -Filter *.txt -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-14) } | Remove-Item -Force -ErrorAction SilentlyContinue
             # Tried again: the app reads the file while this writes it.
             function Note([string]$line) {
@@ -291,6 +318,28 @@ namespace Scarlett.Services.Drivers
             }
             # The device doesn't work: a problem code (0 fine, 14 restart due, 22 turned off, 45 not connected).
             function Bad($state) { $null -ne $state -and $state.problem -notin 0, 14, 22, 45 }
+            # A copy of the driver a device has, in the backups with what Put back needs; null when there is none.
+            function KeepCopy([string]$device, $present, $hardware, [string]$name, [string]$by) {
+                $dir = Join-Path $backups ((Get-Date).ToString('yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+                New-Item -ItemType Directory -Path $dir -Force | Out-Null
+                & pnputil.exe /export-driver $present.InfName $dir | Out-Null
+                if ($LASTEXITCODE -ne 0) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue; Result "backup=failed $LASTEXITCODE"; return $null }
+                $infs = @(Get-ChildItem -LiteralPath $dir -Filter *.inf -File)
+                $inf = $infs | Where-Object { $f = $_.FullName; @($hardware | Where-Object { $_ -and (Select-String -LiteralPath $f -SimpleMatch $_ -Quiet) }).Count -gt 0 } | Select-Object -First 1
+                if (-not $inf -and $infs.Count -eq 1) { $inf = $infs[0] }
+                # The ID it goes back by: the device's most exact one that the kept driver names.
+                $exact = $null
+                if ($inf) { $exact = $hardware | Where-Object { $_ -and (Select-String -LiteralPath $inf.FullName -SimpleMatch $_ -Quiet) } | Select-Object -First 1 }
+                if (-not $exact) { $exact = $hardware | Select-Object -First 1 }
+                [ordered]@{
+                    title = $name; replacedBy = $by; device = $present.DeviceName; version = $present.DriverVersion
+                    instanceId = $device; hardwareId = $exact; infFile = $(if ($inf) { $inf.Name } else { '' })
+                    made = (Get-Date).ToString('o')
+                } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir '{{BackupManifest}}') -Encoding UTF8
+                Result "backup=$dir"
+                if ($inf) { return [pscustomobject]@{ hardwareId = [string]$exact; inf = $inf.FullName; dir = $dir } }
+                return $null
+            }
             # Puts a kept driver on its device: 0, 3010 when a restart finishes it, or why it couldn't as text.
             function InstallKept([string]$hardwareId, [string]$inf) {
                 if (-not ('ScarlettNewDev' -as [type])) {
@@ -355,30 +404,13 @@ namespace Scarlett.Services.Drivers
                     }
                 }
                 $hardware = @((Get-CimInstance Win32_PnPEntity -Filter $filter).HardwareID)
-                $dir = Join-Path $backups ((Get-Date).ToString('yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
-                New-Item -ItemType Directory -Path $dir -Force | Out-Null
-                & pnputil.exe /export-driver $present.InfName $dir | Out-Null
-                if ($LASTEXITCODE -ne 0) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue; Result "backup=failed $LASTEXITCODE"; return }
-                $infs = @(Get-ChildItem -LiteralPath $dir -Filter *.inf -File)
-                $inf = $infs | Where-Object { $f = $_.FullName; @($hardware | Where-Object { $_ -and (Select-String -LiteralPath $f -SimpleMatch $_ -Quiet) }).Count -gt 0 } | Select-Object -First 1
-                if (-not $inf -and $infs.Count -eq 1) { $inf = $infs[0] }
-                # The ID it goes back by: the device's most exact one that the kept driver names.
-                $exact = $null
-                if ($inf) { $exact = $hardware | Where-Object { $_ -and (Select-String -LiteralPath $inf.FullName -SimpleMatch $_ -Quiet) } | Select-Object -First 1 }
-                if (-not $exact) { $exact = $hardware | Select-Object -First 1 }
-                [ordered]@{
-                    title = $title; replacedBy = $version; device = $present.DeviceName; version = $present.DriverVersion
-                    instanceId = $device; hardwareId = $exact; infFile = $(if ($inf) { $inf.Name } else { '' })
-                    made = (Get-Date).ToString('o')
-                } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir '{{BackupManifest}}') -Encoding UTF8
-                if ($inf) {
-                    $script:kept = [pscustomobject]@{ hardwareId = [string]$exact; inf = $inf.FullName; dir = $dir }
-                    # One kept per device, the one before this update: the others go only now that it is there.
+                $script:kept = KeepCopy $device $present $hardware $title $version
+                # One kept per device, the one before this update: the others go only now that it is there.
+                if ($script:kept) {
                     Get-ChildItem -LiteralPath $backups -Directory -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ne $script:kept.dir } | ForEach-Object {
                         try { if ((Get-Content -LiteralPath (Join-Path $_.FullName '{{BackupManifest}}') -Raw | ConvertFrom-Json).instanceId -eq $device) { Remove-Item -LiteralPath $_.FullName -Recurse -Force } } catch { }
                     }
                 }
-                Result "backup=$dir"
             }
             # The device doesn't work and did before: a problem, or Windows' own basic driver where the maker's was.
             function Broken($now) {

@@ -20,6 +20,7 @@ namespace Scarlett.Surfaces
     internal sealed partial class UpdatesSettingsRows
     {
         private const string GlyphDriver = "";
+        private const string GlyphRepair = "\uE90F";
         private PadPanel? _driversPage;
         private bool _driversRefreshQueued;
 
@@ -178,6 +179,17 @@ namespace Scarlett.Surfaces
                 }
             }
 
+            if (DriverUpdates.CanRepair)
+                rows.Add(new()
+                {
+                    Label = L10n.Get("RepairGraphicsDriver"), Glyph = GlyphRepair, Detail = L10n.Format("RepairGraphicsDetail0", MakerName()),
+                    Value = () => StepText(DriverUpdates.StateOf(DriverUpdates.RepairKey), L10n.Get("Repair")),
+                    Busy = () => Spinning(DriverUpdates.StateOf(DriverUpdates.RepairKey)),
+                    Note = RepairNote,
+                    Blocked = () => Running(DriverUpdates.StateOf(DriverUpdates.RepairKey)) ? null : Reason(RepairNote(), RepairBlocked()),
+                    Invoke = () => { if (!Running(DriverUpdates.StateOf(DriverUpdates.RepairKey))) ConfirmRepair(); },
+                });
+
             rows.Add(new() { Label = L10n.Get("DriversNote"), Glyph = "", Fact = true });
             page.List.SetRows(rows, keepFocus ? Math.Max(0, page.List.Index) : 0);
         }
@@ -221,6 +233,65 @@ namespace Scarlett.Surfaces
                 if (!DriverUpdates.RollBack(kept)) Host.ShowToast(L10n.Get("DriverBlockedBusy"));
             });
         }
+
+        private static string? RepairNote() => DriverUpdates.StateOf(DriverUpdates.RepairKey) is { Step: InstallStep.Failed or InstallStep.NeedsRestart, Result: { } result } s
+            ? RepairText(result, s.Now, s.Problem) : null;
+
+        private static string? RepairBlocked() => DriverUpdates.RestartPending ? L10n.Get("RepairRestartFirst") : BlockText(DriverUpdates.Block());
+
+        /// <summary>
+        /// What a repair does, before it: the screen, the time, the restart, a picture that stays away, and what happens to
+        /// AMD Software. Cancel has the focus.
+        /// </summary>
+        private void ConfirmRepair()
+        {
+            if (ThemePreview.Holds(PreviewGate.Install)) return;
+            if (RepairBlocked() is { } reason) { Host.ShowToast(reason); return; }
+            if (DriverUpdates.GraphicsListed is not { } listed || DriverUpdates.Graphics is not { } gpu) return;
+            string title = L10n.Get("RepairGraphicsDriver"), version = DriverMatching.ShownVersion(listed);
+            // It puts on what the maker lists: said when that isn't the version there is.
+            string what = L10n.Format("RepairWhat012", MakerName(), version, gpu.Version ?? "");
+            if (DriverVersion.Parse(version) is { } theirs && DriverVersion.Parse(gpu.Version) is { } yours)
+                what += DriverVersion.IsNewer(theirs, yours) ? " " + L10n.Format("RepairMakersIsNewer0", MakerName())
+                    : DriverVersion.IsNewer(yours, theirs) ? " " + L10n.Format("RepairMakersIsOlder0", MakerName()) : "";
+            var page = new PadPanel(PanelSide.Full, L10n.Get("AreYouSure"), title, settingsRows: true);
+            PadRow Fact(string label, string glyph, string detail) => new() { Label = L10n.Get(label), Glyph = glyph, Fact = true, Detail = detail };
+            page.List.SetRows(new[]
+            {
+                Fact("RepairWhat", GlyphRepair, what),
+                Fact("RepairScreen", "\uE7F4", L10n.Get("RepairScreenDetail")),
+                Fact("RepairNoPicture", "\uE7E8", L10n.Get("RepairNoPictureDetail")),
+                Fact("RepairAmdSoftware", "\uE713", L10n.Get("RepairAmdSoftwareDetail")),
+                new PadRow { Label = L10n.Get("Cancel"), Glyph = "\uE711", Invoke = () => page.Back?.Invoke() },
+                new PadRow { Label = L10n.Get("RepairNow"), Glyph = GlyphRepair, Detail = L10n.Get("RepairNowDetail"), Invoke = () =>
+                {
+                    page.Back?.Invoke();
+                    // Checked again: a game, the charger or a download may have changed while the page was up.
+                    if (RepairBlocked() is { } now) { Host.ShowToast(now); return; }
+                    if (!DriverUpdates.Repair()) Host.ShowToast(L10n.Get("DriverBlockedBusy"));
+                } },
+            }, 4);
+            Settings.OpenPage(page, title);
+        }
+
+        /// <summary>How a repair ended, for its row and the toast.</summary>
+        internal static string RepairText(DriverScriptResult result, string? now, int? problem) => result switch
+        {
+            DriverScriptResult.Installed => now == null ? L10n.Get("RepairDone") : L10n.Format("RepairDone0", now),
+            DriverScriptResult.InstalledNeedsRestart => L10n.Get("RepairDoneRestart"),
+            DriverScriptResult.FinishesAtRestart => L10n.Get("RepairFinishesAtRestart"),
+            DriverScriptResult.EarlierPutBack => L10n.Get("RepairEarlierPutBack"),
+            DriverScriptResult.EarlierPutBackNeedsRestart => L10n.Get("RepairEarlierPutBackRestart"),
+            DriverScriptResult.LeftBroken => problem is > 0 ? L10n.Format("RepairLeftBroken0", problem) : L10n.Get("RepairLeftBroken"),
+            DriverScriptResult.NotUnpacked => L10n.Format("RepairNotUnpacked0", MakerName()),
+            DriverScriptResult.NoRoom => L10n.Get("RepairNoRoom"),
+            DriverScriptResult.NoCopy => L10n.Get("RepairNoCopy"),
+            DriverScriptResult.SharedDriver => L10n.Get("RepairSharedDriver"),
+            DriverScriptResult.NotRemoved => L10n.Get("RepairNotRemoved"),
+            DriverScriptResult.HeldBack => L10n.Get("RepairHeldBack"),
+            DriverScriptResult.Busy or DriverScriptResult.Declined or DriverScriptResult.DownloadFailed or DriverScriptResult.HashMismatch or DriverScriptResult.BadSignature or DriverScriptResult.WrongSigner => DriverResultText(result),
+            _ => L10n.Get("RepairNotStarted"),
+        };
 
         /// <summary>In the install running (waiting its turn or under way).</summary>
         private static bool Running(InstallState? state) =>
@@ -307,6 +378,7 @@ namespace Scarlett.Surfaces
             DriverScriptResult.HashMismatch or DriverScriptResult.BadSignature or DriverScriptResult.WrongSigner => L10n.Get("DriverNotTrusted"),
             DriverScriptResult.NotOffered => L10n.Get("DriverNoLongerOffered"),
             DriverScriptResult.NoBackup => L10n.Get("KeptDriverMissing"),
+            DriverScriptResult.Busy => L10n.Get("DriverBlockedBusy"),
             _ => L10n.Get("DriverInstallFailed"),
         };
 

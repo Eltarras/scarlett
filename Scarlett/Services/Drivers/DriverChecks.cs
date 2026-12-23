@@ -88,6 +88,13 @@ namespace Scarlett.Services.Drivers
         }
 
         /// <summary>
+        /// How a repair ended. <paramref name="removing"/>: it had begun to delete. A script that ends then without a code of
+        /// its own was ended by something else, and the device may have no driver.
+        /// </summary>
+        internal static DriverScriptResult RepairResult(DriverScriptResult ended, bool removing) =>
+            removing && ended is (DriverScriptResult.Failed or DriverScriptResult.CouldNotStart) ? DriverScriptResult.LeftBroken : ended;
+
+        /// <summary>
         /// A driver may be downloaded ahead: on the charger, with no game running, nothing else downloading and no
         /// connection that is paid by use. Installing it is still the player's press.
         /// </summary>

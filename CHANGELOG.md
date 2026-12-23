@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Repair the graphics driver on a Legion Go 2.** Settings → Updates and about → Drivers can now delete the graphics
+  driver, with its old stored copies, and install Lenovo's again: for a damaged or misbehaving one, not for a newer one.
+  Lenovo's package is downloaded, checked and unpacked first, and your driver copied, before anything is deleted. If the
+  fresh one doesn't work, your copy goes back at once. Scarlett says beforehand what the screen may do and what to do if
+  the picture stays away. Not tried on a handheld yet.
+
 - **Drivers: Scarlett says what is really running, and has updates ready.** In Settings → Updates and about → Drivers on
   a ROG Ally or Legion Go, the maker's newer drivers now download by themselves while the handheld is on the charger, on
   a connection that isn't paid by use, with no game running and nothing else downloading. Installing is still your press.

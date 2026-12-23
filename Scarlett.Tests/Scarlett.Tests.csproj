@@ -56,6 +56,7 @@
     <Compile Include="../Scarlett/Services/DebugLogger.cs" Link="Services/DebugLogger.cs" />
     <Compile Include="../Scarlett/Services/AmdSoftwareRules.cs" Link="Services/AmdSoftwareRules.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverCatalog.cs" Link="Services/Drivers/DriverCatalog.cs" />
+    <Compile Include="../Scarlett/Services/Drivers/DriverScripts.Repair.cs" Link="Services/Drivers/DriverScripts.Repair.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverChecks.cs" Link="Services/Drivers/DriverChecks.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverMatching.cs" Link="Services/Drivers/DriverMatching.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverScripts.cs" Link="Services/Drivers/DriverScripts.cs" />
