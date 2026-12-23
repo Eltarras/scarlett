@@ -40,8 +40,10 @@ namespace Scarlett.Services.Updates
         }
 
         /// <summary>
-        /// What hasn't begun leaves the downloads. One that has would leave a game that can't start: it is an ordinary
-        /// download from here on, which the player can pause, resume or cancel.
+        /// What hasn't begun leaves the downloads, and Steam is asked to leave its download for later, as when a game starts:
+        /// kept, it could start Steam or bring up its window for something nobody asked for. An Epic update that has begun
+        /// would leave a game that can't start: it is an ordinary download from here on. One that was set aside stays paused
+        /// until the player resumes it, as the charger may be out or the connection paid by use.
         /// </summary>
         private static void StopAutomatic()
         {
@@ -49,7 +51,7 @@ namespace Scarlett.Services.Updates
             _automatic = null;
             foreach (var job in AutomaticJobs)
             {
-                if (job.Begun) job.Automatic = job.SetAside = false;
+                if (job.Begun && job.CanPause) job.Automatic = job.SetAside = false;
                 else Drop(job);
             }
         }
