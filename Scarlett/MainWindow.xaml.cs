@@ -172,7 +172,7 @@ namespace Scarlett
             GameControllerMapping.ActionRequested += OnSecondaryAction;
             AllyLighting.Start();
             _gyroAim = new GyroAimService(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
-            _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
+            _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen, () => ShellPageControl.LoadingScreenShown);
             DesktopControlsService.ActionRequested += OnDesktopAction;
             ClipRecorder.Start();
             Services.Library.PlayStats.Start(DispatcherQueue);
@@ -2129,7 +2129,7 @@ namespace Scarlett
                         return (false, false, null, MenuPresentation.InScarlett);
                     }
                     bool canFreeze = BehindScarlettRules.Holds(choice, pauseOn) && QuickResume.Blocker(game) == null; // reads the game's folder: only when it matters
-                    var pause = BehindScarlettRules.OnMenu(choice, pauseOn, canFreeze, DesktopControlsService.OnInGame(game.Key));
+                    var pause = BehindScarlettRules.OnMenu(choice, pauseOn, canFreeze, Services.MouseControls.GameControlsService.KeepsEscBack(game.Key));
                     bool freeze = pause == MenuPause.Freeze;
                     var shown = ScarlettMenu.Presentation(freeze, GameSession.ExclusiveFullScreen(), preferKeyboard);
                     // Over the game, in a window of its own, the game itself shows through the menu: nothing is copied.

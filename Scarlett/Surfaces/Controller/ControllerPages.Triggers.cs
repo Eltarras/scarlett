@@ -66,9 +66,10 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>A page of the Controller panel: a settings list with compact rows.</summary>
-        private static PadPanel NewMappingPage(string title)
+        /// <param name="above">Over the title where the page is a panel of its own (Settings has its breadcrumb): "Controller" when null.</param>
+        private static PadPanel NewMappingPage(string title, string? above = null)
         {
-            var panel = new PadPanel(PanelSide.Full, L10n.Get("Controller"), title, settingsRows: true);
+            var panel = new PadPanel(PanelSide.Full, above ?? L10n.Get("Controller"), title, settingsRows: true);
             panel.List.ItemHeight = 42;
             return panel;
         }

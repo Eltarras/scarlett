@@ -40,6 +40,11 @@ namespace Scarlett.Services
         /// </summary>
         GraphicsDriverRepair,
         /// <summary>
+        /// Controls per game: Mouse controls with their layouts and the offer on the loading screen.
+        /// Off, a game's options have the Desktop controls switch instead, as in 0.2.8, and only that counts.
+        /// </summary>
+        MouseControls,
+        /// <summary>
         /// Steam messages on the Friends page: Settings → Accounts → Steam chat, the page that offers it beside a Steam
         /// friend, and its connection. Off, Steam friends stay in the list.
         /// </summary>

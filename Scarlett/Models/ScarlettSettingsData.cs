@@ -218,6 +218,13 @@ namespace Scarlett.Models
         /// that isn't a game is in front. Replaced, never changed in place: the output thread reads it.
         /// </summary>
         public DesktopControlsSettings DesktopControls { get; set; } = new();
+        /// <summary>
+        /// Mouse controls per game (by Game.Key): whether they are on, the layout and what was changed in it. Only used while
+        /// ExperimentalFeature.MouseControls is on. Entries are replaced, never changed in place.
+        /// </summary>
+        public Dictionary<string, GameMouseControls> GameMouseControls { get; set; } = new();
+        /// <summary>Games (by Game.Key) Mouse controls were offered for as they started: once each.</summary>
+        public List<string> MouseControlsOffered { get; set; } = new();
         /// <summary>Optional: local-currency prices for Epic / GOG in the unified store. Kept and saved as the SteamGridDB key.</summary>
         [JsonIgnore] public string? IsThereAnyDealKey => Scarlett.Services.SecretStore.Get("IsThereAnyDeal") ?? LegacyIsThereAnyDealKey;
         /// <summary>Keys saved in plain text by older versions; moved to the Credential Locker on load.</summary>

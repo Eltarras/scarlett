@@ -481,6 +481,18 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   fresh one doesn't work, your copy goes back at once. Scarlett says beforehand what the screen may do and what to do if
   the picture stays away. Not tried on a handheld yet.
 
+- **Mouse controls, for games made for a mouse.** Each game has a new **Controls** choice in its options (≡), below its
+  controller map in Settings → Controller, and in the in-game menu's controller pages: **Game's own** or **Mouse
+  controls**. With Mouse controls the controller works as mouse and keyboard in that game, with a layout to start
+  from. **City builder**: the right stick moves the pointer, the left stick the map (W A S D), and the bumpers zoom with
+  the wheel. **Top-down**: the left stick walks and the right stick aims around the character, with the distance and the
+  character's place on screen adjustable. Every button, both sticks and the speeds can be changed per game. A mouse or
+  the trackpad takes over from the aiming stick for a moment when it moves. When a game starts from Steam that Steam
+  lists no controller support for, the loading screen offers Mouse controls once: press X. They never come on by
+  themselves, and stay off in games with anti-cheat. The Controls choice stands in for "Desktop controls in this game": games that have
+  that on show as Mouse controls with the layout **Same as desktop**. On Stable that switch stays as it was. Not tried
+  on a handheld yet.
+
 - **Friends: Steam messages in Scarlett, if you turn them on (experimental).** **X** on a Steam friend opens
   the same conversation view as Xbox, with no web page in it. It is unofficial and Steam's terms don't allow it, so it is
   off until you turn it on: beside the friend, where Scarlett first says what that means, or under Settings → Accounts →

@@ -101,7 +101,7 @@ namespace Scarlett.Tests
                 GamePageViewModel.Buttons(registry, point), GamePageLayout.LastResort());
         }
 
-        private static LaunchViewModel LaunchModel() => new(() => null, () => false, () => false, _ => true);
+        private static LaunchViewModel LaunchModel() => new(() => null, () => false, () => false, () => false, _ => true);
 
         [Fact]
         public void EachSurfacesFeedsAndActionsAreExactlyItsViewModels()

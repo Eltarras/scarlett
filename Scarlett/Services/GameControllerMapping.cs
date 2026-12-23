@@ -183,12 +183,25 @@ namespace Scarlett.Services
         /// is then written as outside games, not with the game's map (see <see cref="RefreshContext(bool)"/>). Off puts
         /// everything back as it was. UI thread.
         /// </summary>
-        internal static void SetDesktop(bool on)
+        /// <param name="settings">The map they run on: the Desktop map, or a game's Mouse controls.</param>
+        internal static void SetDesktop(bool on, DesktopControlsSettings? settings = null)
         {
-            if (_desktop == on) return;
+            if (on && settings != null)
+            {
+                // The paddles are written again when another map runs that uses them differently.
+                bool same = _desktopSettings is { } before && PaddleDoes(before, GamepadInputId.BackLeft) == PaddleDoes(settings, GamepadInputId.BackLeft)
+                    && PaddleDoes(before, GamepadInputId.BackRight) == PaddleDoes(settings, GamepadInputId.BackRight);
+                _desktopSettings = settings;
+                if (_desktop && same) return;
+            }
+            else if (_desktop == on) return;
             _desktop = on;
             _instance?.RefreshContext(force: true);
         }
+
+        private static DesktopControlsSettings? _desktopSettings;
+
+        private static bool PaddleDoes(DesktopControlsSettings settings, GamepadInputId id) => DesktopMap.KindOf(DesktopMap.Get(settings, id)) != DesktopFunctionKind.Nothing;
 
         /// <summary>
         /// What the chip sends for a back paddle while desktop controls are on: its stand-in key when its Desktop map
@@ -196,7 +209,7 @@ namespace Scarlett.Services
         /// Secondary-function paddles are left out by the caller: they keep their stand-in key everywhere.
         /// </summary>
         private static AllyController.Output DesktopPaddle(GamepadInputId id) =>
-            DesktopMap.KindOf(DesktopMap.Get(SettingsStore.Data.DesktopControls ?? new DesktopControlsSettings(), id)) != DesktopFunctionKind.Nothing
+            PaddleDoes(_desktopSettings ?? SettingsStore.Data.DesktopControls ?? new DesktopControlsSettings(), id)
                 ? new AllyController.Output(GamepadInputId.Nothing, SentinelOf(id))
                 : new AllyController.Output(GamepadInputId.Nothing, 0);
         private DateTime _chipAt, _lastTick;
