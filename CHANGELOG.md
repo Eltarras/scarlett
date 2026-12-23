@@ -10,6 +10,21 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   that say where the game is from ("Steam · Installed"); a sale and your achievements still show. Reported by
   [kyleconrad](https://github.com/kyleconrad) in [#336](https://github.com/Eltarras/scarlett/issues/336).
 
+- **Fixed: right after a restart, Scarlett could stop responding and be closed by Windows.** Windows' store for sign-ins
+  and keys can take a minute or more to answer then, and Scarlett waited for it before it drew anything. Now it starts
+  without waiting: friends, messages, achievements and Settings say they are checking and follow once Windows answers.
+  Until then nobody counts as signed out and no key as missing. Not tried on a handheld yet.
+
+- **Choosing Scarlett under Performance control is no longer blocked by Microsoft Defender.** Defender could take the
+  command Scarlett asked Windows to run as administrator for malware (Trojan:Win32/ClickFix.DBU!MTB), because it was a
+  hidden PowerShell unpacking a compressed script. It was refused after the admin prompt was approved (or with no prompt
+  at all, where Windows is set not to ask), and Scarlett said the prompt was declined. The script now goes in a readable
+  file, and the command runs it only if the file is exactly what Scarlett wrote. The same goes for every other step that
+  asks for an admin prompt: the frame counter's and Enhanced sleep's setup, the gamepad tasks, driver installs and the
+  Xbox button setup. If the switch is still blocked, or its file is missing or changed, Scarlett now says so instead of
+  blaming the prompt. The switch to Scarlett was tried on a Legion Go 2; the other steps were not
+  ([#394](https://github.com/Eltarras/scarlett/issues/394)).
+
 - **Fixed: an Epic game that needed an update didn't start and nothing said why.** Epic's games don't start until they
   are up to date. For a game installed through Scarlett the loading screen ran on until it gave up. It now says the game
   needs an update and offers it, and says so when it couldn't sign in to Epic. The update runs in Library → Downloads and
@@ -23,6 +38,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the year. What the store doesn't have is left out: Xbox has its genres only in English, and GOG in English, Spanish
   and Chinese, so in other languages the line goes without them. The year is the one the store gives, so a re-release
   can show its own. Suggested by Sami on Discord.
+
 - **Friends: a new page, with messages.** Your friends are on the left, those with new messages first, and the one you
   pick is on the right under a banner of their game with the last messages between you. **X** opens the conversation:
   answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as

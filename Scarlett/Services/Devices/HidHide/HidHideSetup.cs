@@ -321,13 +321,10 @@ namespace Scarlett.Services.Devices
                 DebugLogger.Log("[SystemButton] HidHide set-up: an input can't go into a script (the app folder, a controller path or the package name)");
                 return SystemButtonSetupResult.Failed;
             }
-            if (ElevatedCommand.Arguments(script) is not { } arguments)
-            {
-                DebugLogger.Log($"[SystemButton] HidHide set-up: the script ({script.Length} characters) is too long for Windows to start, even compressed");
-                return SystemButtonSetupResult.Failed;
-            }
+            using var staged = ElevatedScripts.Stage(script, "[SystemButton] HidHide set-up");
+            if (staged == null) return SystemButtonSetupResult.Failed;
             DebugLogger.Log($"[SystemButton] HidHide set-up ({reading.State}): asking for admin to run {string.Join(", ", plan.Calls)} (run {runId})");
-            var (startError, exitCode) = await RunElevatedAsync(arguments, "set-up").ConfigureAwait(false);
+            var (startError, exitCode) = await RunElevatedAsync(staged.Arguments, "set-up").ConfigureAwait(false);
             CopyLog(runId);
             var result = HidHideSetupRules.SetUpResult(startError, exitCode);
             DebugLogger.Log($"[SystemButton] HidHide set-up ended: {result} ({DescribeExit(startError, exitCode)})");
@@ -362,14 +359,11 @@ namespace Scarlett.Services.Devices
                 DebugLogger.Log("[SystemButton] HidHide removal: a recorded entry can't go into a script");
                 return SystemButtonSetupResult.Failed;
             }
-            if (ElevatedCommand.Arguments(script) is not { } arguments)
-            {
-                DebugLogger.Log($"[SystemButton] HidHide removal: the script ({script.Length} characters) is too long for Windows to start, even compressed");
-                return SystemButtonSetupResult.Failed;
-            }
+            using var staged = ElevatedScripts.Stage(script, "[SystemButton] HidHide removal");
+            if (staged == null) return SystemButtonSetupResult.Failed;
             DebugLogger.Log($"[SystemButton] HidHide removal: asking for admin to run {(plan.Calls.Count == 0 ? "nothing" : string.Join(", ", plan.Calls))}"
                 + $"{(plan.Uninstall ? ", then uninstall HidHide" : "")} (in effect {inEffect}, run {runId})");
-            var (startError, exitCode) = await RunElevatedAsync(arguments, "removal").ConfigureAwait(false);
+            var (startError, exitCode) = await RunElevatedAsync(staged.Arguments, "removal").ConfigureAwait(false);
             CopyLog(runId);
             var result = HidHideSetupRules.RemoveResult(startError, exitCode);
             DebugLogger.Log($"[SystemButton] HidHide removal ended: {result} ({DescribeExit(startError, exitCode)})");
