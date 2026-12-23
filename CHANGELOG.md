@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: small movements didn't bring the hidden mouse pointer back.** Scarlett puts the pointer away in a corner of the
+  screen while you use the controller, and put it back there after every small movement. Now small movements add up, in
+  every direction, and the pointer comes back where it was before. Gyro aiming and a mouse's jitter still don't bring it
+  back. Tried on a Legion Go 2: the pointer comes back, but quick flicks on its trackpad can still be missed.
+
 - **Library → Downloads: "Download first" on every waiting download.** It goes before the others and starts once the
   running one is through; the running one isn't interrupted ("Download now" does that). A mark shows which download is
   next. It is a button now, by touch, mouse, keyboard and controller, and Y does the same: it was called "Move up"
@@ -46,6 +51,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **The overlay's frame time graph is on the Stable channel too.** It came in 0.2.8 on the Experimental channel only:
   Settings → Overlay → Frame time, in the Compact and Full styles. It stays off until you choose it.
 
+- **Scarlett uses less power while nothing happens.** With games suspended it looked at the whole system once per
+  suspended process every three seconds; it now looks once for all of them, and only every half minute once nothing
+  has changed for two minutes. And an Xbox-compatible controller that lies still keeps sending the same report,
+  hundreds of times a second on a Legion Go 2: Scarlett no longer works out each one again. Once it has
+  lain still for a second, its reports are also read a few at a time, so the first press after a pause can arrive about
+  4 ms later; while it is in use nothing changes. Not tried on a handheld yet.
+
 - **Fixed: right after a restart, Scarlett could stop responding and be closed by Windows.** Windows' store for sign-ins
   and keys can take a minute or more to answer then, and Scarlett waited for it before it drew anything. Now it starts
   without waiting: friends, messages, achievements and Settings say they are checking and follow once Windows answers.
@@ -60,15 +72,24 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   never loaded before; that is fixed too. By [ibanezbass](https://github.com/ibanezbass) in
   [#393](https://github.com/Eltarras/scarlett/pull/393).
 
+- **Frame counter: the setup works where Windows restricts PowerShell, and says why when it fails.** Set up frame
+  counter could ask for administrator approval and then fail with "Windows didn't give your account access to the
+  graphics events", whatever had really gone wrong. Scarlett sent the approved command compressed. Microsoft Defender
+  can take such a command for malware and refuse it right after you approve it, and a PowerShell restriction refuses to
+  unpack it. It now goes as plain text and works under that restriction. When the setup still fails, the message gives
+  the likely reason and what to do: something on the device stopped it, Windows refused the change, a restart is needed,
+  or too many programs are recording Windows' events. In that last case Scarlett no longer asks for an approval that
+  wouldn't help. The log, and so Report a problem, now says which step failed, also when Scarlett sets the counter up
+  while taking device control, where a failure went unnoticed. Not tried on a handheld yet. Reported by Sami on Discord.
+
 - **Choosing Scarlett under Performance control is no longer blocked by Microsoft Defender.** Defender could take the
   command Scarlett asked Windows to run as administrator for malware (Trojan:Win32/ClickFix.DBU!MTB), because it was a
   hidden PowerShell unpacking a compressed script. It was refused after the admin prompt was approved (or with no prompt
   at all, where Windows is set not to ask), and Scarlett said the prompt was declined. The script now goes in a readable
-  file, and the command runs it only if the file is exactly what Scarlett wrote. The same goes for every other step that
-  asks for an admin prompt: the frame counter's and Enhanced sleep's setup, the gamepad tasks, driver installs and the
-  Xbox button setup. If the switch is still blocked, or its file is missing or changed, Scarlett now says so instead of
-  blaming the prompt. The switch to Scarlett was tried on a Legion Go 2; the other steps were not
-  ([#394](https://github.com/Eltarras/scarlett/issues/394)).
+  file, and the command runs it only if the file is exactly what Scarlett wrote. The same goes for the gamepad tasks,
+  driver installs and repairs, and the Xbox button setup. If the switch is still blocked, or its file is missing or
+  changed, Scarlett now says so instead of blaming the prompt. The switch to Scarlett was tried on a Legion Go 2; the
+  other steps were not ([#394](https://github.com/Eltarras/scarlett/issues/394)).
 
 - **Fixed: an Epic game that needed an update didn't start and nothing said why.** Epic's games don't start until they
   are up to date. For a game installed through Scarlett the loading screen ran on until it gave up. It now says the game
@@ -87,8 +108,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Friends: a new page, with messages.** Your friends are on the left, those with new messages first, and the one you
   pick is on the right under a banner of their game with the last messages between you. **X** opens the conversation:
   answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as
-  sent only once Xbox lists it: if Xbox takes one and doesn't list it, Scarlett says it isn't confirmed. Steam friends' messages open on Steam's own chat page inside Scarlett; Epic's can't
-  be shown yet. The Friends tab's icon counts the unread conversations, and a new message is announced while Scarlett
+  sent only once Xbox lists it: if Xbox takes one and doesn't list it, Scarlett says it isn't confirmed. Steam's and Epic's messages
+  are on the Experimental channel only. The Friends tab's icon counts the unread conversations, and a new Xbox message is announced while Scarlett
   is in front (Settings → Home → **Message pop-ups**). Nothing is checked while you play. Epic friends are now listed
   under Status unknown, as Epic doesn't say who is online, instead of Offline, and an empty page says what to do and has
   a button for it. A service you aren't signed in to
@@ -100,7 +121,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   connection, an open conversation is checked every 15 seconds instead. It ends when you leave the page or a game takes the
   screen. Pictures, clips and voice messages are now named, a friend whose settings don't allow messages is told apart
   from other failures, and when a service refuses, Scarlett stops asking it and says so, with a button to try again. The
-  live connection is unofficial, and hasn't been tried with a real account yet. **Settings → Accounts → Xbox chat** turns
+  live connection is unofficial. Tried on one Legion Go 2 so far: a message sent from it arrived, but a reply coming in
+  by itself isn't confirmed yet. **Settings → Accounts → Xbox chat** turns
   Xbox messages off: Scarlett then reads and sends none, and your Xbox friends stay in the list.
 
 - **Themes: the Friends tab has a title part and a messages action.** `friends.title` is the page's name and counts, and
@@ -458,6 +480,26 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   Lenovo's package is downloaded, checked and unpacked first, and your driver copied, before anything is deleted. If the
   fresh one doesn't work, your copy goes back at once. Scarlett says beforehand what the screen may do and what to do if
   the picture stays away. Not tried on a handheld yet.
+
+- **Friends: Steam messages in Scarlett, if you turn them on (experimental).** **X** on a Steam friend opens
+  the same conversation view as Xbox, with no web page in it. It is unofficial and Steam's terms don't allow it, so it is
+  off until you turn it on: beside the friend, where Scarlett first says what that means, or under Settings → Accounts →
+  **Steam chat**. It uses the Steam sign-in you already have, saves no messages,
+  and is connected only while the Friends page is open, never while you play. Friends see you online on Steam meanwhile,
+  unless you turn that off. If Steam refuses, Scarlett stops and says so. As Steam is
+  only connected on that page, its messages aren't announced elsewhere in Scarlett. Tried with one account so far: Steam
+  took the message, but we don't know yet that it arrived.
+
+- **Friends: Epic messages in Scarlett, if you turn them on (experimental).** **X** on an Epic friend opens the page
+  that turns it on, or use Settings → Accounts → **Epic chat**. It is unofficial and not approved by Epic, so it is off
+  until then, and the page says what it means first. Reading adds nothing to your Epic
+  account; the first message you send adds a signing key to it, which Epic needs and which runs out after 60 days. The key
+  is kept in Windows' safe storage and deleted when you turn Epic chat off or switch to Stable. Messages that aren't really signed by their
+  sender aren't shown, and if text chat is off in your Epic settings, Scarlett leaves it off. If Epic
+  doesn't let Scarlett in, the conversation says so and what you can do. As with Steam, its messages
+  aren't announced elsewhere in Scarlett. Tried with one
+  account so far: it connected and Epic took a message, but we don't know yet that it arrived, or that a reply comes in
+  by itself.
 
 ## 0.2.8 (2026-12-17)
 

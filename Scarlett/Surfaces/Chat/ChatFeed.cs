@@ -237,14 +237,15 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>A service's chat was turned on or off in Settings, or how it connects changed: what stands ends, and starts again if it is still wanted.</summary>
-        public void SettingChanged(FriendService service)
+        /// <param name="keepOpened">Not the player turning it off, but the update channel: what they had read stays read when it is back.</param>
+        public void SettingChanged(FriendService service, bool keepOpened = false)
         {
             if (LineOf(service) is not { } line) return;
             Disconnect(line);
             if (!line.Service.Can.Read)
             {
                 Forget(line, null);
-                if (line.Inbox.ForgetOpened(service)) SaveOpened();
+                if (!keepOpened && line.Inbox.ForgetOpened(service)) SaveOpened();
             }
             else if (_inFront) Look(nudged: true);
         }
@@ -281,7 +282,7 @@ namespace Scarlett.Surfaces
             try
             {
                 var page = await service.ConversationAsync(p.Id, continuation);
-                if (me != null && service.Me != me) return null; // signed in as somebody else meanwhile
+                if (!service.Can.Read || (me != null && service.Me != me)) return null; // turned off, or signed in as somebody else, meanwhile
                 if (page != null && continuation == null && number > _pageRead.GetValueOrDefault(p.Key))
                 {
                     if (_pages.Count >= MaxPages && !_pages.ContainsKey(p.Key)) _pages.Remove(_pages.Keys.First());
@@ -293,7 +294,7 @@ namespace Scarlett.Surfaces
             }
             catch (ChatRefusedException ex)
             {
-                Stop(line, ex);
+                if (Wanted(service, me)) Stop(line, ex);
                 return null;
             }
             catch (Exception ex)
@@ -305,8 +306,22 @@ namespace Scarlett.Surfaces
 
         /// <summary>Sends a text message once, on the player's press only. Taken or not known, the conversation says whether it is there.</summary>
         /// <param name="account">The account it was written as: signed in as another by now, it doesn't go.</param>
-        public async Task<ChatSend> SendAsync(Person p, string text, string? account = null) =>
-            LineOf(p.Service) is { Service: { Can.Send: true } service, Stop: ChatStop.None } && (account == null || service.Me == account) ? await service.SendAsync(p.Id, text) : ChatSend.Failed;
+        public async Task<ChatSend> SendAsync(Person p, string text, string? account = null)
+        {
+            if (LineOf(p.Service) is not { Service: var service } line || !Goes()) return ChatSend.Failed;
+            // Pressed while it still connects: the message waits for that, as sending, instead of failing at once.
+            if (service.NeedsLive && (!await StandsAsync(line) || !Goes())) return ChatSend.Failed;
+            string? me = service.Me;
+            try { return await service.SendAsync(p.Id, text); }
+            catch (ChatRefusedException ex)
+            {
+                // Said instead of taking it: it didn't go.
+                if (Wanted(service, me)) Stop(line, ex);
+                return ChatSend.Failed;
+            }
+
+            bool Goes() => line.Stop == ChatStop.None && service.Can.Send && (account == null || service.Me == account);
+        }
 
         /// <summary>The id the service gave the last message sent to this friend from here.</summary>
         public string? LastSentId(Person p) => LineOf(p.Service)?.Service.LastSentId(p.Id);
@@ -333,9 +348,9 @@ namespace Scarlett.Surfaces
             var now = DateTimeOffset.UtcNow;
             foreach (var line in _lines)
             {
-                if (!line.Service.Can.Read) continue;
                 if (line.Service.SignInUnreadable) continue; // what is known of the inbox stays; SignInAnswered looks again
-                if (!line.Service.SignedIn)
+                // Turned off in Settings is as signed out: nothing is asked, and nothing kept.
+                if (!line.Service.Can.Read || !line.Service.SignedIn)
                 {
                     Disconnect(line);
                     if (line.Inbox.Baselined || line.Account != null || line.Seen != null || line.Stop != ChatStop.None || line.NoLive) Forget(line, null);
@@ -376,7 +391,16 @@ namespace Scarlett.Surfaces
             if (!wanted || (line.Live != null && line.LiveAccount != line.Service.Me)) Disconnect(line);
             if (!wanted || line.Live != null || line.LiveFailures >= ChatLiveRule.MostFailures) return;
             var wait = ChatLiveRule.Wait(now, _shown, line.LiveBegan, line.LiveEnded, line.LiveFailures);
-            if (ChatLiveRule.HourlyWait(now, line.LiveHour) is var full && full > wait) wait = full;
+            if (ChatLiveRule.HourlyWait(now, line.LiveHour) is var full && full > TimeSpan.Zero)
+            {
+                // Nothing can be read or sent without it: said, rather than every message waiting and failing.
+                if (line.Service.NeedsLive)
+                {
+                    Stop(line, new ChatRefusedException(ChatStop.Often, $"connected {ChatLiveRule.MostAnHour} times within an hour"));
+                    return;
+                }
+                if (full > wait) wait = full;
+            }
             if (wait > TimeSpan.Zero)
             {
                 // The timer looks again by itself every so often; this is for when that is too late.
@@ -498,7 +522,10 @@ namespace Scarlett.Surfaces
         private async Task<bool> StandsAsync(Line line)
         {
             if (line.LiveUp) return true;
+            // Never a reason to connect by itself: with the screen off, or the page left, a read that is still due finds none.
+            if (Asleep || !_inFront || !Shows) return false;
             KeepLive(line, asleep: false, DateTimeOffset.UtcNow);
+            if (line.Stop != ChatStop.None) return false;
             var up = line.Up.Task;
             return await Task.WhenAny(up, Task.Delay(LivePatience)) == up && await up;
         }
@@ -546,8 +573,8 @@ namespace Scarlett.Surfaces
             try
             {
                 var conversations = await line.Service.InboxAsync();
-                // Another account by now, or refused meanwhile: not this one's answer, or not wanted any more.
-                if (!line.Service.SignedIn || (asked != null && line.Service.Me != asked) || line.Stop != ChatStop.None) return;
+                // Turned off or another account by now, or refused meanwhile: not this one's answer, or not wanted any more.
+                if (!line.Service.Can.Read || !line.Service.SignedIn || (asked != null && line.Service.Me != asked) || line.Stop != ChatStop.None) return;
                 if (conversations == null)
                 {
                     // Signed in, yet nothing to ask with (the sign-in couldn't be renewed, or no connection): as a failure,
@@ -568,7 +595,7 @@ namespace Scarlett.Surfaces
                 Changed?.Invoke();
                 if (_inFront) Read?.Invoke(line.Service.Service);
             }
-            catch (ChatRefusedException ex) { Stop(line, ex); }
+            catch (ChatRefusedException ex) { if (Wanted(line.Service, asked)) Stop(line, ex); }
             catch (Exception ex)
             {
                 line.Failures++;
@@ -576,6 +603,9 @@ namespace Scarlett.Surfaces
             }
             finally { line.Reading = false; }
         }
+
+        /// <summary>Whether a refusal still says something: chat is on, and not for another account than <paramref name="asked"/>.</summary>
+        private static bool Wanted(IChatService service, string? asked) => service.Can.Read && (asked == null || service.Me is not string me || me == asked);
 
         /// <summary>What went wrong, for the log. Only the services' own exceptions say more than their type: those are written here without text or names.</summary>
         private static string Describe(Exception ex) => ex is System.Net.Http.HttpRequestException or InvalidDataException or IOException ? $"{ex.GetType().Name} {ex.Message}" : ex.GetType().Name;

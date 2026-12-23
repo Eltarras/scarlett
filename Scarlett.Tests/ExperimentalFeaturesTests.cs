@@ -30,6 +30,8 @@ namespace Scarlett.Tests
                 ExperimentalFeature.PcXboxButtonQuickAccess, ExperimentalFeature.XboxButtonSetup,
                 ExperimentalFeature.RestWhilePlaying,
                 ExperimentalFeature.GraphicsDriverRepair,
+                ExperimentalFeature.SteamChat,
+                ExperimentalFeature.EpicChat,
             }, ExperimentalFeatures.All);
         }
 

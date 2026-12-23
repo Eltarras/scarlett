@@ -8,7 +8,7 @@ namespace Scarlett.Surfaces
     /// buttons go under it, and their words get shorter, before it does. XAML-free, so the tests can hold it.
     /// </summary>
     /// <param name="Stacked">The buttons are on a line of their own, under the friend.</param>
-    /// <param name="ShortWords">The play button says "Play", without the game (which is under the friend's name as well), and the other "Chat" for Steam's too.</param>
+    /// <param name="ShortWords">The play button says "Play", without the game (which is under the friend's name as well).</param>
     /// <param name="WideShade">The words reach across to the bright side of the game's art: the shade does too.</param>
     /// <param name="StatusLines">How many lines what the friend is doing may take: the strip has room for one.</param>
     /// <param name="Face">The size of the friend's picture.</param>
