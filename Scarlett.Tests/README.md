@@ -7,7 +7,7 @@ isn't the goal.
 dotnet test Scarlett.Tests/Scarlett.Tests.csproj --configuration Release
 ```
 
-About a minute with the build, 15 seconds of it for the tests. The [Build workflow](../.github/workflows/build.yml) runs them on every pull
+A minute or two with the build; the tests themselves take well under one. The [Build workflow](../.github/workflows/build.yml) runs them on every pull
 request and every push to `main`.
 
 ## The rule
@@ -49,6 +49,9 @@ does. `HomeHoldRules`, `RefreshPaceRules` and `IdleSleepRules` are examples.
 - It doesn't depend on the clock, the order tests run in, the computer's language or its speed. Pass the time in. Check
   that things happen in the right order, not that they are quick.
 - It never touches the network, the registry, a real device, an account, or files outside a temporary folder it deletes.
+- A new deletion of a whole folder, and any removal in a script that runs as administrator, fails the tests until it is
+  reviewed and listed (`AppDeletionTests`, `ElevatedScriptDeletionTests`; the message says how). Run a script only through
+  `HarmlessScript`, which keeps it in the test's folder: GitHub runs the tests as administrator.
 - It never returns early to pass. A test that needs Windows is a `[FactOnWindows]`, which shows as
   skipped elsewhere.
 
