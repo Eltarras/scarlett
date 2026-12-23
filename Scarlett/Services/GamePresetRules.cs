@@ -67,6 +67,17 @@ namespace Scarlett.Services
         public static int? FrameLimit(GamePreset? preset) => preset is { On: true } p ? p.FrameLimit : null;
 
         /// <summary>
+        /// The saved way of control in use on a power source (a PowerWays id, null = Manual): the running game's while its
+        /// preset is on (Manual there too, not the normal way), otherwise the normal one of that source.
+        /// </summary>
+        public static string? Way(GamePreset? preset, bool plugged, string? normalBattery, string? normalPlugged) =>
+            preset is { On: true } p ? (plugged ? p.WayPlugged : p.WayBattery) : (plugged ? normalPlugged : normalBattery);
+
+        /// <summary>Dynamic's saved frame rate target in use on a power source (FPS, 0 = never chosen), as <see cref="Way"/>.</summary>
+        public static int DynamicFps(GamePreset? preset, bool plugged, int normalBattery, int normalPlugged) =>
+            preset is { On: true } p ? (plugged ? p.DynamicFpsPlugged : p.DynamicFpsBattery) : (plugged ? normalPlugged : normalBattery);
+
+        /// <summary>
         /// Whether presets are put in force on this device (the <c>control</c> of <see cref="Wanted"/>). Where Scarlett
         /// controls performance, while it has the controls (another app holding them has the power limits, and a preset
         /// would fight it). Where it has no power control at all (a living-room PC, a handheld it doesn't know), always: a

@@ -234,7 +234,11 @@ namespace Scarlett.Services.Library
         /// shortcut started directly), so the loading screen can follow what that process starts.
         /// </summary>
         /// <param name="say">Tells the loading screen a step before the game starts (signing Steam in to the game's account).</param>
-        public static async Task<int?> LaunchAsync(Game game, Action<string>? say = null)
+        /// <param name="refused">
+        /// Legendary didn't start the game, and why. It signs in and looks for an update first, so this can come seconds
+        /// after this returns, on another thread. Not called for a game the Epic launcher can start instead: that is tried.
+        /// </param>
+        internal static async Task<int?> LaunchAsync(Game game, Action<string>? say = null, Action<Downloads.LegendaryRefusal>? refused = null)
         {
             var options = GameLaunchOptions.Get(game);
             if (options != null && !GameLaunchOptions.Supports(game))
@@ -267,18 +271,27 @@ namespace Scarlett.Services.Library
                 if (options != null)
                 {
                     var result = await Downloads.Legendary.RunAsync(GameLaunchOptions.LegendaryCommand(game, options));
-                    if (result.Code != 0) throw new InvalidOperationException(L10n.Get("LegendaryLaunchOptionsFailed"));
+                    if (Downloads.LegendaryLaunchCheck.Read(result.Code, result.Output) is { } reason)
+                    {
+                        DebugLogger.Log($"[Library] Legendary didn't start {game.Key}: {reason}");
+                        // Only the reasons that have nothing to do with the options have a message of their own.
+                        if (reason == Downloads.LegendaryRefusal.Other || game.LaunchKind == LaunchKind.Uri)
+                            throw new InvalidOperationException(L10n.Get("LegendaryLaunchOptionsFailed"));
+                        refused?.Invoke(reason);
+                        return null;
+                    }
                     Notify();
                     return null;
                 }
                 _ = Downloads.Legendary.RunAsync($"launch {game.SourceId}").ContinueWith(t =>
                 {
-                    if (t.IsFaulted || t.Result.Code != 0)
-                    {
-                        DebugLogger.Log("[Library] Legendary launch failed");
-                        if (game.LaunchKind == LaunchKind.Uri)
-                            _ = Windows.System.Launcher.LaunchUriAsync(new Uri(game.LaunchTarget));
-                    }
+                    var reason = t.IsCompletedSuccessfully
+                        ? Downloads.LegendaryLaunchCheck.Read(t.Result.Code, t.Result.Output) : Downloads.LegendaryRefusal.Other;
+                    if (reason == null) return;
+                    DebugLogger.Log($"[Library] Legendary didn't start {game.Key}: {reason}");
+                    if (game.LaunchKind == LaunchKind.Uri)
+                        _ = Windows.System.Launcher.LaunchUriAsync(new Uri(game.LaunchTarget));
+                    else refused?.Invoke(reason.Value);
                 });
                 Notify();
                 return null;

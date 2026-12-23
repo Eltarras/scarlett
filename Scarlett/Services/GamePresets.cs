@@ -408,22 +408,19 @@ namespace Scarlett.Services
             var live = ReadLive();
             if (read.ElapsedMilliseconds > SlowMs) DebugLogger.Log($"[GamePreset] reading the settings in use took {read.ElapsedMilliseconds} ms");
             var choices = job.Values == null ? null : Choices(live);
-            PresetValues target;
-            bool rsrDue;
-            lock (StateGate)
-            {
-                NoteNormalRsr();
-                // Outside a preset, a change still waiting on the driver is the normal setting, not what the driver has: the
-                // last game's AFMF going off, or one the player just turned on.
-                var normal = GamePresetRules.Normal(d.GamePresetApplied, d.GamePresetNormal, Meant(live, dropped), d.GamePresetUnfinished);
-                rsrDue = job.Values?.Rsr == true || want == null || normal.Rsr == true;
-                // What the device can't be set to now (a mode the display doesn't list, a fan mode it doesn't have) is the normal one.
-                target = GamePresetRules.Target(job.Values == null ? null : GamePresetEdits.Usable(job.Values, choices!, normal), normal);
-                d.GamePresetApplied = want;
-                d.GamePresetNormal = normal.Copy(); // kept while the normal settings are written back too, until they are
-                d.GamePresetUnfinished = true;
-            }
-            SettingsStore.Save();
+            lock (StateGate) NoteNormalRsr();
+            // Outside a preset, a change still waiting on the driver is the normal setting, not what the driver has: the
+            // last game's AFMF going off, or one the player just turned on.
+            PresetSwitch.Run(want, job.Values, choices, Meant(live, dropped),
+                change: step => { lock (StateGate) SaveSwitch(d, step(SwitchState(d))); },
+                save: SettingsStore.Save,
+                write: (target, normal) => WriteSwitch(want, job, target, normal, live));
+        }
+
+        /// <summary>The switch's writes to the device, from <paramref name="live"/> to <paramref name="target"/>.</summary>
+        private static void WriteSwitch(string? want, Job job, PresetValues target, PresetValues normal, PresetValues live)
+        {
+            bool rsrDue = job.Values?.Rsr == true || want == null || normal.Rsr == true;
             DebugLogger.Log(want != null
                 ? $"[GamePreset] {job.Name ?? want}'s preset in force ({GamePresetRules.Describe(target)})"
                 : $"[GamePreset] normal settings back ({GamePresetRules.Describe(target)})");
@@ -436,12 +433,22 @@ namespace Scarlett.Services
             if (owed && !_paceResetOwed)
                 DebugLogger.Log("[GamePreset] the refresh rate changed under a game: Scarlett's window gets its frame pace back when it is next in front");
             _paceResetOwed = owed;
-            lock (StateGate)
-            {
-                d.GamePresetUnfinished = false;
-                if (want == null) d.GamePresetNormal = null;
-            }
-            SettingsStore.Save();
+        }
+
+        /// <summary>What the settings say about the last switch: under <see cref="StateGate"/> where the worker may be changing it.</summary>
+        private static PresetSwitch.State SwitchState(ScarlettSettingsData d) =>
+            new(Applied: d.GamePresetApplied, Unfinished: d.GamePresetUnfinished, Normal: d.GamePresetNormal);
+
+        /// <summary>
+        /// The other way round. Another save of the settings can fall in between, and shouldn't find a switch unfinished
+        /// without the normal settings: so "unfinished" comes last when a switch starts, and goes first when it ends.
+        /// </summary>
+        private static void SaveSwitch(ScarlettSettingsData d, PresetSwitch.State state)
+        {
+            if (!state.Unfinished) d.GamePresetUnfinished = false;
+            d.GamePresetApplied = state.Applied;
+            d.GamePresetNormal = state.Normal;
+            if (state.Unfinished) d.GamePresetUnfinished = true;
         }
 
         /// <summary>
@@ -473,11 +480,7 @@ namespace Scarlett.Services
         }
 
         /// <summary>The normal settings: those kept while a preset is in force, otherwise what the device has.</summary>
-        private static PresetValues NormalNow()
-        {
-            var d = SettingsStore.Data;
-            return (d.GamePresetApplied != null || d.GamePresetUnfinished) && d.GamePresetNormal is { } kept ? kept.Copy() : ReadLive();
-        }
+        private static PresetValues NormalNow() => PresetSwitch.Kept(SwitchState(SettingsStore.Data)) ?? ReadLive();
 
         /// <summary>
         /// What the device has now, as a preset holds it: the display mode Windows keeps (a game's own full-screen mode
@@ -621,8 +624,7 @@ namespace Scarlett.Services
         private static PresetValues? KeptNormal()
         {
             var d = SettingsStore.Data;
-            lock (StateGate)
-                return (d.GamePresetApplied != null || d.GamePresetUnfinished) && d.GamePresetNormal is { } kept ? kept.Copy() : null;
+            lock (StateGate) return PresetSwitch.Kept(SwitchState(d));
         }
 
         /// <summary>

@@ -164,12 +164,11 @@ namespace Scarlett.Tests
         /// The trace part, run (not elevated) against a key of the test's own under HKCU, in PowerShell's full and constrained
         /// language modes: the rules it leaves are the ones .NET builds, and it says how each went.
         /// </summary>
-        [Theory]
+        [TheoryOnWindows]
         [InlineData("FullLanguage")]
         [InlineData("ConstrainedLanguage")]
         public void TheScriptExtendsRulesAsWindowsWouldInEitherLanguageMode(string mode)
         {
-            if (!OperatingSystem.IsWindows()) return;
             string name = "ScarlettTest-" + Guid.NewGuid().ToString("N");
             byte[] shipped = Convert.FromHexString(FpsSetup.ShippedDefaultRule);
             // A denial, and an entry for the player that isn't enough. (The shipped rule has its owner and group behind the list.)
@@ -196,10 +195,9 @@ namespace Scarlett.Tests
         }
 
         /// <summary>A rule with an audit list and an empty list, one with room to spare in its list, and two whose sizes are wrong.</summary>
-        [Fact]
+        [FactOnWindows]
         public void UnusualRulesAreExtendedAndBrokenOnesLeftAlone()
         {
-            if (!OperatingSystem.IsWindows()) return;
             string name = "ScarlettTest-" + Guid.NewGuid().ToString("N");
             byte[] audited = Bytes("O:BAG:SYD:S:(AU;SAFA;0x80;;;WD)"), plain = Bytes("O:BAG:SYD:(A;;0x120fff;;;BA)");
             int list = BitConverter.ToInt32(plain, 16), size = BitConverter.ToUInt16(plain, list + 2);
@@ -228,10 +226,9 @@ namespace Scarlett.Tests
             + FpsSetup.TraceFragment(Player).Replace(Key, @"HKCU:\Software\" + name) + "\n$traceWhy -join ','\n[string]$traceOk");
 
         /// <summary>Line breaks, quotes, backslashes and the exit code survive the way the setup is really started.</summary>
-        [Fact]
+        [FactOnWindows]
         public void PowerShellRunsTheReadableCommandAndKeepsItsExitCode()
         {
-            if (!OperatingSystem.IsWindows()) return;
             const string script = """"
                 $ErrorActionPreference = 'Stop'
                 # a comment ends with its line
@@ -240,13 +237,11 @@ namespace Scarlett.Tests
                 Write-Output (Say "$path|é|""x""")
                 exit 7
                 """";
-            var start = new ProcessStartInfo(ElevatedCommand.PowerShell, ElevatedCommand.Readable(script)!)
-            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = System.Text.Encoding.Latin1 };
-            start.Environment.Remove("PSModulePath");
-            using var process = Process.Start(start)!;
-            string output = process.StandardOutput.ReadToEnd();
-            process.WaitForExit();
-            Assert.Equal(7, process.ExitCode);
+            Assert.Equal(TestPowerShell.Program, ElevatedCommand.PowerShell, ignoreCase: true);
+            var (code, output, _) = TestPowerShell.Run(
+                new ProcessStartInfo(ElevatedCommand.PowerShell, ElevatedCommand.Readable(script)!) { StandardOutputEncoding = System.Text.Encoding.Latin1, WorkingDirectory = AppContext.BaseDirectory },
+                "The readable command", TestPowerShell.Limit);
+            Assert.Equal(7, code);
             Assert.StartsWith(@"<C:\a b\|", output);
             Assert.EndsWith("|\"x\">", output.Trim());
         }
@@ -271,22 +266,20 @@ namespace Scarlett.Tests
         /// <summary>.NET may lay the parts of a rule out in another order; both sides are compared as Windows reads them.</summary>
         private static byte[] Canonical(byte[] rule) => Bytes(new RawSecurityDescriptor(rule, 0));
 
+        /// <summary>Runs a script that works on a key of the test's own: one that still names the device's rules never starts.</summary>
         private static string Run(string script)
         {
-            string file = Path.Combine(Path.GetTempPath(), "scarlett-rules-" + Guid.NewGuid().ToString("N") + ".ps1");
-            File.WriteAllText(file, script, new System.Text.UTF8Encoding(true));
+            Assert.DoesNotContain("HKLM", script, StringComparison.OrdinalIgnoreCase);
+            string folder = Path.Combine(Path.GetTempPath(), "scarlett-rules-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
             try
             {
-                var start = new ProcessStartInfo(ElevatedCommand.PowerShell, "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + file + "\"")
-                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
-                // The build runs from PowerShell 7, whose module folders Windows PowerShell can't load from.
-                start.Environment.Remove("PSModulePath");
-                using var process = Process.Start(start)!;
-                string output = process.StandardOutput.ReadToEnd();
-                process.WaitForExit();
+                string file = Path.Combine(folder, "rules.ps1");
+                File.WriteAllText(file, script, new System.Text.UTF8Encoding(true));
+                string output = TestPowerShell.Run(file, folder, TestPowerShell.Limit).Output;
                 return string.Join("|", output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
             }
-            finally { File.Delete(file); }
+            finally { Directory.Delete(folder, recursive: true); }
         }
     }
 }
