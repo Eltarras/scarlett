@@ -247,11 +247,14 @@ namespace Scarlett.Tests
         private static Dictionary<string, string[]> TraceRule => new()
         {
             ["ftKey"] = new[] { @"'HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Security'" },
-            ["ftName"] = new[] { "[string]$ftRule.Key" },
+            ["ftName"] = new[] { "in @($ftRules.Keys)" },
+            // The frame counter's own session and the three graphics providers, each with the right the player gets.
+            ["ftRules"] = new[] { "[ordered]@{ '5c2f6d0e-8a41-4f7b-b9d3-6e1a27c4f0a9' = 1185 'ca11c036-0102-4a2d-a6ad-f03cfed5d3c9' = 128"
+                + " '783aca0a-790e-4d7f-8451-aa850511c6b9' = 128 '802ec45a-1e99-4b83-9920-87c98277ba9d' = 128 }" },
         };
 
         // PowerShell's own, the record of what a run added (which is what its undo takes back), and the files the set-up copies.
-        private static readonly string[] Given = { "_", "null", "false", "true", "PSScriptRoot", "did", "ftRule", "pinned" };
+        private static readonly string[] Given = { "_", "null", "false", "true", "PSScriptRoot", "did", "pinned" };
 
         private const string WhatToDo = "\nIf it is meant, check that it can only take what Scarlett put there, then add it to the list in ElevatedScriptDeletionTests"
             + " with what it takes, and run it beside other files in ElevatedScriptRunTests when it deletes a folder.";
