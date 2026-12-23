@@ -208,6 +208,14 @@ namespace Scarlett.Tests
         public void AResumedGameGetsWhatItsControllerNeeds(bool switchedOff, bool missed, bool reconnect, bool steam, bool there, object step) =>
             Assert.Equal((ControllerStep)step, AfterResume(switchedOff, missed, reconnect, steam, () => there));
 
+        [Fact]
+        public void WhetherTheGameIsStillThereIsOnlyAskedWhereItDecides()
+        {
+            // Asking looks at each of its processes, and logs those that have ended.
+            Assert.Equal(ControllerStep.TellWindows, AfterResume(false, true, true, steamInput: false, () => throw new InvalidOperationException("asked")));
+            Assert.Equal(ControllerStep.Nothing, AfterResume(false, false, false, steamInput: true, () => throw new InvalidOperationException("asked")));
+        }
+
         [Theory]
         [InlineData(1500, 1000L, 1500)]
         [InlineData(3000, 1000L, 0)]

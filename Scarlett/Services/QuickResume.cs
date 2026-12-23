@@ -698,7 +698,8 @@ namespace Scarlett.Services
                     await Task.Delay(400);
                     if (!GameSession.IsForeground(hwnd)) LaunchMonitor.BringToFront(hwnd);
                 }
-                var step = QuickResumeRules.AfterResume(controllerOff, missedDevices, reconnect, steamApp != null, () => hwnd != IntPtr.Zero || AnyAlive(entry));
+                var step = QuickResumeRules.AfterResume(switchedOff: controllerOff, missed: missedDevices, reconnect: reconnect,
+                    steamInput: steamApp != null, stillThere: () => hwnd != IntPtr.Zero || AnyAlive(entry));
                 if (step == QuickResumeRules.ControllerStep.SwitchOn)
                 {
                     // The game took the controller going away while it ran, before sleep; now it gets it back, running.
