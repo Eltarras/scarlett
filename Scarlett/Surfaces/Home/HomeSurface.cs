@@ -1469,7 +1469,7 @@ namespace Scarlett.Surfaces
                     case HomeRowRingMove.Scroll: _ring.Glide(motion.Glide(scrollSpeed), to); break;
                 }
                 _ringTo = to;
-                _ringShown = rowHasCursor;
+                _ringShown = rowHasCursor && _tiles[index].Cartridge == null; // a cartridge has no ring (UpdateRowRing)
                 _ringRest = rest;
                 _ringScroll = _scrollTarget;
             }
