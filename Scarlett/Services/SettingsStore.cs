@@ -20,13 +20,8 @@ namespace Scarlett.Services
             get
             {
                 if (_data != null) return _data;
-                bool hasSettings = File.Exists(PathOnDisk);
-                try
-                {
-                    if (hasSettings)
-                        _data = JsonSerializer.Deserialize(File.ReadAllText(PathOnDisk), ScarlettJsonContext.Default.ScarlettSettingsData);
-                }
-                catch (Exception ex) { DebugLogger.Log($"[Settings] read failed: {ex.Message}"); }
+                _data = SafeFile.Read(PathOnDisk, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.ScarlettSettingsData));
+                bool hasSettings = _data != null;
                 _data ??= new ScarlettSettingsData();
                 // Older settings without a clip preference still use the original default.
                 if (!hasSettings) _data.QuickResumeClipsWhere = "off";
@@ -99,20 +94,20 @@ namespace Scarlett.Services
             Write(Data);
             var ui = _ui;
             if (ui == null || ui.HasThreadAccess) Changed?.Invoke();
-            // Off the UI thread: the file is written now, the listeners hear of it on their own thread. Nothing when the
-            // queue is gone (Scarlett is closing).
+            // Off the UI thread: the listeners hear of it on their own thread. Nothing when the queue is gone (Scarlett is
+            // closing).
             else ui.TryEnqueue(() => Changed?.Invoke());
         }
 
-        // One save at a time: game presets save from their own worker while the UI thread may save too, and two writes of
-        // the file at once would fail one of them.
+        // One save at a time: game presets save from their own worker while the UI thread may save too, and the newer
+        // settings must be the ones handed over last. The file itself is written off this thread (SafeFile).
         private static readonly object WriteGate = new();
 
         private static void Write(ScarlettSettingsData data)
         {
             lock (WriteGate)
             {
-                try { File.WriteAllText(PathOnDisk, JsonSerializer.Serialize(data, ScarlettJsonContext.Default.ScarlettSettingsData)); }
+                try { SafeFile.Write(PathOnDisk, JsonSerializer.Serialize(data, ScarlettJsonContext.Default.ScarlettSettingsData)); }
                 catch (Exception ex) { DebugLogger.Log($"[Settings] save failed: {ex.Message}"); }
             }
         }
@@ -124,7 +119,12 @@ namespace Scarlett.Services
             // A key leaves the file only once the Credential Locker holds it, so a failure never loses it.
             if (Move(d.LegacySteamGridDbApiKey, "SteamGridDB")) d.LegacySteamGridDbApiKey = null;
             if (Move(d.LegacyIsThereAnyDealKey, "IsThereAnyDeal")) d.LegacyIsThereAnyDealKey = null;
-            Write(d);
+            // The version before holds the keys as plain text: it isn't kept as the backup.
+            lock (WriteGate)
+            {
+                try { SafeFile.WriteWithBackup(PathOnDisk, JsonSerializer.Serialize(d, ScarlettJsonContext.Default.ScarlettSettingsData)); }
+                catch (Exception ex) { DebugLogger.Log($"[Settings] save failed: {ex.Message}"); }
+            }
             DebugLogger.Log("[Settings] moved API keys to the Credential Locker");
 
             static bool Move(string? legacy, string name) =>

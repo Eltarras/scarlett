@@ -42,7 +42,7 @@ namespace Scarlett.Tests
             // The mirror above is read the same way: a source-generated context keeps a property's initial value when
             // its key is missing.
             string store = Source("Scarlett", "Services", "SettingsStore.cs");
-            Assert.Contains("JsonSerializer.Deserialize(File.ReadAllText(PathOnDisk), ScarlettJsonContext.Default.ScarlettSettingsData)", store);
+            Assert.Contains("JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.ScarlettSettingsData)", store);
         }
 
         [Fact]

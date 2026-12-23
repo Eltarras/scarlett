@@ -176,10 +176,8 @@ namespace Scarlett.Services.Library
         {
             try
             {
-                if (File.Exists(PlayedPath))
-                    _played = JsonSerializer.Deserialize(File.ReadAllText(PlayedPath), ScarlettJsonContext.Default.DictionaryStringInt64) ?? new();
-                if (File.Exists(CachePath))
-                    _games = JsonSerializer.Deserialize(File.ReadAllText(CachePath), ScarlettJsonContext.Default.ListGame) ?? new();
+                _played = SafeFile.Read(PlayedPath, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.DictionaryStringInt64)) ?? new();
+                _games = SafeFile.Read(CachePath, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.ListGame)) ?? new();
                 GameNames.Apply(_games);
                 ApplyLearnedPrograms(_games);
                 foreach (var m in ManualLibrary.Entries.Concat(EmulatedLibrary.Entries))
@@ -403,8 +401,8 @@ namespace Scarlett.Services.Library
         {
             try
             {
-                File.WriteAllText(CachePath, JsonSerializer.Serialize(_games, ScarlettJsonContext.Default.ListGame));
-                File.WriteAllText(PlayedPath, JsonSerializer.Serialize(_played, ScarlettJsonContext.Default.DictionaryStringInt64));
+                SafeFile.Write(CachePath, JsonSerializer.Serialize(_games, ScarlettJsonContext.Default.ListGame));
+                SafeFile.Write(PlayedPath, JsonSerializer.Serialize(_played, ScarlettJsonContext.Default.DictionaryStringInt64));
             }
             catch (Exception ex)
             {

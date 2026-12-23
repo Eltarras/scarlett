@@ -281,6 +281,8 @@ namespace Scarlett
             SafeStart.EndRun(arguments.Length > 0 ? "restarting with " + arguments : "restarting");
             try { _window?.ShutDown(); } catch { }
             XboxMode.StopWatching();
+            // The restart ends this process without the usual clean-up: the last saves first.
+            SafeFile.Flush();
             // Only returns if Windows couldn't restart Scarlett; quit then, as switching to desktop does.
             var failure = Microsoft.Windows.AppLifecycle.AppInstance.Restart(arguments);
             DebugLogger.Log($"[App] restart failed: {failure}");

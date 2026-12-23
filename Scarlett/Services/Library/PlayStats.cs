@@ -527,20 +527,12 @@ namespace Scarlett.Services.Library
 
         // ── Files ──────────────────────────────────────────────────────
 
-        private static Dictionary<string, long> Load(string path)
-        {
-            try
-            {
-                if (File.Exists(path))
-                    return JsonSerializer.Deserialize(File.ReadAllText(path), ScarlettJsonContext.Default.DictionaryStringInt64) ?? new();
-            }
-            catch (Exception ex) { DebugLogger.Log($"[Playtime] read {Path.GetFileName(path)} failed: {ex.Message}"); }
-            return new();
-        }
+        private static Dictionary<string, long> Load(string path) =>
+            SafeFile.Read(path, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.DictionaryStringInt64)) ?? new();
 
         private static void Store(string path, Dictionary<string, long> data)
         {
-            try { File.WriteAllText(path, JsonSerializer.Serialize(data, ScarlettJsonContext.Default.DictionaryStringInt64)); }
+            try { SafeFile.Write(path, JsonSerializer.Serialize(data, ScarlettJsonContext.Default.DictionaryStringInt64)); }
             catch (Exception ex) { DebugLogger.Log($"[Playtime] save {Path.GetFileName(path)} failed: {ex.Message}"); }
         }
     }

@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **A power cut in the middle of a save no longer resets Scarlett.** If the battery died or Scarlett was ended just as it
+  saved, the file could be left empty or cut short. The next start then opened first-run setup, or was missing the
+  games you added, your play times, your record of achievements or the art you picked, and the next save made that
+  permanent. Each save is now written beside the old file and only then takes its place, and the version before is
+  kept: if a file is damaged all the same, Scarlett goes back to that version and puts the damaged one aside. A file
+  that another program holds for a moment, such as an antivirus scan, is no longer taken for an empty one either. Not
+  tried on a handheld yet.
+
 - **Legion Go: setting the power limit to Not set gives power back.** Stepping the limit down past the lowest value to
   Not set showed Not set, but the last limit, usually the lowest, stayed, and games could run very slowly with no limit
   shown. The same happened when the charger was plugged in or out and only the other power source had a limit. Scarlett
