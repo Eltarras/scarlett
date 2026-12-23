@@ -61,12 +61,18 @@ namespace Scarlett.Services.Library
         private readonly SemaphoreSlim _one = new(1, 1);
         /// <summary>One that isn't stored yet, or couldn't be: used until it is, or Scarlett closes.</summary>
         private EpicChatKey? _unsaved;
-        private int _forgotten;
+        /// <summary>The next key on its way to Windows: it reads as stored already, but may still be refused.</summary>
+        private Task<bool>? _storing;
+        private volatile int _forgotten;
+
+        /// <summary>How often what is kept was deleted: noted as the player presses send, so that turning chat off counts from then on.</summary>
+        public int Forgotten => _forgotten;
 
         /// <summary>Deletes what is kept. False when it couldn't be.</summary>
         public async Task<bool> ForgetAsync()
         {
             _unsaved = null;
+            _storing = null;
             _forgotten++;
             // Both asked for now, so that nothing stored from here on is what they delete.
             Task<bool> key = set(Key, null), next = set(Next, null);
@@ -75,13 +81,14 @@ namespace Scarlett.Services.Library
 
         /// <summary>The account's key, for a message being sent now; null when there is none to use, and nothing is sent.</summary>
         /// <param name="register">Asks Epic to certify the key with this private half (only its public half is sent), and gives the certificate.</param>
-        public async Task<EpicChatKey?> ForAsync(string me, Func<byte[], Task<string>> register, Func<DateTimeOffset> now)
+        /// <param name="before"><see cref="Forgotten"/> when the message was sent off: with chat turned off since, also if it is on again,
+        /// nothing is asked of Epic or stored, and there is no key.</param>
+        public async Task<EpicChatKey?> ForAsync(string me, Func<byte[], Task<string>> register, Func<DateTimeOffset> now, int before)
         {
             await _one.WaitAsync();
             try
             {
-                // Turned off while anything below is waited for: nothing is asked of Epic or stored any more, and nothing is sent.
-                int before = _forgotten;
+                if (before != _forgotten) return null; // and again after everything waited for below
                 var kept = _unsaved;
                 if (kept?.Usable(me, now()) == true) return kept;
                 if (kept == null)
@@ -101,15 +108,24 @@ namespace Scarlett.Services.Library
                 if (next == null || next.Account != me || now() - next.Made >= TimeSpan.FromDays(1) || next.Made - now() >= TimeSpan.FromDays(1))
                 {
                     next = new EpicChatKey(me, RandomNumberGenerator.GetBytes(32), now(), None);
-                    // Stored for certain, not only on its way, before Epic is asked.
-                    var storing = set(Next, next.Save());
-                    bool there = await Task.WhenAny(storing, (wait ?? Task.Delay)(StorePatience)) == storing && await storing;
+                    _storing = set(Next, next.Save());
+                }
+                // Stored for certain, not only on its way, before Epic is asked; also one an earlier message gave up waiting for.
+                if (_storing is { } storing)
+                {
+                    bool ended = await Task.WhenAny(storing, (wait ?? Task.Delay)(StorePatience)) == storing;
                     if (before != _forgotten) return null;
-                    if (!there)
+                    if (ended) _storing = null;
+                    if (!ended || !await storing)
                     {
                         log("a new signing key couldn't be stored, so Epic wasn't asked for one");
                         return old;
                     }
+                    // Windows may have refused to delete the one from before in the meantime: then no other is needed.
+                    var stored = await read(Key);
+                    if (before != _forgotten) return null;
+                    if (stored.State == SecretState.NotKnown) return Unread();
+                    if (EpicChatKey.Load(stored.Value) is { } again && again.Usable(me, now())) return again;
                 }
                 string certificate;
                 try { certificate = await register(next.Seed); }

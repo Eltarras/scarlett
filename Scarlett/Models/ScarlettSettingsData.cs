@@ -102,6 +102,9 @@ namespace Scarlett.Models
         /// unofficial and that the first message adds a key to the account. Null until then.
         /// </summary>
         public string? EpicChatAccount { get; set; }
+
+        /// <summary>Epic chat was turned off and Windows hasn't confirmed yet that the signing key is deleted; the next start tries again.</summary>
+        public bool EpicChatKeyLeft { get; set; }
         /// <summary>
         /// Xbox messages in Scarlett are turned off (XboxChat). On otherwise for anyone signed in to Xbox here: they use the
         /// sign-in the player already made.

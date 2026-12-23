@@ -321,7 +321,7 @@ namespace Scarlett.Tests
             var (_, _, leave) = await UpAsync(epic);
             Assert.Empty((await epic.Session.ConversationAsync(Kai, null).WaitAsync(Soon)).Page.Messages);
             var kept = new Kept();
-            Task<EpicChatKey?> Key() => kept.Keys.ForAsync(Me, epic.Session.RegisterAsync, () => DateTimeOffset.UtcNow);
+            Task<EpicChatKey?> Key() => kept.ForAsync(Me, seed => epic.Session.RegisterAsync(seed), () => DateTimeOffset.UtcNow);
 
             Assert.Equal((ChatSend.Accepted, "201, message id given"), await epic.Session.SendAsync(Kai, "hi <3", Key, () => true).WaitAsync(Soon));
             Assert.DoesNotContain(Convert.ToBase64String(EpicChatKey.Load(kept.Values[EpicChatKeys.Key])!.Seed), epic.Posted.First().Body); // only the public half goes
@@ -417,6 +417,9 @@ namespace Scarlett.Tests
             /// <summary>While set, what is stored counts for reading, and whether it was kept isn't said yet.</summary>
             public TaskCompletionSource<bool>? Slow;
 
+            /// <summary>For a message sent off now.</summary>
+            public Task<EpicChatKey?> ForAsync(string me, Func<byte[], Task<string>> register, Func<DateTimeOffset> now) => Keys.ForAsync(me, register, now, Keys.Forgotten);
+
             public Kept(Func<TimeSpan, Task>? wait = null) => Keys = new EpicChatKeys(name => Task.FromResult(Unreadable ? default : Secret.Of(Values.GetValueOrDefault(name))), (name, value) =>
             {
                 if (value != null && Full) return Task.FromResult(false); // as SecretStore: what was stored before stays
@@ -433,22 +436,22 @@ namespace Scarlett.Tests
             var now = Now;
             var asked = new List<string>();
             Task<string> Lost(byte[] seed) { asked.Add(Convert.ToBase64String(seed)); throw new IOException(); }
-            Assert.Null(await kept.Keys.ForAsync(Me, Lost, () => now));
+            Assert.Null(await kept.ForAsync(Me, Lost, () => now));
             now += TimeSpan.FromHours(23);
-            Assert.Null(await kept.Keys.ForAsync(Me, Lost, () => now));
+            Assert.Null(await kept.ForAsync(Me, Lost, () => now));
             Assert.Single(asked.Distinct());
             now += TimeSpan.FromHours(2);
-            var key = await kept.Keys.ForAsync(Me, seed => { asked.Add(Convert.ToBase64String(seed)); return Task.FromResult("cert"); }, () => now);
+            var key = await kept.ForAsync(Me, seed => { asked.Add(Convert.ToBase64String(seed)); return Task.FromResult("cert"); }, () => now);
             Assert.Equal((2, "cert", now), (asked.Distinct().Count(), key!.Certificate, key.Made));
             Assert.Equal(new[] { EpicChatKeys.Key }, kept.Values.Keys);
             // From now on nothing is asked, until it is replaced at half its life; and if that doesn't work, it is still good.
             now += TimeSpan.FromDays(29);
-            Assert.Equal(key.Save(), (await kept.Keys.ForAsync(Me, Lost, () => now))!.Save());
+            Assert.Equal(key.Save(), (await kept.ForAsync(Me, Lost, () => now))!.Save());
             Assert.Equal(3, asked.Count);
             now += TimeSpan.FromDays(2);
-            Assert.Equal(key.Save(), (await kept.Keys.ForAsync(Me, Lost, () => now))!.Save());
+            Assert.Equal(key.Save(), (await kept.ForAsync(Me, Lost, () => now))!.Save());
             Assert.Equal(4, asked.Count);
-            Assert.Null(await kept.Keys.ForAsync(Kai, Lost, () => now)); // never another account's
+            Assert.Null(await kept.ForAsync(Kai, Lost, () => now)); // never another account's
         }
 
         [Fact]
@@ -456,13 +459,13 @@ namespace Scarlett.Tests
         {
             int asked = 0;
             Task<string> Never(byte[] _) { asked++; return Task.FromResult("cert"); }
-            Assert.Null(await new Kept { Full = true }.Keys.ForAsync(Me, Never, () => Now));
+            Assert.Null(await new Kept { Full = true }.ForAsync(Me, Never, () => Now));
             // A renewal that can't be kept isn't asked for either: the key from before goes on being used.
             var kept = new Kept();
-            var first = await kept.Keys.ForAsync(Me, _ => Task.FromResult("cert"), () => Now);
+            var first = await kept.ForAsync(Me, _ => Task.FromResult("cert"), () => Now);
             kept.Full = true;
-            Assert.Equal(first!.Save(), (await kept.Keys.ForAsync(Me, Never, () => Now.AddDays(31)))!.Save());
-            Assert.Null(await new Kept { Unreadable = true }.Keys.ForAsync(Me, Never, () => Now));
+            Assert.Equal(first!.Save(), (await kept.ForAsync(Me, Never, () => Now.AddDays(31)))!.Save());
+            Assert.Null(await new Kept { Unreadable = true }.ForAsync(Me, Never, () => Now));
             Assert.Equal(0, asked);
         }
 
@@ -471,7 +474,7 @@ namespace Scarlett.Tests
         {
             var kept = new Kept();
             var answer = new TaskCompletionSource<string>();
-            var asking = kept.Keys.ForAsync(Me, _ => answer.Task, () => Now);
+            var asking = kept.ForAsync(Me, _ => answer.Task, () => Now);
             Assert.Single(kept.Values); // stored before Epic is asked
             Assert.True(await kept.Keys.ForgetAsync());
             answer.SetResult("cert");
@@ -485,19 +488,25 @@ namespace Scarlett.Tests
             int asked = 0;
             Task<string> Ask(byte[] _) { asked++; return Task.FromResult("cert"); }
             var kept = new Kept { Slow = new() };
-            var asking = kept.Keys.ForAsync(Me, Ask, () => Now);
+            var asking = kept.ForAsync(Me, Ask, () => Now);
             Assert.Equal((1, 0), (kept.Values.Count, asked)); // it counts here already, but could still be refused
             kept.Slow.SetResult(true);
             Assert.NotNull(await asking.WaitAsync(Soon));
             Assert.Equal(1, asked);
 
             var refused = new Kept { Slow = new() };
-            asking = refused.Keys.ForAsync(Me, Ask, () => Now);
+            asking = refused.ForAsync(Me, Ask, () => Now);
             refused.Slow.SetResult(false);
             Assert.Null(await asking.WaitAsync(Soon));
             // Neither is a message left waiting for good.
-            Assert.Null(await new Kept(_ => Task.CompletedTask) { Slow = new() }.Keys.ForAsync(Me, Ask, () => Now).WaitAsync(Soon));
-            Assert.Equal(1, asked);
+            var late = new Kept(_ => Task.CompletedTask) { Slow = new() };
+            Assert.Null(await late.ForAsync(Me, Ask, () => Now).WaitAsync(Soon));
+            // The next message finds that key, which still isn't stored for certain.
+            Assert.Null(await late.ForAsync(Me, Ask, () => Now).WaitAsync(Soon));
+            Assert.Equal((1, 1), (late.Values.Count, asked));
+            late.Slow.SetResult(true);
+            Assert.NotNull(await late.ForAsync(Me, Ask, () => Now).WaitAsync(Soon));
+            Assert.Equal(2, asked);
         }
 
         [Fact]
@@ -505,13 +514,56 @@ namespace Scarlett.Tests
         {
             int asked = 0;
             var kept = new Kept { Slow = new() };
-            var asking = kept.Keys.ForAsync(Me, _ => { asked++; return Task.FromResult("cert"); }, () => Now);
+            var asking = kept.ForAsync(Me, _ => { asked++; return Task.FromResult("cert"); }, () => Now);
             var forgetting = kept.Keys.ForgetAsync();
             Assert.Empty(kept.Values);
             kept.Slow.SetResult(true);
             Assert.True(await forgetting.WaitAsync(Soon));
             Assert.Null(await asking.WaitAsync(Soon));
             Assert.Equal(0, asked);
+        }
+
+        [Fact]
+        public async Task TurnedOffBeforeTheKeysTurnNothingIsAskedOrKept()
+        {
+            int asked = 0;
+            var kept = new Kept();
+            var answer = new TaskCompletionSource<string>();
+            Task<string> Ask(byte[] _) { asked++; return answer.Task; }
+            // One message is asking for the key, another waits behind it, and a third still looks up the conversation.
+            int before = kept.Keys.Forgotten;
+            var first = kept.ForAsync(Me, Ask, () => Now);
+            var second = kept.ForAsync(Me, Ask, () => Now);
+            Assert.True(await kept.Keys.ForgetAsync());
+            answer.SetResult("cert");
+            Assert.Null(await first.WaitAsync(Soon));
+            Assert.Null(await second.WaitAsync(Soon));
+            Assert.Null(await kept.Keys.ForAsync(Me, Ask, () => Now, before).WaitAsync(Soon)); // also with chat on again
+            Assert.Equal(1, asked);
+            Assert.Empty(kept.Values);
+        }
+
+        [Fact]
+        public async Task TurnedOffWhileTheSignInIsRenewedNoKeyIsRegistered()
+        {
+            await using var epic = new Service();
+            var (_, _, leave) = await UpAsync(epic);
+            await Assert.ThrowsAsync<OperationCanceledException>(() => epic.Session.RegisterAsync(MySeed, () => false).WaitAsync(Soon));
+            Assert.Empty(epic.Posted);
+            leave.Cancel();
+        }
+
+        [Fact]
+        public async Task AKeyWindowsRefusedToDeleteIsUsedRatherThanAnotherRegistered()
+        {
+            var stored = new EpicChatKey(Me, MySeed, Now, "cert");
+            int asked = 0, reads = 0;
+            var values = new Dictionary<string, string>();
+            // Being deleted it counts as gone, and it is back by the time the next key is stored.
+            var keys = new EpicChatKeys(name => Task.FromResult(Secret.Of(name == EpicChatKeys.Key ? reads++ == 0 ? null : stored.Save() : values.GetValueOrDefault(name))),
+                (name, value) => { if (value != null) values[name] = value; return Task.FromResult(true); }, _ => { });
+            var key = await keys.ForAsync(Me, _ => { asked++; return Task.FromResult("other"); }, () => Now, keys.Forgotten).WaitAsync(Soon);
+            Assert.Equal((stored.Save(), 0), (key!.Save(), asked));
         }
 
         /// <summary>Windows' store, holding every read until it opens, as right after a restart.</summary>
@@ -547,11 +599,11 @@ namespace Scarlett.Tests
             var keys = new EpicChatKeys(name => cache.AskAsync(name, patience), cache.WriteAsync, _ => { });
             try
             {
-                Assert.Null(await keys.ForAsync(Me, Never, () => Now).WaitAsync(Soon)); // not known: nothing is sent
+                Assert.Null(await keys.ForAsync(Me, Never, () => Now, keys.Forgotten).WaitAsync(Soon)); // not known: nothing is sent
             }
             finally { vault.Open.Set(); }
             patience = null;
-            Assert.Equal(stored.Save(), (await keys.ForAsync(Me, Never, () => Now).WaitAsync(Soon))!.Save());
+            Assert.Equal(stored.Save(), (await keys.ForAsync(Me, Never, () => Now, keys.Forgotten).WaitAsync(Soon))!.Save());
             Assert.Equal(0, asked);
 
             // Turned off: gone from Windows once the task ends.

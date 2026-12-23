@@ -205,14 +205,15 @@ namespace Scarlett.Services.Library
         /// account for 60 days, and Epic offers no way to take one back. Throws when Epic doesn't take it.
         /// Only the public half of <paramref name="seed"/> is sent.
         /// </summary>
-        public async Task<string> RegisterAsync(byte[] seed)
+        /// <param name="still">Whether chat is still on, looked at last: renewing the sign-in can take a while.</param>
+        public async Task<string> RegisterAsync(byte[] seed, Func<bool>? still = null)
         {
             byte[] open = EpicChatData.PublicKey(seed);
             using var request = new HttpRequestMessage(HttpMethod.Post, _places.Keys)
             {
                 Content = new StringContent($$"""{"algorithm":"ed25519","key":"{{Convert.ToBase64String(open)}}"}""", Encoding.UTF8, "application/json"),
             };
-            var body = await AskAsync(request, "key registration", default).ConfigureAwait(false);
+            var body = await AskAsync(request, "key registration", default, still).ConfigureAwait(false);
             return EpicChatData.Registered(body, me, open, _epic, DateTimeOffset.UtcNow) is { } certificate ? certificate
                 : throw new ChatRefusedException(ChatStop.Refused, "Epic key registration: no certificate for this account in the answer");
         }
@@ -282,9 +283,10 @@ namespace Scarlett.Services.Library
             return await AskAsync(request, what, ct).ConfigureAwait(false);
         }
 
-        private async Task<string> AskAsync(HttpRequestMessage request, string what, CancellationToken ct)
+        private async Task<string> AskAsync(HttpRequestMessage request, string what, CancellationToken ct, Func<bool>? still = null)
         {
             string token = await TokenAsync().ConfigureAwait(false);
+            if (still?.Invoke() == false) throw new OperationCanceledException("turned off meanwhile");
             Sign(request, token);
             long asked = Environment.TickCount64;
             using var response = await http.SendAsync(request, ct).ConfigureAwait(false);

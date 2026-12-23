@@ -71,12 +71,20 @@ namespace Scarlett.Services.Library
         internal static Task<bool> TurnAsync(bool on)
         {
             SettingsStore.Data.EpicChatAccount = on ? Account : null;
+            if (TurnedOn) SettingsStore.Data.EpicChatKeyLeft = false;
             return on ? Task.FromResult(true) : ForgetKeyAsync();
         }
 
         private static async Task<bool> ForgetKeyAsync()
         {
+            // Noted until it is gone: Scarlett may close first, or Windows refuse.
+            SettingsStore.Data.EpicChatKeyLeft = true;
             bool gone = await Keys.ForgetAsync();
+            if (gone)
+            {
+                SettingsStore.Data.EpicChatKeyLeft = false;
+                SettingsStore.Save();
+            }
             DebugLogger.Log(gone ? "[Chat] Epic: no signing key on this device any more" : "[Chat] Epic: the signing key couldn't be deleted from this device");
             return gone;
         }
@@ -84,18 +92,22 @@ namespace Scarlett.Services.Library
         /// <summary>Legendary's sign-in, renewed when it must be. Not to be had while there is one (no network yet): that is no sign-in ended.</summary>
         private static async Task<(string Token, string Account)?> SignInAsync()
         {
-            var session = await EpicFriends.SessionAsync();
+            (string, string)? session;
+            // Renewing runs another program, which could hang, and a message being sent waits for it.
+            try { session = await EpicFriends.SessionAsync().WaitAsync(TimeSpan.FromSeconds(60)); }
+            catch (TimeoutException) { throw new IOException("Epic: renewing the sign-in took too long"); }
             if (session == null && Account != null) throw new IOException("Epic: the sign-in couldn't be renewed");
             return session;
         }
 
-        /// <summary>For a build without Epic chat: a key from before isn't left behind, as nothing in Settings could delete it.</summary>
-        internal static async Task DropAsync()
+        /// <summary>
+        /// As Scarlett starts: a key that turning chat off didn't delete goes now, and so does one from before in a build
+        /// without Epic chat, where nothing in Settings could delete it.
+        /// </summary>
+        internal static async Task TidyAsync()
         {
-            // The account stays noted until the key is gone, so the next start tries again.
-            if (SettingsStore.Data.EpicChatAccount == null || !await ForgetKeyAsync()) return;
-            SettingsStore.Data.EpicChatAccount = null;
-            SettingsStore.Save();
+            if (TurnedOn || (SettingsStore.Data.EpicChatAccount == null && !SettingsStore.Data.EpicChatKeyLeft)) return;
+            await TurnAsync(on: false);
         }
 
         public async Task LiveAsync(Action<ChatEvent> said, CancellationToken ct)
@@ -131,7 +143,9 @@ namespace Scarlett.Services.Library
         public async Task<ChatSend> SendAsync(string friendId, string text)
         {
             if (!Can.Send || !EpicChatData.IsAccount(friendId) || text.Length == 0 || _session is not { } session || Me is not string me) return ChatSend.Failed;
-            var (end, detail) = await session.SendAsync(friendId, text, () => Keys.ForAsync(me, session.RegisterAsync, () => DateTimeOffset.UtcNow), () => Me == me);
+            int before = Keys.Forgotten;
+            bool Still() => Me == me && Keys.Forgotten == before;
+            var (end, detail) = await session.SendAsync(friendId, text, () => Keys.ForAsync(me, seed => session.RegisterAsync(seed, Still), () => DateTimeOffset.UtcNow, before), Still);
             DebugLogger.Log($"[Chat] Epic send: {end}, {detail}");
             return end;
         }
