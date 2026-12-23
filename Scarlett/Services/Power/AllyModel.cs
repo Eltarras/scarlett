@@ -70,12 +70,21 @@ namespace Scarlett.Services.Power
         /// </summary>
         public static AllyModel? Unrecognized => Detected.Value.Unrecognized;
 
+        /// <summary>One limit without boost, as it is written: inside this model's range.</summary>
         /// <param name="floor">Lowest limit written: null for this model's <see cref="MinWatts"/>, lower only for download mode's dark override.</param>
-        internal (int Sustained, int SlowBoost, int FastBoost) PowerLimits(int watts, int? floor = null)
+        internal BoostLimits PowerLimits(int watts, int? floor = null) => PowerLimits(BoostLimits.Level(watts), floor);
+
+        /// <summary>
+        /// The three limits as they are written, whatever was asked for: the steady one inside this model's range, the slow
+        /// and fast ones never below it, never past the most Armoury Crate allows here (<see cref="MakerLimits"/>, on either
+        /// power source), and never above it at all on a model whose limits aren't known.
+        /// </summary>
+        internal BoostLimits PowerLimits(BoostLimits limits, int? floor = null)
         {
-            // Boost limits match the sustained one, so the setting is what the handheld draws (on every model, the X20 too).
-            int sustained = Math.Clamp(watts, Math.Min(floor ?? MinWatts, MinWatts), MaxWatts);
-            return (sustained, sustained, sustained);
+            int steady = Math.Clamp(limits.Steady, Math.Min(floor ?? MinWatts, MinWatts), MaxWatts);
+            var most = MakerLimits.Ally(BoardPrefix, PowerSource.Plugged)?.Highest ?? BoostLimits.Level(steady);
+            int fast = Math.Max(steady, Math.Min(limits.Fast, most.Fast));
+            return new(steady, Math.Clamp(limits.Slow, steady, Math.Clamp(most.Slow, steady, fast)), fast);
         }
 
         /// <param name="maker">SystemManufacturer.</param>

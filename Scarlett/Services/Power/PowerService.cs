@@ -15,8 +15,6 @@ using System.Threading.Tasks;
 
 namespace Scarlett.Services.Power
 {
-    public enum PowerSource { Battery, Plugged }
-
     /// <summary>
     /// Per-game performance, separately on battery and plugged in, in one of two modes (Settings):
     /// - Maker's control (Armoury Crate, Legion Space): each value is one of its modes; Scarlett leaves power alone.
@@ -201,6 +199,8 @@ namespace Scarlett.Services.Power
         private static bool _limitGiven;
         /// <summary>The power level the limit applied stands for (LevelFor), or null.</summary>
         private static string? _appliedLevel;
+        /// <summary>The three limits applied (<see cref="PowerBoost"/>).</summary>
+        private static BoostLimits _appliedLimits;
         private static PowerSource _appliedSource;
         private static DateTime _lastApply;
         /// <summary>The limit applied was chosen by a way of control (DynamicPowerControl), not by the profile.</summary>
@@ -1048,6 +1048,9 @@ namespace Scarlett.Services.Power
             catch (Exception ex) { DebugLogger.Log($"[Power] closing: {ex.Message}"); }
         }
 
+        /// <summary>No limit boosts yet: the setting that stops boosting comes together with boosting itself.</summary>
+        private static bool BoostStopped => true;
+
         private static void Tick()
         {
             if (SentToUi(Tick)) return;
@@ -1079,6 +1082,7 @@ namespace Scarlett.Services.Power
             int target = EffectiveWatts(ForegroundGame, source);
             // The level it stands for, if any: a device with levels of its own may run one differently (in its maker's mode).
             string? level = LevelFor(ForegroundGame, source, target);
+            bool idle = false;
             // A suspended game no longer owns its per-game limit. Keep the handheld at idle power while
             // Scarlett is in front, and go back to the normal profile when another app takes the screen. Not on a device
             // whose power levels hold over Home (IPowerLevels.HoldsOverHome): there the level chosen over Home is what the
@@ -1087,6 +1091,7 @@ namespace Scarlett.Services.Power
             {
                 target = StandardMinWatts;
                 level = null;
+                idle = true;
             }
             // A way of control (Dynamic, Battery life) chooses the limit itself while it is at work. A profile on Manual
             // costs one settings read here. Held off while the override is set.
@@ -1101,10 +1106,14 @@ namespace Scarlett.Services.Power
             // only where the backend can).
             int floor = MinWatts;
             if (_overrideWatts is int forced) { target = forced; floor = Math.Min(forced, MinWatts); level = null; }
+            // Three steps, in this order: which limit (all of the above); a temporary raise of it (none yet: whatever
+            // needs one goes here, hands over watts and a level, and never lowers a limit); then the chip's three limits,
+            // which nothing else works out. A limit moved by a way, held over Home or set by the override never boosts.
+            var limits = PowerBoost.For(target, backend.MakersLimits(source), stopped: BoostStopped || dynamic || idle || _overrideWatts != null);
             // Whether to write, and how (PowerApply.Decide): a move inside a way waits for the backend's gap between such
             // writes (_applied stays, so a later tick tries again), and leaving a way goes the full way.
             var at = DateTime.UtcNow;
-            var step = PowerApply.Decide(target, source == _appliedSource, level == _appliedLevel, dynamic, _applied, _appliedDynamic,
+            var step = PowerApply.Decide(target, source == _appliedSource, level == _appliedLevel, limits == _appliedLimits, dynamic, _applied, _appliedDynamic,
                 at - _lastApply, backend.Enforce);
             if (!step.Write) return;
             bool changed = step.Changed, move = step.Move;
@@ -1113,7 +1122,7 @@ namespace Scarlett.Services.Power
             {
                 _limitGiven = true;
                 if (dynamic) backend.ApplyDynamic(target, source, step.Entering, changed, floor);
-                else backend.Apply(target, source, changed, floor, level);
+                else backend.Apply(limits, source, changed, floor, level);
             }
             else if (PowerApply.GivesBack(target, _limitGiven))
             {
@@ -1124,6 +1133,7 @@ namespace Scarlett.Services.Power
             _applied = target;
             _appliedSource = source;
             _appliedLevel = level;
+            _appliedLimits = limits;
             _appliedDynamic = dynamic;
             _lastApply = DateTime.UtcNow;
             if (changed)
