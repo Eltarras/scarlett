@@ -48,6 +48,8 @@ namespace Scarlett.Services.Devices
         IReadOnlyList<int> PresetWatts(string preset);
         /// <summary>The watts a level stands for now, or null for an id that isn't one of the levels.</summary>
         int? Watts(string level);
+        /// <summary>The watts a level stands for on a power source, where the maker's own differ (an Ally's Turbo is higher plugged in); by default the same on both.</summary>
+        int? Watts(string level, PowerSource source) => Watts(level);
         /// <summary>The lowest and highest watts a level can be set to: the device's range, between its neighbours'.</summary>
         (int Min, int Max) Range(string level);
         /// <summary>Set a level's watts, apart from the preset (back at the preset's value it follows the preset again). Saved.</summary>

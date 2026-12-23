@@ -8,7 +8,8 @@ namespace Scarlett.Tests
     /// <summary>
     /// Each Ally's Silent / Performance / Turbo, editable on every Ally: the original Ally (Z1 and Z1 Extreme, both RC71L)
     /// has ASUS's 10 / 15 / 25 W rather than the Ally X's 13 / 17 / 25 W (Naoya's report), and profiles saved on the old
-    /// values follow the new ones unless they were set by hand (Manual); on the other Allys nothing moves.
+    /// values follow the new ones unless they were set by hand (Manual). The Xbox Ally has 6 / 15 / 20 W; the others keep
+    /// 13 / 17 / 25 W on battery. Plugged in, Turbo is Armoury Crate's higher one.
     /// </summary>
     public sealed class AllyPowerLevelsTests
     {
@@ -26,17 +27,43 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { ("Silent", 10), ("Performance", 15), ("Turbo", 25) }, Original.Presets);
         }
 
-        // Every other Ally's preset: the Ally X's 13 / 17 / 25 W, inside the model's range (the Xbox Ally's Turbo at its 20 W).
+        // Every other Ally's preset on battery, but for the Xbox Ally's: the Ally X's 13 / 17 / 25 W.
         [Theory]
         [InlineData("ROG Ally X RC72LA_RC72LA_000123206", "RC72LA", 25)]
         [InlineData("ROG Xbox Ally X RC73XA_RC73XA", "RC73XA", 25)]
-        [InlineData("ROG Xbox Ally RC73YA_RC73YA", "RC73YA", 20)]
         [InlineData("ROG XBOX Ally X RC74XA RC74XA", "RC74XA", 25)]
         public void TheOtherAllysPresetIsTheAllyXs(string product, string board, int turbo)
         {
             var model = Model(product, board);
             Assert.Equal(Fixed, Own(model));
             Assert.Equal(new[] { 13, 17, turbo }, PowerLevelRules.Watts(Own(model), null, model.MinWatts, model.MaxWatts));
+        }
+
+        [Theory]
+        [InlineData("RC71L", 10, 15, 30)]
+        [InlineData("RC72L", 13, 17, 30)]
+        [InlineData("RC73X", 13, 17, 35)]
+        [InlineData("RC74X", 13, 17, 35)]
+        [InlineData("RC73Y", 6, 15, 20)]
+        public void PluggedInOnlyTurboIsHigher(string board, int silent, int performance, int turbo)
+        {
+            var model = System.Linq.Enumerable.Single(AllyModel.Models, m => m.BoardPrefix == board);
+            Assert.Equal(new[] { silent, performance, turbo }, model.LevelsOn(PowerSource.Plugged));
+            Assert.Equal(Own(model), model.LevelsOn(PowerSource.Battery));
+            // The same watts Armoury Crate's limits are kept for (MakerLimits): the boost at a level is its mode's own.
+            if (MakerLimits.Ally(board, PowerSource.Plugged) is { } table)
+                Assert.Equal(System.Array.ConvertAll(table.Modes, mode => mode.Steady), model.LevelsOn(PowerSource.Plugged));
+            if (MakerLimits.Ally(board, PowerSource.Battery) is { } battery)
+                Assert.Equal(System.Array.ConvertAll(battery.Modes, mode => mode.Steady), model.LevelsOn(PowerSource.Battery));
+        }
+
+        [Fact]
+        public void ATurboSetApartIsTheSameOnBothPowerSources()
+        {
+            var allyX = Model("ROG Xbox Ally X RC73XA_RC73XA", "RC73XA");
+            var set = PowerLevelRules.WithLevel(null, "turbo", 28, Own(allyX));
+            Assert.Equal(28, PowerLevelRules.Watts(allyX.LevelsOn(PowerSource.Battery), set, allyX.MinWatts, allyX.MaxWatts)[2]);
+            Assert.Equal(28, PowerLevelRules.Watts(allyX.LevelsOn(PowerSource.Plugged), set, allyX.MinWatts, allyX.MaxWatts)[2]);
         }
 
         [Fact]
@@ -51,6 +78,7 @@ namespace Scarlett.Tests
         [InlineData("ROG Ally X RC72LA_RC72LA_000123206", "RC72LA", 17, 17)]
         [InlineData("ROG Xbox Ally X RC73XA_RC73XA", "RC73XA", 25, 25)]
         [InlineData("ROG Xbox Ally RC73YA_RC73YA", "RC73YA", 25, 20)] // was written as 20 W already (the model's maximum)
+        [InlineData("ROG Xbox Ally RC73YA_RC73YA", "RC73YA", 13, 6)]  // Armoury Crate's Silent there
         public void OnTheOtherAllysASavedLevelKeepsItsWatts(string product, string board, int saved, int runs)
         {
             var model = Model(product, board);

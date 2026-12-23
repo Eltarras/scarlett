@@ -51,7 +51,7 @@ namespace Scarlett.Tests
         [InlineData("ROG XBOX Ally X RC74XA RC74XA", "RC74XA", 5)]  // X20: Z2 Extreme
         [InlineData("ROG XBOX Ally X RC74XB RC74XB", "RC74XB", 5)]  // a later X20 revision
         [InlineData("ROG Xbox Ally X RC73XA_RC73XA", "RC73XA", 5)]  // Xbox Ally X: Z2 Extreme
-        [InlineData("ROG Xbox Ally RC73YA_RC73YA", "RC73YA", 7)]    // Z2 A
+        [InlineData("ROG Xbox Ally RC73YA_RC73YA", "RC73YA", 6)]    // Z2 A: Armoury Crate's Silent there
         [InlineData("ROG Ally X RC72LA_RC72LA_000123206", "RC72LA", 7)]
         [InlineData("ROG Ally RC71L_RC71L", "RC71L", 7)]
         public void LowestManualLimitFollowsTheModel(string product, string board, int lowest)
