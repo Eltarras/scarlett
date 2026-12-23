@@ -101,6 +101,7 @@ namespace Scarlett
             SettingsStore.UseDispatcher(DispatcherQueue);
             // The launcher, made here rather than in the XAML so a live rebuild can put a new one in its place.
             ShellPageControl = CreateShell();
+            Pages.ShellPage.WalkMenuRequest = OpenMenuForWalk;
             _session.CanRebuild = CanRebuildShell;
             _session.Rebuild = RebuildShell;
             _session.RebuildRepeatedly = RebuildRepeatedlyAsync;
@@ -1745,6 +1746,16 @@ namespace Scarlett
             }
             DebugLogger.Log($"[QuickMenu] {why}: opening over {ProcessName(targetPid)} ({game?.Name ?? "not a library game"})");
             if (!ShellPageControl.OpenQuickMenu(target, game)) OnQuickMenuFailed(game, target);
+        }
+
+        /// <summary>
+        /// The developer frame-time walks beside a game (ShellPage.PerfPilot): Quick access as a hold opens it
+        /// (<paramref name="quick"/>), or the menu button's press, which opens the in-game menu over a library game.
+        /// </summary>
+        private void OpenMenuForWalk(bool quick)
+        {
+            if (quick) OpenQuickMenu("frame walk");
+            else HandleMenuRequest(quickMenuOutside: false);
         }
 
         /// <summary>

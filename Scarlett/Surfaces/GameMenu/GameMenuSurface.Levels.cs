@@ -48,6 +48,9 @@ namespace Scarlett.Surfaces
             public required Border Track { get; init; }
             public required Border Fill { get; init; }
             public required FontIcon Icon { get; init; }
+            /// <summary>The number and the muted look it shows now (null: none yet), so a state that changed nothing of it sets nothing.</summary>
+            public string? ShownText { get; set; }
+            public bool? ShownMuted { get; set; }
             private double _level;
 
             /// <summary>The fill glides to this level (the first one it is given shows at once).</summary>
@@ -215,11 +218,25 @@ namespace Scarlett.Surfaces
             foreach (var view in _levelViews)
             {
                 bool on = view.Slider == _levels.At, held = on && _levels.Held, moving = held || _levelDrag?.View == view;
-                view.Fill.Background = moving ? Palette.AccentBrush : Paint(Palette.TextSecondary);
-                view.Value.Foreground = view.Icon.Foreground = Paint(on || moving ? Palette.Text : Palette.TextSecondary);
-                view.El.BorderBrush = held ? Palette.AccentBrush : on ? Palette.FocusRingBrush : _menuNoEdge;
+                var fill = moving ? Palette.AccentBrush : LevelBrush(ref _levelMutedBrush, Palette.TextSecondary);
+                var text = on || moving ? LevelBrush(ref _levelLitBrush, Palette.Text) : LevelBrush(ref _levelMutedBrush, Palette.TextSecondary);
+                var edge = held ? Palette.AccentBrush : on ? Palette.FocusRingBrush : _menuNoEdge;
+                // Set only where it changes (the property gives back the brush that was set), as UpdateMenuFocus does: a
+                // move anywhere else in the menu touches nothing here.
+                if (!ReferenceEquals(view.Fill.Background, fill)) view.Fill.Background = fill;
+                if (!ReferenceEquals(view.Value.Foreground, text)) view.Value.Foreground = text;
+                if (!ReferenceEquals(view.Icon.Foreground, text)) view.Icon.Foreground = text;
+                if (!ReferenceEquals(view.El.BorderBrush, edge)) view.El.BorderBrush = edge;
             }
         }
+
+        // The sliders' muted and lit colours: one brush each for all of their parts, every opening, rather than new ones at
+        // every mark. Two at most; each is made again once the palette's colour differs from its own (LevelBrush).
+        private Microsoft.UI.Xaml.Media.SolidColorBrush? _levelMutedBrush, _levelLitBrush;
+
+        /// <summary><paramref name="brush"/>, made again only when the palette's colour is no longer the one it has.</summary>
+        private static Microsoft.UI.Xaml.Media.SolidColorBrush LevelBrush(ref Microsoft.UI.Xaml.Media.SolidColorBrush? brush, Windows.UI.Color color) =>
+            brush is { } kept && kept.Color == color ? kept : brush = Paint(color);
 
         // ── Values ──────────────────────────────────────────────────────
 
@@ -245,21 +262,53 @@ namespace Scarlett.Surfaces
 
         private static void ShowLevel(LevelView view, double? level, bool muted)
         {
-            view.Value.Text = level is double l ? $"{l:0}" : "—";
-            view.Icon.Glyph = LevelGlyph(view.Slider, muted);
-            view.Fill.Opacity = muted ? 0.4 : 1;
+            // The state comes every second: only what it changed is set.
+            string text = level is double l ? $"{l:0}" : "—";
+            if (view.ShownText != text) view.Value.Text = view.ShownText = text;
+            if (view.ShownMuted != muted)
+            {
+                view.ShownMuted = muted;
+                view.Icon.Glyph = LevelGlyph(view.Slider, muted);
+                view.Fill.Opacity = muted ? 0.4 : 1;
+            }
             view.Show(level ?? 0);
         }
 
-        /// <summary>The level 5 up or down, knocking against the end when it can't go further.</summary>
+        /// <summary>
+        /// The level 5 up or down (sent as the widget sends it), knocking against the end when it can't go further. As
+        /// with a finger's drag, only the sliders follow at once: nothing else in the menu shows these levels.
+        /// </summary>
         private void StepLevel(LevelSlider slider, int dir)
         {
             if (_menuState is not { } st || LevelOf(st, slider) is not double before) return;
             if (ThemePreview.Holds(PreviewGate.QuickAccessChange)) return;
-            if (slider == LevelSlider.Brightness) MenuStepBrightness(dir);
-            else MenuStepVolume(dir);
-            if (LevelOf(st, slider) == before) { if (_levelViews.FirstOrDefault(v => v.Slider == slider) is { } view) SliderMotion.Bump(view.Track, dir, upright: true); }
+            int level = ScarlettMenu.StepPercent((int)before, dir);
+            _menuLocalAt = DateTime.UtcNow; // a state read before this doesn't put the old level back
+            if (slider == LevelSlider.Brightness) Sub(st, "disp")["bright"] = level;
+            else Sub(st, "sys")["vol"] = level;
+            UpdateLevelValues(st);
+            SendLevel(slider, level);
+            if (level == before) { if (_levelViews.FirstOrDefault(v => v.Slider == slider) is { } view) SliderMotion.Bump(view.Track, dir, upright: true); }
             else UiSound.Play(ElementSoundKind.Focus);
+        }
+
+        // Off the UI thread, the last one set always the last one out.
+        private readonly LevelSends _levelSends = new((slider, level) => CommandCenterBridge.SetLevel(slider == LevelSlider.Brightness, level));
+        /// <summary>How long Scarlett's closing waits for a level still on its way.</summary>
+        private const int LevelsFinishMs = 250;
+
+        /// <summary>A slider's level out to the screen or Windows (<see cref="LevelSends"/>).</summary>
+        private void SendLevel(LevelSlider slider, int level) => _levelSends.Set(slider, level);
+
+        /// <summary>
+        /// A state read while a level set here was still on its way has the one from before it: the menu's own stays in
+        /// <paramref name="st"/> until the next read. <paramref name="mark"/>: LevelSends.Mark as the read began.
+        /// </summary>
+        private void KeepLevelsOnTheirWay(JsonObject st, (int Brightness, int Volume) mark)
+        {
+            if (_menuState is not { } shown) return;
+            if (_levelSends.Changed(LevelSlider.Volume, mark) && MenuVolume(shown) is double volume) Sub(st, "sys")["vol"] = volume;
+            if (_levelSends.Changed(LevelSlider.Brightness, mark) && MenuBrightness(shown) is double brightness) Sub(st, "disp")["bright"] = brightness;
         }
 
         /// <summary>The sound off, or on again (a tap on the volume slider's icon, the System tab's row).</summary>
@@ -345,6 +394,8 @@ namespace Scarlett.Surfaces
         // The hints while a slider is held: on the card a line of their own for as long as it is (not kept with the card's
         // frame), in the in-game menu's footer one beside the others.
         private FrameworkElement? _cardHintsLevels, _menuHintsLevels;
+        // The foot the card's line is in: asked for its Parent once the card is out of its window, the line may have none.
+        private Panel? _cardHintsLevelsHost;
 
         /// <summary>The hints that say how to adjust a held slider and let go, in the usual ones' place. True while they show.</summary>
         private bool ShowLevelHints()
@@ -354,12 +405,14 @@ namespace Scarlett.Surfaces
             if (held && _cardHintsLevels == null && _cardHintsHost != null)
             {
                 _cardHintsLevels = CardHintsLine(new[] { ("↑↓", MenuText("Adjust")), ("A/B", MenuText("Done")) });
-                _cardHintsHost.Children.Add(_cardHintsLevels);
+                _cardHintsLevelsHost = _cardHintsHost;
+                _cardHintsLevelsHost.Children.Add(_cardHintsLevels);
             }
             else if (!held && _cardHintsLevels != null)
             {
-                (_cardHintsLevels.Parent as Panel)?.Children.Remove(_cardHintsLevels);
+                _cardHintsLevelsHost?.Children.Remove(_cardHintsLevels);
                 _cardHintsLevels = null;
+                _cardHintsLevelsHost = null;
             }
             return held;
         }
@@ -407,7 +460,7 @@ namespace Scarlett.Surfaces
             if (_levelDrag is not { Unsent: { } level } drag) return;
             drag.Unsent = null;
             _menuLocalAt = DateTime.UtcNow;
-            CommandCenterBridge.Run(new JsonObject { ["t"] = drag.View.Slider == LevelSlider.Brightness ? "brightness" : "volume", ["v"] = level });
+            SendLevel(drag.View.Slider, level);
         }
 
         private void EndLevelDrag()

@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Quick access opens sooner after the first time, and its volume and brightness sliders answer faster.** Quick
+  access now keeps its card and Game tab from one opening to the next, beside a game and over Home, and builds them
+  again when something on them has changed. (Over Home it was meant to do this already, but had stopped.) A press on a
+  slider used to wait for Windows to change the sound before the slider moved. Now it moves first and the level goes
+  to Windows in the background, the last one you picked always last. Not tried on a handheld yet.
+
 - **Brightness and volume are sliders in the menu, on every tab.** Quick access (over a game and on Home) and the
   in-game menu have both in a slim column down their left side, brightness over volume. Move to one like anything else
   in the menu, press A to select it, change it with up and down, and press A or B when you are done. You can also drag

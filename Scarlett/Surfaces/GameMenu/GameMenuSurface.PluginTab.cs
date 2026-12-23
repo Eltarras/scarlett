@@ -100,10 +100,12 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Plugins added or took tabs while the menu is open: the strip is built again in place, on the same tab (or, its
-        /// plugin gone, on the nearest one before it).
+        /// plugin gone, on the nearest one before it). Open or not, the kept frames go: a tab with the same key may have
+        /// another icon or name now.
         /// </summary>
         private void OnPluginTabsChanged()
         {
+            DropCardFrames();
             if (!_menuOpen || _tourMenuShowing || _menuResuming || !_model.RefreshPluginTabs()) return;
             _menuBackdropReuse = _menuBackdrop?.Source;
             try { BuildGameMenu(shown: true); }
