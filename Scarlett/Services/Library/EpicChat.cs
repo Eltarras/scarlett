@@ -1,5 +1,6 @@
 using Scarlett.HostApi;
 using Scarlett.Models;
+using Scarlett.Services.Downloads;
 using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
