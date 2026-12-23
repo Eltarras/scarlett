@@ -76,7 +76,7 @@ namespace Scarlett.Services
                 (program, rest) = (command[..(end + 4)], command[(end + 4)..]);
             }
             if (rest.Length > 0 && !char.IsWhiteSpace(rest[0])) return null;
-            return string.Equals(program.Replace('/', '\'), exe.Replace('/', '\'), StringComparison.OrdinalIgnoreCase) ? rest.Trim() : null;
+            return string.Equals(program.Replace('/', '\\'), exe.Replace('/', '\\'), StringComparison.OrdinalIgnoreCase) ? rest.Trim() : null;
         }
     }
 
