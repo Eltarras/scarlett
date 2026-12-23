@@ -466,6 +466,7 @@ namespace Scarlett.Services.Library
                 g.Screenshots.AddRange(details.Screenshots);
                 g.Videos.Clear();
                 g.Videos.AddRange(details.Videos);
+                g.Facts = details.Facts;
             }
             var o = g.Offer(GameSource.Steam);
             if (d.TryGetProperty("is_free", out var free) && free.GetBoolean())
@@ -541,6 +542,7 @@ namespace Scarlett.Services.Library
         /// <summary>Local-currency prices for every store via IsThereAnyDeal (needs a free API key in Settings).</summary>
         private static async Task IsThereAnyDealAsync(StoreGame g)
         {
+            await SecretStore.ReadAsync(SecretStore.IsThereAnyDeal);
             var key = SettingsStore.Clean(SettingsStore.Data.IsThereAnyDealKey);
             if (key == null) return;
             string? id = null;

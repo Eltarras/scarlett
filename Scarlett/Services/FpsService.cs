@@ -204,19 +204,9 @@ namespace Scarlett.Services
             try
             {
                 string script = Sleep.PowerButtonAccess.SetupScript(sid!, grant, part);
-                string? arguments = ElevatedCommand.Arguments(script);
-                if (arguments == null && part.Length > 0)
-                {
-                    DebugLogger.Log($"[FPS] the setup script with the screen-off set-up ({script.Length} characters) is too long for Windows to start; asking without it");
-                    script = Sleep.PowerButtonAccess.SetupScript(sid!, grant);
-                    arguments = ElevatedCommand.Arguments(script);
-                }
-                if (arguments == null)
-                {
-                    DebugLogger.Log($"[FPS] the setup script ({script.Length} characters) is too long for Windows to start, even compressed");
-                    return (-1, null);
-                }
-                return await RunElevatedAsync(arguments, grant);
+                using var staged = ElevatedScripts.Stage(script, "[FPS] setup");
+                if (staged == null) return (-1, null);
+                return await RunElevatedAsync(staged.Arguments, grant);
             }
             finally { if (part.Length > 0) Sleep.PanelOffSetup.RodeAlong(); }
         }
