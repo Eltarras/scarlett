@@ -388,6 +388,8 @@ namespace Scarlett.Pages
             _clock.Tick += (_, _) => { UpdateStatus(); _gameOptions.OfferArtworkRefresh(); };
             Lifetime.Defer(_clock.Stop, "the clock");
             KeyDown += OnKeyDown;
+            // A click or a touch where nothing takes the keyboard moves it off the page, and every key was lost after it.
+            AddHandler(PointerReleasedEvent, new PointerEventHandler((_, _) => DispatcherQueue.TryEnqueue(KeepKeyboardFocus)), handledEventsToo: true);
             // The theme this start draws, when it isn't Scarlett Default, draws the frame and Home; in a Debug build a
             // dev-theme file can switch them (ShellPage.DevTheme.cs).
             StartDevTheme();
@@ -470,6 +472,40 @@ namespace Scarlett.Pages
 
         // ── Lifecycle ───────────────────────────────────────────────────
 
+        /// <summary>
+        /// The keyboard to the page. At start-up it is made visible just before this and isn't loaded yet: XAML refuses the
+        /// focus then, and every key was lost until Tab or a click gave it to something.
+        /// </summary>
+        private void TakeKeyboardFocus()
+        {
+            if (Focus(FocusState.Programmatic)) return;
+            DebugLogger.Log($"[Shell] keyboard focus not taken yet (loaded: {IsLoaded}); again once the page is up");
+            void Again()
+            {
+                // Something that took it meanwhile (a search box, a panel's text field) keeps it.
+                if (_shellActive && XamlRoot is { } root && Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(root) is not (TextBox or PasswordBox))
+                    Focus(FocusState.Programmatic);
+            }
+            if (IsLoaded) { DispatcherQueue.TryEnqueue(Again); return; }
+            void OnLoaded(object sender, RoutedEventArgs e)
+            {
+                Loaded -= OnLoaded;
+                Again();
+            }
+            Loaded += OnLoaded;
+        }
+
+        /// <summary>The keyboard back to the page when it is on nothing in it. A text box, a panel or an open list keeps it.</summary>
+        private void KeepKeyboardFocus()
+        {
+            if (!_shellActive || !IsLoaded || XamlRoot is not { } root) return;
+            var at = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(root) as DependencyObject;
+            for (var e = at; e != null; e = VisualTreeHelper.GetParent(e))
+                if (ReferenceEquals(e, this)) return;
+            if (VisualTreeHelper.GetOpenPopupsForXamlRoot(root).Count > 0) return;
+            Focus(FocusState.Programmatic);
+        }
+
         /// <summary>Called whenever the shell comes to the front (startup, Home button, redirects).</summary>
         public void Activate()
         {
@@ -477,7 +513,7 @@ namespace Scarlett.Pages
             SetLauncherForeground(GameSession.IsForeground(App.MainHwnd));
             UpdateStatus();
             _homeSurface.FocusLastQuickResume(); // back on Home: your last game first, Resume selected
-            Focus(FocusState.Programmatic);
+            TakeKeyboardFocus();
             _ = LibraryService.RefreshAsync(); // pick up anything installed or played meanwhile
             _ = AnnounceUpdateAsync();
             ShowWelcomeTourIfNeeded();
@@ -822,8 +858,21 @@ namespace Scarlett.Pages
             _surfaces.Route(b);
         }
 
+        /// <summary>A press waiting for its key's character to go by (<see cref="PadKeyboard.TypesIntoWhatItOpens"/>).</summary>
+        private PadButton? _heldPress;
+
+        private void RunHeldPress()
+        {
+            if (_heldPress is not { } button) return;
+            _heldPress = null;
+            // On its own turn of the UI thread an exception would end Scarlett; from a key it is logged and survived.
+            try { OnPad(button); }
+            catch (Exception ex) { DebugLogger.Log($"[Shell] {button} from the keyboard failed: {ex}"); }
+        }
+
         private void OnKeyDown(object sender, KeyRoutedEventArgs e)
         {
+            RunHeldPress(); // before the next key, so quick presses keep their order
             if (e.Key == VirtualKey.F9 && DevPreview.ThemeSwitching)
             {
                 // Development only, with a dev-theme file: F9 switches Home's theme.
@@ -846,12 +895,36 @@ namespace Scarlett.Pages
                 e.Handled = true;
                 return;
             }
+            if (e.Key == VirtualKey.Tab)
+            {
+                // Scarlett has a cursor of its own: Tab would only move the keyboard off the page, and every key was lost
+                // after it. No screen has two text fields, and the tabs behind keep theirs: from one, back to the page.
+                e.Handled = true;
+                if (e.OriginalSource is TextBox or PasswordBox)
+                {
+                    if (SearchEditing) LeaveSearch(false);
+                    else
+                    {
+                        OnScreenKeyboard.Hide();
+                        Focus(FocusState.Programmatic);
+                    }
+                }
+                // A store's own sign-in page takes the keyboard with it: nothing else gives it the keys.
+                else if ((ActiveSettings?.ActivePage ?? (_panels.Count > 0 ? _panels[^1] : null))?.Extra is WebView2 web) web.Focus(FocusState.Keyboard);
+                return;
+            }
             if (e.OriginalSource is TextBox or PasswordBox) return; // typing in a text field
             if (e.Handled) return;
             var b = PadKeyboard.ButtonFor(e.Key);
             if (b != null)
             {
-                OnPad(b.Value);
+                // The key's character is already waiting behind it and goes to whatever has the keyboard by then.
+                if (PadKeyboard.TypesIntoWhatItOpens(e.Key))
+                {
+                    _heldPress = b;
+                    if (!DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, RunHeldPress)) RunHeldPress();
+                }
+                else OnPad(b.Value);
                 e.Handled = true;
             }
         }

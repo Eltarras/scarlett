@@ -5,6 +5,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixes on Home, the game page and the living room pages.**
+  - A keyboard works as soon as Scarlett starts. Its keys did nothing until you pressed Tab or clicked something.
+    They also keep working after Tab, and after a click or a touch on an empty part of the screen.
+    Y opens search without typing a "y" into it.
+  - The last game's time played and achievements no longer stay under Home's title when you move on to the Library tile.
+  - The hints at the bottom follow at once when you suspend or resume a game with Y.
+  - Renaming a game you added yourself, or an emulated one, shows the art for its new name right away.
+  - Leaving the Wi-Fi page while it looks for networks no longer opens a password box over the page you went to.
+  - A few words that were always in English are translated: Open, Resume, and the message when artwork can't be loaded.
+
 - **Fixes in Settings, the sign-ins and first-run setup.** Not tried on a handheld yet.
   - Closing Settings with the Xbox sign-in's code on screen now ends that sign-in. It went on unseen until the code
     ran out, and themes couldn't be changed meanwhile.

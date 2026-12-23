@@ -5396,6 +5396,10 @@
     <value>No artwork found. Try searching by another game name.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="CouldntLoadArtworkSearchAgain" xml:space="preserve">
+    <value>Couldn’t load artwork. Search again to retry.</value>
+    <comment>GameOptionsPanels.Artwork.cs — the picker, when the search failed</comment>
+  </data>
   <data name="Ready" xml:space="preserve">
     <value>Ready</value>
     <comment>LaunchMonitor.cs</comment>

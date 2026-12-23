@@ -492,7 +492,7 @@ namespace Scarlett.Pages
 
         private object Place => (_surfaces.Top, _panels.Count > 0 ? _panels[^1] : null, _gamePage.PageKey);
 
-        bool IShellHost.IsPanelOpen(PadPanel panel) => _panels.Contains(panel);
+        bool IShellHost.IsPanelOpen(PadPanel panel) => _panels.Contains(panel) || _settings.Active?.ActivePage == panel;
 
         ISurface IShellHost.ShowingTab => ShowingTab;
 

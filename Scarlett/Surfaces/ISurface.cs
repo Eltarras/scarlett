@@ -344,7 +344,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         object Place { get; }
 
-        /// <summary>The panel is on the panel stack, on top or under another.</summary>
+        /// <summary>The panel is on the panel stack, on top or under another, or is the page showing inside Settings.</summary>
         bool IsPanelOpen(PadPanel panel);
 
         /// <summary>The tab showing, under whatever is open over it.</summary>

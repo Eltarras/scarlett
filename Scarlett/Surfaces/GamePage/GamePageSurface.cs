@@ -542,6 +542,14 @@ namespace Scarlett.Surfaces
             {
                 _model.Renamed(_library.EntryFor(copies[0]));
                 GpTitle.Text = _model.Entry.Name;
+                // A hand-added or emulated game's art follows its name: the old name's was just dropped.
+                if (copies.Any(c => c.Source is GameSource.Manual or GameSource.Emulated))
+                {
+                    _artTitle = _model.Entry.MatchName is { Length: > 0 } m ? m : _model.Entry.Name;
+                    _pageKey = UnifiedStore.Key(_artTitle); // art found for another key than the page's is dropped
+                    _artStore = null; // the old name's store art
+                    ReloadArt();
+                }
             }
         }
 
@@ -625,7 +633,7 @@ namespace Scarlett.Surfaces
             ApplyPrimaryFace();
             GpPrimaryText.Text = _model.MainButton switch
             {
-                GamePageButton.Resume => "Resume",
+                GamePageButton.Resume => L10n.Get("Resume"),
                 GamePageButton.Open => L10n.Get("Open"),
                 GamePageButton.Play => L10n.Get("Play"),
                 GamePageButton.Install => L10n.Get("Install"),

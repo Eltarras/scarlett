@@ -317,6 +317,8 @@ namespace Scarlett.Surfaces
             rows.Add(WindowsSettingsRow(L10n.Get("WindowsNetworkSettings"), "ms-settings:network-wifi"));
             panel.List.SetRows(rows, at);
 
+            // The scan takes seconds: the player may have left this page by now.
+            if (join != null && !_host.IsPanelOpen(panel)) return;
             if (join != null && scan?.Adapter is { } joinAdapter && scan.Networks.FirstOrDefault(network => network.Ssid == join) is { } wanted)
                 ConnectWiFi(panel, joinAdapter, wanted, askPassword: true);
         }

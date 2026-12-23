@@ -132,7 +132,7 @@ namespace Scarlett.Surfaces
                 {
                     DebugLogger.Log($"[Art] picker search failed: {ex.Message}");
                     if (request == searchRequest && _host.IsPanelOpen(p))
-                        grid.SetItems(Array.Empty<CoverItem>(), "Couldn't load artwork. Search again to retry.");
+                        grid.SetItems(Array.Empty<CoverItem>(), L10n.Get("CouldntLoadArtworkSearchAgain"));
                 }
             }
 

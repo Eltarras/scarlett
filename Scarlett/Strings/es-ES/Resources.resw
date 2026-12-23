@@ -1376,6 +1376,10 @@
   <data name="OneDownload" xml:space="preserve"><value>{0} descarga</value></data>
   <data name="DownloadCount" xml:space="preserve"><value>{0} descargas</value></data>
   <data name="NoArtworkFoundTryAnotherName" xml:space="preserve"><value>No se encontraron imágenes. Prueba a buscar con otro nombre de juego.</value></data>
+  <data name="CouldntLoadArtworkSearchAgain" xml:space="preserve">
+    <value>No se pudieron cargar las ilustraciones. Vuelve a buscar para reintentarlo.</value>
+    <comment>GameOptionsPanels.Artwork.cs — the picker, when the search failed</comment>
+  </data>
   <data name="Ready" xml:space="preserve"><value>Listo</value></data>
   <data name="UpdateFailed" xml:space="preserve"><value>Falló la actualización</value></data>
   <data name="0CouldnTUpdate1" xml:space="preserve"><value>{0} no se pudo actualizar. {1}</value></data>
