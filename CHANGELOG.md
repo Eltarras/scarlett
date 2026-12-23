@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Home's frame keeps its size as it moves.** From one game to the next, the frame around the selected game shrank to
+  the small tile's size and grew again with it. It now slides straight to where the next tile will be, at one size, and
+  only the tiles grow and shrink. Where the row scrolls and the selected game stays in place, the frame stands still.
+  Each press gives the graphics chip a little less to do than before, and with Reduce motion on nothing slides, as
+  before. Suggested by [kyleconrad](https://github.com/kyleconrad) in [#284](https://github.com/Eltarras/scarlett/issues/284).
+
 - **Friends: a new page, with messages.** Your friends are on the left, those with new messages first, and the one you
   pick is on the right under a banner of their game with the last messages between you. **X** opens the conversation:
   answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as not
