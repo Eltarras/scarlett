@@ -31,6 +31,21 @@ namespace Scarlett.Surfaces
         public string Key => Service.ToString().ToLowerInvariant() + ":" + FriendId;
     }
 
+    /// <summary>Strings of the services' JSON.</summary>
+    internal static class ChatJson
+    {
+        /// <summary>
+        /// The words of a JSON string; null for anything else, and for one that is no text (half an emoji written as an
+        /// escape), which .NET throws on: one odd message must not take a whole conversation with it.
+        /// </summary>
+        public static string? Text(System.Text.Json.JsonElement value)
+        {
+            if (value.ValueKind != System.Text.Json.JsonValueKind.String) return null;
+            try { return value.GetString(); }
+            catch (InvalidOperationException) { return null; }
+        }
+    }
+
     /// <summary>A page of a conversation, oldest first, and where the older messages before it start (null: there are none).</summary>
     internal sealed record ChatPage(IReadOnlyList<ChatMessage> Messages, string? Continuation);
 
@@ -48,6 +63,9 @@ namespace Scarlett.Surfaces
             if (char.IsHighSurrogate(s[cut - 1])) cut--;
             return s[..cut].TrimEnd();
         }
+
+        /// <summary>The longest a received message is drawn: longer than any service lets a friend write, short of what would hold the page up.</summary>
+        public const int MostShown = 6000;
 
         /// <summary>A one-line preview for a toast or a pop-up: whitespace and line breaks folded, cut at about <paramref name="max"/> characters.</summary>
         public static string Preview(string? text, int max = 60)

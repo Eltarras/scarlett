@@ -78,6 +78,14 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void HalfAnEmojiInOneMessageLeavesTheRestReadable()
+        {
+            string json = $$"""{ "messages": [ {{Text("m1", Kai, "2026-12-08T11:00:00Z", "fine")}}, {{Text("m2", Kai, "2026-12-08T11:01:00Z", "ODD").Replace("ODD", "\\ud83d")}} ] }""";
+            Assert.Contains("\\ud83d", json);
+            Assert.Contains(XboxMessageData.ParseConversation(json)!.Messages, m => m.Text == "fine");
+        }
+
+        [Fact]
         public void WithoutTheXuidTheLastMessagesOwnerTellsWhoIsWho()
         {
             string json = $$"""

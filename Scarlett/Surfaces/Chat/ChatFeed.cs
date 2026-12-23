@@ -53,6 +53,8 @@ namespace Scarlett.Surfaces
             /// <summary>When the last connection ended, for how long to leave it.</summary>
             public DateTimeOffset LiveEnded = DateTimeOffset.MinValue;
             public DateTimeOffset LiveBegan = DateTimeOffset.MinValue;
+            /// <summary>When each connection of the last hour was started.</summary>
+            public readonly Queue<DateTimeOffset> LiveHour = new();
             /// <summary>Until when no live connection is asked for, as the service doesn't give this sign-in one: messages are asked for instead.</summary>
             public DateTimeOffset NoLiveUntil = DateTimeOffset.MinValue;
             public bool NoLive => DateTimeOffset.UtcNow < NoLiveUntil;
@@ -248,15 +250,19 @@ namespace Scarlett.Surfaces
         /// A page of the conversation with a friend; null when it couldn't be read. Never asked for behind a game either:
         /// a message sent just before one started is checked once Scarlett is back.
         /// </summary>
-        public async Task<ChatPage?> ReadAsync(Person p, string? continuation)
+        /// <param name="account">The player's account the conversation is with, where it is known: another one's isn't read into it.</param>
+        public async Task<ChatPage?> ReadAsync(Person p, string? continuation, string? account = null)
         {
             if (!_inFront || LineOf(p.Service) is not { Service: { Can.Read: true } service, Stop: ChatStop.None } line) return null;
             if (service.NeedsLive && !await StandsAsync(line)) return null;
             var listed = Peek(p)?.At;
+            string? me = service.Me;
+            if (account != null && me != account) return null;
             int number = ++_reads;
             try
             {
                 var page = await service.ConversationAsync(p.Id, continuation);
+                if (me != null && service.Me != me) return null; // signed in as somebody else meanwhile
                 if (page != null && continuation == null && number > _pageRead.GetValueOrDefault(p.Key))
                 {
                     if (_pages.Count >= MaxPages && !_pages.ContainsKey(p.Key)) _pages.Remove(_pages.Keys.First());
@@ -279,8 +285,9 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>Sends a text message once, on the player's press only. Taken or not known, the conversation says whether it is there.</summary>
-        public async Task<ChatSend> SendAsync(Person p, string text) =>
-            LineOf(p.Service) is { Service: { Can.Send: true } service, Stop: ChatStop.None } ? await service.SendAsync(p.Id, text) : ChatSend.Failed;
+        /// <param name="account">The account it was written as: signed in as another by now, it doesn't go.</param>
+        public async Task<ChatSend> SendAsync(Person p, string text, string? account = null) =>
+            LineOf(p.Service) is { Service: { Can.Send: true } service, Stop: ChatStop.None } && (account == null || service.Me == account) ? await service.SendAsync(p.Id, text) : ChatSend.Failed;
 
         /// <summary>The conversation open here was read and ends on <paramref name="last"/>: up to there it's seen.</summary>
         public void Saw(Person p, ChatMessage? last)
@@ -346,6 +353,7 @@ namespace Scarlett.Surfaces
             if (!wanted || (line.Live != null && line.LiveAccount != line.Service.Me)) Disconnect(line);
             if (!wanted || line.Live != null || line.LiveFailures >= ChatLiveRule.MostFailures) return;
             var wait = ChatLiveRule.Wait(now, _shown, line.LiveBegan, line.LiveEnded, line.LiveFailures);
+            if (ChatLiveRule.HourlyWait(now, line.LiveHour) is var full && full > wait) wait = full;
             if (wait > TimeSpan.Zero)
             {
                 // The timer looks again by itself every so often; this is for when that is too late.
@@ -383,6 +391,8 @@ namespace Scarlett.Surfaces
             line.Live = live;
             line.LiveAccount = line.Service.Me;
             line.LiveBegan = DateTimeOffset.UtcNow;
+            line.LiveHour.Enqueue(line.LiveBegan);
+            if (line.LiveHour.Count == ChatLiveRule.MostAnHour) DebugLogger.Log($"[Chat] {service}: connected {ChatLiveRule.MostAnHour} times within an hour, not again until that is over");
             line.LiveUp = false;
             string ended = "closed";
             ChatRefusedException? refused = null;

@@ -67,11 +67,12 @@ namespace Scarlett.Surfaces
             _host = host;
             _feed = feed;
             Friend = friend;
+            Account = service.Me;
             _enter = enter;
             var quick = new[] { L10n.Get("ChatQuickWantToPlay"), L10n.Get("ChatQuickFiveMinutes"), L10n.Get("ChatQuickGG"), L10n.Get("ChatQuickOnMyWay") };
             Action? openService = service.Can.Send ? null : () => WebChatPanel.Open(host, service.WebChat(friend.Id), friend);
-            _model = new ChatViewModel(friend, () => service.Me, quick, continuation => feed.ReadAsync(friend, continuation),
-                text => feed.SendAsync(friend, text), closed, BeginTyping, openService: openService, retry: () => feed.TryAgain(friend.Service),
+            _model = new ChatViewModel(friend, () => service.Me, quick, continuation => feed.ReadAsync(friend, continuation, Account),
+                text => feed.SendAsync(friend, text, Account), closed, BeginTyping, openService: openService, retry: () => feed.TryAgain(friend.Service),
                 openStopped: service.WebChat(friend.Id) is string own ? () => WebChatPanel.Open(host, own, friend) : null);
             _model.NewestRead += () => { if (_active) MarkSeen(); };
             // The player may have gone on to another friend, or another tab: a message that didn't go must not go unnoticed.
@@ -251,6 +252,9 @@ namespace Scarlett.Surfaces
 
         public FrameworkElement View => _root;
         public Person Friend { get; }
+
+        /// <summary>The player's account on the service this conversation is with.</summary>
+        public string? Account { get; }
 
         /// <summary>The conversation has the controller.</summary>
         public bool Active => _active;
@@ -559,7 +563,7 @@ namespace Scarlett.Surfaces
             var ink = new SolidColorBrush(line.Mine ? Palette.TextOnAccent : Palette.Text);
             var body = new StackPanel { Spacing = 4 };
             // Each message reads in its own direction, whatever language Scarlett is in.
-            if (line.Text is string text)
+            if ((line.Text is { Length: > ChatText.MostShown } whole ? whole[..ChatText.MostShown] + "…" : line.Text) is string text)
                 body.Children.Add(new TextBlock { Text = text, FontSize = TypeRamp.Body, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.DetectFromContent, Foreground = ink });
             if (line.HasOther && ExtraWords(line.Extra) is var (glyph, what))
             {
