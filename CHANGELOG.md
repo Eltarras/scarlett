@@ -5,12 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
-- **Fixed: the mouse pointer didn't come back for small movements after using the controller.** Scarlett puts the
-  pointer away in a corner of the screen while you use the controller, and put it back there after every small movement,
-  so a slow or short one on the trackpad did nothing. Now small movements add up in every direction, and the pointer
-  comes back where it was before. Gyro aiming and a mouse's jitter still don't bring it back. This doesn't fix every
-  missed flick: on a Legion Go 2, where this was tried, the pointer comes back with movement, but quick flicks can still
-  be missed, as Windows leaves out the first tenth of a second of a touch.
+- **Fixed: small movements didn't bring the hidden mouse pointer back.** Scarlett puts the pointer away in a corner of the
+  screen while you use the controller, and put it back there after every small movement. Now small movements add up, in
+  every direction, and the pointer comes back where it was before. Gyro aiming and a mouse's jitter still don't bring it
+  back. Tried on a Legion Go 2: the pointer comes back, but quick flicks on its trackpad can still be missed.
 
 - **Library → Downloads: "Download first" on every waiting download.** It goes before the others and starts once the
   running one is through; the running one isn't interrupted ("Download now" does that). A mark shows which download is
