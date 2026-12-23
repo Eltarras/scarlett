@@ -7,8 +7,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 - **Fixed: the trackpad seemed dead after using the controller.** Scarlett puts the mouse pointer away in a corner of the
   screen while you use the controller, and put it back there after every small movement, so a quick flick or a slow drag
-  did nothing. Now any movement of a finger brings the pointer back at once, in every direction, where it was before.
-  Gyro aiming and a mouse's jitter still don't. Not tried on a handheld yet.
+  did nothing. Now any movement of a finger brings the pointer back at once, in every direction, where it was before but
+  never at the very edge of the screen. A button pressed in the middle of a stroke, LB or RB for example, works as before
+  and no longer takes the pointer away. Gyro aiming and a mouse's jitter still don't bring it back.
 
 - **Home's frame keeps its size as it moves.** From one game to the next, the frame around the selected game shrank to
   the small tile's size and grew again with it. It now slides straight to where the next tile will be, at one size, and

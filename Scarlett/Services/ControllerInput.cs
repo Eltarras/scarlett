@@ -299,14 +299,14 @@ namespace Scarlett.Services
                 {
                     _held[btn] = t + RepeatDelay;
                     _heldSince[btn] = t;
-                    PointerHider.ControllerUsed(); // controller first: no mouse pointer over Scarlett
+                    PointerHider.ControllerUsed(btn); // controller first: no mouse pointer over Scarlett
                     Deliver(btn);
                 }
                 else if (IsDirection(btn) && _held.TryGetValue(btn, out var next) && t >= next)
                 {
                     bool fast = btn is PadButton.Left or PadButton.Right && _heldSince.TryGetValue(btn, out var since) && t - since > FastAfter;
                     _held[btn] = t + (fast ? RepeatRateFast : RepeatRate);
-                    PointerHider.ControllerUsed();
+                    PointerHider.ControllerUsed(btn);
                     Deliver(btn);
                 }
             }
