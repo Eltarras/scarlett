@@ -5255,4 +5255,8 @@
     <value>Actualizando {0}. Míralo en Biblioteca → Descargas.</value>
     <comment>A notification; {0} = the game</comment>
   </data>
+  <data name="WindowsHasntBegunTheUpdate" xml:space="preserve">
+    <value>Windows aún no ha empezado la actualización. Puede que lo haga por su cuenta.</value>
+    <comment>Why an update of an Xbox game failed</comment>
+  </data>
 </root>

@@ -11325,4 +11325,8 @@ Menu · M    View · V</value>
     <value>Aggiornamento di {0} in corso. Vedi Raccolta → Download.</value>
     <comment>A notification; {0} = the game</comment>
   </data>
+  <data name="WindowsHasntBegunTheUpdate" xml:space="preserve">
+    <value>Windows non ha ancora iniziato l'aggiornamento. Potrebbe farlo da solo.</value>
+    <comment>Why an update of an Xbox game failed</comment>
+  </data>
 </root>

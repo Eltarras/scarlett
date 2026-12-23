@@ -11265,4 +11265,8 @@ X / Y · X / Y
     <value>正在更新 {0}。请查看“游戏库 → 下载”。</value>
     <comment>A notification; {0} = the game</comment>
   </data>
+  <data name="WindowsHasntBegunTheUpdate" xml:space="preserve">
+    <value>Windows 尚未开始更新，之后可能会自行更新。</value>
+    <comment>Why an update of an Xbox game failed</comment>
+  </data>
 </root>

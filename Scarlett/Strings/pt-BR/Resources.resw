@@ -11071,4 +11071,8 @@ Menu · M    Exibir · V</value>
     <value>Atualizando {0}. Veja em Biblioteca → Downloads.</value>
     <comment>A notification; {0} = the game</comment>
   </data>
+  <data name="WindowsHasntBegunTheUpdate" xml:space="preserve">
+    <value>O Windows ainda não começou a atualização. Ele ainda pode fazer isso por conta própria.</value>
+    <comment>Why an update of an Xbox game failed</comment>
+  </data>
 </root>

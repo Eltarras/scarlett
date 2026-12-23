@@ -31,6 +31,9 @@ namespace Scarlett.Services.Downloads
         /// <summary>How long an install may wait in Windows' queue while another item there has failed.</summary>
         private static readonly TimeSpan StuckAfter = TimeSpan.FromSeconds(45);
 
+        /// <summary>How long an update may wait in Windows' queue before the downloads behind it go on. Windows keeps it.</summary>
+        private static readonly TimeSpan UpdateWaits = TimeSpan.FromMinutes(10);
+
         public async Task RunAsync(DownloadJob job, Action report, CancellationToken ct)
         {
             job.State = DownloadState.Starting;
@@ -110,8 +113,12 @@ namespace Scarlett.Services.Downloads
             if (_item != null)
             {
                 DebugLogger.Log($"[Xbox] update of {family}: Windows has it queued ({_item.GetCurrentStatus().InstallState})");
-                _resumedAt = DateTime.UtcNow;
-                _item.Restart();
+                if (_item.GetCurrentStatus().InstallState is AppInstallState.Error or AppInstallState.Pending or AppInstallState.Paused
+                    or AppInstallState.PausedLowBattery or AppInstallState.PausedWiFiRequired or AppInstallState.PausedWiFiRecommended)
+                {
+                    _resumedAt = DateTime.UtcNow;
+                    _item.Restart();
+                }
             }
             else
             {
@@ -169,6 +176,10 @@ namespace Scarlett.Services.Downloads
                         return;
                     case AppInstallState.Canceled:
                         throw new OperationCanceledException();
+                    // Set going again just now: Windows still shows how it ended before.
+                    case AppInstallState.Error when updateFamily != null && now - _resumedAt < ResumeTakes:
+                        job.State = DownloadState.Starting;
+                        break;
                     case AppInstallState.Error:
                         int? error = s.ErrorCode?.HResult;
                         if (!DownloadFailures.IsDiskFull(error)) throw new InvalidOperationException(StoreError(error));
@@ -193,7 +204,13 @@ namespace Scarlett.Services.Downloads
                             : label != null ? L10n.Format("Starting0", label) : L10n.Get("StartingEllipsis");
                         // Waiting in the queue while something else there failed (usually a Windows component the game
                         // needs, which the Store installs first): say so instead of showing "Starting…" forever.
-                        if (s.InstallState == AppInstallState.Pending && now - waitingSince > StuckAfter && BlockingError(manager, item) is { } blocked)
+                        // An update of an installed game needs nothing else first, so there it only waits.
+                        if (updateFamily != null)
+                        {
+                            if (s.InstallState == AppInstallState.Pending && now - waitingSince > UpdateWaits)
+                                throw new InvalidOperationException(L10n.Get("WindowsHasntBegunTheUpdate"));
+                        }
+                        else if (s.InstallState == AppInstallState.Pending && now - waitingSince > StuckAfter && BlockingError(manager, item) is { } blocked)
                         {
                             item.Cancel();
                             throw blocked;

@@ -245,6 +245,28 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheCursorStaysOnItsButtonWhenAnUpdateIsFound()
+        {
+            var h = new Harness();
+            var game = Game("Forza", GameSource.Xbox);
+            h.Model.Open(Entry("Forza", new[] { game }), null, null);
+            Assert.True(h.Model.Run(GamePageViewModel.Next));
+            Assert.Equal("gamepage.store", h.Model.FocusId);
+
+            h.Updates[game.Key] = GamePageUpdate.Offered;
+            h.Model.KeepColumnInRange();
+            Assert.Equal("gamepage.store", h.Model.FocusId);
+            Assert.True(h.Model.Run(GamePageViewModel.Previous));
+            h.Model.KeepColumnInRange();
+            Assert.Equal("gamepage.update", h.Model.FocusId);
+
+            // It goes away under the cursor: in range.
+            h.Updates.Remove(game.Key);
+            h.Model.KeepColumnInRange();
+            Assert.Equal("gamepage.store", h.Model.FocusId);
+        }
+
+        [Fact]
         public void AnUpdateTheGameStartsWithoutHasAButtonOfItsOwn()
         {
             var h = new Harness();

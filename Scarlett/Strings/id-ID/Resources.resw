@@ -10972,4 +10972,8 @@
     <value>Memperbarui {0}. Lihat Pustaka → Unduhan.</value>
     <comment>A notification; {0} = the game</comment>
   </data>
+  <data name="WindowsHasntBegunTheUpdate" xml:space="preserve">
+    <value>Windows belum memulai pembaruan. Windows mungkin tetap melakukannya sendiri.</value>
+    <comment>Why an update of an Xbox game failed</comment>
+  </data>
 </root>

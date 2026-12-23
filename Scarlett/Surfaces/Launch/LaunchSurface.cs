@@ -601,6 +601,7 @@ namespace Scarlett.Surfaces
                     break;
                 case LaunchViewModel.Cancel:
                     // Stop covering the screen and go back to the game page (the game may still start).
+                    UpdateInstaller.LaunchCancelled();
                     _launching = false;
                     ReleaseSurfaced();
                     ReleaseLoadingWindow();

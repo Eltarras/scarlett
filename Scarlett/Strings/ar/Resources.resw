@@ -11243,4 +11243,8 @@ X / Y · X / Y
     <value>جارٍ تحديث {0}. راجع المكتبة ← التنزيلات.</value>
     <comment>A notification; {0} = the game</comment>
   </data>
+  <data name="WindowsHasntBegunTheUpdate" xml:space="preserve">
+    <value>لم يبدأ Windows التحديث بعد. قد يقوم به من تلقاء نفسه لاحقًا.</value>
+    <comment>Why an update of an Xbox game failed</comment>
+  </data>
 </root>

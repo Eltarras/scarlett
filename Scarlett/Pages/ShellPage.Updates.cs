@@ -1,3 +1,4 @@
+using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;

@@ -41,10 +41,51 @@ namespace Scarlett.Services.Updates
                 steamRunning && Working(flags) ? GameUpdatePhase.Working : GameUpdatePhase.Waiting);
         }
 
+        /// <summary>
+        /// What Steam will write for an update it is at (else 0, and when it doesn't say): its size, and how much of that was
+        /// there already. Steam's log tells the size too, but only of an update that has just begun.
+        /// </summary>
+        public static (long Total, long Done) Size(Func<string, string?> field)
+        {
+            if (!Working(Flags(field("StateFlags")))) return (0, 0);
+            long stage = Bytes(field("BytesToStage"));
+            return stage > 0 ? (stage, Math.Min(stage, Bytes(field("BytesStaged"))))
+                : (Bytes(field("BytesToDownload")), Math.Min(Bytes(field("BytesToDownload")), Bytes(field("BytesDownloaded"))));
+        }
+
         /// <summary>A build ID; Steam writes 0 (or nothing) while it doesn't know it.</summary>
         private static string? Known(string? build) => string.IsNullOrEmpty(build) || build == "0" ? null : build;
 
         private static long Bytes(string? value) =>
             long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out long bytes) ? bytes : 0;
+    }
+
+    /// <summary>
+    /// Whether Steam has let an update lie: nothing in the game's manifest, in Steam's own figures or in what Steam reads and
+    /// writes has moved for five minutes. Waiting on would keep the downloads behind it from ever starting.
+    /// </summary>
+    internal sealed class SteamStall
+    {
+        public static readonly TimeSpan After = TimeSpan.FromMinutes(5);
+        /// <summary>A longer gap between two looks: the device slept.</summary>
+        private static readonly TimeSpan Slept = TimeSpan.FromSeconds(30);
+        /// <summary>Steam reads and writes a little all the time; from this much between two looks on it is at work.</summary>
+        public const long AtWork = 1L << 20;
+
+        private DateTime? _since;
+        private DateTime _looked;
+        private (string Manifest, ulong Downloaded) _seen;
+        private long _traffic;
+
+        /// <summary>Something else holds it back just now: that doesn't count.</summary>
+        public void Rest() => _since = null;
+
+        public bool Stuck(DateTime now, string manifest, ulong downloaded, long traffic)
+        {
+            bool moved = _since == null || (now - _looked).Duration() > Slept || _seen != (manifest, downloaded) || Math.Abs(traffic - _traffic) >= AtWork;
+            (_looked, _seen, _traffic) = (now, (manifest, downloaded), traffic);
+            if (moved) _since = now;
+            return now - _since > After;
+        }
     }
 }
