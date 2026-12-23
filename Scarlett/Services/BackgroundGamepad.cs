@@ -180,15 +180,12 @@ namespace Scarlett.Services
         /// joystick classes, since Raw Input delivers a class to no more than one window per process. Decoded into
         /// <see cref="Readings"/> while any feature has this listening, and dropped otherwise, as before.
         /// </summary>
-        /// <returns>
-        /// The report shows the controller in use, or may: sticks, triggers and the D-pad aren't read for every watch. False
-        /// while nobody listens.
-        /// </returns>
-        internal static bool Offer(RawReports reports)
+        /// <returns>Whether the report shows the controller in use; No while nobody listens.</returns>
+        internal static PadUse Offer(RawReports reports)
         {
-            if (!_active) return false;
+            if (!_active) return PadUse.No;
             try { return Read(reports); }
-            catch (Exception ex) { if (_logged++ < 3) DebugLogger.Log($"[Pad] report failed: {ex.Message}"); return true; }
+            catch (Exception ex) { if (_logged++ < 3) DebugLogger.Log($"[Pad] report failed: {ex.Message}"); return PadUse.Maybe; }
         }
 
         /// <summary>
@@ -205,9 +202,9 @@ namespace Scarlett.Services
             }
         }
 
-        private static bool Read(RawReports reports)
+        private static PadUse Read(RawReports reports)
         {
-            if (DeviceFor(reports.Device) is not { } device) return false;
+            if (DeviceFor(reports.Device) is not { } device) return PadUse.No;
             // Every report of the batch: a tap can begin and end inside one.
             if (_probeInput)
                 for (int i = 0; i < reports.Count; i++) device.Probe(reports[i].ToArray());
@@ -229,12 +226,13 @@ namespace Scarlett.Services
             bool wake;
             lock (Lock)
             {
-                if (!_active) return false;
+                if (!_active) return PadUse.No;
                 wake = Readings.Store(reports.Device, reading);
             }
             if (wake && _desktopInput) Arrived.Set();
             if (reading.InUse) UserActivity.Note();
-            return !full || reading.InUse || Volatile.Read(ref _xboxDown) != 0;
+            if (reading.InUse || Volatile.Read(ref _xboxDown) != 0) return PadUse.Yes;
+            return full ? PadUse.No : PadUse.Maybe; // not every watch reads the sticks, triggers and D-pad
         }
 
         private static Device? DeviceFor(IntPtr handle)

@@ -59,7 +59,7 @@ namespace Scarlett.Tests
                 var reading = new PadReading(buttons, 0, 0, 0, 0);
                 Readings.Store(1, reading);
                 GuideSeen |= (buttons & GamepadButtons.X) != 0; // X stands for a button latched per report (the PS and Xbox buttons)
-                Rest.Heard(1, reading.InUse, Now);
+                Rest.Heard(1, reading.InUse ? PadUse.Yes : PadUse.No, Now);
                 return true;
             }
 
@@ -158,22 +158,31 @@ namespace Scarlett.Tests
         public void A_controller_that_only_reports_changes_keeps_the_waits_off_while_a_button_is_held()
         {
             var rest = new PadRest(0);
-            rest.Heard(2, true, 5000);                       // held, and silent since
+            rest.Heard(2, PadUse.Yes, 5000);                       // held, and silent since
             for (long now = 5000; now < 20_000; now += 2)
             {
-                rest.Heard(1, false, now);                   // another one, lying still
+                rest.Heard(1, PadUse.No, now);                   // another one, lying still
                 Assert.False(rest.MayCollect(now));
             }
-            rest.Heard(2, false, 20_000);
+            rest.Heard(2, PadUse.No, 20_000);
             Assert.False(rest.MayCollect(20_000 + PadRest.RestAfterMs - 1));
             Assert.True(rest.MayCollect(20_000 + PadRest.RestAfterMs));
+        }
+
+        [Fact]
+        public void A_report_not_read_in_full_holds_the_waits_off_for_a_second_only()
+        {
+            var rest = new PadRest(0);
+            rest.Heard(2, PadUse.Maybe, 5000);               // put down after this, and silent since
+            Assert.False(rest.MayCollect(5000 + PadRest.RestAfterMs - 1));
+            Assert.True(rest.MayCollect(5000 + PadRest.RestAfterMs));
         }
 
         [Fact]
         public void A_controller_unplugged_with_a_button_held_does_not_keep_the_waits_off()
         {
             var rest = new PadRest(0);
-            rest.Heard(2, true, 5000);
+            rest.Heard(2, PadUse.Yes, 5000);
             rest.Changed(2, 6000);
             Assert.True(rest.MayCollect(6000 + PadRest.RestAfterMs));
         }

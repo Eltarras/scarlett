@@ -159,15 +159,20 @@ namespace Scarlett.Services
         // Whether the pads are at rest. Only the listener's thread touches it.
         private static readonly PadRest _rest = new(Environment.TickCount64);
 
-        // The controller that was unplugged last, and when.
-        private static IntPtr _left;
-        private static long _leftAt;
+        // The controllers unplugged, and when, until a report or an arrival under the same handle. Only the listener's thread.
+        private static readonly Dictionary<IntPtr, long> Left = new();
 
         /// <summary>
         /// A report left over from a controller unplugged a moment ago: a button it shows down would stay down. Only for a
         /// moment, so a controller that comes back under the same handle is heard whatever Windows says about it.
         /// </summary>
-        private static bool JustLeft(IntPtr device) => device == _left && Environment.TickCount64 - _leftAt < 100;
+        private static bool JustLeft(IntPtr device)
+        {
+            if (Left.Count == 0 || !Left.TryGetValue(device, out long at)) return false;
+            if (Environment.TickCount64 - at < 100) return true;
+            Left.Remove(device);
+            return false;
+        }
 
         /// <summary>
         /// The listener thread's messages and the timer it waits with. A high-resolution waitable timer: an ordinary one
@@ -255,9 +260,8 @@ namespace Scarlett.Services
                 }
                 _rest.Changed(lParam, Environment.TickCount64);
                 // Its last reports may still be waiting (this message is handed out before them): not read any more.
-                bool left = wParam.ToInt64() == 2 /* GIDC_REMOVAL; an arrival is 1 */;
-                _left = left ? lParam : _left == lParam ? IntPtr.Zero : _left;
-                if (left) _leftAt = Environment.TickCount64;
+                if (wParam.ToInt64() == 2 /* GIDC_REMOVAL */) Left[lParam] = Environment.TickCount64;
+                else Left.Remove(lParam);
                 RefreshPresence(); // a pad arrived or left: the screens' button faces follow
             }
             if (msg == 0x00FF /* WM_INPUT */)
@@ -269,8 +273,8 @@ namespace Scarlett.Services
                 {
                     try { inUse = Read(reports); }
                     catch (Exception ex) { if (_reportErrors++ < 3) DebugLogger.Log($"[Pad] dualsense report failed: {ex.Message}"); }
-                    inUse |= BackgroundGamepad.Offer(reports); // Xbox-compatible pads decode their own reports through here
-                    _rest.Heard(reports.Device, inUse, Environment.TickCount64);
+                    var use = BackgroundGamepad.Offer(reports); // Xbox-compatible pads decode their own reports through here
+                    _rest.Heard(reports.Device, inUse ? PadUse.Yes : use, Environment.TickCount64);
                 }
                 CountReport(started);
             }
@@ -291,8 +295,8 @@ namespace Scarlett.Services
             double seconds = Stopwatch.GetElapsedTime(_countedSince, now).TotalSeconds;
             if (seconds < CountedMinutes * 60) return;
             DebugLogger.Log(FormattableString.Invariant(
-                $"[Pad] listener: {_reportCount} reports in {seconds:F0} s ({_reportCount / seconds:F0} a second), {_reportTicks * 1000.0 / Stopwatch.Frequency:F1} ms spent on them; "
-                + $"at rest: {_rest.Waits} waits of {(_rest.Waits > 0 ? _rest.WaitedMs / _rest.Waits : 0):F1} ms, longest {_rest.LongestMs:F1} ms, given up {_rest.GivenUp} times"));
+                $"[Pad] listener: {_reportCount} reports in {seconds:F0} s ({_reportCount / seconds:F0} a second), {_reportTicks * 1000.0 / Stopwatch.Frequency:F1} ms spent on them; ")
+                + FormattableString.Invariant($"at rest: {_rest.Waits} waits of {(_rest.Waits > 0 ? _rest.WaitedMs / _rest.Waits : 0):F1} ms, longest {_rest.LongestMs:F1} ms, given up {_rest.GivenUp} times"));
             _rest.ResetCounts();
             _countedSince = now;
             _reportCount = 0;

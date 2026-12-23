@@ -47,6 +47,16 @@ namespace Scarlett.Services
         }
     }
 
+    /// <summary>What a report says about its controller being in use.</summary>
+    internal enum PadUse
+    {
+        /// <summary>It lies still, or nobody reads it.</summary>
+        No,
+        /// <summary>Not all of the report was read.</summary>
+        Maybe,
+        Yes,
+    }
+
     /// <summary>
     /// Whether the controllers' reports may collect for a moment before they are read: only while no controller's last
     /// report shows it in use, and none has for a while. So only the first press after a pause can come later, by one wait.
@@ -83,13 +93,14 @@ namespace Scarlett.Services
         public int GivenUp { get; private set; }
 
         /// <summary>A controller's report was read. In use counts until its next report, which may only come when something changes.</summary>
-        public void Heard(IntPtr device, bool inUse, long now)
+        public void Heard(IntPtr device, PadUse use, long now)
         {
             Reports++;
             // The first report after it was let go still counts as use.
             bool was = _inUse.Remove(device);
-            if (inUse) _inUse.Add(device);
-            if (inUse || was) _usedAt = now;
+            if (use == PadUse.Yes) _inUse.Add(device);
+            // Maybe in use holds the waits off for a second only: the controller may send nothing more.
+            if (use != PadUse.No || was) _usedAt = now;
         }
 
         /// <summary>A controller came or went: read every report as it comes for a while.</summary>
