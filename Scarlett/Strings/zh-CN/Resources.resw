@@ -630,7 +630,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameLogosDescription" xml:space="preserve">
-    <value>在主页上用游戏 Logo 作为标题。关闭后以纯文本显示游戏名称。</value>
+    <value>在主页和游戏页面上用游戏 Logo 作为标题。关闭后以纯文本显示游戏名称。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameName" xml:space="preserve">
@@ -660,6 +660,34 @@
   <data name="GamesShownDescription" xml:space="preserve">
     <value>选择主页栏显示多少款最近游戏。</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OpeningGames" xml:space="preserve">
+    <value>打开游戏</value>
+    <comment>Settings → Home, section heading</comment>
+  </data>
+  <data name="PressAOnAGame" xml:space="preserve">
+    <value>在游戏上按 A 时</value>
+    <comment>Settings → Home; A is the controller button</comment>
+  </data>
+  <data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>适用于主页和游戏库中未运行的游戏和应用。另一种操作始终可在 ≡ 选项中找到。</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+  </data>
+  <data name="PressAOpensPage" xml:space="preserve">
+    <value>打开其页面</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="PressAStarts" xml:space="preserve">
+    <value>直接启动</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="GamePage" xml:space="preserve">
+    <value>游戏页面</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+  </data>
+  <data name="AppPage" xml:space="preserve">
+    <value>应用页面</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
   </data>
   <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>拥有独立映射的游戏</value>
@@ -2325,7 +2353,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="MinimalUiDescription" xml:space="preserve">
-    <value>在主页隐藏来源标签和独立的「继续游玩」标题。</value>
+    <value>隐藏主页上独立的「继续游玩」标题，以及主页和游戏页面上游戏名称上方的来源标签。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ExperimentalDeviceName" xml:space="preserve">
@@ -3501,6 +3529,18 @@ X / Y · X / Y
   <data name="FastBoostDescription" xml:space="preserve">
     <value>短暂（ROG Ally 上约十秒）最多可用的功率。</value>
     <comment>Line under Fast boost</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
+    <value>实验性功能。静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。使用电池时，未更改的档位在联想自己的模式下运行，带有其短时提升和电源键颜色。其他情况都在联想的自定义模式下运行，电源键显示为紫色。在下方更改某个档位即可设置其瓦数。</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
+  </data>
+  <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
+    <value>静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。使用电池时，未更改的档位在联想自己的模式下运行，带有其短时提升和电源键颜色。其他情况都在联想的自定义模式下运行，电源键显示为紫色。在下方更改某个档位即可设置其瓦数。</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsSupportedDescription on the Experimental channel, where levels boost (Legion Go 2)</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
+    <value>芯片最终稳定的瓦数。使用电池时，联想的档位会在联想自己的模式下短时超过它。同一设置中的“停止功率提升”可将其关闭。</value>
+    <comment>FeatureSteps.Legion.cs — LegionPowerLevelsPreview on the Experimental channel, where levels boost</comment>
   </data>
   <data name="BoostsUpTo0" xml:space="preserve">
     <value>短时最高 {0} W</value>
@@ -8215,7 +8255,7 @@ X / Y · X / Y
     <comment>PerformanceSettingsRows.cs — the Power levels preset that uses the ROG Ally's 13 / 17 / 25 W (brand name)</comment>
   </data>
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>实验性功能。静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。使用电池时，未更改的档位在联想自己的模式下运行，带有其短时提升和电源键颜色。其他情况都在联想的自定义模式下运行，电源键显示为紫色。在下方更改某个档位即可设置其瓦数。</value>
+    <value>实验性功能。静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。每个档位都严格保持其瓦数，不会超出，在联想的自定义模式下运行并使用你的风扇模式。在下方更改某个档位即可设置其瓦数。电源键显示为紫色。</value>
     <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go; Quiet, Balanced and Performance are Lenovo's mode names</comment>
   </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
@@ -8523,7 +8563,7 @@ X / Y · X / Y
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
   <data name="LegionPowerLevelsPreview" xml:space="preserve">
-    <value>芯片最终稳定的瓦数。使用电池时，联想的档位会在联想自己的模式下短时超过它。同一设置中的“停止功率提升”可将其关闭。</value>
+    <value>每个档位都严格保持这些瓦数，不会超出，在联想的自定义模式下运行并使用你的风扇模式。电源键显示为紫色。</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">
@@ -10272,7 +10312,7 @@ X / Y · X / Y
     <comment>LegionChargeLimit.cs — Charge limit row detail on a Legion Go 2 (fully supported)</comment>
   </data>
   <data name="LegionPowerLevelsSupportedDescription" xml:space="preserve">
-    <value>静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。使用电池时，未更改的档位在联想自己的模式下运行，带有其短时提升和电源键颜色。其他情况都在联想的自定义模式下运行，电源键显示为紫色。在下方更改某个档位即可设置其瓦数。</value>
+    <value>静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。每个档位都严格保持其瓦数，不会超出，在联想的自定义模式下运行并使用您的风扇模式。在下方更改某个档位即可设置其瓦数。电源键显示为紫色。</value>
     <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go 2 (fully supported); Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
   </data>
   <data name="LegionControlSupportedBody" xml:space="preserve">

@@ -1056,7 +1056,7 @@ namespace Scarlett.Services.Power
 
         // ── Boost ───────────────────────────────────────────────────────
 
-        /// <summary>Power limits can boost on this device, so Stop boosting is offered. Not on one whose maker's limits aren't known. Any thread.</summary>
+        /// <summary>Power limits can boost on this device, so Stop boosting is offered. Not on one whose maker's limits aren't known, and on the Experimental channel only. Any thread.</summary>
         internal static bool CanBoost => Backend?.CanBoost == true;
 
         /// <summary>The maker's own software, whoever has the device now ("Armoury Crate", "Legion Space").</summary>
@@ -1069,6 +1069,7 @@ namespace Scarlett.Services.Power
         internal static string? SetStopBoosting(bool stop)
         {
             if (!ScarlettControl) return "Stop boosting needs Scarlett to control performance";
+            if (!PowerBoost.Offered(ExperimentalFeatures.Channel)) return "Power limits boost on the Experimental channel only";
             // Already chosen while a Legion Go's helper waits to be renewed: it counts from then on.
             if (!CanBoost && !HelperNeedsRenewal) return "Power limits don't boost on this device";
             if (SettingsStore.Data.StopBoosting == stop) return null;

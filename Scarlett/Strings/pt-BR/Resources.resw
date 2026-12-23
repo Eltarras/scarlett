@@ -630,7 +630,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameLogosDescription" xml:space="preserve">
-    <value>Mostra o logo do jogo como título no Início. Desative para mostrar o nome em texto simples.</value>
+    <value>Mostra o logo do jogo como título no Início e nas páginas dos jogos. Desative para mostrar o nome em texto simples.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameName" xml:space="preserve">
@@ -660,6 +660,34 @@
   <data name="GamesShownDescription" xml:space="preserve">
     <value>Escolha quantos jogos recentes aparecem na prateleira do Início.</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OpeningGames" xml:space="preserve">
+    <value>Abrir jogos</value>
+    <comment>Settings → Home, section heading</comment>
+  </data>
+  <data name="PressAOnAGame" xml:space="preserve">
+    <value>Ao pressionar A em um jogo</value>
+    <comment>Settings → Home; A is the controller button</comment>
+  </data>
+  <data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>No Início e na Biblioteca, para jogos e apps fechados. A outra opção está sempre em ≡ Opções.</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+  </data>
+  <data name="PressAOpensPage" xml:space="preserve">
+    <value>Abrir a página dele</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="PressAStarts" xml:space="preserve">
+    <value>Iniciar</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="GamePage" xml:space="preserve">
+    <value>Página do jogo</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+  </data>
+  <data name="AppPage" xml:space="preserve">
+    <value>Página do app</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
   </data>
   <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>Jogos com mapa próprio</value>
@@ -2325,7 +2353,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="MinimalUiDescription" xml:space="preserve">
-    <value>Oculta o selo de origem e o título Continue jogando separado no Início.</value>
+    <value>Oculta o título Continue jogando separado no Início e os selos acima do nome do jogo que indicam de onde ele é, no Início e nas páginas dos jogos.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ExperimentalDeviceName" xml:space="preserve">
@@ -3501,6 +3529,18 @@ Menu · M    Exibir · V</value>
   <data name="FastBoostDescription" xml:space="preserve">
     <value>O máximo que ele pode usar por um momento, cerca de dez segundos em um ROG Ally.</value>
     <comment>Line under Fast boost</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
+    <value>Experimental. O que Silencioso, Desempenho e Turbo usam. Lenovo: os watts dos modos Silencioso, Equilibrado e Desempenho da própria Lenovo. ASUS: 13, 17 e 25 W, como no ROG Ally. Na bateria, um nível sem alterações roda no modo da própria Lenovo, com os picos e a cor do botão liga/desliga dela. Todo o resto roda no modo Personalizado da Lenovo, e o botão fica roxo. Altere um nível abaixo para definir os watts dele.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
+  </data>
+  <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
+    <value>O que Silencioso, Desempenho e Turbo usam. Lenovo: os watts dos modos Silencioso, Equilibrado e Desempenho da própria Lenovo. ASUS: 13, 17 e 25 W, como no ROG Ally. Na bateria, um nível sem alterações roda no modo da própria Lenovo, com os picos e a cor do botão liga/desliga dela. Todo o resto roda no modo Personalizado da Lenovo, e o botão fica roxo. Altere um nível abaixo para definir os watts dele.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsSupportedDescription on the Experimental channel, where levels boost (Legion Go 2)</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
+    <value>Os watts em que o chip se estabiliza. Na bateria, os níveis da Lenovo passam disso por pouco tempo, nos modos da própria Lenovo. “Sem picos de potência”, nas mesmas configurações, desativa isso.</value>
+    <comment>FeatureSteps.Legion.cs — LegionPowerLevelsPreview on the Experimental channel, where levels boost</comment>
   </data>
   <data name="BoostsUpTo0" xml:space="preserve">
     <value>picos de até {0} W</value>
@@ -8152,7 +8192,7 @@ Menu · M    Exibir · V</value>
     <value>ASUS</value>
   </data>
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>Experimental. O que Silencioso, Desempenho e Turbo usam. Lenovo: os watts dos modos Silencioso, Equilibrado e Desempenho da própria Lenovo. ASUS: 13, 17 e 25 W, como no ROG Ally. Na bateria, um nível sem alterações roda no modo da própria Lenovo, com os picos e a cor do botão liga/desliga dela. Todo o resto roda no modo Personalizado da Lenovo, e o botão fica roxo. Altere um nível abaixo para definir os watts dele.</value>
+    <value>Experimental. O que Silencioso, Desempenho e Turbo usam. Lenovo: os watts dos modos Silencioso, Equilibrado e Desempenho da própria Lenovo. ASUS: 13, 17 e 25 W, como no ROG Ally. Cada nível fica exatamente nos seus watts, sem picos acima deles, no modo Personalizado da Lenovo com o seu modo de ventoinha. Altere um nível abaixo para definir os watts dele. O botão liga/desliga fica roxo.</value>
   </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
     <value>O que Silencioso, Desempenho e Turbo usam: os watts da própria ASUS para este ROG Ally, como no Armoury Crate. Altere um nível abaixo para definir os watts dele. Cada jogo definido em um nível o acompanha; limites manuais continuam como estão.</value>
@@ -8431,7 +8471,7 @@ Menu · M    Exibir · V</value>
     <value>13, 17 e 25 W, como no ROG Ally.</value>
   </data>
   <data name="LegionPowerLevelsPreview" xml:space="preserve">
-    <value>Os watts em que o chip se estabiliza. Na bateria, os níveis da Lenovo passam disso por pouco tempo, nos modos da própria Lenovo. “Sem picos de potência”, nas mesmas configurações, desativa isso.</value>
+    <value>Cada nível fica exatamente nestes watts, sem picos acima deles, no modo Personalizado da Lenovo com o seu modo de ventoinha. O botão liga/desliga fica roxo.</value>
   </data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">
     <value>Você pode mudar isso depois, e definir os watts de cada nível, em {0}.</value>
@@ -10078,7 +10118,7 @@ Menu · M    Exibir · V</value>
     <comment>LegionChargeLimit.cs — Charge limit row detail on a Legion Go 2 (fully supported)</comment>
   </data>
   <data name="LegionPowerLevelsSupportedDescription" xml:space="preserve">
-    <value>O que Silencioso, Desempenho e Turbo usam. Lenovo: os watts dos modos Silencioso, Equilibrado e Desempenho da própria Lenovo. ASUS: 13, 17 e 25 W, como no ROG Ally. Na bateria, um nível sem alterações roda no modo da própria Lenovo, com os picos e a cor do botão liga/desliga dela. Todo o resto roda no modo Personalizado da Lenovo, e o botão fica roxo. Altere um nível abaixo para definir os watts dele.</value>
+    <value>O que Silencioso, Desempenho e Turbo usam. Lenovo: os watts dos modos Silencioso, Equilibrado e Desempenho da própria Lenovo. ASUS: 13, 17 e 25 W, como no ROG Ally. Cada nível fica exatamente nos seus watts, sem picos acima deles, no modo Personalizado da Lenovo com o seu modo de ventoinha. Altere um nível abaixo para definir os watts dele. O botão liga/desliga fica roxo.</value>
     <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go 2 (fully supported); Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
   </data>
   <data name="LegionControlSupportedBody" xml:space="preserve">

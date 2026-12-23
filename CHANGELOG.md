@@ -5,21 +5,26 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
-- **Power limits now boost for a short while, like the maker's own software, with Stop boosting to turn that off.** Until
-  now Scarlett held the chip exactly at its limit. Now it may use more for up to about two minutes and then settles at the
-  limit, so games can load faster. It also uses more battery, and the handheld can get warmer and louder meanwhile; the
-  overlay can show 20 W on a 7 W limit. The Power tile says how high a limit boosts. **Stop boosting** is in Settings →
-  Performance, on Command Center and in each game's preset, and holds the chip at the limit as before. **Boost limits**,
-  under it in Settings, sets how far each level may go, on battery and plugged in. Dynamic and Battery life never boost. On a Legion Go it works on battery only for now, and starts once Scarlett's helper is renewed (Settings
-  → Performance → Performance control → Scarlett, one administrator prompt); a level left as Lenovo has it then runs in
-  Lenovo's own mode, so the power button shows that mode's color. On the ROG Ally models the numbers are published ones,
-  not read by us; the ROG Xbox Ally doesn't boost until someone reads them. Not tried on a handheld yet.
+- **Home's frame keeps its size as it moves.** From one game to the next, the frame around the selected game shrank to
+  the small tile's size and grew again with it. It now slides straight to where the next tile will be, at one size, and
+  only the tiles grow and shrink. Where the row scrolls and the selected game stays in place, the frame stands still.
+  Each press gives the graphics chip a little less to do than before, and with Reduce motion on nothing slides, as
+  before. Suggested by [kyleconrad](https://github.com/kyleconrad) in [#284](https://github.com/Eltarras/scarlett/issues/284).
 
-- **ROG Ally: Turbo uses more power when plugged in, as in Armoury Crate.** It was 25 W on battery and on the charger.
-  Plugged in it is now 30 W on the ROG Ally and ROG Ally X, and 35 W on the ROG Xbox Ally X and Xbox Ally X20. Games run
-  faster there, and the handheld gets warmer and louder. On the ROG Xbox Ally, Silent, Performance and Turbo are now 6,
-  15 and 20 W instead of 13, 17 and 20 W. A level you set yourself stays as it is. The numbers are published ones, not
-  read by us, and none of this was tried on an Ally yet.
+- **Game pages follow Game logos and Minimal UI.** With **Settings → Appearance → Game logos** off, a game's page, its
+  loading screen and the Quick Resume screen show its name in plain text, as Home does. With **Minimal UI** on they leave out the labels over the name
+  that say where the game is from ("Steam · Installed"); a sale and your achievements still show. Reported by
+  [kyleconrad](https://github.com/kyleconrad) in [#336](https://github.com/Eltarras/scarlett/issues/336).
+
+- **Choose what A does on a game.** New in **Settings → Home**: **When you press A on a game**, on Home and in the
+  Library, **Open its page** (as before) or **Start it** straight away. It also covers apps, and only what is closed:
+  Home still returns to a running game and resumes a suspended one, and the Library opens their page. The prompt, and
+  Home's main button, now say what A does with a game: Open where it opens the page, Play where it starts it. ≡ Options has both: **Play** there now starts
+  the game, where it opened its page first, and **Game page** opens the page. Reported by
+  [kyleconrad](https://github.com/kyleconrad) in [#386](https://github.com/Eltarras/scarlett/issues/386).
+
+- **The overlay's frame time graph is on the Stable channel too.** It came in 0.2.8 on the Experimental channel only:
+  Settings → Overlay → Frame time, in the Compact and Full styles. It stays off until you choose it.
 
 - **Fixed: right after a restart, Scarlett could stop responding and be closed by Windows.** Windows' store for sign-ins
   and keys can take a minute or more to answer then, and Scarlett waited for it before it drew anything. Now it starts
@@ -232,12 +237,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   put back, in the menu and in Settings, on a Legion Go too. A menu opened from ≡ Options no longer shows the text of
   the one under it. Not tried on a handheld yet.
 
-- **Repair the graphics driver on a Legion Go 2.** Settings → Updates and about → Drivers can now delete the graphics
-  driver, with its old stored copies, and install Lenovo's again: for a damaged or misbehaving one, not for a newer one.
-  Lenovo's package is downloaded, checked and unpacked first, and your driver copied, before anything is deleted. If the
-  fresh one doesn't work, your copy goes back at once. Scarlett says beforehand what the screen may do and what to do if
-  the picture stays away. Not tried on a handheld yet.
-
 - **Drivers: Scarlett says what is really running, and has updates ready.** In Settings → Updates and about → Drivers on
   a ROG Ally or Legion Go, the maker's newer drivers now download by themselves while the handheld is on the charger, on
   a connection that isn't paid by use, with no game running and nothing else downloading. Installing is still your press.
@@ -268,12 +267,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   highlight of every tab, also of those that weren't on screen. Now only the tab you see (and one still sliding in or
   out) is redrawn; a tab gets its highlight when it shows again, as it already did on a tab switch. Nothing looks
   different. Not tried on a handheld yet.
-
-- **Experimental: Scarlett can rest while you play.** With Settings → In game → **Rest while playing (experimental)**
-  on, once a game has been on screen for 30 seconds Scarlett lets go of the pictures on Home, game pages and Friends
-  and gives back memory it isn't using, leaving more for the game. Everything keeps running: buttons, power, sleep,
-  the overlay and Quick Resume work as before, and Quick access and the in-game menu keep what they show. Home's
-  covers fade back in when you return. Off by default. Not tried on a handheld yet.
 
 - **The memory a suspended game frees is shown rounded.** The note after suspending a game read like "2.0974502563476562
   GB of memory freed"; it now reads "2.1 GB".
@@ -429,6 +422,38 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   button again while still holding the paddle quietly took the request back, so no keyboard came. Now a second press
   keeps it. This came up while looking into a report by Don_Mystery on Discord that secondary functions often don't
   work in games; whether it is what happened there isn't known yet. Not tried on a device yet.
+
+### Experimental channel
+
+Only on with Settings → Updates and about → Update channel set to Experimental.
+
+- **Scarlett can rest while you play.** With Settings → In game → **Rest while playing (experimental)** on, once a
+  game has been on screen for 30 seconds Scarlett lets go of the pictures on Home, game pages and Friends and gives
+  back memory it isn't using, leaving more for the game. Everything keeps running: buttons, power, sleep, the overlay
+  and Quick Resume work as before, and Quick access and the in-game menu keep what they show. Home's covers fade back
+  in when you return. Off by default. Not tried on a handheld yet.
+
+- **Repair the graphics driver on a Legion Go 2.** Settings → Updates and about → Drivers can now delete the graphics
+  driver, with its old stored copies, and install Lenovo's again: for a damaged or misbehaving one, not for a newer one.
+  Lenovo's package is downloaded, checked and unpacked first, and your driver copied, before anything is deleted. If the
+  fresh one doesn't work, your copy goes back at once. Scarlett says beforehand what the screen may do and what to do if
+  the picture stays away. Not tried on a handheld yet.
+
+- **Power limits boost for a short while, based on the maker's own software, with Stop boosting to turn that off.** Until
+  now Scarlett held the chip exactly at its limit. Now it may use more for up to about two minutes and then settles at the
+  limit, so games can load faster. It also uses more battery, and the handheld can get warmer and louder meanwhile; the
+  overlay can show 20 W on a 7 W limit. The Power tile says how high a limit boosts. **Stop boosting** is in Settings →
+  Performance, on Command Center and in each game's preset, and holds the chip at the limit as before. **Boost limits**,
+  under it in Settings, sets how far each level may go. Dynamic and Battery life never boost. On a Legion Go it works on battery only for now, and starts once Scarlett's helper is renewed (Settings
+  → Performance → Performance control → Scarlett, one administrator prompt); a level left as Lenovo has it then runs in
+  Lenovo's own mode, so the power button shows that mode's color. On the ROG Ally models the numbers are published ones,
+  not read by us; the ROG Xbox Ally doesn't boost until someone reads them. Not tried on a handheld yet.
+
+- **ROG Ally: Turbo uses more power when plugged in, as in Armoury Crate.** It was 25 W on battery and on the charger.
+  Plugged in it is now 30 W on the ROG Ally and ROG Ally X, and 35 W on the ROG Xbox Ally X and Xbox Ally X20. Games run
+  faster there, and the handheld gets warmer and louder. On the ROG Xbox Ally, Silent, Performance and Turbo are now 6,
+  15 and 20 W instead of 13, 17 and 20 W. A level you set yourself stays as it is. The numbers are published ones, not
+  read by us, and none of this was tried on an Ally yet.
 
 ## 0.2.8 (2026-12-17)
 

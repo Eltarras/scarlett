@@ -285,6 +285,8 @@
     <Compile Include="../Scarlett/Surfaces/Library/LibraryCollections.cs" Link="Surfaces/LibraryCollections.cs" />
     <Compile Include="../Scarlett/Surfaces/Home/HomeViewModel.cs" Link="Surfaces/HomeViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Home/HomeShelves.cs" Link="Surfaces/HomeShelves.cs" />
+    <Compile Include="../Scarlett/Surfaces/GamePage/GamePageLook.cs" Link="Surfaces/GamePageLook.cs" />
+    <Compile Include="../Scarlett/Surfaces/Home/GamePress.cs" Link="Surfaces/GamePress.cs" />
     <Compile Include="../Scarlett/Surfaces/GamePage/GamePageViewModel.cs" Link="Surfaces/GamePageViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/GamePage/GamePerformanceStrip.cs" Link="Surfaces/GamePerformanceStrip.cs" />
     <Compile Include="../Scarlett/Surfaces/LivingRoom/LivingRoomViewModel.cs" Link="Surfaces/LivingRoomViewModel.cs" />
@@ -398,6 +400,7 @@
     <Compile Include="../Scarlett/Layout/LaunchLayout.cs" Link="Layout/LaunchLayout.cs" />
     <Compile Include="../Scarlett/Layout/CarouselWindow.cs" Link="Layout/CarouselWindow.cs" />
     <Compile Include="../Scarlett/Layout/HomeRowScroll.cs" Link="Layout/HomeRowScroll.cs" />
+    <Compile Include="../Scarlett/Layout/HomeRowRingMove.cs" Link="Layout/HomeRowRingMove.cs" />
     <Compile Include="../tools/theme-check/ThemeSchemas.cs" Link="ThemeCheck/ThemeSchemas.cs" />
     <Compile Include="../tools/theme-check/ThemeCheck.cs" Link="ThemeCheck/ThemeCheck.cs" />
     <Compile Include="../tools/theme-check/PluginTool.cs" Link="ThemeCheck/PluginTool.cs" />
