@@ -84,9 +84,9 @@ namespace Scarlett.Surfaces
                 },
             });
 
-            // Logo where Home's hero puts it (or the name in Home's title style).
+            // Logo where Home's hero puts it (or the name in Home's title style, always with Game logos off).
             var hero = new StackPanel { Margin = new Thickness(64, 124, 0, 0), Width = 700, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-            if (g.LocalLogo != null)
+            if (g.LocalLogo != null && GamePageLook.ShowsLogo(SettingsStore.Data))
             {
                 try
                 {
