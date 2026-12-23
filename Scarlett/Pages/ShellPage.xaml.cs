@@ -831,7 +831,7 @@ namespace Scarlett.Pages
         /// <summary>A game woken from Quick Resume has the screen; its controller may still be reconnecting.</summary>
         private void OnResumedGameInFront(Game game, Func<bool> alive)
         {
-            _resume.Hide(delayMs: 600);
+            _resume.Ended(game.Key, delayMs: 600);
             _launch.WatchResumed(game, alive);
         }
 
