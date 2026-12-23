@@ -7,7 +7,7 @@ using System;
 
 namespace Scarlett.Pages
 {
-    // Typing in a search box with the touch keyboard up, guarded against everything that could take it away.
+    // Typing in a search box (or a message to a friend, ITypingSurface) with the touch keyboard up, guarded against everything that could take it away.
     //
     // Docked to a TV with an external controller (JuJoAr's report), the keyboard came up on Y but went away as soon as
     // typing began. That couldn't be reproduced on a device's own screen (Legion Go 2, 2026-12-12, with an external pad,
@@ -88,7 +88,7 @@ namespace Scarlett.Pages
                 t.Check.Tick += (timer, _) =>
                 {
                     timer.Stop();
-                    if (_typing != t || !SearchEditing) return;
+                    if (_typing != t || !(SearchEditing || ShowingTab is ITypingSurface { Typing: true })) return;
                     if (OnScreenKeyboard.Up(out string how)) return;
                     string after = $"{TypingCheckAfterMs} ms after {t.LastPress}";
                     if (t.Reopens >= TypingRescues)

@@ -410,26 +410,8 @@ namespace Scarlett.Services
                 {
                     for (int i = 0; i < count; i++)
                     {
-                        // The pad's own button numbers, as the Xbox buttons they sit opposite (the way every wrapper
-                        // on Windows reads them): Cross is A, Circle is B, Square is X, Triangle is Y.
-                        switch (_usages[i])
-                        {
-                            case 1: buttons |= GamepadButtons.X; break;               // Square
-                            case 2: buttons |= GamepadButtons.A; break;               // Cross
-                            case 3: buttons |= GamepadButtons.B; break;               // Circle
-                            case 4: buttons |= GamepadButtons.Y; break;               // Triangle
-                            case 5: buttons |= GamepadButtons.LeftShoulder; break;    // L1
-                            case 6: buttons |= GamepadButtons.RightShoulder; break;   // R1
-                            // L2 and R2 pulled all the way (usages 7 / 8) have no Xbox button opposite: GamepadButtons
-                            // carries no trigger bits. They arrive as the analog trigger readings below (1.0 pulled),
-                            // and AnyButtonDown counts those.
-                            case 9: buttons |= GamepadButtons.View; break;            // Create
-                            case 10: buttons |= GamepadButtons.Menu; break;           // Options
-                            case 11: buttons |= GamepadButtons.LeftThumbstick; break;   // L3
-                            case 12: buttons |= GamepadButtons.RightThumbstick; break;  // R3
-                            case 13: guide = true; break;                             // PS
-                            // The touch pad's click and the mute button have no Xbox opposite Scarlett uses.
-                        }
+                        buttons |= PadButtonNumbers.PlayStation(_usages[i]);
+                        guide |= _usages[i] == PadButtonNumbers.PlayStationGuide;
                     }
                 }
                 else if (!_decodeLogged)

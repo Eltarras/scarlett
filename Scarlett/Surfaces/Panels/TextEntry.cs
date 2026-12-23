@@ -32,6 +32,21 @@ namespace Scarlett.Surfaces
         {
             // Every page here saves what is typed (a name, a key, a game's details): a theme preview opens none of them.
             if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+            Open(title, hint, current, text => { save(text); return true; }, multiline);
+        }
+
+        /// <summary>
+        /// As <see cref="Edit"/>, for a key Windows keeps: <paramref name="save"/> returns false when Windows refused it,
+        /// and the page then stays, with what was typed, and says so.
+        /// </summary>
+        internal void EditKey(string title, string hint, string? current, Func<string?, bool> save)
+        {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+            Open(title, hint, current, save, multiline: false);
+        }
+
+        private void Open(string title, string hint, string? current, Func<string?, bool> save, bool multiline)
+        {
             var box = new TextBox
             {
                 Text = current ?? "",
@@ -66,7 +81,11 @@ namespace Scarlett.Surfaces
                     {
                         OnScreenKeyboard.Hide();
                         // A text box ends its lines with \r; keep plain \n so the text shows the same everywhere.
-                        save(SettingsStore.Clean(multiline ? box.Text.Replace("\r\n", "\n").Replace('\r', '\n') : box.Text));
+                        if (!save(SettingsStore.Clean(multiline ? box.Text.Replace("\r\n", "\n").Replace('\r', '\n') : box.Text)))
+                        {
+                            _host.ShowToast(L10n.Get("WindowsCouldntSaveTheKey"), NoticeKind.Error);
+                            return;
+                        }
                         p.Back?.Invoke();
                         _host.ShowToast(L10n.Get("Saved"));
                     } },

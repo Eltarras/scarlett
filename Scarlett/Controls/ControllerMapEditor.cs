@@ -97,6 +97,8 @@ namespace Scarlett.Controls
 
         /// <summary>Below this height per label, a label puts its name and primary function on one line.</summary>
         private const double RoomyLabel = 74;
+        /// <summary>Under this height even a compact label needs its padding for its two lines (Interface size 125 %).</summary>
+        private const double CompactLabel = 52;
         /// <summary>Below this width the picture is left out and the labels become a two-column list.</summary>
         private const double PictureMinWidth = 640;
 
@@ -113,7 +115,7 @@ namespace Scarlett.Controls
         private bool? _labelsForDesktop;
         private readonly List<Card> _cards = new();
         private int _side, _row;
-        private bool _onBottom, _active = true, _compact, _wide = true;
+        private bool _onBottom, _active = true, _compact, _tight, _wide = true;
 
         // ── Head ──
         private readonly TextBlock _mapTitle = new()
@@ -580,7 +582,7 @@ namespace Scarlett.Controls
             SetRow(card.Name, 0); SetColumn(card.Name, 0); SetColumnSpan(card.Name, _compact ? 1 : 2);
             SetRow(card.Primary, _compact ? 0 : 1); SetColumn(card.Primary, _compact ? 1 : 0); SetColumnSpan(card.Primary, _compact ? 1 : 2);
             SetRow(card.SecondaryLine, _compact ? 1 : 2); SetColumn(card.SecondaryLine, 0); SetColumnSpan(card.SecondaryLine, 2);
-            card.Box.Padding = _compact ? new Thickness(10, 4, 10, 5) : new Thickness(12, 6, 12, 7);
+            card.Box.Padding = _tight ? new Thickness(10, 1, 10, 2) : _compact ? new Thickness(10, 4, 10, 5) : new Thickness(12, 6, 12, 7);
         }
 
         /// <summary>Shrink before anything clips: compact labels when they get short, no picture when it gets narrow.</summary>
@@ -591,10 +593,12 @@ namespace Scarlett.Controls
             double perLabel = (_main.ActualHeight - 8 * (rows - 1)) / rows;
             bool compact = perLabel < RoomyLabel;
             bool wide = ActualWidth >= PictureMinWidth;
-            if (compact != _compact)
+            bool tight = perLabel < CompactLabel;
+            if (compact != _compact || tight != _tight)
             {
                 _compact = compact;
-                _leftLabels.RowSpacing = _rightLabels.RowSpacing = compact ? 5 : 8;
+                _tight = tight;
+                _leftLabels.RowSpacing = _rightLabels.RowSpacing = tight ? 4 : compact ? 5 : 8;
                 foreach (var card in _cards) PlaceParts(card);
             }
             if (wide != _wide)
