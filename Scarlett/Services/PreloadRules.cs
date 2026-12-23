@@ -51,14 +51,21 @@ namespace Scarlett.Services
             installed.Where(id => !leftOut.Contains(id) && !needsYou.Contains(id)).ToList();
     }
 
-    /// <summary>One command of Windows' start-up list.</summary>
+    /// <summary>One command of Windows' start-up list, or of a kind of link.</summary>
     internal static class StartUpEntry
     {
         /// <summary>
         /// The arguments of <paramref name="command"/> when it starts a program in the same folder as <paramref name="exe"/>
         /// with the same name, else null. Empty when it starts it plainly.
         /// </summary>
-        internal static string? Arguments(string command, string exe)
+        internal static string? Arguments(string command, string exe) =>
+            Split(command) is { } parts && string.Equals(parts.Program.Replace('/', '\\'), exe.Replace('/', '\\'), StringComparison.OrdinalIgnoreCase)
+                ? parts.Arguments : null;
+
+        /// <summary>The program a command starts, or null when it can't be told.</summary>
+        internal static string? Program(string command) => Split(command)?.Program;
+
+        private static (string Program, string Arguments)? Split(string command)
         {
             command = command.Trim();
             string program, rest;
@@ -76,7 +83,7 @@ namespace Scarlett.Services
                 (program, rest) = (command[..(end + 4)], command[(end + 4)..]);
             }
             if (rest.Length > 0 && !char.IsWhiteSpace(rest[0])) return null;
-            return string.Equals(program.Replace('/', '\\'), exe.Replace('/', '\\'), StringComparison.OrdinalIgnoreCase) ? rest.Trim() : null;
+            return (program, rest.Trim());
         }
     }
 

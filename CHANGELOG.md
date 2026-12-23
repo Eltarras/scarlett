@@ -440,8 +440,9 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   the picture stays away. Not tried on a handheld yet.
 
 - **Preload game launchers: the first game doesn't wait for them.** With Settings → Library → **Preload game launchers**
-  on, Scarlett starts Steam and Ubisoft Connect quietly a while after it starts itself, one at a time, once nobody
-  presses anything. Each can be left out. It waits while a game runs or starts, while Scarlett downloads and when memory
+  on, Scarlett starts Steam, Ubisoft Connect, the EA app and Battle.net quietly a while after it starts itself, one at
+  a time, once nobody presses anything; the Epic launcher and GOG Galaxy too where games start through them. Each can
+  be left out. It waits while a game runs or starts, while Scarlett downloads and when memory
   is short, and for now it only does it on the charger. Launchers use memory while they run: Steam took 1.3 GB on a
   Legion Go 2. One that opens a window goes behind Scarlett, and isn't started ahead again until you opened it yourself.
   Scarlett never presses anything in a launcher and never closes one. Off by default. Not tried on a handheld yet.

@@ -114,5 +114,13 @@ namespace Scarlett.Tests
         [InlineData("rundll32 something", null)]
         public void ALaunchersOwnStartUpEntrySaysHowItStartsQuietly(string command, string? expected) =>
             Assert.Equal(expected, StartUpEntry.Arguments(command, Upc));
+
+        [Theory]
+        [InlineData("\"C:\\Program Files (x86)\\Battle.net\\Battle.net.exe\" --uri=\"%1\"", "C:\\Program Files (x86)\\Battle.net\\Battle.net.exe")]
+        [InlineData("C:\\Games\\Epic Games\\Launcher\\EpicGamesLauncher.exe %1", "C:\\Games\\Epic Games\\Launcher\\EpicGamesLauncher.exe")]
+        [InlineData("\"C:\\Program Files (x86)\\Battle.net", null)]
+        [InlineData("%1", null)]
+        public void WhatOpensALaunchersLinksSaysWhereItIs(string command, string? expected) =>
+            Assert.Equal(expected, StartUpEntry.Program(command));
     }
 }
