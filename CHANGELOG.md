@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Scarlett uses less power while nothing happens.** With games suspended it looked at the whole system once per
+  suspended process every three seconds; it now looks once for all of them, and only every half minute once nothing
+  has changed for two minutes. And an Xbox-compatible controller that lies still keeps sending the same report,
+  hundreds of times a second on a Legion Go 2: Scarlett no longer works out each one again. Buttons and sticks respond
+  as before. Not tried on a handheld yet.
+
 - **Friends: a new page, with messages.** Your friends are on the left, those with new messages first, and the one you
   pick is on the right under a banner of their game with the last messages between you. **X** opens the conversation:
   answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as not
