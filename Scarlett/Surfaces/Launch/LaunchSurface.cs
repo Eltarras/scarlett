@@ -78,11 +78,13 @@ namespace Scarlett.Surfaces
         private readonly List<Border> _promptButtons = new();
         private IntPtr _surfaced;
         private DateTime _surfacedAt;
+        /// <summary>The shown launcher's other windows raised above it (a question it asked meanwhile), let down again with it.</summary>
+        private readonly HashSet<IntPtr> _raised = new();
         /// <summary>
-        /// The shown window the player has been back from (Y to the loading screen, or Scarlett came to the front): not
+        /// The shown windows the player has been back from (Y to the loading screen, or Scarlett came to the front): not
         /// surfaced by itself again — they may want to cancel instead. Reset with each launch.
         /// </summary>
-        private IntPtr _leftSurfaced;
+        private readonly HashSet<IntPtr> _leftSurfaced = new();
         /// <summary>The shown window's program has had the foreground since it was shown (see <see cref="KeepSurfacedInFront"/>).</summary>
         private bool _surfacedInFront;
         private LaunchPrompt? _pendingWindow;   // a launcher window the player can choose to show (Y)
@@ -133,7 +135,7 @@ namespace Scarlett.Surfaces
             _launching = true;
             _relayed = null;
             _surfaced = IntPtr.Zero;
-            _leftSurfaced = IntPtr.Zero;
+            _leftSurfaced.Clear();
             _pendingWindow = null;
             _gamePage.ShowLoadingScreen();
             GpPromptCard.Visibility = Visibility.Collapsed;
@@ -152,6 +154,7 @@ namespace Scarlett.Surfaces
             bool showSteam = false; // Steam needs its sign-in for the game's account: its window comes up once the page is back
             string lastStep = "";
             var coveredBy = new HashSet<IntPtr>();
+            var switched = new LauncherSwitch();
             bool saidMinimized = false;
             bool steppedAside = false;
             LaunchMonitor? monitor = null;
@@ -239,8 +242,19 @@ namespace Scarlett.Surfaces
                         // Play: bring it to the front by itself, instead of keeping it behind the loading screen. Not
                         // one the player has already been back from — they may want to cancel instead.
                         if (_pendingWindow is { FolderLauncher: true } pending && _surfaced == IntPtr.Zero
-                            && pending.Hwnd != _leftSurfaced && LaunchMonitor.IsAlive(pending.Hwnd))
+                            && !_leftSurfaced.Contains(pending.Hwnd) && LaunchMonitor.IsAlive(pending.Hwnd))
                             ShowPendingWindow();
+
+                        // The player went to the launcher themselves (Task View, Alt+Tab): it stays in front, as if they had
+                        // pressed Y, instead of the loading screen covering it again.
+                        var front = LaunchMonitor.Foreground;
+                        var there = monitor.ShownLaunchers.FirstOrDefault(w => w.Hwnd == front)
+                            ?? (_pendingWindow?.Hwnd == front ? _pendingWindow : null);
+                        if (switched.Went(LaunchMonitor.FrontFor(front, there != null)) && _surfaced == IntPtr.Zero)
+                        {
+                            DebugLogger.Log($"[Launch] {g.Name}: the player went to {there!.Owner}; leaving it in front");
+                            ShowPendingWindow(there);
+                        }
                     }
                     finally { _model.Tell(prompting); }
 
@@ -554,9 +568,10 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>Put the window that may need the player above the loading screen (Y returns).</summary>
-        private void ShowPendingWindow()
+        /// <param name="picked">The launcher's window the player went to themselves, shown in place of the one offered.</param>
+        private void ShowPendingWindow(LaunchPrompt? picked = null)
         {
-            if (_pendingWindow is not LaunchPrompt w || !LaunchMonitor.IsAlive(w.Hwnd)) return;
+            if ((picked ?? _pendingWindow) is not LaunchPrompt w || !LaunchMonitor.IsAlive(w.Hwnd)) return;
             _surfaced = w.Hwnd;
             _surfacedAt = DateTime.UtcNow;
             if (_relayed is { Native: false }) { _relayed = null; GpPromptCard.Visibility = Visibility.Collapsed; }
@@ -585,6 +600,9 @@ namespace Scarlett.Surfaces
                 if (_surfacedInFront) DebugLogger.Log($"[Launch] {g.Name}: the shown window has the foreground now");
                 return;
             }
+            // A question the launcher asks while its window is shown opens in a window of its own: the shown one is topmost
+            // and would cover it.
+            if (front != _surfaced && LaunchMonitor.SameProcess(front, _surfaced) && _raised.Add(front)) LaunchMonitor.SetTopmost(front, true);
             if (DateTime.UtcNow - _surfacedAt <= TimeSpan.FromSeconds(1)) return;
             if (front == hwnd || (_loadingSurface != null && front == _loadingSurface.Handle))
             {
@@ -709,7 +727,10 @@ namespace Scarlett.Surfaces
         {
             if (_surfaced == IntPtr.Zero) return;
             LaunchMonitor.Unsurface(_surfaced);
-            _leftSurfaced = _surfaced;
+            _leftSurfaced.Add(_surfaced);
+            foreach (var window in _raised) LaunchMonitor.Unsurface(window);
+            _leftSurfaced.UnionWith(_raised);
+            _raised.Clear();
             _surfaced = IntPtr.Zero;
             _surfacedInFront = false;
             GpHint.Visibility = Visibility.Collapsed;

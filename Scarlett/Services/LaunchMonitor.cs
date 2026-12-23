@@ -684,8 +684,8 @@ namespace Scarlett.Services
             IntPtr game = IntPtr.Zero;
             LaunchPrompt? prompt = null;   // needs the player
             LaunchPrompt? offer = null;    // can be shown (Y), but is just progress or the launcher's normal UI
-            LaunchPrompt? launcherWindow = null; // a launcher's own window that has been up a while (the newest)
-            DateTime launcherWindowSeen = default;
+            // The launchers' own windows, and how each would be offered (LauncherWindows.ToOffer picks one).
+            var launcherWindows = new List<(LauncherWindow Window, LaunchPrompt Prompt)>();
             var adoptionCandidates = new List<(IntPtr Hwnd, uint Pid)>();
             _progressDialog = null;
             _xboxScreen = false;
@@ -742,7 +742,7 @@ namespace Scarlett.Services
                 {
                     // Xbox's launch screen: the game's splash, and progress while it updates (or an error it can't
                     // tell us about). It's a loading step; the player can still look at it (Y).
-                    Track(hwnd, pid, "Xbox", className, w, h);
+                    Track(hwnd, pid, "Xbox", className, w, h, now);
                     visible.Add(hwnd);
                     others.Add(hwnd);
                     if (!IsHidden(hwnd))
@@ -754,7 +754,7 @@ namespace Scarlett.Services
                     return true;
                 }
                 if (!fromGame && !fromLauncher) return true;
-                Track(hwnd, pid, fromLauncher ? launcherName! : "game", className, w, h);
+                Track(hwnd, pid, fromLauncher ? launcherName! : "game", className, w, h, now);
                 visible.Add(hwnd);
 
                 // A standard Windows dialog (message box) from the game or a launcher: relay it.
@@ -820,12 +820,9 @@ namespace Scarlett.Services
                 // "play offline?", a cloud save conflict, updates). It can't be read; the loading screen offers to show
                 // it (Y). The newest one is offered: a question a client opens during the launch, not the client's own
                 // window that was already up behind it. The game's own launcher waits for Play, so it is offered sooner.
-                if (fromLauncher && now - _seenWindows[hwnd] > TimeSpan.FromSeconds(fromFolderLauncher ? 3 : 15) && !IsHidden(hwnd)
-                    && (launcherWindow == null || _seenWindows[hwnd] > launcherWindowSeen))
-                {
-                    launcherWindow = new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>(), FolderLauncher: fromFolderLauncher);
-                    launcherWindowSeen = _seenWindows[hwnd];
-                }
+                if (fromLauncher && !IsHidden(hwnd))
+                    launcherWindows.Add((new LauncherWindow(hwnd, pid, _seenWindows[hwnd], TimeSpan.FromSeconds(fromFolderLauncher ? 3 : 15)),
+                        new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>(), FolderLauncher: fromFolderLauncher)));
                 return true;
             }, IntPtr.Zero);
             if (game == IntPtr.Zero && adoptionCandidates.Count > 0)
@@ -841,7 +838,9 @@ namespace Scarlett.Services
                 if (_loggedProcesses.Add(adoptedPid))
                     DebugLogger.Log($"[Launch] {_game.Name}: a window from {_paths.GetValueOrDefault(adoptedPid) ?? "an unknown program"} is up; taking that process for the game");
             }
-            offer ??= launcherWindow;
+            if (offer == null && LauncherWindows.ToOffer(launcherWindows.Select(w => w.Window).ToList(), now) is IntPtr offered)
+                offer = launcherWindows.First(w => w.Window.Hwnd == offered).Prompt;
+            ShownLaunchers = launcherWindows.Select(w => w.Prompt).ToList();
             prompt ??= offer;
             OtherWindows = others;
 
@@ -882,11 +881,11 @@ namespace Scarlett.Services
         }
 
         /// <summary>Note a window seen during the launch (logged once, so a stuck launch can be understood from the log).</summary>
-        private void Track(IntPtr hwnd, uint pid, string owner, string className, int w, int h)
+        private void Track(IntPtr hwnd, uint pid, string owner, string className, int w, int h, DateTime now)
         {
             if (!_seenWindows.ContainsKey(hwnd))
             {
-                _seenWindows[hwnd] = DateTime.UtcNow;
+                _seenWindows[hwnd] = now; // the same for all of one look, so none counts as newer for being counted later
                 // A window from a program that wasn't already running when the launch began: the launch is
                 // doing something — the clock of its news starts over.
                 if (!_baseline.Contains(pid)) _lastNewsAt = DateTime.UtcNow;
@@ -922,6 +921,9 @@ namespace Scarlett.Services
 
         /// <summary>Launcher / splash windows seen in the last poll (everything that isn't the game's own window).</summary>
         public IReadOnlyList<IntPtr> OtherWindows { get; private set; } = Array.Empty<IntPtr>();
+
+        /// <summary>The launchers' own windows on screen in the last poll, as each would be offered.</summary>
+        public IReadOnlyList<LaunchPrompt> ShownLaunchers { get; private set; } = Array.Empty<LaunchPrompt>();
 
         private IntPtr _minimizedGameWindow;
 
@@ -1089,7 +1091,7 @@ namespace Scarlett.Services
         public static bool Surface(IntPtr hwnd)
         {
             SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, 0x0001 | 0x0002);
-            ShowWindow(hwnd, 9 /* SW_RESTORE */);
+            if (IsIconic(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */); // restoring a maximised window would shrink it
             GetWindowThreadProcessId(hwnd, out uint pid);
             if (pid != 0) AllowSetForegroundWindow(pid);
             if (SetForegroundWindow(hwnd) && SameProcess(GetForegroundWindow(), hwnd)) return true;
@@ -1121,6 +1123,14 @@ namespace Scarlett.Services
         }
 
         public static IntPtr Foreground => GetForegroundWindow();
+
+        /// <summary>What <paramref name="front"/> is while a game starts.</summary>
+        /// <param name="launcher">It is a launcher's window, or the one on offer.</param>
+        internal static LaunchFront FrontFor(IntPtr front, bool launcher) =>
+            front == IntPtr.Zero ? LaunchFront.Nothing
+            : launcher ? LaunchFront.Launcher
+            : LauncherSwitch.IsSwitcher(ClassName(front)) ? LaunchFront.Switcher
+            : LaunchFront.Other;
 
         /// <summary>Keep ordinary startup windows from claiming focus while the loader is active.</summary>
         public static void LockForeground(bool locked) => LockSetForegroundWindow(locked ? 1u : 2u);

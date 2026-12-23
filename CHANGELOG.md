@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: Steam's questions couldn't be answered while a game was starting.** Offline, Steam asks whether to play
+  without syncing before it starts the game. Going to Steam with Task View put the loading screen straight back over
+  it. Steam now stays in front when you go to it, and Y goes back to the loading screen. Y also shows the question
+  itself rather than Steam's main window, and a question Steam asks while its window is shown is no longer hidden
+  behind it. The same goes for the other launchers. Not tried on a handheld yet. Reported by
+  [kyleconrad](https://github.com/kyleconrad) in [#387](https://github.com/Eltarras/scarlett/issues/387).
+
 - **Desktop controls stay out of Task View, and switching automatically is a choice.** Task View opened by Scarlett in
   Xbox mode turned desktop controls on, so a mouse pointer took over, X opened the keyboard instead of closing an app
   and the left stick didn't move. It is now a controller screen: the left stick and D-pad move between windows, A opens
