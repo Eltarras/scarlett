@@ -35,7 +35,16 @@ namespace Scarlett.Surfaces
                 core.NavigationCompleted += (_, args) => DebugLogger.Log($"[Chat] Steam's chat page {(args.IsSuccess ? "loaded" : "didn't load: " + args.WebErrorStatus)}");
             };
             // Closed on a later turn of the UI thread: never from inside one of the browser's own callbacks.
-            web.Unloaded += (_, _) => page.DispatcherQueue.TryEnqueue(web.Close);
+            // A lambda, not web.Close itself: a delegate straight onto a Windows object can't be handed to the queue
+            // (InvalidCastException), and the page then stayed open behind Scarlett.
+            bool closed = false;
+            web.Unloaded += (_, _) => page.DispatcherQueue.TryEnqueue(() =>
+            {
+                if (closed || web.IsLoaded) return; // back on screen meanwhile: still in use
+                closed = true;
+                web.Close();
+                DebugLogger.Log("[Chat] Steam's chat page closed");
+            });
 
             var panel = new PadPanel(PanelSide.Full, "Steam", friend.Name);
             panel.SetBody(page);
