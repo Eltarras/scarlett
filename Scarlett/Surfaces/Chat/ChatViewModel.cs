@@ -72,6 +72,9 @@ namespace Scarlett.Surfaces
         /// <summary>Messages that arrived by themselves: the last read begun by then. That one and those before may not have them yet.</summary>
         private readonly Dictionary<string, int> _arrived = new(StringComparer.Ordinal);
 
+        /// <summary>Sent from here and arrived by themselves, by the service's id: no read has listed them yet, so one may still say they aren't there.</summary>
+        private readonly Dictionary<string, Outgoing> _onlyLive = new(StringComparer.Ordinal);
+
         /// <summary>Messages taken back: the last read begun by then. That one and those before may still have them.</summary>
         private readonly Dictionary<string, int> _removed = new(StringComparer.Ordinal);
 
@@ -96,7 +99,7 @@ namespace Scarlett.Surfaces
         }
 
         private readonly List<Outgoing> _outgoing = new();
-        private int _sent;
+        private int _sent, _follows;
         private string? _continuation;
         private bool _loadingOlder;
         /// <summary>Reads of the newest page: how many were started, and the latest one that answered. They can overlap.</summary>
@@ -270,6 +273,7 @@ namespace Scarlett.Surfaces
         public void Remove(string id)
         {
             _removed[id] = _reads;
+            _onlyLive.Remove(id);
             if (_received.RemoveAll(m => m.Id == id) > 0) Changed?.Invoke();
         }
 
@@ -352,8 +356,18 @@ namespace Scarlett.Surfaces
             var kept = _received.Where(m => !ids.Contains(m.Id) && (!(from is DateTimeOffset start && m.At >= start) || (_arrived.TryGetValue(m.Id, out int read) && number <= read))).ToList();
             var added = new HashSet<string>(StringComparer.Ordinal);
             kept.AddRange(page.Where(m => added.Add(m.Id)));
+            var gone = _received.Select(m => m.Id).Except(kept.Select(m => m.Id)).ToList();
             _received = kept.OrderBy(m => m.At).ToList();
+            foreach (string id in gone)
+                if (_onlyLive.Remove(id, out var o))
+                {
+                    // It came by itself, and the conversation doesn't have it: that isn't a message taken back.
+                    o.State = ChatLineState.Unconfirmed;
+                    o.Why = ChatSend.Accepted;
+                    _outgoing.Add(o);
+                }
             Settle();
+            foreach (string id in ids) _onlyLive.Remove(id);
         }
 
         /// <summary>What was sent from here and the service now lists isn't shown twice.</summary>
@@ -365,14 +379,14 @@ namespace Scarlett.Surfaces
                 if (o.Id != null && _received.FirstOrDefault(m => m.Id == o.Id) is { } same) Found(o, same);
             foreach (var o in _outgoing.ToList())
             {
-                // The same words are on their way again, with no id yet: what came may be those.
-                if (o.Id != null && _outgoing.Any(other => other != o && other.Id == null && other.State == ChatLineState.Sending && other.Text == o.Text)) continue;
+                if (GivesWay(o)) continue;
                 if (Listed(o) is { } listed) Found(o, listed);
             }
 
             void Found(Outgoing o, ChatMessage listed)
             {
                 _outgoing.Remove(o);
+                if (_arrived.ContainsKey(listed.Id)) _onlyLive[listed.Id] = o;
                 foreach (var other in _outgoing) other.Before.Add(listed.Id);
                 // Its words had gone back in the box to try again: they arrived after all.
                 if (o.State == ChatLineState.Failed && Draft == o.Text)
@@ -382,6 +396,13 @@ namespace Scarlett.Surfaces
                 }
             }
         }
+
+        /// <summary>
+        /// The service took it, and the same words were sent again without it being known whether they arrived: what the
+        /// conversation has may be those, and calling them unsent would have the player send them twice.
+        /// </summary>
+        private bool GivesWay(Outgoing o) => (o.Id != null || o.State == ChatLineState.Unlisted) && _outgoing.Any(other => other != o && other.Text == o.Text
+            && other.Id == null && other.State != ChatLineState.Unlisted && (other.State is ChatLineState.Sending or ChatLineState.Unconfirmed || other.Why == ChatSend.Unanswered));
 
         /// <summary>The service's own copy of a message sent from here: the player's, the same words, and not one from before it.</summary>
         private ChatMessage? Listed(Outgoing o)
@@ -398,8 +419,9 @@ namespace Scarlett.Surfaces
         private bool Rewritten(Outgoing o)
         {
             string? me = _whoAmI();
-            if (!_rewrites || me == null || _received.FirstOrDefault(m => m.SenderId == me && m.At >= o.NotBefore && !o.Before.Contains(m.Id) && ChatText.CouldBe(m, o.Text)) is not { } listed) return false;
+            if (!_rewrites || me == null || GivesWay(o) || _received.FirstOrDefault(m => m.SenderId == me && m.At >= o.NotBefore && !o.Before.Contains(m.Id) && ChatText.CouldBe(m, o.Text)) is not { } listed) return false;
             _outgoing.Remove(o);
+            if (_arrived.ContainsKey(listed.Id)) _onlyLive[listed.Id] = o;
             // One line stands for one message.
             foreach (var other in _outgoing) other.Before.Add(listed.Id);
             return true;
@@ -474,21 +496,20 @@ namespace Scarlett.Surfaces
                 read = await reading;
                 if (!_outgoing.Contains(o)) return;
             }
-            if (read)
-            {
-                if (!Rewritten(o)) MarkNotListed(o);
-            }
-            else o.State = ChatLineState.Unconfirmed; // nobody knows yet: the next read that works says
+            if (!read) o.State = ChatLineState.Unconfirmed; // nobody knows yet: the next read that works says
+            else if (!Rewritten(o) && o.State != ChatLineState.Unlisted) MarkNotListed(o); // a read may have said so already
             Changed?.Invoke();
             if (_follow && answer == ChatSend.Accepted) LastFollow = FollowAsync(o);
         }
 
+        /// <summary>One at a time, for the newest message: each read looks for all of them.</summary>
         private async Task FollowAsync(Outgoing o)
         {
+            int mine = ++_follows;
             foreach (var wait in FollowWaits)
             {
                 await Wait(wait);
-                if (!_outgoing.Contains(o)) return;
+                if (mine != _follows || !_outgoing.Contains(o)) return;
                 await RefreshAsync();
             }
         }
