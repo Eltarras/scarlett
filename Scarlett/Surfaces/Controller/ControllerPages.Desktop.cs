@@ -209,7 +209,9 @@ namespace Scarlett.Surfaces
                     IsOn = () => Desktop().Enabled,
                     Adjust = _ => Change(s => s.Enabled = !s.Enabled),
                     // As on the gyro aiming page: another app holding the controller keeps Scarlett from reading it.
-                    Note = () => GyroAimService.ControllerHolder is { } holder ? L10n.Format("GyroOffWhile0HasController", holder) : null,
+                    // Armoury Crate's hold ends in a game Mouse controls were chosen for, which its line says.
+                    Note = () => GyroAimService.ChosenGameHolder is { } holder ? L10n.Format("GyroOffWhile0HasController", holder)
+                        : GyroAimService.ControllerHolder is { } outsideGames ? L10n.Format("DesktopOffWhile0ExceptGames", outsideGames) : null,
                 },
                 new()
                 {

@@ -692,6 +692,22 @@ namespace Scarlett.Tests
             Assert.Equal("Handheld Companion", Holder(true, null, ArmouryCrate(false), HandheldCompanion(true)));
         }
 
+        private static string? ChosenGameHolder(bool scarlett, int? gHelperMode, params ControlAppState[] apps) =>
+            GyroAim.ChosenGameHolder(ControlSoftware.Status(scarlett, apps, remembered: null, gHelperMode), gHelperMode);
+
+        [Fact]
+        public void OnlyArmouryCrateGivesWayInAGameWithMouseControls()
+        {
+            Assert.Null(ChosenGameHolder(false, null, ArmouryCrate(true), HandheldCompanion(false)));
+            Assert.Null(ChosenGameHolder(true, null, ArmouryCrate(false)));
+            Assert.Equal("G-Helper", ChosenGameHolder(false, GHelperScripts.ModeAuto, ArmouryCrate(true), GHelper(true)));
+            Assert.Equal("Handheld Companion", ChosenGameHolder(false, null, ArmouryCrate(true), HandheldCompanion(true)));
+            Assert.Equal("Handheld Companion", ChosenGameHolder(false, null, ArmouryCrate(false), HandheldCompanion(true)));
+            Assert.Equal("Handheld Companion", ChosenGameHolder(true, null, ArmouryCrate(false), HandheldCompanion(true)));
+            var legionSpace = new ControlAppState(ControlSoftware.LegionSpace, "Legion Space", true, true, Scripted: true, Maker: true);
+            Assert.Equal("Legion Space", ChosenGameHolder(false, null, legionSpace));
+        }
+
         [Fact]
         public void GHelperOnlyCountsWhenItTakesTheController()
         {

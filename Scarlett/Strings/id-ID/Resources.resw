@@ -3540,6 +3540,10 @@
     <value>Nonaktif saat {0} mengambil alih kontroler.</value>
     <comment>Controller panel — Gyro aiming switch, {0} = an app such as Armoury Crate or Handheld Companion</comment>
   </data>
+  <data name="DesktopOffWhile0ExceptGames" xml:space="preserve">
+    <value>Nonaktif saat {0} mengambil alih kontroler, kecuali di game yang diatur ke Kontrol mouse.</value>
+    <comment>Keep the numbered placeholder. Settings → Desktop controls, under the switch; {0} is Armoury Crate; Mouse controls is the choice in a game's Controls page</comment>
+  </data>
   <data name="InUse" xml:space="preserve">
     <value>Digunakan</value>
     <comment>ShellPage.GameMenu.cs</comment>

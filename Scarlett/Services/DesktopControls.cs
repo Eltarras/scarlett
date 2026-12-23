@@ -16,6 +16,8 @@ namespace Scarlett.Services
         public bool OnboardingDone { get; init; } = true;
         /// <summary>The app that has the controller instead of Scarlett (GyroAimService.ControllerHolder), or null.</summary>
         public string? ControllerHolder { get; init; }
+        /// <summary>The app that keeps it also in a game the player chose Mouse controls for (GyroAimService.ChosenGameHolder: not Armoury Crate), or null.</summary>
+        public string? ChosenGameHolder { get; init; }
         /// <summary>One of Scarlett's own screens is in front (ScarlettScreens); a dialog shown for it, such as the program picker, is not.</summary>
         public bool ScarlettInFront { get; init; }
         /// <summary>Scarlett's in-game menu is open (it leaves the game's window in front).</summary>
@@ -263,7 +265,8 @@ namespace Scarlett.Services
             if (!settings.Enabled && !gameOn && !(app != null && facts.OnBehind && WindowsSurface(app, facts))) return Off("turned off in Settings");
             if (facts.Sleeping) return Off("sleep");
             if (!facts.OnboardingDone) return Off("setup isn't finished");
-            if (facts.ControllerHolder != null) return Off($"{facts.ControllerHolder} has the controller");
+            // Armoury Crate has the controller on an Ally unless Scarlett is in control, but not in a game the player chose these for.
+            if ((gameOn ? facts.ChosenGameHolder : facts.ControllerHolder) is { } holder) return Off($"{holder} has the controller");
             if (facts.ScarlettInFront) return Off("Scarlett is in front");
             if (facts.MenuOpen) return Off("menu open");
             // Game Bar navigates with the controller itself, over an app or a game alike. The toggle still acts on

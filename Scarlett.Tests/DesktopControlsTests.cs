@@ -140,6 +140,29 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ArmouryCrateGivesWayOnlyInAGameTheyWereChosenFor()
+        {
+            var settings = new DesktopControlsSettings();
+            settings.OnGames.Add("steam:255710");
+            // As it is on an Ally with Armoury Crate in control and nothing else running.
+            var game = Edge with { KnownGame = "Cities: Skylines", KnownGameKey = "steam:255710", ControllerHolder = "Armoury Crate" };
+            Assert.True(Decide(game, settings).On);
+            // Another game, an app, Start over the game and Task View: Armoury Crate keeps it.
+            Assert.False(Decide(game with { KnownGameKey = "steam:1145360" }, settings).On);
+            Assert.Equal("Armoury Crate has the controller", Decide(Edge with { ControllerHolder = "Armoury Crate" }, settings).Reason);
+            Assert.False(Decide(Start with { OnBehind = true, ControllerHolder = "Armoury Crate" }, settings).On);
+            Assert.False(Decide(XboxTaskView with { ControllerHolder = "Armoury Crate" }, settings).TaskView);
+            // Its own rules still hold: anti-cheat, the menu, sleep.
+            Assert.False(Decide(game with { KnownGameRefused = "it has anti-cheat" }, settings).On);
+            Assert.False(Decide(game with { MenuOpen = true }, settings).On);
+            Assert.False(Decide(game with { Sleeping = true }, settings).On);
+            // Any other app keeps it there too, beside Armoury Crate or alone.
+            var held = Decide(game with { ChosenGameHolder = "Handheld Companion" }, settings);
+            Assert.Equal("Handheld Companion has the controller", held.Reason);
+            Assert.True(held.CanToggle);
+        }
+
+        [Fact]
         public void AGameThatMayNotHaveThemStaysOff()
         {
             var settings = new DesktopControlsSettings();

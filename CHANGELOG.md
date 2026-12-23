@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **ROG Ally: Mouse controls work beside Armoury Crate.** In a game you set to **Mouse controls** (its options, ≡ →
+  **Controls**) they now also work while Armoury Crate has the controller, which it always has unless Scarlett is in
+  control of the device. Everywhere else, on the desktop, in apps and in other games, Armoury Crate keeps it as before.
+  Handheld Companion, G-Helper and Legion Space keep it in those games too while they use the controller, and the game's
+  Controls row now says which app it is. Not tried on an Ally yet. Reported by
+  [kyleconrad](https://github.com/kyleconrad) in [#385](https://github.com/Eltarras/scarlett/issues/385).
+
 - **Mouse controls, for games made for a mouse.** Each game has a new **Controls** choice in its options (≡), below its
   controller map in Settings → Controller, and in the in-game menu's controller pages: **Game's own**, **Mouse controls**
   or **Steam layout**. With Mouse controls the controller works as mouse and keyboard in that game, with a layout to start

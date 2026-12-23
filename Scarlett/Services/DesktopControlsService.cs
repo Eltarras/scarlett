@@ -570,6 +570,7 @@ namespace Scarlett.Services
                 Sleeping = SleepCoordinator.Active,
                 OnboardingDone = SettingsStore.Data.OnboardingCompleted,
                 ControllerHolder = GyroAimService.ControllerHolder,
+                ChosenGameHolder = GyroAimService.ChosenGameHolder,
                 ScarlettInFront = scarlett,
                 MenuOpen = menu,
                 LoadingScreen = _loadingScreen(),

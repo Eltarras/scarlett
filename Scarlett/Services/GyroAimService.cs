@@ -113,6 +113,9 @@ namespace Scarlett.Services
         /// <summary>The app that has the controller instead of Scarlett (gyro aiming stays off), or null.</summary>
         internal static string? ControllerHolder => GyroAim.ControllerHolder(PowerService.ControlStatus, ControlApps.GHelperControllerMode);
 
+        /// <summary>The app that keeps Mouse controls off in a game they were chosen for (Armoury Crate doesn't), or null.</summary>
+        internal static string? ChosenGameHolder => GyroAim.ChosenGameHolder(PowerService.ControlStatus, ControlApps.GHelperControllerMode);
+
         // ------------------------------------------------------------------ running
 
         private static GyroAimService? _instance;
