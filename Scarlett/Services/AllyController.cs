@@ -23,35 +23,12 @@ namespace Scarlett.Services
     /// </summary>
     internal static class AllyController
     {
-        private const int ReportLength = 64;
-        private const byte ReportId = 0x5A, CodePage = 0xD1, CmdSetMapping = 0x02, CmdCheckReady = 0x0A, CmdControllerDisabled = 0x0B;
-        private const byte CmdSetTriggerRange = 0x05, CmdCheckUserCalSupport = 0x0E;
-        private const byte CmdSetMode = 0x01, ModeGamepad = 0x01;
-        private const byte TypeNone = 0, TypePad = 1, TypeKeyboard = 2;
-
-        /// <summary>Pairs as the chip groups them: (pair index, first button, second button). Left back = M2 (first).</summary>
-        private static readonly (byte Pair, GamepadInputId First, GamepadInputId Second)[] Pairs =
-        {
-            (0x01, GamepadInputId.DPadUp, GamepadInputId.DPadDown),
-            (0x02, GamepadInputId.DPadLeft, GamepadInputId.DPadRight),
-            (0x03, GamepadInputId.LS, GamepadInputId.RS),
-            (0x04, GamepadInputId.LB, GamepadInputId.RB),
-            (0x05, GamepadInputId.A, GamepadInputId.B),
-            (0x06, GamepadInputId.X, GamepadInputId.Y),
-            (0x08, GamepadInputId.BackLeft, GamepadInputId.BackRight),
-        };
-
-        /// <summary>Controller outputs the chip can produce.</summary>
-        private static readonly Dictionary<GamepadInputId, byte> PadCodes = new()
-        {
-            [GamepadInputId.A] = 0x01, [GamepadInputId.B] = 0x02, [GamepadInputId.X] = 0x03, [GamepadInputId.Y] = 0x04,
-            [GamepadInputId.LB] = 0x05, [GamepadInputId.RB] = 0x06, [GamepadInputId.LS] = 0x07, [GamepadInputId.RS] = 0x08,
-            [GamepadInputId.DPadUp] = 0x09, [GamepadInputId.DPadDown] = 0x0A, [GamepadInputId.DPadLeft] = 0x0B, [GamepadInputId.DPadRight] = 0x0C,
-            [GamepadInputId.LT] = 0x0D, [GamepadInputId.RT] = 0x0E,
-        };
+        private const int ReportLength = AllyChipReports.ReportLength;
+        private const byte ReportId = AllyChipReports.ReportId, CodePage = AllyChipReports.CodePage;
+        private const byte CmdCheckReady = 0x0A, CmdCheckUserCalSupport = 0x0E;
 
         /// <summary>Buttons whose output can be changed (triggers can't be remapped by the chip).</summary>
-        public static readonly HashSet<GamepadInputId> Remappable = Pairs.SelectMany(p => new[] { p.First, p.Second }).ToHashSet();
+        public static readonly HashSet<GamepadInputId> Remappable = AllyChipReports.Remappable;
 
         public static bool IsBackButton(GamepadInputId id) => id is GamepadInputId.BackLeft or GamepadInputId.BackRight;
 
@@ -63,10 +40,8 @@ namespace Scarlett.Services
             GamepadInputId.DPadUp, GamepadInputId.DPadDown, GamepadInputId.DPadLeft, GamepadInputId.DPadRight,
         };
 
-        /// <summary>Windows virtual-key code → the chip's keyboard code (PS/2 set 2 style), for back buttons that type a key.</summary>
-        private static readonly Dictionary<int, byte> KeyCodes = BuildKeyCodes();
-
-        public static bool CanType(int vk) => KeyCodes.ContainsKey(vk);
+        /// <summary>The chip can type this Windows virtual-key code itself.</summary>
+        public static bool CanType(int vk) => AllyChipReports.CanType(vk);
 
         private static readonly Dictionary<byte, AllyChipWrites.PairMapping> _written = new();
         private static readonly object _lock = new();
@@ -95,14 +70,8 @@ namespace Scarlett.Services
                 // Gone: it may come back reset, in its own mode.
                 if (h == null) { _modeSet = false; return false; }
                 if (!Ready(h)) { DebugLogger.Log("[Ally] controller never answered ready"); return false; }
-                var wanted = new List<KeyValuePair<byte, AllyChipWrites.PairMapping>>(Pairs.Length);
-                if (outputFor != null)
-                    foreach (var (pair, first, second) in Pairs)
-                    {
-                        var a = Encode(first, outputFor(first));
-                        var b = Encode(second, outputFor(second));
-                        wanted.Add(new(pair, new AllyChipWrites.PairMapping(a.Type, a.Code, b.Type, b.Code)));
-                    }
+                var wanted = outputFor == null ? new List<KeyValuePair<byte, AllyChipWrites.PairMapping>>()
+                    : AllyChipReports.Wanted(id => { var o = outputFor(id); return (o.Pad, o.Key); });
                 // The mode only goes with a mapping of Scarlett's: with outputFor null another app has the buttons.
                 var plan = AllyChipWrites.For(_modeSet || outputFor == null, _written, wanted);
                 if (plan.SetMode)
@@ -120,11 +89,7 @@ namespace Scarlett.Services
                 foreach (var pair in plan.Pairs)
                 {
                     var want = wanted.Find(w => w.Key == pair).Value;
-                    var buf = new byte[ReportLength];
-                    buf[0] = ReportId; buf[1] = CodePage; buf[2] = CmdSetMapping; buf[3] = pair; buf[4] = 0x2C;
-                    Entry(buf, 5, want.Type, want.Code);     // first remap (16: first macro, unused)
-                    Entry(buf, 27, want.Type2, want.Code2);  // second remap (38: second macro, unused)
-                    if (HidD_SetFeature(h, buf, buf.Length)) _written[pair] = want;
+                    if (HidD_SetFeature(h, AllyChipReports.Mapping(pair, want), ReportLength)) _written[pair] = want;
                     else DebugLogger.Log($"[Ally] mapping pair {pair} failed: {Marshal.GetLastWin32Error()}");
                 }
                 return true;
@@ -211,7 +176,7 @@ namespace Scarlett.Services
         {
             using var h = OpenConfig();
             if (h == null) return null;
-            if (HidD_SetFeature(h, SwitchReport(off: true), ReportLength)) return true;
+            if (HidD_SetFeature(h, AllyChipReports.Switch(off: true), ReportLength)) return true;
             DebugLogger.Log($"[Ally] disconnecting the controller failed: {Marshal.GetLastWin32Error()}");
             return false;
         }
@@ -222,7 +187,7 @@ namespace Scarlett.Services
             while (true)
             {
                 using (var h = OpenConfig())
-                    if (h != null && HidD_SetFeature(h, SwitchReport(off: false), ReportLength)) break;
+                    if (h != null && HidD_SetFeature(h, AllyChipReports.Switch(off: false), ReportLength)) break;
                 if (sw.ElapsedMilliseconds > 10000)
                 {
                     DebugLogger.Log($"[Ally] the controller didn't come back on: {Marshal.GetLastWin32Error()}");
@@ -232,13 +197,6 @@ namespace Scarlett.Services
             }
             _written.Clear(); _writtenTriggers = null; ForgetFeel(); _modeSet = false;
             return true;
-        }
-
-        private static byte[] SwitchReport(bool off)
-        {
-            var buf = new byte[ReportLength];
-            buf[0] = ReportId; buf[1] = CodePage; buf[2] = CmdControllerDisabled; buf[3] = 1; buf[4] = off ? (byte)2 : (byte)1;
-            return buf;
         }
 
         /// <summary>
@@ -265,12 +223,7 @@ namespace Scarlett.Services
         }
 
         /// <summary>Command 0x01 with mode 1 (gamepad), on a handle the caller has open and ready. True when the chip took it.</summary>
-        private static bool WriteGamepadMode(SafeFileHandle h)
-        {
-            var buf = new byte[ReportLength];
-            buf[0] = ReportId; buf[1] = CodePage; buf[2] = CmdSetMode; buf[3] = 1; buf[4] = ModeGamepad;
-            return HidD_SetFeature(h, buf, buf.Length);
-        }
+        private static bool WriteGamepadMode(SafeFileHandle h) => HidD_SetFeature(h, AllyChipReports.GamepadMode(), ReportLength);
 
         /// <summary>
         /// The chip may have come up again by itself (a wake): the next mapping write sets the gamepad mode first and
@@ -375,7 +328,7 @@ namespace Scarlett.Services
         }
 
         internal static bool IsBuiltInGamepad(ushort vendorId, ushort productId) =>
-            vendorId == 0x0B05 && productId is 0x1ABE or 0x1B4C;
+            AllyChipReports.IsBuiltInGamepad(vendorId, productId);
 
         private static TriggerRange? _writtenTriggers;
         private static bool? _triggerSupport;
@@ -405,12 +358,8 @@ namespace Scarlett.Services
             if (Equals(_writtenTriggers, t)) return;
             _triggerSupport ??= Query(h, CmdCheckUserCalSupport) is byte[] reply && reply[4] == 0x01;
             if (_triggerSupport != true) return;
-            var buf = new byte[ReportLength];
-            buf[0] = ReportId; buf[1] = CodePage; buf[2] = CmdSetTriggerRange; buf[3] = 4;
-            // The chip takes a range per trigger (where output starts, where it reaches 100%): the actuation point is the
-            // top of the range, with output starting at once. Instant is a few percent in, past the trigger's resting noise.
-            buf[4] = 0; buf[5] = (byte)TriggerRange.Effective(t.Left); buf[6] = 0; buf[7] = (byte)TriggerRange.Effective(t.Right);
-            if (HidD_SetFeature(h, buf, buf.Length))
+            // Instant is a few percent in, past the trigger's resting noise.
+            if (HidD_SetFeature(h, AllyChipReports.TriggerRanges(TriggerRange.Effective(t.Left), TriggerRange.Effective(t.Right)), ReportLength))
             {
                 _writtenTriggers = t;
                 DebugLogger.Log($"[Ally] trigger actuation: left {t.Left}%, right {t.Right}%");
@@ -487,20 +436,6 @@ namespace Scarlett.Services
             return HidD_GetFeature(h, reply, reply.Length) && reply[2] == cmd ? reply : null;
         }
 
-        private static (byte Type, byte Code) Encode(GamepadInputId button, Output o)
-        {
-            if (o.Pad != GamepadInputId.Nothing && PadCodes.TryGetValue(o.Pad, out var pad)) return (TypePad, pad);
-            if (o.Key > 0 && KeyCodes.TryGetValue(o.Key, out var kb)) return (TypeKeyboard, kb);
-            return (TypeNone, 0);
-        }
-
-        private static void Entry(byte[] buf, int offset, byte type, byte code)
-        {
-            buf[offset] = type;
-            if (type == TypePad) buf[offset + 1] = code;
-            else if (type == TypeKeyboard) buf[offset + 2] = code;
-        }
-
         private static bool Ready(SafeFileHandle h)
         {
             for (int i = 0; i < 6; i++)
@@ -562,33 +497,6 @@ namespace Scarlett.Services
                 }
             }
             finally { SetupDiDestroyDeviceInfoList(set); }
-        }
-
-        private static Dictionary<int, byte> BuildKeyCodes()
-        {
-            var d = new Dictionary<int, byte>
-            {
-                [0x1B] = 0x76, [0x70] = 0x05, [0x71] = 0x06, [0x72] = 0x04, [0x73] = 0x0C, [0x74] = 0x03, [0x75] = 0x0B,
-                [0x76] = 0x80, [0x77] = 0x0A, [0x78] = 0x01, [0x79] = 0x09, [0x7A] = 0x78, [0x7B] = 0x07, [0x7C] = 0x08,
-                [0x7D] = 0x10, [0x7E] = 0x18, [0xC0] = 0x0E, [0xBD] = 0x4E, [0xBB] = 0x55, [0x08] = 0x66, [0x09] = 0x0D,
-                [0xDB] = 0x54, [0xDD] = 0x5B, [0xDC] = 0x5D, [0x14] = 0x58, [0xBA] = 0x4C, [0xDE] = 0x52, [0x0D] = 0x5A,
-                [0xA0] = 0x88, [0x10] = 0x88, [0xA1] = 0x89, [0x5B] = 0x82, [0xA4] = 0x8A, [0x12] = 0x8A, [0xA5] = 0x8B,
-                [0x20] = 0x29, [0x5D] = 0x84, [0xA3] = 0x8D, [0x2C] = 0xC3, [0x91] = 0x7E, [0x13] = 0x91, [0x2D] = 0xC2,
-                [0x24] = 0x94, [0x21] = 0x96, [0x2E] = 0xC0, [0x23] = 0x95, [0x22] = 0x97,
-                [0x26] = 0x98, [0x28] = 0x99, [0x25] = 0x9A, [0x27] = 0x9B, [0xBC] = 0x41, [0xBE] = 0x49, [0xBF] = 0x4A,
-                [0x90] = 0x77, [0x6F] = 0x90, [0x6A] = 0x7C, [0x6D] = 0x7B, [0x6B] = 0x79, [0x6E] = 0x71,
-                [0x60] = 0x70, [0x61] = 0x69, [0x62] = 0x72, [0x63] = 0x7A, [0x64] = 0x6B, [0x65] = 0x73, [0x66] = 0x74,
-                [0x67] = 0x6C, [0x68] = 0x75, [0x69] = 0x7D,
-            };
-            byte[] digits = { 0x45, 0x16, 0x1E, 0x26, 0x25, 0x2E, 0x36, 0x3D, 0x3E, 0x46 };   // 0-9
-            for (int i = 0; i < 10; i++) d[0x30 + i] = digits[i];
-            byte[] letters =
-            {
-                0x1C, 0x32, 0x21, 0x23, 0x24, 0x2B, 0x34, 0x33, 0x43, 0x3B, 0x42, 0x4B, 0x3A,   // A-M
-                0x31, 0x44, 0x4D, 0x15, 0x2D, 0x1B, 0x2C, 0x3C, 0x2A, 0x1D, 0x22, 0x35, 0x1A,   // N-Z
-            };
-            for (int i = 0; i < 26; i++) d[0x41 + i] = letters[i];
-            return d;
         }
 
         [StructLayout(LayoutKind.Sequential)]

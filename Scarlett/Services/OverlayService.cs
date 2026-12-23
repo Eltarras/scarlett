@@ -34,6 +34,9 @@ namespace Scarlett.Services
         // The window's thread only.
         private static IntPtr _displayNotice;
         private static bool? _displayOn;
+
+        /// <summary>The last notice said the screen went off: periodic reads (friends' messages) wait until it is on.</summary>
+        internal static bool ScreenOff => _displayOn == false;
         private static bool _displayAsked;
 
         /// <summary>The styles, in the order the Command Center tile steps through them.</summary>

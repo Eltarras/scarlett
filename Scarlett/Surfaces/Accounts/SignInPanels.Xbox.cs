@@ -55,6 +55,8 @@ namespace Scarlett.Surfaces
             panel.Extra = body;
             var cts = new CancellationTokenSource();
             panel.Closed += () => cts.Cancel();
+            // Settings closing as a whole (Home, Command Center) doesn't close the pages inside it one by one.
+            _settings.WhenClosed(cts.Cancel);
             _settings.OpenPage(panel, L10n.Get("SignInToXbox"), wide: true);
 
             // One sign-in at a time; after one that ended without signing in, Retry starts again with a new code.

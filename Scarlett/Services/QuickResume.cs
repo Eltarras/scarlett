@@ -618,7 +618,11 @@ namespace Scarlett.Services
             if (!Remove(entry)) return true;
             var sw = Stopwatch.StartNew();
             FrozenGameTrace.Stopped(entry, "unfrozen to close");
-            Unfreeze(entry);
+            if (!Unfreeze(entry))
+            {
+                Add(entry); // still frozen: it can't be asked to quit
+                return false;
+            }
             if (_missedDevices.Remove(entry.Key)) NudgeDevices(entry);
             int asked = await Task.Run(() => AskToQuit(entry, CloseTimeout));
             while (sw.Elapsed < CloseTimeout && AnyAlive(entry)) await Task.Delay(250);
@@ -657,6 +661,12 @@ namespace Scarlett.Services
             return asked;
         }
 
+        /// <summary>
+        /// A library game woken from Quick Resume has the screen, with a check of whether the process it was frozen with is
+        /// still running (any thread). UI thread.
+        /// </summary>
+        internal static event Action<Game, Func<bool>>? HandedOver;
+
         /// <summary>Unfreeze and bring it back to the front. Returns how long the window took to respond (ms), or null.</summary>
         /// <param name="minShow">Keep the game behind Scarlett at least this long (for the Quick Resume screen).</param>
         /// <param name="controllerOff">The controller was switched off before the game was frozen for sleep
@@ -684,7 +694,14 @@ namespace Scarlett.Services
             // Marked before unfreezing: whatever Steam logs from here on, the game is running for.
             var steamLog = reconnect ? SteamInputLog.Open() : null;
             long thawAt = Stopwatch.GetTimestamp();
-            Unfreeze(entry);
+            if (!Unfreeze(entry))
+            {
+                // Still frozen, and still listed: the player is told, and can try again or close it.
+                DebugLogger.Log($"[QuickResume] {entry.Name} couldn't be unfrozen: it stays in Quick Resume");
+                if (missedDevices) _missedDevices[entry.Key] = reconnect;
+                FrozenGameTrace.Started(entry);
+                return null;
+            }
             Remove(entry);
             HostApi.HostEvents.GameResumed(entry.Key, entry.Name);
 
@@ -695,35 +712,36 @@ namespace Scarlett.Services
             if (reconnect && steamApp == null) DebugLogger.Log($"[QuickResume] {entry.Name} isn't a Steam game: no controller reconnect for it");
             long? responsive = null;
             IntPtr hwnd = IntPtr.Zero;
-            if (game != null)
+            // A game that left the library while it was frozen is found by the processes that were.
+            var pids = new HashSet<int>(entry.Pids.Where((p, i) => SameProcess(p, entry.Starts.ElementAtOrDefault(i))));
+            IntPtr Window(bool includeHidden = false) =>
+                game != null ? GameSession.MainWindow(game, includeHidden) : GameSession.MainWindow(pids, includeHidden);
+            // A game frozen for more than a few seconds has its window hidden by Windows behind a
+            // "Not responding" placeholder. Wait for the game to answer again (its memory comes back
+            // from the SSD first), then for Windows to show the real window, and bring that to the front.
+            // No SMTO_ABORTIFHUNG: right after unfreezing the window still counts as hung until it reads its
+            // messages, so that flag gave up at once and the game was never seen answering.
+            await Task.Run(async () =>
             {
-                // A game frozen for more than a few seconds has its window hidden by Windows behind a
-                // "Not responding" placeholder. Wait for the game to answer again (its memory comes back
-                // from the SSD first), then for Windows to show the real window, and bring that to the front.
-                // No SMTO_ABORTIFHUNG: right after unfreezing the window still counts as hung until it reads its
-                // messages, so that flag gave up at once and the game was never seen answering.
-                await Task.Run(async () =>
+                var deadline = DateTime.UtcNow.AddSeconds(30);
+                var any = Window(includeHidden: true);
+                if (any != IntPtr.Zero &&
+                    SendMessageTimeout(any, 0 /*WM_NULL*/, IntPtr.Zero, IntPtr.Zero, 0x0000 /*SMTO_NORMAL*/, (uint)RespondTimeout.TotalMilliseconds, out _) != IntPtr.Zero)
+                    responsive = sw.ElapsedMilliseconds;
+                while (DateTime.UtcNow < deadline)
                 {
-                    var deadline = DateTime.UtcNow.AddSeconds(30);
-                    var any = GameSession.MainWindow(game, includeHidden: true);
-                    if (any != IntPtr.Zero &&
-                        SendMessageTimeout(any, 0 /*WM_NULL*/, IntPtr.Zero, IntPtr.Zero, 0x0000 /*SMTO_NORMAL*/, (uint)RespondTimeout.TotalMilliseconds, out _) != IntPtr.Zero)
-                        responsive = sw.ElapsedMilliseconds;
-                    while (DateTime.UtcNow < deadline)
+                    hwnd = Window();
+                    if (hwnd != IntPtr.Zero) break;
+                    // It ended as it woke (or only a helper of it was left): no window is coming.
+                    if (!GameAlive(entry))
                     {
-                        hwnd = GameSession.MainWindow(game);
-                        if (hwnd != IntPtr.Zero) break;
-                        // It ended as it woke (or only a helper of it was left): no window is coming.
-                        if (!GameAlive(entry))
-                        {
-                            DebugLogger.Log($"[QuickResume] {entry.Name} ended while being resumed: not waiting for its window");
-                            break;
-                        }
-                        await Task.Delay(200);
+                        DebugLogger.Log($"[QuickResume] {entry.Name} ended while being resumed: not waiting for its window");
+                        break;
                     }
-                    if (hwnd == IntPtr.Zero) hwnd = any; // last resort: show it ourselves
-                });
-            }
+                    await Task.Delay(200);
+                }
+                if (hwnd == IntPtr.Zero) hwnd = any; // last resort: show it ourselves
+            });
 
             // Steam Input needs the game running with focus. Keep Scarlett's transition above it while the
             // controller comes back, and let that work overlap the transition's minimum display time.
@@ -816,6 +834,7 @@ namespace Scarlett.Services
                     await Task.Delay(300);
                     if (GameSession.IsForeground(hwnd)) await Task.Run(() => GameSession.TapKey(GameSession.VkEscape));
                 }
+                if (hwnd != IntPtr.Zero && game != null) OnUi(() => HandedOver?.Invoke(game, () => GameAlive(entry)));
             }
         }
 
@@ -853,15 +872,42 @@ namespace Scarlett.Services
             return true;
         }
 
-        private static void Unfreeze(SuspendedGame entry)
+        /// <summary>
+        /// Let the game's processes go. False when the one with its window (any of them, if that isn't known) is still there
+        /// but couldn't be: nothing was let go then, and the game stays frozen as it was. One that has ended is no failure.
+        /// </summary>
+        private static bool Unfreeze(SuspendedGame entry)
         {
+            int resumed = 0;
+            // The window's process first: with it stuck, the others are better left frozen beside it.
+            int window = entry.WindowPid == 0 ? -1 : entry.Pids.IndexOf(entry.WindowPid);
+            if (window >= 0 && !Thaw(window)) return false;
+            int stuck = 0;
             for (int i = 0; i < entry.Pids.Count; i++)
+                if (i != window && !Thaw(i)) stuck++;
+            return entry.WindowPid != 0 || stuck == 0 || resumed > 0;
+
+            bool Thaw(int i)
             {
-                if (!SameProcess(entry.Pids[i], entry.Starts.ElementAtOrDefault(i))) continue;
-                var h = OpenProcess(PROCESS_SUSPEND_RESUME, false, (uint)entry.Pids[i]);
-                if (h == IntPtr.Zero) continue;
-                try { NtResumeProcess(h); }
-                finally { CloseHandle(h); }
+                int pid = entry.Pids[i];
+                long start = entry.Starts.ElementAtOrDefault(i);
+                if (!SameProcess(pid, start)) return true;
+                string why;
+                var h = OpenProcess(PROCESS_SUSPEND_RESUME, false, (uint)pid);
+                if (h == IntPtr.Zero) why = $"error {Marshal.GetLastWin32Error()}";
+                else
+                {
+                    try
+                    {
+                        int status = NtResumeProcess(h);
+                        if (status >= 0) { resumed++; return true; }
+                        why = $"0x{status:X8}";
+                    }
+                    finally { CloseHandle(h); }
+                }
+                if (!SameProcess(pid, start)) return true; // it ended meanwhile
+                DebugLogger.Log($"[QuickResume] couldn't unfreeze {entry.Name}'s process {pid} ({why})");
+                return false;
             }
         }
 
