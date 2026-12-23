@@ -3,6 +3,7 @@ using Scarlett.Services.Power;
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Windows.Storage;
 
 namespace Scarlett.Services
@@ -23,7 +24,6 @@ namespace Scarlett.Services
                 _data = SafeFile.Read(PathOnDisk, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.ScarlettSettingsData));
                 bool hasSettings = _data != null;
                 _data ??= new ScarlettSettingsData();
-                MoveKeysToCredentialLocker(_data);
                 SettingsUpgrade.Run(_data, hasSettings, AllyModel.Current, () => LegionModel.Current != null,
                     () => Extensions.ActiveTheme.Store.SelectedId, (_, note) =>
                     {
@@ -42,7 +42,11 @@ namespace Scarlett.Services
         /// thread saved. Its listeners are menus and pages among others, which may only be touched there, and some saves
         /// come from workers (a game preset's switch, a power plan switch, the Command Center widget's commands).
         /// </summary>
-        public static void UseDispatcher(Microsoft.UI.Dispatching.DispatcherQueue ui) => _ui = ui;
+        public static void UseDispatcher(Microsoft.UI.Dispatching.DispatcherQueue ui)
+        {
+            _ui = ui;
+            _ = MoveKeysToCredentialLockerAsync(Data, ui);
+        }
 
         public static void Save()
         {
@@ -67,23 +71,35 @@ namespace Scarlett.Services
             }
         }
 
-        /// <summary>Older versions saved API keys in the settings file; move them to the Credential Locker once.</summary>
-        private static void MoveKeysToCredentialLocker(ScarlettSettingsData d)
+        /// <summary>
+        /// Older versions saved API keys in the settings file; move them to the Credential Locker once. Windows may take its
+        /// time to answer, so this runs beside the start; the keys in the file count meanwhile.
+        /// </summary>
+        private static async Task MoveKeysToCredentialLockerAsync(ScarlettSettingsData d, Microsoft.UI.Dispatching.DispatcherQueue ui)
         {
-            if (d.LegacySteamGridDbApiKey == null && d.LegacyIsThereAnyDealKey == null) return;
-            // A key leaves the file only once the Credential Locker holds it, so a failure never loses it.
-            if (Move(d.LegacySteamGridDbApiKey, "SteamGridDB")) d.LegacySteamGridDbApiKey = null;
-            if (Move(d.LegacyIsThereAnyDealKey, "IsThereAnyDeal")) d.LegacyIsThereAnyDealKey = null;
-            // The version before holds the keys as plain text: it isn't kept as the backup.
-            lock (WriteGate)
+            string? art = d.LegacySteamGridDbApiKey, prices = d.LegacyIsThereAnyDealKey;
+            if (art == null && prices == null) return;
+            // A key leaves the file only once the Credential Locker holds it, so a failure never loses it; and one that is
+            // there already is newer, so it is never replaced, also when Windows can't say whether there is one.
+            bool artMoved = await MovedAsync(art, SecretStore.SteamGridDb).ConfigureAwait(false);
+            bool pricesMoved = await MovedAsync(prices, SecretStore.IsThereAnyDeal).ConfigureAwait(false);
+            if (!(art != null && artMoved) && !(prices != null && pricesMoved)) return;
+            // The settings are changed on the UI thread, as everywhere else.
+            ui.TryEnqueue(() =>
             {
-                try { SafeFile.WriteWithBackup(PathOnDisk, JsonSerializer.Serialize(d, ScarlettJsonContext.Default.ScarlettSettingsData)); }
-                catch (Exception ex) { DebugLogger.Log($"[Settings] save failed: {ex.Message}"); }
-            }
-            DebugLogger.Log("[Settings] moved API keys to the Credential Locker");
+                if (artMoved) d.LegacySteamGridDbApiKey = null;
+                if (pricesMoved) d.LegacyIsThereAnyDealKey = null;
+                // The version before holds the keys as plain text: it isn't kept as the backup.
+                lock (WriteGate)
+                {
+                    try { SafeFile.WriteWithBackup(PathOnDisk, JsonSerializer.Serialize(d, ScarlettJsonContext.Default.ScarlettSettingsData)); }
+                    catch (Exception ex) { DebugLogger.Log($"[Settings] save failed: {ex.Message}"); }
+                }
+                DebugLogger.Log("[Settings] moved API keys to the Credential Locker");
+            });
 
-            static bool Move(string? legacy, string name) =>
-                Clean(legacy) is not { } key || SecretStore.Get(name) != null || SecretStore.Set(name, key);
+            static async Task<bool> MovedAsync(string? legacy, string name) =>
+                Clean(legacy) is not { } key || await SecretStore.SetIfNoneAsync(name, key).ConfigureAwait(false);
         }
 
         public static string? Clean(string? key) => string.IsNullOrWhiteSpace(key) ? null : key.Trim();

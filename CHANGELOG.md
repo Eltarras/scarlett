@@ -10,6 +10,30 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   did nothing. Now any movement of a finger brings the pointer back at once, in every direction, where it was before.
   Gyro aiming and a mouse's jitter still don't. Not tried on a handheld yet.
 
+- **Fixed: right after a restart, Scarlett could stop responding and be closed by Windows.** Windows' store for sign-ins
+  and keys can take a minute or more to answer then, and Scarlett waited for it before it drew anything. Now it starts
+  without waiting: friends, messages, achievements and Settings say they are checking and follow once Windows answers.
+  Until then nobody counts as signed out and no key as missing. Not tried on a handheld yet.
+
+- **Fixed: opened with Game Bar's Home or Library button after it was closed, Scarlett could stay behind the window in
+  front.** With Windows Settings open, for example, it looked as if Scarlett never came back. It now comes to the front,
+  as it already did when it was running. Not tried on a handheld yet.
+
+- **Living-room PC: change where the sound plays from Quick settings.** The device in use is shown at the top of the
+  page, and ← and → (or the arrows by touch) switch to another one. A opens Windows' sound settings. The list of devices
+  never loaded before; that is fixed too. By [ibanezbass](https://github.com/ibanezbass) in
+  [#393](https://github.com/Eltarras/scarlett/pull/393).
+
+- **Choosing Scarlett under Performance control is no longer blocked by Microsoft Defender.** Defender could take the
+  command Scarlett asked Windows to run as administrator for malware (Trojan:Win32/ClickFix.DBU!MTB), because it was a
+  hidden PowerShell unpacking a compressed script. It was refused after the admin prompt was approved (or with no prompt
+  at all, where Windows is set not to ask), and Scarlett said the prompt was declined. The script now goes in a readable
+  file, and the command runs it only if the file is exactly what Scarlett wrote. The same goes for every other step that
+  asks for an admin prompt: the frame counter's and Enhanced sleep's setup, the gamepad tasks, driver installs and the
+  Xbox button setup. If the switch is still blocked, or its file is missing or changed, Scarlett now says so instead of
+  blaming the prompt. The switch to Scarlett was tried on a Legion Go 2; the other steps were not
+  ([#394](https://github.com/Eltarras/scarlett/issues/394)).
+
 - **Fixed: an Epic game that needed an update didn't start and nothing said why.** Epic's games don't start until they
   are up to date. For a game installed through Scarlett the loading screen ran on until it gave up. It now says the game
   needs an update and offers it, and says so when it couldn't sign in to Epic. The update runs in Library → Downloads and
@@ -23,16 +47,25 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the year. What the store doesn't have is left out: Xbox has its genres only in English, and GOG in English, Spanish
   and Chinese, so in other languages the line goes without them. The year is the one the store gives, so a re-release
   can show its own. Suggested by Sami on Discord.
+
 - **Friends: a new page, with messages.** Your friends are on the left, those with new messages first, and the one you
   pick is on the right under a banner of their game with the last messages between you. **X** opens the conversation:
-  answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as not
-  sent unless Xbox really lists it. Steam friends' messages open on Steam's own chat page inside Scarlett; Epic's can't
+  answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as
+  sent only once Xbox lists it: if Xbox takes one and doesn't list it, Scarlett says it isn't confirmed. Steam friends' messages open on Steam's own chat page inside Scarlett; Epic's can't
   be shown yet. The Friends tab's icon counts the unread conversations, and a new message is announced while Scarlett
   is in front (Settings → Home → **Message pop-ups**). Nothing is checked while you play. Epic friends are now listed
   under Status unknown, as Epic doesn't say who is online, instead of Offline, and an empty page says what to do and has
   a button for it. A service you aren't signed in to
   has its own filter ("Xbox: sign in"), which takes you to its account. When a service's sign-in has ended, or its friends couldn't be loaded, a line over the list says so and
   what to do, instead of those friends just missing. The Xbox sign-in this uses isn't approved by Microsoft. Not tried on a handheld yet.
+
+- **Friends: Xbox messages arrive by themselves while the page is open.** While you are on Friends, Scarlett connects to
+  Xbox's live messages, so a reply shows as it comes instead of up to 30 seconds later. If Xbox doesn't give Scarlett that
+  connection, an open conversation is checked every 15 seconds instead. It ends when you leave the page or a game takes the
+  screen. Pictures, clips and voice messages are now named, a friend whose settings don't allow messages is told apart
+  from other failures, and when a service refuses, Scarlett stops asking it and says so, with a button to try again. The
+  live connection is unofficial, and hasn't been tried with a real account yet. **Settings → Accounts → Xbox chat** turns
+  Xbox messages off: Scarlett then reads and sends none, and your Xbox friends stay in the list.
 
 - **Themes: the Friends tab has a title part and a messages action.** `friends.title` is the page's name and counts, and
   `friends.chat` opens the messages with the friend picked. Layouts without them keep working.

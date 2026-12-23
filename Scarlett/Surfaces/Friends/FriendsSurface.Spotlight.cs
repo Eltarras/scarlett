@@ -342,7 +342,7 @@ namespace Scarlett.Surfaces
             _bodyFor = filled;
             body.Children.Clear();
             if (readable) return;
-            string text = ChatLabel(p) != null ? L10n.Format("ChatSteamOnly", p.Name) : L10n.Format("ChatNotHere", p.ServiceName);
+            string text = ChatLabel(p) != null ? L10n.Format("ChatSteamOnly", p.Name) : p.Service == FriendService.Xbox && ChatSwitches.Xbox ? L10n.Get("XboxChatIsOff") : L10n.Format("ChatNotHere", p.ServiceName);
             body.Children.Add(Message("\uE8BD", null, text, null, null).View);
         }
 
@@ -369,6 +369,25 @@ namespace Scarlett.Surfaces
             _body?.Children.Clear();
             chat.Compact(false); // typing may have ended with it, too late for SizeForTyping to tell it
             if (chat.HasUnsent) _kept[chat.Friend.Key] = chat;
+        }
+
+        /// <summary>
+        /// A service's chat was turned on or off in Settings: its conversations go from the page. One with something in it
+        /// that wasn't sent is put aside, there again if chat is turned back on.
+        /// </summary>
+        private void ChatTurned(FriendService service)
+        {
+            _chatFeed.SettingChanged(service);
+            if (_chat?.Friend.Service == service) PutChatAside();
+            _bodyFor = null;
+            if (!_host.IsShowing(this))
+            {
+                _builtKey = null; // what it says about messages is the setting before
+                return;
+            }
+            ShowSpotlight();
+            _settle?.Start();
+            _host.UpdateFooter();
         }
 
         /// <summary>The conversation with the picked friend gets the controller (X, or a touch in it).</summary>
@@ -434,7 +453,9 @@ namespace Scarlett.Surfaces
             // Filtered to a service that isn't signed in to: the others are a trigger away.
             _filters!.Visibility = nobody && _model.SignInTo == null ? Visibility.Collapsed : Visibility.Visible;
             if (!nobody) return;
-            if (!_feed.Loaded)
+            // Nobody listed, and whether there is an Xbox sign-in isn't known yet: not the page that asks to sign in.
+            bool notKnown = !_feed.AnyLinked && FriendsStatus.Notice(_feed.States) == null && FriendsStatus.With(_feed.States, FriendServiceState.NotKnown).Count > 0;
+            if (!_feed.Loaded || notKnown)
             {
                 _nobody.Children.Add(Message("\uE716", null, L10n.Get("CheckingYourFriends"), null, null).View);
                 return;

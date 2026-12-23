@@ -32,12 +32,21 @@ namespace Scarlett.Surfaces
 
         public IReadOnlyCollection<ChatConversation> Conversations => _conversations.Values;
 
+        /// <summary>Conversations with a message that arrived by itself since the read under way began: its answer may be from before it.</summary>
+        private readonly HashSet<string> _since = new(StringComparer.Ordinal);
+
+        /// <summary>A poll is asked for now: what arrives until its answer isn't taken back by it.</summary>
+        public void ReadBegan() => _since.Clear();
+
         /// <summary>
         /// Takes a poll's answer and gives the conversations with a new message from the friend: their last message
         /// changed since the last poll (or the conversation is new), and it isn't the player's own. The first poll is a
         /// silent baseline: what was there before Scarlett started isn't news. Muted conversations are never news.
         /// </summary>
-        public IReadOnlyList<ChatConversation> Update(IEnumerable<ChatConversation> now, string? me)
+        public IReadOnlyList<ChatConversation> Update(IEnumerable<ChatConversation> now, string? me) =>
+            Take(now.Where(c => !_since.Contains(c.Key)), me);
+
+        private IReadOnlyList<ChatConversation> Take(IEnumerable<ChatConversation> now, string? me)
         {
             bool baseline = !Baselined;
             Me = me;
@@ -89,6 +98,14 @@ namespace Scarlett.Surfaces
             SetOpened(key, at);
         }
 
+        /// <summary>Chat was turned off for this service: when its conversations were opened isn't kept either. False when there was nothing.</summary>
+        public bool ForgetOpened(FriendService service)
+        {
+            var its = _opened.Keys.Where(k => k.StartsWith(service.ToString().ToLowerInvariant() + ":", StringComparison.Ordinal)).ToList();
+            foreach (var key in its) _opened.Remove(key);
+            return its.Count > 0;
+        }
+
         private void SetOpened(string key, long at)
         {
             _opened[key] = at;
@@ -108,6 +125,22 @@ namespace Scarlett.Surfaces
             return !_opened.TryGetValue(key, out var opened) || last.At.ToUnixTimeMilliseconds() > opened;
         }
 
+        /// <summary>
+        /// A message that arrived by itself, put on the conversation as the inbox last listed it. True when it is news.
+        /// Never before the first poll: that one is the silent baseline.
+        /// </summary>
+        public bool Arrived(FriendService service, string friendId, string? conversationId, ChatMessage message)
+        {
+            if (!Baselined) return false;
+            var before = With(service.ToString().ToLowerInvariant() + ":" + friendId);
+            if (before?.Last is { } last && last.At > message.At) return false; // late, after a newer one
+            _since.Add(service.ToString().ToLowerInvariant() + ":" + friendId);
+            return Take(new[] { new ChatConversation(service, friendId, before?.Id ?? conversationId ?? friendId, ServiceRead: false, before?.Muted ?? false, message) }, Me).Count > 0;
+        }
+
+        /// <summary>The friend of a conversation known only by its own id; null when the inbox hasn't listed it.</summary>
+        public string? FriendOf(string? conversationId) => conversationId == null ? null : _conversations.Values.FirstOrDefault(c => c.Id == conversationId)?.FriendId;
+
         /// <summary>The conversation the inbox last listed with this friend; null for none.</summary>
         public ChatConversation? With(string key) => _conversations.GetValueOrDefault(key);
 
@@ -120,6 +153,7 @@ namespace Scarlett.Surfaces
         {
             _last.Clear();
             _conversations.Clear();
+            _since.Clear();
             Baselined = false;
             Me = null;
         }
@@ -149,11 +183,12 @@ namespace Scarlett.Surfaces
         /// (<paramref name="nudged"/>, coming back to Scarlett or opening Friends: 10 s after it), and after failures later
         /// each time, up to 5 minutes, so a service that is down isn't hammered.
         /// </summary>
-        public static bool Due(bool inFront, bool asleep, TimeSpan since, int failures, bool nudged)
+        /// <param name="every">Another pace than <see cref="InFrontEvery"/> (<see cref="ChatLiveRule.InboxEvery"/>).</param>
+        public static bool Due(bool inFront, bool asleep, TimeSpan since, int failures, bool nudged, TimeSpan? every = null)
         {
             if (!inFront || asleep) return false;
             // A little slack: the timer's 30 s and the read's 30 s shouldn't miss each other by a few milliseconds.
-            if (since < (nudged ? TimeSpan.FromSeconds(10) : InFrontEvery - TimeSpan.FromSeconds(2))) return false;
+            if (since < (nudged ? TimeSpan.FromSeconds(10) : (every ?? InFrontEvery) - TimeSpan.FromSeconds(2))) return false;
             return failures == 0 || since >= TimeSpan.FromSeconds(Math.Min(300, 30 * (1 << Math.Min(failures, 4))));
         }
     }
