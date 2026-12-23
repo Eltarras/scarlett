@@ -218,21 +218,48 @@ namespace Scarlett.Services.Power
 
         private void WriteLimits(BoostLimits limits, int floor)
         {
-            var (steady, slow, fast) = _model.PowerLimits(limits, floor);
-            var a = AsusAcpi.Write(AsusAcpi.SustainedLimit, steady);
-            var b = AsusAcpi.Write(AsusAcpi.SlowBoostLimit, slow);
-            var c = AsusAcpi.Write(AsusAcpi.FastBoostLimit, fast);
-            var write = new Sleep.LimitWrite(limits.Steady, steady, slow, fast, a, b, c);
+            var fitted = _model.PowerLimits(limits, floor);
+            // Told before it is written; a boost nothing would take off after a crash isn't written.
+            if (!BoostGuard.Tell(fitted)) fitted = BoostLimits.Level(fitted.Steady);
+            int steady = fitted.Steady;
+            _written = fitted;
+            var write = WriteThree(fitted) with { Asked = limits.Steady };
             PowerService.LimitWritten(write);
             // The lowest limits are untried on some models. One the firmware refuses would leave the last limit in force, a
             // Turbo's for all Scarlett knows: the lowest every Ally takes instead.
             if (write.Accepted || steady >= AllyModel.StandardMinWatts) return;
             int lowest = AllyModel.StandardMinWatts;
-            foreach (uint limit in new[] { AsusAcpi.SustainedLimit, AsusAcpi.SlowBoostLimit, AsusAcpi.FastBoostLimit }) AsusAcpi.Write(limit, lowest);
+            WriteThree(_written = BoostLimits.Level(lowest));
             if (_refused == steady) return;
             _refused = steady;
             DebugLogger.Log($"[Power] the firmware refused {steady} W: {lowest} W written instead");
         }
+
+        /// <summary>The three limits to the firmware, and its answers: the only place they are written.</summary>
+        internal static Sleep.LimitWrite WriteThree(BoostLimits limits) => new(limits.Steady, limits.Steady, limits.Slow, limits.Fast,
+            AsusAcpi.Write(AsusAcpi.SustainedLimit, limits.Steady),
+            AsusAcpi.Write(AsusAcpi.SlowBoostLimit, limits.Slow),
+            AsusAcpi.Write(AsusAcpi.FastBoostLimit, limits.Fast));
+
+        /// <summary>The limits last written.</summary>
+        private BoostLimits _written;
+
+        /// <summary>
+        /// The last limit without its boost, now: Scarlett closes, or stops setting limits, and would leave it in the
+        /// firmware. Queued behind any write still under way, so it is the last one.
+        /// </summary>
+        public Task TakeBoostOff() => _writes = _writes.ContinueWith(_ =>
+        {
+            if (!_written.Boosts) return;
+            try
+            {
+                _written = BoostLimits.Level(_written.Steady);
+                var write = WriteThree(_written);
+                BoostGuard.Tell(_written);
+                DebugLogger.Log($"[Power] the boost is taken off: {write.Describe()}");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Power] taking the boost off failed: {ex.Message}"); }
+        }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
 
         /// <summary>The limit last found refused, said once (write thread).</summary>
         private int _refused;
@@ -278,7 +305,8 @@ namespace Scarlett.Services.Power
         public void Restore()
         {
             // A limit write still queued must not land after the plan that hands power back (rare, and a few ms at most).
-            try { _writes.Wait(250); } catch { }
+            // Where Armoury Crate is switched off, nothing sets limits of its own after this: no boost is left behind.
+            try { (_preview ? _writes : TakeBoostOff()).Wait(250); } catch { }
             // Whatever takes the power back may set its own mode: the fan mode is written again next time.
             _fanStale = true;
             if (_preview) DebugLogger.Log("[Power] preview: would give power back to Armoury Crate");

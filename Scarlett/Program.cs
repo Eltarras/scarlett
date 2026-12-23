@@ -22,6 +22,8 @@ namespace Scarlett
         {
             // The power button daemon is this executable with a flag: no WinUI, no single-instance key.
             if (Services.Sleep.PowerButtonDaemon.IsDaemonLaunch(args)) return Services.Sleep.PowerButtonDaemon.Run(args);
+            // So is the guard that takes a boost off a ROG Ally once Scarlett is gone.
+            if (Services.Power.BoostGuardRules.IsGuardLaunch(args)) return Services.Power.BoostGuard.Run();
             WinRT.ComWrappersSupport.InitializeComWrappers();
             AppLanguage.Capture();
 
