@@ -7,16 +7,29 @@ namespace Scarlett.Tests
     /// <summary>How many steps Quicker trackpad sends for one of Windows' own (TrackpadStartSpeed).</summary>
     public sealed class TrackpadStartSpeedTests
     {
-        [Fact]
-        public void WindowsOwnSpeedsNeedNoFactor() => Assert.Equal(1, TrackpadStartSpeed.Factor(touchpad: 10, mouse: 10, enhanced: true));
+        [Theory]
+        [InlineData(5)]
+        [InlineData(10)] // Windows' own values
+        [InlineData(20)]
+        public void EqualSpeedsNeedNoFactor(int speed) => Assert.Equal(1, TrackpadStartSpeed.Factor(speed, speed, enhanced: true));
+
+        [Theory]
+        [InlineData(20, 10, 1.56)]
+        [InlineData(10, 20, 0.64)]
+        [InlineData(15, 5, 2.02)]
+        public void AFasterTouchpadSendsMoreAndAFasterMouseLess(int touchpad, int mouse, double factor) =>
+            Assert.Equal(factor, TrackpadStartSpeed.Factor(touchpad, mouse, enhanced: true)!.Value, 2);
+
+        [Theory]
+        [InlineData(4, 5)]
+        [InlineData(5, 4)]
+        [InlineData(21, 20)]
+        [InlineData(20, 21)]
+        [InlineData(5, 20)] // measured, but the pointer went too far
+        public void SpeedsItDoesNotFitSendNothing(int touchpad, int mouse) => Assert.Null(TrackpadStartSpeed.Factor(touchpad, mouse, enhanced: true));
 
         [Fact]
-        public void ASpeedThatWasNotMeasuredSendsNothing()
-        {
-            Assert.Null(TrackpadStartSpeed.Factor(touchpad: 0, mouse: 10, enhanced: true));
-            Assert.Null(TrackpadStartSpeed.Factor(touchpad: 10, mouse: 0, enhanced: true));
-            Assert.Null(TrackpadStartSpeed.Factor(touchpad: 21, mouse: 21, enhanced: false));
-        }
+        public void WithoutPointerPrecisionNothingIsSent() => Assert.Null(TrackpadStartSpeed.Factor(touchpad: 10, mouse: 10, enhanced: false));
 
         [Fact]
         public void TheFactorChangesHowFarTheSameFingerGoes()

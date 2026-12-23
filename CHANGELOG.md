@@ -18,8 +18,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   and stops as soon as Windows moves the pointer itself. Taps and two-finger scrolling stay as they are. It works over
   Scarlett's own screens and while desktop controls are on, never in other games, never while a game with anti-cheat is
   running, and not over programs that run as administrator. It is on by default on the Experimental channel; turn it off
-  under **Settings → Controller → Adjust vibration and touchpad → Quicker trackpad**. Tried with made-up touches in a
-  virtual machine, not on a real trackpad yet.
+  under **Settings → Controller → Adjust vibration and touchpad → Quicker trackpad**. It needs Windows' "Enhance pointer
+  precision" on, as it is unless you changed it, and does nothing at very slow or very different touchpad and mouse
+  speeds. Tried with made-up touches in a virtual machine, not on a real trackpad yet.
 
 - **Fixed: a button pressed in the middle of a trackpad stroke took the pointer away.** A press, LB or RB for example,
   works as before, but the pointer stays while the finger is moving. A pointer that comes back is also never at the very
