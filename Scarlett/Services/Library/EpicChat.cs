@@ -79,8 +79,10 @@ namespace Scarlett.Services.Library
         {
             // Noted until it is gone: Scarlett may close first, or Windows refuse.
             SettingsStore.Data.EpicChatKeyLeft = true;
-            bool gone = await Keys.ForgetAsync();
-            if (gone)
+            var forgetting = Keys.ForgetAsync();
+            int before = Keys.Forgotten;
+            bool gone = await forgetting;
+            if (gone && before == Keys.Forgotten) // turned off again since: that one says when it is gone
             {
                 SettingsStore.Data.EpicChatKeyLeft = false;
                 SettingsStore.Save();
