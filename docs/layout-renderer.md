@@ -430,6 +430,7 @@ search, or goes Home).
         { "type": "part", "name": "gamepage.buttons", "id": "buttons", "align": "topLeft", "margin": [72, 352, 0, 0],
           "down": ["performance", "media", "about"] },
         { "type": "part", "name": "gamepage.download", "align": "topLeft", "margin": [72, 340, 0, 0], "width": 580 },
+        { "type": "part", "name": "gamepage.times", "align": "topRight", "margin": [0, 320, 56, 0], "width": 440 },
         { "type": "part", "name": "gamepage.launch", "align": "bottomLeft", "margin": [72, 0, 72, 76], "width": 660 },
         { "type": "stack", "alignY": "bottom", "margin": [72, 0, 56, 56], "spacing": 14, "children": [
           { "type": "part", "name": "gamepage.performance", "id": "performance", "up": "buttons", "down": ["media", "about"] },
@@ -449,7 +450,8 @@ This is the package's `layouts/game-page.json`, with exactly the numbers ShellPa
 shell's backdrop is: the art's own code and sizing are untouched), Back, the title block (the chips, the logo or the
 name, the status line: one part with its own spacing), the buttons, the download in their place, the loading screen's
 place, at the bottom the Performance strip (`gamepage.performance`, added later: the game's preset as small tiles) over
-the description and the media in the old `GpDetails` grid (a layout grid now), and the page's hint bar. The
+the description and the media in the old `GpDetails` grid (a layout grid now), and the page's hint bar. The times to beat (`gamepage.times`, added later
+too, docs/time-to-beat.md) stand beside the buttons, take no cursor, and move with the buttons when the page moves them. The
 buttons are one part whatever registers on `gamepage.action`; while the copy downloads its Pause and Cancel live in
 `gamepage.download`, and the cursor is still on the buttons' region, as it was. The page's code shows and hides each
 part as before; where it hid `GpDetails` for the loading screen it now hides the description and the media themselves,
@@ -721,7 +723,7 @@ actions but no parts: they take tokens only.
 | Game Pass | `gamepass.title`, `gamepass.count`, `gamepass.allGames`, `searchBar`, `shelves`, `gamepass.results` (the search results in the shelves' place: a part, not a `coverGrid`, see "Scarlett Default's Game Pass"), `gamepass.loading` |
 | Store | `store.title`, `store.status`, `searchBar`, `shelves` (the XAML's rail was never shown, so it isn't a piece: see "Scarlett Default's Store") |
 | Friends | `friends.filters` (LT, the service chips, RT), `friends.list` (the sections and rows), `friends.spotlight` (the picked friend's game and who they are, or the message while nobody is picked; the design's `friends.empty` is this panel's own message) |
-| Game page | `gamepage.art`, `gamepage.back`, `gamepage.title` (chips, logo or name, status), `gamepage.buttons`, `gamepage.download`, `gamepage.launch` (where the loading screen goes), `gamepage.performance` (the Performance strip, optional), `gamepage.media`, `gamepage.description`, `hints` |
+| Game page | `gamepage.art`, `gamepage.back`, `gamepage.title` (chips, logo or name, status), `gamepage.buttons`, `gamepage.download`, `gamepage.launch` (where the loading screen goes), `gamepage.performance` (the Performance strip, optional), `gamepage.times` (the times to beat, optional), `gamepage.media`, `gamepage.description`, `hints` |
 | Media viewer | `mediaviewer.stage`, `hints` |
 | Loading screen | `launch.stage`, `launch.progress`, `launch.prompt` (a relayed prompt and its buttons), `launch.hint` |
 | Settings | `settings.rail` or `settings.hub` (each shows in its own Settings layout), `settings.page` (rows and preview) |

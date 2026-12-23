@@ -248,6 +248,18 @@ namespace Scarlett.Services.Library
             }
         }
 
+        /// <summary>The player turned this game's times to beat off (they were another game's, say), for any of its copies.</summary>
+        public bool TimesOff(IEnumerable<string> gameKeys)
+        {
+            lock (_gate) return gameKeys.Any(Data.TimesOff.Contains);
+        }
+
+        public void SetTimesOff(string gameKey, bool off)
+        {
+            lock (_gate)
+                if (off ? Data.TimesOff.Add(gameKey) : Data.TimesOff.Remove(gameKey)) Save();
+        }
+
         /// <summary>Remember a pick; null forgets it.</summary>
         public void SetMatch(string gameKey, MetadataMatch? match)
         {
@@ -270,12 +282,12 @@ namespace Scarlett.Services.Library
             }
         }
 
-        /// <summary>Back to automatic: forget the pick and the own description.</summary>
+        /// <summary>Back to automatic: forget the pick, the own description and that the times are off.</summary>
         public void Clear(string gameKey)
         {
             lock (_gate)
             {
-                bool changed = Data.Matches.Remove(gameKey) | Data.Descriptions.Remove(gameKey);
+                bool changed = Data.Matches.Remove(gameKey) | Data.Descriptions.Remove(gameKey) | Data.TimesOff.Remove(gameKey);
                 if (changed) Save();
             }
         }
@@ -292,6 +304,7 @@ namespace Scarlett.Services.Library
                     {
                         Matches = saved.Matches ?? new(),
                         Descriptions = saved.Descriptions ?? new(),
+                        TimesOff = saved.TimesOff ?? new(),
                     };
             }
             catch (Exception ex) { DebugLogger.Log($"[Metadata] read choices failed: {ex.Message}"); }
@@ -310,6 +323,7 @@ namespace Scarlett.Services.Library
     {
         public Dictionary<string, MetadataMatch> Matches { get; set; } = new();
         public Dictionary<string, string> Descriptions { get; set; } = new();
+        public HashSet<string> TimesOff { get; set; } = new();
     }
 
     /// <summary>

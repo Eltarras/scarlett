@@ -203,6 +203,8 @@
     <Compile Include="../Scarlett/Services/Library/StoreDeals.cs" Link="Library/StoreDeals.cs" />
     <Compile Include="../Scarlett/Services/Library/EpicNewLauncher.cs" Link="Library/EpicNewLauncher.cs" />
     <Compile Include="../Scarlett/Services/Library/GameMetadata.cs" Link="Library/GameMetadata.cs" />
+    <Compile Include="../Scarlett/Services/Library/GameTimes.cs" Link="Library/GameTimes.cs" />
+    <Compile Include="../Scarlett/Services/Library/GameTimesStore.cs" Link="Library/GameTimesStore.cs" />
     <Compile Include="../Scarlett/Services/Library/LaunchBoxMetadataIndex.cs" Link="Library/LaunchBoxMetadataIndex.cs" />
     <Compile Include="../Scarlett/Services/Library/GogGalaxy.cs" Link="Library/GogGalaxy.cs" />
     <Compile Include="../Scarlett/Services/Library/GogInstalls.cs" Link="Library/GogInstalls.cs" />

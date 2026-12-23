@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Game pages can show how long a game takes.** Beside the buttons: hours for the main story, with extras, and for
+  everything, with bars that fill as you play. The times come from players, through IGDB, and Scarlett is ready for them
+  but doesn't have them yet: nothing shows until the list is published, and then it appears without an update. Steam,
+  Xbox and GOG games match by their store's ID, emulated games by name and system. A wrong match follows the game you pick
+  in Options → Game details → Look up details, or can be turned off there for one game. Settings → Home and tabs →
+  **Time to beat** turns it all off, the download too. Everyone downloads the same list, so nobody learns what you play.
+  Themes: a new optional part, `gamepage.times`; without it the page says one time in a chip. Suggested by Sami on
+  Discord.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it

@@ -479,6 +479,9 @@
             <!-- Performance: the game's preset as tiles (Surfaces/GamePage/GamePageSurface.Performance.cs fills it) -->
             <StackPanel x:Name="GpPerformance" Spacing="6" Visibility="Collapsed"/>
 
+            <!-- Times to beat, beside the buttons (Surfaces/GamePage/GamePageSurface.Times.cs fills it) -->
+            <Grid x:Name="GpTimes" Visibility="Collapsed" IsHitTestVisible="False"/>
+
             <!-- About -->
             <StackPanel x:Name="GpAbout" Spacing="8">
                 <TextBlock x:Uid="ShellPageABOUT" FontSize="{x:Bind t:TypeRamp.Label}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" CharacterSpacing="{x:Bind t:TypeRamp.OverlineSpacing}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}"/>

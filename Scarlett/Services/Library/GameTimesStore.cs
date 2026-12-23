@@ -1,0 +1,104 @@
+using Scarlett.Extensions;
+using System;
+using System.Globalization;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Scarlett.Services.Library
+{
+    /// <summary>
+    /// The times file on this device (docs/time-to-beat.md): the copy saved, and at most once a day a look for a newer one
+    /// beside the theme catalogue. Everybody asks for the same file, so nobody learns which games a player has. Until the
+    /// file is published there is nothing to show, and the page, Settings and Game details say nothing about times. Work
+    /// happens on the thread pool; nothing throws. No XAML or WinRT: linked into the tests.
+    /// </summary>
+    internal sealed class GameTimesStore
+    {
+        internal const string Url = CatalogueRules.Origin + "v1/time-to-beat.json";
+        internal const string FileName = "time-to-beat.json", AskedFile = "asked.txt";
+        internal const long MaxBytes = 8 * 1024 * 1024;
+
+        internal static readonly TimeSpan AskEvery = TimeSpan.FromDays(1);
+        /// <summary>After no answer (no connection, or the file isn't published) it is asked for again sooner, but not at once.</summary>
+        internal static readonly TimeSpan AskAgain = TimeSpan.FromHours(6);
+
+        private readonly string _folder;
+        private readonly ICatalogueTransport _transport;
+        private readonly Func<DateTimeOffset> _now;
+        private readonly SemaphoreSlim _asking = new(1, 1);
+        private readonly object _gate = new();
+        private Task? _loading;
+        private volatile GameTimesFile? _file;
+
+        public GameTimesStore(string folder, ICatalogueTransport transport, Func<DateTimeOffset>? now = null)
+        {
+            _folder = folder;
+            _transport = transport;
+            _now = now ?? (() => DateTimeOffset.UtcNow);
+        }
+
+        /// <summary>The file in use was read or replaced. Raised on a thread pool thread.</summary>
+        public event Action? Changed;
+
+        /// <summary>There are times to show: a file is here and has games in it.</summary>
+        public bool Available => _file is { Count: > 0 };
+
+        /// <summary>A game's times, or null; also while the saved file is still being read (then <see cref="Changed"/> follows).</summary>
+        public GameTimes? Find(GameTimesQuery query) => _file?.Find(query);
+
+        /// <summary>Reads the saved file, once.</summary>
+        public Task LoadAsync()
+        {
+            lock (_gate) return _loading ??= Task.Run(Load);
+        }
+
+        private void Load()
+        {
+            try
+            {
+                string path = Path.Combine(_folder, FileName);
+                if (!File.Exists(path) || GameTimesFile.Parse(File.ReadAllBytes(path)) is not { } file) return;
+                _file = file;
+                DebugLogger.Log($"[Times] {file.Count} games");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Times] the saved file can't be read: {ex.GetType().Name}"); return; }
+            Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// Asks for the file unless one came in the last day (<see cref="AskEvery"/>), or none came in the last hours
+        /// (<see cref="AskAgain"/>).
+        /// </summary>
+        public Task RefreshAsync() => Task.Run(async () =>
+        {
+            await LoadAsync().ConfigureAwait(false);
+            if (!await _asking.WaitAsync(0).ConfigureAwait(false)) return;
+            try
+            {
+                var now = _now();
+                string asked = Path.Combine(_folder, AskedFile);
+                // A time to come is a clock that was wrong: asked again.
+                if (File.Exists(asked) && DateTimeOffset.TryParse(File.ReadAllText(asked), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var last)
+                    && last <= now && now - last < AskEvery) return;
+                Directory.CreateDirectory(_folder);
+                // Kept as if it had failed until it hasn't, so a crash halfway counts as a failure too.
+                void Asked(DateTimeOffset at) => File.WriteAllText(asked, at.ToString("O", CultureInfo.InvariantCulture));
+                Asked(now - AskEvery + AskAgain);
+
+                var bytes = await _transport.GetAsync(Url, MaxBytes, CancellationToken.None).ConfigureAwait(false);
+                if (bytes == null) return;
+                Asked(now);
+                if (GameTimesFile.Parse(bytes) is not { } file) { DebugLogger.Log("[Times] the file fetched isn't one this Scarlett reads; kept the saved one"); return; }
+                string path = Path.Combine(_folder, FileName), temporary = path + ".tmp";
+                File.WriteAllBytes(temporary, bytes);
+                File.Move(temporary, path, overwrite: true);
+                _file = file;
+                DebugLogger.Log($"[Times] fetched, {file.Count} games");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Times] not refreshed: {ex.GetType().Name}"); return; }
+            finally { _asking.Release(); }
+            Changed?.Invoke();
+        });
+    }
+}

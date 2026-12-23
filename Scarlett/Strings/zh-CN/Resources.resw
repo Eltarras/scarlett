@@ -2021,6 +2021,50 @@
     <value>在主页选中游戏的下方及游戏页面上，显示您的游玩时长和成就进度。时长来自 Steam 和 Epic 的记录，其余游戏由 Scarlett 计时。成就来自 Steam 和 Epic；在设置中登录 Xbox 后，也来自 Xbox。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="TimeToBeat" xml:space="preserve">
+    <value>通关时长</value>
+    <comment>Settings → Home and tabs, and a game's Game details: the switch for how long games take</comment>
+  </data>
+  <data name="TimeToBeatDescription" xml:space="preserve">
+    <value>在游戏页面显示通关所需的时间：主线剧情、主线加支线和全部内容。如果同时显示游戏时长，进度条会按您的游戏时长填充。时长数据来自 IGDB 玩家。Scarlett 每天最多下载一次对所有人都相同的列表，并在此设备上查找您的游戏。</value>
+    <comment>Settings → Home and tabs, under Time to beat</comment>
+  </data>
+  <data name="TimeToBeatFromIgdb0" xml:space="preserve">
+    <value>显示在此游戏的页面上。来自 IGDB，{0} 名玩家。</value>
+    <comment>Game details, under Time to beat; {0} = how many players told IGDB their times, 3 or more</comment>
+  </data>
+  <data name="GamePageTimesHeading" xml:space="preserve">
+    <value>通关时长</value>
+    <comment>game page: the heading over the times to beat (capitals)</comment>
+  </data>
+  <data name="GamePageTimesPlayed0" xml:space="preserve">
+    <value>已玩 {0}</value>
+    <comment>game page: at the right of TIME TO BEAT; {0} = the time played, as in "46 h"</comment>
+  </data>
+  <data name="GamePageTimesStory" xml:space="preserve">
+    <value>主线剧情</value>
+    <comment>game page: under a time: the main story alone</comment>
+  </data>
+  <data name="GamePageTimesExtras" xml:space="preserve">
+    <value>主线加支线</value>
+    <comment>game page: under a time: the story and some extras</comment>
+  </data>
+  <data name="GamePageTimesEverything" xml:space="preserve">
+    <value>全部内容</value>
+    <comment>game page: under a time: everything there is to do</comment>
+  </data>
+  <data name="GamePageTimesChip0" xml:space="preserve">
+    <value>通关约需 {0}</value>
+    <comment>game page: a chip by the title in themes without the strip; {0} = a time, as in "115 h"</comment>
+  </data>
+  <data name="TimesFromIgdb" xml:space="preserve">
+    <value>通关时长来自 IGDB</value>
+    <comment>Settings → Updates and about: where the times to beat come from (IGDB is a name)</comment>
+  </data>
+  <data name="TimesFromIgdbDescription" xml:space="preserve">
+    <value>IGDB 游戏数据库的玩家提供的通关时长。打开其网站。</value>
+    <comment>Settings → Updates and about, under Times to beat from IGDB</comment>
+  </data>
   <data name="TitleOnHome" xml:space="preserve">
     <value>主页标题</value>
     <comment>ShellPage.Panels.cs</comment>

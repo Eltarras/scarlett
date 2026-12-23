@@ -175,6 +175,7 @@ namespace Scarlett
             DesktopControlsService.ActionRequested += OnDesktopAction;
             ClipRecorder.Start();
             Services.Library.PlayStats.Start(DispatcherQueue);
+            Services.Library.GameTimesService.Start();
             // Unlocks seen while a game runs: Scarlett's pop-up over the game, where the setting and the store call for one.
             _achievementPopup = new Controls.AchievementPopup(DispatcherQueue, () => ShellPageControl.GameMenuOpen,
                 () => GameSession.IsForeground(_hwnd), text => ShellPageControl.ShowAchievementToast(text));

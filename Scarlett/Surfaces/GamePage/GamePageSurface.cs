@@ -48,6 +48,8 @@ namespace Scarlett.Surfaces
         public required Grid GpLaunch;
         /// <summary>The Performance strip's place (GamePageSurface.Performance.cs builds what is in it).</summary>
         public required StackPanel GpPerformance;
+        /// <summary>The times to beat's place (GamePageSurface.Times.cs builds what is in it).</summary>
+        public required Grid GpTimes;
         public required StackPanel GpAbout, GpMediaBlock;
         public required Border GpDescFrame;
         public required ScrollViewer GpDescScroll;
@@ -133,6 +135,7 @@ namespace Scarlett.Surfaces
                 GamePageViewModel.Buttons(registry, ShellContributions.GamePageActions), layout);
             Viewer = new MediaViewerSurface(host, _model, ui);
             BuildPerformanceStrip(layout);
+            PrepareTimes(layout);
 
             GamePageOverlay.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             GamePageOverlay.SizeChanged += (_, _) => { FitArt(); FitShortPage(); };
@@ -188,6 +191,7 @@ namespace Scarlett.Surfaces
         private TextBlock GpDlPauseText => _ui.GpDlPauseText;
         private Border GpDlCancel => _ui.GpDlCancel;
         private Grid GpLaunch => _ui.GpLaunch;
+        private Grid GpTimes => _ui.GpTimes;
         private StackPanel GpAbout => _ui.GpAbout;
         private StackPanel GpMediaBlock => _ui.GpMediaBlock;
         private Border GpDescFrame => _ui.GpDescFrame;
@@ -324,6 +328,7 @@ namespace Scarlett.Surfaces
 
             GamePageOverlay.IsHitTestVisible = true;
             GamePageOverlay.Opacity = 1;
+            _ = GameTimesService.RefreshAsync();
             UiSound.Play(ElementSoundKind.Show);
             t = Lap("page:open:show", t);
 
@@ -582,6 +587,8 @@ namespace Scarlett.Surfaces
                         ? L10n.Get("Performance") + " · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source)
                         : L10n.Get("Performance") + " · " + PowerService.OemSoftware,
                     Palette.Callout));
+            var times = GameTimesService.ForPage(_model.Product, _model.Entry);
+            if (!_placesTimes && TimesChip(times) is string timesChip) chips.Add((timesChip, Palette.Callout));
             // The chips' own colours are part of what they were built from, so a change of theme still rebuilds them.
             var chipsFrom = string.Join("\n", chips.Select(chip => chip.Text + "\t" + chip.Dot))
                 + "\n" + Palette.ShadeAt(Theming.Opacity.Pill) + Palette.TextStrong;
@@ -613,6 +620,7 @@ namespace Scarlett.Surfaces
             // Main button
             GpActions.Visibility = downloading || _host.Launching ? Visibility.Collapsed : Visibility.Visible;
             GpDownload.Visibility = downloading ? Visibility.Visible : Visibility.Collapsed;
+            RefreshTimes(times, c?.Game, buttonsShow: !downloading && !_host.Launching);
             bool play = c?.State == CopyState.Installed;
             GpPrimary.Background = play ? PlayWhite : XboxGreen;
             GpPrimaryText.Foreground = play ? Ink : new SolidColorBrush(Palette.Text);
@@ -1016,6 +1024,7 @@ namespace Scarlett.Surfaces
             GpDownload.Visibility = Visibility.Collapsed;
             ShowDetails(false);
             HidePerformance();
+            HideTimes();
             GpLaunch.Visibility = Visibility.Visible;
             GpStatus.Text = "";
         }
