@@ -96,7 +96,7 @@ namespace Scarlett.Services.Updates
             bool woke = (now - _lookedAt).Duration() > Look * 3;
             _lookedAt = now;
             var going = AutomaticJobs;
-            if (going.Count == 0 && !SettingsStore.Data.AutoGameUpdates && !SettingsStore.Data.GameAutoUpdate.ContainsValue(true)) return;
+            if (going.Count == 0 && !SettingsStore.Data.AutomaticGameUpdates && !SettingsStore.Data.GameAutoUpdate.ContainsValue(true)) return;
 
             bool playing = PowerService.ForegroundGame != null || SteamInstaller.GameLaunching?.Invoke() == true;
             if (woke || playing) _busyUntil = now;
@@ -252,7 +252,7 @@ namespace Scarlett.Services.Updates
         }
 
         private static bool UpdatesItself(Game game) => CanUpdateItself(game)
-            && GameUpdateRules.UpdatesItself(OwnChoice(game), SettingsStore.Data.AutoGameUpdates, Of(game) is { OnlyAtLaunch: true });
+            && GameUpdateRules.UpdatesItself(OwnChoice(game), SettingsStore.Data.AutomaticGameUpdates, Of(game) is { OnlyAtLaunch: true });
 
         /// <summary>
         /// Steam's manifest says now that the game is updated only when it is launched, and the player chose nothing else here.

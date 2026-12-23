@@ -499,6 +499,24 @@ namespace Scarlett.Services.Downloads
             Raise();
         }
 
+        /// <summary>
+        /// The player wants this update finished now (Play asked): it is theirs from here on, so it runs on battery too and
+        /// gives way to nothing, whether it is still paused, held or going again by now.
+        /// </summary>
+        internal static void Continue(DownloadJob job)
+        {
+            if (!job.Active) return;
+            Asked(job);
+            if (job.State == DownloadState.Paused) Resume(job);
+            else if (job.InLine) StartNow(job);
+            else
+            {
+                if (job.Held) LetGo();
+                Pump();
+                Raise();
+            }
+        }
+
         /// <summary>The player asked for all updates: the ones that run or wait by themselves are theirs from here on.</summary>
         internal static void AskedForAll()
         {

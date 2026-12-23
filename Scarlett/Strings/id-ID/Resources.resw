@@ -11088,7 +11088,7 @@
     <comment>A game's automatic updates, under Use normal</comment>
   </data>
   <data name="AutoUpdateAlwaysDetail" xml:space="preserve">
-    <value>Saat mengisi daya dan Anda tidak bermain</value>
+    <value>Saat mengisi daya dan Anda tidak bermain. Juga saat nonaktif di Pengaturan.</value>
     <comment>A game's automatic updates, under Always</comment>
   </data>
   <data name="AutoUpdateNeverDetail" xml:space="preserve">
@@ -11106,5 +11106,33 @@
   <data name="AutoUpdateNormalOnSteam" xml:space="preserve">
     <value>Seperti di Pengaturan → Pustaka: aktif. Tidak jika Steam hanya memperbaruinya saat dijalankan.</value>
     <comment>Options, Automatic updates of a Steam game: the choice that follows the setting, which is on. 'Launch' as in Steam's own per-game choice to update only when the game is launched.</comment>
+  </data>
+  <data name="TheUpdateOf0IsPaused" xml:space="preserve">
+    <value>Pembaruan {0} dijeda dan harus selesai sebelum Anda bisa bermain.</value>
+    <comment>Asked when Play is pressed while the game's update is paused half-way. {0} is a game. Other sentences follow, the last is ContinueNowQuestion.</comment>
+  </data>
+  <data name="0LeftToDownload" xml:space="preserve">
+    <value>Sisa unduhan: {0}.</value>
+    <comment>Part of the question about a paused update. {0} is a size, such as 1.2 GB.</comment>
+  </data>
+  <data name="TheConnectionIsPaidByUse" xml:space="preserve">
+    <value>Koneksi ini mungkin mengenakan biaya data.</value>
+    <comment>Part of the question about a paused update: Windows says the connection is metered.</comment>
+  </data>
+  <data name="ContinueNowQuestion" xml:space="preserve">
+    <value>Lanjutkan sekarang?</value>
+    <comment>Last sentence of the question about a paused update.</comment>
+  </data>
+  <data name="ContinueNow" xml:space="preserve">
+    <value>Lanjutkan sekarang</value>
+    <comment>Button: continues the game's paused update.</comment>
+  </data>
+  <data name="UpdatePaused" xml:space="preserve">
+    <value>Pembaruan dijeda</value>
+    <comment>Title of the question about a paused update.</comment>
+  </data>
+  <data name="UpdatePausedResumeToPlay" xml:space="preserve">
+    <value>Pembaruan dijeda. Lanjutkan, dan Anda bisa bermain setelah selesai.</value>
+    <comment>Under the game's title on its page while its update is paused half-way. The Resume button is below.</comment>
   </data>
 </root>

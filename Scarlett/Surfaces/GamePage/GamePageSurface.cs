@@ -648,7 +648,8 @@ namespace Scarlett.Surfaces
             t = Lap("page:refresh:chips", t);
 
             // Status line
-            GpStatus.Text = downloading ? L10n.Format(job!.Updates != null ? "UpdatingFrom0YouCanLeaveThisPage" : "InstallingFrom0YouCanLeaveThisPage", StoreName(c!.Source))
+            GpStatus.Text = downloading && job!.Updates is { } paused && GameUpdates.WhenPlayed(paused) == PlayAnswer.AskToContinue ? L10n.Get("UpdatePausedResumeToPlay")
+                : downloading ? L10n.Format(job!.Updates != null ? "UpdatingFrom0YouCanLeaveThisPage" : "InstallingFrom0YouCanLeaveThisPage", StoreName(c!.Source))
                 : c?.State switch
                 {
                     CopyState.Installed when QuickResume.IsSuspended(c.Game!.Key) => L10n.Get("SuspendedWithQuickResumePicksUpWhereYouLeft"),

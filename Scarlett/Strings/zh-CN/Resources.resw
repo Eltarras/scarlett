@@ -11381,7 +11381,7 @@ X / Y · X / Y
     <comment>A game's automatic updates, under Use normal</comment>
   </data>
   <data name="AutoUpdateAlwaysDetail" xml:space="preserve">
-    <value>充电且未在游玩时</value>
+    <value>充电且未在游玩时，即使设置中已关闭。</value>
     <comment>A game's automatic updates, under Always</comment>
   </data>
   <data name="AutoUpdateNeverDetail" xml:space="preserve">
@@ -11399,5 +11399,33 @@ X / Y · X / Y
   <data name="AutoUpdateNormalOnSteam" xml:space="preserve">
     <value>与“设置 → 游戏库”相同：开。若 Steam 设为仅在启动时更新，则除外。</value>
     <comment>Options, Automatic updates of a Steam game: the choice that follows the setting, which is on. 'Launch' as in Steam's own per-game choice to update only when the game is launched.</comment>
+  </data>
+  <data name="TheUpdateOf0IsPaused" xml:space="preserve">
+    <value>{0} 的更新已暂停，需要先完成更新才能游玩。</value>
+    <comment>Asked when Play is pressed while the game's update is paused half-way. {0} is a game. Other sentences follow, the last is ContinueNowQuestion.</comment>
+  </data>
+  <data name="0LeftToDownload" xml:space="preserve">
+    <value>还需下载 {0}。</value>
+    <comment>Part of the question about a paused update. {0} is a size, such as 1.2 GB.</comment>
+  </data>
+  <data name="TheConnectionIsPaidByUse" xml:space="preserve">
+    <value>此连接可能按流量计费。</value>
+    <comment>Part of the question about a paused update: Windows says the connection is metered.</comment>
+  </data>
+  <data name="ContinueNowQuestion" xml:space="preserve">
+    <value>现在继续吗？</value>
+    <comment>Last sentence of the question about a paused update.</comment>
+  </data>
+  <data name="ContinueNow" xml:space="preserve">
+    <value>现在继续</value>
+    <comment>Button: continues the game's paused update.</comment>
+  </data>
+  <data name="UpdatePaused" xml:space="preserve">
+    <value>更新已暂停</value>
+    <comment>Title of the question about a paused update.</comment>
+  </data>
+  <data name="UpdatePausedResumeToPlay" xml:space="preserve">
+    <value>更新已暂停。继续更新，完成后即可游玩。</value>
+    <comment>Under the game's title on its page while its update is paused half-way. The Resume button is below.</comment>
   </data>
 </root>

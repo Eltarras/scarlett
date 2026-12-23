@@ -127,17 +127,7 @@ namespace Scarlett.Surfaces
                 DebugLogger.Log($"[Launch] {g.Name} has no window left: starting it");
             }
             // Not while its update is at its files. One that was cut off has some new files and some old ones: finish it first.
-            if (GameUpdates.Installing(g))
-            {
-                _host.ShowToast(L10n.Format("0IsStillUpdating", g.Name), NoticeKind.Error);
-                return;
-            }
-            if (GameUpdates.For(g) is { Phase: GameUpdatePhase.Interrupted })
-            {
-                if (GameUpdates.Job(g) != null) _host.ShowToast(L10n.Format("0IsStillUpdating", g.Name), NoticeKind.Error);
-                else _host.Confirm(PanelSide.Full, L10n.Format("TheUpdateOf0WasCutOff", g.Name), L10n.Get("ContinueUpdate"), () => _host.UpdateGame(g));
-                return;
-            }
+            if (KeptByItsUpdate(g, refused: false)) return;
             // Steam must switch to this game's own account (its Options → Steam account), and another Steam game would end
             // with Steam: ask first, and start this one once that has closed.
             if (SteamAccountSwitch.SwitchForOrNull(g) is { } account && SteamAccountSwitch.GameInTheWay(g) is { } inTheWay)
@@ -398,12 +388,33 @@ namespace Scarlett.Surfaces
                 return;
             }
             GameUpdates.EpicRefused(g);
-            if (GameUpdates.Job(g) != null)
+            KeptByItsUpdate(g, refused: true);
+        }
+
+        /// <summary>
+        /// The game can't start for its update: says that it is still updating, or asks to start it, finish it or go on with
+        /// it. False when nothing keeps the game from starting.
+        /// </summary>
+        /// <param name="refused">Its store has just refused to start it, as it is out of date.</param>
+        private bool KeptByItsUpdate(Game g, bool refused)
+        {
+            switch (GameUpdates.WhenPlayed(g, refused))
             {
-                _host.ShowToast(L10n.Format("0IsStillUpdating", g.Name), NoticeKind.Error);
-                return;
+                case PlayAnswer.StillUpdating:
+                    _host.ShowToast(L10n.Format("0IsStillUpdating", g.Name), NoticeKind.Error);
+                    return true;
+                case PlayAnswer.AskToContinue:
+                    _host.AskToContinueUpdate(g);
+                    return true;
+                case PlayAnswer.AskToFinish when !refused:
+                    _host.Confirm(PanelSide.Full, L10n.Format("TheUpdateOf0WasCutOff", g.Name), L10n.Get("ContinueUpdate"), () => _host.UpdateGame(g));
+                    return true;
+                case PlayAnswer.AskToFinish:
+                    _host.Confirm(PanelSide.Full, L10n.Format("0NeedsAnUpdateBeforeItStarts", g.Name), L10n.Get("UpdateNow"), () => _host.UpdateGame(g));
+                    return true;
+                default:
+                    return false;
             }
-            _host.Confirm(PanelSide.Full, L10n.Format("0NeedsAnUpdateBeforeItStarts", g.Name), L10n.Get("UpdateNow"), () => _host.UpdateGame(g));
         }
 
         /// <summary>

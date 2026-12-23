@@ -1,4 +1,5 @@
 using Scarlett.Models;
+using Scarlett.Services.Downloads;
 using Scarlett.Services.Updates;
 using System;
 using System.Collections.Generic;
@@ -69,6 +70,57 @@ namespace Scarlett.Tests
         [InlineData(false, true, false, false)]
         public void AGameIsUpdatedByItselfOnlyWhereThePlayerWantsIt(bool? own, bool setting, bool onlyAtLaunch, bool updates) =>
             Assert.Equal(updates, GameUpdateRules.UpdatesItself(own, setting, onlyAtLaunch));
+
+        [Fact]
+        public void NoGameIsUpdatedByItselfUntilThePlayerTurnsItOn()
+        {
+            var settings = new ScarlettSettingsData();
+            bool Updates(string key) => GameUpdateRules.UpdatesItself(settings.GameAutoUpdate.TryGetValue(key, out bool own) ? own : null, settings.AutomaticGameUpdates, onlyAtLaunch: false);
+            Assert.False(Updates("epic:Fern"));
+
+            // "Always" for one game is the player's own choice: that game alone, with the setting still off.
+            settings.GameAutoUpdate["epic:Fern"] = true;
+            Assert.True(Updates("epic:Fern"));
+            Assert.False(Updates("epic:Moss"));
+        }
+
+        [Fact]
+        public void WhatATestBuildSavedAsItsDefaultDoesNotTurnItOn()
+        {
+            var read = System.Text.Json.JsonSerializer.Deserialize<ScarlettSettingsData>("{ \"AutoGameUpdates\": true }")!;
+            Assert.False(read.AutomaticGameUpdates);
+        }
+
+        private static QueueEntry Job(DownloadState state, bool held = false, bool inTurn = false) =>
+            new(state, Started: true, held, CanPause: true, inTurn);
+
+        [Fact]
+        public void PlayAsksToContinueAnUpdateThatIsPaused()
+        {
+            // The charger was pulled, another game was started, or the player paused it: some files are new, some old.
+            Assert.Equal(PlayAnswer.AskToContinue, GameUpdateRules.WhenPlayed(Job(DownloadState.Paused), begun: true, cutOff: true));
+            Assert.Equal(PlayAnswer.AskToContinue, GameUpdateRules.WhenPlayed(Job(DownloadState.Paused), begun: true, cutOff: false));
+            Assert.Equal(PlayAnswer.AskToContinue, GameUpdateRules.WhenPlayed(Job(DownloadState.Queued, held: true), begun: false, cutOff: true));
+            Assert.Equal(PlayAnswer.AskToContinue, GameUpdateRules.WhenPlayed(Job(DownloadState.WaitingForGame, held: true), begun: false, cutOff: true));
+        }
+
+        [Theory]
+        [InlineData(DownloadState.Starting, false)]
+        [InlineData(DownloadState.Downloading, false)]
+        [InlineData(DownloadState.Installing, false)]
+        [InlineData(DownloadState.Queued, false)]
+        [InlineData(DownloadState.Paused, true)] // it goes on when its turn comes
+        public void PlaySaysThatItIsStillUpdatingWhileTheUpdateGoesOn(DownloadState state, bool inTurn) =>
+            Assert.Equal(PlayAnswer.StillUpdating, GameUpdateRules.WhenPlayed(Job(state, inTurn: inTurn), begun: true, cutOff: true));
+
+        [Fact]
+        public void PlayStartsAGameWhoseFilesTheUpdateHasNotTouched()
+        {
+            Assert.Equal(PlayAnswer.Start, GameUpdateRules.WhenPlayed(null, begun: false, cutOff: false));
+            Assert.Equal(PlayAnswer.Start, GameUpdateRules.WhenPlayed(Job(DownloadState.Queued), begun: false, cutOff: false));
+            Assert.Equal(PlayAnswer.Start, GameUpdateRules.WhenPlayed(Job(DownloadState.Paused), begun: false, cutOff: false));
+            Assert.Equal(PlayAnswer.AskToFinish, GameUpdateRules.WhenPlayed(null, begun: false, cutOff: true));
+        }
 
         private const string Header = "App name,App title,Installed version,Available version,Update available,Install size,Install path,Platform\n";
 

@@ -1,4 +1,5 @@
 using Scarlett.Models;
+using Scarlett.Services.Downloads;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,6 +28,9 @@ namespace Scarlett.Services.Updates
         public string? Installed { get; set; }
         public string? Available { get; set; }
     }
+
+    /// <summary>What Play does with a game that has an update: starts it, says that it is still updating, or asks to finish it.</summary>
+    internal enum PlayAnswer { Start, StillUpdating, AskToFinish, AskToContinue }
 
     /// <summary>The updates' rules, free of WinUI and the stores so they can be tested on their own.</summary>
     internal static class GameUpdateRules
@@ -63,6 +67,23 @@ namespace Scarlett.Services.Updates
         /// but then not a game whose store was told to leave it alone until it is started.
         /// </summary>
         public static bool UpdatesItself(bool? own, bool setting, bool onlyAtLaunch) => own ?? (setting && !onlyAtLaunch);
+
+        /// <summary>
+        /// What Play does. While the update is at the game's files, or was cut off among them, some are new and some old: the
+        /// game can't start. One that is paused or held goes on only when the player says so, or when an automatic one finds
+        /// it quiet again on the charger: Play asks rather than only refusing.
+        /// </summary>
+        /// <param name="job">The update in the downloads; null for none.</param>
+        /// <param name="begun">It has begun with the game's files.</param>
+        /// <param name="cutOff">The game doesn't start as it is: an earlier try was cut off, or its store refused.</param>
+        public static PlayAnswer WhenPlayed(QueueEntry? job, bool begun, bool cutOff)
+        {
+            if (job is not { } update) return cutOff ? PlayAnswer.AskToFinish : PlayAnswer.Start;
+            if (!begun && !cutOff) return PlayAnswer.Start;
+            bool stands = update.State == DownloadState.Paused ? !update.InTurn
+                : update.Held && update.State is DownloadState.Queued or DownloadState.WaitingForGame;
+            return stands ? PlayAnswer.AskToContinue : PlayAnswer.StillUpdating;
+        }
 
         /// <summary>
         /// The free space an update by itself asks for: the download and 5 GB beside it, or 10 GB when its size isn't known.

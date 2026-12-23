@@ -243,7 +243,7 @@ namespace Scarlett.Surfaces
             };
             p.List.SetRows(new[]
             {
-                Row(null, "\uE713", !SettingsStore.Data.AutoGameUpdates ? "AutoUpdateNormalOff" : g.Source == GameSource.Steam ? "AutoUpdateNormalOnSteam" : "AutoUpdateNormalOn"),
+                Row(null, "\uE713", !SettingsStore.Data.AutomaticGameUpdates ? "AutoUpdateNormalOff" : g.Source == GameSource.Steam ? "AutoUpdateNormalOnSteam" : "AutoUpdateNormalOn"),
                 Row(true, "\uE896", "AutoUpdateAlwaysDetail"),
                 Row(false, "\uE711", g.Source == GameSource.Steam ? "AutoUpdateNeverSteamDetail" : "AutoUpdateNeverDetail"),
             }, chosen switch { null => 0, true => 1, false => 2 });

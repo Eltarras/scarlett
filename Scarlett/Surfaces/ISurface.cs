@@ -178,6 +178,9 @@ namespace Scarlett.Surfaces
         /// <summary>Skips this version of the game's update.</summary>
         void SkipUpdate(Game game);
 
+        /// <summary>Asks whether to go on with the game's paused update, which has to finish before the game can be played.</summary>
+        void AskToContinueUpdate(Game game);
+
         /// <summary>Stops an update in the downloads, asking first when it has begun.</summary>
         void StopUpdate(Services.Downloads.DownloadJob job);
 

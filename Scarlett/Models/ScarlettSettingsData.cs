@@ -249,9 +249,12 @@ namespace Scarlett.Models
         public string? ProblemReportKey { get; set; }
         /// <summary>When today's problem reports were sent (UTC), for the limit of one a minute and ten a day (ReportLimit).</summary>
         public List<System.DateTime> ProblemReportsSent { get; set; } = new();
-        /// <summary>Install games' updates without asking, on the charger and with nobody playing (GameUpdates.Automatic).</summary>
-        public bool AutoGameUpdates { get; set; } = true;
-        /// <summary>A game's own choice in place of <see cref="AutoGameUpdates"/>, by game key: always (true) or never.</summary>
+        /// <summary>
+        /// Opt-in: install games' updates without asking, on the charger and with nobody playing (GameUpdates.Automatic). Not
+        /// "AutoGameUpdates": test builds had that on by default and saved it as if the player had chosen it.
+        /// </summary>
+        public bool AutomaticGameUpdates { get; set; }
+        /// <summary>A game's own choice in place of <see cref="AutomaticGameUpdates"/>, by game key: always (true), also with that off, or never.</summary>
         public Dictionary<string, bool> GameAutoUpdate { get; set; } = new();
         /// <summary>When Epic was last asked for games' updates (Unix seconds; 0 for never): once a day at most by itself.</summary>
         public long GameUpdatesCheckedAt { get; set; }

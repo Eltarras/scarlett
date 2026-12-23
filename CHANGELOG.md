@@ -468,12 +468,17 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   fresh one doesn't work, your copy goes back at once. Scarlett says beforehand what the screen may do and what to do if
   the picture stays away. Not tried on a handheld yet.
 
-- **Games update by themselves while you charge.** On the charger, with nobody playing, on a connection that isn't paid
+- **Games can update by themselves while you charge (experimental, off until you turn it on).** On the charger, with nobody playing, on a connection that isn't paid
   by use and with room on the drive, Scarlett installs updates of Steam games and of Epic games installed through it.
   Starting a game or pulling the charger sets them aside. Steam's need Steam to be running. The power button lets them
-  finish with the screen off, as it does downloads. On by default: Settings → Library → **Update games automatically**,
-  or per game in Options → **Automatic updates**. A game that Steam is set to update only when you launch it is left
+  finish with the screen off, as it does downloads. Turn it on in Settings → Library → **Update games automatically**,
+  or for one game in Options → **Automatic updates** → Always. A game that Steam is set to update only when you launch it is left
   alone, unless you choose Always for it. Not tried with real updates or on a handheld yet.
+
+- **Play asks whether to continue a paused update.** An Epic update that is paused half-way, because the charger was
+  pulled, another game was started or you paused it, keeps its game from starting. Play now offers **Continue now** and
+  shows how much is left; the update then goes on, on battery too. The game isn't started by itself afterwards. Not tried
+  with real updates or on a handheld yet.
 
 ## 0.2.8 (2026-12-17)
 

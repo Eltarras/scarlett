@@ -74,8 +74,8 @@ namespace Scarlett.Surfaces
                 {
                     Label = L10n.Get("UpdateGamesAutomatically"), Glyph = "\uE896",
                     Detail = L10n.Get("UpdateGamesAutomaticallyDescription"),
-                    IsOn = () => d.AutoGameUpdates,
-                    Adjust = _ => { d.AutoGameUpdates = !d.AutoGameUpdates; Saved(nameof(d.AutoGameUpdates)); },
+                    IsOn = () => d.AutomaticGameUpdates,
+                    Adjust = _ => { d.AutomaticGameUpdates = !d.AutomaticGameUpdates; Saved(nameof(d.AutomaticGameUpdates)); },
                 },
             ];
         }

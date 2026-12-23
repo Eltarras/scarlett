@@ -5383,7 +5383,7 @@
     <comment>A game's automatic updates, under Use normal</comment>
   </data>
   <data name="AutoUpdateAlwaysDetail" xml:space="preserve">
-    <value>Con el cargador, mientras no juegas</value>
+    <value>Con el cargador, mientras no juegas. También si está desactivado en Ajustes.</value>
     <comment>A game's automatic updates, under Always</comment>
   </data>
   <data name="AutoUpdateNeverDetail" xml:space="preserve">
@@ -5401,5 +5401,33 @@
   <data name="AutoUpdateNormalOnSteam" xml:space="preserve">
     <value>Como en Ajustes → Biblioteca: activado. No si Steam solo lo actualiza al iniciarlo.</value>
     <comment>Options, Automatic updates of a Steam game: the choice that follows the setting, which is on. 'Launch' as in Steam's own per-game choice to update only when the game is launched.</comment>
+  </data>
+  <data name="TheUpdateOf0IsPaused" xml:space="preserve">
+    <value>La actualización de {0} está en pausa y tiene que terminar antes de que puedas jugar.</value>
+    <comment>Asked when Play is pressed while the game's update is paused half-way. {0} is a game. Other sentences follow, the last is ContinueNowQuestion.</comment>
+  </data>
+  <data name="0LeftToDownload" xml:space="preserve">
+    <value>Quedan {0} por descargar.</value>
+    <comment>Part of the question about a paused update. {0} is a size, such as 1.2 GB.</comment>
+  </data>
+  <data name="TheConnectionIsPaidByUse" xml:space="preserve">
+    <value>Esta conexión puede cobrar por los datos.</value>
+    <comment>Part of the question about a paused update: Windows says the connection is metered.</comment>
+  </data>
+  <data name="ContinueNowQuestion" xml:space="preserve">
+    <value>¿Continuar ahora?</value>
+    <comment>Last sentence of the question about a paused update.</comment>
+  </data>
+  <data name="ContinueNow" xml:space="preserve">
+    <value>Continuar ahora</value>
+    <comment>Button: continues the game's paused update.</comment>
+  </data>
+  <data name="UpdatePaused" xml:space="preserve">
+    <value>Actualización en pausa</value>
+    <comment>Title of the question about a paused update.</comment>
+  </data>
+  <data name="UpdatePausedResumeToPlay" xml:space="preserve">
+    <value>La actualización está en pausa. Reanúdala y podrás jugar cuando termine.</value>
+    <comment>Under the game's title on its page while its update is paused half-way. The Resume button is below.</comment>
   </data>
 </root>
