@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental: Scarlett can rest while you play.** With Settings → In game → **Rest while playing (experimental)**
+  on, once a game has been on screen for 30 seconds Scarlett lets go of the pictures on Home, game pages and Friends
+  and gives back memory it isn't using, leaving more for the game. Everything keeps running: buttons, power, sleep,
+  the overlay and Quick Resume work as before, and Quick access and the in-game menu keep what they show. Home's
+  covers fade back in when you return. Off by default. Not tried on a handheld yet.
+
 - **The memory a suspended game frees is shown rounded.** The note after suspending a game read like "2.0974502563476562
   GB of memory freed"; it now reads "2.1 GB".
 

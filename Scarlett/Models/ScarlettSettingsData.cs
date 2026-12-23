@@ -410,6 +410,11 @@ namespace Scarlett.Models
         /// </summary>
         public bool DiscordKeysExplained { get; set; }
         /// <summary>
+        /// Settings → In game → Rest while playing (experimental): 30 s into a game, Scarlett lets go of Home's, the game
+        /// page's and Friends' pictures and gives back the memory it isn't using (ShellPage.Rest.cs). Off by default.
+        /// </summary>
+        public bool RestWhilePlaying { get; set; }
+        /// <summary>
         /// The order of the menu's tabs as the player arranged it (Settings → In game → Arrange tabs), by key: a built-in
         /// tab's entry ID ("game", "system") or a plugin tab's ("pluginid/tabid"). A plugin tab's key stays while its
         /// plugin is off or removed, so it comes back in its place. Null: Scarlett's own order, plugin tabs after

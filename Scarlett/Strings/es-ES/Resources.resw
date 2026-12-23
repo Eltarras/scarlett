@@ -4237,6 +4237,14 @@
     <value>Desactiva las animaciones de Scarlett: el resaltado y la fila de Inicio se mueven al instante en vez de deslizarse, y el texto que no cabe en la fila seleccionada pasa a varias líneas en vez de desplazarse. Es un ajuste propio de Scarlett; los Efectos de animación de Windows no lo cambian.</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
+  <data name="RestWhilePlaying" xml:space="preserve">
+    <value>Reposo durante el juego (experimental)</value>
+    <comment>InGameSettingsRows.Rest.cs: Settings → In game: a switch, off by default. After 30 s in a game Scarlett frees memory it isn't using; marked as experimental like GyroAimingExperimental</comment>
+  </data>
+  <data name="RestWhilePlayingDescription" xml:space="preserve">
+    <value>Cuando un juego lleva 30 segundos en pantalla, Scarlett suelta las imágenes de Inicio, de las páginas de juegos y de Amigos y devuelve la memoria que no usa, para que el juego tenga más. Todo lo demás sigue funcionando. Las portadas de Inicio vuelven a aparecer con un fundido al regresar.</value>
+    <comment>InGameSettingsRows.Rest.cs: under Rest while playing</comment>
+  </data>
   <data name="WhenScarlettIsOpen" xml:space="preserve">
     <value>Cuando Scarlett está abierto</value>
     <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>

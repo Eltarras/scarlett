@@ -10038,6 +10038,14 @@ Menu · M    Exibir · V</value>
     <value>Desativa as animações do Scarlett: o realce e a fileira do Início se movem na hora em vez de deslizar, e o texto que não cabe na linha em foco quebra em várias linhas em vez de rolar. É uma configuração do próprio Scarlett; os Efeitos de animação do Windows não a alteram.</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
+  <data name="RestWhilePlaying" xml:space="preserve">
+    <value>Descanso durante o jogo (experimental)</value>
+    <comment>InGameSettingsRows.Rest.cs: Settings → In game: a switch, off by default. After 30 s in a game Scarlett frees memory it isn't using; marked as experimental like GyroAimingExperimental</comment>
+  </data>
+  <data name="RestWhilePlayingDescription" xml:space="preserve">
+    <value>Quando um jogo está na tela há 30 segundos, o Scarlett libera as imagens do Início, das páginas de jogos e de Amigos e devolve a memória que não está usando, deixando mais para o jogo. Todo o resto continua funcionando. As capas do Início voltam a aparecer aos poucos quando você retorna.</value>
+    <comment>InGameSettingsRows.Rest.cs: under Rest while playing</comment>
+  </data>
   <data name="WhenScarlettIsOpen" xml:space="preserve">
     <value>Quando o Scarlett está aberto</value>
     <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>

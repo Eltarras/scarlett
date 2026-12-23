@@ -328,6 +328,26 @@ namespace Scarlett.Surfaces
 
         private Border? Row(int index) => index >= 0 && index < _rows.Count ? _rows[index] : null;
 
+        /// <summary>
+        /// Rest while playing (ShellPage.Rest.cs), with the tab hidden: the rows and the spotlight go, and with them the
+        /// friends' pictures and the game's art. The page is built again ahead (WarmSoon), or as it next shows.
+        /// </summary>
+        internal void ReleaseArt()
+        {
+            if (_spotlight == null || _list == null || _host.IsShowing(this)) return;
+            _changes++; // a build ahead under way starts over
+            _builtKey = null;
+            _rows.Clear();
+            _statuses.Clear();
+            _ringRow = _fillRow = -1;
+            _scroll = null;
+            _list.Children.Clear();
+            _spotlight.Children.Clear();
+            _spotlightStatus = null;
+            _spotlightStatusText = null;
+            _host.WarmSoon(this);
+        }
+
         /// <summary>Keep the selected friend about a third of the way down the list.</summary>
         private void Follow(ScrollViewer scroll)
         {

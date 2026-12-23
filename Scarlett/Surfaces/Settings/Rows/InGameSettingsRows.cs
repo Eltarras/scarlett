@@ -27,6 +27,7 @@ namespace Scarlett.Surfaces
             AddCategory(SettingsViewModel.InGameId, rail: 200, hub: 300, () => new(L10n.Get("InGame"), "\uE7FC", InGameSummary));
             AddRows("inGame", SettingsViewModel.InGameId, 0, InGameRows);
             AddRows("inGame.quickAccess", SettingsViewModel.InGameId, 100, QuickAccessRows);
+            AddRows("inGame.rest", SettingsViewModel.InGameId, 200, RestRows);
             // The system button's set-up (InGameSettingsRows.SystemButton.cs) follows its state.
             RegisterSystemButtonSetup();
             // The note that Xbox mode keeps Game Bar on the Xbox button (InGameSettingsRows.XboxMode.cs) follows Xbox mode.

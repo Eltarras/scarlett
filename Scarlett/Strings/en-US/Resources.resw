@@ -10810,6 +10810,14 @@
     <value>Turns off Scarlett's animations: the highlight and Home's row move at once instead of gliding, and words that don't fit on a focused row wrap instead of scrolling. This is Scarlett's own setting; Windows' Animation effects doesn't change it.</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
+  <data name="RestWhilePlaying" xml:space="preserve">
+    <value>Rest while playing (experimental)</value>
+    <comment>InGameSettingsRows.Rest.cs: Settings → In game: a switch, off by default. After 30 s in a game Scarlett frees memory it isn't using; marked as experimental like GyroAimingExperimental</comment>
+  </data>
+  <data name="RestWhilePlayingDescription" xml:space="preserve">
+    <value>When a game has been on screen for 30 seconds, Scarlett lets go of the pictures on Home, game pages and Friends and gives back memory it isn't using, leaving more for the game. Everything else keeps running. Home's covers fade back in when you return.</value>
+    <comment>InGameSettingsRows.Rest.cs: under Rest while playing</comment>
+  </data>
   <data name="WhenScarlettIsOpen" xml:space="preserve">
     <value>When Scarlett is open</value>
     <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
