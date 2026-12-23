@@ -55,12 +55,27 @@ namespace Scarlett.Surfaces
                     Value = () => XboxFriends.SignedIn ? XboxFriends.Gamertag ?? L10n.Get("SignedIn")
                         : L10n.Get(XboxFriends.SignInUnreadable ? "Checking" : "NotSignedIn"),
                     Invoke = _signIn.OpenXboxSignIn },
+                .. ChatSwitches.Xbox ? new[] { XboxChatRow() } : [],
                 new() { Label = L10n.Get("OpenXboxApp"), Glyph = "",
                     Detail = L10n.Get("OpenXboxAppDescription"),
                     Invoke = OpenXboxApp },
                 new() { Label = L10n.Get("StoreSetup"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("StoreSetupDescription"), Invoke = _signIn.OpenStoreSetup },
             ];
+        }
+
+        /// <summary>Xbox messages on the Friends page: on with the Xbox sign-in, until the player turns them off (accounts).</summary>
+        private PadRow XboxChatRow()
+        {
+            var d = SettingsStore.Data;
+            return new()
+            {
+                Label = L10n.Get("XboxChat"), Glyph = "\uE8BD", Indent = true,
+                Detail = L10n.Get("XboxChatDescription"),
+                Blocked = () => XboxChat.HasAccount ? null : L10n.Get(XboxFriends.SignInUnreadable ? "Checking" : "XboxChatNeedsAccount"),
+                IsOn = () => XboxChat.TurnedOn,
+                Adjust = _ => { d.XboxChatOff = !d.XboxChatOff; Saved(nameof(d.XboxChatOff)); },
+            };
         }
 
         /// <summary>Opens the page for an API key. Not while Windows hasn't said whether there is one: its box would be empty, and saving that removes the key.</summary>
