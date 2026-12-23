@@ -188,6 +188,7 @@ namespace Scarlett
             DesktopMode.Init(DispatcherQueue, this);
             // A game left running behind Scarlett: the focus is made sure of, and the game held while Scarlett is in front.
             HomeGameHold.Start(DispatcherQueue, () => ShellPageControl.GameMenuOverGame, () => ShellPageControl.LaunchUnderWay);
+            DiscordPresence.Start(DispatcherQueue);
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;
             AppWindow.Closing += (_, args) =>
@@ -922,6 +923,7 @@ namespace Scarlett
             _desktopControls.Dispose();
             PointerHider.Stop();
             HomeGameHold.Stop(); // a game held behind Scarlett goes on
+            DiscordPresence.Stop();
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
             _behindRecheck?.Stop();
             _recordWaitTimer?.Stop();

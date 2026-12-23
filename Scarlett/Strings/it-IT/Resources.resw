@@ -7618,6 +7618,30 @@ Menu · M    View · V</value>
   <data name="DiscordKeysDescription" xml:space="preserve">
     <value>I riquadri muto, silenzia audio e overlay di Discord nell'accesso rapido premono i tasti delle scorciatoie di Discord. Impostale una volta in Discord: Impostazioni → Scorciatoie da tastiera, aggiungi Attiva/disattiva muto su {0}, Attiva/disattiva silenzia audio su {1} e Attiva/disattiva overlay su {2}. Per impostare un tasto senza tastiera, scegli Registra scorciatoia in Discord, apri l'accesso rapido e premi il riquadro corrispondente: Scarlett preme il suo tasto perché Discord lo registri. Scarlett non può vedere se sei in muto o con l'audio silenziato. A apre Discord.</value>
   </data>
+  <data name="DiscordShowsGame" xml:space="preserve">
+    <value>Mostra a cosa giochi su Discord</value>
+  </data>
+  <data name="DiscordShowsGameDescription" xml:space="preserve">
+    <value>Mostra sul tuo profilo Discord il gioco a cui stai giocando, anche quando Discord non lo riconosce da solo, come un gioco emulato. Scarlett comunica all'app Discord di questo dispositivo il nome del gioco, da dove proviene e quando è iniziato. Le tue impostazioni di Discord decidono chi lo vede. Per escludere i giochi che Discord mostra già, Scarlett scarica l'elenco pubblico dei giochi di Discord, al massimo una volta alla settimana.</value>
+  </data>
+  <data name="DiscordShowsGameQuestion" xml:space="preserve">
+    <value>Mostrare su Discord i giochi a cui giochi?</value>
+  </data>
+  <data name="DiscordShowsGameQuestionBody" xml:space="preserve">
+    <value>Il tuo profilo Discord può mostrare il gioco a cui stai giocando, anche quando Discord non lo riconosce da solo, come un gioco emulato. Scarlett comunicherebbe all'app Discord di questo dispositivo il nome del gioco, da dove proviene e quando è iniziato, e scaricherebbe l'elenco pubblico dei giochi di Discord per escludere quelli che mostra già. Le tue impostazioni di Discord decidono chi lo vede.</value>
+  </data>
+  <data name="DiscordShowsGameYes" xml:space="preserve">
+    <value>Mostra i miei giochi</value>
+  </data>
+  <data name="DiscordShowsGameNo" xml:space="preserve">
+    <value>Non mostrarli</value>
+  </data>
+  <data name="DiscordShowsGameOn" xml:space="preserve">
+    <value>Ora i tuoi giochi si vedono su Discord. Per smettere: Impostazioni → Nel gioco.</value>
+  </data>
+  <data name="DiscordShowsGameOff" xml:space="preserve">
+    <value>I tuoi giochi non si vedono su Discord. Per cambiare: Impostazioni → Nel gioco.</value>
+  </data>
   <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
     <value>Non disponibile: il limite di frame rate di Scarlett è quello di AMD Software, e questo driver grafico non lo ha. L’impostazione di frame rate del gioco funziona comunque.</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>

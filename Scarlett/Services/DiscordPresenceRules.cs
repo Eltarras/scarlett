@@ -11,7 +11,7 @@ namespace Scarlett.Services
     /// <summary>
     /// "Playing …" on the player's Discord profile (docs/discord-integration.md, Rich Presence design): which games Discord
     /// already names by itself, what Scarlett says about the others, and how it is written to the Discord app's local
-    /// pipe. Nothing calls this yet: it waits for Scarlett's Discord application. No Windows calls: linked into the tests.
+    /// pipe. Used by DiscordPresence. No Windows calls: linked into the tests.
     /// </summary>
     internal static class DiscordPresenceRules
     {

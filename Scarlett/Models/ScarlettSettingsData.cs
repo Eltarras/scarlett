@@ -405,6 +405,12 @@ namespace Scarlett.Models
         /// </summary>
         public bool DiscordKeysExplained { get; set; }
         /// <summary>
+        /// The running game is shown on the player's Discord profile (DiscordPresence). Null: not asked yet, which counts as
+        /// off; the player is asked once (DiscordPresenceQuestion).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? DiscordShowsGame { get; set; }
+        /// <summary>
         /// The order of the menu's tabs as the player arranged it (Settings → In game → Arrange tabs), by key: a built-in
         /// tab's entry ID ("game", "system") or a plugin tab's ("pluginid/tabid"). A plugin tab's key stays while its
         /// plugin is off or removed, so it comes back in its place. Null: Scarlett's own order, plugin tabs after

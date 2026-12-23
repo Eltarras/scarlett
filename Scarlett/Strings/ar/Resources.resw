@@ -9947,6 +9947,38 @@ X / Y · X / Y
     <value>تضغط مربعات الكتم وإيقاف السماع والتراكب الخاصة بـ Discord في الوصول السريع مفاتيحَ اختصارات Discord. اضبطها مرة واحدة في Discord: Settings ← Keybinds، وأضف Toggle Mute على {0} و Toggle Deafen على {1} و Toggle Overlay على {2}. لضبط مفتاح بدون لوحة مفاتيح، اختر Record Keybind في Discord، ثم افتح الوصول السريع واضغط المربع المطابق: سيضغط Scarlett مفتاحه ليسجله Discord. لا يمكن لـ Scarlett معرفة ما إذا كان الكتم أو إيقاف السماع مفعّلًا. اضغط A لفتح Discord.</value>
     <comment>Settings → In game, Discord keys row: {0} {1} {2} are key names such as F18</comment>
   </data>
+  <data name="DiscordShowsGame" xml:space="preserve">
+    <value>إظهار ما تلعبه على Discord</value>
+    <comment>Settings → In game, switch (InGameSettingsRows.cs)</comment>
+  </data>
+  <data name="DiscordShowsGameDescription" xml:space="preserve">
+    <value>يُظهر اللعبة التي تلعبها على ملفك الشخصي في Discord، حتى عندما لا يتعرّف عليها Discord بنفسه، مثل الألعاب المُحاكاة. يخبر Scarlett تطبيق Discord على هذا الجهاز باسم اللعبة ومصدرها ووقت بدئها. إعداداتك في Discord تحدد من يراها. ولاستبعاد الألعاب التي يعرضها Discord أصلًا، ينزّل Scarlett قائمة ألعاب Discord العامة، مرة واحدة في الأسبوع على الأكثر.</value>
+    <comment>Settings → In game, under Show what you play on Discord</comment>
+  </data>
+  <data name="DiscordShowsGameQuestion" xml:space="preserve">
+    <value>هل تريد إظهار الألعاب التي تلعبها على Discord؟</value>
+    <comment>DiscordPresenceQuestion.cs — asked once, over Home</comment>
+  </data>
+  <data name="DiscordShowsGameQuestionBody" xml:space="preserve">
+    <value>يمكن لملفك الشخصي في Discord أن يُظهر اللعبة التي تلعبها، حتى عندما لا يتعرّف عليها Discord بنفسه، مثل الألعاب المُحاكاة. سيخبر Scarlett تطبيق Discord على هذا الجهاز باسم اللعبة ومصدرها ووقت بدئها، وينزّل قائمة ألعاب Discord العامة لاستبعاد ما يعرضه أصلًا. إعداداتك في Discord تحدد من يراها.</value>
+    <comment>DiscordPresenceQuestion.cs — under the question</comment>
+  </data>
+  <data name="DiscordShowsGameYes" xml:space="preserve">
+    <value>إظهار ألعابي</value>
+    <comment>DiscordPresenceQuestion.cs — the yes</comment>
+  </data>
+  <data name="DiscordShowsGameNo" xml:space="preserve">
+    <value>عدم إظهارها</value>
+    <comment>DiscordPresenceQuestion.cs — the no; it is not asked again</comment>
+  </data>
+  <data name="DiscordShowsGameOn" xml:space="preserve">
+    <value>تظهر ألعابك الآن على Discord. لإيقاف ذلك: الإعدادات ← داخل اللعبة.</value>
+    <comment>DiscordPresenceQuestion.cs — message after a yes</comment>
+  </data>
+  <data name="DiscordShowsGameOff" xml:space="preserve">
+    <value>لا تظهر ألعابك على Discord. لتغيير ذلك: الإعدادات ← داخل اللعبة.</value>
+    <comment>DiscordPresenceQuestion.cs — message after a no</comment>
+  </data>
   <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
     <value>غير متاح: حد معدل الإطارات في Scarlett هو الحد الموجود في AMD Software، وبرنامج تشغيل الرسومات هذا لا يوفره. لا يزال إعداد معدل الإطارات في اللعبة نفسها يعمل.</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>

@@ -82,6 +82,14 @@ namespace Scarlett.Services
         /// </summary>
         internal static string? ReportAnswer { get; private set; }
 
+        /// <summary>
+        /// Development only, Debug builds: a file named dev-discord in LocalState offers "Show what you play on Discord"
+        /// (DiscordPresence) without Discord or the Experimental channel. It may hold the ID of a Discord application to
+        /// use for it; empty, nothing goes to Discord and the log says what would have, and the one-time question comes
+        /// without a game having been played. Read at start. Null when the file isn't there.
+        /// </summary>
+        internal static string? DiscordApplication { get; private set; }
+
         private static FileSystemWatcher? _themeWatcher;
 #endif
 
@@ -127,6 +135,16 @@ namespace Scarlett.Services
                 }
             }
             catch (Exception ex) { DebugLogger.Log($"[Dev] report preview not loaded: {ex.Message}"); }
+            try
+            {
+                string discord = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-discord");
+                if (File.Exists(discord))
+                {
+                    DiscordApplication = File.ReadAllText(discord).Trim();
+                    DebugLogger.Log($"[Dev] Discord activity offered, {(DiscordApplication.Length > 0 ? "as application " + DiscordApplication : "nothing sent")}");
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Dev] Discord preview not loaded: {ex.Message}"); }
 #endif
             try
             {

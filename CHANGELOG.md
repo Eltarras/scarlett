@@ -38,6 +38,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   options. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
   ([#331](https://github.com/Eltarras/scarlett/pull/331)).
 
+### Experimental channel
+
+Only on with Settings → Updates and about → Update channel set to Experimental.
+
+- **Show what you play on Discord.** Your Discord profile can show the game you play from Scarlett, also when Discord
+  doesn't know it by itself, such as an emulated game: its name, where it comes from and how long you have played. It is
+  off until you say yes. Scarlett asks once, on Home, after you have played a game with Discord installed; Settings →
+  In game → Show what you play on Discord changes it at any time. Games Discord recognises by itself are left to
+  Discord, by its own public list, which Scarlett downloads at most once a week. It is taken back when the game closes
+  or goes into Quick Resume. Scarlett tells the Discord app on your device and doesn't sign in to Discord. Not tried
+  with Discord yet.
+
 ## 0.2.8 (2026-12-17)
 
 - **Report a problem from Settings.** Settings → Updates and about → Troubleshooting → Report a problem sends a report

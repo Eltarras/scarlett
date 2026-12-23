@@ -9300,6 +9300,30 @@ Menu · M    Exibir · V</value>
   <data name="DiscordKeysDescription" xml:space="preserve">
     <value>Os blocos de mudo, ensurdecer e sobreposição do Discord no acesso rápido pressionam teclas para os atalhos do Discord. Configure-os uma vez no Discord: Configurações → Atalhos de teclado, adicione Ativar/desativar mudo em {0}, Ativar/desativar ensurdecer em {1} e Ativar/desativar sobreposição em {2}. Para definir uma tecla sem teclado, escolha Gravar atalho no Discord, abra o acesso rápido e pressione o bloco correspondente: o Scarlett pressiona a tecla para o Discord gravar. O Scarlett não consegue ver se você está no mudo ou ensurdecido. A abre o Discord.</value>
   </data>
+  <data name="DiscordShowsGame" xml:space="preserve">
+    <value>Mostrar o que você joga no Discord</value>
+  </data>
+  <data name="DiscordShowsGameDescription" xml:space="preserve">
+    <value>Mostra no seu perfil do Discord o jogo que você está jogando, também quando o Discord não o reconhece sozinho, como um jogo emulado. O Scarlett informa ao aplicativo do Discord neste dispositivo o nome do jogo, de onde ele vem e quando começou. Suas configurações do Discord decidem quem vê. Para deixar de fora os jogos que o Discord já mostra, o Scarlett baixa a lista pública de jogos do Discord, no máximo uma vez por semana.</value>
+  </data>
+  <data name="DiscordShowsGameQuestion" xml:space="preserve">
+    <value>Mostrar no Discord os jogos que você joga?</value>
+  </data>
+  <data name="DiscordShowsGameQuestionBody" xml:space="preserve">
+    <value>Seu perfil do Discord pode mostrar o jogo que você está jogando, também quando o Discord não o reconhece sozinho, como um jogo emulado. O Scarlett informaria ao aplicativo do Discord neste dispositivo o nome do jogo, de onde ele vem e quando começou, e baixaria a lista pública de jogos do Discord para deixar de fora os que ele já mostra. Suas configurações do Discord decidem quem vê.</value>
+  </data>
+  <data name="DiscordShowsGameYes" xml:space="preserve">
+    <value>Mostrar meus jogos</value>
+  </data>
+  <data name="DiscordShowsGameNo" xml:space="preserve">
+    <value>Não mostrar</value>
+  </data>
+  <data name="DiscordShowsGameOn" xml:space="preserve">
+    <value>Seus jogos agora aparecem no Discord. Para parar: Configurações → No jogo.</value>
+  </data>
+  <data name="DiscordShowsGameOff" xml:space="preserve">
+    <value>Seus jogos não aparecem no Discord. Para mudar isso: Configurações → No jogo.</value>
+  </data>
   <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
     <value>Indisponível: o limite de FPS do Scarlett é o do AMD Software, e este driver gráfico não o tem. A configuração de taxa de quadros do próprio jogo continua funcionando.</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>

@@ -10006,6 +10006,38 @@
     <value>Quick access's Discord mute, deafen and overlay tiles press keys for Discord's keybinds. Set them once in Discord: Settings → Keybinds, add Toggle Mute on {0}, Toggle Deafen on {1} and Toggle Overlay on {2}. To set a key without a keyboard, choose Record Keybind in Discord, open Quick access and press the matching tile: Scarlett presses its key for Discord to record. Scarlett can't see whether you're muted or deafened. A opens Discord.</value>
     <comment>Settings → In game, Discord keys row: {0} {1} {2} are key names such as F18</comment>
   </data>
+  <data name="DiscordShowsGame" xml:space="preserve">
+    <value>Show what you play on Discord</value>
+    <comment>Settings → In game, switch (InGameSettingsRows.cs)</comment>
+  </data>
+  <data name="DiscordShowsGameDescription" xml:space="preserve">
+    <value>Shows the game you're playing on your Discord profile, also when Discord doesn't know it by itself, such as an emulated game. Scarlett tells the Discord app on this device the game's name, where it comes from and when it started. Your Discord settings decide who sees it. To leave out games Discord already shows, Scarlett downloads Discord's public list of games, at most once a week.</value>
+    <comment>Settings → In game, under Show what you play on Discord</comment>
+  </data>
+  <data name="DiscordShowsGameQuestion" xml:space="preserve">
+    <value>Show the games you play on Discord?</value>
+    <comment>DiscordPresenceQuestion.cs — asked once, over Home</comment>
+  </data>
+  <data name="DiscordShowsGameQuestionBody" xml:space="preserve">
+    <value>Your Discord profile can show the game you're playing, also when Discord doesn't know it by itself, such as an emulated game. Scarlett would tell the Discord app on this device the game's name, where it comes from and when it started, and download Discord's public list of games to leave out those it already shows. Your Discord settings decide who sees it.</value>
+    <comment>DiscordPresenceQuestion.cs — under the question</comment>
+  </data>
+  <data name="DiscordShowsGameYes" xml:space="preserve">
+    <value>Show my games</value>
+    <comment>DiscordPresenceQuestion.cs — the yes</comment>
+  </data>
+  <data name="DiscordShowsGameNo" xml:space="preserve">
+    <value>Don't show them</value>
+    <comment>DiscordPresenceQuestion.cs — the no; it is not asked again</comment>
+  </data>
+  <data name="DiscordShowsGameOn" xml:space="preserve">
+    <value>Your games now show on Discord. To stop: Settings → In game.</value>
+    <comment>DiscordPresenceQuestion.cs — message after a yes</comment>
+  </data>
+  <data name="DiscordShowsGameOff" xml:space="preserve">
+    <value>Your games don't show on Discord. To change that: Settings → In game.</value>
+    <comment>DiscordPresenceQuestion.cs — message after a no</comment>
+  </data>
   <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
     <value>Not available: Scarlett’s frame rate limit is the one in AMD Software, and this graphics driver doesn’t have it. A game’s own frame rate setting still works.</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>
