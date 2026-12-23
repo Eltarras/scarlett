@@ -94,6 +94,7 @@ namespace Scarlett.Surfaces
             GameControlsService.GameCheck? Known() => GameControlsService.Known(game.Key);
             string? AntiCheat() => Known()?.Allowed != MouseControlsAllowed.AntiCheat ? null
                 : L10n.Get(GameControlsService.StartedBySteam(game) ? "MouseControlsAntiCheatSteam" : "MouseControlsAntiCheat");
+            static string? Notes(params string?[] notes) => string.Join("\n", notes.Where(note => note != null)) is { Length: > 0 } text ? text : null;
             string Tick(GameControls choice) => GameControlsService.InUse(game) == choice ? "✓" : "";
 
             var rows = new List<PadRow>
@@ -113,7 +114,9 @@ namespace Scarlett.Surfaces
                     Blocked = AntiCheat,
                     Note = () => Known() is not { } check ? null
                         : GameControlsRules.MayActTwice(check.Support) ? L10n.Get("MouseControlsActTwice")
-                        : check.Allowed == MouseControlsAllowed.Unchecked ? L10n.Get("MouseControlsUnchecked") : null,
+                        : Notes(check.Allowed == MouseControlsAllowed.Unchecked ? L10n.Get("MouseControlsUnchecked") : null,
+                            // Steam can turn the controller into keys itself where a game doesn't take one.
+                            GameControlsService.StartedBySteam(game) ? L10n.Get("MouseControlsSteamInput") : null),
                     Invoke = () => { if (GameControlsService.InUse(game) != GameControls.Mouse) GameControlsService.Choose(game, GameControls.Mouse); },
                 },
             };

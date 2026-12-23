@@ -7675,6 +7675,10 @@ Menu · M    View · V</value>
     <value>Steam indica che questo gioco supporta il controller, quindi un pulsante può agire due volte: nel gioco e come mouse o tastiera.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
+  <data name="MouseControlsSteamInput" xml:space="preserve">
+    <value>Se Steam Input è attivo per questo gioco, un pulsante può agire due volte. Puoi disattivarlo in Steam, nelle proprietà del gioco, alla voce Controller.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
   <data name="MouseControlsUnchecked" xml:space="preserve">
     <value>Scarlett non ha potuto verificare se questo gioco ha un anti-cheat. Lascialo disattivato nei giochi online.</value>
     <comment>ControllerPages.GameControls.cs</comment>
@@ -7704,7 +7708,7 @@ Menu · M    View · V</value>
     <comment>DesktopMapNames.cs</comment>
   </data>
   <data name="MouseLayoutTopDownDetail" xml:space="preserve">
-    <value>Lo stick sinistro cammina (W A S D) e il destro mira attorno al personaggio. RT fa clic, LT è il clic destro, A è Spazio, X è R, Y è F, LB e RB sono Q ed E.</value>
+    <value>Lo stick sinistro cammina (W A S D) e il destro mira attorno al personaggio. RT fa clic, LT è il clic destro, A è Spazio, X è R, Y è F, LB e RB sono Q ed E. Il puntatore resta attorno al personaggio: nei menu usa il trackpad o il touchscreen, oppure imposta lo stick destro su Puntatore.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayoutSameAsDesktop" xml:space="preserve">

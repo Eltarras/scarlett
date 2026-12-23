@@ -1866,6 +1866,10 @@
     <value>Steam indica que este juego es compatible con mando, así que un botón puede actuar dos veces: en el juego y como ratón o teclado.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
+  <data name="MouseControlsSteamInput" xml:space="preserve">
+    <value>Si Steam Input está activado para este juego, un botón puede actuar dos veces. Puedes desactivarlo en Steam, en las propiedades del juego, en Mando.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
   <data name="MouseControlsUnchecked" xml:space="preserve">
     <value>Scarlett no pudo comprobar si este juego tiene antitrampas. Déjalo desactivado en juegos en línea.</value>
     <comment>ControllerPages.GameControls.cs</comment>
@@ -1895,7 +1899,7 @@
     <comment>DesktopMapNames.cs</comment>
   </data>
   <data name="MouseLayoutTopDownDetail" xml:space="preserve">
-    <value>El stick izquierdo camina (W A S D) y el derecho apunta alrededor del personaje. RT hace clic, LT es el clic derecho, A es Espacio, X es R, Y es F, LB y RB son Q y E.</value>
+    <value>El stick izquierdo camina (W A S D) y el derecho apunta alrededor del personaje. RT hace clic, LT es el clic derecho, A es Espacio, X es R, Y es F, LB y RB son Q y E. El puntero se queda alrededor del personaje: en los menús usa el panel táctil o la pantalla táctil, o pon el stick derecho en Puntero.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayoutSameAsDesktop" xml:space="preserve">

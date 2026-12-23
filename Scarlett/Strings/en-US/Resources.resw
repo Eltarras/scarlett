@@ -7034,6 +7034,10 @@
     <value>Steam lists controller support for this game, so a button may act twice: once in the game and once as mouse or keyboard.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
+  <data name="MouseControlsSteamInput" xml:space="preserve">
+    <value>If Steam Input is on for this game, a button may act twice. You can turn it off in Steam, in the game's properties under Controller.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
   <data name="MouseControlsUnchecked" xml:space="preserve">
     <value>Scarlett couldn't check this game for anti-cheat. Leave this off in online games.</value>
     <comment>ControllerPages.GameControls.cs</comment>
@@ -7063,7 +7067,7 @@
     <comment>DesktopMapNames.cs</comment>
   </data>
   <data name="MouseLayoutTopDownDetail" xml:space="preserve">
-    <value>The left stick walks (W A S D) and the right stick aims around the character. RT clicks, LT is a right click, A is Space, X is R, Y is F, the bumpers are Q and E.</value>
+    <value>The left stick walks (W A S D) and the right stick aims around the character. RT clicks, LT is a right click, A is Space, X is R, Y is F, the bumpers are Q and E. The pointer stays around the character: in menus use the trackpad or touchscreen, or set the right stick to Pointer.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayoutSameAsDesktop" xml:space="preserve">

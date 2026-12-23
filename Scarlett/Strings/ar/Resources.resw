@@ -7034,6 +7034,10 @@ X / Y · X / Y
     <value>يذكر Steam أن هذه اللعبة تدعم وحدة التحكم، لذا قد يعمل الزر مرتين: مرة في اللعبة ومرة كماوس أو لوحة مفاتيح.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
+  <data name="MouseControlsSteamInput" xml:space="preserve">
+    <value>إذا كان Steam Input مفعّلًا لهذه اللعبة، فقد يعمل الزر مرتين. يمكنك إيقافه في Steam من خصائص اللعبة، ضمن وحدة التحكم.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
   <data name="MouseControlsUnchecked" xml:space="preserve">
     <value>تعذّر على Scarlett التحقق من وجود نظام مكافحة غش في هذه اللعبة. اترك هذا متوقفًا في الألعاب عبر الإنترنت.</value>
     <comment>ControllerPages.GameControls.cs</comment>
@@ -7063,7 +7067,7 @@ X / Y · X / Y
     <comment>DesktopMapNames.cs</comment>
   </data>
   <data name="MouseLayoutTopDownDetail" xml:space="preserve">
-    <value>تمشي العصا اليسرى (W A S D) وتصوّب اليمنى حول الشخصية. ‏RT للنقر، وLT للنقر بالزر الأيمن، وA للمسافة، وX للحرف R، وY للحرف F، وLB وRB للحرفين Q وE.</value>
+    <value>تمشي العصا اليسرى (W A S D) وتصوّب اليمنى حول الشخصية. ‏RT للنقر، وLT للنقر بالزر الأيمن، وA للمسافة، وX للحرف R، وY للحرف F، وLB وRB للحرفين Q وE. يبقى المؤشر حول الشخصية: في القوائم استخدم لوحة اللمس أو شاشة اللمس، أو اضبط العصا اليمنى على المؤشر.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayoutSameAsDesktop" xml:space="preserve">

@@ -7032,6 +7032,10 @@ Menu · M    Exibir · V</value>
     <value>A Steam indica que este jogo tem suporte a controle, então um botão pode agir duas vezes: no jogo e como mouse ou teclado.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
+  <data name="MouseControlsSteamInput" xml:space="preserve">
+    <value>Se o Steam Input estiver ativado para este jogo, um botão pode agir duas vezes. Você pode desativá-lo na Steam, nas propriedades do jogo, em Controle.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
   <data name="MouseControlsUnchecked" xml:space="preserve">
     <value>O Scarlett não conseguiu verificar se este jogo tem anti-cheat. Deixe desligado em jogos online.</value>
     <comment>ControllerPages.GameControls.cs</comment>
@@ -7061,7 +7065,7 @@ Menu · M    Exibir · V</value>
     <comment>DesktopMapNames.cs</comment>
   </data>
   <data name="MouseLayoutTopDownDetail" xml:space="preserve">
-    <value>O analógico esquerdo anda (W A S D) e o direito mira em volta do personagem. RT clica, LT é o clique direito, A é Espaço, X é R, Y é F, LB e RB são Q e E.</value>
+    <value>O analógico esquerdo anda (W A S D) e o direito mira em volta do personagem. RT clica, LT é o clique direito, A é Espaço, X é R, Y é F, LB e RB são Q e E. O ponteiro fica em volta do personagem: nos menus, use o trackpad ou a tela sensível ao toque, ou coloque o analógico direito em Ponteiro.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayoutSameAsDesktop" xml:space="preserve">

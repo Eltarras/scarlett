@@ -7697,6 +7697,10 @@
     <value>Steam mencantumkan dukungan kontroler untuk game ini, jadi satu tombol bisa bekerja dua kali: di game dan sebagai mouse atau keyboard.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
+  <data name="MouseControlsSteamInput" xml:space="preserve">
+    <value>Jika Steam Input aktif untuk game ini, satu tombol bisa bekerja dua kali. Kamu bisa menonaktifkannya di Steam, di properti game pada bagian Kontroler.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
   <data name="MouseControlsUnchecked" xml:space="preserve">
     <value>Scarlett tidak dapat memeriksa apakah game ini memiliki anti-cheat. Biarkan nonaktif di game online.</value>
     <comment>ControllerPages.GameControls.cs</comment>
@@ -7726,7 +7730,7 @@
     <comment>DesktopMapNames.cs</comment>
   </data>
   <data name="MouseLayoutTopDownDetail" xml:space="preserve">
-    <value>Stik kiri untuk berjalan (W A S D) dan stik kanan membidik di sekitar karakter. RT untuk klik, LT klik kanan, A adalah Spasi, X adalah R, Y adalah F, LB dan RB adalah Q dan E.</value>
+    <value>Stik kiri untuk berjalan (W A S D) dan stik kanan membidik di sekitar karakter. RT untuk klik, LT klik kanan, A adalah Spasi, X adalah R, Y adalah F, LB dan RB adalah Q dan E. Penunjuk tetap di sekitar karakter: di menu, gunakan trackpad atau layar sentuh, atau atur stik kanan ke Penunjuk.</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayoutSameAsDesktop" xml:space="preserve">

@@ -7034,6 +7034,10 @@ X / Y · X / Y
     <value>Steam 显示此游戏支持控制器，因此一个按键可能会生效两次：一次在游戏中，一次作为鼠标或键盘。</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
+  <data name="MouseControlsSteamInput" xml:space="preserve">
+    <value>如果此游戏开启了 Steam Input，一个按键可能会生效两次。您可以在 Steam 的游戏属性中的“控制器”下将其关闭。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
   <data name="MouseControlsUnchecked" xml:space="preserve">
     <value>Scarlett 无法检查此游戏是否带有反作弊。在线游戏中请保持关闭。</value>
     <comment>ControllerPages.GameControls.cs</comment>
@@ -7063,7 +7067,7 @@ X / Y · X / Y
     <comment>DesktopMapNames.cs</comment>
   </data>
   <data name="MouseLayoutTopDownDetail" xml:space="preserve">
-    <value>左摇杆行走（W A S D），右摇杆围绕角色瞄准。RT 单击，LT 右键单击，A 为空格，X 为 R，Y 为 F，LB 和 RB 为 Q 和 E。</value>
+    <value>左摇杆行走（W A S D），右摇杆围绕角色瞄准。RT 单击，LT 右键单击，A 为空格，X 为 R，Y 为 F，LB 和 RB 为 Q 和 E。指针始终在角色周围：在菜单中请使用触控板或触摸屏，或将右摇杆设为“指针”。</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
   <data name="MouseLayoutSameAsDesktop" xml:space="preserve">
