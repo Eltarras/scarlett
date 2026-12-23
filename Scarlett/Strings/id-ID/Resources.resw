@@ -10608,6 +10608,12 @@
   <data name="ChatUnconfirmed" xml:space="preserve">
     <value>Belum dikonfirmasi</value>
   </data>
+  <data name="ChatUnlisted0" xml:space="preserve">
+    <value>Belum dikonfirmasi: {0} menerimanya, tetapi tidak menampilkannya. Periksa di {0} sebelum mengirimnya lagi.</value>
+  </data>
+  <data name="ChatNotConfirmedTo0" xml:space="preserve">
+    <value>Pesanmu ke {0} belum dikonfirmasi</value>
+  </data>
   <data name="ChatNotSentTo0" xml:space="preserve">
     <value>Pesan Anda ke {0} tidak terkirim</value>
   </data>

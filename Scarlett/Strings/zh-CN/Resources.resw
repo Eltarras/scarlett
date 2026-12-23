@@ -10901,6 +10901,12 @@ X / Y · X / Y
   <data name="ChatUnconfirmed" xml:space="preserve">
     <value>尚未确认</value>
   </data>
+  <data name="ChatUnlisted0" xml:space="preserve">
+    <value>未确认：{0} 已接收，但未在对话中显示。再次发送前，请先在 {0} 中查看。</value>
+  </data>
+  <data name="ChatNotConfirmedTo0" xml:space="preserve">
+    <value>你发给 {0} 的消息未确认</value>
+  </data>
   <data name="ChatNotSentTo0" xml:space="preserve">
     <value>给 {0} 的消息未发送</value>
   </data>

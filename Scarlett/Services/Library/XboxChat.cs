@@ -105,6 +105,7 @@ namespace Scarlett.Services.Library
             using var request = Request(HttpMethod.Get, url, auth);
             var body = await SendAsync(request, "conversation");
             if (!TurnedOn) return null; // turned off meanwhile: not kept
+            if (continuation == null) CheckSent(xuid, body);
             return XboxMessageData.ParseConversation(body) ?? throw new InvalidDataException("Xbox's conversation couldn't be read");
         }
 
@@ -135,7 +136,9 @@ namespace Scarlett.Services.Library
                 using var response = await Http.SendAsync(request);
                 var body = await response.Content.ReadAsStringAsync();
                 if (response.StatusCode == HttpStatusCode.Unauthorized) XboxFriends.ForgetToken();
-                bool accepted = response.IsSuccessStatusCode && XboxMessageData.SentId(body) != null;
+                string? id = response.IsSuccessStatusCode ? XboxMessageData.SentId(body) : null;
+                bool accepted = id != null;
+                if (id != null) lock (_sent) _sent[xuid] = new(id, XboxMessageData.SentConversation(body), Environment.TickCount64);
                 // Which fields the answer has, never their values: they could echo the message or name people.
                 DebugLogger.Log($"[Chat] Xbox send: {(int)response.StatusCode}, {(accepted ? "message id given" : "no message id")}, answer {XboxMessageData.Shape(body)}");
                 return accepted ? ChatSend.Accepted : response.IsSuccessStatusCode ? ChatSend.Unanswered : response.StatusCode switch
@@ -153,6 +156,32 @@ namespace Scarlett.Services.Library
                 // It may have reached Xbox before the connection dropped: not called unsent until the conversation says so.
                 return asked ? ChatSend.Unanswered : ChatSend.Failed;
             }
+        }
+
+        /// <summary>The last message Xbox Live took for a friend, to find it again in the conversation. In memory only.</summary>
+        private sealed record Sent(string Id, string? Conversation, long Tick)
+        {
+            /// <summary>What was last logged about it, so a conversation read again and again says it once.</summary>
+            public string? Said;
+        }
+
+        private readonly Dictionary<string, Sent> _sent = new(StringComparer.Ordinal);
+
+        public string? LastSentId(string friendId) { lock (_sent) return _sent.GetValueOrDefault(friendId)?.Id; }
+
+        /// <summary>Logs whether the conversation has the message Xbox Live took, and if not, what could hide it. No ids, names or texts.</summary>
+        private void CheckSent(string xuid, string body)
+        {
+            string found;
+            long age;
+            lock (_sent)
+            {
+                if (!_sent.TryGetValue(xuid, out var sent) || (age = Environment.TickCount64 - sent.Tick) > 10 * 60_000) return;
+                found = XboxMessageData.SentCheck(body, sent.Id, sent.Conversation);
+                if (found == sent.Said) return;
+                sent.Said = found;
+            }
+            DebugLogger.Log($"[Chat] Xbox conversation {age / 1000} s after the send: {found}");
         }
 
         private static HttpRequestMessage Request(HttpMethod method, string url, string auth)

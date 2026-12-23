@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace Scarlett.Surfaces
 {
     /// <summary>How a line of the conversation stands: on the service, on its way there, taken but not checked yet, or not sent.</summary>
-    internal enum ChatLineState { Sent, Sending, Unconfirmed, Failed }
+    internal enum ChatLineState { Sent, Sending, Unconfirmed, Unlisted, Failed }
 
     /// <summary>A line of the conversation as the screen shows it, oldest first.</summary>
     /// <param name="Mine">The player wrote it: shown on the right.</param>
@@ -44,7 +44,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// After the service says it took a message, the conversation is read again after these waits: the message only
-        /// counts as sent once it's listed there. Xbox Live has answered 200 to sends it then never delivered.
+        /// counts as sent once it's listed there. Xbox Live has given ids to messages its conversations then never listed.
         /// </summary>
         private static readonly TimeSpan[] ConfirmWaits = { TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5) };
 
@@ -55,6 +55,7 @@ namespace Scarlett.Surfaces
         private readonly IReadOnlyList<string> _quickReplies;
         private readonly Func<string?, Task<ChatPage?>> _read;
         private readonly Func<string, Task<ChatSend>> _send;
+        private readonly Func<string?>? _sentId;
         private readonly Action _close, _beginTyping;
         private readonly Action? _openService, _retry, _openStopped;
         private readonly Func<DateTimeOffset> _now;
@@ -84,6 +85,8 @@ namespace Scarlett.Surfaces
             public required bool Typed;
             public ChatLineState State = ChatLineState.Sending;
             public ChatSend Why = ChatSend.Failed;
+            /// <summary>The id the service gave it, when it gave one: the surest way to find it in the conversation.</summary>
+            public string? Id;
         }
 
         private readonly List<Outgoing> _outgoing = new();
@@ -102,8 +105,10 @@ namespace Scarlett.Surfaces
         /// <param name="openService">For a service Scarlett can only read: opens its own chat, to reply there. Nothing is sent from here then.</param>
         /// <param name="retry">Asks a service again that refused (<see cref="Stopped"/>).</param>
         /// <param name="openStopped">Opens the service's own chat while Scarlett's is stopped; null when it has none.</param>
+        /// <param name="sentId">The id the service gave the message just sent; null when it gave none.</param>
         public ChatViewModel(Person friend, Func<string?> me, IReadOnlyList<string> quickReplies, Func<string?, Task<ChatPage?>> read,
-            Func<string, Task<ChatSend>> send, Action close, Action beginTyping, Func<DateTimeOffset>? now = null, Action? openService = null, Action? retry = null, Action? openStopped = null)
+            Func<string, Task<ChatSend>> send, Action close, Action beginTyping, Func<DateTimeOffset>? now = null, Action? openService = null, Action? retry = null, Action? openStopped = null,
+            Func<string?>? sentId = null)
         {
             Friend = friend;
             _whoAmI = me;
@@ -116,6 +121,7 @@ namespace Scarlett.Surfaces
             _openService = openService;
             _retry = retry;
             _openStopped = openStopped;
+            _sentId = sentId;
 
             AddFeed(FriendFeed, () => Friend);
             AddFeed(LinesFeed, () => Lines);
@@ -177,8 +183,8 @@ namespace Scarlett.Surfaces
         public Task LastRead { get; private set; } = Task.CompletedTask;
         public Task LastSend { get; private set; } = Task.CompletedTask;
 
-        /// <summary>The service said it took a message, but the conversation never listed it (for the log).</summary>
-        public event Action? NotDelivered;
+        /// <summary>A conversation read after a send doesn't have the message: how it is shown now.</summary>
+        public event Action<ChatLineState>? NotListed;
 
         /// <summary>A message is marked as not sent, whichever way it went wrong.</summary>
         public event Action? NotSent;
@@ -299,7 +305,7 @@ namespace Scarlett.Surfaces
             if (first) _continuation = page.Continuation;
             Status = ChatStatus.Ready;
             // Not checked when they were sent, and this page doesn't have them either.
-            foreach (var o in _outgoing.Where(o => o.State == ChatLineState.Unconfirmed && number > o.ReadsBefore).ToList()) MarkNotDelivered(o);
+            foreach (var o in _outgoing.Where(o => o.State == ChatLineState.Unconfirmed && number > o.ReadsBefore).ToList()) MarkNotListed(o);
             Changed?.Invoke();
             NewestRead?.Invoke();
             return true;
@@ -358,7 +364,9 @@ namespace Scarlett.Surfaces
         private ChatMessage? Listed(Outgoing o)
         {
             string? me = _whoAmI();
-            return _received.FirstOrDefault(m => me != null && m.SenderId == me && m.Text == o.Text && m.At >= o.NotBefore && !o.Before.Contains(m.Id));
+            if (me == null) return null;
+            if (o.Id != null && _received.FirstOrDefault(m => m.Id == o.Id) is { } same) return same;
+            return _received.FirstOrDefault(m => m.SenderId == me && m.Text == o.Text && m.At >= o.NotBefore && !o.Before.Contains(m.Id));
         }
 
         private bool PressFocused()
@@ -420,6 +428,8 @@ namespace Scarlett.Surfaces
                 Changed?.Invoke();
                 return;
             }
+            o.Why = answer;
+            if (answer == ChatSend.Accepted) o.Id = _sentId?.Invoke();
             o.ReadsBefore = _reads;
             // Still shown as sending until the conversation lists it (Merge takes it out then): only then has it really gone.
             bool read = false;
@@ -431,16 +441,20 @@ namespace Scarlett.Surfaces
                 read = await reading;
                 if (!_outgoing.Contains(o)) return;
             }
-            if (read) MarkNotDelivered(o);
+            if (read) MarkNotListed(o);
             else o.State = ChatLineState.Unconfirmed; // nobody knows yet: the next read that works says
             Changed?.Invoke();
         }
 
-        /// <summary>The service took it, and a conversation read after that doesn't have it.</summary>
-        private void MarkNotDelivered(Outgoing o)
+        /// <summary>
+        /// A conversation read after the send doesn't have it. Taken by the service, that isn't called unsent, and its words
+        /// don't go back in the box: it may still have arrived, and the player would send it twice.
+        /// </summary>
+        private void MarkNotListed(Outgoing o)
         {
-            MarkNotSent(o);
-            NotDelivered?.Invoke();
+            if (o.Why == ChatSend.Accepted) o.State = ChatLineState.Unlisted;
+            else MarkNotSent(o);
+            NotListed?.Invoke(o.State);
         }
 
         /// <summary>
