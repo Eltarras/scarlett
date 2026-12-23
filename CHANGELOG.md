@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Home's frame keeps its size as it moves.** From one game to the next, the frame around the selected game shrank to
+  the small tile's size and grew again with it. It now slides straight to where the next tile will be, at one size, and
+  only the tiles grow and shrink. Where the row scrolls and the selected game stays in place, the frame stands still.
+  Each press gives the graphics chip a little less to do than before, and with Reduce motion on nothing slides, as
+  before. Suggested by [kyleconrad](https://github.com/kyleconrad) in [#284](https://github.com/Eltarras/scarlett/issues/284).
+
 - **Fixed: right after a restart, Scarlett could stop responding and be closed by Windows.** Windows' store for sign-ins
   and keys can take a minute or more to answer then, and Scarlett waited for it before it drew anything. Now it starts
   without waiting: friends, messages, achievements and Settings say they are checking and follow once Windows answers.
