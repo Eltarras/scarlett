@@ -690,8 +690,8 @@ namespace Scarlett.Surfaces
             // Download panel
             if (downloading)
             {
-                // Waiting for a game to close isn't downloading: say so, and keep the bar still and empty.
-                GpDlTitle.Text = job!.State == DownloadState.WaitingForGame ? L10n.Get("WaitingToStart")
+                // Waiting for a game to close, or resumed but not its turn yet, isn't downloading: say so, and keep the bar still.
+                GpDlTitle.Text = job!.State == DownloadState.WaitingForGame || job is { State: DownloadState.Paused, InTurn: true } ? L10n.Get("WaitingToStart")
                     : L10n.Get(job.State == DownloadState.Paused ? "PausedStatus" : job.State == DownloadState.Installing ? "InstallingStatus" : "DownloadingStatus") + $"{job.Progress:P0}";
                 GpDlDetail.Text = job.State == DownloadState.Downloading
                     ? (job.BytesPerSecond > 0 ? DownloadJob.Size(job.BytesPerSecond) + "/s" : "") + (job.Remaining is TimeSpan left ? " · " + DownloadJob.Eta(left) : "")

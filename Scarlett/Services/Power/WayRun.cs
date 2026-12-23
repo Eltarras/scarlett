@@ -204,6 +204,52 @@ namespace Scarlett.Services.Power
     }
 
     /// <summary>
+    /// What a minute of Dynamic was like, for the one log line it gets: the mean limit, the share of its readings under
+    /// the target by more than the rule's band, and the lowest one. Without a reading (a loading screen) a sample counts
+    /// for the watts alone.
+    /// </summary>
+    internal sealed class MinuteNote
+    {
+        private int _samples, _rates, _under, _watts, _target;
+        private double _lowest = double.PositiveInfinity;
+
+        internal void Add(double? fps, int target, int watts)
+        {
+            // Another target: the readings before it were held to another line.
+            if (target != _target)
+            {
+                Reset();
+                _target = target;
+            }
+            _samples++;
+            _watts += watts;
+            if (fps is not double rate) return;
+            _rates++;
+            if (rate < target - Math.Max(DynamicPower.MinBandFps, DynamicPower.BaseBandShare * target)) _under++;
+            _lowest = Math.Min(_lowest, rate);
+        }
+
+        /// <summary>Whether any reading of the minute was under the target.</summary>
+        internal bool Under => _under > 0;
+
+        /// <summary>"12.4 W on average, 5 % of the time under 30 fps, lowest 26.7", and the minute starts over.</summary>
+        internal string Take()
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            string said = _samples == 0 ? "" : ((double)_watts / _samples).ToString("0.0", inv) + " W on average"
+                + (_rates > 0 ? $", {(int)Math.Round(100.0 * _under / _rates)} % of the time under {_target} fps, lowest {_lowest.ToString("0.0", inv)}" : "");
+            Reset();
+            return said;
+        }
+
+        internal void Reset()
+        {
+            _samples = _rates = _under = _watts = _target = 0;
+            _lowest = double.PositiveInfinity;
+        }
+    }
+
+    /// <summary>
     /// Keeps a fault in a way's work from ending the app: that work runs in dispatcher callbacks (PowerService's tick, a
     /// sample handled back on the UI thread), where an exception nobody catches does. The first one turns the ways off
     /// until Scarlett is started again (the profile's own limit applies by the full path, as under Manual) and is logged
