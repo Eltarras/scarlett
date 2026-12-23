@@ -329,7 +329,7 @@ namespace Scarlett.Services
         }
 
         /// <summary>A button down, a trigger pulled past the press, or the left stick past where it moves the focus.</summary>
-        private static bool Pressing(GamepadButtons b, double x, double y, double lt, double rt) =>
+        internal static bool Pressing(GamepadButtons b, double x, double y, double lt, double rt) =>
             b != GamepadButtons.None || lt > TriggerThreshold || rt > TriggerThreshold || Math.Abs(x) > StickThreshold || Math.Abs(y) > StickThreshold;
 
         /// <summary>Past these a stick or trigger is being used, not resting (a stick's drift stays under them).</summary>

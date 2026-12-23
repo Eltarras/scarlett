@@ -135,6 +135,9 @@ namespace Scarlett.Services
         /// <summary>The in-game menu opened or closed: everything held goes up the moment it opens.</summary>
         internal static void MenuContextChanged() => _instance?.Refresh();
 
+        /// <summary>The last decision, as logged ("off (Scarlett is in front)").</summary>
+        internal static string State => _instance?._state is { Length: > 0 } state ? state : "not started";
+
         private void OnSettingsChanged()
         {
             if (_dispatcher.HasThreadAccess) Refresh();

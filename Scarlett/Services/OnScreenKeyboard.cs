@@ -153,6 +153,10 @@ namespace Scarlett.Services
             catch (Exception ex) { DebugLogger.Log($"[Keyboard] toggle failed: {ex.Message}"); }
         }
 
+        /// <summary>For the log: what decides whether the keyboard gets the controller. UI thread.</summary>
+        private static string WhoHasTheController() =>
+            $"in front: {ForegroundMonitor.Describe()}, Windows' controller keys {GamepadKeyMute.State}, desktop controls {DesktopControlsService.State}";
+
         /// <summary>How often a waiting shortcut looks whether the keys are up.</summary>
         private const int KeysUpPollMs = 30;
 
@@ -178,7 +182,7 @@ namespace Scarlett.Services
             switch (ShortcutWait.Press(showing, held, Environment.TickCount64))
             {
                 case KeyboardShortcutWait.PressResult.Toggle:
-                    DebugLogger.Log($"[Keyboard] shortcut: {(showing ? "closing" : "opening")} ({how})");
+                    DebugLogger.Log($"[Keyboard] shortcut: {(showing ? "closing" : "opening")} ({how}; {WhoHasTheController()})");
                     Toggle();
                     return;
                 case KeyboardShortcutWait.PressResult.StillWaiting:
@@ -220,7 +224,7 @@ namespace Scarlett.Services
                         t.Stop();
                         // Something else may have opened it meanwhile: the toggle would close that.
                         if (WindowShowing(out string then)) { DebugLogger.Log($"[Keyboard] already up after the paddle was let go ({then})"); return; }
-                        DebugLogger.Log("[Keyboard] paddle let go: opening");
+                        DebugLogger.Log($"[Keyboard] paddle let go: opening ({WhoHasTheController()})");
                         Toggle();
                         return;
                 }

@@ -22,7 +22,8 @@ namespace Scarlett.Pages
     //  4. Windows closing the keyboard by itself on a press (it closes it when a hardware keyboard key is let go, and
     //     docked it doesn't count the device as a tablet): docked, a keyboard gone a moment after a press the bar
     //     didn't act on is opened again, at most a few times.
-    // Each logs a [Search] line, so a log says which it was.
+    // Each logs a [Search] line, so a log says which it was. What decides whether the keyboard gets the controller (the
+    // window in front, controller keys held back, desktop controls) is looked at all through the typing (TypingWatch).
     public sealed partial class ShellPage
     {
         /// <summary>How long after a press the keyboard is looked at again, and how many reopens or refocuses one typing gets.</summary>
@@ -37,8 +38,14 @@ namespace Scarlett.Pages
             public int Reopens, Refocuses, KeysHeldBack;
             public PadButton? LastPress;
             public long LastPressAt;
-            public Microsoft.UI.Dispatching.DispatcherQueueTimer? Check;
+            public Microsoft.UI.Dispatching.DispatcherQueueTimer? Check, Look;
+            public readonly TypingWatch Watch = new();
+            public int Looks;
+            public bool KeyboardUp;
         }
+
+        /// <summary>How often the typing is looked at for the log: a short tap still shows.</summary>
+        private const int TypingLookMs = 50;
 
         private Typing? _typing;
 
@@ -56,6 +63,39 @@ namespace Scarlett.Pages
             box.PreviewKeyDown += OnTypingKey;
             box.LostFocus += OnTypingFocusLost;
             DebugLogger.Log($"[Search] typing on {ShowingTab.Id} ({(typing.Docked ? "external display" : "device screen")})");
+            LookAtTyping(typing);
+            typing.Look = DispatcherQueue.CreateTimer();
+            typing.Look.Interval = TimeSpan.FromMilliseconds(TypingLookMs);
+            typing.Look.Tick += (timer, _) =>
+            {
+                if (_typing != typing) { timer.Stop(); return; }
+                LookAtTyping(typing);
+            };
+            typing.Look.Start();
+        }
+
+        /// <summary>One look for the log. A look that fails ends them: they are for the log only.</summary>
+        private static void LookAtTyping(Typing t)
+        {
+            try
+            {
+                if (t.Looks++ % 4 == 0) t.KeyboardUp = OnScreenKeyboard.Up(out _); // it asks several parts of Windows
+                bool read = false;
+                foreach (var pad in Windows.Gaming.Input.Gamepad.Gamepads)
+                {
+                    var r = pad.GetCurrentReading();
+                    read |= ControllerInput.Pressing(r.Buttons, r.LeftThumbstickX, r.LeftThumbstickY, r.LeftTrigger, r.RightTrigger);
+                }
+                var own = BackgroundGamepad.Current;
+                bool reported = ControllerInput.Pressing(own.Buttons, own.X, own.Y, own.LeftTrigger, own.RightTrigger);
+                var look = new TypingWatch.Look(t.KeyboardUp, ForegroundMonitor.Describe(), GamepadKeyMute.State, DesktopControlsService.State, read, reported);
+                if (t.Watch.Step(look, Environment.TickCount64) is { } line) DebugLogger.Log($"[Search] {line}");
+            }
+            catch (Exception ex)
+            {
+                t.Look?.Stop();
+                DebugLogger.Log($"[Search] the typing can't be looked at: {ex.Message}");
+            }
         }
 
         /// <summary>Scarlett ends the typing itself (before it hides the keyboard or takes the focus); why is logged if given.</summary>
@@ -66,6 +106,8 @@ namespace Scarlett.Pages
             t.Box.PreviewKeyDown -= OnTypingKey;
             t.Box.LostFocus -= OnTypingFocusLost;
             t.Check?.Stop();
+            t.Look?.Stop();
+            DebugLogger.Log($"[Search] {t.Watch.Summary(Windows.Gaming.Input.Gamepad.Gamepads.Count)}");
             if (why != null)
                 DebugLogger.Log($"[Search] typing over: {why} (reopened {t.Reopens}, focus taken back {t.Refocuses}, controller keys held back {t.KeysHeldBack})");
         }
