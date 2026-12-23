@@ -1,8 +1,12 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Sleep;
 using Scarlett.Surfaces;
+using Scarlett.Theming;
 using System;
 using System.Threading.Tasks;
 
@@ -29,10 +33,17 @@ namespace Scarlett.Pages
                 string mode = Hibernation.FailedResumeTold();
                 bool canTurnOn = mode != HibernatePlanner.Off && Hibernation.Available;
 
-                var p = new PadPanel(PanelSide.Right, L10n.Get("Sleep"), L10n.Get("HibernateFailedTitle"), 480);
+                var p = new PadPanel(PanelSide.Right, L10n.Get("Sleep"), L10n.Get("HibernateFailedTitle"), 480)
+                {
+                    // Not a row's detail: a row that can't be chosen shows only its first line.
+                    Extra = new TextBlock
+                    {
+                        Text = L10n.Get("HibernateFailedDescription"), FontSize = TypeRamp.BodyLarge, TextWrapping = TextWrapping.WrapWholeWords,
+                        Foreground = new SolidColorBrush(Palette.Text), Margin = new Thickness(16, 0, 16, 16),
+                    },
+                };
                 var rows = new System.Collections.Generic.List<PadRow>
                 {
-                    new() { Label = L10n.Get("HibernateFailedTitle"), Enabled = false, Detail = L10n.Get("HibernateFailedDescription") },
                     new() { Label = L10n.Get("HibernateFailedKeepOff"), Glyph = "\uE711", Invoke = host.ClosePanel },
                 };
                 if (canTurnOn)
@@ -47,7 +58,7 @@ namespace Scarlett.Pages
                             host.ClosePanel();
                         },
                     });
-                p.List.SetRows(rows, 1);
+                p.List.SetRows(rows, 0);
                 p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("HibernateFailedKeepOff")));
                 host.OpenPanel(p);
             }
