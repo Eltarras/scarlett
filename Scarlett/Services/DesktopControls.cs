@@ -20,7 +20,11 @@ namespace Scarlett.Services
         public bool ScarlettInFront { get; init; }
         /// <summary>Scarlett's in-game menu is open (it leaves the game's window in front).</summary>
         public bool MenuOpen { get; init; }
-        /// <summary>Scarlett's loading screen is showing for a game that is starting (not a launcher's window in its place): its buttons are the loading screen's, even with the game's window in front under it.</summary>
+        /// <summary>
+        /// Scarlett's loading screen is showing for a game that is starting (not a launcher's window in its place): its
+        /// buttons are the loading screen's, even with the game's window in front under it. Only said while Mouse controls
+        /// are on offer.
+        /// </summary>
         public bool LoadingScreen { get; init; }
         /// <summary>
         /// Game Bar is on screen over what is in front (CommandCenterBridge.GameBarOnScreen). In Xbox mode it never
@@ -29,10 +33,14 @@ namespace Scarlett.Services
         public bool GameBarOnScreen { get; init; }
         /// <summary>The name of the game in Scarlett's library that the process in front belongs to, or null.</summary>
         public string? KnownGame { get; init; }
-        /// <summary>Why Mouse controls may not run in that game (anti-cheat, or not checked for it yet), for the log; null when they may.</summary>
-        public string? KnownGameRefused { get; init; }
         /// <summary>That game's key (Game.Key), which <see cref="DesktopControlsSettings.OnGames"/> keeps.</summary>
         public string? KnownGameKey { get; init; }
+        /// <summary>Mouse controls are on offer (ExperimentalFeature.MouseControls).</summary>
+        public bool MouseControlsOffered { get; init; }
+        /// <summary>Mouse controls are chosen for that game (GameControlsService.Chosen): on whatever the switch in Settings says.</summary>
+        public bool MouseControls { get; init; }
+        /// <summary>Why they may not run in it (anti-cheat, or not checked for it yet), for the log; null when they may.</summary>
+        public string? KnownGameRefused { get; init; }
         /// <summary>The process that owns the window in front (for a Store app, the app's own process rather than its frame host).</summary>
         public int ProcessId { get; init; }
         /// <summary>That process's program, or null when it can't be read.</summary>
@@ -257,10 +265,11 @@ namespace Scarlett.Services
                 && !facts.ScarlettInFront && !facts.MenuOpen && !facts.GameBarOnScreen)
                 return new(false, "Task View in Xbox mode", null, false, false, TaskView: true);
 
-            // The switch in Settings is about apps and the desktop: a game has its own choice (its Controls page).
-            bool gameOn = game != null && OnInGame(settings, game);
-            // Start or another of Windows' surfaces over a game that has them keeps the pointer all the same.
-            if (!settings.Enabled && !gameOn && !(app != null && facts.OnBehind && WindowsSurface(app, facts))) return Off("turned off in Settings");
+            bool mouse = game != null && facts.MouseControls;
+            // The switch in Settings is about apps and the desktop: Mouse controls are a game's own choice, and Start or
+            // another of Windows' surfaces over that game keeps the pointer.
+            bool overMouse = facts.MouseControlsOffered && facts.OnBehind && app != null && WindowsSurface(app, facts);
+            if (!settings.Enabled && !mouse && !overMouse) return Off("turned off in Settings");
             if (facts.Sleeping) return Off("sleep");
             if (!facts.OnboardingDone) return Off("setup isn't finished");
             if (facts.ControllerHolder != null) return Off($"{facts.ControllerHolder} has the controller");
@@ -272,7 +281,7 @@ namespace Scarlett.Services
             // A game keeps its own controls unless desktop controls were turned on for it; the app lists don't count
             // for it (its program may be a browser that is on or off as an app elsewhere).
             if (facts.KnownGame != null)
-                return !gameOn ? Off($"{facts.KnownGame} is a game")
+                return !mouse && !(game != null && Contains(settings.OnGames, game)) ? Off($"{facts.KnownGame} is a game")
                     : facts.KnownGameRefused is { } refused ? Off(refused)
                     : facts.LoadingScreen ? Off("the loading screen is up")
                     : new(true, $"turned on in {facts.KnownGame}", app, true, true, game);
@@ -321,11 +330,9 @@ namespace Scarlett.Services
                 ? !Contains(settings.OffApps, app) && (Contains(settings.OnApps, app) || !countsAsGame)
                 : byHand);
 
-        /// <summary>
-        /// Whether Mouse controls are chosen for a library game (by its key), by the settings alone. The switch in Settings
-        /// doesn't count: it is about apps and the desktop.
-        /// </summary>
-        public static bool OnInGame(DesktopControlsSettings settings, string gameKey) => Contains(settings.OnGames, gameKey);
+        /// <summary>Whether desktop controls are set to be on in a library game (by its key), by the settings alone.</summary>
+        public static bool OnInGame(DesktopControlsSettings settings, string gameKey) =>
+            settings.Enabled && Contains(settings.OnGames, gameKey);
 
         /// <summary>
         /// The toggle pressed over an app or a library game (its key), or with neither known (both null): the settings to
@@ -359,7 +366,7 @@ namespace Scarlett.Services
                 next = settings.Copy();
                 byHand = on;
             }
-            if (on && gameKey == null) next.Enabled = true;
+            if (on) next.Enabled = true;
             return (next, byHand, on);
         }
 

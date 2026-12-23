@@ -69,17 +69,13 @@ namespace Scarlett.Services.MouseControls
         public static bool MayActTwice(ControllerSupport support) => support is ControllerSupport.Partial or ControllerSupport.Full;
 
         /// <summary>
-        /// Once, on the first start with Mouse controls: games that had desktop controls on while the switch in Settings was
-        /// off had their own controls until now, since that switch counted for games too. They are taken off the list, so
-        /// nothing comes on by itself. Null when there is nothing to change.
+        /// The choice for a game. One with desktop controls turned on (the switch from before Mouse controls, which only
+        /// counts while desktop controls are on in Settings) has Mouse controls with the layout saved for it, or the Desktop
+        /// map. Where Mouse controls aren't offered (the Stable channel) that switch is all there is.
         /// </summary>
-        public static DesktopControlsSettings? CarryOver(DesktopControlsSettings? settings)
-        {
-            if (settings == null || settings.Enabled || settings.OnGames is not { Count: > 0 }) return null;
-            var copy = settings.Copy();
-            copy.OnGames.Clear();
-            return copy;
-        }
+        public static GameControls Chosen(bool offered, bool mouse, bool desktopInGame, bool steamLayout) =>
+            desktopInGame || (offered && mouse) ? GameControls.Mouse
+            : offered && steamLayout ? GameControls.SteamLayout : GameControls.Own;
 
         /// <summary>
         /// Esc is no pause in this game, so the in-game menu and Quick Resume don't press it: Mouse controls with the Desktop

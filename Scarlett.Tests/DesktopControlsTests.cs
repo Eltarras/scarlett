@@ -121,30 +121,36 @@ namespace Scarlett.Tests
             Assert.Equal("sleep", Decide(chrome with { Sleeping = true }, settings).Reason);
             Assert.True(DesktopControls.OnInGame(settings, "manual:chrome"));
             Assert.False(DesktopControls.OnInGame(settings, "steam:1145360"));
+            settings.Enabled = false;
+            Assert.False(DesktopControls.OnInGame(settings, "manual:chrome"));
         }
+
+        private static readonly DesktopFacts Mouse = Edge with
+        {
+            KnownGame = "Cities: Skylines", KnownGameKey = "steam:255710", MouseControlsOffered = true, MouseControls = true,
+        };
 
         [Fact]
         public void AGameKeepsItsMouseControlsWithDesktopControlsOffInSettings()
         {
-            var game = Edge with { KnownGame = "Cities: Skylines", KnownGameKey = "steam:255710" };
             var settings = new DesktopControlsSettings { Enabled = false };
-            settings.OnGames.Add("steam:255710");
-            Assert.True(DesktopControls.OnInGame(settings, "steam:255710"));
-            Assert.True(Decide(game, settings).On);
+            Assert.True(Decide(Mouse, settings).On);
             // Start opened over it keeps the pointer; without the game behind it, it is off as before.
-            Assert.True(Decide(Start with { OnBehind = true }, settings).PointerOnly);
-            Assert.False(Decide(Start, settings).On);
+            Assert.True(Decide(Start with { OnBehind = true, MouseControlsOffered = true }, settings).PointerOnly);
+            Assert.False(Decide(Start with { MouseControlsOffered = true }, settings).On);
             // Everything else stays off, another game included.
-            Assert.False(Decide(Edge, settings).On);
-            Assert.False(Decide(game with { KnownGameKey = "steam:1145360" }, settings).On);
+            Assert.False(Decide(Edge with { MouseControlsOffered = true }, settings).On);
+            Assert.False(Decide(Mouse with { MouseControls = false }, settings).On);
+            // On Stable the switch counts for games turned on in it, and for Start over them.
+            settings.OnGames.Add("steam:255710");
+            Assert.Equal("turned off in Settings", Decide(Mouse with { MouseControlsOffered = false, MouseControls = false }, settings).Reason);
+            Assert.False(Decide(Start with { OnBehind = true }, settings).On);
         }
 
         [Fact]
         public void AGameThatMayNotHaveThemStaysOff()
         {
-            var settings = new DesktopControlsSettings();
-            settings.OnGames.Add("steam:570");
-            var refused = Decide(Edge with { KnownGame = "Dota 2", KnownGameKey = "steam:570", KnownGameRefused = "Dota 2 has anti-cheat" }, settings);
+            var refused = Decide(Mouse with { KnownGame = "Dota 2", KnownGameKey = "steam:570", KnownGameRefused = "Dota 2 has anti-cheat" });
             Assert.False(refused.On);
             Assert.Equal("Dota 2 has anti-cheat", refused.Reason);
             Assert.Equal("steam:570", refused.GameKey);
@@ -153,27 +159,13 @@ namespace Scarlett.Tests
         [Fact]
         public void AGameWaitsForItsLoadingScreenToGo()
         {
-            var settings = new DesktopControlsSettings();
-            settings.OnGames.Add("steam:255710");
-            var game = Edge with { KnownGame = "Cities: Skylines", KnownGameKey = "steam:255710" };
-            Assert.True(Decide(game, settings).On);
-            var loading = Decide(game with { LoadingScreen = true }, settings);
+            Assert.True(Decide(Mouse).On);
+            var loading = Decide(Mouse with { LoadingScreen = true });
             Assert.False(loading.On);
             Assert.Equal("the loading screen is up", loading.Reason);
             Assert.Equal("steam:255710", loading.GameKey);
             // Only the game waits: an app in front meanwhile keeps its pointer.
             Assert.True(Decide(Edge with { LoadingScreen = true }).On);
-        }
-
-        [Fact]
-        public void TurningThemOnInAGameLeavesTheSwitchInSettingsAlone()
-        {
-            var off = new DesktopControlsSettings { Enabled = false };
-            var game = DesktopControls.Toggle(off, "game.exe", "steam:255710", countsAsGame: true, byHand: false)!.Value;
-            Assert.True(game.On);
-            Assert.False(game.Settings.Enabled);
-            Assert.Contains("steam:255710", game.Settings.OnGames);
-            Assert.True(DesktopControls.Toggle(off, "msedge.exe", null, countsAsGame: false, byHand: false)!.Value.Settings.Enabled);
         }
 
         [Fact]

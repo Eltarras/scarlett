@@ -39,20 +39,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   behind it. The same goes for the other launchers. Not tried on a handheld yet. Reported by
   [kyleconrad](https://github.com/kyleconrad) in [#387](https://github.com/Eltarras/scarlett/issues/387).
 
-- **Mouse controls, for games made for a mouse.** Each game has a new **Controls** choice in its options (≡), below its
-  controller map in Settings → Controller, and in the in-game menu's controller pages: **Game's own**, **Mouse controls**
-  or **Steam layout**. With Mouse controls the controller works as mouse and keyboard in that game, with a layout to start
-  from. **City builder**: the right stick moves the pointer, the left stick the map (W A S D), and the bumpers zoom with
-  the wheel. **Top-down**: the left stick walks and the right stick aims around the character, with the distance and the
-  character's place on screen adjustable. Every button, both sticks and the speeds can be changed per game. A mouse or
-  the trackpad takes over from the aiming stick for a moment when it moves. When a game starts from Steam that Steam
-  lists no controller support for, the loading screen offers Mouse controls once: press X. They never come on by
-  themselves, and stay off in games with anti-cheat. **Steam layout** opens the game's layouts in Steam, community ones
-  included, for games Steam starts. This replaces "Desktop controls in this game"; games that had it on keep it, as
-  Mouse controls with the layout **Same as desktop**. The exception is games that had it on while desktop controls were
-  off in Settings: they weren't using it, so it is now off for them. From now on that switch no longer affects games.
-  Not tried on a handheld yet.
-
 - **Desktop controls stay out of Task View, and switching automatically is a choice.** Task View opened by Scarlett in
   Xbox mode turned desktop controls on, so a mouse pointer took over, X opened the keyboard instead of closing an app
   and the left stick didn't move. It is now a controller screen: the left stick and D-pad move between windows, A opens
@@ -394,6 +380,23 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   button again while still holding the paddle quietly took the request back, so no keyboard came. Now a second press
   keeps it. This came up while looking into a report by Don_Mystery on Discord that secondary functions often don't
   work in games; whether it is what happened there isn't known yet. Not tried on a device yet.
+
+### Experimental channel
+
+Only on with Settings → Updates and about → Update channel set to Experimental.
+
+- **Mouse controls, for games made for a mouse.** Each game has a new **Controls** choice in its options (≡), below its
+  controller map in Settings → Controller, and in the in-game menu's controller pages: **Game's own**, **Mouse controls**
+  or **Steam layout**. With Mouse controls the controller works as mouse and keyboard in that game, with a layout to start
+  from. **City builder**: the right stick moves the pointer, the left stick the map (W A S D), and the bumpers zoom with
+  the wheel. **Top-down**: the left stick walks and the right stick aims around the character, with the distance and the
+  character's place on screen adjustable. Every button, both sticks and the speeds can be changed per game. A mouse or
+  the trackpad takes over from the aiming stick for a moment when it moves. When a game starts from Steam that Steam
+  lists no controller support for, the loading screen offers Mouse controls once: press X. They never come on by
+  themselves, and stay off in games with anti-cheat. **Steam layout** opens the game's layouts in Steam, community ones
+  included, for games Steam starts. The Controls choice stands in for "Desktop controls in this game": games that have
+  that on show as Mouse controls with the layout **Same as desktop**. On Stable that switch stays as it was. Not tried
+  on a handheld yet.
 
 ## 0.2.8 (2026-12-17)
 

@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Services.MouseControls;
 using Scarlett.Services.Library;
 using System;
 using System.Collections.Generic;
@@ -276,24 +277,23 @@ namespace Scarlett.Surfaces
             // A settings file may hold no list at all (Copy makes it an empty one).
             var offApps = Desktop().OffApps ?? new List<string>();
             var onApps = Desktop().OnApps ?? new List<string>();
-            var onGames = Desktop().OnGames ?? new List<string>();
+            bool mouseControls = GameControlsService.Available;
+            var onGames = mouseControls ? GameControlsService.Games() : Desktop().OnGames ?? new List<string>();
             if (offApps.Count == 0)
                 rows.Add(new PadRow { Label = L10n.Get("NoneYet"), Enabled = false,
                     // With automatic switching off Y turns them off everywhere, so nothing gets on this list that way.
                     Note = () => Desktop().SwitchAutomatically ? L10n.Get("DesktopOffAppsEmpty") : null });
             foreach (var app in offApps) rows.Add(AppRow(app, off: true));
-            // Only once something is on the list: turning desktop controls on in an app is done from the layout card.
-            if (onApps.Count > 0)
+            // Only once something is on the list: turning desktop controls on in an app is done from the layout card,
+            // in a game from its options too.
+            if (onApps.Count > 0 || (onGames.Count > 0 && !mouseControls))
             {
                 rows.Add(PadRow.Section(L10n.Get("DesktopOnApps")));
                 foreach (var app in onApps) rows.Add(AppRow(app, off: false));
             }
-            // Games have a choice of their own, in their options: the way to it from here.
-            if (onGames.Count > 0)
-            {
-                rows.Add(PadRow.Section(L10n.Get("MouseControlsGames")));
-                foreach (var key in onGames) rows.Add(GameRow(key));
-            }
+            // Games with Mouse controls have a choice of their own, in their options: the way to it from here.
+            if (onGames.Count > 0 && mouseControls) rows.Add(PadRow.Section(L10n.Get("MouseControlsGames")));
+            foreach (var key in onGames) rows.Add(GameRow(key));
 
             rows.Add(PadRow.Section(L10n.Get("Reset")));
             rows.Add(ClearDesktopMapRow());
@@ -319,11 +319,12 @@ namespace Scarlett.Surfaces
                 })),
             };
 
-            // A game with Mouse controls: its Controls page. One no longer in the library shows by its key, and A takes it
-            // off the list (after a yes).
+            // A game with Mouse controls: its Controls page. One with desktop controls turned on (Stable), or no longer in the
+            // library (it shows by its key): A takes it off the list (after a yes), so it uses its own controls again.
             PadRow GameRow(string key)
             {
-                if (LibraryService.Games.FirstOrDefault(game => game.Key == key) is { } game)
+                var game = LibraryService.Games.FirstOrDefault(g => g.Key == key);
+                if (mouseControls && game != null)
                     return new()
                     {
                         Label = game.Name, OpensPage = true,
@@ -331,15 +332,38 @@ namespace Scarlett.Surfaces
                         Value = () => GameControlsSummary(game),
                         Invoke = () => OpenGameControls(game),
                     };
-                string name = key;
+                string name = game?.Name ?? key;
                 return new()
                 {
                     Label = name,
+                    PreviewDetail = L10n.Get("DesktopOnGameDetail"),
                     Value = () => L10n.Get("Remove"),
-                    Invoke = () => ConfirmMapping(L10n.Format("Remove0", name), L10n.Get("Remove"), () => Change(s => s.OnGames.RemoveAll(k => k == key))),
+                    Invoke = () => ConfirmMapping(L10n.Format("Remove0", name), L10n.Get("Remove"), () =>
+                    {
+                        if (mouseControls) GameControlsService.Toggle(key, on: false);
+                        else Change(s => s.OnGames.RemoveAll(k => k == key));
+                    }),
                 };
             }
         }
+
+        /// <summary>
+        /// Desktop controls in a game instead of its own controls, as a switch: in the game's options (≡) and below its
+        /// map's picture in Settings → Controller. Kept by the game's key (DesktopControlsSettings.OnGames).
+        /// Where Mouse controls are on offer the game's Controls row stands there instead (<see cref="ControlsRow"/>).
+        /// </summary>
+        internal static PadRow DesktopInGameRow(Game game) => new()
+        {
+            Label = L10n.Get("DesktopInGame"),
+            Detail = L10n.Get("DesktopInGameDetail"),
+            Glyph = "\uE962",
+            IsOn = () => ControllerMap.DesktopInGame(game),
+            Adjust = _ => ControllerMap.SetDesktopInGame(game, !ControllerMap.DesktopInGame(game)),
+        };
+
+        /// <summary>Who has the controller in a game: its Controls page, or on Stable the switch for desktop controls.</summary>
+        internal static PadRow ControlsRow(Game game, Action<Game> open) =>
+            GameControlsService.Available ? GameControlsRow(game, open) : DesktopInGameRow(game);
 
         /// <summary>A Desktop map button as a row (View and Menu): its function, and A for its assign page.</summary>
         private PadRow DesktopButtonRow(GamepadInputId id) => new()

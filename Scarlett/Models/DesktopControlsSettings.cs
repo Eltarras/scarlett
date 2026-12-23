@@ -11,10 +11,7 @@ namespace Scarlett.Models
     /// </summary>
     public sealed class DesktopControlsSettings
     {
-        /// <summary>
-        /// On: desktop controls can run on the desktop and in apps. Off: they never do there (until the toggle turns them on,
-        /// which switches this on too). Games turned on in <see cref="OnGames"/> have them either way.
-        /// </summary>
+        /// <summary>On: desktop controls can run. Off: they never do (until the toggle turns them on, which switches this on too).</summary>
         public bool Enabled { get; set; } = true;
         /// <summary>
         /// On: desktop controls switch themselves on on the desktop and in apps that don't take the controller. Off: they
@@ -37,9 +34,9 @@ namespace Scarlett.Models
         /// <summary>Apps (the same form) that count as full-screen games by the rules, turned on by hand.</summary>
         public List<string> OnApps { get; set; } = new();
         /// <summary>
-        /// Games in the library (by Game.Key, "manual:…", "steam:1030300") where Mouse controls are on instead of the game's
-        /// own controls: a game made for mouse and keyboard, or a browser added to the Games tab. What they do there is in
-        /// <see cref="ScarlettSettingsData.GameMouseControls"/>. Every other game keeps them off. Keyed by game rather than program, since a game may run as several programs, or as one not
+        /// Games in the library (by Game.Key, "manual:…", "steam:1030300") where desktop controls are on instead of the
+        /// game's own controller map: a browser added to the Games tab to be frozen with Quick Resume. Every other game
+        /// keeps them off. Keyed by game rather than program, since a game may run as several programs, or as one not
         /// known until it has run.
         /// </summary>
         public List<string> OnGames { get; set; } = new();

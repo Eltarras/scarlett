@@ -907,7 +907,8 @@ namespace Scarlett.Surfaces
                 Value = () => string.Join("  ·  ", new[]
                 {
                     entry.IsRunning ? L10n.Get("Running") : null,
-                    entry.Game is { IsApp: false } game && GameControlsService.InUse(game) == GameControls.Mouse ? L10n.Get("MouseControls") : null,
+                    entry.Game is { IsApp: false } game && GameControlsService.InUse(game) == GameControls.Mouse
+                        ? L10n.Get(GameControlsService.Available ? "MouseControls" : "DesktopControls") : null,
                     Changes(entry) is var n && n > 0 ? L10n.Format("0Changed", n) : null,
                 }.Where(part => part != null)),
                 Invoke = () =>
@@ -941,8 +942,8 @@ namespace Scarlett.Surfaces
                 // A game's map: Mouse controls or a Steam layout may stand in for it (the same row as in the game's options).
                 if (map != null)
                 {
-                    rows.Add(PadRow.Section(L10n.Get("GameControls")));
-                    rows.Add(GameControlsRow(map, OpenGameControls));
+                    rows.Add(PadRow.Section(L10n.Get(GameControlsService.Available ? "GameControls" : "DesktopControls")));
+                    rows.Add(ControlsRow(map, OpenGameControls));
                 }
                 rows.Add(PadRow.Section(L10n.Get("Reset")));
                 rows.Add(new PadRow

@@ -6138,6 +6138,15 @@
   <data name="IdleSleepNoticeHint" xml:space="preserve">
     <value>Tekan tombol apa saja untuk tetap terjaga</value>
   </data>
+  <data name="DesktopInGame" xml:space="preserve">
+    <value>Kontrol desktop di game ini</value>
+  </data>
+  <data name="DesktopInGameDetail" xml:space="preserve">
+    <value>Kontroler berfungsi sebagai mouse dan keyboard saat game ini berada di latar depan, menggantikan kontrol bawaannya. Untuk browser atau aplikasi lain yang ditambahkan ke tab Game.</value>
+  </data>
+  <data name="DesktopOnGameDetail" xml:space="preserve">
+    <value>Kontrol desktop aktif di game ini menggantikan kontrol bawaannya. Hapus agar game ini memakai kontrol bawaannya lagi.</value>
+  </data>
   <data name="DesktopCardOffInGame" xml:space="preserve">
     <value>Nonaktif di game ini</value>
   </data>

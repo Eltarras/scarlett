@@ -7230,6 +7230,18 @@ X / Y · X / Y
     <value>تبقى عناصر تحكم سطح المكتب قيد التشغيل في هذا التطبيق، رغم أنه يبدو كلعبة. أزله لتتوقف فيه مجددًا.</value>
     <comment>ShellPage.DesktopControls.cs</comment>
   </data>
+  <data name="DesktopInGame" xml:space="preserve">
+    <value>عناصر تحكم سطح المكتب في هذه اللعبة</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopInGameDetail" xml:space="preserve">
+    <value>تعمل وحدة التحكم كماوس ولوحة مفاتيح ما دامت هذه اللعبة في المقدمة، بدلًا من عناصر التحكم الخاصة بها. مخصص للمتصفح أو أي تطبيق آخر مضاف إلى علامة تبويب الألعاب.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopOnGameDetail" xml:space="preserve">
+    <value>عناصر تحكم سطح المكتب قيد التشغيل في هذه اللعبة بدلًا من عناصر التحكم الخاصة بها. أزلها لتعيد إلى اللعبة عناصر تحكمها.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
   <data name="DesktopCardOffInGame" xml:space="preserve">
     <value>إيقاف في هذه اللعبة</value>
     <comment>DesktopControlsOverlay.cs</comment>

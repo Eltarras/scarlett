@@ -7226,6 +7226,18 @@
     <value>Desktop controls stay on in this app, though it looks like a game. Remove it to have them switch off there again.</value>
     <comment>ShellPage.DesktopControls.cs</comment>
   </data>
+  <data name="DesktopInGame" xml:space="preserve">
+    <value>Desktop controls in this game</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopInGameDetail" xml:space="preserve">
+    <value>The controller works as mouse and keyboard while this game is in front, instead of its own controls. For a browser or another app added to the Games tab.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopOnGameDetail" xml:space="preserve">
+    <value>Desktop controls are on in this game instead of its own controls. Remove it to give the game its controls back.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
   <data name="DesktopCardOffInGame" xml:space="preserve">
     <value>Off in this game</value>
     <comment>DesktopControlsOverlay.cs</comment>

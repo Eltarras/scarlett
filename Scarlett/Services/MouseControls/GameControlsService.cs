@@ -15,6 +15,8 @@ namespace Scarlett.Services.MouseControls
     /// picked in Steam (one <see cref="GameControls"/> per game). Also what a game's Mouse controls are, and whether a game
     /// may have them at all (<see cref="Check"/>, worked out off the UI thread and kept for the run). The rules are in
     /// <see cref="GameControlsRules"/>, the layouts in <see cref="MouseLayouts"/>; DesktopControlsService runs them.
+    /// All of it is on the Experimental channel only (<see cref="Available"/>). On Stable a game has its own controls or
+    /// desktop controls, nothing saved here is read or changed, and no game is looked at.
     /// Every list and entry in the settings is replaced, never changed in place, since other threads read them. Changes
     /// come from the UI thread.
     /// </summary>
@@ -33,24 +35,30 @@ namespace Scarlett.Services.MouseControls
 
         // ------------------------------------------------------------------ the choice
 
+        /// <summary>Games have the Controls choice (ExperimentalFeature.MouseControls); without it, the switch for desktop controls.</summary>
+        public static bool Available => ExperimentalFeatures.IsOn(ExperimentalFeature.MouseControls);
+
+        /// <summary>The choice saved for a game. On Stable <see cref="GameControls.Mouse"/> means desktop controls are on in it.</summary>
         public static GameControls Chosen(string gameKey)
         {
             var data = SettingsStore.Data;
-            if (DesktopControls.OnInGame(data.DesktopControls ?? new DesktopControlsSettings(), gameKey)) return GameControls.Mouse;
-            return data.SteamLayoutGames?.Contains(gameKey) == true ? GameControls.SteamLayout : GameControls.Own;
+            return GameControlsRules.Chosen(Available, Saved(gameKey)?.On == true,
+                DesktopControls.OnInGame(data.DesktopControls ?? new DesktopControlsSettings(), gameKey), data.SteamLayoutGames?.Contains(gameKey) == true);
         }
+
+        /// <summary>The games with Mouse controls, or with desktop controls turned on from before (by Game.Key).</summary>
+        public static List<string> Games() => (SettingsStore.Data.DesktopControls?.OnGames ?? new())
+            .Concat((SettingsStore.Data.GameMouseControls ?? new()).Where(game => game.Value?.On == true).Select(game => game.Key)).Distinct().ToList();
 
         /// <summary>The choice as it works now: Mouse controls in a game found to have anti-cheat leave it its own controls.</summary>
         public static GameControls InUse(Game game) =>
-            GameControlsRules.InUse(Chosen(game.Key), Known(game.Key)?.Allowed ?? MouseControlsAllowed.Yes, StartedBySteam(game));
+            !Available ? Chosen(game.Key) : GameControlsRules.InUse(Chosen(game.Key), Known(game.Key)?.Allowed ?? MouseControlsAllowed.Yes, StartedBySteam(game));
 
         public static void Choose(Game game, GameControls choice)
         {
-            var data = SettingsStore.Data;
-            data.DesktopControls = DesktopMap.WithGame(data.DesktopControls ?? new DesktopControlsSettings(), game.Key, choice == GameControls.Mouse);
-            data.SteamLayoutGames = With(data.SteamLayoutGames, game.Key, choice == GameControls.SteamLayout);
+            if (!Available) return;
             if (choice == GameControls.Mouse && Saved(game.Key) == null) Put(game.Key, new GameMouseControls { Layout = FirstLayout(game) });
-            SettingsStore.Save();
+            Set(game.Key, choice);
             DebugLogger.Log($"[Controls] {game.Name}: {choice}{(choice == GameControls.Mouse ? ", " + MouseLayouts.Get(Saved(game.Key)?.Layout).Id : "")}");
         }
 
@@ -58,9 +66,25 @@ namespace Scarlett.Services.MouseControls
         private static string FirstLayout(Game game) =>
             GameIdentity.Programs(game).Any(p => DesktopControls.DesktopPrograms.Contains(DesktopMap.AppName(p) ?? "")) ? MouseLayouts.SameAsDesktop : MouseLayouts.CityBuilder;
 
-        /// <summary>The toggle for desktop controls turned them on in a game: a Steam layout is no longer the choice. The caller saves.</summary>
-        public static void LeaveSteamLayout(string gameKey) =>
-            SettingsStore.Data.SteamLayoutGames = With(SettingsStore.Data.SteamLayoutGames, gameKey, on: false);
+        /// <summary>The toggle for desktop controls, pressed in a game: Mouse controls with the layout it has (the Desktop map without one), or its own controls.</summary>
+        public static void Toggle(string gameKey, bool on) => Set(gameKey, on ? GameControls.Mouse : GameControls.Own);
+
+        private static void Set(string gameKey, GameControls choice)
+        {
+            if (!Available) return;
+            var data = SettingsStore.Data;
+            bool mouse = choice == GameControls.Mouse;
+            if (mouse || Saved(gameKey) != null)
+            {
+                var controls = Saved(gameKey)?.Copy() ?? new GameMouseControls();
+                controls.On = mouse;
+                Put(gameKey, controls);
+            }
+            // Turned on with the switch from before: anything else chosen here ends that too.
+            if (!mouse) data.DesktopControls = DesktopMap.WithGame(data.DesktopControls ?? new DesktopControlsSettings(), gameKey, on: false);
+            data.SteamLayoutGames = With(data.SteamLayoutGames, gameKey, choice == GameControls.SteamLayout);
+            SettingsStore.Save();
+        }
 
         private static List<string> With(List<string>? list, string key, bool on)
         {
@@ -72,17 +96,18 @@ namespace Scarlett.Services.MouseControls
         /// <summary>Esc is no pause in this game (GameControlsRules.KeepsEscBack): the in-game menu and Quick Resume don't press it. Any thread.</summary>
         public static bool KeepsEscBack(string gameKey) =>
             GameControlsRules.KeepsEscBack(
-                Known(gameKey)?.Allowed == MouseControlsAllowed.AntiCheat ? GameControls.Own : Chosen(gameKey), Saved(gameKey)?.Layout);
+                Available && Known(gameKey)?.Allowed == MouseControlsAllowed.AntiCheat ? GameControls.Own : Chosen(gameKey), Saved(gameKey)?.Layout);
 
         // ------------------------------------------------------------------ a game's Mouse controls
 
-        /// <summary>What is saved for a game; null: nothing, which runs as the Desktop map.</summary>
+        /// <summary>What is saved for a game; null: nothing, which runs as the Desktop map. Always null on Stable.</summary>
         public static GameMouseControls? Saved(string gameKey) =>
-            SettingsStore.Data.GameMouseControls?.TryGetValue(gameKey, out var own) == true ? own : null;
+            Available && SettingsStore.Data.GameMouseControls?.TryGetValue(gameKey, out var own) == true ? own : null;
 
         /// <summary>Puts a changed copy of a game's Mouse controls in place and saves. The change returns a new instance.</summary>
         public static void Change(string gameKey, Func<GameMouseControls, GameMouseControls> change)
         {
+            if (!Available) return;
             Put(gameKey, change(Saved(gameKey) ?? new GameMouseControls()));
             SettingsStore.Save();
         }
@@ -208,7 +233,7 @@ namespace Scarlett.Services.MouseControls
         {
             bool Asked() => SettingsStore.Data.MouseControlsOffered?.Contains(game.Key) == true;
             bool HasChoice() => Chosen(game.Key) != GameControls.Own || Saved(game.Key) != null || ControllerMap.HasOwnMap(game);
-            if (game.IsApp || !StartedBySteam(game) || Asked() || HasChoice()) return false;
+            if (!Available || game.IsApp || !StartedBySteam(game) || Asked() || HasChoice()) return false;
             var check = await Check(game);
             return GameControlsRules.ShouldOffer(check.Support, HasChoice(), Asked(), check.Allowed);
         }

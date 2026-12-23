@@ -80,14 +80,14 @@ namespace Scarlett.Tests
         }
 
         [Theory]
-        [InlineData("0.1.0", new[] { Step.MouseControls }, new string[0])]
-        [InlineData("0.1.7", new[] { Step.X20Profile, Step.MouseControls }, new[] { "DeviceProfile:" })]
-        [InlineData("0.1.9", new[] { Step.MouseControls }, new string[0])]
-        [InlineData("0.2.0", new[] { Step.ButtonShortcuts, Step.MouseControls }, new[] { "HoldShortcuts:", "PressShortcuts:" })]
-        [InlineData("0.2.4", new[] { Step.Highlight, Step.DeviceButtonMaps, Step.MouseControls }, new[] { "HighlightColor:", "DeviceButtons.", "DesktopControls.OnGames:" })]
-        [InlineData("0.2.5", new[] { Step.Highlight, Step.DeviceButtonMaps, Step.MouseControls }, new[] { "HighlightColor:", "DeviceButtons.", "DesktopControls.OnGames:" })]
-        [InlineData("0.2.6", new[] { Step.MouseControls }, new[] { "DesktopControls.OnGames:" })]
-        [InlineData("0.2.8", new[] { Step.MouseControls }, new[] { "DesktopControls.OnGames:" })]
+        [InlineData("0.1.0", new Step[0], new string[0])]
+        [InlineData("0.1.7", new[] { Step.X20Profile }, new[] { "DeviceProfile:" })]
+        [InlineData("0.1.9", new Step[0], new string[0])]
+        [InlineData("0.2.0", new[] { Step.ButtonShortcuts }, new[] { "HoldShortcuts:", "PressShortcuts:" })]
+        [InlineData("0.2.4", new[] { Step.Highlight, Step.DeviceButtonMaps }, new[] { "HighlightColor:", "DeviceButtons." })]
+        [InlineData("0.2.5", new[] { Step.Highlight, Step.DeviceButtonMaps }, new[] { "HighlightColor:", "DeviceButtons." })]
+        [InlineData("0.2.6", new Step[0], new string[0])]
+        [InlineData("0.2.8", new Step[0], new string[0])]
         internal void AnUpdateMovesOnlyWhatIsKeptDifferentlyNow(string version, Step[] steps, string[] moved)
         {
             var data = Read(Released(version));
@@ -214,7 +214,7 @@ namespace Scarlett.Tests
             var d = Read("""
                 { "BackButtonShortcuts": { "BackRight": { "A": 323, "B": 27 } }, "SecondaryFunctions": { "B": { "Key": 9 } } }
                 """);
-            Assert.Equal([Step.BackButtonShortcuts, Step.MouseControls], Upgrade(d));
+            Assert.Equal([Step.BackButtonShortcuts], Upgrade(d));
             Assert.Null(d.BackButtonShortcuts);
             Assert.Equal([GamepadInputId.BackRight], d.SecondaryPaddles);
             Assert.Equal(323, d.SecondaryFunctions[GamepadInputId.A].Key);
@@ -245,7 +245,7 @@ namespace Scarlett.Tests
             var d = Read("""
                 { "AccentColor": "teal", "ThemeColors": { "scarlett.default": { "Accent": "blue", "Highlight": "white" }, "scarlett.blades": { "Accent": "pink" } } }
                 """);
-            Assert.Equal([Step.Accent, Step.MouseControls], Upgrade(d, theme: theme));
+            Assert.Equal([Step.Accent], Upgrade(d, theme: theme));
             Assert.Equal(accent, d.AccentColor);
             AssertJson("""{ "scarlett.default": { "Highlight": "white" } }""", d.ThemeColors);
         }
@@ -260,7 +260,7 @@ namespace Scarlett.Tests
         public void AnX20GetsItsOwnProfileOnceAndALivingRoomPcStaysOne(string? saved, string expected)
         {
             var d = new ScarlettSettingsData { DeviceProfile = saved };
-            Assert.Equal([Step.X20Profile, Step.MouseControls], Upgrade(d, ally: Ally("RC74X")));
+            Assert.Equal([Step.X20Profile], Upgrade(d, ally: Ally("RC74X")));
             Assert.Equal(expected, d.DeviceProfile);
 
             d = Read(Save(d));
@@ -272,7 +272,7 @@ namespace Scarlett.Tests
         [Fact]
         public void AnotherAllyKeepsItsProfile()
         {
-            var d = new ScarlettSettingsData { DeviceProfile = "RC72L", MouseControlsCarried = true };
+            var d = new ScarlettSettingsData { DeviceProfile = "RC72L" };
             Assert.Empty(Upgrade(d, ally: Ally("RC72L")));
             Assert.Equal("RC72L", d.DeviceProfile);
         }
@@ -297,41 +297,6 @@ namespace Scarlett.Tests
             Assert.True(older.ClipsRecord);
         }
 
-        // ── Mouse controls in games ─────────────────────────────────────
-
-        [Fact]
-        public void GamesTheDesktopControlsSwitchKeptOffStayOff()
-        {
-            var d = Read("""{ "DesktopControls": { "Enabled": false, "OnGames": [ "manual:chrome" ], "OnApps": [ "vlc.exe" ] } }""");
-            Assert.Equal([Step.MouseControls], Upgrade(d));
-            Assert.Empty(d.DesktopControls.OnGames);
-            Assert.Equal(["vlc.exe"], d.DesktopControls.OnApps);
-            Assert.False(d.DesktopControls.Enabled);
-
-            // One turned on since then stays on: the switch no longer counts for games.
-            d.DesktopControls.OnGames.Add("steam:255710");
-            d = Read(Save(d));
-            Assert.Empty(Upgrade(d));
-            Assert.Equal(["steam:255710"], d.DesktopControls.OnGames);
-        }
-
-        [Fact]
-        public void GamesThatUsedDesktopControlsKeepThem()
-        {
-            var d = Read("""{ "DesktopControls": { "Enabled": true, "OnGames": [ "manual:chrome" ] } }""");
-            Assert.Equal([Step.MouseControls], Upgrade(d));
-            Assert.Equal(["manual:chrome"], d.DesktopControls.OnGames);
-        }
-
-        [Fact]
-        public void WithoutAFileReadNothingIsSaved()
-        {
-            // A new install, or a file that couldn't be read: that one is not to be written over by an upgrade.
-            var d = new ScarlettSettingsData();
-            Assert.Empty(Upgrade(d, hasSettings: false));
-            Assert.True(d.MouseControlsCarried);
-        }
-
         // ── The steps together ──────────────────────────────────────────
 
         private const string NeedsEveryStep = """
@@ -344,7 +309,7 @@ namespace Scarlett.Tests
         public void EveryStepRunsInOneStart()
         {
             var d = Read(NeedsEveryStep);
-            Assert.Equal([Step.X20Profile, Step.BackButtonShortcuts, Step.ButtonShortcuts, Step.Highlight, Step.Accent, Step.DeviceButtonMaps, Step.MouseControls],
+            Assert.Equal([Step.X20Profile, Step.BackButtonShortcuts, Step.ButtonShortcuts, Step.Highlight, Step.Accent, Step.DeviceButtonMaps],
                 Upgrade(d, theme: "scarlett.blades"));
             Assert.Equal(("RC74X", "red", "pink"), (d.DeviceProfile, d.AccentColor, d.ThemeColors["scarlett.default"].Highlight));
             Assert.Equal(65, d.SecondaryFunctions[GamepadInputId.Y].Key);
@@ -362,7 +327,7 @@ namespace Scarlett.Tests
             var saves = new List<string>(); // SettingsStore saves as each step ends
             Upgrade(d, theme: "scarlett.blades", ran: () => saves.Add(Save(d)));
             string whole = Save(d);
-            Assert.Equal(7, saves.Count);
+            Assert.Equal(6, saves.Count);
             Assert.Equal(whole, saves[^1]);
             for (int i = 0; i < saves.Count; i++)
             {
@@ -377,9 +342,7 @@ namespace Scarlett.Tests
         {
             // Whether this is a Legion Go is looked up, and the theme store opened, only for settings that need it: this runs
             // before the window. (The Ally is looked up at every start: the X20 step needs it.)
-            var upToDate = Read(Released("0.2.8"));
-            Upgrade(upToDate);
-            SettingsUpgrade.Run(upToDate, true, null, () => throw new InvalidOperationException("asked whether this is a Legion Go"),
+            SettingsUpgrade.Run(Read(Released("0.2.8")), true, null, () => throw new InvalidOperationException("asked whether this is a Legion Go"),
                 () => throw new InvalidOperationException("asked for the theme"), (step, _) => throw new InvalidOperationException($"ran {step}"));
         }
 

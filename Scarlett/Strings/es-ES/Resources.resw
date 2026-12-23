@@ -1987,6 +1987,9 @@
   <data name="DesktopOnApps" xml:space="preserve"><value>Activados en estas apps</value></data>
   <data name="DesktopOffAppDetail" xml:space="preserve"><value>Los controles de escritorio se quedan desactivados mientras esta app está en primer plano. Quítala para que puedan activarse allí de nuevo.</value></data>
   <data name="DesktopOnAppDetail" xml:space="preserve"><value>Los controles de escritorio se quedan activados en esta app, aunque parezca un juego. Quítala para que vuelvan a desactivarse allí.</value></data>
+  <data name="DesktopInGame" xml:space="preserve"><value>Controles de escritorio en este juego</value></data>
+  <data name="DesktopInGameDetail" xml:space="preserve"><value>El mando funciona como ratón y teclado mientras este juego está en primer plano, en lugar de sus propios controles. Para un navegador u otra app añadida a la pestaña Juegos.</value></data>
+  <data name="DesktopOnGameDetail" xml:space="preserve"><value>Los controles de escritorio están activados en este juego en lugar de sus propios controles. Quítalo para devolverle sus controles al juego.</value></data>
   <data name="DesktopCardOffInGame" xml:space="preserve"><value>Desactivados en este juego</value></data>
   <data name="ClearDesktopMapDescription" xml:space="preserve"><value>Devuelve cada botón del mapa de escritorio a la disposición predeterminada. Las velocidades, los sticks y las listas de apps se quedan como están.</value></data>
   <data name="DesktopAimAssist" xml:space="preserve"><value>Asistencia de puntería (experimental)</value></data>
