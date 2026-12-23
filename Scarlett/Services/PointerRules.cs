@@ -13,12 +13,22 @@ namespace Scarlett.Services
     /// While hidden, PointerHider parks the pointer on a corner pixel of Scarlett's screen (<see cref="ParkingSpot"/>); the
     /// mouse move that Scarlett's own parking produces reports the parked position and is never taken for a mouse, and the
     /// parked position is the starting point a real mouse has to travel from.
+    /// A parked pointer can't show most movement, as the corner stops it: while Scarlett is in front the mouse's or trackpad's
+    /// own movement counts instead (<see cref="MovedBy"/>, from RawMouse), added up in every direction, so a flick and a slow
+    /// drag both show the pointer after <see cref="StepThreshold"/> steps. It then comes back where it was before it was
+    /// hidden, moved on by what the finger did meanwhile (<see cref="ReturnSpot"/>).
     /// WinUI-free; times are milliseconds on one clock (Environment.TickCount64), positions screen pixels.
     /// </summary>
     internal sealed class PointerRules
     {
         internal const long GyroQuietMs = 400;
         internal const int MoveThreshold = 8;
+        /// <summary>Steps of the device's own movement, in one direction on balance, that show the pointer: a jitter there and back stays under it.</summary>
+        internal const int StepThreshold = 4;
+        /// <summary>Movement this long after the last starts from nothing: single steps minutes apart are no finger.</summary>
+        internal const long StepPauseMs = 500;
+        /// <summary>A pointer this near the parking corner was left there by the parking, not by the player.</summary>
+        internal const int CornerPixels = 64;
 
         private long _gyroAt = long.MinValue;
         private long _shownAt = long.MinValue;
@@ -26,6 +36,11 @@ namespace Scarlett.Services
         private int _anchorX, _anchorY;
         private bool _parked;
         private int _parkedX, _parkedY;
+        private int _stepsX, _stepsY;
+        private long _stepAt = long.MinValue;
+
+        /// <summary>Where Scarlett parked the pointer, as far as the rules know (gyro and showing it forget the place).</summary>
+        internal (int X, int Y)? ParkedAt => _parked ? (_parkedX, _parkedY) : null;
 
         /// <summary>Whether the pointer should be hidden over Scarlett's windows now. Shown at start.</summary>
         internal bool Hidden { get; private set; }
@@ -93,6 +108,61 @@ namespace Scarlett.Services
             return Show(now);
         }
 
+        /// <summary>
+        /// The mouse or trackpad itself moved by this much, whatever the pointer could follow of it. True when this showed the
+        /// pointer; <paramref name="moved"/> is then all the movement since the finger started, to be made up for.
+        /// </summary>
+        internal bool MovedBy(int dx, int dy, long now, out (int X, int Y) moved)
+        {
+            moved = default;
+            if (!Hidden) return false;
+            if (InGyroTail(now))
+            {
+                ForgetSteps();
+                return false;
+            }
+            if (_stepAt != long.MinValue && now - _stepAt >= StepPauseMs) ForgetSteps();
+            _stepAt = now;
+            _stepsX += dx;
+            _stepsY += dy;
+            if (Math.Abs(_stepsX) + Math.Abs(_stepsY) < StepThreshold) return false;
+            moved = (_stepsX, _stepsY);
+            return Show(now);
+        }
+
+        /// <summary>Mouse movement now would be taken as gyro's.</summary>
+        internal bool GyroRecent(long now) => InGyroTail(now);
+
+        /// <summary>Whether (x, y) is so near the parking corner that the pointer wasn't put there by the player.</summary>
+        internal static bool NearCorner(int x, int y, (int X, int Y) corner) =>
+            Math.Abs(x - corner.X) <= CornerPixels && Math.Abs(y - corner.Y) <= CornerPixels;
+
+        /// <summary>
+        /// Where a parked pointer comes back on a screen (left and top inclusive, right and bottom exclusive): where it was
+        /// before it was parked, or the middle when that isn't known or isn't on this screen, moved on by
+        /// <paramref name="moved"/> and kept on the screen.
+        /// </summary>
+        internal static (int X, int Y) ReturnSpot((int X, int Y)? before, (int X, int Y) moved, int left, int top, int right, int bottom)
+        {
+            var from = before is { } b && b.X >= left && b.X < right && b.Y >= top && b.Y < bottom
+                ? b : (X: left + (right - left) / 2, Y: top + (bottom - top) / 2);
+            return (Math.Clamp(from.X + moved.X, left, right - 1), Math.Clamp(from.Y + moved.Y, top, bottom - 1));
+        }
+
+        /// <summary>
+        /// Windows can apply the very movement that showed the pointer after Scarlett has put it back, from where it was
+        /// parked: it is in the corner again. True when the pointer, now at <paramref name="at"/>, is nearer to
+        /// <paramref name="corner"/> than to <paramref name="home"/>, where it was before it was parked; <paramref name="again"/>
+        /// is that place moved on by how far it is from the corner, which is all the finger did.
+        /// </summary>
+        internal static bool PulledBack((int X, int Y) at, (int X, int Y) corner, (int X, int Y) home, out (int X, int Y) again)
+        {
+            again = (home.X + at.X - corner.X, home.Y + at.Y - corner.Y);
+            return Distance(at, corner) < Distance(at, home);
+        }
+
+        private static int Distance((int X, int Y) a, (int X, int Y) b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
+
         /// <summary>A mouse button or wheel over Scarlett. True when this showed the pointer.</summary>
         internal bool MouseButton(long now) => Hidden && !InGyroTail(now) && Show(now);
 
@@ -124,9 +194,16 @@ namespace Scarlett.Services
             if (_parked) (_anchorX, _anchorY) = (_parkedX, _parkedY);
         }
 
+        private void ForgetSteps()
+        {
+            _stepsX = _stepsY = 0;
+            _stepAt = long.MinValue;
+        }
+
         private bool Hide()
         {
             ResetAnchor();
+            ForgetSteps();
             if (Hidden) return false;
             Hidden = true;
             return true;
@@ -136,6 +213,7 @@ namespace Scarlett.Services
         {
             _anchored = false;
             _parked = false;
+            ForgetSteps();
             _shownAt = now;
             Hidden = false;
             return true;
