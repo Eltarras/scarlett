@@ -328,10 +328,19 @@ tried. Scarlett as a whole is still a preview, so tried doesn't mean finished. *
 early, which may break: it also installs experimental builds (GitHub pre-releases, versions like 0.2.8.1) and turns
 on the features the [changelog](CHANGELOG.md) lists under "Experimental channel". Both channels run the same app: on
 Stable those features are hidden and do nothing, with their settings kept, and switching to Experimental shows them
-at once. Nothing that shipped in 0.2.7 or earlier is moved to Experimental. In 0.2.8 the Experimental channel adds a
-Steam account per game, Discord tiles in Quick access, the overlay's frame time graph, the Xbox button opening Quick
-access on a living-room PC, and the set-up that lets Scarlett use the Xbox button on the Xbox Allys. Windows can't
-install an older version, so going back to Stable keeps your experimental build until a newer stable release is out.
+at once. Nothing that shipped in 0.2.7 or earlier is moved to Experimental. Windows can't install an older version, so
+going back to Stable keeps your experimental build until a newer stable release is out.
+
+From 0.2.9, the Experimental channel adds:
+
+- a Steam account per game
+- Discord tiles in Quick access
+- the Xbox button opening Quick access on a living-room PC
+- the set-up that lets Scarlett use the Xbox button on the Xbox Allys
+- Rest while playing
+- repairing the graphics driver on a Legion Go 2
+
+The overlay's frame time graph, experimental in 0.2.8, is on both channels from 0.2.9.
 
 ### Uninstall
 
