@@ -12,6 +12,7 @@ namespace Scarlett.Tests
         [InlineData(0, "[cli] WARNING: Login failed once, trying again", null)]
         [InlineData(1, "[cli] INFO: Logging in...\n[cli] INFO: Checking for updates...\n[cli] ERROR: Game is out of date, please update or launch with update check skipping!", LegendaryRefusal.OutOfDate)]
         [InlineData(1, "[cli] INFO: Logging in...\n[cli] ERROR: Login failed, cannot continue!", LegendaryRefusal.SignIn)]
+        [InlineData(1, "Traceback (most recent call last):\n  File \"legendary\\core.py\", line 218, in _login\nValueError: No saved credentials", LegendaryRefusal.SignIn)]
         [InlineData(1, "[cli] ERROR: Game Salt is not currently installed!", LegendaryRefusal.Other)]
         [InlineData(1, null, LegendaryRefusal.Other)]
         internal void WhyAGameDidntStart(int code, string? output, LegendaryRefusal? expected) =>
@@ -30,6 +31,12 @@ namespace Scarlett.Tests
         [Fact]
         public void ARealInstallIsSuccess() =>
             Assert.Null(LegendaryInstallCheck.Failure(0, "Finished installation process", "", Installed(App, @"C:\Games\Epic\Borderlands3"), App, Exists));
+
+        [Fact]
+        public void AnUpdateWhoseDownloaderFailedIsntDoneThoughTheGameIsInstalled() =>
+            Assert.Equal(LegendaryInstallCheck.NotInstalledMessage, LegendaryInstallCheck.Failure(0, "",
+                "[cli] INFO: Installation failed after 3.10 seconds.\n[cli] WARNING: The following exception occurred while waiting for the downloader to finish: OSError().",
+                Installed(App, @"C:\Games\Epic\Borderlands3"), App, Exists));
 
         [Fact]
         public void TheLockIsReportedAsAnotherDownloadEvenWithExitCodeZero()

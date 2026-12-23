@@ -79,7 +79,8 @@ namespace Scarlett.Services.Library
             if (!File.Exists(log)) return games;
 
             Dictionary<string, CatalogItem>? catalog = null;
-            foreach (var install in Replay(ReadLines(log)))
+            // A finished install before an unfinished record of the same game: the first one is kept.
+            foreach (var install in Replay(ReadLines(log)).OrderByDescending(i => i.Complete))
             {
                 if (install.AddOn || install.Dir.Length == 0 || install.AppName.Length == 0) continue;
                 if (!install.Complete && known?.Invoke(install.AppName) != true)

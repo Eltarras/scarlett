@@ -20,13 +20,16 @@ namespace Scarlett.Services.Downloads
     {
         public const string OutOfDateText = "Game is out of date";
         public const string LoginText = "Login failed";
+        /// <summary>Signed out: Legendary ends with an unhandled error rather than a line of its own.</summary>
+        public const string SignedOutText = "No saved credentials";
 
         /// <summary>Null when it started the game; otherwise why it didn't.</summary>
         public static LegendaryRefusal? Read(int code, string? output)
         {
             if (code == 0) return null;
             if (output?.Contains(OutOfDateText, StringComparison.OrdinalIgnoreCase) == true) return LegendaryRefusal.OutOfDate;
-            if (output?.Contains(LoginText, StringComparison.OrdinalIgnoreCase) == true) return LegendaryRefusal.SignIn;
+            if (output?.Contains(LoginText, StringComparison.OrdinalIgnoreCase) == true
+                || output?.Contains(SignedOutText, StringComparison.OrdinalIgnoreCase) == true) return LegendaryRefusal.SignIn;
             return LegendaryRefusal.Other;
         }
     }

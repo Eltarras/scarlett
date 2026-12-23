@@ -76,6 +76,16 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AFinishedInstallComesBeforeAnUnfinishedRecordOfTheSameGame()
+        {
+            Log(Header, Line("A", "Fortnite", complete: false, dir: @"D:\\Old\\Fortnite"), Line("B", "Fortnite", dir: @"D:\\Epic\\Fortnite"));
+
+            var game = Assert.Single(EpicNewLauncher.InstalledGames(_dir, null, out _, _ => true));
+
+            Assert.Equal(@"D:\Epic\Fortnite", game.Dir);
+        }
+
+        [Fact]
         public void TheNameComesFromTheKeptManifestThenWindowsThenTheCaches()
         {
             Log(Header, Line("A", "AppA", "itemA"), Line("B", "AppB", "itemB"), Line("C", "AppC", "itemC"), Line("D", "AppD", "itemD"));

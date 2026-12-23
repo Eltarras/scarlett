@@ -231,14 +231,16 @@ namespace Scarlett.Services.Library
 
         private static IEnumerable<Game> ScanEpic(IReadOnlyList<Game> last)
         {
-            var installed = last.Where(g => g.Source == GameSource.Epic).Select(g => g.SourceId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            // Installed by Epic's launcher: one Scarlett installed isn't being updated by it, whatever it is downloading.
+            var installed = last.Where(g => g.Source == GameSource.Epic && g.LaunchKind == LaunchKind.Uri)
+                .Select(g => g.SourceId).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var legendary = Scarlett.Services.Downloads.Legendary.InstalledGames()
                 .ToDictionary(game => game.SourceId, StringComparer.OrdinalIgnoreCase);
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var manifests = Directory.Exists(EpicManifestDir) ? Directory.EnumerateFiles(EpicManifestDir, "*.item") : Array.Empty<string>();
+            var recorded = new List<(Game Game, bool Finished)>();
             foreach (var file in manifests)
             {
-                Game? game = null;
                 try
                 {
                     using var doc = JsonDocument.Parse(File.ReadAllText(file));
@@ -248,7 +250,8 @@ namespace Scarlett.Services.Library
 
                     var appName = S("AppName");
                     // Not finished: a first download, or an update of a game that was here before, which stays.
-                    if (B("bIsIncompleteInstall") && !(installed.Contains(appName) && Directory.Exists(S("InstallLocation")))) continue;
+                    bool finished = !B("bIsIncompleteInstall");
+                    if (!finished && !(installed.Contains(appName) && Directory.Exists(S("InstallLocation")))) continue;
                     var main = S("MainGameAppName");
                     if (!string.IsNullOrEmpty(main) && !main.Equals(appName, StringComparison.OrdinalIgnoreCase)) continue; // DLC
                     var isGame = r.TryGetProperty("AppCategories", out var cats) && cats.ValueKind == JsonValueKind.Array
@@ -256,7 +259,7 @@ namespace Scarlett.Services.Library
                     if (!isGame) continue;
 
                     var install = S("InstallLocation");
-                    game = new Game
+                    recorded.Add((new Game
                     {
                         Key = "epic:" + appName,
                         Source = GameSource.Epic,
@@ -266,17 +269,19 @@ namespace Scarlett.Services.Library
                         LaunchKind = LaunchKind.Uri,
                         LaunchTarget = $"com.epicgames.launcher://apps/{S("CatalogNamespace")}%3A{S("CatalogItemId")}%3A{appName}?action=launch&silent=true",
                         Added = Directory.Exists(install) ? ToUnix(Directory.GetCreationTimeUtc(install)) : 0,
-                    };
+                    }, finished));
                 }
                 catch (Exception ex)
                 {
                     DebugLogger.Log($"[Library] Epic manifest {Path.GetFileName(file)} skipped: {ex.Message}");
                 }
-                if (game != null && seen.Add(game.SourceId))
-                {
-                    legendary.Remove(game.SourceId);
-                    yield return game;
-                }
+            }
+            // A finished install before an unfinished record of the same game.
+            foreach (var (game, _) in recorded.OrderByDescending(r => r.Finished))
+            {
+                if (!seen.Add(game.SourceId)) continue;
+                legendary.Remove(game.SourceId);
+                yield return game;
             }
             // The new Epic Games Launcher: it removes the manifests above and keeps its installs elsewhere.
             foreach (var found in EpicNewLauncherGames(installed))
