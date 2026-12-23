@@ -29,6 +29,9 @@ namespace Scarlett.Controls
         private readonly ContentPresenter _extra = new();
         private readonly StackPanel _head = new() { Spacing = 4 };
         private readonly StackPanel _hints = new() { Orientation = Orientation.Horizontal, Spacing = 20 };
+        /// <summary>The hints as last drawn: each one's glyph and the text beside it, and whether the glyphs are the PlayStation pad's.</summary>
+        private readonly List<(string Glyph, TextBlock Label)> _hintsDrawn = new();
+        private bool _hintsPlayStation;
         /// <summary>The panel layout this panel was drawn from: the rows it resizes and the place a body takes.</summary>
         private readonly PanelArrangement.Drawing _layout;
 
@@ -49,13 +52,17 @@ namespace Scarlett.Controls
         public event Action? FocusRequested;
         public event Action? Closed;
 
+        /// <summary>How solid a panel is over a screen.</summary>
+        private const byte Ground = 0xF5;
+        private readonly SolidColorBrush _ground = new(Palette.Alpha(Palette.Surface, Ground));
+
         private float HiddenOffset => Side switch { PanelSide.Left => -440, PanelSide.Right => 440, _ => 0 };
 
         public PadPanel(PanelSide side, string eyebrow, string title, double width = 400, bool settingsRows = false)
         {
             List = new PadList(settingsRows);
             Side = side;
-            Background = new SolidColorBrush(Palette.Alpha(Palette.Surface, 0xF5));
+            Background = _ground;
             Padding = side == PanelSide.Full ? new Thickness(120, 56, 120, 32) : new Thickness(24, 40, 24, 28);
             if (side != PanelSide.Full)
             {
@@ -112,6 +119,16 @@ namespace Scarlett.Controls
         /// <summary>Leave the eyebrow and title out (a body that draws its own head, like Settings).</summary>
         public void HideHead() => _head.Visibility = Visibility.Collapsed;
 
+        /// <summary>
+        /// Over another panel (<paramref name="over"/>), a solid ground in place of the slightly see-through one, which let
+        /// the text of the panel under it show between the rows. A panel with a ground of its own (Settings, the Enhanced
+        /// sleep guide's shade) or none (a page inside Settings) keeps what it has.
+        /// </summary>
+        public void CoverPanelUnder(bool over)
+        {
+            if (ReferenceEquals(Background, _ground)) _ground.Color = Palette.Alpha(Palette.Surface, over ? (byte)0xFF : Ground);
+        }
+
         public void Embed()
         {
             OpacityTransition = null;
@@ -129,15 +146,33 @@ namespace Scarlett.Controls
             Show();
         }
 
+        /// <summary>
+        /// The button hints. Pages set them on every press, mostly to what they already say: the same buttons keep their
+        /// glyphs and only a changed label is written. Drawn again when the buttons or the pad's faces (<see cref="PadFace"/>)
+        /// differ; a panel never outlives the colours it was drawn in (a theme rebuilds the shell).
+        /// </summary>
         public void SetHints(params (string Glyph, string Label)[] hints)
         {
+            bool playStation = PadFace.PlayStation;
+            bool same = hints.Length == _hintsDrawn.Count && playStation == _hintsPlayStation;
+            for (int i = 0; same && i < hints.Length; i++) same = hints[i].Glyph == _hintsDrawn[i].Glyph;
+            if (same)
+            {
+                for (int i = 0; i < hints.Length; i++)
+                    if (_hintsDrawn[i].Label.Text != hints[i].Label) _hintsDrawn[i].Label.Text = hints[i].Label;
+                return;
+            }
+            _hintsPlayStation = playStation;
+            _hintsDrawn.Clear();
             _hints.Children.Clear();
             foreach (var (g, l) in hints)
             {
                 var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
                 sp.Children.Add(Glyph(g));
-                sp.Children.Add(new TextBlock { Text = l, FontSize = TypeRamp.BodySmall, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center });
+                var label = new TextBlock { Text = l, FontSize = TypeRamp.BodySmall, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+                sp.Children.Add(label);
                 _hints.Children.Add(IsBackGlyph(g) ? BackHint(sp) : sp);
+                _hintsDrawn.Add((g, label));
             }
         }
 

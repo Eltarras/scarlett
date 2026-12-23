@@ -345,23 +345,17 @@ namespace Scarlett.Services.Library
 
         private MetadataChoicesData Load()
         {
-            try
+            var saved = SafeFile.Read(_path, text => JsonSerializer.Deserialize(text, GameMetadataJsonContext.Default.MetadataChoicesData));
+            return new MetadataChoicesData
             {
-                if (File.Exists(_path)
-                    && JsonSerializer.Deserialize(File.ReadAllText(_path), GameMetadataJsonContext.Default.MetadataChoicesData) is { } saved)
-                    return new MetadataChoicesData
-                    {
-                        Matches = saved.Matches ?? new(),
-                        Descriptions = saved.Descriptions ?? new(),
-                    };
-            }
-            catch (Exception ex) { DebugLogger.Log($"[Metadata] read choices failed: {ex.Message}"); }
-            return new MetadataChoicesData();
+                Matches = saved?.Matches ?? new(),
+                Descriptions = saved?.Descriptions ?? new(),
+            };
         }
 
         private void Save()
         {
-            try { GameMetadata.WriteFile(_path, JsonSerializer.Serialize(Data, GameMetadataJsonContext.Default.MetadataChoicesData)); }
+            try { SafeFile.Write(_path, JsonSerializer.Serialize(Data, GameMetadataJsonContext.Default.MetadataChoicesData)); }
             catch (Exception ex) { DebugLogger.Log($"[Metadata] save choices failed: {ex.Message}"); }
         }
     }

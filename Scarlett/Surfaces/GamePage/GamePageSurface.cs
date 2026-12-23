@@ -32,7 +32,7 @@ namespace Scarlett.Surfaces
         public required Image GpArt, GpLogo;
         public required Border GpBack;
         public required TextBlock GpBackText, GpTitle, GpStatus;
-        public required StackPanel GpChips, GpActions;
+        public required StackPanel GpTitleBlock, GpChips, GpActions;
         public required Border GpPrimary, GpPrimaryGlyph;
         public required TextBlock GpPrimaryGlyphText, GpPrimaryText;
         public required Border GpStore;
@@ -135,7 +135,7 @@ namespace Scarlett.Surfaces
             BuildPerformanceStrip(layout);
 
             GamePageOverlay.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
-            GamePageOverlay.SizeChanged += (_, _) => { FitArt(); FitShortPage(); };
+            GamePageOverlay.SizeChanged += (_, _) => { FitArt(); FollowPageHeight(); };
             GpLogo.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             GpBack.Tapped += GpBack_Tapped;
             GpPrimary.Tapped += GpPrimary_Tapped;
@@ -168,6 +168,7 @@ namespace Scarlett.Surfaces
         private Image GpLogo => _ui.GpLogo;
         private Border GpBack => _ui.GpBack;
         private TextBlock GpBackText => _ui.GpBackText;
+        private StackPanel GpTitleBlock => _ui.GpTitleBlock;
         private TextBlock GpTitle => _ui.GpTitle;
         private TextBlock GpStatus => _ui.GpStatus;
         private StackPanel GpChips => _ui.GpChips;
@@ -207,6 +208,9 @@ namespace Scarlett.Surfaces
         public MediaViewerSurface Viewer { get; }
 
         public bool IsOpen => _model.IsOpen;
+
+        /// <summary>The game the page shows, as the store knows it (UnifiedStore.Key); null when the page is closed.</summary>
+        internal string? PageKey => _model.IsOpen ? _pageKey : null;
 
         /// <summary>The installed copy that Play would start (null when the page is closed).</summary>
         public Game? LaunchGame => _model.LaunchGame;
@@ -540,6 +544,14 @@ namespace Scarlett.Surfaces
             {
                 _model.Renamed(_library.EntryFor(copies[0]));
                 GpTitle.Text = _model.Entry.Name;
+                // A hand-added or emulated game's art follows its name: the old name's was just dropped.
+                if (copies.Any(c => c.Source is GameSource.Manual or GameSource.Emulated))
+                {
+                    _artTitle = _model.Entry.MatchName is { Length: > 0 } m ? m : _model.Entry.Name;
+                    _pageKey = UnifiedStore.Key(_artTitle); // art found for another key than the page's is dropped
+                    _artStore = null; // the old name's store art
+                    ReloadArt();
+                }
             }
         }
 
@@ -626,7 +638,7 @@ namespace Scarlett.Surfaces
             ApplyPrimaryFace();
             GpPrimaryText.Text = _model.MainButton switch
             {
-                GamePageButton.Resume => "Resume",
+                GamePageButton.Resume => L10n.Get("Resume"),
                 GamePageButton.Open => L10n.Get("Open"),
                 GamePageButton.Play => L10n.Get("Play"),
                 GamePageButton.Install => L10n.Get("Install"),
@@ -674,8 +686,8 @@ namespace Scarlett.Surfaces
                     : job.Status;
                 GpDlBar.Value = job.Progress;
                 GpDlBar.IsIndeterminate = job.State is DownloadState.Starting or DownloadState.Installing;
-                GpDlPauseText.Text = job.State == DownloadState.Paused ? L10n.Get("Resume") : L10n.Get("Pause");
-                GpDlPause.Opacity = job.CanPause || job.State == DownloadState.Paused ? 1 : 0.4;
+                GpDlPauseText.Text = job.NeedsSteamSignIn ? job.SteamSignInLabel : job.State == DownloadState.Paused ? L10n.Get("Resume") : L10n.Get("Pause");
+                GpDlPause.Opacity = job.CanPause || job.NeedsSteamSignIn || job.State == DownloadState.Paused ? 1 : 0.4;
             }
 
             RefreshPerformance();
@@ -790,7 +802,7 @@ namespace Scarlett.Surfaces
         }
 
         // A thumbnail's slot, in view pixels.
-        private const double ThumbWidth = 176, ThumbHeight = 99;
+        private const double ThumbWidth = 176, ThumbHeight = GamePageFit.ThumbHeight;
 
         private void AddMedia(bool video, string thumb)
         {
@@ -815,7 +827,7 @@ namespace Scarlett.Surfaces
         {
             try
             {
-                var path = await ArtworkService.GetUrlAsync(thumb, "media_" + thumb.GetHashCode().ToString("X8")).ConfigureAwait(false);
+                var path = await ArtworkService.GetUrlAsync(thumb, ArtCacheNames.ForUrl(thumb)).ConfigureAwait(false);
                 if (path == null) return;
                 if (!ArtPixelSizes.TryGet(path, out _)) await ArtPixelSizes.LoadAsync(path).ConfigureAwait(false);
                 DispatcherQueue.TryEnqueue(() =>
@@ -860,6 +872,20 @@ namespace Scarlett.Surfaces
                 if (kept.TryGet(key, out var current) && ReferenceEquals(current, image)) kept.Remove(key);
             };
             return image;
+        }
+
+        /// <summary>
+        /// Rest while playing (ShellPage.Rest.cs): the pictures kept for opening a page again go, and a closed page's own
+        /// with them (an open page keeps what it shows). Opening a page loads its pictures again, as at its first open.
+        /// </summary>
+        internal void ReleaseArt()
+        {
+            _heroes.Clear();
+            _pictures.Clear();
+            if (_model.IsOpen) return;
+            GpArt.Source = null;
+            GpLogo.Source = null;
+            foreach (var (_, _, picture) in _mediaShown) picture.Source = null; // BuildMedia asks for these again
         }
 
         // ── Focus and input ─────────────────────────────────────────────
@@ -957,6 +983,7 @@ namespace Scarlett.Surfaces
         private void TogglePageDownload()
         {
             if (CurrentJob is not DownloadJob j || ThemePreview.Holds(PreviewGate.Install)) return;
+            if (j.NeedsSteamSignIn) { _host.OpenSteamAccount(); return; }
             if (j.State == DownloadState.Paused) DownloadManager.Resume(j);
             else if (j.CanPause) DownloadManager.Pause(j);
             else _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));

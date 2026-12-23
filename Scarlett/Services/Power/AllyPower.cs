@@ -270,12 +270,25 @@ namespace Scarlett.Services.Power
             // Whatever takes the power back may set its own mode: the fan mode is written again next time.
             _fanStale = true;
             if (_preview) DebugLogger.Log("[Power] preview: would give power back to Armoury Crate");
-            else if (_planBeforeScarlett is Guid g)
+            else
             {
-                PowerSetActiveScheme(IntPtr.Zero, ref g);
+                // Without a plan of its own to go back to, the active one is made active again: Armoury Crate then re-applies
+                // its own mode limits. Off the UI thread, as keeping the brightness reads the display; busy until it is done.
+                var before = _planBeforeScarlett;
                 _planBeforeScarlett = null;
+                _switchingPlan = true;
+                _pending = Task.Run(() =>
+                {
+                    try
+                    {
+                        // CPU boost turned off stays off in the plan that comes back, as in every plan Scarlett switches to
+                        // (nothing to do once control was handed over: the choice is forgotten then, CpuBoost.Release).
+                        if ((before ?? ActivePlan()) is Guid plan) CpuBoost.FollowAndActivate(plan);
+                    }
+                    catch (Exception ex) { DebugLogger.Log($"[Power] giving the power plan back failed: {ex.Message}"); }
+                    finally { _switchingPlan = false; }
+                });
             }
-            else ReassertArmouryCratePlan();
         }
 
         /// <summary>Power plans by name (Armoury Crate creates Silent / Performance / Turbo and "PD" variants).</summary>
@@ -342,16 +355,6 @@ namespace Scarlett.Services.Power
             var g = Marshal.PtrToStructure<Guid>(ptr);
             LocalFree(ptr);
             return g;
-        }
-
-        /// <summary>Re-activating the current power plan makes Armoury Crate re-apply its own mode limits.</summary>
-        private static void ReassertArmouryCratePlan()
-        {
-            try
-            {
-                if (ActivePlan() is Guid g) PowerSetActiveScheme(IntPtr.Zero, ref g);
-            }
-            catch (Exception ex) { DebugLogger.Log($"[Power] reassert plan failed: {ex.Message}"); }
         }
 
         [DllImport("powrprof.dll")] private static extern uint PowerGetActiveScheme(IntPtr root, out IntPtr guid);

@@ -5,8 +5,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Security.Cryptography;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Windows.Storage;
@@ -65,8 +63,7 @@ namespace Scarlett.Services.Library
         };
 
         /// <summary>A cache name for a search result's picture that stays the same between runs.</summary>
-        public static string ImageCacheKey(string url) =>
-            "meta_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..24];
+        public static string ImageCacheKey(string url) => ArtCacheNames.ForUrl(url);
 
         // ── Fetching ────────────────────────────────────────────────────
 
