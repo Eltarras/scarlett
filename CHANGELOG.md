@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: a game's page at a larger Interface size.** With Settings → Appearance → Interface size at 110% or 125%, the
+  Performance strip that 0.2.8 added to a game's page was drawn over the Play button. A game's page now fits the
+  height it has, as Home does: the title and the buttons move up first, then the logo, and last the description and the
+  screenshots, get smaller. At 100% nothing changes. A screen too short even for that (Windows' scaling at 200% with a
+  larger Interface size) shows the page without the strip; the preset is still under ≡ Options. Names on narrow
+  Performance tiles end in "…" instead of being cut off. Not tried on a handheld yet. Reported by Justin on Discord.
+
 - **Your Steam games stay in the Library when Steam's sign-in isn't there.** Steam only gives the full list of games
   you own to a signed-in session. At start, before Scarlett had read that sign-in, and for good once it had expired,
   the list was replaced by the few games Steam keeps pictures for on the device, while Accounts still said Linked.
