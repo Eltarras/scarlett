@@ -47,17 +47,15 @@ namespace Scarlett.Services.Downloads
         public static bool CanGoFirst(IReadOnlyList<QueueEntry> jobs, int job) => WaitsItsTurn(jobs[job]) && Front(jobs) != job;
 
         /// <summary>
-        /// Where "Download first" puts a waiting download: its new place once it is taken out of the list. LetGo: it is no
-        /// longer held either, as the queue goes on and it would be passed over. With everything paused it stays held:
-        /// nothing starts then until the player says so.
+        /// Where "Download first" puts a waiting download: its new place once it is taken out of the list, before all others
+        /// that wait. LetGo: it is held while the queue goes on, and would be passed over; so the held ones are let go, as
+        /// Download now and Resume do. With everything paused they stay held: nothing starts until the player says so.
         /// </summary>
         public static (int Place, bool LetGo) PutFirst(IReadOnlyList<QueueEntry> jobs, int job)
         {
             var others = jobs.Where((_, i) => i != job).ToList();
-            // The queue goes on or not as it did with this one in it: it may be the only one left waiting.
             bool moves = Moves(jobs);
-            int place = others.FindIndex(j => moves ? Coming(j) : Waiting(j) || j.State == DownloadState.Paused);
-            if (place < 0) place = others.FindIndex(Waiting); // the others are held: at least it is listed before them
+            int place = others.FindIndex(j => WaitsItsTurn(j) || !moves && j.State == DownloadState.Paused);
             return (place < 0 ? job : Math.Min(place, job), moves && jobs[job].Held);
         }
 

@@ -258,7 +258,7 @@ namespace Scarlett.Services.Downloads
             if (!CanGoFirst(job)) return;
             int at = _jobs.IndexOf(job);
             var (place, letGo) = DownloadQueue.PutFirst(Entries, at);
-            if (letGo) job.Held = false;
+            if (letGo) LetGo();
             _jobs.RemoveAt(at);
             _jobs.Insert(place, job);
             DebugLogger.Log($"[Downloads] {job.Title} goes first");

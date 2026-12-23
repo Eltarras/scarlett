@@ -72,7 +72,8 @@ namespace Scarlett.Tests
             var (place, letGo) = DownloadQueue.PutFirst(list.Select(j => j.Job).ToList(), at);
             var moved = list[at];
             list.RemoveAt(at);
-            list.Insert(place, letGo ? (moved.Name, moved.Job with { Held = false }) : moved);
+            list.Insert(place, moved);
+            if (letGo) list = list.Select(j => (j.Name, j.Job with { Held = false })).ToList();
             var after = list.Select(j => j.Job).ToList();
             Assert.True(DownloadQueue.IsNext(after, place), "it must be the next one afterwards");
             Assert.False(DownloadQueue.CanGoFirst(after, place), "and not be offered again");
@@ -133,12 +134,15 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void AHeldDownloadPutFirstGoesOnWithTheQueue()
+        public void AHeldDownloadPutFirstSetsTheHeldOnesGoingWithTheQueue()
         {
             // Pause all held a and b; x was added afterwards and isn't held, so the queue goes on without them.
             var list = First("b", ("r", Started(DownloadState.Downloading)), ("a", Queued(held: true)), ("b", Queued(held: true)), ("x", Queued()));
+            Assert.Equal("rbax", Names(list));
             Assert.Equal("b", StartsAfterwards(list));
-            Assert.True(list.Single(j => j.Name == "a").Job.Held);
+            Assert.DoesNotContain(list, j => j.Job.Held); // a isn't left behind, still saying "Queued"
+            // One that isn't held changes nothing for those that are.
+            Assert.True(First("y", ("r", Started(DownloadState.Downloading)), ("a", Queued(held: true)), ("x", Queued()), ("y", Queued())).Single(j => j.Name == "a").Job.Held);
             // Steam's download runs on after Pause all, with only held ones behind it.
             list = First("b", ("r", Started(DownloadState.Downloading, canPause: false)), ("a", Queued(held: true)), ("b", Queued(held: true)));
             Assert.Equal("rba", Names(list));

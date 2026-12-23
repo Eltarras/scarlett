@@ -1215,6 +1215,12 @@ namespace Scarlett.Surfaces
 
         private bool FocusedCanGoFirst => FocusedJob is { } job && DownloadManager.CanGoFirst(job);
 
+        private void PutFirst(DownloadJob job)
+        {
+            DownloadManager.DownloadFirst(job);
+            UpdateDownloadRows(); // a tap on the mark changes nothing in the queue, but moves the cursor there
+        }
+
         /// <summary>To the next button of the row; Download first is passed over where it isn't offered.</summary>
         private void StepColumn(int by)
         {
@@ -1263,14 +1269,14 @@ namespace Scarlett.Surfaces
                     else if (job.CanPause) DownloadManager.Pause(job);
                     else _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));
                     return true;
-                case PadButton.A when job != null && _dlCol == FirstColumn: DownloadManager.DownloadFirst(job); return true;
+                case PadButton.A when job != null && _dlCol == FirstColumn: PutFirst(job); return true;
                 case PadButton.A or PadButton.X when job != null:
                     if (!job.Active) DownloadManager.Remove(job);
                     else _host.Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", job.Title), L10n.Get("CancelDownload"), () => DownloadManager.Cancel(job));
                     return true;
                 // Before Download first: a job that failed for space may never have started.
                 case PadButton.Y when job != null && NeedsSpace(job): _host.OpenStorageToFreeSpace(); return true;
-                case PadButton.Y when job != null: DownloadManager.DownloadFirst(job); return true;
+                case PadButton.Y when job != null: PutFirst(job); return true;
                 default: return true;
             }
             UiSound.Play(ElementSoundKind.Focus);
