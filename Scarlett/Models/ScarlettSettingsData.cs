@@ -90,12 +90,17 @@ namespace Scarlett.Models
         /// Epic games started through Legendary) or "always". Anything else counts as "auto" (AchievementPopupRule.ModeFor).
         /// </summary>
         public string? AchievementPopups { get; set; } = "auto";
+        /// <summary>
+        /// The notice for a friend's new message: "off", or "outside-games" (while Scarlett is in front). Anything else counts
+        /// as "outside-games" (MessagePopupRule.ModeFor).
+        /// </summary>
+        public string? MessagePopups { get; set; } = "outside-games";
         /// <summary>How the pop-up looks: "capsule", "card", "chip" or "tile" (AchievementPopupLook.StyleFor).</summary>
         public string? AchievementPopupStyle { get; set; } = "capsule";
         /// <summary>Where it shows over the game: "top-left", "top", "top-right", "bottom-left", "bottom" or "bottom-right".</summary>
         public string? AchievementPopupPosition { get; set; } = "bottom";
-        /// <summary>Kept in the Credential Locker (SecretStore), not in the settings file.</summary>
-        [JsonIgnore] public string? SteamGridDbApiKey { get => Scarlett.Services.SecretStore.Get("SteamGridDB"); set => Scarlett.Services.SecretStore.Set("SteamGridDB", value); }
+        /// <summary>Kept in the Credential Locker, not in the settings file. Saved with SecretStore.Set, which says when Windows refuses it.</summary>
+        [JsonIgnore] public string? SteamGridDbApiKey => Scarlett.Services.SecretStore.Get("SteamGridDB");
         public string? LinkedSteamId { get; set; }
         public Dictionary<GamepadInputId, int> DefaultControllerMap { get; set; } = new();
         public Dictionary<string, Dictionary<GamepadInputId, int>> GameControllerMaps { get; set; } = new();
@@ -199,8 +204,8 @@ namespace Scarlett.Models
         /// that isn't a game is in front. Replaced, never changed in place: the output thread reads it.
         /// </summary>
         public DesktopControlsSettings DesktopControls { get; set; } = new();
-        /// <summary>Optional: local-currency prices for Epic / GOG in the unified store.</summary>
-        [JsonIgnore] public string? IsThereAnyDealKey { get => Scarlett.Services.SecretStore.Get("IsThereAnyDeal"); set => Scarlett.Services.SecretStore.Set("IsThereAnyDeal", value); }
+        /// <summary>Optional: local-currency prices for Epic / GOG in the unified store. Kept and saved as the SteamGridDB key.</summary>
+        [JsonIgnore] public string? IsThereAnyDealKey => Scarlett.Services.SecretStore.Get("IsThereAnyDeal");
         /// <summary>Keys saved in plain text by older versions; moved to the Credential Locker on load.</summary>
         [JsonPropertyName("SteamGridDbApiKey"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? LegacySteamGridDbApiKey { get; set; }
@@ -222,6 +227,11 @@ namespace Scarlett.Models
         public Dictionary<string, string> GameRunsAs { get; set; } = new();
         /// <summary>The Steam account (64-bit Steam ID) a Steam game starts with, keyed by game; none: whichever is signed in.</summary>
         public Dictionary<string, string> GameSteamAccounts { get; set; } = new();
+        /// <summary>
+        /// What a game does while the menu or Scarlett is in front of it, keyed by game (BehindScarlettRules.Write); none:
+        /// as <see cref="InGameMenuPause"/> says, or kept running for a streaming app Scarlett knows.
+        /// </summary>
+        public Dictionary<string, string> GameBehindScarlett { get; set; } = new();
         /// <summary>Games and apps you hid (by game key): not on Home or in the Library, only under Library → Hidden.</summary>
         public List<string> HiddenGames { get; set; } = new();
         /// <summary>Show a message and a dot on Settings when a new version is out.</summary>
@@ -244,6 +254,14 @@ namespace Scarlett.Models
         public System.DateTime? DriversCheckedAt { get; set; }
         /// <summary>Drivers already announced with a toast (DriverPackage.Key), so each is mentioned once.</summary>
         public List<string> DriversAnnounced { get; set; } = new();
+        /// <summary>Drivers installed that a restart finishes: read again after it.</summary>
+        public List<DriverInstallRecord> DriversAwaitingRestart { get; set; } = new();
+        /// <summary>Drivers whose installer finished and left the earlier driver running (DriverPackage.Key): not downloaded again by themselves; the latest 20.</summary>
+        public List<string> DriversWithoutEffect { get; set; } = new();
+        /// <summary>A repair of the graphics driver that was started: taken up by the next Scarlett when this one closes meanwhile.</summary>
+        public DriverRepairRecord? DriverRepair { get; set; }
+        /// <summary>The catalog's SHA-256 of installers that came with another hash or signer: not downloaded ahead again.</summary>
+        public List<string> DriversNotTrusted { get; set; } = new();
         /// <summary>
         /// Theme catalogue notices already given ("id@version" for an update, "blocked:id" for a block of the theme in
         /// use), so each is said once; the latest 50 (CatalogueNotices.Remember).
@@ -395,7 +413,7 @@ namespace Scarlett.Models
         /// <summary>
         /// Hold the game (frozen where it is) while the in-game menu is open, and while Scarlett is in front of a game left
         /// running (HomeGameHold). A game that can't be frozen gets Esc as the menu opens (pauses most games) and again on
-        /// Resume, and keeps running behind Scarlett.
+        /// Resume, and keeps running behind Scarlett. A game can have a choice of its own (<see cref="GameBehindScarlett"/>).
         /// </summary>
         public bool InGameMenuPause { get; set; } = true;
         /// <summary>
@@ -410,6 +428,11 @@ namespace Scarlett.Models
         /// only once that key is set there (GameMenuSurface.MenuPressDiscordKey); presses after that go straight through.
         /// </summary>
         public bool DiscordKeysExplained { get; set; }
+        /// <summary>
+        /// Settings → In game → Rest while playing (experimental): 30 s into a game, Scarlett lets go of Home's, the game
+        /// page's and Friends' pictures and gives back the memory it isn't using (ShellPage.Rest.cs). Off by default.
+        /// </summary>
+        public bool RestWhilePlaying { get; set; }
         /// <summary>
         /// The order of the menu's tabs as the player arranged it (Settings → In game → Arrange tabs), by key: a built-in
         /// tab's entry ID ("game", "system") or a plugin tab's ("pluginid/tabid"). A plugin tab's key stays while its
@@ -494,6 +517,8 @@ namespace Scarlett.Models
         /// <summary>The Home tile theme ID (see <see cref="HomeTheme"/>).</summary>
         public string HomeTileStyle { get; set; } = "square";
         public bool HideHomeGameLogos { get; set; }
+        /// <summary>How the Library sorts its games (a LibrarySort by name: "Recent", "Alphabetical", "MostPlayed").</summary>
+        public string LibrarySort { get; set; } = "Recent";
         /// <summary>Show emulated games as ordinary covers instead of their platform's cartridge or case.</summary>
         public bool HideEmulatedCartridges { get; set; }
         /// <summary>Emulators you added yourself (Add emulated games → Add another emulator).</summary>
@@ -516,7 +541,7 @@ namespace Scarlett.Models
     /// <summary>A tile placed on Quick access's Command Center board (ScarlettSettingsData.CommandCenterTiles).</summary>
     public sealed class CommandCenterTile
     {
-        /// <summary>The tile's ID (GameMenuEntries.Tiles: "power", "bright", "vol"…).</summary>
+        /// <summary>The tile's ID (GameMenuEntries.Tiles: "power", "ov", "fps"…).</summary>
         public string Id { get; set; } = "";
         /// <summary>Across both of the card's columns; otherwise one.</summary>
         public bool Wide { get; set; }

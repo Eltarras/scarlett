@@ -54,7 +54,23 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("StorePage"), Glyph = "",
                     IsOn = () => !d.HideStore, Adjust = _ => { d.HideStore = !d.HideStore; Saved(nameof(d.HideStore)); } },
                 new() { Label = L10n.Get("FriendsPage"), Glyph = "",
-                    IsOn = () => !d.HideFriends, Adjust = _ => { d.HideFriends = !d.HideFriends; Saved(nameof(d.HideFriends)); } },
+                    IsOn = () => !d.HideFriends, Adjust = _ => { d.HideFriends = !d.HideFriends; Saved(nameof(d.HideFriends)); Settings.Rebuild(); } },
+                // Without the Friends tab no messages are read.
+                .. (d.HideFriends ? [] : MessageRows()),
+            ];
+        }
+
+        /// <summary>The notice for a friend's new message, under the Friends tab's switch.</summary>
+        private PadRow[] MessageRows()
+        {
+            var d = SettingsStore.Data;
+            string[] modes = [MessagePopupRule.Off, MessagePopupRule.OutsideGames];
+            return
+            [
+                new() { Label = L10n.Get("MessagePopups"), Glyph = "\uE8BD", Indent = true, Detail = L10n.Get("MessagePopupsDescription"),
+                    Options = [L10n.Get("Off"), L10n.Get("MessagePopupsOutsideGames")],
+                    Selected = () => Array.IndexOf(modes, MessagePopupRule.ModeFor(d.MessagePopups)),
+                    Choose = i => { d.MessagePopups = modes[i]; Saved(nameof(d.MessagePopups)); } },
             ];
         }
 
@@ -87,7 +103,8 @@ namespace Scarlett.Surfaces
                     Detail = L10n.Get("AchievementPopupsDescription"),
                     Options = new[] { L10n.Get("Off"), L10n.Get("AchievementPopupsAuto"), L10n.Get("AchievementPopupsAlways") },
                     Selected = () => Array.IndexOf(modes, AchievementPopupRule.ModeFor(d.AchievementPopups)),
-                    Choose = i => { d.AchievementPopups = modes[i]; Saved(nameof(d.AchievementPopups)); } },
+                    // The style and position rows below come and go with it.
+                    Choose = i => { d.AchievementPopups = modes[i]; Saved(nameof(d.AchievementPopups)); Settings.Rebuild(); } },
                 // Style and position only while there are pop-ups to show.
                 .. (AchievementPopupRule.ModeFor(d.AchievementPopups) == AchievementPopupRule.Off ? [] : AchievementPopupLookRows()),
             ];

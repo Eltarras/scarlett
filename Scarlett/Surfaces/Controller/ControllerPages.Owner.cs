@@ -5,7 +5,6 @@ using Scarlett.Services;
 using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Scarlett.Surfaces
 {
@@ -29,11 +28,12 @@ namespace Scarlett.Surfaces
             string title = L10n.Get("ButtonControl");
             var panel = NewMappingPage(title);
             var shape = new List<string>();
-            void Build() => SetRowsKeepingFocus(panel, shape, ButtonOwnerRows(), null);
-            // Opens on the choice that applies.
-            var rows = ButtonOwnerRows();
-            shape.AddRange(rows.Select(row => (row.Header ? "#" : "") + row.Label));
-            panel.List.SetRows(rows, rows.FindIndex(row => row.Label == (ControllerMap.LeftToMaker ? "Armoury Crate" : "Scarlett")));
+            void Build()
+            {
+                var rows = ButtonOwnerRows();
+                // Opens on the choice that applies.
+                SetRowsKeepingFocus(panel, shape, rows, null, first: rows.FindIndex(row => row.Label == (ControllerMap.LeftToMaker ? "Armoury Crate" : "Scarlett")));
+            }
             Build();
             RebuildOnChange(panel, Build);
             AddMenuPreview(panel, () => panel.List.Current?.Preview?.Invoke());

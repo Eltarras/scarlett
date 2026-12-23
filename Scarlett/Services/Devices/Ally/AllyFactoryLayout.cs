@@ -26,7 +26,7 @@ namespace Scarlett.Services.Devices
         internal const int First = 5, FirstWithPaddle = 16, Second = 27, SecondWithPaddle = 38;
 
         private const byte Pad = 1, Key = 2, Combination = 4, Media = 5;
-        // Keyboard codes as the chip takes them (PS/2 set 2 style, as AllyController.BuildKeyCodes).
+        // Keyboard codes as the chip takes them (PS/2 set 2 style, as AllyChipReports.BuildKeyCodes).
         private const byte Win = 0x82, Shift = 0x88, Ctrl = 0x8C, Esc = 0x76, Tab = 0x0D, D = 0x23, N = 0x31, P = 0x4D;
         /// <summary>The back paddles' own codes, by which Armoury Crate and the chip know them.</summary>
         private const byte LeftPaddle = 0x8E, RightPaddle = 0x8F;

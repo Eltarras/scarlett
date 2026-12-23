@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Scarlett.Controls;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
@@ -189,6 +190,8 @@ namespace Scarlett.Pages
         {
             if (_busy) return;
             _busy = true;
+            // The button pressed loses the focus while it is disabled, and gets it back when the sign-in didn't go through.
+            var pressed = XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as Button : null;
             foreach (var button in _actions.Keys) button.IsEnabled = false;
             Hint.Text = L10n.Get("ConnectingToEpicGames");
             try
@@ -210,6 +213,12 @@ namespace Scarlett.Pages
             {
                 _busy = false;
                 foreach (var button in _actions.Keys) button.IsEnabled = true;
+                if (!_epicLinked && pressed != null)
+                    DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+                    {
+                        // Not once the page has been left: its buttons are gone then.
+                        if (_actions.ContainsKey(pressed)) pressed.Focus(FocusState.Keyboard);
+                    });
             }
 
             if (_epicLinked && IsShowingAccount(from))

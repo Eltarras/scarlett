@@ -76,6 +76,9 @@ namespace Scarlett.Surfaces
             await LoadOwnedFrom(GameSource.Steam, StoreCatalog.SteamOwnedAsync(force: true));
         }
 
+        /// <summary>The player signed in to Steam again: its full library is read again once the new sign-in arrives.</summary>
+        public void SteamSignedInAgain() => _steamOwnedWithSession = false;
+
         private async Task LoadOwnedFrom(GameSource source, Task<List<StoreItem>> fetch)
         {
             {

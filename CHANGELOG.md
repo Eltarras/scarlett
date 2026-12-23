@@ -16,6 +16,314 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Armoury Crate is off and the buttons are Scarlett's. First-run setup asks this too when you keep Armoury Crate in
   control. Also, Scarlett no longer changes the buttons before first-run setup is finished, and saving a setting no
   longer sends it everything again. Not tried on a handheld yet.
+- **Friends: a new page, with messages.** Your friends are on the left, those with new messages first, and the one you
+  pick is on the right under a banner of their game with the last messages between you. **X** opens the conversation:
+  answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as not
+  sent unless Xbox really lists it. Steam friends' messages open on Steam's own chat page inside Scarlett; Epic's can't
+  be shown yet. The Friends tab's icon counts the unread conversations, and a new message is announced while Scarlett
+  is in front (Settings → Home → **Message pop-ups**). Nothing is checked while you play. Epic friends are now listed
+  under Status unknown, as Epic doesn't say who is online, instead of Offline, and an empty page says what to do and has
+  a button for it. A service you aren't signed in to
+  has its own filter ("Xbox: sign in"), which takes you to its account. When a service's sign-in has ended, or its friends couldn't be loaded, a line over the list says so and
+  what to do, instead of those friends just missing. The Xbox sign-in this uses isn't approved by Microsoft. Not tried on a handheld yet.
+
+- **Themes: the Friends tab has a title part and a messages action.** `friends.title` is the page's name and counts, and
+  `friends.chat` opens the messages with the friend picked. Layouts without them keep working.
+
+- **Fixed: Steam's questions couldn't be answered while a game was starting.** Offline, Steam asks whether to play
+  without syncing before it starts the game. Going to Steam with Task View put the loading screen straight back over
+  it. Steam now stays in front when you go to it, and Y goes back to the loading screen. Y also shows the question
+  itself rather than Steam's main window, and a question Steam asks while its window is shown is no longer hidden
+  behind it. The same goes for the other launchers. Not tried on a handheld yet. Reported by
+  [kyleconrad](https://github.com/kyleconrad) in [#387](https://github.com/Eltarras/scarlett/issues/387).
+
+- **Desktop controls stay out of Task View, and switching automatically is a choice.** Task View opened by Scarlett in
+  Xbox mode turned desktop controls on, so a mouse pointer took over, X opened the keyboard instead of closing an app
+  and the left stick didn't move. It is now a controller screen: the left stick and D-pad move between windows, A opens
+  one, X closes it and B leaves. Desktop controls also no longer switch on for Start, Search, the notification centre,
+  Quick settings and Windows' other Xbox mode screens, which Windows drives with the controller. When you open one from
+  the desktop, the pointer and the mouse buttons keep working over it. New in **Settings → Desktop controls**: **Switch
+  on automatically**, on by default. Turn it off and the controller stays a controller until you turn desktop controls
+  on yourself, in the Command Center or with a button set to it. They then stay on until you turn them off the same way
+  or Scarlett closes. With desktop controls off in Settings, the button or tile that turns them on now acts on the app
+  in front, where it did nothing or changed an app used earlier. Your per-app and per-game choices are kept. Task View's keys in Xbox mode aren't tried on a
+  handheld yet.
+
+- **Steam games download while another Steam game is open or suspended.** Scarlett asks the running Steam to start a
+  download, which needs no restart. If that failed once, for example just after waking, before the network was back, the
+  download waited until every Steam game had closed. It now asks again as soon as the network or your Steam sign-in is
+  back, and every few minutes otherwise, renewing the sign-in first. When it is the sign-in that is missing or has
+  expired, the download says so and has a **Sign in** button. Steam itself doesn't download while a game runs unless its
+  own Allow downloads during gameplay setting is on: a download it holds back now says so and lets the rest of the queue
+  go on, and for a suspended game Scarlett asks Steam once to go on with it. A download that was waiting for a game
+  to close when Scarlett closed is back in Downloads after a restart, and canceling one never removes a game that is
+  installed with an update due. Steam is still never restarted while a Steam game runs or is suspended, and now also not
+  while Scarlett is starting a game. Not tried on a handheld yet.
+
+- **Removing the Xbox button's HidHide set-up no longer says it is done when it isn't.** If HidHide didn't answer, its
+  settings kept Scarlett's entries while Scarlett forgot them. Now nothing is changed, and you can try again. Two more
+  fixes: on the Legion Go, temperature and fan speed no longer stand still after Windows sets its clock back; and in a
+  theme that draws its own lists, moving no longer puts the cursor on an empty list where you can't see it, and A, X, Y
+  or ≡ brings it back when the list it was on goes away. Not tried on a handheld yet.
+
+- **Text that still showed in English is now translated.** Settings, plugins, driver updates, game presets, the update
+  channel and other newer parts had English text left in Arabic, Spanish, Indonesian, Italian, Brazilian Portuguese and
+  Simplified Chinese; every text now has a translation in each of them. Misspelled, wrong or outdated text was
+  corrected too, most of it in Italian. The new text was translated by machine, so corrections are welcome. A few
+  texts, in English as well, that sent you to a place in Settings that has moved now name the right one.
+
+- **Names and featured games are no longer cut short on narrow screens.** With a large Interface size and the Blades
+  theme, the featured game in Game Pass and the Store was squeezed into a strip with two letters of its title: the lists
+  beside it now give way first. In Settings, rows with a slider (the power levels, the pointer's speed, a
+  drive) had no room left for their name at 125 %, and their value and right arrow ran out of the row: the bar is now
+  shorter there, or left out, and a long choice such as "When the store doesn't show one" goes on two lines. On the
+  set-up and update pages, Up and Down now scroll text that doesn't fit where there is no list to choose from, and a wide choice goes under its name. The second line of
+  each button on the controller page is no longer cut off at the bottom. In the Library, the name on a game without a cover no longer runs under its store
+  icon, and the buttons at the bottom say Select, not Play, on the tile that adds a game. Not tried on a handheld yet.
+
+- **Fixes on Home, the game page and the living room pages.**
+  - A keyboard works as soon as Scarlett starts. Its keys did nothing until you pressed Tab or clicked something.
+    They also keep working after Tab, and after a click or a touch on an empty part of the screen.
+    Y opens search without typing a "y" into it.
+  - The last game's time played and achievements no longer stay under Home's title when you move on to the Library tile.
+  - The hints at the bottom follow at once when you suspend or resume a game with Y.
+  - Renaming a game you added yourself, or an emulated one, shows the art for its new name right away.
+  - Leaving the Wi-Fi page while it looks for networks no longer opens a password box over the page you went to.
+  - A few words that were always in English are translated: Open, Resume, and the message when artwork can't be loaded.
+
+- **Fixes in Settings, the sign-ins and first-run setup.** Not tried on a handheld yet.
+  - Closing Settings with the Xbox sign-in's code on screen now ends that sign-in. It went on unseen until the code
+    ran out, and themes couldn't be changed meanwhile.
+  - A plugin's own Settings page is up to date when you open it again after closing Settings from it.
+  - Download on an Epic game while signed out no longer opens the Epic sign-in twice, or over a screen you went on to.
+  - After Clear this map, the list of controller maps shows the new number of changes.
+  - Achievement pop-ups: Style and Position come and go as soon as the pop-ups are turned on or off.
+  - Declining Windows' administrator prompt on the Legion Go's control page, or an Epic sign-in that didn't work in
+    setup, leaves the highlight on the button you pressed, so A tries again.
+  - The Xbox mode setup screen says so when a step couldn't be opened, and declining the tool's prompt there can't
+    close Scarlett.
+  - An API key that Windows refuses to store is no longer reported as saved: Scarlett says so, keeps the page open with
+    the key you typed, and keeps the key you had before.
+  - Report a problem: pressing A twice no longer opens the report twice, and leaving while it is being sent shows the
+    answer, with the report's ID, as a notification instead of opening a page over where you are.
+
+- **Your Epic games, play times and store prices no longer go missing or read wrong after a bad connection or an
+  unlucky moment.**
+  - Epic games you own but haven't installed stay in the Library when Scarlett starts before the network is up.
+  - Steam play times stay when Steam is still writing its file as a game closes.
+  - A source turned on, or a download that finishes, while the Library is being scanned now shows up when the scan ends.
+  - Store prices from 1,000 up are read right, so games priced in yen, won or rupees show their discount and the
+    cheapest store is the right one. A game that is free soon no longer says it was 0 before.
+  - A Steam download is no longer reported as failed because Steam was busy with its file for a moment.
+  - Uninstalling a Steam game never deletes anything but that game's own folder. If another game uses the folder too, or
+    Steam's records don't make clear whose it is, Scarlett leaves everything in place and asks you to uninstall the game
+    from Steam. If a file is in use, the game stays listed so you can try again, and Steam starts again either way.
+  - A plugin keeps running when its update fails, the glow around a card follows new artwork, artwork that couldn't be
+    looked up for a moment is looked up again, and setting the clock back no longer takes play time away.
+
+  Not tried on a handheld yet.
+
+- **A power cut in the middle of a save no longer resets Scarlett.** If the battery died or Scarlett was ended just as it
+  saved, the file could be left empty or cut short. The next start then opened first-run setup, or was missing the
+  games you added, your play times, your record of achievements or the art you picked, and the next save made that
+  permanent. Each save is now written beside the old file and only then takes its place, and the version before is
+  kept: if a file is damaged all the same, Scarlett goes back to that version and puts the damaged one aside. A file
+  that another program holds for a moment, such as an antivirus scan, is no longer taken for an empty one either. Not
+  tried on a handheld yet.
+
+- **Legion Go: setting the power limit to Not set gives power back.** Stepping the limit down past the lowest value to
+  Not set showed Not set, but the last limit, usually the lowest, stayed, and games could run very slowly with no limit
+  shown. The same happened when the charger was plugged in or out and only the other power source had a limit. Scarlett
+  now gives power back once, as it already did when a game with its own limit closed: the Legion Go leaves Custom mode
+  for the mode it had before. A ROG Ally gets its earlier Windows power plan back, with CPU boost still off if you
+  turned it off; its firmware may still keep the last limit until another one is set. Not tried on a handheld yet.
+
+- **Sleep no longer freezes Scarlett while a game is frozen.** With Enhanced sleep off, choosing Sleep with a game
+  held by Quick Resume, or held behind Scarlett or its menu, could leave Scarlett stuck on screen until that game was
+  closed. Scarlett no longer waits for it. Not tried on a handheld yet.
+
+- **A key held with a mapped button stays held.** A keyboard key that Scarlett types for a button (a sprint key, say)
+  was let go whenever a setting was saved, and on a ROG Ally every two minutes, and it stayed off until every mapped
+  button had been released. On an Ally, saving a setting can still cut short a key held with a back paddle. Not tried on
+  a handheld yet.
+
+- **Home no longer comes up over another game or app in your library, or over what you are doing in Scarlett, when an
+  earlier game ends.** When a game you had started earlier ended while you played another, Scarlett came to the front
+  over it, and when it ended while you were in Scarlett, Settings and any open panel closed. A game you resumed from
+  Quick Resume now also brings you back to Home when you quit it, as one you started does. A game that fails to start
+  says why again, instead of always "didn't open a window". A game in Quick Resume that has left the library comes to
+  the front when you resume it from the menu. If a game you resume can't be brought back, Scarlett says so, and one
+  that Windows wouldn't unfreeze stays in Quick Resume to try again. Buttons pressed while the Quick Resume screen is
+  up no longer act on the page behind it. Not tried on a handheld yet.
+
+- **Pause all pauses the whole download queue, and the Store and Game Pass get over a lost connection.** Pause all
+  stopped the current download but the next one in the queue started at once. Now nothing in the queue starts until you
+  choose Resume all, resume one of the downloads, or choose Download now; a game you install afterwards still
+  downloads. Steam downloads already under way or waiting for a game to close are not paused: Scarlett can't pause those.
+  Resume all goes on with one download at a time, in order. Pausing an Xbox or Epic download while it is still starting
+  now works too. A queue paused this way no longer keeps the device awake in download mode, and it stays paused after
+  sleep.
+  Move up and Download now show the new order straight away, with the highlight staying on the download you moved. Game
+  Pass opened without a connection stayed empty until a restart: it now tries again when you come back to it, and so
+  does the Store's Game Pass shelf. All games no longer opens an empty page while Game Pass is loading. A Store search says that it failed when no store could be reached, instead of that
+  nothing was found, and "Searching for" no longer stays up after you delete a letter. Screenshot and artwork
+  thumbnails are kept between restarts instead of being downloaded again each time, and the leftover copies are deleted
+  once. A download's time left and its badge now follow Scarlett's language. Not tried on a handheld yet.
+
+- **The in-game menu no longer keeps an invisible question open, and says what really happened.** With Close game's
+  question on screen, touching another kind of controller (Xbox or PlayStation) redrew the menu without the question,
+  and the next A still closed the game with unsaved progress lost. The question, or a list of options, now closes when
+  the menu is redrawn. A game Windows won't let Scarlett close (one running as administrator, or protected by its
+  anti-cheat) is no longer announced as closed: the menu, Quick access, Home and the living-room menu say that Windows
+  refused. Pressing Airplane mode twice, quickly or because a radio didn't switch, no longer leaves Wi-Fi or Bluetooth
+  off afterwards. The Achievements tab says when a game has no achievements, when you need to sign in and when the list
+  couldn't be loaded, in place of "aren't ready yet" each time. A charge limit the device refuses is now reported and
+  put back, in the menu and in Settings, on a Legion Go too. A menu opened from ≡ Options no longer shows the text of
+  the one under it. Not tried on a handheld yet.
+
+- **Repair the graphics driver on a Legion Go 2.** Settings → Updates and about → Drivers can now delete the graphics
+  driver, with its old stored copies, and install Lenovo's again: for a damaged or misbehaving one, not for a newer one.
+  Lenovo's package is downloaded, checked and unpacked first, and your driver copied, before anything is deleted. If the
+  fresh one doesn't work, your copy goes back at once. Scarlett says beforehand what the screen may do and what to do if
+  the picture stays away. Not tried on a handheld yet.
+
+- **Drivers: Scarlett says what is really running, and has updates ready.** In Settings → Updates and about → Drivers on
+  a ROG Ally or Legion Go, the maker's newer drivers now download by themselves while the handheld is on the charger, on
+  a connection that isn't paid by use, with no game running and nothing else downloading. Installing is still your press.
+  Afterwards, and again after the restart, Scarlett reads the driver from the device and says which one is running, or
+  that the installer finished and changed nothing. If the new driver doesn't work, the earlier one is put back at once,
+  or offered after the restart. When there is nothing newer the page says why: whose newest you have, when it was made
+  and when it was posted. When Lenovo's or ASUS's list doesn't answer it says so, in place of "nothing newer". AMD
+  Software has its own line. Not tried on a handheld yet.
+
+- **Legion Go 2: RSR and AFMF should no longer need AMD Software open.** Lenovo's graphics driver only takes these
+  changes while AMD Software's background service runs, and can't even say it has RSR without it, so Scarlett hid RSR.
+  Scarlett now starts that service by itself, without a window, a little after it opens or the screen comes on, and
+  waits if a game is loading. RSR stays in the in-game menu and Settings until the driver has answered, and a game preset's RSR is set as
+  soon as it does. A change the driver turns down is tried again for a few seconds, and one made as the screen goes off
+  waits until it is back on. The frame rate limit is also
+  written so that this driver takes it at once: until now it could switch on with an earlier number, such as 60 in
+  place of 30. The service takes some memory; how much on a Legion Go 2 hasn't been measured. Not tried on the device
+  yet. Devices with AMD's own desktop install, such as the ROG Ally, work as before.
+
+- **Friends: three faults fixed.** At a larger Interface size the picked friend's game had so little room beside its art
+  that the title broke in the middle of a word ("Hade / s") and the lines around it were cut off; the art is now smaller
+  there. A long name under it ends in "…" instead of being cut through a letter. And when Steam, Epic or Xbox doesn't
+  answer once, its friends stay in the list instead of disappearing until the next try (after ten minutes they show as
+  offline), and the page says it couldn't reach them rather than asking you to link an account you have linked.
+  Signing in to Epic Games also loads your Epic friends at once.
+
+- **Less work when the cursor moves to the header, the Library's rail or a search bar.** Each such move redrew the
+  highlight of every tab, also of those that weren't on screen. Now only the tab you see (and one still sliding in or
+  out) is redrawn; a tab gets its highlight when it shows again, as it already did on a tab switch. Nothing looks
+  different. Not tried on a handheld yet.
+
+- **Experimental: Scarlett can rest while you play.** With Settings → In game → **Rest while playing (experimental)**
+  on, once a game has been on screen for 30 seconds Scarlett lets go of the pictures on Home, game pages and Friends
+  and gives back memory it isn't using, leaving more for the game. Everything keeps running: buttons, power, sleep,
+  the overlay and Quick Resume work as before, and Quick access and the in-game menu keep what they show. Home's
+  covers fade back in when you return. Off by default. Not tried on a handheld yet.
+
+- **The memory a suspended game frees is shown rounded.** The note after suspending a game read like "2.0974502563476562
+  GB of memory freed"; it now reads "2.1 GB".
+
+- **Pictures take less memory.** The game art in the in-game menu and Quick access is kept for the last few pictures
+  instead of every one shown since Scarlett started. The Quick Resume screen and the screenshot viewer let go of their
+  picture when they close, and fewer of the blurred backgrounds behind Game Pass and the Store are kept. Art or an app
+  icon replaced on disk while Scarlett runs could stay the old picture in those two menus until a restart; the new one
+  is now read. Not tried on a handheld yet.
+
+- **Less work beside a running game.** The clip recorder behind Quick Resume's clips takes and packs each frame with
+  less processor time, and keeps its buffers between frames; the clips look the same, except that very small text is a
+  little rougher. The watch that brings you back to Home when a game closes reads fewer programs again each time, play
+  time is counted off the thread that draws Scarlett, and the overlay's graphics load is one reading instead of one per
+  program, which also notices a newly started game sooner. Not tried on a handheld yet.
+
+- **Settings opens faster and moves more smoothly.** Moving through the categories and their rows redrew the button
+  hints and the whole pane on the right at every press, and opening Settings drew every category's rows before showing
+  the first. Now only what changed is drawn, a category's rows are made when you first go to it and kept while Settings
+  is open, and Scarlett's words are read from its language file once. It looks and works as before. Not tried on a
+  handheld yet.
+
+- **Quick access opens sooner after the first time, and its volume and brightness sliders answer faster.** Quick
+  access now keeps its card and Game tab from one opening to the next, beside a game and over Home, and builds them
+  again when something on them has changed. (Over Home it was meant to do this already, but had stopped.) A press on a
+  slider used to wait for Windows to change the sound before the slider moved. Now it moves first and the level goes
+  to Windows in the background, the last one you picked always last. Not tried on a handheld yet.
+
+- **Brightness and volume are sliders in the menu, on every tab.** Quick access (over a game and on Home) and the
+  in-game menu have both in a slim column down their left side, brightness over volume. Move to one like anything else
+  in the menu, press A to select it, change it with up and down, and press A or B when you are done. You can also drag
+  them with a finger, and tap the volume icon to mute. They are one level for everything, never a game's own. Their
+  tiles and rows in Command Center, Performance and System are gone, and the other tiles move up; a board you arranged
+  keeps its order. The Game Bar widget keeps its own. Not tried on a handheld yet. Suggested by Cryptosporidium96 on
+  Discord.
+
+- **APU power is shown on more devices.** The performance overlay and Command Center showed "—" for APU power on some
+  handhelds, an original ROG Ally among them. Scarlett asked Windows for one energy meter by name ("Apu Power"), which
+  not every device has. It now looks through the meters Windows lists, and where that one is missing it reads the
+  processor package's, which covers the cores and the built-in graphics. The check that the power limit holds uses the
+  same reading. Windows' "Power Meter" is not used: that is the battery's, so it covers the whole device and reads 0
+  when plugged in (Scarlett shows that as Total draw). Where no meter gives the APU's power it still shows "—", and the
+  log now lists the meters found. Not tried on an original Ally yet. Reported by Shoigh on Discord,
+  who traced it to the counter Scarlett asks for.
+
+- **Choose what each game does while Scarlett is open.** ≡ Options on a game has a new row, **When Scarlett is open**.
+  *Use normal* follows Settings → In game → Pause in the menu and in Scarlett, as before. *Freeze* stops the game even
+  with that setting off (a game with anti-cheat still can't be frozen, and the row says so). *Press Esc* presses Esc as
+  the menu opens and again when you resume. *Keep running* leaves the game alone: it is not paused in the menu or
+  behind Scarlett, and not suspended when you start another game, for online and idle games and for streams, which
+  drop when they are frozen. Suspend still works, and sleep still freezes the game if you have that on. Moonlight,
+  chiaki-ng and PXPlay added to the Games tab keep running unless you choose otherwise. Resuming a game that ran on
+  under the menu also waits, for up to half a second, until you let go of the button, so the game no longer takes that
+  press. An app that reads the controller in the background can still react to presses in the menu; some, such as
+  chiaki-ng, have a setting for that. Not tried on a handheld yet. Suggested by Naoya and the meowser on Discord.
+
+- **The screen no longer jumps to another brightness when a game starts.** Brightness is one level everywhere, never a
+  game's own. Scarlett doesn't keep one per game, but on a ROG Ally it moves to another Windows power plan when a
+  game's power limit falls in another mode (Silent, Performance or Turbo), and each plan has a brightness of its own.
+  Scarlett now gives the plan the brightness you have before switching to it, watches it for two seconds and puts it
+  back if it moved all the same. The same goes for turning CPU boost on or off and for handing control back to
+  Armoury Crate. The brightness slider is also read afresh each time a menu opens, so the first press no longer steps
+  from an old value. Not tried on a device yet: if the screen still jumps, Report a problem includes what Scarlett
+  found (the lines that start with `[Brightness]`). Reported by Cryptosporidium96 on Discord.
+
+- **Living-room PC: Settings says when Windows' Xbox mode keeps Game Bar on the Xbox button.** With the Xbox button set
+  to open Quick access or the in-game menu, Scarlett turns off Windows' own Game Bar shortcut on it, but in Xbox mode
+  Windows can open Game Bar all the same. While Xbox mode is on, a line under Settings → In game → **Open Quick access
+  instead of Game Bar** (or under **Menu button**, when that is the Xbox button) now says so, and **Leave Xbox mode**
+  below it goes back to the desktop with Scarlett still open. Scarlett doesn't need Xbox mode on a living-room PC. So
+  far Xbox mode has only been seen doing this with the built-in controller of a ROG Xbox Ally X, not with a separate
+  one on a desktop PC, and the new row has not been tried on a PC yet. Game Bar opening on the Xbox button was reported
+  by heksesang and mirotaro on Discord, and in report SR-W9ALH.
+
+- **Fixed: a game's page at a larger Interface size.** With Settings → Appearance → Interface size at 110% or 125%, the
+  Performance strip that 0.2.8 added to a game's page was drawn over the Play button. A game's page now fits the
+  height it has, as Home does: the title and the buttons move up first, then the logo, and last the description and the
+  screenshots, get smaller. At 100% nothing changes. A screen too short even for that (Windows' scaling at 200% with a
+  larger Interface size) shows the page without the strip; the preset is still under ≡ Options. Names on narrow
+  Performance tiles end in "…" instead of being cut off. Not tried on a handheld yet. Reported by Justin on Discord.
+
+- **Your Steam games stay in the Library when Steam's sign-in isn't there.** Steam only gives the full list of games
+  you own to a signed-in session. At start, before Scarlett had read that sign-in, and for good once it had expired,
+  the list was replaced by the few games Steam keeps pictures for on the device, while Accounts still said Linked.
+  Scarlett now keeps the last list Steam gave for your account and shows it until a new one arrives. Installed games
+  come from Steam's own files as before, and now also stay when a file can't be read while Steam is starting. When the
+  sign-in has expired, a notice says so after start, and Settings → Accounts → Steam account shows Sign-in expired, with
+  Sign in again on Y; signing in again updates the Library at once, without a restart. The list is kept from the first
+  time Steam gives it to this version, so if your games are missing now, sign in once more. Not tried with a real
+  expired sign-in yet. Reported by SpaceAgeSanta on Discord.
+
+- **Fixed: a game could stay frozen after sleep.** Three cases, all with Enhanced sleep on. If the device went to sleep
+  with the in-game menu open over the game (the power button, or Sleep when idle), the game could still be frozen when
+  you went back to it: the menu held it frozen as well, or Scarlett didn't count it as the game in front and never woke
+  it. The menu now closes as the device goes to sleep, and the game comes back when you wake it, as it already did with
+  the menu's own Sleep. The same went for a game with Game Bar, Start or the taskbar over it: it stayed in Quick Resume,
+  and now comes back too. The third case: something other than you woke the device (the charger plugged in, say), and
+  Windows put it back to sleep by itself. Waking it with the power button then left the game frozen and the built-in
+  controller off until you touched the screen or pressed a device button. The power button now brings both back, as it
+  does after an ordinary sleep. Found while looking into a report by aGentT.exe on Discord of a game that didn't
+  respond after sleep; whether any of these was the cause there isn't known. Not tried on a device yet.
 
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
@@ -24,8 +332,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Bar, Home in the in-game menu or Quick access, the Library button or Task View. The game goes on when you return to
   it, or when another app is in front. While it is held, its music, downloads and online session stop too. This follows
   Settings → In game → **Pause in the menu and in Scarlett** (until now Pause when the menu opens, on by default); turn
-  it off to leave games running. Games with anti-cheat, or with Quick Resume turned off, are never held and keep
-  running. Not tried on a handheld yet. Reported by heksesang on Discord.
+  it off to leave games running. Games with anti-cheat are never held and keep running. Not tried on a handheld yet.
+  Reported by heksesang on Discord.
+
+- **A game started from the Library comes first on Home.** Sometimes Home kept showing the game you had played before,
+  and the one you had just played was missing until Scarlett was restarted. Its page could be holding an older record of
+  the game than Home, and only that one was marked as played. Reported by [kyleconrad](https://github.com/kyleconrad) in
+  [#335](https://github.com/Eltarras/scarlett/issues/335).
 
 - **ROG Ally: the fans no longer stay capped on Automatic after Windows starts.** With Scarlett in control and the fan
   mode on Automatic, Scarlett never told the firmware which mode to run, so the fans kept the profile the device
@@ -35,6 +348,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   low limit the fans are quieter, at a high one they can run faster than before. Not tried on a device yet. Reported
   by Cryptosporidium96 on Discord.
 
+- **Software from Steam stays under Apps.** Lossless Scaling, Wallpaper Engine and other software could move to the
+  games when Steam's list of apps couldn't be read for a moment, and stay there, also after a restart. Scarlett now
+  remembers what a title was, and moves one that is in the wrong place back. A game moved to another folder is noticed
+  as well. Reported by [kyleconrad](https://github.com/kyleconrad) in
+  [#334](https://github.com/Eltarras/scarlett/issues/334).
+
 - **Fixed: no animations after updating to 0.2.8.** 0.2.8 made Scarlett follow Windows' Animation effects (Settings →
   Accessibility → Visual effects) and turn its own motion off while that was off. It is off on many devices whose
   owners never meant Scarlett to stop moving, so the highlight and Home's row jumped from game to game instead of
@@ -43,12 +362,22 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   and words that don't fit on a focused row wrap instead of scrolling. If you had Windows' Animation effects off to
   keep Scarlett still, turn Reduce motion on. Reported by kirk062717 on Discord.
 
+- **The Library remembers how you sort it.** A-Z or Most played went back to Recently played each time Scarlett
+  started. Reported by [kyleconrad](https://github.com/kyleconrad) in
+  [#337](https://github.com/Eltarras/scarlett/issues/337).
+
 - **Themes: Home's carousel can keep the focused tile in one place and show its title.** A layout can set
   `"focusAnchor"` on the Home carousel (a column from 0 to 10, counted from the left) so the row scrolls under a
   focused tile that stays put, and `"showFocusTitle": true` to show the focused game's name beside its tile, as on a
   PS5-style Home. The row grows to fit the title. Without them Home looks as before. The theme checker knows both
   options. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
   ([#331](https://github.com/Eltarras/scarlett/pull/331)).
+
+- **The on-screen keyboard still opens when its shortcut is pressed twice with a back paddle held.** With the keyboard
+  set as a button's secondary function, it opens once the paddle is let go. Nothing shows until then, and pressing the
+  button again while still holding the paddle quietly took the request back, so no keyboard came. Now a second press
+  keeps it. This came up while looking into a report by Don_Mystery on Discord that secondary functions often don't
+  work in games; whether it is what happened there isn't known yet. Not tried on a device yet.
 
 ## 0.2.8 (2026-12-17)
 

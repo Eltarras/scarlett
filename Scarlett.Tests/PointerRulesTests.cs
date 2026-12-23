@@ -205,6 +205,21 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ParksBottomLeftBesideAMonitorOfTheSameHeight()
+        {
+            // Nothing below or diagonally below the corner, but the arrow would show on the other monitor's edge.
+            var monitors = OnMonitors((0, 0, 1920, 1080), (1920, 0, 3840, 1080));
+            Assert.Equal((0, 1079), PointerRules.ParkingSpot(0, 0, 1920, 1080, monitors));
+        }
+
+        [Fact]
+        public void ParksBottomLeftWhenAMonitorTouchesOnlyTheCorner()
+        {
+            var monitors = OnMonitors((0, 0, 1920, 1080), (1920, 1080, 3840, 2160));
+            Assert.Equal((0, 1079), PointerRules.ParkingSpot(0, 0, 1920, 1080, monitors));
+        }
+
+        [Fact]
         public void ParksTopRightWhenBothBottomCornersBorderAnotherMonitor()
         {
             var monitors = OnMonitors((0, 0, 1920, 1080), (-500, 1080, 2500, 2160));

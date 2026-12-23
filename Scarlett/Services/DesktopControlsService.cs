@@ -63,7 +63,7 @@ namespace Scarlett.Services
         internal static event Action<string>? ActionRequested;
 
         /// <summary>Desktop controls are on right now.</summary>
-        internal static bool Active => _instance?._snapshot != null;
+        internal static bool Active => _instance?._snapshot is { TaskView: false };
 
         /// <summary>The app the toggle acts on and whether desktop controls are set to be on in it, or null (any thread).</summary>
         internal static DesktopAppState? LastApp => Volatile.Read(ref _appState);
@@ -71,6 +71,17 @@ namespace Scarlett.Services
         private readonly DispatcherQueue _dispatcher;
         private readonly DispatcherQueueTimer _maintenance, _turnOn, _introTimer, _gameBar;
         private bool _keysPass;
+        /// <summary>
+        /// With automatic switching off: the player turned desktop controls on, until the toggle turns them off or Scarlett
+        /// closes. Not saved. UI thread.
+        /// </summary>
+        private bool _byHand;
+        /// <summary>The app they were turned on in then (DesktopFacts.TurnedOnIn).</summary>
+        private string? _byHandIn;
+        /// <summary>Scarlett itself has been in front since <see cref="_last"/> was: that app or game is no longer what the player is in.</summary>
+        private bool _lastLeft;
+        /// <summary>Desktop controls were on in what was in front before one of Windows' own surfaces (DesktopFacts.OnBehind). UI thread.</summary>
+        private bool _onBehind;
         private readonly Func<bool> _menuOpen;
         private bool _disposed;
         private string _state = "";
@@ -79,9 +90,9 @@ namespace Scarlett.Services
         private long _offSince = long.MinValue, _pillQuietUntil = long.MinValue;
         /// <summary>
         /// What the toggle acts on: the app or library game in front, or the last one before Scarlett or Game Bar came up.
-        /// GameKey and GameName are set for a game, which is turned on or off by its key. UI thread.
+        /// Followed while desktop controls are switched off in Settings too. UI thread.
         /// </summary>
-        private (string App, string? Path, bool CountsAsGame, string? GameKey, string? GameName)? _last;
+        private DesktopTarget? _last;
         private int _resolvedPid = -1;
         private Game? _resolvedGame;
         /// <summary>Programs' names for people, by path (or file name), as <see cref="FriendlyName"/> found them: read once each.</summary>
@@ -161,14 +172,9 @@ namespace Scarlett.Services
             var settings = SettingsStore.Data.DesktopControls ?? new DesktopControlsSettings();
             bool menu = _menuOpen();
             _menu = menu;
-            if (!settings.Enabled)
-            {
-                _maintenance.Stop();
-                _gameBar.Stop();
-                TurnOff("turned off in Settings");
-                PublishAppState(settings);
-                return;
-            }
+            if (settings.SwitchAutomatically || !settings.Enabled) _byHand = false;
+            // Followed while they are switched off in Settings too: for Task View in Xbox mode, and for the toggle, which
+            // switches them on there for what is in front.
             if (!_maintenance.IsRunning) _maintenance.Start();
 
             var (window, foregroundPid, facts) = Gather(menu);
@@ -180,19 +186,20 @@ namespace Scarlett.Services
             }
             else _gameBar.Stop();
             var decision = DesktopControls.Decide(settings, facts);
-            // What the toggle acts on: the app or game in front (a game also while the in-game menu is open over it);
-            // nothing for a game that can't be kept; the one before otherwise (Scarlett, Game Bar, the lock screen or
-            // nothing in front).
-            if (decision.CanToggle && decision.App != null)
-                _last = (decision.App, facts.ProgramPath, decision.CountsAsGame, decision.GameKey, decision.GameKey != null ? facts.KnownGame : null);
-            else if (facts.KnownGame != null) _last = null;
+            _onBehind = DesktopControls.OnBehindNext(_onBehind, facts, decision, Active);
+            if (facts.ScarlettInFront && !facts.MenuOpen && !facts.GameBarOnScreen) _lastLeft = true;
+            if (decision.CanToggle && decision.App != null) _lastLeft = false;
+            _last = DesktopControls.ToggleTarget(decision, facts, _last);
             PublishAppState(settings);
 
-            if (!decision.On || decision.App == null)
+            if (!decision.TaskView && (!decision.On || decision.App == null))
             {
                 TurnOff(decision.Reason);
                 return;
             }
+            // Between desktop controls and Task View's keys nothing carries over: one ends before the other starts.
+            if (_snapshot is { } running && running.TaskView != decision.TaskView)
+                TurnOff(decision.TaskView ? "Task View came up" : "Task View went");
             if (_snapshot == null)
             {
                 long now = Environment.TickCount64;
@@ -205,9 +212,25 @@ namespace Scarlett.Services
                     return;
                 }
             }
-            var snapshot = BuildSnapshot(settings, window, foregroundPid, decision.App, decision.PointerOnly);
+            var snapshot = BuildSnapshot(settings, window, foregroundPid, decision.App ?? DesktopControls.ShellHost, decision.PointerOnly, decision.TaskView);
             var current = _snapshot;
             if (current == null || !current.SameAs(snapshot)) _snapshot = snapshot;
+            if (decision.TaskView)
+            {
+                // Always held back here, the widget running or not: Windows closing a window for X as well as Scarlett
+                // would close two. Game Bar opened over Task View without the widget gets no controller until Task View goes.
+                GamepadKeyMute.Set(window);
+                if (current == null)
+                {
+                    _candidate = IntPtr.Zero;
+                    _turnOn.Stop();
+                    Interlocked.Exchange(ref _sendFailures, 0);
+                    BackgroundGamepad.SetDesktopActive(true);
+                    StartOutput();
+                }
+                Announce("off (Task View in Xbox mode: the controller presses its keys)");
+                return;
+            }
             // Game Bar takes the same keys, and only its widget tells Scarlett when it comes up: without the widget
             // running they pass, as they did before, rather than leave Game Bar without the controller.
             bool keysPass = !CommandCenterBridge.WidgetRunning;
@@ -221,7 +244,11 @@ namespace Scarlett.Services
             // Over a pointer-only surface (Start, Search, the notification centre) Windows' own controller keys are what
             // drive it, so they are never held back there.
             GamepadKeyMute.Set(keysPass || decision.PointerOnly ? IntPtr.Zero : window);
-            if (current == null) TurnOn(settings, quiet: decision.PointerOnly);
+            if (current == null)
+            {
+                TurnOn(settings, quiet: decision.PointerOnly);
+                if (!decision.PointerOnly) _onBehind = true;
+            }
             // With the window's class: what tells one of an app's windows from another (File Explorer, the desktop, a switcher).
             Announce($"on for {decision.App} [{facts.WindowClass}]{(decision.Reason != decision.App ? $" ({decision.Reason})" : "")}");
         }
@@ -256,7 +283,7 @@ namespace Scarlett.Services
         {
             _candidate = IntPtr.Zero;
             _turnOn.Stop();
-            bool wasOn = _snapshot != null;
+            bool wasOn = Active;
             _snapshot = null;
             GamepadKeyMute.Set(IntPtr.Zero);
             StopOutput();
@@ -294,8 +321,8 @@ namespace Scarlett.Services
         }
 
         /// <summary>Whether desktop controls are set to be on for what the toggle acts on: a game by its key, an app by the lists.</summary>
-        private static bool OnFor(DesktopControlsSettings settings, (string App, string? Path, bool CountsAsGame, string? GameKey, string? GameName) target) =>
-            target.GameKey is { } key ? DesktopControls.OnInGame(settings, key) : DesktopControls.OnFor(settings, target.App, target.CountsAsGame);
+        private bool OnFor(DesktopControlsSettings settings, DesktopTarget target) =>
+            target.GameKey is { } key && !Everywhere(settings) ? DesktopControls.OnInGame(settings, key) : DesktopControls.OnFor(settings, target.App, target.CountsAsGame, _byHand);
 
         /// <summary>
         /// Desktop controls are set to be on in this library game. Esc is then no pause (in a browser it leaves full screen
@@ -310,34 +337,51 @@ namespace Scarlett.Services
         /// Turn desktop controls off, or on again, for the app or library game in front, or, while Scarlett or Game Bar is
         /// in front, for the last other one that was. Saved in the off and on lists (DesktopMap.WithApp), for a game in
         /// its own list (DesktopMap.WithGame), and said in the pill. Turning them on while they are switched off in
-        /// Settings switches them on there too: the person asked for them. UI thread.
+        /// Settings switches them on there too: the person asked for them. With automatic switching off it turns them on
+        /// for every app until it is used again (DesktopControls.Toggle). UI thread.
         /// </summary>
         internal static void Toggle() => _instance?.ToggleNow();
 
         private void ToggleNow()
         {
             if (_disposed) return;
+            // The library may have learned the program in front since the last look.
+            if (_resolvedGame == null) _resolvedPid = -1;
             Refresh();
-            if (_last is not { } target)
+            var settings = SettingsStore.Data.DesktopControls ?? new DesktopControlsSettings();
+            bool everywhere = Everywhere(settings);
+            if (DesktopControls.Toggle(settings, _last?.App, everywhere ? null : _last?.GameKey, _last?.CountsAsGame == true, _byHand) is not { } result)
             {
                 DebugLogger.Log("[Desktop] toggle: nothing in front to turn desktop controls on or off for");
                 return;
             }
-            var settings = SettingsStore.Data.DesktopControls ?? new DesktopControlsSettings();
-            bool on = OnFor(settings, target);
-            var next = target.GameKey is { } key
-                ? DesktopMap.WithGame(settings, key, !on)
-                : DesktopMap.WithApp(settings, target.App, !on, target.CountsAsGame);
-            if (!on) next.Enabled = true;
-            DebugLogger.Log($"[Desktop] turned {(on ? "off" : "on")} in {target.GameName ?? target.App} by hand");
+            string name = TargetName();
+            DebugLogger.Log($"[Desktop] turned {(result.On ? "on" : "off")} {(everywhere ? "until turned off" : $"in {name}")} by hand");
             // The toggle's own pill is the one to see, not "on" from the refresh the save causes.
             _pillQuietUntil = Environment.TickCount64 + 2500;
-            string name = target.GameName ?? FriendlyName(target.App, target.Path);
             DesktopControlsOverlay.ShowPill(L10n.Get("DesktopControls"),
-                name.Length == 0 ? L10n.Get("DesktopPillOff") : L10n.Format(on ? "DesktopPillOffIn0" : "DesktopPillOnIn0", name));
-            SettingsStore.Data.DesktopControls = next;
+                everywhere ? L10n.Get(result.On ? "DesktopPillOnUntilOff" : "DesktopPillOff")
+                : name.Length == 0 ? L10n.Get("DesktopPillOff") : L10n.Format(result.On ? "DesktopPillOnIn0" : "DesktopPillOffIn0", name));
+            // With an app in front they are on in it whatever the rules say; from Scarlett's own screens, wherever they fit.
+            if (everywhere) _byHandIn = result.On && !_lastLeft ? _last?.App : null;
+            _byHand = result.ByHand;
+            // Pressed over Start or Quick settings: it counts there at once. With any other window in front this is
+            // worked out again.
+            _onBehind = result.On;
+            SettingsStore.Data.DesktopControls = result.Settings;
             SettingsStore.Save();
+            // Turning them on or off by hand may leave the saved settings as they were.
+            Refresh();
         }
+
+        /// <summary>
+        /// With automatic switching off the toggle is one switch for every app, except in a game (kept by its key): the
+        /// one in front or behind the menu, not one left for Scarlett's own screens.
+        /// </summary>
+        private bool Everywhere(DesktopControlsSettings settings) => !settings.SwitchAutomatically && (_last?.GameKey == null || _lastLeft);
+
+        /// <summary>The app or game the toggle was used in, for the pill and the log; empty when none is known.</summary>
+        private string TargetName() => _last is { } target ? target.GameName ?? FriendlyName(target.App, target.Path) : "";
 
         /// <summary>An app's name for people: the program's file description ("Microsoft Edge"), else its file name without ".exe".</summary>
         private static string FriendlyName(string app, string? path)
@@ -396,7 +440,7 @@ namespace Scarlett.Services
         {
             if (!_cardOpen) return;
             if (_snapshot is not { } snapshot) { CloseCard(); return; }
-            try { DesktopControlsOverlay.ShowCard(BuildCard(snapshot.Settings, inGame: _last?.GameKey != null)); }
+            try { DesktopControlsOverlay.ShowCard(BuildCard(snapshot.Settings, inGame: _last?.GameKey != null, everywhere: _byHand)); }
             catch (Exception ex) { DebugLogger.Log($"[Desktop] the layout card can't be shown: {ex.Message}"); CloseCard(); return; }
             _introTimer.Stop();
             if (_cardIntro) _introTimer.Start();
@@ -424,7 +468,8 @@ namespace Scarlett.Services
         /// The card's content from the settings in use, in three columns: triggers, bumpers, sticks and the small buttons
         /// on the left and in the middle, the face buttons and the paddles (where Scarlett writes the chip) on the right.
         /// </summary>
-        private static DesktopCard BuildCard(DesktopControlsSettings settings, bool inGame)
+        /// <param name="everywhere">They were turned on by hand with automatic switching off: Y turns them off altogether, not in one app.</param>
+        private static DesktopCard BuildCard(DesktopControlsSettings settings, bool inGame, bool everywhere)
         {
             DesktopCardRow Row(GamepadInputId id, string? cap = null, string? note = null) =>
                 new(cap ?? DesktopMapNames.Button(id), DesktopMapNames.Function(settings, id), note);
@@ -452,7 +497,7 @@ namespace Scarlett.Services
             }
             var hints = new List<DesktopCardRow>
             {
-                new("A", L10n.Get("DesktopCardChange")), new("Y", L10n.Get(inGame ? "DesktopCardOffInGame" : "DesktopCardOffHere")), new("B", L10n.Get("DesktopCardClose")),
+                new("A", L10n.Get("DesktopCardChange")), new("Y", L10n.Get(inGame ? "DesktopCardOffInGame" : everywhere ? "DesktopCardTurnOff" : "DesktopCardOffHere")), new("B", L10n.Get("DesktopCardClose")),
             };
             return new DesktopCard(L10n.Get("DesktopControls"), new IReadOnlyList<DesktopCardRow>[] { left, middle, right }, hints);
         }
@@ -500,6 +545,9 @@ namespace Scarlett.Services
                 ProgramPath = path,
                 WindowClass = windowClass,
                 FullScreen = window != IntPtr.Zero && FullScreen(window),
+                TurnedOnByHand = _byHand,
+                TurnedOnIn = _byHandIn,
+                OnBehind = _onBehind,
                 OpenedTaskView = _taskView.Update(window, pid != Environment.ProcessId && windowClass == DesktopControls.XboxTaskViewClass, Environment.TickCount64),
             });
         }
@@ -629,19 +677,21 @@ namespace Scarlett.Services
             public uint MouseMask;
             /// <summary>Only the pointer and the mouse buttons run (DesktopControls.PointerOnlySettings); holding Menu opens no card.</summary>
             public bool PointerOnly;
+            /// <summary>Task View's keys instead of the Desktop map (DesktopControls.TaskViewSettings); desktop controls are off.</summary>
+            public bool TaskView;
 
             public bool SameAs(Snapshot other) =>
-                ReferenceEquals(Source, other.Source) && Window == other.Window && ScreenHeight == other.ScreenHeight
+                TaskView == other.TaskView && ReferenceEquals(Source, other.Source) && Window == other.Window && ScreenHeight == other.ScreenHeight
                 && PaddleMask == other.PaddleMask && SecondaryMask == other.SecondaryMask && PointerOnly == other.PointerOnly;
         }
 
-        private static Snapshot BuildSnapshot(DesktopControlsSettings source, IntPtr window, int foregroundPid, string app, bool pointerOnly)
+        private static Snapshot BuildSnapshot(DesktopControlsSettings source, IntPtr window, int foregroundPid, string app, bool pointerOnly, bool taskView)
         {
-            var settings = pointerOnly ? DesktopControls.PointerOnlySettings(source) : source.Copy();
+            var settings = taskView ? DesktopControls.TaskViewSettings() : pointerOnly ? DesktopControls.PointerOnlySettings(source) : source.Copy();
             bool paddles = GameControllerMapping.HardwareRemappingAvailable && !PowerService.AppHasMapping;
             var s = new Snapshot
             {
-                Source = source, Settings = settings, Window = window, ForegroundPid = foregroundPid, App = app, PointerOnly = pointerOnly,
+                Source = source, Settings = settings, Window = window, ForegroundPid = foregroundPid, App = app, PointerOnly = pointerOnly, TaskView = taskView,
                 LeftStick = DesktopMap.StickMode(settings, left: true), RightStick = DesktopMap.StickMode(settings, left: false),
                 ScreenHeight = MonitorBounds(window, out var m) && m.Bottom > m.Top ? m.Bottom - m.Top : 1080,
                 AimStrength = DesktopMap.AimStrength(settings), AimOutline = settings.AimAssistOutline,
@@ -662,7 +712,7 @@ namespace Scarlett.Services
                 {
                     case DesktopFunctionKind.Key:
                         b.Keys = KeyCombo.Keys(function.Key).ToArray();
-                        b.RepeatKey = DesktopPointer.Repeats(function.Key) ? (ushort)KeyCombo.Key(function.Key) : (ushort)0;
+                        b.RepeatKey = DesktopPointer.Repeats(function.Key) && (!taskView || DesktopControls.RepeatsInTaskView(function.Key)) ? (ushort)KeyCombo.Key(function.Key) : (ushort)0;
                         break;
                     case DesktopFunctionKind.Mouse:
                         b.Mouse = Array.IndexOf(DesktopMap.MouseFunctions, function.Mouse);
@@ -866,6 +916,8 @@ namespace Scarlett.Services
             private ushort _repeatKey;
             private double _foregroundAt = double.NegativeInfinity, _keyboardCheckAt = double.NaN;
             private bool _foregroundMatches = true;
+            /// <summary>When A or B was last pressed in Xbox mode's Task View (NaN: not yet).</summary>
+            private double _leftTaskViewAt = double.NaN;
             private long _slotsScannedAt;
             private int _slotsConnected = 0b1111;
             private int _keyboardLogs;
@@ -909,7 +961,8 @@ namespace Scarlett.Services
                 }
 
                 // Checked here, not only on the focus events: input must stop the moment the window in front changes.
-                if (now - _foregroundAt >= ForegroundEvery)
+                // In Task View on every tick: X must never reach the window that comes after it.
+                if (s.TaskView || now - _foregroundAt >= ForegroundEvery)
                 {
                     _foregroundAt = now;
                     _foregroundMatches = GetForegroundWindow() == s.Window;
@@ -999,6 +1052,7 @@ namespace Scarlett.Services
                     bool edge = (edges & b.Mask) != 0;
                     if (edge && DesktopControls.HeldBackByKeyboard(b.Kind) && Keyboard()) _gated |= b.Mask;
                     if ((_gated & b.Mask) != 0) continue;
+                    if (edge && s.TaskView && b.Keys.Length == 1 && !TaskViewPress(b, now)) continue;
                     switch (b.Kind)
                     {
                         case DesktopFunctionKind.Key:
@@ -1019,7 +1073,7 @@ namespace Scarlett.Services
                 var taps = _viewMenu.Update((live & ViewBit) != 0, (live & MenuBit) != 0, now);
                 if ((taps & ViewMenuEvents.TapView) != 0) Tap(s.View);
                 if ((taps & ViewMenuEvents.TapMenu) != 0) Tap(s.Menu);
-                if ((taps & ViewMenuEvents.HoldMenu) != 0 && !s.PointerOnly) _service.OpenCard(intro: false);
+                if ((taps & ViewMenuEvents.HoldMenu) != 0 && !s.PointerOnly && !s.TaskView) _service.OpenCard(intro: false);
 
                 // Sticks in arrow-keys mode hold arrow keys like buttons.
                 bool arrows = Arrows(_arrowsLeft, s.LeftStick, pad.LeftX, pad.LeftY, now) | Arrows(_arrowsRight, s.RightStick, pad.RightX, pad.RightY, now);
@@ -1034,6 +1088,21 @@ namespace Scarlett.Services
                 bool moving = Sticks(s, pad, elapsed, slow);
 
                 return pressed != 0 || _held.Count > 0 || _mouseHeld != 0 || moving || arrows || !double.IsNaN(_keyboardCheckAt);
+            }
+
+            /// <summary>
+            /// A button pressed in Task View: whether its key goes out (DesktopControls.AllowedInTaskView); a press held back
+            /// stays so until the button is let go. What opens, closes or leaves is logged, to be checked on a device.
+            /// </summary>
+            private bool TaskViewPress(Binding b, double now)
+            {
+                int key = b.Keys[0];
+                bool allowed = DesktopControls.AllowedInTaskView(key, now - _leftTaskViewAt);
+                if (!allowed) _blocked |= b.Mask;
+                if (DesktopControls.LeavesTaskView(key)) _leftTaskViewAt = now;
+                if (!DesktopControls.RepeatsInTaskView(key))
+                    DebugLogger.Log($"[Desktop] Task View: {b.Id} {(allowed ? "sent" : "held back, Task View is going")}");
+                return allowed;
             }
 
             /// <summary>Stop acting until things are back to normal: everything held goes up (mouse buttons too, unless keepMouse).</summary>
