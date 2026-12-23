@@ -114,7 +114,7 @@ namespace Scarlett.Services.Library
                     {
                         Key = "steam:" + id,
                         Source = GameSource.Steam,
-                        IsApp = kind?.IsSoftware == true,
+                        IsApp = LibraryCatalog.IsApp(kind?.Type == null ? null : kind.IsSoftware, "steam:" + id, LibraryService.Scanned),
                         SourceId = id,
                         Name = Clean(name),
                         InstallDir = installDir,
