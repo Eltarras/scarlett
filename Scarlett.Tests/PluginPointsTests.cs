@@ -61,7 +61,7 @@ namespace Scarlett.Tests
             });
             var manifest = PluginManifest.Parse(Encoding.UTF8.GetBytes(PluginPackageTests.Manifest(permissions: permissions)), new List<LayoutProblem>())!;
             var runtime = new PluginRuntime(new PluginLoad(manifest, script, new string('a', 64), files), new PluginStorage(_data),
-                new PluginServices(_bus, new HttpClient(), _sink, Library(), uiBudget));
+                TestSink.Services(_bus, _sink, Library(), uiBudget));
             _started.Add(runtime);
             runtime.Start();
             return runtime;
@@ -241,12 +241,12 @@ namespace Scarlett.Tests
         [Fact]
         public void AnOnRunThatNeverEndsIsAStrikeAfterTheUiBudget()
         {
-            var runtime = Start("scarlett.gameActions.add({ id: 'spin', label: 'Spin', onRun: () => { while (true) {} } });");
+            var runtime = Start("scarlett.gameActions.add({ id: 'spin', label: 'Spin', onRun: () => { while (true) {} } });", uiBudget: PluginLimits.UiBudget);
             Assert.True(TestSink.Wait(() => _sink.Actions.Count == 1));
             var started = DateTime.UtcNow;
             runtime.RunAction("spin", Info(_games[0]));
             Assert.True(TestSink.Wait(() => _sink.Problems == 1));
-            Assert.True(DateTime.UtcNow - started < TimeSpan.FromSeconds(3));
+            Assert.True(DateTime.UtcNow - started < PluginLimits.BackgroundBudget);
             Assert.Contains("onRun", runtime.Account.LastError);
             Assert.Equal(1, runtime.Account.Count);
         }
@@ -472,9 +472,7 @@ namespace Scarlett.Tests
             _games[1].LastPlayed = DateTimeOffset.UtcNow.AddDays(-1).ToUnixTimeSeconds();
             _games[2].LastPlayed = DateTimeOffset.UtcNow.AddDays(-2).ToUnixTimeSeconds();
             string folder = Path.Combine(ThemeSchemaTests.RepoRoot(), "samples", "plugins", "recently-played");
-            // What the sample does, not how fast: a loaded runner can starve the plugin's below-normal thread past the
-            // 250 ms a UI callback has, which would be a strike and skip the refresh this waits for.
-            var runtime = Start(File.ReadAllText(Path.Combine(folder, "main.js")), uiBudget: TimeSpan.FromSeconds(5));
+            var runtime = Start(File.ReadAllText(Path.Combine(folder, "main.js")));
             Assert.True(TestSink.Wait(() => _sink.Pages.Count == 1 && _sink.Actions.Count == 1 && _sink.ListSets.Count == 2));
             var shelf = _sink.ListSets.First(l => l.Kind == PluginListKind.Shelf);
             Assert.Equal(new[] { Id(1), Id(2) }, shelf.Ids); // played last first; Hades was never played

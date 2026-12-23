@@ -49,10 +49,18 @@ namespace Scarlett.Tests
             if (turnOff) Interlocked.Increment(ref TurnedOff);
         }
 
-        /// <summary>Waits until <paramref name="done"/> holds, at most ten seconds.</summary>
+        /// <summary>
+        /// What a plugin in a test is given. The tests are about what it does, so its calls have longer than 250 ms and its
+        /// thread isn't below normal: on a busy machine a plugin with nothing wrong would else run out of time. A test of the
+        /// limit itself asks for the real one, <see cref="PluginLimits.UiBudget"/>.
+        /// </summary>
+        public static PluginServices Services(EventBus bus, TestSink sink, PluginLibrary? library = null, TimeSpan? uiBudget = null) =>
+            new(bus, new HttpClient(), sink, library, uiBudget ?? TimeSpan.FromSeconds(5), ThreadPriority.Normal);
+
+        /// <summary>Waits until <paramref name="done"/> holds; half a minute at most, which only a test that fails takes.</summary>
         public static bool Wait(Func<bool> done)
         {
-            var until = DateTime.UtcNow.AddSeconds(10);
+            var until = DateTime.UtcNow.AddSeconds(30);
             while (!done())
             {
                 if (DateTime.UtcNow > until) return false;
@@ -79,7 +87,7 @@ namespace Scarlett.Tests
             if (File.Exists(_data)) File.Delete(_data);
         }
 
-        private PluginRuntime Start(string script, string permissions = "[\"quickaccess.tab\", \"library.read\"]")
+        private PluginRuntime Start(string script, string permissions = "[\"quickaccess.tab\", \"library.read\"]", TimeSpan? uiBudget = null)
         {
             var files = new MemoryPackageFiles(new Dictionary<string, string>
             {
@@ -88,7 +96,7 @@ namespace Scarlett.Tests
             });
             var manifest = PluginManifest.Parse(Encoding.UTF8.GetBytes(PluginPackageTests.Manifest(permissions: permissions)), new List<LayoutProblem>())!;
             var runtime = new PluginRuntime(new PluginLoad(manifest, script, new string('a', 64), files), new PluginStorage(_data),
-                new PluginServices(_bus, new HttpClient(), _sink));
+                TestSink.Services(_bus, _sink, uiBudget: uiBudget));
             _started.Add(runtime);
             runtime.Start();
             return runtime;
@@ -119,15 +127,23 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void InScarlettAPluginRunsBelowEverythingElseWithTheRealBudget()
+        {
+            var given = new PluginServices(_bus, new HttpClient(), _sink);
+            Assert.Equal((ThreadPriority.BelowNormal, null), (given.Priority, given.UiBudget));
+            Assert.Equal(TimeSpan.FromMilliseconds(250), PluginLimits.UiBudget);
+        }
+
+        [Fact]
         public void ARowsCallThatNeverEndsIsAStrikeAfterItsBudget()
         {
             // A UI callback's budget, not the 10 s of other work: the test doesn't wait long.
-            var runtime = Start("scarlett.quickAccess.addTab({ id: 'spin', title: 'Spin', rows: () => { while (true) {} } });");
+            var runtime = Start("scarlett.quickAccess.addTab({ id: 'spin', title: 'Spin', rows: () => { while (true) {} } });", uiBudget: PluginLimits.UiBudget);
             Assert.True(TestSink.Wait(() => _sink.Tabs.Count == 1));
             var started = DateTime.UtcNow;
             runtime.TabShown("spin", true);
             Assert.True(TestSink.Wait(() => _sink.Problems == 1));
-            Assert.True(DateTime.UtcNow - started < TimeSpan.FromSeconds(3));
+            Assert.True(DateTime.UtcNow - started < PluginLimits.BackgroundBudget);
             Assert.Equal(1, runtime.Account.Count);
             Assert.Contains("Took too long in rows()", runtime.Account.LastError);
             Assert.Equal(0, _sink.TurnedOff);
