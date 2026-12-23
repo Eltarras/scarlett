@@ -661,6 +661,34 @@
     <value>Escolha quantos jogos recentes aparecem na prateleira do Início.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="OpeningGames" xml:space="preserve">
+    <value>Abrir jogos</value>
+    <comment>Settings → Home, section heading</comment>
+  </data>
+  <data name="PressAOnAGame" xml:space="preserve">
+    <value>Ao pressionar A em um jogo</value>
+    <comment>Settings → Home; A is the controller button</comment>
+  </data>
+  <data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>No Início e na Biblioteca, para jogos e apps fechados. A outra opção está sempre em ≡ Opções.</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+  </data>
+  <data name="PressAOpensPage" xml:space="preserve">
+    <value>Abrir a página dele</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="PressAStarts" xml:space="preserve">
+    <value>Iniciar</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="GamePage" xml:space="preserve">
+    <value>Página do jogo</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+  </data>
+  <data name="AppPage" xml:space="preserve">
+    <value>Página do app</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
+  </data>
   <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>Jogos com mapa próprio</value>
     <comment>ShellPage.ControllerMaps.cs</comment>

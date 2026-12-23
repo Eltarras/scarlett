@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Choose what A does on a game.** New in **Settings → Home**: **When you press A on a game**, on Home and in the
+  Library, **Open its page** (as before) or **Start it** straight away. It also covers apps, and only what is closed: a
+  running game is still returned to and a suspended one resumed. The prompt, and Home's main button, now say what A
+  really does: Open where it opens the page, Play where it starts the game. ≡ Options has both: **Play** there now starts
+  the game, where it opened its page first, and **Game page** opens the page. Reported by
+  [kyleconrad](https://github.com/kyleconrad) in [#386](https://github.com/Eltarras/scarlett/issues/386).
+
 - **Friends: a new page, with messages.** Your friends are on the left, those with new messages first, and the one you
   pick is on the right under a banner of their game with the last messages between you. **X** opens the conversation:
   answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as not

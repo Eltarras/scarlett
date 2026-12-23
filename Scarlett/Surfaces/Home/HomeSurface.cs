@@ -297,6 +297,9 @@ namespace Scarlett.Surfaces
                     UpdateJumpLabel();
                     UpdateHero();
                     break;
+                case nameof(ScarlettSettingsData.StartGamesWithA):
+                    UpdatePlayButton();
+                    break;
                 case nameof(ScarlettSettingsData.HidePlayStats):
                     ForgetHero();
                     UpdateHeroMeta();
@@ -2253,7 +2256,7 @@ namespace Scarlett.Surfaces
             });
         }
 
-        /// <summary>The main action for a game, by its state: return to it, resume it, or start it.</summary>
+        /// <summary>The main action for a game, by its state: return to it, resume it, or open its page (or start it: GamePress).</summary>
         private async Task PlayByStateAsync(Game g)
         {
             HomeFeed.ConfirmOpen(); // ended since Home showed it: started as usual below
@@ -2271,7 +2274,8 @@ namespace Scarlett.Surfaces
                     await _host.ResumeSuspendedAsync(g); // suspends the game running behind Home first, when Settings say so
                     break;
                 default:
-                    _host.OpenGame(g);
+                    if (GamePress.Starts(GameRunState.Closed, SettingsStore.Data)) _host.StartGame(g);
+                    else _host.OpenGame(g);
                     break;
             }
         }
@@ -2281,8 +2285,7 @@ namespace Scarlett.Surfaces
         {
             if (HeroGame is not Game g) return;
             var state = HomeFeed.RunState(g);
-            ShowPlay(state switch { GameRunState.Running => L10n.Get("ReturnToGame"), GameRunState.Suspended => L10n.Get("Resume"), _ => L10n.Get("Play") },
-                running: state == GameRunState.Running);
+            ShowPlay(L10n.Get(GamePress.Label(g, state, SettingsStore.Data)), running: state == GameRunState.Running);
         }
 
         /// <summary>

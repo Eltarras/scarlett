@@ -637,6 +637,34 @@
     <value>Pilih berapa banyak game terbaru yang ditampilkan di bilah Beranda.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="OpeningGames" xml:space="preserve">
+    <value>Membuka game</value>
+    <comment>Settings → Home, section heading</comment>
+  </data>
+  <data name="PressAOnAGame" xml:space="preserve">
+    <value>Saat Anda menekan A pada game</value>
+    <comment>Settings → Home; A is the controller button</comment>
+  </data>
+  <data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>Di Beranda dan di Pustaka, untuk game dan aplikasi yang tertutup. Pilihan lainnya selalu ada di ≡ Opsi.</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+  </data>
+  <data name="PressAOpensPage" xml:space="preserve">
+    <value>Buka halamannya</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="PressAStarts" xml:space="preserve">
+    <value>Mulai</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="GamePage" xml:space="preserve">
+    <value>Halaman game</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+  </data>
+  <data name="AppPage" xml:space="preserve">
+    <value>Halaman aplikasi</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
+  </data>
   <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>Game dengan Mapping Khusus</value>
     <comment>ShellPage.ControllerMaps.cs</comment>

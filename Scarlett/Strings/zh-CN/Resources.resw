@@ -661,6 +661,34 @@
     <value>选择主页栏显示多少款最近游戏。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="OpeningGames" xml:space="preserve">
+    <value>打开游戏</value>
+    <comment>Settings → Home, section heading</comment>
+  </data>
+  <data name="PressAOnAGame" xml:space="preserve">
+    <value>在游戏上按 A 时</value>
+    <comment>Settings → Home; A is the controller button</comment>
+  </data>
+  <data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>适用于主页和游戏库中未运行的游戏和应用。另一种操作始终可在 ≡ 选项中找到。</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+  </data>
+  <data name="PressAOpensPage" xml:space="preserve">
+    <value>打开其页面</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="PressAStarts" xml:space="preserve">
+    <value>直接启动</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="GamePage" xml:space="preserve">
+    <value>游戏页面</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+  </data>
+  <data name="AppPage" xml:space="preserve">
+    <value>应用页面</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
+  </data>
   <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>拥有独立映射的游戏</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
