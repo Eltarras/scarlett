@@ -7,6 +7,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
+using Scarlett.Services.Power;
 using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
@@ -162,6 +163,8 @@ namespace Scarlett.Surfaces
             bool saidMinimized = false;
             bool steppedAside = false;
             LaunchMonitor? monitor = null;
+            var sincePlay = System.Diagnostics.Stopwatch.StartNew();
+            var timing = g.IsApp ? null : new LaunchTiming(PowerService.AppliedWatts);
             // Apps have no launchers or anti-cheat to hide, so their loading screen never holds the front: it steps aside
             // for whatever the player (or the app) brings up, and gives up soon if nothing shows.
             bool app = g.IsApp;
@@ -170,6 +173,8 @@ namespace Scarlett.Surfaces
             try
             {
                 UiSound.Play(ElementSoundKind.Invoke);
+                if (timing != null) NotePlay(g);
+                PowerService.LaunchStarted(g);
                 // Keep enough memory free for this game. Old games closed for it get time to save, so this can take a
                 // while: don't start the game if the player backed out meanwhile.
                 await QuickResume.MakeRoomAsync();
@@ -191,6 +196,9 @@ namespace Scarlett.Surfaces
                     await Task.Delay(350);
                     var stage = await Task.Run(monitor.Poll);
                     if (!Still()) break;
+                    // Its preset and power limit come on now, not at PowerService's next scan.
+                    PowerService.LaunchSaw(monitor.GameProcesses);
+                    timing?.Look(sincePlay.Elapsed.TotalSeconds, monitor.GameProcesses.Count > 0, monitor.StartedLaunchers, PowerService.AppliedWatts);
                     if (Volatile.Read(ref refusedAs) is int reason and >= 0)
                     {
                         refusal = (LegendaryRefusal)reason;
@@ -344,6 +352,15 @@ namespace Scarlett.Surfaces
             {
                 if (launchId == _launchId)
                 {
+                    PowerService.LaunchOver(handedOver);
+                    if (timing != null)
+                    {
+                        var end = handedOver ? LaunchEnd.Up : failure != null || refusal != null ? LaunchEnd.Failed
+                            : _launching && _gamePage.IsOpen ? LaunchEnd.NoWindow : LaunchEnd.Left;
+                        double at = sincePlay.Elapsed.TotalSeconds;
+                        double? window = monitor?.WindowSince is DateTime since ? at - (DateTime.UtcNow - since).TotalSeconds : null;
+                        DebugLogger.Log($"[LaunchTime] {g.Name}: {timing.Summary(at, end, window)}");
+                    }
                     var ending = _model.Note();
                     ReleaseSurfaced();
                     ReleaseLoadingWindow();
@@ -370,6 +387,27 @@ namespace Scarlett.Surfaces
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Play, to the log: what the launch starts from (power, and the launchers that were there already). Read on the
+        /// pool, so it holds nothing up.
+        /// </summary>
+        private static void NotePlay(Game g)
+        {
+            int watts = PowerService.AppliedWatts;
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    var launchers = LaunchMonitor.LaunchersRunning();
+                    string power = PowerService.Source == PowerSource.Battery ? $"battery {Windows.System.Power.PowerManager.RemainingChargePercent} %" : "plugged in";
+                    string boost = CpuBoost.Get() switch { true => "on", false => "off", _ => "unknown" };
+                    DebugLogger.Log($"[LaunchTime] {g.Name}: play, {power}, {(watts > 0 ? $"{watts} W" : "no power limit set")}, CPU boost {boost}; "
+                        + $"already running: {(launchers.Count > 0 ? string.Join(", ", launchers) : "no launcher")}");
+                }
+                catch (Exception ex) { DebugLogger.Log($"[LaunchTime] {g.Name}: play; what it started from can't be read: {ex.Message}"); }
+            });
         }
 
         /// <summary>
