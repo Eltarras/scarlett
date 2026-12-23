@@ -60,11 +60,13 @@ namespace Scarlett.Services.Downloads
         internal (string Text, bool Failed)? Notice { get; set; }
         /// <summary>Pause all found it waiting its turn: it doesn't start until the player sets the queue going again.</summary>
         internal bool Held { get; set; }
-        /// <summary>Paused when the player chose Resume all: it goes on when its turn comes.</summary>
+        /// <summary>Paused, but it goes on when its turn comes: after Resume all, or when Resume on another one took its place.</summary>
         internal bool InTurn { get; set; }
         internal QueueEntry Entry => new(State, Started, Held, CanPause, InTurn, Waits);
         /// <summary>An update that waits for its game or its turn, the queue having let it start.</summary>
         internal bool Waits => Updates != null && Started && !Begun;
+        /// <summary>It waits its turn in the queue: Download now can start it.</summary>
+        internal bool InLine => DownloadQueue.Waiting(Entry);
 
         /// <summary>Time left at the current speed, or null when unknown.</summary>
         public TimeSpan? Remaining => BytesPerSecond > 1024 && BytesTotal > BytesDone
@@ -208,9 +210,8 @@ namespace Scarlett.Services.Downloads
             return true;
         }
 
-        /// <summary>An update that waited for its game may begin: no other download runs, and the queue isn't held.</summary>
-        internal static bool MayBegin(DownloadJob job) => !_held && !job.Held
-            && !_jobs.Any(j => j != job && j.State is DownloadState.Starting or DownloadState.Downloading or DownloadState.Installing);
+        /// <summary>An update that waited for its game may begin: it is its turn, and the queue isn't held.</summary>
+        internal static bool MayBegin(DownloadJob job) => !_held && _jobs.IndexOf(job) is >= 0 and var at && DownloadQueue.MayTakeTurn(Entries, at);
 
         private static DownloadJob Add(StoreItem item, IInstaller installer, Game? updates = null, bool together = false, bool automatic = false)
         {
@@ -249,6 +250,7 @@ namespace Scarlett.Services.Downloads
                 GoOn(next);
                 return;
             }
+            if (next.Started) return; // an update that waited for its game: it sees within seconds that the turn is its own
             next.Started = true;
             DebugLogger.Log($"[Downloads] start {next.Source} {next.Item.Id} ({next.Title})");
             _ = RunAsync(next);
@@ -301,22 +303,39 @@ namespace Scarlett.Services.Downloads
         /// <summary>The player set this one going: from here on it is theirs, and gives way to nothing.</summary>
         private static void Asked(DownloadJob job) => job.Automatic = job.SetAside = false;
 
-        /// <summary>Move a queued download to the front of the queue.</summary>
-        public static void MoveToFront(DownloadJob job)
+        private static List<QueueEntry> Entries => _jobs.Select(j => j.Entry).ToList();
+
+        /// <summary>It is the waiting download that goes on next.</summary>
+        public static bool IsNext(DownloadJob job) => _jobs.IndexOf(job) is >= 0 and int at && DownloadQueue.IsNext(Entries, at);
+
+        /// <summary>It waits, and isn't the next: <see cref="DownloadFirst"/> has something to do.</summary>
+        public static bool CanGoFirst(DownloadJob job) => _jobs.IndexOf(job) is >= 0 and int at && DownloadQueue.CanGoFirst(Entries, at);
+
+        /// <summary>
+        /// Puts a waiting download before the others that wait; the running one goes on (<see cref="StartNow"/> pauses it).
+        /// The order is Scarlett's own: a waiting download hasn't been given to its store yet. One the store already has
+        /// (Steam waiting for a game to close, for example) is in the store's hands and can't be moved.
+        /// </summary>
+        public static void DownloadFirst(DownloadJob job)
         {
-            if (job.Started || !_jobs.Remove(job)) return;
+            if (!CanGoFirst(job)) return;
+            int at = _jobs.IndexOf(job);
+            var (place, letGo) = DownloadQueue.PutFirst(Entries, at);
             Asked(job);
-            int firstQueued = _jobs.FindIndex(j => !j.Started || j.State == DownloadState.Paused && j.InTurn);
-            _jobs.Insert(firstQueued < 0 ? _jobs.Count : firstQueued, job);
+            if (letGo) LetGo();
+            _jobs.RemoveAt(at);
+            _jobs.Insert(place, job);
+            DebugLogger.Log($"[Downloads] {job.Title} goes first");
             Raise();
         }
 
         /// <summary>Start a queued download right away: it jumps the queue, and the current download is paused if it can be.</summary>
         public static void StartNow(DownloadJob job)
         {
-            if (job.Started) return;
+            if (!job.InLine) return;
             LetGo();
-            MoveToFront(job);
+            Asked(job); // also when it is the next already
+            DownloadFirst(job);
             Scarlett.Services.Updates.GameUpdates.GiveWay();
             foreach (var running in _jobs.Where(j => j.Started && j.State is DownloadState.Downloading or DownloadState.Starting).ToList())
                 if (running != job && running.CanPause) Pause(running); // giving way may have started this one already
@@ -442,6 +461,10 @@ namespace Scarlett.Services.Downloads
             Raise();
         }
 
+        /// <summary>
+        /// A paused download goes on. Only one runs at a time: the running one waits its turn meanwhile, and where it can't be
+        /// paused this one goes on next, after it.
+        /// </summary>
         /// <param name="byPlayer">False when waking resumes what sleep paused: what Pause all held then stays held.</param>
         public static void Resume(DownloadJob job, bool byPlayer = true)
         {
@@ -458,7 +481,20 @@ namespace Scarlett.Services.Downloads
                 LetGo();
                 Asked(job);
             }
-            GoOn(job);
+            if (DownloadQueue.WaitsWhenResumed(Entries, _jobs.IndexOf(job), byPlayer))
+            {
+                job.InTurn = true;
+                if (byPlayer) DownloadFirst(job);
+            }
+            else
+            {
+                foreach (var running in _jobs.Where(j => j != job && j.State is DownloadState.Downloading or DownloadState.Starting).ToList())
+                {
+                    Pause(running);
+                    running.InTurn = running.State == DownloadState.Paused;
+                }
+                GoOn(job);
+            }
             if (byPlayer) Scarlett.Services.Updates.GameUpdates.GiveWay();
             Raise();
         }
