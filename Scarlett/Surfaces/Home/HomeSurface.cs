@@ -406,7 +406,7 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// Takes its regions from the layout drawn now: which are the games, the buttons and the cards, and the graph the
         /// shell's cursor moves on. A region shows while its element and everything around it does; a move's <c>when</c>
-        /// reads Home's feeds; the buttons have a place each (Play, Options on a game, Game preset while it shows); a
+        /// reads Home's feeds; a list or carousel the layout draws itself takes no move while it has no items; the buttons have a place each (Play, Options on a game, Game preset while it shows); a
         /// region's place on screen is its
         /// element's, asked only when a layout that says "spatial" makes a move a region doesn't name.
         /// </summary>
@@ -419,7 +419,8 @@ namespace Scarlett.Surfaces
                 showing: id => _drawn?.Region(id) is not { } region || region.IsShowing,
                 holds: when => when.Feed != null && LayoutValues.Shows(when.Is, when.Not, _model.Read(when.Feed)),
                 places: id => id == _regions.Buttons ? HeroButtonCount : 1,
-                bounds: id => _drawn?.Region(id) is { } region ? LayoutBounds.Of(region.Element) : null);
+                bounds: id => _drawn?.Region(id) is { } region ? LayoutBounds.Of(region.Element) : null,
+                empty: id => _drawn?.Region(id) is { IsEmpty: true });
         }
 
         public void AddHints(List<(string Glyph, string Label)> hints)
