@@ -11020,4 +11020,8 @@
     <value>Windows belum memulai pembaruan. Windows mungkin tetap melakukannya sendiri.</value>
     <comment>Why an update of an Xbox game failed</comment>
   </data>
+  <data name="AutoUpdateNormalOnSteam" xml:space="preserve">
+    <value>Seperti di Pengaturan → Pustaka: aktif. Tidak jika Steam hanya memperbaruinya saat dijalankan.</value>
+    <comment>Options, Automatic updates of a Steam game: the choice that follows the setting, which is on. 'Launch' as in Steam's own per-game choice to update only when the game is launched.</comment>
+  </data>
 </root>

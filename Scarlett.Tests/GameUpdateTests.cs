@@ -47,6 +47,29 @@ namespace Scarlett.Tests
             Assert.Null(SteamUpdate.Read("10", Manifest(), true));
         }
 
+        [Theory]
+        [InlineData(null, false)]
+        [InlineData("", false)]
+        [InlineData("0", false)]
+        [InlineData("1", true)]  // only when I launch it
+        [InlineData("2", false)] // high priority
+        [InlineData("3", true)]  // not known: left alone
+        public void SteamsOwnChoiceForAGameIsRead(string? behavior, bool onlyAtLaunch)
+        {
+            var fields = behavior == null ? Manifest(("StateFlags", "6")) : Manifest(("StateFlags", "6"), ("AutoUpdateBehavior", behavior));
+            Assert.Equal(onlyAtLaunch, SteamUpdate.Read("10", fields, steamRunning: true)!.OnlyAtLaunch);
+        }
+
+        [Theory]
+        [InlineData(null, true, false, true)]
+        [InlineData(null, true, true, false)]  // Steam was told to leave it until it is launched
+        [InlineData(null, false, false, false)]
+        [InlineData(true, true, true, true)]   // Always, chosen here, counts for more
+        [InlineData(true, false, false, true)]
+        [InlineData(false, true, false, false)]
+        public void AGameIsUpdatedByItselfOnlyWhereThePlayerWantsIt(bool? own, bool setting, bool onlyAtLaunch, bool updates) =>
+            Assert.Equal(updates, GameUpdateRules.UpdatesItself(own, setting, onlyAtLaunch));
+
         private const string Header = "App name,App title,Installed version,Available version,Update available,Install size,Install path,Platform\n";
 
         [Fact]

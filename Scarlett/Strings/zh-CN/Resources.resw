@@ -11313,4 +11313,8 @@ X / Y · X / Y
     <value>Windows 尚未开始更新，之后可能会自行更新。</value>
     <comment>Why an update of an Xbox game failed</comment>
   </data>
+  <data name="AutoUpdateNormalOnSteam" xml:space="preserve">
+    <value>与“设置 → 游戏库”相同：开。若 Steam 设为仅在启动时更新，则除外。</value>
+    <comment>Options, Automatic updates of a Steam game: the choice that follows the setting, which is on. 'Launch' as in Steam's own per-game choice to update only when the game is launched.</comment>
+  </data>
 </root>

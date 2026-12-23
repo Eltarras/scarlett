@@ -45,12 +45,18 @@ namespace Scarlett.Services.Updates
         private static void LookAround()
         {
             try { LookOnce(); }
-            finally
-            {
-                // One that is paused or waits for its game has nothing to give way with.
-                var interval = AutomaticJobs.Any(j => j.State is not (DownloadState.Paused or DownloadState.WaitingForGame)) ? LookWhileUpdating : Look;
-                if (_automatic!.Interval != interval) _automatic.Interval = interval;
-            }
+            finally { SetPace(); }
+        }
+
+        /// <summary>The next look is soon while an update goes, so it gives way in time.</summary>
+        private static void SetPace()
+        {
+            // One that is paused or waits for its game has nothing to give way with.
+            var interval = AutomaticJobs.Any(j => j.State is not (DownloadState.Paused or DownloadState.WaitingForGame)) ? LookWhileUpdating : Look;
+            if (_automatic!.Interval == interval) return;
+            _automatic.Stop();
+            _automatic.Interval = interval;
+            _automatic.Start();
         }
 
         private static void LookOnce()
@@ -86,11 +92,15 @@ namespace Scarlett.Services.Updates
         private static bool _metered = true, _askingMetered;
         private static DateTimeOffset _meteredAt;
 
-        /// <summary>The connection as last looked at, in the background; not known yet counts as paid by use.</summary>
+        /// <summary>
+        /// The connection as last looked at, in the background. Not known, or only from before the last look (it isn't asked on
+        /// battery, and the device may be on a phone's hotspot since), counts as paid by use.
+        /// </summary>
         private static bool Metered()
         {
-            if (!_askingMetered && (DateTimeOffset.UtcNow - _meteredAt).Duration() > TimeSpan.FromSeconds(10)) _ = AskAsync();
-            return _metered;
+            var age = (DateTimeOffset.UtcNow - _meteredAt).Duration();
+            if (!_askingMetered && age > TimeSpan.FromSeconds(10)) _ = AskAsync();
+            return _metered || age > Look * 1.5;
 
             static async Task AskAsync()
             {
@@ -118,12 +128,15 @@ namespace Scarlett.Services.Updates
                 var start = Startable().Where(Wanted).Select(game => (Game: game, Update: For(game)!)).ToList();
                 if (start.Count == 0) return;
                 // Steam isn't started for this: it could come up with a window nobody asked for. Its games wait until it runs.
-                var (steam, room) = await Task.Run(() => (SteamInstaller.SteamRunning(), start.Where(s => RoomFor(s.Game, s.Update)).Select(s => s.Game.Key).ToHashSet()));
+                // The connection, and what Steam was told about each game, are looked at now: both may have changed since the last look.
+                var (steam, metered, left, room) = await Task.Run(() => (SteamInstaller.SteamRunning(), Connection.Metered(),
+                    start.Where(s => LeftToLaunch(s.Game)).Select(s => s.Game.Key).ToHashSet(),
+                    start.Where(s => RoomFor(s.Game, s.Update)).Select(s => s.Game.Key).ToHashSet()));
                 // Someone may have begun to play or to download something meanwhile: then the next look decides.
-                if (PowerService.ForegroundGame != null || SteamInstaller.GameLaunching?.Invoke() == true || PowerService.Source != PowerSource.Plugged || !Free()) return;
+                if (metered || BatterySaver() || PowerService.ForegroundGame != null || SteamInstaller.GameLaunching?.Invoke() == true || PowerService.Source != PowerSource.Plugged || !Free()) return;
                 foreach (var (game, _) in start)
                 {
-                    if (!Wanted(game) || IsOpen(game.Key) || game.Source == GameSource.Steam && !steam) continue;
+                    if (!Wanted(game) || IsOpen(game.Key) || game.Source == GameSource.Steam && !steam || left.Contains(game.Key)) continue;
                     if (!room.Contains(game.Key))
                     {
                         DebugLogger.Log($"[Updates] {game.Name} isn't updated by itself: too little free on the drive");
@@ -135,7 +148,11 @@ namespace Scarlett.Services.Updates
                 }
             }
             catch (Exception ex) { DebugLogger.Log($"[Updates] automatic: {ex.GetType().Name} {ex.Message}"); }
-            finally { _beginning = false; }
+            finally
+            {
+                _beginning = false;
+                SetPace(); // LookAround has set it before these were in the downloads
+            }
         }
 
         /// <summary>
@@ -204,7 +221,24 @@ namespace Scarlett.Services.Updates
             SettingsStore.Save();
         }
 
-        private static bool UpdatesItself(Game game) => CanUpdateItself(game) && (OwnChoice(game) ?? SettingsStore.Data.AutoGameUpdates);
+        private static bool UpdatesItself(Game game) => CanUpdateItself(game)
+            && GameUpdateRules.UpdatesItself(OwnChoice(game), SettingsStore.Data.AutoGameUpdates, Of(game) is { OnlyAtLaunch: true });
+
+        /// <summary>
+        /// Steam's manifest says now that the game is updated only when it is launched, and the player chose nothing else here.
+        /// One that can't be read counts as such. Not for the UI thread.
+        /// </summary>
+        private static bool LeftToLaunch(Game game)
+        {
+            if (game.Source != GameSource.Steam || OwnChoice(game) != null) return false;
+            try
+            {
+                if (SteamInstaller.ReadManifest(game.SourceId).Text is not { } text) return true;
+                var fields = SteamRemoteData.ManifestFields(text);
+                return SteamUpdate.OnlyAtLaunch(name => fields.GetValueOrDefault(name));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
+        }
 
         // ── Conditions ──────────────────────────────────────────────────
 

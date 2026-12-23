@@ -5303,4 +5303,8 @@
     <value>Windows aún no ha empezado la actualización. Puede que lo haga por su cuenta.</value>
     <comment>Why an update of an Xbox game failed</comment>
   </data>
+  <data name="AutoUpdateNormalOnSteam" xml:space="preserve">
+    <value>Como en Ajustes → Biblioteca: activado. No si Steam solo lo actualiza al iniciarlo.</value>
+    <comment>Options, Automatic updates of a Steam game: the choice that follows the setting, which is on. 'Launch' as in Steam's own per-game choice to update only when the game is launched.</comment>
+  </data>
 </root>

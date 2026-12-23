@@ -14,8 +14,9 @@ namespace Scarlett.Services.Updates
     /// <param name="Available">The version it would become; null when it isn't known yet (Steam learns it late).</param>
     /// <param name="Bytes">How much is still to download; 0 when unknown.</param>
     /// <param name="Needed">The game doesn't start without it. False where Scarlett can't tell (Xbox).</param>
+    /// <param name="OnlyAtLaunch">The player told the store to leave it until they start the game (Steam's choice for each game), often to keep mods working.</param>
     internal sealed record GameUpdate(string Key, GameSource Source, string? Installed, string? Available, long Bytes, bool Needed,
-        GameUpdatePhase Phase = GameUpdatePhase.Waiting);
+        GameUpdatePhase Phase = GameUpdatePhase.Waiting, bool OnlyAtLaunch = false);
 
     /// <summary>
     /// An update as the settings keep it: one Epic was found to have (Epic is asked once a day, not at every start), or one
@@ -56,6 +57,12 @@ namespace Scarlett.Services.Updates
         /// <summary>Whether updates may run by themselves now.</summary>
         public static bool MayUpdateByItself(bool playing, bool pluggedIn, bool metered, bool batterySaver) =>
             !playing && pluggedIn && !metered && !batterySaver;
+
+        /// <summary>
+        /// Whether a game is one of those updated by themselves: the player's own choice for it in Scarlett, else the setting,
+        /// but then not a game whose store was told to leave it alone until it is started.
+        /// </summary>
+        public static bool UpdatesItself(bool? own, bool setting, bool onlyAtLaunch) => own ?? (setting && !onlyAtLaunch);
 
         /// <summary>
         /// The free space an update by itself asks for: the download and 5 GB beside it, or 10 GB when its size isn't known.
