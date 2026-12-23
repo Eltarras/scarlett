@@ -504,14 +504,12 @@ namespace Scarlett.Surfaces
             // A read may have said already that it isn't listed.
             if (o.State != ChatLineState.Unlisted)
             {
-                if (read) MarkNotListed(o);
+                if (read)
+                {
+                    if (!Rewritten(o)) MarkNotListed(o);
+                }
                 else o.State = ChatLineState.Unconfirmed; // nobody knows yet: the next read that works says
             }
-<<<<<<< HEAD
-            if (!read) o.State = ChatLineState.Unconfirmed; // nobody knows yet: the next read that works says
-            else if (!Rewritten(o) && o.State != ChatLineState.Unlisted) MarkNotListed(o); // a read may have said so already
-=======
->>>>>>> chat-live
             Changed?.Invoke();
             if (_follow && answer == ChatSend.Accepted) LastFollow = FollowAsync();
         }
