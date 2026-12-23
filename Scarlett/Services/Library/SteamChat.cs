@@ -32,8 +32,11 @@ namespace Scarlett.Services.Library
         public ChatAbilities Can => TurnedOn ? On : Off;
         public string? Me => Account;
 
+        /// <summary>Only on the Experimental channel. On Stable it is as off, and what the player chose is kept.</summary>
+        internal static bool Offered => ChatSwitches.Steam && ExperimentalFeatures.IsOn(ExperimentalFeature.SteamChat);
+
         /// <summary>The player turned it on, for the Steam account linked now.</summary>
-        internal static bool TurnedOn => ChatSwitches.Steam && Account is string linked && SettingsStore.Data.SteamChatAccount == linked;
+        internal static bool TurnedOn => Offered && Account is string linked && SettingsStore.Data.SteamChatAccount == linked;
 
         /// <summary>The Steam account linked, which it would be turned on for.</summary>
         internal static string? Account =>
@@ -45,7 +48,7 @@ namespace Scarlett.Services.Library
         public bool HasLive => true;
         public bool NeedsLive => true;
 
-        public bool CanTurnOn => ChatSwitches.Steam && Account != null && !TurnedOn;
+        public bool CanTurnOn => Offered && Account != null && !TurnedOn;
 
         public async Task LiveAsync(Action<ChatEvent> said, CancellationToken ct)
         {

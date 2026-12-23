@@ -50,7 +50,7 @@ namespace Scarlett.Surfaces
                     Note = () => SteamExpired ? L10n.Get("SteamSignInExpiredDetail") : null,
                     ExtraLabel = () => SteamExpired ? L10n.Get("SignInAgain") : null, ExtraAction = _signIn.OpenSteamSignIn,
                     Invoke = _signIn.OpenSteamSignIn },
-                .. ChatSwitches.Steam ? new[] { SteamChatRow() } : [],
+                .. SteamChat.Offered ? new[] { SteamChatRow() } : [],
                 new() { Label = L10n.Get("XboxFriends"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("XboxFriendsDescription"),
                     Value = () => XboxFriends.SignedIn ? XboxFriends.Gamertag ?? L10n.Get("SignedIn")

@@ -330,7 +330,8 @@ on the features the [changelog](CHANGELOG.md) lists under "Experimental channel"
 Stable those features are hidden and do nothing, with their settings kept, and switching to Experimental shows them
 at once. Nothing that shipped in 0.2.7 or earlier is moved to Experimental. In 0.2.8 the Experimental channel adds a
 Steam account per game, Discord tiles in Quick access, the overlay's frame time graph, the Xbox button opening Quick
-access on a living-room PC, and the set-up that lets Scarlett use the Xbox button on the Xbox Allys. Windows can't
+access on a living-room PC, and the set-up that lets Scarlett use the Xbox button on the Xbox Allys. After 0.2.8 it
+also gets Steam messages on the Friends page. Windows can't
 install an older version, so going back to Stable keeps your experimental build until a newer stable release is out.
 
 ### Uninstall

@@ -34,6 +34,11 @@ namespace Scarlett.Services
         /// stays as it is: nothing is offered, removed or uninstalled.
         /// </summary>
         XboxButtonSetup,
+        /// <summary>
+        /// Steam messages on the Friends page: Settings → Accounts → Steam chat, the page that offers it beside a Steam
+        /// friend, and its connection. Off, Steam friends stay in the list.
+        /// </summary>
+        SteamChat,
     }
 
     internal static partial class ExperimentalFeatures
