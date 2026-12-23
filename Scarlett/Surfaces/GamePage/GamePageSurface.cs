@@ -53,7 +53,7 @@ namespace Scarlett.Surfaces
         public required StackPanel GpAbout, GpMediaBlock;
         public required Border GpDescFrame;
         public required ScrollViewer GpDescScroll;
-        public required TextBlock GpDesc, GpMediaLabel;
+        public required TextBlock GpDesc, GpFacts, GpMediaLabel;
         public required StackPanel GpMedia, GpHints;
         public required Grid MediaViewer;
         public required Image MediaImage;
@@ -198,6 +198,7 @@ namespace Scarlett.Surfaces
         private Border GpDescFrame => _ui.GpDescFrame;
         private ScrollViewer GpDescScroll => _ui.GpDescScroll;
         private TextBlock GpDesc => _ui.GpDesc;
+        private TextBlock GpFacts => _ui.GpFacts;
         private TextBlock GpMediaLabel => _ui.GpMediaLabel;
         private StackPanel GpMedia => _ui.GpMedia;
         private StackPanel GpHints => _ui.GpHints;
@@ -430,6 +431,7 @@ namespace Scarlett.Surfaces
                 GameMetadataService.Cache.Remove(_pageKey);
                 GpDesc.Text = GameMetadataService.Choices.Description(entry.Games.Select(x => x.Key)) ?? L10n.Get("LoadingDetails");
                 BuildMedia(empty: true);
+                p.Facts = null; // another record's, maybe: not beside "Loading details"
                 Refresh();
                 _ = LoadPageDetailsAsync(p, entry, _pageKey, reset: true);
                 return;
@@ -627,6 +629,9 @@ namespace Scarlett.Surfaces
                     _ => L10n.Get("NotAvailableOnYourStores"),
                 };
 
+            // Who made it, when, and what it is: from the record the description came from, once that is in.
+            var facts = _model.Product?.Facts?.Line() ?? "";
+            if (GpFacts.Text != facts) GpFacts.Text = facts;
             t = Lap("page:refresh:status", t);
 
             // Main button

@@ -236,7 +236,7 @@ namespace Scarlett.Pages
                 GpStore = GpStore, GpStoreIcon = GpStoreIcon, GpStoreText = GpStoreText, GpMore = GpMore, GpDownload = GpDownload,
                 GpDlTitle = GpDlTitle, GpDlDetail = GpDlDetail, GpDlBar = GpDlBar, GpDlPause = GpDlPause, GpDlPauseText = GpDlPauseText,
                 GpDlCancel = GpDlCancel, GpLaunch = GpLaunch, GpPerformance = GpPerformance, GpTimes = GpTimes, GpAbout = GpAbout, GpMediaBlock = GpMediaBlock, GpDescFrame = GpDescFrame,
-                GpDescScroll = GpDescScroll, GpDesc = GpDesc, GpMediaLabel = GpMediaLabel, GpMedia = GpMedia, GpHints = GpHints,
+                GpDescScroll = GpDescScroll, GpDesc = GpDesc, GpFacts = GpFacts, GpMediaLabel = GpMediaLabel, GpMedia = GpMedia, GpHints = GpHints,
                 MediaViewer = MediaViewer, MediaImage = MediaImage, MediaVideoHost = MediaVideoHost,
             }, gamePage?.Plan ?? GamePageLayout.LastResort());
             // The loading screen's parts go where its layout puts them, inside the game page's place for it.

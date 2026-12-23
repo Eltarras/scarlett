@@ -34,6 +34,8 @@ namespace Scarlett.Services.Library
         public string? Description { get; set; }
         public List<MetadataMedia> Screenshots { get; set; } = new();
         public List<MetadataVideo> Videos { get; set; } = new();
+        /// <summary>Developer, year and genres; null when the record has none (or was cached before they were kept).</summary>
+        public GameFacts? Facts { get; set; }
         public DateTime Fetched { get; set; }
 
         [JsonIgnore]
@@ -64,6 +66,7 @@ namespace Scarlett.Services.Library
                 {
                     Source = SteamSource, Id = appId, Title = Str(d, "name"), Fetched = DateTime.UtcNow,
                     Description = HtmlToText(Str(d, "about_the_game")) ?? NonEmpty(WebUtility.HtmlDecode(Str(d, "short_description"))),
+                    Facts = SteamFacts(d),
                 };
                 foreach (var shot in Items(d, "screenshots"))
                     if (NonEmpty(Str(shot, "path_full")) is string full)
@@ -77,6 +80,20 @@ namespace Scarlett.Services.Library
                 return details;
             }
             catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException) { return null; }
+        }
+
+        // Genres of Steam's that say how a game is sold, not what it is: Free To Play, Early Access.
+        private static readonly string[] SteamSaleGenres = { "37", "70" };
+
+        private static GameFacts? SteamFacts(JsonElement d)
+        {
+            // The first developer: a list goes on with who ported it ("Feral Interactive (Mac)").
+            string? developer = d.TryGetProperty("developers", out var list) && list.ValueKind == JsonValueKind.Array
+                ? list.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()).FirstOrDefault() : null;
+            int? year = d.TryGetProperty("release_date", out var date) && !(date.ValueKind == JsonValueKind.Object
+                && date.TryGetProperty("coming_soon", out var soon) && soon.ValueKind == JsonValueKind.True) ? GameFacts.YearIn(Str(date, "date")) : null;
+            return GameFacts.Of(WebUtility.HtmlDecode(developer), year,
+                Items(d, "genres").Where(g => !SteamSaleGenres.Contains(IdText(g, "id"))).Select(g => Str(g, "description")));
         }
 
         // ── Xbox / Microsoft Store ──────────────────────────────────────
@@ -96,6 +113,7 @@ namespace Scarlett.Services.Library
                 {
                     Source = XboxSource, Id = id, Title = Str(lp, "ProductTitle"), Fetched = DateTime.UtcNow,
                     Description = NonEmpty(Str(lp, "ProductDescription")?.Trim()) ?? NonEmpty(Str(lp, "ShortDescription")?.Trim()),
+                    Facts = XboxFacts(products[0], lp),
                 };
                 foreach (var image in Items(lp, "Images"))
                     if (Str(image, "ImagePurpose") == "Screenshot" && Str(image, "Uri") is string uri && uri.StartsWith("//", StringComparison.Ordinal))
@@ -113,6 +131,17 @@ namespace Scarlett.Services.Library
             catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException) { return null; }
         }
 
+        /// <summary>The category is always in English: GameMetadataService leaves it out in other languages.</summary>
+        private static GameFacts? XboxFacts(JsonElement product, JsonElement localized)
+        {
+            var properties = product.TryGetProperty("Properties", out var p) ? p : default;
+            var categories = properties.ValueKind == JsonValueKind.Object && properties.TryGetProperty("Categories", out var all) && all.ValueKind == JsonValueKind.Array
+                ? all.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()).ToList() : new List<string?>();
+            if (categories.Count == 0) categories.Add(Str(properties, "Category"));
+            return GameFacts.Of(Str(localized, "DeveloperName"),
+                GameFacts.YearIn(Items(product, "MarketProperties").Select(m => Str(m, "OriginalReleaseDate")).FirstOrDefault()), categories);
+        }
+
         // ── GOG ─────────────────────────────────────────────────────────
 
         /// <summary>GOG's product record (api.gog.com/products/{id}?expand=description,screenshots,videos).</summary>
@@ -126,7 +155,8 @@ namespace Scarlett.Services.Library
                 string? description = null;
                 if (root.TryGetProperty("description", out var d))
                     description = HtmlToText(Str(d, "full")) ?? HtmlToText(Str(d, "lead"));
-                var details = new GameDetails { Source = GogSource, Id = id, Title = Str(root, "title"), Description = description, Fetched = DateTime.UtcNow };
+                var details = new GameDetails { Source = GogSource, Id = id, Title = Str(root, "title"), Description = description, Fetched = DateTime.UtcNow,
+                    Facts = GameFacts.Of(null, GameFacts.YearIn(Str(root, "release_date"))) };
                 foreach (var shot in Items(root, "screenshots"))
                     if (NonEmpty(Str(shot, "formatter_template_url")) is string template)
                         details.Screenshots.Add(new MetadataMedia(GogImage(template, "ggvgm_2x"), GogImage(template, "ggvgl_2x")));
@@ -135,6 +165,37 @@ namespace Scarlett.Services.Library
             }
             catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException) { return null; }
         }
+
+        /// <summary>
+        /// Developer, year and genres from GOG's newer record (api.gog.com/v2/games/{id}?locale=…): the one the description
+        /// comes from has only the date. The genres are in the locale's language, see <see cref="GogLocale"/>. Null when it
+        /// has none, or isn't one.
+        /// </summary>
+        public static GameFacts? ParseGogFacts(string json)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("_embedded", out var e)) return null;
+                var date = e.ValueKind == JsonValueKind.Object && e.TryGetProperty("product", out var product)
+                    ? Str(product, "globalReleaseDate") ?? Str(product, "gogReleaseDate") : null;
+                return GameFacts.Of(Items(e, "developers").Select(d => Str(d, "name")).FirstOrDefault(), GameFacts.YearIn(date),
+                    Items(e, "tags").Select(t => Str(t, "name")));
+            }
+            catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException) { return null; }
+        }
+
+        /// <summary>
+        /// GOG's locale for a display language, or null when GOG doesn't have its genres in that language. GOG answers in
+        /// English, and says nothing, for a language it lacks and for a locale in other letters ("es-es").
+        /// </summary>
+        public static string? GogLocale(string language) => language.ToLowerInvariant().Split('-') switch
+        {
+            ["en", ..] => "en-US",
+            ["es", ..] => "es-ES",
+            ["zh"] or ["zh", "cn" or "sg" or "hans", ..] => "zh-Hans",
+            _ => null,
+        };
 
         /// <summary>A GOG catalog search (catalog.gog.com/v1/catalog?query=like:…); null when the answer isn't one.</summary>
         public static List<GogSearchResult>? ParseGogSearch(string json)

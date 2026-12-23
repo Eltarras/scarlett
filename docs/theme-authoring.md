@@ -1051,7 +1051,7 @@ What its code needs: every part placed exactly once (`friends.title` once or not
 | `gamepage.times` | the times to beat, with bars that fill with the player's hours (optional; without it the page says one time in a chip by the title) | no | |
 | `gamepage.performance` | the Performance strip: the game's preset as small tiles (optional) | yes | `gamepage.activate`, `.previous`, `.next`, `.up`, `.down` |
 | `gamepage.media` | screenshots and trailers | yes | `gamepage.previous`, `.next`, `.up`, `.down`, `.media.select`, `.media.previous`, `.media.next` |
-| `gamepage.description` | the description | yes | `gamepage.up`, `gamepage.down` |
+| `gamepage.description` | the About heading with the developer, year and genres beside it, and the description | yes | `gamepage.up`, `gamepage.down` |
 
 Smart primitives: `hints` (the page's own hint bar). Feeds: `gamepage.title`, `gamepage.copies`, `gamepage.copy`,
 `gamepage.main-button`, `gamepage.actions`, `gamepage.zone`, `gamepage.action`, `gamepage.performance`,

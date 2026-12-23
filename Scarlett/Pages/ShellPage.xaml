@@ -484,7 +484,15 @@
 
             <!-- About -->
             <StackPanel x:Name="GpAbout" Spacing="8">
-                <TextBlock x:Uid="ShellPageABOUT" FontSize="{x:Bind t:TypeRamp.Label}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" CharacterSpacing="{x:Bind t:TypeRamp.OverlineSpacing}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}"/>
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Uid="ShellPageABOUT" FontSize="{x:Bind t:TypeRamp.Label}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" CharacterSpacing="{x:Bind t:TypeRamp.OverlineSpacing}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}"/>
+                    <!-- Developer, year and genres, on the heading's line: it takes no height from the description -->
+                    <TextBlock x:Name="GpFacts" Grid.Column="1" FontSize="{x:Bind t:TypeRamp.Label}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextSecondary)}" MaxLines="1" TextTrimming="CharacterEllipsis"/>
+                </Grid>
                 <Border x:Name="GpDescFrame" Height="118" CornerRadius="{x:Bind t:Shape.CornerMedium}" BorderThickness="{x:Bind t:Shape.FocusRingThickness}" BorderBrush="Transparent" Padding="8,4">
                     <ScrollViewer x:Name="GpDescScroll" VerticalScrollBarVisibility="Hidden">
                         <TextBlock x:Name="GpDesc" FontSize="{x:Bind t:TypeRamp.Body}" TextWrapping="WrapWholeWords" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextBody)}" LineHeight="21"/>
