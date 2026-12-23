@@ -20,14 +20,22 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   can show its own. Suggested by Sami on Discord.
 - **Friends: a new page, with messages.** Your friends are on the left, those with new messages first, and the one you
   pick is on the right under a banner of their game with the last messages between you. **X** opens the conversation:
-  answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as not
-  sent unless Xbox really lists it. Steam friends' messages open on Steam's own chat page inside Scarlett; Epic's can't
+  answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as
+  sent only once Xbox lists it: if Xbox takes one and doesn't list it, Scarlett says it isn't confirmed. Steam friends' messages open on Steam's own chat page inside Scarlett; Epic's can't
   be shown yet. The Friends tab's icon counts the unread conversations, and a new message is announced while Scarlett
   is in front (Settings → Home → **Message pop-ups**). Nothing is checked while you play. Epic friends are now listed
   under Status unknown, as Epic doesn't say who is online, instead of Offline, and an empty page says what to do and has
   a button for it. A service you aren't signed in to
   has its own filter ("Xbox: sign in"), which takes you to its account. When a service's sign-in has ended, or its friends couldn't be loaded, a line over the list says so and
   what to do, instead of those friends just missing. The Xbox sign-in this uses isn't approved by Microsoft. Not tried on a handheld yet.
+
+- **Friends: Xbox messages arrive by themselves while the page is open.** While you are on Friends, Scarlett connects to
+  Xbox's live messages, so a reply shows as it comes instead of up to 30 seconds later. If Xbox doesn't give Scarlett that
+  connection, an open conversation is checked every 15 seconds instead. It ends when you leave the page or a game takes the
+  screen. Pictures, clips and voice messages are now named, a friend whose settings don't allow messages is told apart
+  from other failures, and when a service refuses, Scarlett stops asking it and says so, with a button to try again. The
+  live connection is unofficial, and hasn't been tried with a real account yet. **Settings → Accounts → Xbox chat** turns
+  Xbox messages off: Scarlett then reads and sends none, and your Xbox friends stay in the list.
 
 - **Themes: the Friends tab has a title part and a messages action.** `friends.title` is the page's name and counts, and
   `friends.chat` opens the messages with the friend picked. Layouts without them keep working.
