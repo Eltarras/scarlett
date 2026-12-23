@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Friends: three faults fixed.** At a larger Interface size the picked friend's game had so little room beside its art
+  that the title broke in the middle of a word ("Hade / s") and the lines around it were cut off; the art is now smaller
+  there. A long name under it ends in "…" instead of being cut through a letter. And when Steam, Epic or Xbox doesn't
+  answer once, its friends stay in the list instead of disappearing until the next try (after ten minutes they show as
+  offline), and the page says it couldn't reach them rather than asking you to link an account you have linked.
+
 - **Less work when the cursor moves to the header, the Library's rail or a search bar.** Each such move redrew the
   highlight of every tab, also of those that weren't on screen. Now only the tab you see (and one still sliding in or
   out) is redrawn; a tab gets its highlight when it shows again, as it already did on a tab switch. Nothing looks

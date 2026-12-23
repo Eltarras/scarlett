@@ -10456,6 +10456,10 @@ X / Y · X / Y
     <value>关闭 Scarlett 的动画：高亮框和主页的游戏行会直接移动而不再滑动，选中行上放不下的文字会换行显示而不再滚动。这是 Scarlett 自己的设置，不受 Windows「动画效果」的影响。</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
+  <data name="FriendsUnreachable" xml:space="preserve">
+    <value>无法加载好友。请检查网络连接，然后重新打开此页面。</value>
+    <comment>FriendsSurface.cs: the Friends page when no service could be read, though at least one is signed in</comment>
+  </data>
   <data name="RestWhilePlaying" xml:space="preserve">
     <value>游戏时休息（实验性）</value>
     <comment>InGameSettingsRows.Rest.cs: Settings → In game: a switch, off by default. After 30 s in a game Scarlett frees memory it isn't using; marked as experimental like GyroAimingExperimental</comment>

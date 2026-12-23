@@ -204,6 +204,7 @@
     <Compile Include="../Scarlett/HostApi/ContributionRegistry.cs" Link="HostApi/ContributionRegistry.cs" />
     <Compile Include="../Scarlett/Surfaces/SurfaceModel.cs" Link="Surfaces/SurfaceModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Friends/FriendsViewModel.cs" Link="Surfaces/FriendsViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/Friends/FriendsLastKnown.cs" Link="Surfaces/FriendsLastKnown.cs" />
     <Compile Include="../Scarlett/Services/Library/StoreGame.cs" Link="Library/StoreGame.cs" />
     <Compile Include="../Scarlett/Services/Library/StorePage.cs" Link="Library/StorePage.cs" />
     <Compile Include="../Scarlett/Services/Library/StoreProductKind.cs" Link="Library/StoreProductKind.cs" />

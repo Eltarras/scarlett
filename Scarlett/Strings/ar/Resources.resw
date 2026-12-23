@@ -10330,6 +10330,10 @@ X / Y · X / Y
     <value>يوقف حركات Scarlett: ينتقل إطار التحديد وصف الرئيسية فورًا بدل الانزلاق، والنص الذي لا يتسع له الصف المحدد يلتف على عدة أسطر بدل التمرير. هذا إعداد خاص بـ Scarlett، ولا تغيّره «تأثيرات الحركة» في Windows.</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
+  <data name="FriendsUnreachable" xml:space="preserve">
+    <value>تعذّر تحميل أصدقائك. تحقّق من اتصال الإنترنت ثم افتح هذه الصفحة مرة أخرى.</value>
+    <comment>FriendsSurface.cs: the Friends page when no service could be read, though at least one is signed in</comment>
+  </data>
   <data name="RestWhilePlaying" xml:space="preserve">
     <value>الاستراحة أثناء اللعب (تجريبي)</value>
     <comment>InGameSettingsRows.Rest.cs: Settings → In game: a switch, off by default. After 30 s in a game Scarlett frees memory it isn't using; marked as experimental like GyroAimingExperimental</comment>
