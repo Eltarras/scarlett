@@ -697,10 +697,30 @@ namespace Scarlett.Tests
             await h.Model.LastSend;
             Assert.Equal(new[] { "GG", "On my way", "On my way" }, h.Sent);
 
-            h.Now += ChatViewModel.ReplyRest;
+        }
+
+        [Fact]
+        public async Task AnOlderReplyThatWasntSentDoesntLetTheNewOneGoTwice()
+        {
+            // The first gets no answer and no read works; the second is taken, and the next read has only that one.
+            var h = new Harness(Page(null));
+            await h.Model.LoadAsync();
             h.Model.Run(ChatViewModel.FocusAt, 2);
-            Assert.True(h.Model.Run(ChatViewModel.Press)); // the same words again, a little later
-            Assert.Equal(4, h.Sent.Count);
+            h.Model.Run(ChatViewModel.Press);
+            h.Send!.SetResult(ChatSend.Unanswered);
+            await h.Model.LastSend;
+            h.Now += ChatViewModel.ReplyRest;
+            h.Model.Run(ChatViewModel.Press);
+            h.SentId = "b";
+            h.Pages.Enqueue(Page(null, Msg("b", Me, 31, "GG")));
+            h.Send!.SetResult(ChatSend.Accepted);
+            await h.Model.LastSend;
+            Assert.Contains(h.Model.Lines, l => l.State == ChatLineState.Failed);
+            Assert.False(h.Model.Sending);
+            Assert.False(h.Model.Run(ChatViewModel.Press));
+            Assert.Equal(2, h.Sent.Count);
+            h.Now += ChatViewModel.ReplyRest;
+            Assert.True(h.Model.Run(ChatViewModel.Press)); // the same words, meant this time
         }
 
         [Fact]
