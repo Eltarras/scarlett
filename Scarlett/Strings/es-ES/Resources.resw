@@ -4922,7 +4922,7 @@
     <value>No enviado: demasiados mensajes seguidos. Espera un poco.</value>
   </data>
   <data name="ChatStoppedRefused0" xml:space="preserve">
-    <value>{0} lo ha rechazado</value>
+    <value>{0} no ha dejado a Scarlett acceder a tu chat</value>
   </data>
   <data name="ChatStoppedTooMuch0" xml:space="preserve">
     <value>{0} dice que recibe demasiadas solicitudes</value>
@@ -5017,8 +5017,17 @@
   <data name="EpicChatOpenBody" xml:space="preserve">
     <value>Nunca mientras juegas. Aquí no se aplica el filtro de palabras de Epic. Puedes volver a desactivarlo aquí.</value>
   </data>
-  <data name="EpicChatOff" xml:space="preserve">
-    <value>El chat de Epic está desactivado. Puedes activarlo en Ajustes → Cuentas.</value>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>El filtro de palabras de Epic no se aplica aquí. Puedes desactivarlo de nuevo en Ajustes → Cuentas.</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>Scarlett no volverá a intentarlo por su cuenta. Prueba más tarde o chatea en la aplicación de {0}.</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>Vuelve a iniciar sesión en {0} en Ajustes → Cuentas y prueba de nuevo.</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>Tú o tus padres podéis cambiarlo en tu cuenta de {0}. Después, prueba de nuevo.</value>
   </data>
   <data name="EpicChatKeyNotDeleted" xml:space="preserve">
     <value>El chat de Epic está desactivado, pero Windows no pudo borrar su clave. Actívalo y desactívalo para volver a intentarlo.</value>

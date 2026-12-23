@@ -10992,7 +10992,7 @@ Menu · M    View · V</value>
     <value>Non inviato: troppi messaggi insieme. Aspetta un po'.</value>
   </data>
   <data name="ChatStoppedRefused0" xml:space="preserve">
-    <value>{0} ha rifiutato</value>
+    <value>{0} non ha permesso a Scarlett di accedere alla tua chat</value>
   </data>
   <data name="ChatStoppedTooMuch0" xml:space="preserve">
     <value>{0} dice che le richieste sono troppe</value>
@@ -11087,8 +11087,17 @@ Menu · M    View · V</value>
   <data name="EpicChatOpenBody" xml:space="preserve">
     <value>Mai mentre giochi. Qui non viene applicato il filtro delle parole di Epic. Puoi disattivarla di nuovo qui.</value>
   </data>
-  <data name="EpicChatOff" xml:space="preserve">
-    <value>La chat di Epic è disattivata. Puoi attivarla in Impostazioni → Account.</value>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>Il filtro delle parole di Epic qui non viene applicato. Puoi disattivare la chat in Impostazioni → Account.</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>Scarlett non riproverà da solo. Riprova più tardi o chatta nell'app di {0}.</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>Accedi di nuovo a {0} in Impostazioni → Account, poi riprova.</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>Tu o un genitore potete cambiarlo nel tuo account {0}. Poi riprova.</value>
   </data>
   <data name="EpicChatKeyNotDeleted" xml:space="preserve">
     <value>La chat di Epic è disattivata, ma Windows non ha potuto eliminare la chiave. Attivala e disattivala per riprovare.</value>

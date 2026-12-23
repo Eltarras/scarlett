@@ -10932,7 +10932,7 @@ X / Y · X / Y
     <value>未发送：短时间内消息过多，请稍等。</value>
   </data>
   <data name="ChatStoppedRefused0" xml:space="preserve">
-    <value>{0} 已拒绝</value>
+    <value>{0} 不允许 Scarlett 访问您的聊天</value>
   </data>
   <data name="ChatStoppedTooMuch0" xml:space="preserve">
     <value>{0} 表示请求过于频繁</value>
@@ -11027,8 +11027,17 @@ X / Y · X / Y
   <data name="EpicChatOpenBody" xml:space="preserve">
     <value>游戏时绝不连接。此处不使用 Epic 的文字过滤。您可以随时在此关闭。</value>
   </data>
-  <data name="EpicChatOff" xml:space="preserve">
-    <value>Epic 聊天已关闭。您可以在“设置”→“账户”中打开。</value>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>此处不应用 Epic 的词语过滤。您可以在“设置”→“账户”中再次关闭聊天。</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>Scarlett 不会自动重试。请稍后再试，或在 {0} 自己的应用中聊天。</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>请在“设置”→“账户”中重新登录 {0}，然后重试。</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>您或家长可以在您的 {0} 账户中更改此设置，然后重试。</value>
   </data>
   <data name="EpicChatKeyNotDeleted" xml:space="preserve">
     <value>Epic 聊天已关闭，但 Windows 无法删除其密钥。请再次打开并关闭以重试。</value>

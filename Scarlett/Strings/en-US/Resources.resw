@@ -11231,7 +11231,7 @@
     <value>Not sent: too many messages at once. Wait a little.</value>
   </data>
   <data name="ChatStoppedRefused0" xml:space="preserve">
-    <value>{0} refused</value>
+    <value>{0} didn't let Scarlett into your chat</value>
   </data>
   <data name="ChatStoppedTooMuch0" xml:space="preserve">
     <value>{0} says it was asked too often</value>
@@ -11326,8 +11326,17 @@
   <data name="EpicChatOpenBody" xml:space="preserve">
     <value>Never while you play. Epic's word filter isn't applied here. You can turn it off again here.</value>
   </data>
-  <data name="EpicChatOff" xml:space="preserve">
-    <value>Epic chat is off. You can turn it on in Settings → Accounts.</value>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>Epic's word filter isn't applied here. You can turn this off again in Settings → Accounts.</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>Scarlett won't ask again by itself. Try again later, or chat in {0}'s own app.</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>Sign in to {0} again in Settings → Accounts, then try again.</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>You or a parent can change that in your {0} account. Then try again.</value>
   </data>
   <data name="EpicChatKeyNotDeleted" xml:space="preserve">
     <value>Epic chat is off, but Windows couldn't delete its key. Turn it on and off again to try once more.</value>

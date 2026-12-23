@@ -131,6 +131,8 @@ namespace Scarlett.Tests
                 Server.OnRequest = (request, body) =>
                 {
                     string path = request.RawUrl!;
+                    // As Epic's: a caller without a name gets a web page, whatever its sign-in.
+                    if (string.IsNullOrEmpty(request.UserAgent)) return (403, "<html>blocked</html>");
                     if (request.Headers["Authorization"] != "Bearer TOKEN") return (401, "");
                     if (request.HttpMethod == "POST") Posted.Enqueue((path, body));
                     if (Instead?.Invoke(path) is { } other) return other;
@@ -149,8 +151,9 @@ namespace Scarlett.Tests
                     }
                     return (404, """{"errorCode":"errors.com.epicgames.social.chat.conversation_not_found","errorMessage":"a name"}""");
                 };
-                Server.OnSocket = async (peer, _) =>
+                Server.OnSocket = async (peer, request) =>
                 {
+                    Agents.Enqueue(request.UserAgent);
                     while (await peer.ReadTextAsync() is { } text)
                     {
                         Got.Enqueue(text);
@@ -166,6 +169,7 @@ namespace Scarlett.Tests
                     new EpicChatSession.Places(Server.Http + "/chat", Server.Http + "/keys/", Server.Http + "/settings/", Server.Ws + "/live"), refused);
             }
 
+            public readonly ConcurrentQueue<string?> Agents = new();
             public string? CertifyFor;
 
             private string Certify(byte[] open)
@@ -227,7 +231,25 @@ namespace Scarlett.Tests
             Assert.Empty(epic.Posted);
             Assert.Contains($"/account/{Me}\n", epic.Got.ToArray()[1]);
             Assert.Equal(2, epic.Got.Count); // nothing about being online
+            Assert.Equal(new[] { EpicChatSession.Agent }, epic.Agents);
         }
+
+        [Theory]
+        [InlineData("<html>somebody</html>", "Epic chat setting: 403, no code, no content type, answer not JSON (21 characters)")]
+        [InlineData("""{"error":{"message":"somebody"}}""", "Epic chat setting: 403, no code, no content type, answer {error: {message: string}}")]
+        [InlineData("""{"errorCode":"errors.com.epicgames.k3s.x","errorMessage":"somebody"}""", "Epic chat setting: 403, errors.com.epicgames.k3s.x")]
+        public async Task ARefusalIsLoggedByItsKindNotItsWords(string body, string logged)
+        {
+            await using var epic = new Service { Instead = _ => (403, body) };
+            var ex = await Assert.ThrowsAsync<ChatRefusedException>(() => epic.Session.RunAsync(_ => { }, default).WaitAsync(Soon));
+            Assert.Equal(logged, ex.Message);
+        }
+
+        [Fact]
+        public void TheSettingIsReadFromAnAnswerShapedLikeEpics() => Assert.True(EpicChatData.MayChat("""
+            {"response":{"settings":[{"namespace":"chat","settingName":"text","preferredValue":"friends","effectiveValue":"friends","effectiveSource":"default",
+            "definition":{"namespace":"chat","settingName":"text","options":[{"value":"nobody"}],"ageBracket":{"defaultValue":"friends"}}}]},"meta":{"requestId":"x"}}
+            """));
 
         [Theory]
         [InlineData("nobody", 0, ChatStop.TurnedOff)]

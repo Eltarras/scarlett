@@ -10639,7 +10639,7 @@
     <value>Tidak terkirim: terlalu banyak pesan sekaligus. Tunggu sebentar.</value>
   </data>
   <data name="ChatStoppedRefused0" xml:space="preserve">
-    <value>{0} menolak</value>
+    <value>{0} tidak mengizinkan Scarlett membuka obrolanmu</value>
   </data>
   <data name="ChatStoppedTooMuch0" xml:space="preserve">
     <value>{0} mengatakan terlalu sering diminta</value>
@@ -10734,8 +10734,17 @@
   <data name="EpicChatOpenBody" xml:space="preserve">
     <value>Tidak pernah saat kamu bermain. Filter kata Epic tidak diterapkan di sini. Kamu bisa mematikannya lagi di sini.</value>
   </data>
-  <data name="EpicChatOff" xml:space="preserve">
-    <value>Obrolan Epic mati. Kamu bisa menyalakannya di Pengaturan → Akun.</value>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>Filter kata Epic tidak diterapkan di sini. Kamu bisa mematikannya lagi di Pengaturan → Akun.</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>Scarlett tidak akan mencoba lagi sendiri. Coba lagi nanti, atau mengobrol di aplikasi {0}.</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>Masuk lagi ke {0} di Pengaturan → Akun, lalu coba lagi.</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>Kamu atau orang tuamu bisa mengubahnya di akun {0}. Setelah itu, coba lagi.</value>
   </data>
   <data name="EpicChatKeyNotDeleted" xml:space="preserve">
     <value>Obrolan Epic mati, tetapi Windows tidak dapat menghapus kuncinya. Nyalakan lalu matikan lagi untuk mencoba sekali lagi.</value>

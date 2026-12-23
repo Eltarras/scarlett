@@ -326,12 +326,14 @@ namespace Scarlett.Services.Library
             return doc?.RootElement is { } root && Str(root, "conversationId") is { Length: > 0 } c && Str(root, "msgId") is { Length: > 0 } id && Time(Str(root, "createdAt")) is { } at ? (c, id, at) : null;
         }
 
+        internal const string NoCode = "no code";
+
         /// <summary>Epic's short name for what went wrong ("errors.com.epicgames…"), for the log: nothing else of the answer goes there.</summary>
         public static string ErrorCode(string? json)
         {
             using var doc = TryParse(json);
             string? code = doc?.RootElement is { } root ? Str(root, "errorCode") : null;
-            return code is { Length: > 0 and < 120 } && code.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-') ? code : "no code";
+            return code is { Length: > 0 and < 120 } && code.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-') ? code : NoCode;
         }
 
         // ── Live ────────────────────────────────────────────────────────

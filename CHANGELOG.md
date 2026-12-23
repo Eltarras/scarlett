@@ -8,8 +8,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Friends: a new page, with messages.** Your friends are on the left, those with new messages first, and the one you
   pick is on the right under a banner of their game with the last messages between you. **X** opens the conversation:
   answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as
-  sent only once Xbox lists it: if Xbox takes one and doesn't list it, Scarlett says it isn't confirmed. Steam's messages are described below; Epic's can't
-  be shown yet. The Friends tab's icon counts the unread conversations, and a new message is announced while Scarlett
+  sent only once Xbox lists it: if Xbox takes one and doesn't list it, Scarlett says it isn't confirmed. Steam's and Epic's messages are
+  described below. The Friends tab's icon counts the unread conversations, and a new message is announced while Scarlett
   is in front (Settings → Home → **Message pop-ups**). Nothing is checked while you play. Epic friends are now listed
   under Status unknown, as Epic doesn't say who is online, instead of Offline, and an empty page says what to do and has
   a button for it. A service you aren't signed in to
@@ -31,11 +31,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   and is connected only while the Friends page is open, never while you play. Friends see you online on Steam meanwhile,
   unless you turn that off. If Steam refuses, Scarlett stops and says so. Not tried with a real account yet.
 
-- **Friends: Epic messages in Scarlett, if you turn them on (experimental).** Settings → Accounts → **Epic chat**. Unofficial
-  and not approved by Epic, so it is off until you turn it on, after a page that says so. Reading adds nothing to your Epic
+- **Friends: Epic messages in Scarlett, if you turn them on (experimental).** **X** on an Epic friend opens the page
+  that turns it on, or use Settings → Accounts → **Epic chat**. It is unofficial and not approved by Epic, so it is off
+  until then, and the page says what it means first. Reading adds nothing to your Epic
   account; the first message you send adds a signing key to it, which Epic needs and which runs out after 60 days. The key
   is kept in Windows' safe storage and deleted when you turn Epic chat off. Messages that aren't really signed by their
-  sender aren't shown, and if text chat is off in your Epic settings, Scarlett leaves it off. Not tried with a real
+  sender aren't shown, and if text chat is off in your Epic settings, Scarlett leaves it off. If Epic
+  doesn't let Scarlett in, the conversation says so and what you can do. No Epic message has been read or sent with a real
   account yet.
 
 - **Themes: the Friends tab has a title part and a messages action.** `friends.title` is the page's name and counts, and

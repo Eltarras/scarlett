@@ -74,7 +74,7 @@ namespace Scarlett.Surfaces
         public bool SignedIn => true;
         public string? Me => Player;
 
-        public bool CanTurnOn => Service == FriendService.Steam && !On;
+        public bool CanTurnOn => Service != FriendService.Xbox && !On;
 
         public Task<IReadOnlyList<ChatConversation>?> InboxAsync()
         {

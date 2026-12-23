@@ -14,7 +14,7 @@ namespace Scarlett.Services.Library
 {
     /// <summary>
     /// Epic messages with friends (<see cref="EpicChatSession"/>), with the sign-in Legendary keeps. Experimental and off
-    /// until the player turns it on (Settings → Accounts → Epic chat), after being told that Epic hasn't approved it and
+    /// until the player turns it on (beside a friend, or Settings → Accounts → Epic chat), after being told that Epic hasn't approved it and
     /// that the first message sent adds a signing key to their account. The key's private half is kept in Windows'
     /// Credential Locker (<see cref="SecretStore"/>) and deleted when chat is turned off. Epic has no way to take a key
     /// back; without its private half it is of no use to anyone, and it runs out after 60 days.
@@ -37,6 +37,19 @@ namespace Scarlett.Services.Library
         public bool SignedIn => TurnedOn;
         public bool HasLive => true;
         public bool NeedsLive => true;
+
+        private (long At, string? Account)? _seen;
+
+        public bool CanTurnOn
+        {
+            get
+            {
+                if (!ChatSwitches.Epic || TurnedOn) return false;
+                // Asked with every move of the cursor, and the account is in a file.
+                if (_seen is not var (at, _) || Environment.TickCount64 - at > 5000) _seen = (Environment.TickCount64, Account);
+                return _seen?.Account != null;
+            }
+        }
 
         internal static bool TurnedOn => ChatSwitches.Epic && SettingsStore.Data.EpicChatAccount != null;
 

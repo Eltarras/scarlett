@@ -349,7 +349,14 @@ namespace Scarlett.Surfaces
             if (readable) return;
             if (offered)
             {
-                _offer = new ChatOfferView(_host, p, L10n.Get("SteamChatTitle"),
+                bool epic = p.Service == FriendService.Epic;
+                _offer = new ChatOfferView(_host, p, L10n.Get(epic ? "EpicChatTitle" : "SteamChatTitle"), epic ?
+                [
+                    ("\uE7BA", L10n.Get("EpicChatRisk"), L10n.Get("EpicChatRiskBody")),
+                    ("\uE8D7", L10n.Get("EpicChatKey"), L10n.Get("EpicChatKeyBody")),
+                    ("\uE72E", L10n.Get("EpicChatStored"), L10n.Get("EpicChatStoredBody")),
+                    ("\uE7E8", L10n.Get("ChatWhileOpen"), L10n.Get("EpicChatOpenOffer")),
+                ] :
                 [
                     ("\uE7BA", L10n.Get("SteamChatRisk"), L10n.Get("SteamChatRiskBody")),
                     ("\uE716", L10n.Get("SteamChatOnline"), L10n.Get("SteamChatOnlineOffer")),
@@ -359,7 +366,7 @@ namespace Scarlett.Surfaces
                 body.Children.Add(_offer.View);
                 return;
             }
-            string text = p.Service == FriendService.Epic && ChatSwitches.Epic ? L10n.Get("EpicChatOff") : p.Service == FriendService.Xbox && ChatSwitches.Xbox ? L10n.Get("XboxChatIsOff") : L10n.Format("ChatNotHere", p.ServiceName);
+            string text = p.Service == FriendService.Xbox && ChatSwitches.Xbox ? L10n.Get("XboxChatIsOff") : L10n.Format("ChatNotHere", p.ServiceName);
             body.Children.Add(Message("\uE8BD", null, text, null, null).View);
         }
 
@@ -443,9 +450,20 @@ namespace Scarlett.Surfaces
         private void TurnOnChat(Person p)
         {
             if (Themes.ThemePreview.Holds(Themes.PreviewGate.SignIn)) return;
-            if (p.Service != FriendService.Steam || SteamChat.Account is not string account) return;
-            SettingsStore.Data.SteamChatAccount = account;
-            SettingsRowsBase.Saved(nameof(Models.ScarlettSettingsData.SteamChatAccount)); // ChatTurned takes this page away
+            string setting;
+            if (p.Service == FriendService.Epic)
+            {
+                EpicChat.Turn(on: true);
+                if (!EpicChat.TurnedOn) return; // signed out meanwhile
+                setting = nameof(Models.ScarlettSettingsData.EpicChatAccount);
+            }
+            else if (p.Service == FriendService.Steam && SteamChat.Account is string account)
+            {
+                SettingsStore.Data.SteamChatAccount = account;
+                setting = nameof(Models.ScarlettSettingsData.SteamChatAccount);
+            }
+            else return;
+            SettingsRowsBase.Saved(setting); // ChatTurned takes this page away
             // The cursor on the message box, not on a quick reply: a second press sends nothing.
             if (OpenChat(p)) _chat?.CursorOnBox();
         }

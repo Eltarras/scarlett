@@ -16,8 +16,8 @@ namespace Scarlett.Services.Library
     /// <summary>
     /// Epic's friend messages as its own chat reads and sends them, written from public descriptions. Unofficial: only used
     /// while the player has turned Epic chat on. It says nothing about the player being online, and marks nothing as read. The
-    /// sign-in is the one Legendary has, which is the Epic launcher's kind; nothing more claims to be Epic's app. Not yet tried with a real account. No WinRT here, so the tests can run it against a
-    /// stand-in server.
+    /// sign-in is the one Legendary has, which is the Epic launcher's kind; nothing more claims to be Epic's app, and each
+    /// request says it is Scarlett's. No WinRT here, so the tests can run it against a stand-in server.
     /// </summary>
     /// <param name="signIn">Epic's sign-in as it is now (Legendary's; it renews it by itself); null when there is none.</param>
     /// <param name="me">The account chat was turned on for.</param>
@@ -52,6 +52,12 @@ namespace Scarlett.Services.Library
             }
         }
 
+        /// <summary>
+        /// Scarlett's own name, on everything asked of Epic. Without one, the firewall before the settings answers 403 and a
+        /// web page, whoever asks (seen 2026-12-23): that isn't Epic refusing the account.
+        /// </summary>
+        internal const string Agent = "Scarlett-Launcher/1.0";
+
         private const int PageSize = 30;
         private static readonly TimeSpan Patience = TimeSpan.FromSeconds(15);
         /// <summary>Epic wants a sign of life every 45 s.</summary>
@@ -78,7 +84,7 @@ namespace Scarlett.Services.Library
             string token = await TokenAsync().ConfigureAwait(false);
             long asked = Environment.TickCount64;
             ChatSocket socket;
-            try { socket = await ChatSocket.ConnectAsync(new Uri($"{_places.Live}?auth-token={Uri.EscapeDataString(token)}&accept-language=en"), null, Patience, ct).ConfigureAwait(false); }
+            try { socket = await ChatSocket.ConnectAsync(new Uri($"{_places.Live}?auth-token={Uri.EscapeDataString(token)}&accept-language=en"), null, Patience, ct, Agent).ConfigureAwait(false); }
             catch (ChatSocketRefusedException ex) { throw Refused(ex.Status, "live messages", ex.Message, token, asked); }
             using (socket)
             using (var over = CancellationTokenSource.CreateLinkedTokenSource(ct))
@@ -241,7 +247,7 @@ namespace Scarlett.Services.Library
             {
                 Content = new StringContent(EpicChatData.SendBody(body, EpicChatData.Sign(body, key.Seed), key.Certificate), Encoding.UTF8, "application/json"),
             };
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            Sign(request, token);
             try
             {
                 using var response = await http.SendAsync(request).ConfigureAwait(false);
@@ -254,9 +260,9 @@ namespace Scarlett.Services.Library
                     // Taken isn't shown: some were never seen again. The conversation says, when it is read next.
                     return (ChatSend.Accepted, $"{status}, message id given");
                 }
-                string code = EpicChatData.ErrorCode(answer);
-                // The sign-in's fault, not the friend's.
-                if (status == 403 && code.EndsWith(".missing_permission", StringComparison.Ordinal)) throw new ChatRefusedException(ChatStop.Refused, $"Epic send: {status}, {code}");
+                string code = Why(response, answer);
+                // The sign-in's fault, or something before Epic said no: not the friend's doing.
+                if (status == 403 && (code.EndsWith(".missing_permission", StringComparison.Ordinal) || code.StartsWith(EpicChatData.NoCode, StringComparison.Ordinal))) throw new ChatRefusedException(ChatStop.Refused, $"Epic send: {status}, {code}");
                 if (status == 404) _with.TryRemove(friend, out _);
                 return (status switch { 403 => ChatSend.NotAllowed, 429 => ChatSend.TooFast, 408 or >= 500 => ChatSend.Unanswered, _ => ChatSend.Failed }, $"{status}, {code}");
             }
@@ -279,12 +285,25 @@ namespace Scarlett.Services.Library
         private async Task<string> AskAsync(HttpRequestMessage request, string what, CancellationToken ct)
         {
             string token = await TokenAsync().ConfigureAwait(false);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            Sign(request, token);
             long asked = Environment.TickCount64;
             using var response = await http.SendAsync(request, ct).ConfigureAwait(false);
             var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode) throw Refused((int)response.StatusCode, what, EpicChatData.ErrorCode(body), token, asked);
+            if (!response.IsSuccessStatusCode) throw Refused((int)response.StatusCode, what, Why(response, body), token, asked);
             return body;
+        }
+
+        private static void Sign(HttpRequestMessage request, string token)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            request.Headers.UserAgent.ParseAdd(Agent);
+        }
+
+        /// <summary>What a refusal says of itself, for the log: Epic's short name for it, or without one the kind of answer and the names of its fields.</summary>
+        private static string Why(HttpResponseMessage response, string body)
+        {
+            string code = EpicChatData.ErrorCode(body);
+            return code != EpicChatData.NoCode ? code : $"{code}, {response.Content.Headers.ContentType?.MediaType ?? "no content type"}, answer {XboxMessageData.Shape(body)}";
         }
 
         private Exception Refused(int status, string what, string code, string token, long asked)

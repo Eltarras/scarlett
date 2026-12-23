@@ -10910,7 +10910,7 @@ X / Y · X / Y
     <value>لم تُرسل: رسائل كثيرة دفعة واحدة. انتظر قليلاً.</value>
   </data>
   <data name="ChatStoppedRefused0" xml:space="preserve">
-    <value>رفض {0} الطلب</value>
+    <value>لم يسمح {0} لـ Scarlett بالوصول إلى محادثاتك</value>
   </data>
   <data name="ChatStoppedTooMuch0" xml:space="preserve">
     <value>يقول {0} إن الطلبات كثيرة جدًا</value>
@@ -11005,8 +11005,17 @@ X / Y · X / Y
   <data name="EpicChatOpenBody" xml:space="preserve">
     <value>لا تتصل أبدًا أثناء اللعب. لا يُطبَّق هنا مرشّح الكلمات من Epic. ويمكنك إيقافها من هنا في أي وقت.</value>
   </data>
-  <data name="EpicChatOff" xml:space="preserve">
-    <value>محادثة Epic متوقفة. يمكنك تشغيلها من الإعدادات ← الحسابات.</value>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>لا يُطبَّق هنا مرشح الكلمات من Epic. يمكنك إيقاف هذا مجددًا من الإعدادات ← الحسابات.</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>لن يحاول Scarlett مجددًا من تلقاء نفسه. حاول لاحقًا، أو تحدّث في تطبيق {0} نفسه.</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>سجّل الدخول إلى {0} مجددًا من الإعدادات ← الحسابات، ثم حاول مرة أخرى.</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>يمكنك أنت أو أحد والديك تغيير ذلك في حسابك على {0}. ثم حاول مرة أخرى.</value>
   </data>
   <data name="EpicChatKeyNotDeleted" xml:space="preserve">
     <value>توقفت محادثة Epic، لكن تعذّر على Windows حذف مفتاحها. شغّلها ثم أوقفها للمحاولة مرة أخرى.</value>

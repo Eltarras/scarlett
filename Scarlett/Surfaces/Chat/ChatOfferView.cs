@@ -11,7 +11,7 @@ using System.Collections.Generic;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// The place under a friend's banner while their service's chat is off and can be turned on (Steam): what turning it on
+    /// The place under a friend's banner while their service's chat is off and can be turned on (Steam, Epic): what turning it on
     /// means, with "Turn on" right there. X gives it the controller, with the cursor on "Not now", so nothing is agreed to
     /// by pressing A once too often; Left and Right move, Up and Down scroll, B goes back to the friends. A touch on "Turn
     /// on" counts at once, as the words are over it.
