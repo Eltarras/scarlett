@@ -46,8 +46,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Friends: a new page, with messages.** Your friends are on the left, those with new messages first, and the one you
   pick is on the right under a banner of their game with the last messages between you. **X** opens the conversation:
   answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as
-  sent only once Xbox lists it: if Xbox takes one and doesn't list it, Scarlett says it isn't confirmed. Steam's and Epic's messages are
-  described below. The Friends tab's icon counts the unread conversations, and a new Xbox message is announced while Scarlett
+  sent only once Xbox lists it: if Xbox takes one and doesn't list it, Scarlett says it isn't confirmed. Steam's and Epic's messages
+  are on the Experimental channel only. The Friends tab's icon counts the unread conversations, and a new Xbox message is announced while Scarlett
   is in front (Settings → Home → **Message pop-ups**). Nothing is checked while you play. Epic friends are now listed
   under Status unknown, as Epic doesn't say who is online, instead of Offline, and an empty page says what to do and has
   a button for it. A service you aren't signed in to
@@ -62,25 +62,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   live connection is unofficial. Tried on one Legion Go 2 so far: a message sent from it arrived, but a reply coming in
   by itself isn't confirmed yet. **Settings → Accounts → Xbox chat** turns
   Xbox messages off: Scarlett then reads and sends none, and your Xbox friends stay in the list.
-
-- **Friends: Steam messages in Scarlett, if you turn them on (experimental).** **X** on a Steam friend opens
-  the same conversation view as Xbox, with no web page in it. It is unofficial and Steam's terms don't allow it, so it is
-  off until you turn it on: beside the friend, where Scarlett first says what that means, or under Settings → Accounts →
-  **Steam chat**. It uses the Steam sign-in you already have, saves no messages,
-  and is connected only while the Friends page is open, never while you play. Friends see you online on Steam meanwhile,
-  unless you turn that off. If Steam refuses, Scarlett stops and says so. As Steam is
-  only connected on that page, its messages aren't announced elsewhere in Scarlett. Tried with one account so far: Steam
-  took the message, but we don't know yet that it arrived.
-
-- **Friends: Epic messages in Scarlett, if you turn them on (experimental).** **X** on an Epic friend opens the page
-  that turns it on, or use Settings → Accounts → **Epic chat**. It is unofficial and not approved by Epic, so it is off
-  until then, and the page says what it means first. Reading adds nothing to your Epic
-  account; the first message you send adds a signing key to it, which Epic needs and which runs out after 60 days. The key
-  is kept in Windows' safe storage and deleted when you turn Epic chat off. Messages that aren't really signed by their
-  sender aren't shown, and if text chat is off in your Epic settings, Scarlett leaves it off. If Epic
-  doesn't let Scarlett in, the conversation says so and what you can do. As with Steam, its messages
-  aren't announced elsewhere in Scarlett. No Epic message has been read or sent with a real
-  account yet.
 
 - **Themes: the Friends tab has a title part and a messages action.** `friends.title` is the page's name and counts, and
   `friends.chat` opens the messages with the friend picked. Layouts without them keep working.
@@ -433,6 +414,29 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   button again while still holding the paddle quietly took the request back, so no keyboard came. Now a second press
   keeps it. This came up while looking into a report by Don_Mystery on Discord that secondary functions often don't
   work in games; whether it is what happened there isn't known yet. Not tried on a device yet.
+
+### Experimental channel
+
+Only on with Settings → Updates and about → Update channel set to Experimental.
+
+- **Friends: Steam messages in Scarlett, if you turn them on (experimental).** **X** on a Steam friend opens
+  the same conversation view as Xbox, with no web page in it. It is unofficial and Steam's terms don't allow it, so it is
+  off until you turn it on: beside the friend, where Scarlett first says what that means, or under Settings → Accounts →
+  **Steam chat**. It uses the Steam sign-in you already have, saves no messages,
+  and is connected only while the Friends page is open, never while you play. Friends see you online on Steam meanwhile,
+  unless you turn that off. If Steam refuses, Scarlett stops and says so. As Steam is
+  only connected on that page, its messages aren't announced elsewhere in Scarlett. Tried with one account so far: Steam
+  took the message, but we don't know yet that it arrived.
+
+- **Friends: Epic messages in Scarlett, if you turn them on (experimental).** **X** on an Epic friend opens the page
+  that turns it on, or use Settings → Accounts → **Epic chat**. It is unofficial and not approved by Epic, so it is off
+  until then, and the page says what it means first. Reading adds nothing to your Epic
+  account; the first message you send adds a signing key to it, which Epic needs and which runs out after 60 days. The key
+  is kept in Windows' safe storage and deleted when you turn Epic chat off or switch to Stable. Messages that aren't really signed by their
+  sender aren't shown, and if text chat is off in your Epic settings, Scarlett leaves it off. If Epic
+  doesn't let Scarlett in, the conversation says so and what you can do. As with Steam, its messages
+  aren't announced elsewhere in Scarlett. No Epic message has been read or sent with a real
+  account yet.
 
 ## 0.2.8 (2026-12-17)
 

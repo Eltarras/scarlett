@@ -39,9 +39,12 @@ namespace Scarlett.Services.Library
         public bool NeedsLive => true;
 
         /// <summary>Offered beside every Epic friend: they are only listed while signed in, and turning it on looks at the account again.</summary>
-        public bool CanTurnOn => ChatSwitches.Epic && !TurnedOn;
+        public bool CanTurnOn => Offered && !TurnedOn;
 
-        internal static bool TurnedOn => ChatSwitches.Epic && SettingsStore.Data.EpicChatAccount != null;
+        /// <summary>Only on the Experimental channel. On Stable it is as off, and what the player chose is kept, without a key.</summary>
+        internal static bool Offered => ChatSwitches.Epic && ExperimentalFeatures.IsOn(ExperimentalFeature.EpicChat);
+
+        internal static bool TurnedOn => Offered && SettingsStore.Data.EpicChatAccount != null;
 
         /// <summary>The Epic account signed in now, from Legendary's own file; null for none.</summary>
         internal static string? Account
@@ -103,13 +106,13 @@ namespace Scarlett.Services.Library
         }
 
         /// <summary>
-        /// As Scarlett starts: a key that turning chat off didn't delete goes now, and so does one from before in a build
-        /// without Epic chat, where nothing in Settings could delete it.
+        /// As Scarlett starts and when the update channel changes: a key that turning chat off didn't delete goes now, and so
+        /// does any on the Stable channel, where nothing in Settings could delete it. The player's choice stays.
         /// </summary>
         internal static async Task TidyAsync()
         {
             if (TurnedOn || (SettingsStore.Data.EpicChatAccount == null && !SettingsStore.Data.EpicChatKeyLeft)) return;
-            await TurnAsync(on: false);
+            await ForgetKeyAsync();
         }
 
         public async Task LiveAsync(Action<ChatEvent> said, CancellationToken ct)
