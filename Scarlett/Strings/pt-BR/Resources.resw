@@ -7000,6 +7000,22 @@ Menu · M    Exibir · V</value>
     <value>O controle funciona como mouse e teclado em apps que não são jogos. Ele se desliga sozinho nos jogos (a menos que ativado nas opções de um), no Scarlett e em apps que usam o controle.</value>
     <comment>ShellPage.DesktopControls.cs</comment>
   </data>
+  <data name="DesktopSwitchAutomatically" xml:space="preserve">
+    <value>Ativar automaticamente</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopSwitchAutomaticallyDetail" xml:space="preserve">
+    <value>Os controles de área de trabalho se ativam sozinhos na área de trabalho e em apps que não usam o controle. Desligado: eles só funcionam depois que você os ativa, com Controles de área de trabalho no Command Center ou com um botão definido para isso, e continuam ativos até você desativá-los do mesmo jeito ou o Scarlett fechar. Os jogos em que você os ativou continuam com eles.</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopPillOnUntilOff" xml:space="preserve">
+    <value>Ativados até você desativar · segure Menu para ver o layout</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopCardTurnOff" xml:space="preserve">
+    <value>Desativar</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
   <data name="DesktopPointerSpeed" xml:space="preserve">
     <value>Velocidade do ponteiro</value>
     <comment>ShellPage.DesktopControls.cs</comment>

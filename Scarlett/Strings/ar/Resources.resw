@@ -7002,6 +7002,22 @@ X / Y · X / Y
     <value>تعمل وحدة التحكم كماوس ولوحة مفاتيح في التطبيقات التي ليست ألعابًا. وتتوقف تلقائيًا في الألعاب (ما لم تُشغَّل للعبة من خياراتها)، وفي Scarlett، وفي التطبيقات التي تتولى وحدة التحكم بنفسها.</value>
     <comment>ShellPage.DesktopControls.cs</comment>
   </data>
+  <data name="DesktopSwitchAutomatically" xml:space="preserve">
+    <value>التشغيل تلقائيًا</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopSwitchAutomaticallyDetail" xml:space="preserve">
+    <value>تعمل عناصر تحكم سطح المكتب تلقائيًا على سطح المكتب وفي التطبيقات التي لا تستخدم وحدة التحكم. عند الإيقاف، لا تعمل إلا بعد أن تشغّلها بنفسك، من عناصر تحكم سطح المكتب في Command Center أو بزر مخصص لها، وتبقى قيد التشغيل حتى توقفها بالطريقة نفسها أو يُغلق Scarlett. وتحتفظ بها الألعاب التي شغّلتها لها.</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopPillOnUntilOff" xml:space="preserve">
+    <value>قيد التشغيل حتى توقفها · اضغط مطولًا على زر القائمة لعرض التخطيط</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopCardTurnOff" xml:space="preserve">
+    <value>إيقاف</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
   <data name="DesktopPointerSpeed" xml:space="preserve">
     <value>سرعة المؤشر</value>
     <comment>ShellPage.DesktopControls.cs</comment>

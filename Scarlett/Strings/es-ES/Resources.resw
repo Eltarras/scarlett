@@ -1801,6 +1801,10 @@
   <data name="DesktopMouse" xml:space="preserve"><value>Ratón</value></data>
   <data name="DesktopKeyboard" xml:space="preserve"><value>Teclado</value></data>
   <data name="DesktopControlsDetail" xml:space="preserve"><value>El mando funciona como ratón y teclado en apps que no son juegos. Se desactiva solo en los juegos (salvo que lo actives para uno en sus opciones), en Scarlett y en apps que toman el mando por sí mismas.</value></data>
+  <data name="DesktopSwitchAutomatically" xml:space="preserve"><value>Activar automáticamente</value></data>
+  <data name="DesktopSwitchAutomaticallyDetail" xml:space="preserve"><value>Los controles de escritorio se activan solos en el escritorio y en las apps que no usan el mando. Si lo desactivas, solo funcionan cuando los activas tú, con Controles de escritorio en el Command Center o con un botón asignado, y siguen activos hasta que los desactivas igual o se cierra Scarlett. Los juegos en los que los activaste los conservan.</value></data>
+  <data name="DesktopPillOnUntilOff" xml:space="preserve"><value>Activados hasta que los desactives · mantén Menu para ver la disposición</value></data>
+  <data name="DesktopCardTurnOff" xml:space="preserve"><value>Desactivar</value></data>
   <data name="DesktopPointerSpeed" xml:space="preserve"><value>Velocidad del puntero</value></data>
   <data name="DesktopScrollSpeed" xml:space="preserve"><value>Velocidad de desplazamiento</value></data>
   <data name="DesktopLeftStick" xml:space="preserve"><value>Stick izquierdo</value></data>

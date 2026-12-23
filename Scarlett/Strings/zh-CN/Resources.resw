@@ -7002,6 +7002,22 @@ X / Y · X / Y
     <value>控制器在非游戏应用中充当鼠标和键盘。在游戏、Scarlett 中，以及自行接管控制器的应用中，它会自动关闭（除非在某款游戏的选项里为它开启）。</value>
     <comment>ShellPage.DesktopControls.cs</comment>
   </data>
+  <data name="DesktopSwitchAutomatically" xml:space="preserve">
+    <value>自动开启</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopSwitchAutomaticallyDetail" xml:space="preserve">
+    <value>在桌面以及不使用控制器的应用中，桌面控制会自动开启。关闭后，只有在你手动开启时才会运行：使用 Command Center 中的“桌面控制”，或设为此功能的按键；它会一直保持开启，直到你用同样的方式关闭，或 Scarlett 关闭。你已为其开启桌面控制的游戏不受影响。</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopPillOnUntilOff" xml:space="preserve">
+    <value>保持开启，直到你将其关闭 · 按住 菜单键 查看布局</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopCardTurnOff" xml:space="preserve">
+    <value>关闭</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
   <data name="DesktopPointerSpeed" xml:space="preserve">
     <value>指针速度</value>
     <comment>ShellPage.DesktopControls.cs</comment>

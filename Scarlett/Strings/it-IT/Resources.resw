@@ -7643,6 +7643,22 @@ Menu · M    View · V</value>
     <value>Il controller funziona come mouse e tastiera nelle app che non sono giochi. Si disattiva da solo nei giochi (a meno che non sia attivato per uno nelle sue opzioni), in Scarlett e nelle app che gestiscono il controller da sé.</value>
     <comment>ShellPage.DesktopControls.cs</comment>
   </data>  
+  <data name="DesktopSwitchAutomatically" xml:space="preserve">
+    <value>Attiva automaticamente</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopSwitchAutomaticallyDetail" xml:space="preserve">
+    <value>I controlli desktop si attivano da soli sul desktop e nelle app che non usano il controller. Se disattivato, funzionano solo dopo che li attivi tu, con Controlli desktop nel Command Center o con un pulsante assegnato, e restano attivi finché non li disattivi allo stesso modo o Scarlett si chiude. I giochi per cui li hai attivati li mantengono.</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopPillOnUntilOff" xml:space="preserve">
+    <value>Attivi finché non li disattivi · tieni premuto Menu per il layout</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>
+  <data name="DesktopCardTurnOff" xml:space="preserve">
+    <value>Disattiva</value>
+    <comment>ControllerPages.Desktop.cs, DesktopControlsService.cs</comment>
+  </data>  
 <data name="DesktopPointerSpeed" xml:space="preserve">
     <value>Velocità del puntatore</value>
     <comment>ShellPage.DesktopControls.cs</comment>
