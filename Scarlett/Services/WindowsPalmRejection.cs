@@ -19,7 +19,7 @@ namespace Scarlett.Services
         internal const string WatchFlag = "--palm-rejection-watch";
         private const string FileName = "windows-palm-rejection";
         private static readonly object Gate = new();
-        private static bool _ours;
+        private static bool _ours, _watched;
         private static string? _folder;
 
         /// <summary>Switch it off, or put the player's value back. <paramref name="folder"/>: where the note is kept.</summary>
@@ -43,7 +43,6 @@ namespace Scarlett.Services
                         return;
                     }
                     int current = settings[Sensitivity];
-                    bool before = _ours;
                     var (write, keep) = WindowsPalmRules.Next(off, current, kept, _ours);
                     // The note first: whatever happens from here on finds it.
                     if (keep is { } value) File.WriteAllText(file, $"{value}\n{Environment.ProcessId}");
@@ -57,7 +56,7 @@ namespace Scarlett.Services
                     _ours = off && (keep != null || _ours);
                     if (write != null) DebugLogger.Log($"[Palm] Windows' own palm rejection {(off ? "off" : "back")}: touchpad sensitivity {current} -> {write}");
                     else if (kept != null && keep == null) DebugLogger.Log($"[Palm] touchpad sensitivity was changed to {current} in Windows; left like that");
-                    if (off && keep != null && !before) StartWatcher(folder);
+                    if (off && keep != null && !_watched) StartWatcher(folder);
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Palm] Windows' own palm rejection: {ex.Message}"); }
             }
@@ -74,6 +73,7 @@ namespace Scarlett.Services
             var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, CreateNoWindow = true };
             foreach (string arg in new[] { WatchFlag, Environment.ProcessId.ToString(), folder }) start.ArgumentList.Add(arg);
             using var process = Process.Start(start);
+            _watched = process != null; // one is enough: it stays until this Scarlett ends
         }
 
         internal static bool IsWatcher(string[] args) => args.Length == 3 && args[0] == WatchFlag;
