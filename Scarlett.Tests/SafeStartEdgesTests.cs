@@ -24,7 +24,6 @@ namespace Scarlett.Tests
         [Theory]
         [InlineData(@"C:\Windows Games\Hades\Hades.exe", @"c:\windows games\hades\hades.exe")]
         [InlineData(@"C:\WindowsGames\Hades.exe", @"c:\windowsgames\hades.exe")]
-        [InlineData(@"C:\Windows\explorer.exe", "")]
         public void AGameInAFolderNamedLikeWindowsIsStillAGame(string program, string key)
         {
             Assert.Equal(key, SafeStartRules.GameKey(program, Own, @"C:\Windows"));

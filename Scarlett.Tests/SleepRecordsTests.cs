@@ -13,7 +13,7 @@ namespace Scarlett.Tests
         {
             const string unknown = "<Event xmlns='x'><System><EventID>507</EventID></System><EventData></EventData></Event>";
             const string button = "<Event xmlns='x'><System><EventID>507</EventID></System><EventData><Data Name='Reason'>1</Data></EventData></Event>";
-            // Yes would bring the game back in a bag; Scarlett waits for a button instead.
+            // "Don't know", not the button of an earlier wake: what to do then is up to the caller.
             Assert.Null(SleepEvidence.WakeByPowerButton(unknown + button));
         }
 

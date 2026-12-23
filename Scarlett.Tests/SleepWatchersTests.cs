@@ -11,13 +11,13 @@ namespace Scarlett.Tests
     public sealed class SleepWatchersTests
     {
         [Fact]
-        public void AHungScarlettIsFoundByAWatcherThatRunsSlowly()
+        public void AHungHelperIsFoundByAWatcherThatRunsSlowly()
         {
             // Every look nearly three times as late as asked, as on a busy device: that is slow, not a sleep in between.
             var watch = new LivenessWatch(TimeSpan.FromSeconds(6), TimeSpan.FromSeconds(1), 0);
             Assert.False(watch.Check(2900));
             Assert.False(watch.Check(5800));
-            Assert.True(watch.Check(8700), "the power button would stay with a Scarlett that no longer answers");
+            Assert.True(watch.Check(8700), "the power button would stay with a helper that no longer answers");
         }
 
         [Fact]
