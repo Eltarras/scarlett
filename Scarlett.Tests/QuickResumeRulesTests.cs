@@ -76,79 +76,53 @@ namespace Scarlett.Tests
         [InlineData(0u, new int[0], false)]
         [InlineData(7u, new int[0], false)]
         public void AGameIsFrozenOnlyWithTheProcessThatHasItsWindow(uint window, int[] frozen, bool holds) =>
-            Assert.Equal(holds, FreezeHolds(window, frozen.Select(pid => (pid, 100L)).ToList(), Array.Empty<(int, long)>()));
+            Assert.Equal(holds, FreezeHolds(window, frozen, Array.Empty<int>(), _ => true));
 
         [Theory]
-        // A game without a window yet, as when the device goes to sleep while it starts. The memory (MB) of what was frozen, then of
-        // what Windows refused (0: it has ended meanwhile, or can't be read).
-        [InlineData(new long[] { 40 }, new long[] { 6000 }, false)]         // only the crash handler: the game plays on unseen
-        [InlineData(new long[] { 40, 300 }, new long[] { 6000 }, false)]
-        [InlineData(new long[] { 6000 }, new long[] { 40 }, true)]          // only a helper runs on
-        [InlineData(new long[] { 40 }, new long[] { 0 }, true)]             // a launcher that has ended is no game left running
-        [InlineData(new long[] { 0 }, new long[] { 0 }, true)]              // nothing to tell them apart by
-        [InlineData(new long[0], new long[] { 6000 }, false)]
-        public void WithoutAWindowTheProcessWithTheMostMemoryMustBeFrozen(long[] frozen, long[] missed, bool holds) =>
-            Assert.Equal(holds, FreezeHolds(0, frozen.Select((mb, i) => (i + 1, mb)).ToList(), missed.Select((mb, i) => (i + 101, mb)).ToList()));
+        // What was frozen, what Windows refused, and which of that still runs.
+        [InlineData(0u, new[] { 5 }, new[] { 6 }, new[] { 6 }, false)]        // no window yet: 6 could be the game, playing on unseen
+        [InlineData(0u, new[] { 5 }, new[] { 6, 7 }, new[] { 7 }, false)]
+        [InlineData(0u, new[] { 5 }, new[] { 6 }, new int[0], true)]          // a launcher that has ended is no game left running
+        [InlineData(5u, new[] { 5 }, new[] { 6 }, new[] { 6 }, true)]         // the game is frozen, only a helper runs on
+        public void WithoutAWindowNothingOfTheGameMayRunOn(uint window, int[] frozen, int[] missed, int[] running, bool holds) =>
+            Assert.Equal(holds, FreezeHolds(window, frozen, missed, running.Contains));
 
         [Theory]
-        // Processes 1, 2, 3; which has the window (0: not known); what comes of each; whether the game was let go; the order tried.
-        [InlineData(2, "RRR", true, "2 1 3")]
-        [InlineData(2, "RSR", false, "2")]       // the window's process is stuck: the others stay frozen beside it
-        [InlineData(2, "SRS", true, "2 1 3")]    // only helpers are stuck
-        [InlineData(2, "RGR", true, "2 1 3")]    // it ended meanwhile
-        public void TheProcessWithTheWindowIsLetGoFirstAndDecides(int window, string outcomes, bool letGo, string order)
-        {
-            var game = Game("a", 1, 2, 3);
-            game.WindowPid = window;
-            var tried = new List<int>();
-            bool result = LetGo(game, _ => 0, i =>
-            {
-                tried.Add(game.Pids[i]);
-                return outcomes[i] switch { 'R' => Thaw.Running, 'G' => Thaw.Gone, _ => Thaw.Stuck };
-            });
-            Assert.Equal(letGo, result);
-            Assert.Equal(order, string.Join(" ", tried));
-        }
-
-        [Theory]
-        // Processes 1 (a launcher), 2 (the game) and 3 (its crash handler), with no window known. What comes of each, whether the
-        // game was let go, and the order tried.
-        [InlineData("RSR", false, "2")]       // the game is stuck: off the list now, it would stay frozen for good
-        [InlineData("RSS", false, "2")]
-        [InlineData("RRR", true, "2 1 3")]
-        [InlineData("SRS", true, "2 1 3")]    // only the others are stuck
-        [InlineData("GRG", true, "2 1 3")]
-        [InlineData("RGR", true, "2 1 3")]    // the game has ended: what is left of it is let go
-        [InlineData("SGR", false, "2 1")]     // then the largest one left decides
-        [InlineData("GGG", true, "2 1 3")]
-        public void WithoutAWindowTheProcessWithTheMostMemoryDecides(string outcomes, bool letGo, string order)
-        {
-            var game = Game("a", 1, 2, 3);
-            var tried = new List<int>();
-            bool result = LetGo(game, pid => pid switch { 1 => 300, 2 => 6000, _ => 40 }, i =>
-            {
-                tried.Add(game.Pids[i]);
-                return outcomes[i] switch { 'R' => Thaw.Running, 'G' => Thaw.Gone, _ => Thaw.Stuck };
-            });
-            Assert.Equal(letGo, result);
-            Assert.Equal(order, string.Join(" ", tried));
-        }
+        // Processes 1, 2, 3; which has the window (0: not known); what comes of each; whether the game was let go; the order tried;
+        // which are frozen again.
+        [InlineData(2, "RRR", true, "2 1 3", "")]
+        [InlineData(2, "RSR", false, "2", "")]       // the window's process is stuck: the others stay frozen beside it
+        [InlineData(2, "SRS", true, "2 1 3", "")]    // only helpers are stuck
+        [InlineData(2, "RGR", true, "2 1 3", "")]    // it ended meanwhile
+        [InlineData(0, "RRR", true, "1 2 3", "")]
+        [InlineData(0, "RSR", false, "1 2", "1")]    // 2 could be the game: off the list, it would stay frozen for good
+        [InlineData(0, "RRS", false, "1 2 3", "1 2")]
+        [InlineData(0, "SSS", false, "1", "")]
+        [InlineData(0, "GSG", false, "1 2", "")]     // one that has ended wasn't let go
+        [InlineData(0, "GRG", true, "1 2 3", "")]    // a launcher and a helper that have ended are no failure
+        [InlineData(0, "GGG", true, "1 2 3", "")]
+        public void AGameIsLetGoAsAWholeOrStaysFrozen(int window, string outcomes, bool letGo, string order, string again) =>
+            Assert.Equal((letGo, order, again), LetGoOf(window, outcomes, inPart: false));
 
         [Theory]
         [InlineData(2, "RSR", "2 1 3")]
-        [InlineData(0, "RSS", "2 1 3")]
-        public void AFreezeThatIsUndoneLetsGoOfAllThatCanBe(int window, string outcomes, string order)
-        {
+        [InlineData(0, "RSR", "1 2 3")]
+        public void AFreezeThatIsUndoneLetsGoOfAllThatCanBe(int window, string outcomes, string order) =>
             // There is no entry for it: what isn't let go now stays frozen for good.
+            Assert.Equal((false, order, ""), LetGoOf(window, outcomes, inPart: true));
+
+        private static (bool LetGo, string Order, string Again) LetGoOf(int window, string outcomes, bool inPart)
+        {
             var game = Game("a", 1, 2, 3);
             game.WindowPid = window;
             var tried = new List<int>();
-            Assert.False(LetGo(game, pid => pid == 2 ? 6000 : 40, i =>
+            var again = new List<int>();
+            bool letGo = LetGo(game, i =>
             {
                 tried.Add(game.Pids[i]);
-                return outcomes[i] == 'R' ? Thaw.Running : Thaw.Stuck;
-            }, inPart: true));
-            Assert.Equal(order, string.Join(" ", tried));
+                return outcomes[i] switch { 'R' => Thaw.Running, 'G' => Thaw.Gone, _ => Thaw.Stuck };
+            }, i => again.Add(game.Pids[i]), inPart);
+            return (letGo, string.Join(" ", tried), string.Join(" ", again));
         }
 
         // ── Room for the next game ──────────────────────────────────

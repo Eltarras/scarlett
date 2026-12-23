@@ -279,14 +279,16 @@ namespace Scarlett.Services
         /// <summary>Freeze the processes of an entry that were unfrozen, and page them out again.</summary>
         private static void Refreeze(SuspendedGame entry)
         {
-            for (int i = 0; i < entry.Pids.Count; i++)
-            {
-                if (!SameProcess(entry.Pids[i], entry.Starts.ElementAtOrDefault(i))) continue;
-                var h = OpenProcess(PROCESS_SUSPEND_RESUME | PROCESS_SET_QUOTA | PROCESS_QUERY_INFORMATION, false, (uint)entry.Pids[i]);
-                if (h == IntPtr.Zero) continue;
-                try { if (NtSuspendProcess(h) == 0) EmptyWorkingSet(h); }
-                finally { CloseHandle(h); }
-            }
+            for (int i = 0; i < entry.Pids.Count; i++) Refreeze(entry, i);
+        }
+
+        private static void Refreeze(SuspendedGame entry, int i)
+        {
+            if (!SameProcess(entry.Pids[i], entry.Starts.ElementAtOrDefault(i))) return;
+            var h = OpenProcess(PROCESS_SUSPEND_RESUME | PROCESS_SET_QUOTA | PROCESS_QUERY_INFORMATION, false, (uint)entry.Pids[i]);
+            if (h == IntPtr.Zero) return;
+            try { if (NtSuspendProcess(h) == 0) EmptyWorkingSet(h); }
+            finally { CloseHandle(h); }
         }
 
         public static IReadOnlyList<SuspendedGame> Games => SettingsStore.Data.Suspended;
@@ -388,8 +390,8 @@ namespace Scarlett.Services
         /// </summary>
         /// <remarks>
         /// A freeze that misses the process with the game's window is undone: the game would keep running unseen, behind a
-        /// Quick Resume entry. The same for a game without a window when its largest process is missed. Other processes
-        /// Windows won't let Scarlett freeze (helpers) are left running and logged.
+        /// Quick Resume entry. The same for a game without a window when any process that still runs is missed. Beside a frozen
+        /// window, processes Windows won't let Scarlett freeze (helpers) are left running and logged.
         /// </remarks>
         private static (SuspendedGame? Entry, string? Error) Freeze(Game g, bool paused, bool forSleep, bool inFront, HashSet<int> held)
         {
@@ -415,7 +417,6 @@ namespace Scarlett.Services
 
             var sw = Stopwatch.StartNew();
             var entry = new SuspendedGame { Key = g.Key, Name = g.Name, At = DateTime.Now, Paused = paused, FrozenForSleep = forSleep };
-            var frozen = new List<(int Pid, long Commit)>();
             var missed = new List<int>();
             long before = 0, after = 0;
             foreach (var pid in pids)
@@ -434,7 +435,6 @@ namespace Scarlett.Services
                     entry.CommitBytes += commit; // only what is frozen counts as held by Quick Resume
                     if (!forSleep) EmptyWorkingSet(h); // hand the pages to Windows' modified/standby lists → written to the page file
                     after += WorkingSet(h);
-                    frozen.Add((pid, commit));
                     entry.Pids.Add(pid);
                     entry.Starts.Add(StartTicks(pid));
                     // The process with the game's window decides whether the game is still there (GameAlive), when its
@@ -443,12 +443,12 @@ namespace Scarlett.Services
                 }
                 finally { CloseHandle(h); }
             }
-            if (!QuickResumeRules.FreezeHolds(windowPid, frozen, missed.Select(pid => (pid, CommitOf(pid))).ToList()))
+            if (!QuickResumeRules.FreezeHolds(windowPid, entry.Pids, missed, pid => StartTicks(pid) != 0))
             {
                 if (entry.Pids.Count > 0)
                 {
                     Unfreeze(entry, inPart: true);
-                    DebugLogger.Log($"[QuickResume] couldn't freeze {g.Name}'s process {(windowPid != 0 ? $"{windowPid} (it has the game's window)" : $"{string.Join(", ", missed)} (no window; it holds the most memory)")}; unfroze the other {entry.Pids.Count}");
+                    DebugLogger.Log($"[QuickResume] couldn't freeze {g.Name}'s process {(windowPid != 0 ? $"{windowPid} (it has the game's window)" : $"{string.Join(", ", missed)} (it has no window, so any could be the game itself)")}; unfroze the other {entry.Pids.Count}");
                 }
                 return (null, L10n.Get("WindowsDidnTAllowScarlettToFreeze"));
             }
@@ -816,13 +816,13 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Let the game's processes go. False when the one with its window (the one with the most memory, if that isn't known)
-        /// is still there but couldn't be: nothing was let go then, and the game stays frozen as it was, except
-        /// <paramref name="inPart"/>. One that has ended is no failure.
+        /// Let the game's processes go. False when the one with its window (any of them, if that isn't known) is still there
+        /// but couldn't be: the game then stays frozen as it was, except <paramref name="inPart"/>. One that has ended is no
+        /// failure.
         /// </summary>
         private static bool Unfreeze(SuspendedGame entry, bool inPart = false)
         {
-            return QuickResumeRules.LetGo(entry, CommitOf, Thaw, inPart);
+            return QuickResumeRules.LetGo(entry, Thaw, i => Refreeze(entry, i), inPart);
 
             QuickResumeRules.Thaw Thaw(int i)
             {
@@ -926,16 +926,6 @@ namespace Scarlett.Services
                 return dst;
             }
             catch { return null; }
-        }
-
-        /// <summary>The memory a running process holds (its commit), or 0 when it has ended or can't be read. Any thread.</summary>
-        private static long CommitOf(int pid)
-        {
-            if (StartTicks(pid) == 0) return 0;
-            var h = OpenProcess(0x1000 /*PROCESS_QUERY_LIMITED_INFORMATION*/, false, (uint)pid);
-            if (h == IntPtr.Zero) return 0;
-            try { return Commit(h); }
-            finally { CloseHandle(h); }
         }
 
         private static long Commit(IntPtr h)

@@ -364,7 +364,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Fixed: Quick Resume with a game that has no window yet.** When a game was frozen while it was still starting, for
   example as the device went to sleep, and Windows refused to freeze or wake the game itself, its launcher or crash
   handler was enough for Scarlett. The game could then stay frozen with nothing left in Quick Resume to wake it, or keep
-  running unseen. Found by reading the code, not reported by anyone, and not tried on a handheld yet.
+  running unseen. Such a game is now frozen and woken as a whole, or not at all. Found by reading the code, not reported
+  by anyone, and not tried on a handheld yet.
 
 - **Fixed: a game's page at a larger Interface size.** With Settings → Appearance → Interface size at 110% or 125%, the
   Performance strip that 0.2.8 added to a game's page was drawn over the Play button. A game's page now fits the
