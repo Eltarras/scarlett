@@ -8547,6 +8547,18 @@ Menu · M    View · V</value>
   <data name="ChatStoppedOff0" xml:space="preserve">
     <value>La chat di testo è disattivata nelle tue impostazioni {0}</value>
   </data>
+  <data name="XboxChat" xml:space="preserve">
+    <value>Chat di Xbox</value>
+  </data>
+  <data name="XboxChatDescription" xml:space="preserve">
+    <value>Leggi e rispondi agli amici di Xbox nella pagina Amici. Non è ufficiale né approvato da Microsoft.</value>
+  </data>
+  <data name="XboxChatNeedsAccount" xml:space="preserve">
+    <value>Prima accedi a Xbox</value>
+  </data>
+  <data name="XboxChatIsOff" xml:space="preserve">
+    <value>La chat di Xbox è disattivata. Puoi attivarla in Impostazioni → Account.</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>

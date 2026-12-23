@@ -55,7 +55,7 @@ namespace Scarlett.Surfaces
         {
 #if DEBUG
             if (DevPreview.FriendsFile is string preview)
-                return [new PreviewChat(preview, FriendService.Xbox, read: true), new PreviewChat(preview, FriendService.Steam, read: DevPreview.SteamChatRead, on: () => Services.Library.SteamChat.TurnedOn),
+                return [new PreviewChat(preview, FriendService.Xbox, read: false, on: () => Services.Library.XboxChat.TurnedOn), new PreviewChat(preview, FriendService.Steam, read: DevPreview.SteamChatRead, on: () => Services.Library.SteamChat.TurnedOn),
                     new PreviewChat(preview, FriendService.Epic, read: false, on: () => Services.Library.EpicChat.TurnedOn)];
 #endif
             var services = new System.Collections.Generic.List<IChatService>();

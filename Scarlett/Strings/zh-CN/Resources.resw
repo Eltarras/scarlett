@@ -10646,6 +10646,18 @@ X / Y · X / Y
   <data name="ChatStoppedOff0" xml:space="preserve">
     <value>您的 {0} 设置中已关闭文字聊天</value>
   </data>
+  <data name="XboxChat" xml:space="preserve">
+    <value>Xbox 聊天</value>
+  </data>
+  <data name="XboxChatDescription" xml:space="preserve">
+    <value>在“好友”页面阅读并回复 Xbox 好友的消息。这是非官方功能，未经 Microsoft 认可。</value>
+  </data>
+  <data name="XboxChatNeedsAccount" xml:space="preserve">
+    <value>请先登录 Xbox</value>
+  </data>
+  <data name="XboxChatIsOff" xml:space="preserve">
+    <value>Xbox 聊天已关闭。您可以在“设置”→“账户”中打开。</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}：{1}</value>
   </data>
