@@ -131,7 +131,7 @@ namespace Scarlett.Tests
         internal static readonly Regex Removal = new(
             @"(\b|(?<=\\n))(Remove-(?!(Variable|Event)\b)|Uninstall-|Unregister-(?!Event\b)|Clear-(?=(Item|ItemProperty|Content)\b))[A-Za-z]+|(?<!function )\b(RemoveEmptyKey|Retire)\b"
             + @"|(?<![\w.$/'-])(ri|rm|rd|rp|rmdir|del|erase)(\.exe)?\s+\S"
-            + @"|(\[[\w.]+\]::|\$[\w.:]+\.)(Delete\w*|RemoveAce\w*|RemoveAccessRule\w*|PurgeAccessRules)\(|\breg(\.exe)?['""]?\s+delete\b|(?<=\bpnputil(\.exe)?['""]?\s.*)[-/]d\b|'delete'|/(mir|purge)\b|'?/(delete-driver|remove-device)",
+            + @"|(\[[\w.]+\]::|\$[\w.:]+\.)(Delete\w*|RemoveAce\w*|RemoveAccessRule\w*|PurgeAccessRules)\(|\breg(\.exe)?['""]?\s+delete\b|(?<=\bpnputil(\.exe)?['""]?\s.*)[-/]d\b|'delete'|/(mir|purge)\b|'?[-/](delete-driver|remove-device)",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         /// <summary>
@@ -153,7 +153,7 @@ namespace Scarlett.Tests
                     int start = line[..m.Index].TrimEnd().EndsWith('|') ? 0 : m.Index;
                     yield return (Normal(line[start..End(line, m.Index)]), Normal(line[..start]), Normal(line), function);
                 }
-                if (inside.TryPeek(out var ends) && raw == ends.Margin + "}") inside.Pop();
+                if (line == "}" && inside.TryPeek(out var ends) && raw.StartsWith(ends.Margin + "}", StringComparison.Ordinal)) inside.Pop();
             }
         }
 
@@ -200,7 +200,7 @@ namespace Scarlett.Tests
         /// <summary>Where the statement at <paramref name="from"/> ends: a semicolon, a pipe or a closing bracket that isn't its own.</summary>
         private static int End(string line, int from) => End(line, from, out _);
 
-        /// <param name="open">The line ended inside a bracket, so the statement goes on.</param>
+        /// <param name="open">The line ended inside a bracket, or in a pipe that is followed, so the statement goes on.</param>
         /// <param name="pipes">Goes on past a pipe: what comes after it decides what the value is.</param>
         private static int End(string line, int from, out bool open, bool pipes = false)
         {
@@ -216,7 +216,7 @@ namespace Scarlett.Tests
                 else if (c is ')' or '}' or ']') { if (depth-- == 0) return i; }
                 else if (depth == 0 && (c == ';' || (c == '|' && !pipes))) return i;
             }
-            open = depth > 0 && quote == '\0';
+            open = quote == '\0' && (depth > 0 || (pipes && line.TrimEnd().EndsWith('|')));
             return line.Length;
         }
 
