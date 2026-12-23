@@ -7926,6 +7926,15 @@ X / Y · X / Y
     <value>此设备上为实验性功能，尚未在此类设备上测试。如果睡眠或唤醒出现问题，请关闭增强睡眠。</value>
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
   </data>
+  <data name="EnhancedSleepOtherPcDescription" xml:space="preserve">
+    <value>从 Scarlett 菜单进入睡眠和闲置睡眠都会先暂停您的游戏。唤醒后，您第一次按键时，之前在玩的游戏就会恢复。电源键和 Windows 自身的睡眠与以前一样，不会暂停游戏。</value>
+  </data>
+  <data name="EnhancedSleepOtherPcNote" xml:space="preserve">
+    <value>实验性功能：尚未在此设备上试用。如果睡眠或唤醒出现问题，请关闭增强睡眠。</value>
+  </data>
+  <data name="SleepWhenIdleOtherPcDescription" xml:space="preserve">
+    <value>在这段时间内没有按键、触摸或键盘操作时，设备会通过增强睡眠进入睡眠：先暂停游戏。视频或其他让屏幕保持开启的内容会推迟睡眠，但游戏运行时除外。进入睡眠前会先显示提示，给您 30 秒时间保持唤醒。Windows 自身的屏幕和睡眠计时器保持不变。</value>
+  </data>
   <data name="ControllerReconnectLegionNote" xml:space="preserve">
     <value>此设备上为实验性功能。在这里，只有「仅手柄」会重新连接控制器。选择「整个控制器」时不会关闭任何设备，因此睡眠期间被冻结的游戏可能无法响应控制器。</value>
     <comment>SleepSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>

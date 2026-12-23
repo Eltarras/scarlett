@@ -39,6 +39,12 @@ namespace Scarlett.Services
         /// already under way is still seen to its end. Driver updates are on both channels.
         /// </summary>
         GraphicsDriverRepair,
+        /// <summary>
+        /// Enhanced sleep on a PC whose power button Scarlett doesn't know (Sleep.SleepAbilities): Settings → Sleep, and
+        /// games suspended before a sleep Scarlett starts. Off, nothing of it runs there. The Allys and the Legion Go
+        /// line-up have Enhanced sleep on both channels.
+        /// </summary>
+        EnhancedSleepOtherPcs,
     }
 
     internal static partial class ExperimentalFeatures

@@ -6325,6 +6325,15 @@
     <value>Eksperimental di perangkat ini: belum pernah diuji di perangkat seperti ini. Jika tidur atau bangun bermasalah, nonaktifkan Tidur Lanjutan.</value>
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
   </data>
+  <data name="EnhancedSleepOtherPcDescription" xml:space="preserve">
+    <value>Tidur dari menu Scarlett dan tidur saat tidak digunakan menangguhkan game Anda terlebih dahulu. Setelah bangun, game yang sedang Anda mainkan kembali saat Anda pertama kali menekan tombol. Tombol daya dan mode tidur milik Windows bekerja seperti sebelumnya dan tidak menangguhkan game.</value>
+  </data>
+  <data name="EnhancedSleepOtherPcNote" xml:space="preserve">
+    <value>Eksperimental: belum pernah dicoba di perangkat ini. Jika tidur atau bangun bermasalah, nonaktifkan Tidur Lanjutan.</value>
+  </data>
+  <data name="SleepWhenIdleOtherPcDescription" xml:space="preserve">
+    <value>Setelah selama ini tanpa tombol ditekan, layar disentuh, atau keyboard digunakan, perangkat masuk ke mode tidur melalui Tidur Lanjutan: game ditangguhkan terlebih dahulu. Video atau apa pun yang membuat layar tetap menyala akan menundanya, kecuali saat game sedang berjalan. Sebuah pemberitahuan memberi Anda 30 detik untuk tetap terjaga terlebih dahulu. Pengatur waktu layar dan tidur milik Windows tetap dibiarkan seperti semula.</value>
+  </data>
   <data name="ControllerReconnectLegionNote" xml:space="preserve">
     <value>Eksperimental di perangkat ini. Di sini, hanya opsi Hanya gamepad yang menyambungkan ulang kontroler. Dengan Seluruh kontroler, tidak ada yang dinonaktifkan, sehingga game yang dibekukan selama tidur mungkin tidak merespons kontroler.</value>
     <comment>SleepSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>

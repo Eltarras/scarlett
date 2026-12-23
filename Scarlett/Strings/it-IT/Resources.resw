@@ -8059,6 +8059,15 @@ Menu · M    View · V</value>
     <value>Sperimentale su questo dispositivo: non è ancora stata provata su un dispositivo come questo. Se la sospensione o il risveglio non funzionano bene, disattiva la sospensione avanzata.</value>
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
   </data>
+  <data name="EnhancedSleepOtherPcDescription" xml:space="preserve">
+    <value>La sospensione dai menu di Scarlett e quella per inattività sospendono prima i giochi. Al risveglio, il gioco a cui stavi giocando torna alla prima pressione di un tasto. Il tasto di accensione e la sospensione di Windows funzionano come prima e non sospendono i giochi.</value>
+  </data>
+  <data name="EnhancedSleepOtherPcNote" xml:space="preserve">
+    <value>Sperimentale: non è ancora stata provata su questo dispositivo. Se la sospensione o il risveglio non funzionano bene, disattiva la sospensione avanzata.</value>
+  </data>
+  <data name="SleepWhenIdleOtherPcDescription" xml:space="preserve">
+    <value>Dopo questo tempo senza pressioni di tasti del controller, tocchi o tasti della tastiera, il dispositivo va in sospensione con la sospensione avanzata: prima vengono sospesi i giochi. Un video o qualsiasi altra cosa che tiene acceso lo schermo la rimanda, tranne mentre è in esecuzione un gioco. Prima un avviso ti dà 30 secondi per restare attivo. I timer di schermo e sospensione di Windows restano come sono.</value>
+  </data>
   <data name="ControllerReconnectLegionNote" xml:space="preserve">
     <value>Sperimentale su questo dispositivo. Qui solo l'opzione "Solo gamepad" riconnette il controller. Con l'opzione "Controller intero" non viene spento nulla, quindi un gioco congelato durante la sospensione potrebbe non rispondere al controller.</value>
     <comment>SleepSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>

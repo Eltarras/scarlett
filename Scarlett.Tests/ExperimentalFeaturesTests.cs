@@ -29,7 +29,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.SteamAccountPerGame, ExperimentalFeature.DiscordTiles,
                 ExperimentalFeature.PcXboxButtonQuickAccess, ExperimentalFeature.XboxButtonSetup,
                 ExperimentalFeature.RestWhilePlaying,
-                ExperimentalFeature.GraphicsDriverRepair,
+                ExperimentalFeature.GraphicsDriverRepair, ExperimentalFeature.EnhancedSleepOtherPcs,
             }, ExperimentalFeatures.All);
         }
 

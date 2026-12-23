@@ -2227,6 +2227,15 @@
     <value>Experimental en este dispositivo: aún no se ha probado en uno. Si el reposo o el despertar fallan, desactiva Reposo mejorado.</value>
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
   </data>
+  <data name="EnhancedSleepOtherPcDescription" xml:space="preserve">
+    <value>Reposo en los menús de Scarlett y el reposo por inactividad suspenden primero tus juegos. Al despertar, el juego al que jugabas vuelve con la primera pulsación. El botón de encendido y el reposo propio de Windows funcionan como antes y no suspenden los juegos.</value>
+  </data>
+  <data name="EnhancedSleepOtherPcNote" xml:space="preserve">
+    <value>Experimental: aún no se ha probado en este dispositivo. Si el reposo o el despertar fallan, desactiva Reposo mejorado.</value>
+  </data>
+  <data name="SleepWhenIdleOtherPcDescription" xml:space="preserve">
+    <value>Tras este tiempo sin pulsar un botón, tocar la pantalla o pulsar una tecla, el dispositivo pasa a reposo mediante el Reposo mejorado: los juegos se suspenden primero. Un vídeo o cualquier otra cosa que mantenga la pantalla encendida lo retrasa, salvo mientras hay un juego en ejecución. Un aviso te da 30 segundos para mantenerlo despierto. Los temporizadores de pantalla y reposo propios de Windows se dejan como están.</value>
+  </data>
   <data name="ControllerReconnectLegionNote" xml:space="preserve">
     <value>Experimental en este dispositivo. Aquí solo la opción «Solo gamepad» vuelve a conectar el mando. Con la opción «Mando completo» no se apaga ni se enciende nada, así que un juego que estaba congelado durante el reposo puede no responder al mando.</value>
     <comment>SleepSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>

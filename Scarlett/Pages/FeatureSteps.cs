@@ -270,11 +270,12 @@ namespace Scarlett.Pages
         // ── Enhanced sleep ──────────────────────────────────────────────
 
         /// <summary>
-        /// Where Enhanced sleep can work (PowerButtonService.CanRun), for a device that may not be saved yet. Setup
+        /// Where Enhanced sleep has its pages: with Scarlett's power button (PowerButtonService.CanOwnButton), which they
+        /// are about, for a device that may not be saved yet. Any other PC finds it in Settings (SleepGate.CanRun). Setup
         /// also shows it in a dev preview of a handheld it runs on, to be looked at in a VM; the service does nothing there.
         /// </summary>
         internal bool SleepCanRun(bool livingRoom) =>
-            PowerButtonService.CanRunAs(livingRoom) || (_setup && !livingRoom && PreviewHasSleep);
+            PowerButtonService.CanOwnButtonAs(livingRoom) || (_setup && !livingRoom && PreviewHasSleep);
 
         /// <summary>A dev preview of an Ally or a Legion Go (DevPreview), whose handheld has Enhanced sleep's power button.</summary>
         private static bool PreviewHasSleep =>
@@ -372,7 +373,7 @@ namespace Scarlett.Pages
         /// </summary>
         internal bool SleepCompatCanRun(bool livingRoom)
         {
-            try { return Handheld.Current.Family == HandheldFamily.Ally && PowerButtonService.CanRunAs(livingRoom) && PowerButtonAccessService.NeedsTrace; }
+            try { return Handheld.Current.Family == HandheldFamily.Ally && PowerButtonService.CanOwnButtonAs(livingRoom) && PowerButtonAccessService.NeedsTrace; }
             catch (Exception ex)
             {
                 DebugLogger.Log($"{_log} couldn't tell whether this device needs Enhanced sleep's power events: {ex.Message}");

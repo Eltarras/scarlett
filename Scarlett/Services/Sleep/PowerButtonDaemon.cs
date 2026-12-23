@@ -673,8 +673,9 @@ namespace Scarlett.Services.Sleep
         }
 
         /// <summary>
-        /// Display off is how this Modern Standby device sleeps (see PowerActions). Sent to the daemon's own window and
-        /// handled by DefWindowProc: a broadcast could stall on frozen games' hung windows.
+        /// The way this device sleeps (PowerActions.Way): the display off on a Modern Standby device, which every handheld
+        /// Scarlett knows is. Sent to the daemon's own window and handled by DefWindowProc: a broadcast could stall on
+        /// frozen games' hung windows.
         /// </summary>
         private static void SleepNow()
         {
@@ -683,8 +684,12 @@ namespace Scarlett.Services.Sleep
             else PostSleep();
         }
 
-        private static void PostSleep() =>
+        private static async void PostSleep()
+        {
+            // Not awaited by anyone, so nothing may get out; SuspendAsync doesn't throw. Refused, the screen at least goes off.
+            if (PowerActions.Way == SleepWay.Suspend && await PowerActions.SuspendAsync()) return;
             PostMessage(_hwnd, 0x0112 /*WM_SYSCOMMAND*/, (IntPtr)0xF170 /*SC_MONITORPOWER*/, (IntPtr)2);
+        }
 
         // ── Scarlett ──────────────────────────────────────────────────────
 

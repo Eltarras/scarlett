@@ -7925,6 +7925,15 @@ X / Y · X / Y
     <value>تجريبي على هذا الجهاز: لم يتم اختباره عليه بعد. إذا حدث خلل في السكون أو الاستيقاظ، فأوقف السكون المحسّن.</value>
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
   </data>
+  <data name="EnhancedSleepOtherPcDescription" xml:space="preserve">
+    <value>السكون من قوائم Scarlett والسكون عند الخمول يعلّقان ألعابك أولًا. بعد الاستيقاظ، تعود اللعبة التي كنت تلعبها مع أول ضغطة. يعمل زر الطاقة والسكون الخاص بـ Windows كما كانا ولا يعلّقان الألعاب.</value>
+  </data>
+  <data name="EnhancedSleepOtherPcNote" xml:space="preserve">
+    <value>تجريبي: لم تتم تجربته على هذا الجهاز بعد. إذا حدث خلل في السكون أو الاستيقاظ، فأوقف السكون المحسّن.</value>
+  </data>
+  <data name="SleepWhenIdleOtherPcDescription" xml:space="preserve">
+    <value>بعد هذه المدة دون ضغط زر أو لمس أو مفتاح، يدخل الجهاز في السكون عبر السكون المحسّن: تُعلَّق الألعاب أولًا. يؤجله الفيديو أو أي شيء آخر يُبقي الشاشة قيد التشغيل، إلا أثناء تشغيل لعبة. يمنحك إشعار 30 ثانية للبقاء مستيقظًا أولًا. تبقى مؤقتات الشاشة والسكون الخاصة بـ Windows كما هي.</value>
+  </data>
   <data name="ControllerReconnectLegionNote" xml:space="preserve">
     <value>تجريبي على هذا الجهاز. هنا لا يعيد توصيل وحدة التحكم إلا خيار «ذراع التحكم فقط». مع «وحدة التحكم بالكامل» لا يتم تبديل أي شيء، لذا قد لا تستجيب اللعبة المجمّدة خلال السكون لوحدة التحكم.</value>
     <comment>SleepSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>

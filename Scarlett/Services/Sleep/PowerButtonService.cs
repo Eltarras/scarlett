@@ -50,17 +50,17 @@ namespace Scarlett.Services.Sleep
         private static string? _aumid, _stateFolder;
 
         /// <summary>
-        /// Where the feature can work: a handheld whose power button Scarlett knows (IPowerButton: the ROG Ally, where it
-        /// was measured, and the Legion Go line-up, experimental), used as a handheld.
+        /// Where Scarlett can take over the power button: a handheld whose button it knows (IPowerButton: the ROG Ally,
+        /// where it was measured, and the Legion Go line-up, experimental), used as a handheld. Enhanced sleep itself may
+        /// be there without it (<see cref="SleepGate.CanRun"/>); the button then stays with Windows.
         /// </summary>
-        public static bool CanRun => CanRunAs(DeviceProfile.IsLivingRoom);
+        public static bool CanOwnButton => CanOwnButtonAs(DeviceProfile.IsLivingRoom);
 
-        /// <summary>As <see cref="CanRun"/>, for a device choice not saved yet (first-run setup asks before it saves).</summary>
-        public static bool CanRunAs(bool livingRoom) =>
-            !livingRoom && !DevPreview.Active && Handheld.Current.PowerButton?.CanRun == true;
+        /// <summary>As <see cref="CanOwnButton"/>, for a device choice not saved yet (first-run setup asks before it saves).</summary>
+        public static bool CanOwnButtonAs(bool livingRoom) => !DevPreview.Active && SleepGate.AbilitiesAs(livingRoom).OwnsButton;
 
-        /// <summary>On, and not switched off for this run after the daemon kept stopping.</summary>
-        public static bool Enabled => SettingsStore.Data.EnhancedSleep && CanRun && !_gaveUp;
+        /// <summary>The button is Scarlett's to take: Enhanced sleep is on, and not switched off for this run after the daemon kept stopping.</summary>
+        public static bool Enabled => SettingsStore.Data.EnhancedSleep && CanOwnButton && !_gaveUp;
 
         private static string LogFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Scarlett", "PowerButton.log");
 

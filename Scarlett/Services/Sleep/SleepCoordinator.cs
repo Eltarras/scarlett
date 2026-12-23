@@ -144,7 +144,13 @@ namespace Scarlett.Services.Sleep
         public static bool Request()
         {
             // A sleep already under way is this one: nothing more to do, and no sleeping around the flow.
-            if (PowerButtonService.Enabled && _ui != null && (Active || _previewing)) return true;
+            if (SleepGate.Enabled && _ui != null && (Active || _previewing)) return true;
+            // On an S3 PC a key or a controller button may wake it, and that press can land on the Sleep tile still selected.
+            if (SleepGate.Enabled && PowerActions.Way == SleepWay.Suspend && JustWoke)
+            {
+                DebugLogger.Log("[Sleep] sleep ignored: the PC has only just woken");
+                return true;
+            }
             return Request("sleep from Scarlett");
         }
 
@@ -154,7 +160,7 @@ namespace Scarlett.Services.Sleep
         /// </summary>
         public static bool Request(string why)
         {
-            if (!PowerButtonService.Enabled || _ui == null || Active || _previewing) return false;
+            if (!SleepGate.Enabled || _ui == null || Active || _previewing) return false;
             _ui.TryEnqueue(() =>
             {
                 if (Current == State.Idle && !_previewing) Begin(why);
@@ -245,11 +251,13 @@ namespace Scarlett.Services.Sleep
             try { PanelOff.TurningOff.Wait(TimeSpan.FromSeconds(2)); } catch { }
         }
 
+        private static bool JustWoke => _wokeTicks != 0 && Stopwatch.GetElapsedTime(_wokeTicks) < WakePressGuard;
+
         private static void OnPowerButton(long holdMs)
         {
             _screen?.SetPowerButtonPressed(false);
             if (_previewing) return;
-            bool justWoke = _wokeTicks != 0 && Stopwatch.GetElapsedTime(_wokeTicks) < WakePressGuard;
+            bool justWoke = JustWoke;
             switch (SleepModeDecision.ForPowerButton(Current, holdMs, justWoke, _sawScreenOff))
             {
                 case SleepPressAction.Start:
@@ -294,7 +302,9 @@ namespace Scarlett.Services.Sleep
             // Download mode as the setting has it at this press (Only on charger: plugged in now). Without it, working
             // downloads are paused for the sleep as when download mode is skipped with a second press, and resumed on wake.
             var jobStates = DownloadManager.WorkStates.Select(state => state.ToString()).ToList();
-            bool download = SleepModeDecision.IsDownloadMode(jobStates, SettingsStore.Data.DownloadMode, PowerService.Source == PowerSource.Plugged);
+            // Only with Scarlett's power button: a press of it is the way out of the dark screen.
+            bool download = PowerButtonService.CanOwnButton
+                && SleepModeDecision.IsDownloadMode(jobStates, SettingsStore.Data.DownloadMode, PowerService.Source == PowerSource.Plugged);
             bool pauseDownloads = !download && SleepModeDecision.IsDownloadMode(jobStates);
             // The in-game menu closes first, as for its own Sleep: it holds the game frozen itself, which would keep it so
             // after the resume. The game under it is the one in front, though the menu's window or Scarlett's may be.
@@ -693,8 +703,9 @@ namespace Scarlett.Services.Sleep
         }
 
         /// <summary>
-        /// Ask Windows to sleep and wait for the screen to come back on. Returns when the screen went off (Stopwatch
-        /// timestamp), or 0 when it never did and Scarlett gave up.
+        /// Ask Windows to sleep, the way this PC sleeps (<see cref="PowerActions.Way"/>), and wait for the screen to come back
+        /// on; on an S3 PC, until it runs again. Returns when the device went to sleep (Stopwatch timestamp), or 0 when it
+        /// never did and Scarlett gave up.
         /// </summary>
         private static async Task<long> SleepUntilWakeAsync()
         {
@@ -702,6 +713,21 @@ namespace Scarlett.Services.Sleep
             var off = _screenOff = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var on = _screenOn = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             long asked = Stopwatch.GetTimestamp();
+
+            // S3 standby: the screen off alone would leave the PC awake with its games frozen.
+            if (PowerActions.Way == SleepWay.Suspend)
+            {
+                if (!await PowerActions.SuspendAsync())
+                {
+                    DebugLogger.Log("[Sleep] Windows didn't suspend; giving up");
+                    return 0;
+                }
+                _wokeTicks = Stopwatch.GetTimestamp();
+                DebugLogger.Log("[Sleep] woke up");
+                App.CheckMainWindowFullScreen("the device woke up");
+                // Not the screen-off notice's timestamp: it may only be delivered after waking, later than the press that woke the PC.
+                return asked;
+            }
 
             // First through Scarlett's own windows: a frozen game can't answer a broadcast (see PowerActions.SleepFrom).
             if (!PowerActions.SleepFrom(App.MainHwnd) || !await ScreenWentOffAsync())

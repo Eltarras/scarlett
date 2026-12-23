@@ -341,6 +341,8 @@ From 0.2.9, the Experimental channel adds:
 - the set-up that lets Scarlett use the Xbox button on the Xbox Allys
 - Rest while playing
 - repairing the graphics driver on a Legion Go 2
+- Enhanced sleep on other handhelds and laptops: **Sleep** in Scarlett's menus and **Sleep when idle** suspend your games
+  first. The power button and Windows' own sleep stay as they are, and download mode and Hibernate aren't offered there
 
 The overlay's frame time graph, experimental in 0.2.8, is on both channels from 0.2.9.
 
