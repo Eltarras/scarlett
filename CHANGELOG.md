@@ -5,6 +5,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Dynamic answers a falling frame rate faster (experimental, like Dynamic).** On a Legion Go 2, a game held at 30
+  fps kept dipping to 25–27 fps, and once to 18. Dynamic tried a lower limit too often, waited three and a half
+  seconds after each change before it looked again, and could take a raise back while the scene was still getting
+  heavier. Now it goes back up at the first reading that shows a fall after a step down, and raises in one bigger step
+  when a steady scene gets heavier. A limit that failed is left alone for a minute, then two, then up to five, unless
+  the scene gets clearly lighter, and it steps down less often when the GPU has no room left. In a game that can't
+  reach its target it behaves as before. The log says why each change was made and what each minute was like. Dynamic
+  still doesn't cap the frame rate. Tried on a Legion Go 2 in Black Flag for about two minutes, where it felt much
+  better; not tried on an Ally yet.
+
 - **Home's frame keeps its size as it moves.** From one game to the next, the frame around the selected game shrank to
   the small tile's size and grew again with it. It now slides straight to where the next tile will be, at one size, and
   only the tiles grow and shrink. Where the row scrolls and the selected game stays in place, the frame stands still.

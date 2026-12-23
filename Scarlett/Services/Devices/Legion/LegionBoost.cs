@@ -58,14 +58,6 @@ namespace Scarlett.Services.Devices
         }
 
         /// <summary>
-        /// Whether Lenovo's <paramref name="mode"/> is sent for a level: the firmware reads another one (<paramref name="now"/>;
-        /// null: no answer, nothing is sent), Scarlett didn't put it there itself (<paramref name="levelMode"/>), so the helper
-        /// knows no boost to take off, or it is to be sent <paramref name="again"/> (a wake, a new helper).
-        /// </summary>
-        internal static bool SendMode(uint? now, uint mode, uint? levelMode, bool again) =>
-            now != null && (now != mode || levelMode != mode || again);
-
-        /// <summary>
         /// The request that writes a limit in Custom mode, fitted to the device's range as <paramref name="steady"/>:
         /// "limits 12 21 26", or "watts 12" where it doesn't boost.
         /// </summary>
