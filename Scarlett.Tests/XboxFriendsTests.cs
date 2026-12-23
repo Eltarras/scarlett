@@ -70,5 +70,13 @@ namespace Scarlett.Tests
                 """{ "xuid": "2", "gamertag": "", "presenceState": "Offline", "presenceText": null, "presenceDetails": null }""");
             Assert.Equal(new[] { "Xbox player" }, friends.Select(friend => friend.Gamertag));
         }
+
+        [Fact]
+        public void AnAnswerWithoutAListIsAFailureAndNotAPlayerWithoutFriends()
+        {
+            foreach (var answer in new[] { "{}", """{ "people": null }""", """{ "people": {} }""", "[]", "<html></html>", "" })
+                Assert.True(XboxFriendsData.Parse(answer, Now) == null, $"This answer reads as \"no friends\": {answer}");
+            Assert.Empty(Read());
+        }
     }
 }
