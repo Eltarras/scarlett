@@ -115,6 +115,12 @@ namespace Scarlett.Tests
         public void ALaunchersOwnStartUpEntrySaysHowItStartsQuietly(string command, string? expected) =>
             Assert.Equal(expected, StartUpEntry.Arguments(command, Upc));
 
+        // As the EA app put it there on a Legion Go 2.
+        [Fact]
+        public void TheEaAppsOwnEntryIsRecognised() => Assert.Equal("-silentOs", StartUpEntry.Arguments(
+            "\"C:\\Program Files\\Electronic Arts\\EA Desktop\\EA Desktop\\EALauncher.exe\" -silentOs",
+            @"C:\Program Files\Electronic Arts\EA Desktop\EA Desktop\EALauncher.exe"));
+
         [Theory]
         [InlineData("\"C:\\Program Files (x86)\\Battle.net\\Battle.net.exe\" --uri=\"%1\"", "C:\\Program Files (x86)\\Battle.net\\Battle.net.exe")]
         [InlineData("C:\\Games\\Epic Games\\Launcher\\EpicGamesLauncher.exe %1", "C:\\Games\\Epic Games\\Launcher\\EpicGamesLauncher.exe")]

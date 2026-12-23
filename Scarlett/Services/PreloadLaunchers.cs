@@ -40,8 +40,9 @@ namespace Scarlett.Services
             new("steam", "Steam", new[] { "steam", "steamwebhelper" }, SteamExe, "-silent", SteamReady),
             // Ubisoft documents no quiet start: its own entry in Windows' start-up list is used where there is one (StartUpArguments).
             new("ubisoft", "Ubisoft Connect", new[] { "upc", "UbisoftConnect", "UplayWebCore" }, UbisoftExe, ""),
-            // The switches of the next four are what players report (Epic's a guess), not what the makers document. None was seen working by us.
-            new("ea", "EA app", new[] { "EADesktop", "EALauncher", "EACefSubProcess" }, () => FromLink("link2ea", "EADesktop.exe"), "--silent"),
+            // As in its own entry in Windows' start-up list, read on a Legion Go 2 (2026-12-23).
+            new("ea", "EA app", new[] { "EADesktop", "EALauncher", "EACefSubProcess" }, () => FromLink("link2ea", "EALauncher.exe"), "-silentOs"),
+            // The switches of the next three are what players report (Epic's a guess), not what the makers document. None was seen working by us.
             // Scarlett starts Epic's games through its own downloader where that is installed; the launcher isn't needed then.
             new("epic", "Epic Games Launcher", new[] { "EpicGamesLauncher", "EpicWebHelper" },
                 () => Legendary.IsInstalled || Off("Epic") ? null : FromLink("com.epicgames.launcher"), "-silent"),
