@@ -353,7 +353,7 @@ The Command Center tab is a board of quick tiles and nothing else, the same over
 desktop (`CommandCenterBoard`, in `CommandCenterBoard.cs`, XAML-free and tested). The board is two columns across; each
 tile is on it once, at a size: Normal (one column) or Wide (both). Tiles flow into rows in order; a Normal tile alone
 before a Wide one leaves the cell beside it empty. As it comes (`CommandCenterBoard.Default`): `power` Wide, then
-`stopboost` (Stop boosting, where the power limits can boost), `ov`, `fps`, `hz`, `rsr`, `fsr4`, `afmf`, `profile`, `desk`. A tile shows only where it applies (its
+`stopboost` Wide (Stop boosting, where the power limits can boost), `ov`, `fps`, `hz`, `rsr`, `fsr4`, `afmf`, `profile`, `desk`. A tile shows only where it applies (its
 entry's visibility: the device has it; `profile` and `desk` beside a game or app only), and one that doesn't hides while
 the others flow up; it keeps its place on the board. A Wide slider tile (`sharp`) has its name and
 value over a track with a thumb; A holds it and Left / Right change it, as a Normal one (its value over a thin bar). The

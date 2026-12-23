@@ -17,12 +17,12 @@ namespace Scarlett.Tests
     {
         private static PresetValues Own() => new()
         {
-            Width = 1920, Height = 1080, RefreshRate = 120, Rsr = true, RsrSharpness = 40, Fsr4 = false, FrameGen = false, CpuBoost = true, FanMode = "auto",
+            Width = 1920, Height = 1080, RefreshRate = 120, Rsr = true, RsrSharpness = 40, Fsr4 = false, FrameGen = false, CpuBoost = true, FanMode = "auto", StopBoosting = false,
         };
 
         private static PresetValues Silksong() => new()
         {
-            Width = 1280, Height = 720, RefreshRate = 60, Rsr = false, RsrSharpness = 80, Fsr4 = true, FrameGen = true, CpuBoost = false, FanMode = "quiet",
+            Width = 1280, Height = 720, RefreshRate = 60, Rsr = false, RsrSharpness = 80, Fsr4 = true, FrameGen = true, CpuBoost = false, FanMode = "quiet", StopBoosting = true,
         };
 
         /// <summary>As Silksong's, with RSR on: its sharpness is only written then.</summary>
@@ -94,6 +94,7 @@ namespace Scarlett.Tests
                 if (c.Fsr4 != null) all.Add(() => Live.Fsr4 = c.Fsr4);
                 if (c.FrameGen != null) all.Add(() => Live.FrameGen = c.FrameGen);
                 if (c.CpuBoost != null) all.Add(() => Live.CpuBoost = c.CpuBoost);
+                if (c.StopBoosting != null) all.Add(() => Live.StopBoosting = c.StopBoosting);
                 if (c.FanMode != null) all.Add(() => Live.FanMode = c.FanMode);
                 return all;
             }

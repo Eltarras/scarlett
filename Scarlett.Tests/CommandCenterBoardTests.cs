@@ -26,8 +26,8 @@ namespace Scarlett.Tests
             var board = CommandCenterBoard.Default;
             Assert.Equal(new[] { "power", "stopboost", "ov", "fps", "hz", "rsr", "fsr4", "afmf", "lossless", "wifi", "bt", "desk" }, Ids(board));
             Assert.Equal(board.Count, board.Select(t => t.Id).Distinct().Count());
-            // Power and Lossless Scaling wide, each a row of its own; the rest one column each.
-            Assert.Equal(new[] { "power", "lossless" }, Ids(board.Where(t => t.Wide)));
+            // Power, Stop boosting and Lossless Scaling wide, each a row of its own; the rest one column each.
+            Assert.Equal(new[] { "power", "stopboost", "lossless" }, Ids(board.Where(t => t.Wide)));
             // Every tile on it is one the catalogue has, and none of the tiles only added later.
             Assert.All(board, t => Assert.NotNull(CommandCenterBoard.Find(t.Id)));
             Assert.DoesNotContain("res", Ids(board));
@@ -130,14 +130,14 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { (0, 0, 2), (1, 0, 1), (1, 1, 1), (2, 0, 1), (3, 0, 2), (4, 0, 1) }, cells.Select(c => (c.Row, c.Column, c.Span)));
             Assert.Equal(5, CommandCenterBoard.Rows(cells));
             Assert.Equal(0, CommandCenterBoard.Rows(CommandCenterBoard.Layout(Array.Empty<BoardTile>())));
-            // The default board: Power on its own row, then two by two, Lossless Scaling on its own row after AFMF, Wi-Fi
+            // The default board: Power and Stop boosting on rows of their own, then two by two, Lossless Scaling on its own row after AFMF, Wi-Fi
             // and Bluetooth side by side under it, and Desktop controls last, alone since Game profile's tile left the
             // board (Game preset is the switch above it).
             var standard = CommandCenterBoard.Layout(CommandCenterBoard.Default);
-            Assert.Equal(7, CommandCenterBoard.Rows(standard));
-            Assert.Equal(("desk", 6, 0), (standard[^1].Tile.Id, standard[^1].Row, standard[^1].Column));
-            Assert.Equal((4, 0, 2), standard.Where(c => c.Tile.Id == "lossless").Select(c => (c.Row, c.Column, c.Span)).Single());
-            Assert.Equal(new[] { ("wifi", 5, 0), ("bt", 5, 1) }, standard.Where(c => c.Row == 5).Select(c => (c.Tile.Id, c.Row, c.Column)));
+            Assert.Equal(8, CommandCenterBoard.Rows(standard));
+            Assert.Equal(("desk", 7, 0), (standard[^1].Tile.Id, standard[^1].Row, standard[^1].Column));
+            Assert.Equal((5, 0, 2), standard.Where(c => c.Tile.Id == "lossless").Select(c => (c.Row, c.Column, c.Span)).Single());
+            Assert.Equal(new[] { ("wifi", 6, 0), ("bt", 6, 1) }, standard.Where(c => c.Row == 6).Select(c => (c.Tile.Id, c.Row, c.Column)));
             Assert.DoesNotContain(standard.SkipLast(1), c => c.Span == 1 && !standard.Any(o => o != c && o.Row == c.Row));
         }
 

@@ -14,7 +14,7 @@ namespace Scarlett.Tests
         private static PresetValues Normal() => new()
         {
             Width = 1920, Height = 1200, RefreshRate = 144, Rsr = false, RsrSharpness = 40, Fsr4 = false, FrameGen = false,
-            CpuBoost = true, FanMode = "auto",
+            CpuBoost = true, FanMode = "auto", StopBoosting = false,
         };
 
         private static GamePreset Start() => GamePresetRules.StartFrom(Normal(), 15, 25, 60, "dynamic", null, 45, 0);
@@ -257,8 +257,8 @@ namespace Scarlett.Tests
         public void AGameCanStopBoostingByItselfOrFollowTheNormalSetting()
         {
             var normal = Normal();
-            normal.StopBoosting = false;
             var preset = Start();
+            preset.Values.StopBoosting = null;
             Assert.True(GamePresetEdits.Follows(preset, PresetRow.StopBoosting)); // a preset from before the setting
             preset.Values.StopBoosting = true;
             Assert.False(GamePresetEdits.Follows(preset, PresetRow.StopBoosting));

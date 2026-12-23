@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Scarlett.HostApi;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Power;
