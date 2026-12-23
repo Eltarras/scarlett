@@ -11,7 +11,11 @@ namespace Scarlett.Services.Library
     /// <summary>Reads each store's own install records. Every scanner is best effort: a failure skips that store.</summary>
     internal static partial class GameSources
     {
-        public static List<Game> ScanAll()
+        /// <param name="last">
+        /// The games found last time. Steam rewrites its own files as it starts, and one that can't be read just then fails
+        /// the whole Steam scan: the installed games known are kept until the next scan instead of leaving the Library.
+        /// </param>
+        public static List<Game> ScanAll(IReadOnlyList<Game> last)
         {
             var all = new List<Game>();
             foreach (var (name, scan) in new (string, Func<IEnumerable<Game>>)[]
@@ -27,6 +31,7 @@ namespace Scarlett.Services.Library
                 catch (Exception ex)
                 {
                     DebugLogger.Log($"[Library] {name} scan failed: {ex.Message}");
+                    if (name == "Steam") all.AddRange(last.Where(g => g.Source == GameSource.Steam));
                 }
             }
             return all;
@@ -83,7 +88,7 @@ namespace Scarlett.Services.Library
                     {
                         Key = "steam:" + id,
                         Source = GameSource.Steam,
-                        IsApp = app.IsSoftware,
+                        IsApp = LibraryCatalog.IsApp(app.IsSoftware, "steam:" + id, LibraryService.Scanned),
                         SourceId = id,
                         Name = Clean(app.Name),
                         InstallDir = installDir,

@@ -2,7 +2,6 @@ using Scarlett.Services.Library;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -12,10 +11,11 @@ namespace Scarlett.Tests
     {
         private static readonly DateTimeOffset Now = new(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
 
-        private static List<XboxFriends.Friend> Read(params string[] people)
+        private static List<XboxFriend> Read(params string[] people)
         {
-            using var doc = JsonDocument.Parse("{\"people\":[" + string.Join(",", people) + "]}");
-            return XboxFriends.ParseFriends(doc.RootElement, Now);
+            var answer = XboxFriendsData.Parse("{\"people\":[" + string.Join(",", people) + "]}", Now);
+            Assert.True(answer != null, "The list of friends wasn't found.");
+            return answer.Value.Friends;
         }
 
         [Fact]
@@ -26,7 +26,7 @@ namespace Scarlett.Tests
                   "isFollowedByCaller": true, "presenceState": "Online", "presenceText": "Forza Horizon 6", "presenceDetails": [
                   { "IsGame": false, "State": "Active", "TitleName": "Home" }, { "IsGame": true, "State": "Active", "TitleName": "Forza Horizon 6" } ] }
                 """));
-            Assert.Equal(new XboxFriends.Friend("2533274800000001", "Zoë", "https://images.example/zoe.png", true, "Forza Horizon 6", "Forza Horizon 6", null), friend);
+            Assert.Equal(new XboxFriend("2533274800000001", "Zoë", "https://images.example/zoe.png", true, "Forza Horizon 6", "Forza Horizon 6", null), friend);
         }
 
         [Fact]

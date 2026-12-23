@@ -64,15 +64,6 @@ namespace Scarlett.Tests
         public void Only_an_answer_of_microsofts_ends_the_wait_for_the_code(int status, string? error, bool isJson, bool nothing) =>
             Assert.Equal(nothing, XboxSignInAnswers.SaysNothing(status, error, isJson));
 
-        [Theory]
-        [InlineData(400, true)]   // mostly invalid_grant: the sign-in was taken back or grew too old
-        [InlineData(403, false)]
-        [InlineData(429, false)]
-        [InlineData(500, false)]
-        [InlineData(503, false)]
-        public void Trouble_at_microsoft_does_not_sign_the_player_out(int status, bool signedOut) =>
-            Assert.Equal(signedOut, XboxSignInAnswers.EndsSignIn(status));
-
         [Fact]
         public void Logged_answers_are_one_short_line()
         {

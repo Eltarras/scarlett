@@ -15,6 +15,8 @@ namespace Scarlett.Tests
     public sealed class SteamAppInfoTests : IDisposable
     {
         private readonly string _steam = Path.Combine(Path.GetTempPath(), "scarlett-appinfo-" + Guid.NewGuid().ToString("N"));
+        private string Info => Path.Combine(_steam, "appcache", "appinfo.vdf");
+        private DateTime _written = new(2026, 12, 22, 12, 0, 0, DateTimeKind.Utc);
 
         public SteamAppInfoTests() => Directory.CreateDirectory(Path.Combine(_steam, "appcache"));
         public void Dispose() => Directory.Delete(_steam, recursive: true);
@@ -83,7 +85,7 @@ namespace Scarlett.Tests
 
         private Dictionary<string, SteamAppInfo.App> Read(byte[] file, params string[] wanted)
         {
-            File.WriteAllBytes(Path.Combine(_steam, "appcache", "appinfo.vdf"), file);
+            File.WriteAllBytes(Info, file);
             return SteamAppInfo.Read(_steam, wanted.Length == 0 ? null : wanted);
         }
 
@@ -127,6 +129,67 @@ namespace Scarlett.Tests
         {
             Assert.Empty(SteamAppInfo.Read(_steam, null));
             Assert.Empty(Read(new CacheFile(0x07564430).App(70, "Half-Life", "game").Bytes()));
+        }
+
+        // ── All: what the file said before is kept while Steam writes it ──
+
+        /// <summary>Writes Steam's file with these apps, cut short by <paramref name="cut"/> bytes; each a minute after the last.</summary>
+        private void Write(int cut, params (int Id, string Name, string Type)[] apps)
+        {
+            var file = new CacheFile(V27);
+            foreach (var (id, name, type) in apps) file.App(id, name, type);
+            File.WriteAllBytes(Info, file.Bytes()[..^cut]);
+            File.SetLastWriteTimeUtc(Info, _written = _written.AddMinutes(1));
+        }
+
+        [Fact]
+        public void SoftwareIsToldFromGames()
+        {
+            Write(0, (993090, "Lossless Scaling", "Application"), (1030300, "Silksong", "Game"));
+            var apps = SteamAppInfo.All(_steam);
+            Assert.True(apps["993090"].IsSoftware);
+            Assert.False(apps["1030300"].IsSoftware);
+        }
+
+        [Fact]
+        public void AFileCutShortKeepsWhatItSaidBeforeAndIsReadAgainOnceItIsWhole()
+        {
+            Write(0, (993090, "Lossless Scaling", "Application"));
+            Assert.True(SteamAppInfo.All(_steam)["993090"].IsSoftware);
+
+            // Steam is half way through writing it: the new game is in, Lossless Scaling isn't yet.
+            Write(30, (1030300, "Silksong", "Game"), (993090, "Lossless Scaling", "Application"));
+            var half = SteamAppInfo.All(_steam);
+            Assert.True(half["993090"].IsSoftware);
+            Assert.Equal("Silksong", half["1030300"].Name);
+
+            Write(0, (1030300, "Silksong", "Game"), (993090, "Lossless Scaling 3", "Application"));
+            Assert.Equal("Lossless Scaling 3", SteamAppInfo.All(_steam)["993090"].Name);
+        }
+
+        [Fact]
+        public void AFileCutBetweenTwoAppsOrNotThereOrEmptyKeepsWhatItSaidBefore()
+        {
+            Write(0, (993090, "Lossless Scaling", "Application"));
+            Assert.True(SteamAppInfo.All(_steam)["993090"].IsSoftware);
+
+            Write(4, (1030300, "Silksong", "Game")); // the end mark is missing
+            Assert.True(SteamAppInfo.All(_steam)["993090"].IsSoftware);
+            File.Delete(Info);
+            Assert.True(SteamAppInfo.All(_steam)["993090"].IsSoftware);
+            File.WriteAllBytes(Info, new byte[64]); // made, not written yet
+            Assert.True(SteamAppInfo.All(_steam)["993090"].IsSoftware);
+        }
+
+        [Fact]
+        public void AFileSteamHasOpenIsTriedAgainAtTheNextCall()
+        {
+            Write(0, (993090, "Lossless Scaling", "Application"));
+            Assert.True(SteamAppInfo.All(_steam)["993090"].IsSoftware);
+            Write(0, (993090, "Lossless Scaling 3", "Application"));
+            using (new FileStream(Info, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Assert.Equal("Lossless Scaling", SteamAppInfo.All(_steam)["993090"].Name);
+            Assert.Equal("Lossless Scaling 3", SteamAppInfo.All(_steam)["993090"].Name);
         }
     }
 }

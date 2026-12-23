@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 
 namespace Scarlett.Services.Power
 {
@@ -62,9 +63,8 @@ namespace Scarlett.Services.Power
                         HoldOff(plan);
                     }
                     SettingsStore.Save();
-                    // Windows applies a plan's changed values when the plan is made active again.
-                    Activate(plan);
                 }
+                ReapplySoon();
                 DebugLogger.Log($"[Boost] {(on ? "on" : "off")}");
                 return Get() == on ? null : "Windows didn't accept the CPU boost change";
             }
@@ -93,9 +93,10 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// A plan becomes active (AllyPower's mode switch, on a pool thread): <see cref="Follow"/>, then activating it, both
         /// under the lock <see cref="Set"/> takes. A game preset sets boost on its own worker, so without the lock boost
-        /// turned off there could land on the plan just left while the new one became active with boost on.
+        /// turned off there could land on the plan just left while the new one became active with boost on. The screen
+        /// keeps its brightness, whatever the plan has (<see cref="PlanBrightness"/>).
         /// </summary>
-        public static void FollowAndActivate(Guid plan)
+        public static void FollowAndActivate(Guid plan) => PlanBrightness.Keep(plan, () =>
         {
             lock (Gate)
             {
@@ -103,7 +104,7 @@ namespace Scarlett.Services.Power
                 uint r = PowerSetActiveScheme(IntPtr.Zero, ref plan);
                 if (r != 0) DebugLogger.Log($"[Power] activating plan {plan} failed ({r})");
             }
-        }
+        });
 
         /// <summary>Control left Scarlett: put every plan's boost back the way it was and forget the choice.</summary>
         public static void Release()
@@ -117,8 +118,8 @@ namespace Scarlett.Services.Power
                     d.CpuBoostOff = false;
                     PutBack(asked: false);
                     SettingsStore.Save();
-                    if (ActivePlan() is Guid plan) Activate(plan);
                 }
+                ReapplySoon();
                 DebugLogger.Log("[Boost] handed back: plans' own boost values restored");
             }
             catch (Exception ex) { DebugLogger.Log($"[Boost] restoring the plans failed: {ex.Message}"); }
@@ -172,11 +173,29 @@ namespace Scarlett.Services.Power
                 : $"[Boost] writing plan {plan} failed ({a}, {b})");
         }
 
-        private static void Activate(Guid plan)
+        /// <summary>
+        /// Windows applies a plan's changed values when the plan is made active again: the active one, a moment later, on a
+        /// pool thread, as keeping the brightness through it reads the display (<see cref="PlanBrightness"/>) and
+        /// <see cref="Set"/> can be the UI thread's. A plan switched to meanwhile is left alone: it became active with its
+        /// boost written (<see cref="FollowAndActivate"/>).
+        /// </summary>
+        private static void ReapplySoon() => Task.Run(() =>
         {
-            uint r = PowerSetActiveScheme(IntPtr.Zero, ref plan);
-            if (r != 0) DebugLogger.Log($"[Boost] re-activating plan {plan} failed ({r})");
-        }
+            try
+            {
+                if (ActivePlan() is not Guid plan) return;
+                PlanBrightness.Keep(plan, () =>
+                {
+                    lock (Gate)
+                    {
+                        if (ActivePlan() != plan) return;
+                        uint r = PowerSetActiveScheme(IntPtr.Zero, ref plan);
+                        if (r != 0) DebugLogger.Log($"[Boost] re-activating plan {plan} failed ({r})");
+                    }
+                });
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Boost] re-activating the plan failed: {ex.Message}"); }
+        });
 
         private static Guid? ActivePlan()
         {

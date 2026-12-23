@@ -193,12 +193,9 @@ namespace Scarlett.Surfaces
             static string OnOff(bool on) => L10n.Get(on ? "On" : "Off");
             return id switch
             {
-                GameMenuViewModel.BrightnessTile => new("", L10n.Get("Brightness"), st => MenuBrightness(st) is double b ? $"{b:0}%" : "—", ("60%", 0.6),
-                    Fraction: st => MenuBrightness(st) / 100, Enabled: st => MenuBrightness(st) != null, Grab: MenuStepBrightness),
-                GameMenuViewModel.VolumeTile => new("", L10n.Get("Volume"), st => MenuVolume(st) is double v ? $"{v:0}" : "—", ("50", 0.5),
-                    Fraction: st => MenuVolume(st) / 100, Enabled: st => MenuVolume(st) != null, Grab: MenuStepVolume),
                 GameMenuViewModel.OverlayTile => new("", L10n.Get("Overlay"), MenuOverlayStyleName, (L10n.Get("Off"), null), Toggle: MenuCycleOverlayStyle),
-                GameMenuViewModel.RsrTile => new("", "RSR", _ => OnOff(AmdGraphics.Shown().Rsr.On), (OnOff(false), null), Toggle: MenuToggleRsr),
+                GameMenuViewModel.RsrTile => new("", "RSR", _ => MenuRsrValue(), (OnOff(false), null), Toggle: MenuToggleRsr,
+                    Enabled: _ => !AmdGraphics.Shown().Rsr.Waiting),
                 GameMenuViewModel.Fsr4Tile => new("", "FSR 4.1", _ => OnOff(AmdGraphics.Shown().Fsr4.On), (OnOff(false), null), Toggle: MenuToggleFsr4),
                 GameMenuViewModel.FrameGenTile => new("", "AFMF", _ => OnOff(AmdGraphics.Shown().FrameGen.On), (OnOff(false), null), Toggle: MenuToggleFrameGen),
                 GameMenuViewModel.FrameLimitTile => new("", L10n.Get("FrameRateLimit"), st => MenuFrameLimitLabel(MenuFrameLimit(st)), ("60 FPS", null), Toggle: MenuPickFrameLimit,
@@ -726,6 +723,7 @@ namespace Scarlett.Surfaces
             }
             _boardPanel.Child = BoardPanelContent(device);
             PlaceBoardPanel();
+            MakeRoomForBoardPanel(editing: true);
             if (fresh) FitQuickWindowToBoard();
         }
 
@@ -821,7 +819,7 @@ namespace Scarlett.Surfaces
         {
             if (_boardPanel == null) return;
             _boardPanel.Width = _menuSidebarWidth;
-            _boardPanel.Margin = new Thickness(2 * QuickCardMargin + _menuSidebarWidth, QuickCardMargin, QuickCardMargin, QuickCardMargin);
+            _boardPanel.Margin = new Thickness(2 * QuickCardMargin + CardWidth, QuickCardMargin, QuickCardMargin, QuickCardMargin);
             if (_boardPanelList != null) _boardPanelList.Width = MenuListWidth;
         }
 
@@ -833,6 +831,7 @@ namespace Scarlett.Surfaces
             if (_boardPanel == null) return;
             if (_boardPanel.Parent is Panel host) host.Children.Remove(_boardPanel);
             _boardPanel = null;
+            MakeRoomForBoardPanel(editing: false);
             FitQuickWindowToBoard();
         }
 
@@ -869,8 +868,9 @@ namespace Scarlett.Surfaces
             {
                 if (hints != null) hints.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             }
-            Show(_cardHintsNormal, !board);
-            Show(_cardHintsBoard, board && !editing);
+            bool level = _levels.Held; // its own line is there (ShowLevelHints)
+            Show(_cardHintsNormal, !board && !level);
+            Show(_cardHintsBoard, board && !editing && !level);
             Show(_cardHintsEdit, editing && !panel);
             Show(_cardHintsPanel, panel);
             if (_menuSidebar != null && _menuStatus != null) _menuStatus.Visibility = editing ? Visibility.Collapsed : Visibility.Visible;
@@ -1004,8 +1004,8 @@ namespace Scarlett.Surfaces
         /// <summary>The battery's charge limit (the Battery card's choices, the Charge limit tile).</summary>
         private void MenuSetChargeLimit(int percent)
         {
-            Local(s2 => Sub(s2, "sys")["charge"] = percent);
-            CommandCenterBridge.Run(new JsonObject { ["t"] = "charge", ["v"] = percent });
+            if (CommandCenterBridge.Run(new JsonObject { ["t"] = "charge", ["v"] = percent }) != null) ShowToast(L10n.Get("ChargeLimitNotChanged"), NoticeKind.Error);
+            else Local(s2 => Sub(s2, "sys")["charge"] = percent);
         }
 
         /// <summary>The Charge limit tile: the next limit the device offers, round to the first after the last.</summary>

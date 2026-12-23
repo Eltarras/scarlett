@@ -27,13 +27,18 @@ namespace Scarlett.Services.Library
             return list;
         }
 
-        /// <summary>The account loginusers.vdf says Steam used last (the only one, when there is one); null when it doesn't say.</summary>
-        internal static string? LocalUser(string loginUsers)
+        /// <summary>
+        /// The account loginusers.vdf says Steam used last (the only one, when there is one); null when it doesn't say.
+        /// False when the text has no list of accounts, as when Steam is writing the file.
+        /// </summary>
+        internal static bool TryLocalUser(string loginUsers, out string? userId)
         {
+            userId = null;
             var users = VdfNode.Parse(loginUsers).Child("users");
             var accounts = users?.Children.Where(pair => pair.Key.Length == 17 && pair.Key.All(char.IsAsciiDigit)).ToArray();
-            if (accounts is { Length: 1 }) return accounts[0].Key;
-            return accounts?.FirstOrDefault(pair => pair.Value.Get("MostRecent") == "1").Key;
+            if (accounts == null) return false;
+            userId = accounts.Length == 1 ? accounts[0].Key : accounts.FirstOrDefault(pair => pair.Value.Get("MostRecent") == "1").Key;
+            return true;
         }
 
         private static readonly Regex Cards = new(@"class=""selectable friend_block_v2 persona (?<status>[^""]*)""[^>]*\bdata-steamid=""(?<id>\d{17})""[^>]*>", RegexOptions.Compiled);

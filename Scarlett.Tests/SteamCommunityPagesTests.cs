@@ -70,20 +70,35 @@ namespace Scarlett.Tests
             "\"users\"\n{\n" + string.Concat(Array.ConvertAll(users, user =>
                 $"\t\"{user.Id}\"\n\t{{\n\t\t\"AccountName\"\t\t\"name\"\n\t\t\"MostRecent\"\t\t\"{user.MostRecent}\"\n\t}}\n")) + "}\n";
 
+        private static string? LocalUser(string loginUsers)
+        {
+            Assert.True(SteamCommunity.TryLocalUser(loginUsers, out string? user), "The list of accounts wasn't found.");
+            return user;
+        }
+
         [Fact]
         public void TheAccountIsTheOneSteamUsedLastOrTheOnlyOne()
         {
-            Assert.Equal("76561198000000002", SteamCommunity.LocalUser(Users(("76561198000000001", "0"), ("76561198000000002", "1"), ("76561198000000003", "0"))));
-            Assert.Equal("76561198000000001", SteamCommunity.LocalUser(Users(("76561198000000001", "0"))));
+            Assert.Equal("76561198000000002", LocalUser(Users(("76561198000000001", "0"), ("76561198000000002", "1"), ("76561198000000003", "0"))));
+            Assert.Equal("76561198000000001", LocalUser(Users(("76561198000000001", "0"))));
         }
 
         [Fact]
         public void WithoutALastAccountNoneIsGuessed()
         {
             // Guessing would show one player's friends and games to another.
-            Assert.Null(SteamCommunity.LocalUser(Users(("76561198000000001", "0"), ("76561198000000002", "0"))));
-            Assert.Null(SteamCommunity.LocalUser(Users(("12345", "1"))));
-            Assert.Null(SteamCommunity.LocalUser(""));
+            Assert.Null(LocalUser(Users(("76561198000000001", "0"), ("76561198000000002", "0"))));
+            Assert.Null(LocalUser(Users(("12345", "1"))));
+        }
+
+        [Fact]
+        public void AListOfAccountsCaughtHalfWrittenIsNotAListWithoutOne()
+        {
+            // Steam writes the file anew at each sign-in. False keeps the account read before; true with none would sign the player out.
+            Assert.False(SteamCommunity.TryLocalUser("", out _));
+            Assert.False(SteamCommunity.TryLocalUser("\"use", out _));
+            Assert.True(SteamCommunity.TryLocalUser(Users(), out string? none));
+            Assert.Null(none);
         }
     }
 }

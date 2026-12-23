@@ -31,6 +31,45 @@ namespace Scarlett.Services.Library
             _good = null; // the sign-in may have changed: work the token out again
         }
 
+        // ── Whether the sign-in still holds ───────────────────────────────
+
+        /// <summary>The linked account's web sign-in, as Steam last answered this run (Settings → Accounts shows it).</summary>
+        public static SteamSignInState SignIn { get; private set; }
+
+        /// <summary>Goes up when the player signs in again: an answer asked for before that is about the old sign-in.</summary>
+        public static int SignInCount { get; private set; }
+
+        /// <summary>Takes in what Steam answered (null: nothing usable). True when the state changed.</summary>
+        public static bool NoteSignIn(bool? signedIn)
+        {
+            var before = SignIn;
+            SignIn = SteamSignInCheck.Next(before, signedIn);
+            if (SignIn == before) return false;
+            DebugLogger.Log($"[Steam] web sign-in: {SignIn}");
+            return true;
+        }
+
+        /// <summary>
+        /// Settles whether the linked account is still signed in: a usable token at hand says so; without one the sign-in
+        /// is renewed (<see cref="RenewSession"/>), which notes Steam's answer. An expired sign-in isn't cleared by a token
+        /// that only looks valid: Steam may have ended it early.
+        /// </summary>
+        public static async Task<SteamSignInState> CheckSignInAsync(string linkedId)
+        {
+            if (SignIn != SteamSignInState.Expired && HasUsableToken(linkedId)) NoteSignIn(true);
+            else await RenewAsync();
+            return SignIn;
+        }
+
+        /// <summary>The player has just signed in again: what was known of the old sign-in no longer counts.</summary>
+        public static void SignedInAgain()
+        {
+            SignInCount++;
+            SignIn = SteamSignInState.Unknown;
+            _good = null;
+            lock (RenewGate) { _renewedAt = long.MinValue; _renewedToken = null; }
+        }
+
         private static readonly Regex WebApiToken = new(@"(?:loyalty_)?webapi_token(?:&quot;|"")\s*:\s*(?:&quot;|"")(?<token>[A-Za-z0-9._\-]+)", RegexOptions.Compiled);
 
         /// <summary>
@@ -86,6 +125,9 @@ namespace Scarlett.Services.Library
         private static Task<string?>? _renewing;
         private static long _renewedAt = long.MinValue;
 
+        /// <summary>The token the last renewal gave, for callers that come just after it (see RenewAsync).</summary>
+        private static string? _renewedToken;
+
         /// <summary>The last token Steam accepted. Reused while it is valid, so a call doesn't work the token out again.</summary>
         private sealed record GoodToken(string UserId, string Token);
         private static volatile GoodToken? _good;
@@ -122,13 +164,16 @@ namespace Scarlett.Services.Library
         /// Whether a usable Web API token for this account is at hand without asking Steam or renewing the sign-in: the one
         /// Steam last accepted, or the sign-in cookie's. For checks that run every minute, which mustn't load pages.
         /// </summary>
-        public static bool HasUsableToken(string userId)
+        public static bool HasUsableToken(string userId) => TokenAtHand(userId) != null;
+
+        /// <summary>The token <see cref="HasUsableToken"/> speaks of, or null.</summary>
+        internal static string? TokenAtHand(string userId)
         {
             var now = DateTimeOffset.UtcNow;
-            if (_good is { } good && good.UserId == userId && SteamWebToken.Usable(good.Token, now)) return true;
+            if (_good is { } good && good.UserId == userId && SteamWebToken.Usable(good.Token, now)) return good.Token;
             foreach (Cookie c in Cookies.GetCookies(new Uri("https://steamcommunity.com/")))
-                if (c.Name == "steamLoginSecure" && SteamWebToken.FromCookie(c.Value, userId) is string jwt && SteamWebToken.Usable(jwt, now)) return true;
-            return false;
+                if (c.Name == "steamLoginSecure" && SteamWebToken.FromCookie(c.Value, userId) is string jwt && SteamWebToken.Usable(jwt, now)) return jwt;
+            return null;
         }
 
         private static async Task<WebApiResult> SendAsync(HttpRequestMessage request, CancellationToken ct)
@@ -171,25 +216,26 @@ namespace Scarlett.Services.Library
                 if (RenewSession == null) return Task.FromResult<string?>(null);
                 if (_renewing != null) return _renewing;
                 // A renewal loads pages in a browser: when one has just run, another won't change the answer.
-                if (_renewedAt != long.MinValue && Environment.TickCount64 - _renewedAt < 60_000) return Task.FromResult<string?>(null);
+                if (_renewedAt != long.MinValue && Environment.TickCount64 - _renewedAt < 60_000) return Task.FromResult(_renewedToken);
                 return _renewing = RunRenewalAsync(RenewSession);
             }
         }
 
         private static async Task<string?> RunRenewalAsync(Func<Task<string?>> renew)
         {
+            string? token = null;
             await Task.Yield(); // _renewing is set before this can finish
             try
             {
                 DebugLogger.Log("[Steam] renewing the Steam sign-in in Scarlett's browser");
-                return await renew();
+                return token = await renew();
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Steam] renewing the Steam sign-in failed: {ex.GetType().Name}");
                 return null;
             }
-            finally { lock (RenewGate) { _renewing = null; _renewedAt = Environment.TickCount64; } }
+            finally { lock (RenewGate) { _renewing = null; _renewedAt = Environment.TickCount64; _renewedToken = token; } }
         }
 
         private static string Note(string source, string token)
@@ -278,6 +324,10 @@ namespace Scarlett.Services.Library
             return (game, when);
         }
 
+        /// <summary>The account last read, for a moment the file can't be: Steam writes it anew at each sign-in.</summary>
+        private static volatile string? _localUser;
+
+        /// <summary>The Steam account last used on this PC; null without one, or when its file has never been readable.</summary>
         public static string? LocalUserId()
         {
             if (GameSources.SteamPath() is not string path) return null;
@@ -285,9 +335,10 @@ namespace Scarlett.Services.Library
             if (!File.Exists(file)) return null;
             try
             {
-                return LocalUser(File.ReadAllText(file));
+                if (!TryLocalUser(File.ReadAllText(file), out string? user)) return _localUser; // caught half written
+                return _localUser = user;
             }
-            catch (IOException) { return null; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return _localUser; }
         }
 
         /// <summary>Reads what the account exposes on its public Steam Community friends page.</summary>

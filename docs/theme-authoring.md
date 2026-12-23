@@ -282,6 +282,8 @@ are factors, and `overlineSpacing`, `menuBlur` and `menuBlurRecorded` are rounde
 | `gameMenu.quickPowerTileHeight` | 140 | Command Center: the Wide Power tile's height |
 | `gameMenu.quickSliderKnobSize` | 14 | Command Center: a Wide slider's thumb |
 | `gameMenu.quickSliderBarHeight` | 6 | Command Center: a Wide slider's bar |
+| `gameMenu.levelColumnWidth` | 52 | the brightness and volume sliders down the left of Quick access and the in-game menu: their column |
+| `gameMenu.levelTrackWidth` | 14 | the brightness and volume sliders: each track's width |
 | `achievementPopup.edge`, `achievementPopup.side` | 28, 24 | the achievement pop-up: its distance from the screen's edges |
 | `keyPicker.keySize`, `keyPicker.gap` | 58, 6 | the key picker: a key's size and the gap between keys |
 | `shell.contentTop`, `shell.contentBottom` | 76, 52 | the room the shell's header and hints take above and below the Library, Game Pass, Store and Friends (the Library and Friends sit 4 lower). A theme that moves the header or the hints sets these: the four tabs' views keep this room whether or not the theme lays them out. Home places itself (its own layout's margins) |
@@ -1015,9 +1017,10 @@ and `"start": "main"`.
 
 | Part | What it is | Takes the cursor | Its own buttons run |
 | --- | --- | --- | --- |
+| `friends.title` (may be left out) | the page's name, and how many friends are playing and online | no | |
 | `friends.filters` | LT, a chip per service, RT | no | |
-| `friends.list` | the list with its sections, rows and scrolling | yes | `friends.select.previous`, `.next`, `friends.select`, `friends.play`, `friends.profile`, `friends.filter.previous`, `.next` |
-| `friends.spotlight` | the picked friend's game and who they are, or the message while nobody is picked | no | |
+| `friends.list` | the list with its sections, rows and scrolling | yes | `friends.select.previous`, `.next`, `friends.select`, `friends.play`, `friends.chat`, `friends.profile`, `friends.filter.previous`, `.next` |
+| `friends.spotlight` | the picked friend under a banner of their game, and the messages with them | no | |
 
 Feeds: `friends.people`, `friends.playing`, `friends.online`, `friends.offline` (each a list of items: friends),
 `friends.filters`, `friends.filter`, `friends.selected` (one item: the picked friend, or none) and
@@ -1028,11 +1031,12 @@ Feeds: `friends.people`, `friends.playing`, `friends.online`, `friends.offline` 
 | `friends.select.previous`, `friends.select.next` | | yes |
 | `friends.select` | place | no |
 | `friends.play` | | yes |
+| `friends.chat` | | no |
 | `friends.profile` | | no |
 | `friends.filter.previous`, `friends.filter.next` | | no |
 | `friends.filter.set` | service, or none | no |
 
-What its code needs: every part placed exactly once; `friends.list` with the ID `main`; and `"start": "main"`.
+What its code needs: every part placed exactly once (`friends.title` once or not at all); `friends.list` with the ID `main`; and `"start": "main"`.
 
 ### Game page (`game-page`, `layouts/game-page.json`)
 

@@ -22,7 +22,7 @@ namespace Scarlett.Tests
         public void AnInstalledGameIsReadWithItsNameFolderAndLastPlayed()
         {
             // The values inside its blocks (UserConfig) are not the game's own.
-            Assert.Equal(new SteamManifest.Installed("1145360", "Hades", "Hades", 1765900000, IsSoftware: false),
+            Assert.Equal(new SteamManifest.Installed("1145360", "Hades", "Hades", 1765900000, IsSoftware: null),
                 SteamManifest.Read(Manifest(), NothingKnown));
             // Windows line ends, as a file edited or copied by hand has.
             Assert.Equal("Hades", SteamManifest.Read(Manifest().Replace("\n", "\r\n"), NothingKnown)?.Name);
@@ -57,17 +57,17 @@ namespace Scarlett.Tests
         [Theory]
         [InlineData("Game", true, false)]
         [InlineData("game", true, false)]
-        [InlineData(null, true, false)]          // the cache has the app but no type
+        [InlineData(null, true, null)]           // the cache has the app but no type: it stays where it was listed before
         [InlineData("Application", true, true)]  // software: under Apps
-        [InlineData("Tool", false, false)]
-        [InlineData("DLC", false, false)]
-        [InlineData("Music", false, false)]
-        public void SteamsTypeDecidesBetweenGamesAppsAndNeither(string? type, bool listed, bool software)
+        [InlineData("Tool", false, null)]
+        [InlineData("DLC", false, null)]
+        [InlineData("Music", false, null)]
+        public void SteamsTypeDecidesBetweenGamesAppsAndNeither(string? type, bool listed, bool? software)
         {
             var known = new Dictionary<string, SteamAppInfo.App> { ["431960"] = new("Wallpaper Engine", type) };
             var app = SteamManifest.Read(Manifest("431960", "Wallpaper Engine"), known);
             Assert.Equal(listed, app != null);
-            Assert.Equal(software, app?.IsSoftware == true);
+            Assert.Equal(software, app?.IsSoftware);
         }
 
         [Theory]

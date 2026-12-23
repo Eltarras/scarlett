@@ -11,8 +11,11 @@ namespace Scarlett.Services.Library
     /// </summary>
     internal static class SteamManifest
     {
-        /// <summary>An installed game, or software (Library → Apps). Folder is its folder's name under steamapps\common.</summary>
-        internal sealed record Installed(string AppId, string Name, string Folder, long LastPlayed, bool IsSoftware);
+        /// <summary>
+        /// An installed game, or software (Library → Apps). Folder is its folder's name under steamapps\common. IsSoftware is
+        /// null when Steam's cache doesn't say (see <see cref="LibraryCatalog.IsApp"/>).
+        /// </summary>
+        internal sealed record Installed(string AppId, string Name, string Folder, long LastPlayed, bool? IsSoftware);
 
         // Tools and runtimes that Steam installs alongside games.
         private static readonly HashSet<string> SteamToolIds = new()
@@ -52,7 +55,7 @@ namespace Scarlett.Services.Library
             if (!int.TryParse(st.Get("StateFlags"), out var flags) || (flags & 4) == 0) return null;
 
             long.TryParse(st.Get("LastPlayed"), out var lastPlayed);
-            return new Installed(id, name, st.Get("installdir") ?? "", lastPlayed, kind?.IsSoftware == true);
+            return new Installed(id, name, st.Get("installdir") ?? "", lastPlayed, kind?.Type == null ? null : kind.IsSoftware);
         }
     }
 }
