@@ -11113,18 +11113,6 @@
     <value>Back to friends</value>
     <comment>Hint for B in a conversation: back to the list of friends</comment>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>Steam chat</value>
-    <comment>Friends page: X on a Steam friend, opens Steam's own chat page inside Scarlett</comment>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>Reply in Steam chat</value>
-    <comment>Button under a Steam conversation that can only be read here; opens Steam's own chat page</comment>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>Messages with {0} are in Steam's own chat, which opens here in Scarlett.</value>
-    <comment>Friends page, in place of the messages with a Steam friend. {0} is their name</comment>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>Scarlett can't show {0} messages yet.</value>
     <comment>Friends page, in place of the messages with a friend on a service Scarlett has no messages for. {0} is the service (Epic)</comment>
@@ -11286,6 +11274,9 @@
   </data>
   <data name="SteamChatOnlineBody" xml:space="preserve">
     <value>Also if you had chosen Invisible. You can turn that off below; messages may then not arrive.</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>Also if you had chosen Invisible. You can change that in Settings → Accounts.</value>
   </data>
   <data name="SteamChatSignIn" xml:space="preserve">
     <value>Uses the Steam sign-in you already have</value>

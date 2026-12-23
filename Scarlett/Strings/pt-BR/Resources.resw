@@ -10641,15 +10641,6 @@ Menu · M    Exibir · V</value>
   <data name="ChatBack" xml:space="preserve">
     <value>Voltar aos amigos</value>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>Chat do Steam</value>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>Responder no chat do Steam</value>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>As mensagens com {0} ficam no chat do Steam, que abre aqui no Scarlett.</value>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>O Scarlett ainda não consegue mostrar mensagens da {0}.</value>
   </data>
@@ -10790,6 +10781,9 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="SteamChatOnlineBody" xml:space="preserve">
     <value>Também se você tinha escolhido Invisível. Você pode desativar isso abaixo; as mensagens talvez não cheguem.</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>Também se você tinha escolhido Invisível. Você pode mudar isso em Configurações → Contas.</value>
   </data>
   <data name="SteamChatSignIn" xml:space="preserve">
     <value>Usa o login do Steam que você já tem</value>

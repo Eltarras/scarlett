@@ -10835,15 +10835,6 @@ X / Y · X / Y
   <data name="ChatBack" xml:space="preserve">
     <value>返回好友</value>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>Steam 聊天</value>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>在 Steam 聊天中回复</value>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>与 {0} 的消息在 Steam 自己的聊天中，可直接在 Scarlett 里打开。</value>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>Scarlett 暂时无法显示 {0} 的消息。</value>
   </data>
@@ -10984,6 +10975,9 @@ X / Y · X / Y
   </data>
   <data name="SteamChatOnlineBody" xml:space="preserve">
     <value>即使您之前选择了隐身也是如此。您可以在下方关闭，但之后可能收不到消息。</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>即使您之前选择了隐身也是如此。您可以在“设置 → 账户”中更改。</value>
   </data>
   <data name="SteamChatSignIn" xml:space="preserve">
     <value>使用您现有的 Steam 登录</value>

@@ -10542,15 +10542,6 @@
   <data name="ChatBack" xml:space="preserve">
     <value>Kembali ke teman</value>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>Obrolan Steam</value>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>Balas di obrolan Steam</value>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>Pesan dengan {0} ada di obrolan Steam, yang terbuka di sini di Scarlett.</value>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>Scarlett belum bisa menampilkan pesan {0}.</value>
   </data>
@@ -10691,6 +10682,9 @@
   </data>
   <data name="SteamChatOnlineBody" xml:space="preserve">
     <value>Juga jika kamu sebelumnya memilih Tak Terlihat. Kamu bisa mematikannya di bawah; pesan mungkin tidak akan masuk.</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>Juga jika kamu sebelumnya memilih Tak Terlihat. Kamu bisa mengubahnya di Pengaturan → Akun.</value>
   </data>
   <data name="SteamChatSignIn" xml:space="preserve">
     <value>Memakai login Steam yang sudah ada</value>

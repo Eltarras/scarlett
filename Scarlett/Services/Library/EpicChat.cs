@@ -92,8 +92,6 @@ namespace Scarlett.Services.Library
             if (Turn(on: false)) SettingsStore.Save();
         }
 
-        public string? WebChat(string friendId) => null;
-
         public async Task LiveAsync(Action<ChatEvent> said, CancellationToken ct)
         {
             if (Me is not string me) return;

@@ -14,7 +14,7 @@ namespace Scarlett.Surfaces
     /// <param name="Why">For one that wasn't sent: what the service said.</param>
     internal sealed record ChatLine(string Id, bool Mine, string? Text, bool HasOther, DateTimeOffset At, ChatLineState State, ChatExtra Extra = ChatExtra.None, ChatSend Why = ChatSend.Failed);
 
-    internal enum ChatRowKind { Reply, Type, Send, Open, Retry }
+    internal enum ChatRowKind { Reply, Type, Send, Retry }
 
     /// <summary>A place on the reply row: a quick reply, the message box, or Send (only while the box has text). On a service Scarlett can't send on, the one place opens the service's own chat. While nothing is asked of the service (<see cref="ChatStop"/>), Try again and that.</summary>
     internal sealed record ChatRowItem(ChatRowKind Kind, string Text);
@@ -61,7 +61,7 @@ namespace Scarlett.Surfaces
         private readonly Func<string?>? _sentId;
         private readonly bool _follow;
         private readonly Action _close, _beginTyping;
-        private readonly Action? _openService, _retry, _openStopped;
+        private readonly Action? _retry;
         private readonly Func<DateTimeOffset> _now;
         private readonly int _maxLength;
         private readonly bool _rewrites;
@@ -108,15 +108,13 @@ namespace Scarlett.Surfaces
         /// <param name="send">Sends a text message, once.</param>
         /// <param name="close">Back to Friends.</param>
         /// <param name="beginTyping">Focuses the message box and brings up the keyboard.</param>
-        /// <param name="openService">For a service Scarlett can only read: opens its own chat, to reply there. Nothing is sent from here then.</param>
         /// <param name="retry">Asks a service again that refused (<see cref="Stopped"/>).</param>
-        /// <param name="openStopped">Opens the service's own chat while Scarlett's is stopped; null when it has none.</param>
         /// <param name="maxLength">The longest message the service takes.</param>
         /// <param name="rewrites">The service may list a message sent in words of its own.</param>
         /// <param name="sentId">The id the service gave the message just sent; null when it gave none.</param>
         /// <param name="follow">Look for a message the service took and doesn't list for about a minute.</param>
         public ChatViewModel(Person friend, Func<string?> me, IReadOnlyList<string> quickReplies, Func<string?, Task<ChatPage?>> read,
-            Func<string, Task<ChatSend>> send, Action close, Action beginTyping, Func<DateTimeOffset>? now = null, Action? openService = null, Action? retry = null, Action? openStopped = null,
+            Func<string, Task<ChatSend>> send, Action close, Action beginTyping, Func<DateTimeOffset>? now = null, Action? retry = null,
             int maxLength = ChatText.MaxLength, bool rewrites = false, Func<string?>? sentId = null, bool follow = false)
         {
             Friend = friend;
@@ -127,9 +125,7 @@ namespace Scarlett.Surfaces
             _close = close;
             _beginTyping = beginTyping;
             _now = now ?? (() => DateTimeOffset.UtcNow);
-            _openService = openService;
             _retry = retry;
-            _openStopped = openStopped;
             _maxLength = maxLength;
             _rewrites = rewrites;
             _sentId = sentId;
@@ -151,7 +147,7 @@ namespace Scarlett.Surfaces
             AddAction(FocusAt, arg => arg is int i && SetFocus(i));
             AddAction(Press, _ => PressFocused());
             AddAction(Send, _ => SendText(Draft, fromDraft: true));
-            AddAction(Type, _ => { if (Stopped != ChatStop.None) return false; if (_openService != null) return OpenService(); _beginTyping(); return true; });
+            AddAction(Type, _ => { if (Stopped != ChatStop.None) return false; _beginTyping(); return true; });
             AddAction(SetDraft, arg => SetDraftText(arg as string));
             AddAction(Older, _ => { if (!CanLoadOlder) return false; LastOlder = LoadOlderAsync(); return true; });
             AddAction(Reload, _ => { LastRead = RefreshAsync(); return true; });
@@ -211,8 +207,7 @@ namespace Scarlett.Surfaces
             get
             {
                 if (Stopped != ChatStop.None)
-                    return _openStopped != null ? new[] { new ChatRowItem(ChatRowKind.Retry, ""), new ChatRowItem(ChatRowKind.Open, "") } : new[] { new ChatRowItem(ChatRowKind.Retry, "") };
-                if (_openService != null) return new[] { new ChatRowItem(ChatRowKind.Open, "") };
+                    return new[] { new ChatRowItem(ChatRowKind.Retry, "") };
                 var row = _quickReplies.Select(r => new ChatRowItem(ChatRowKind.Reply, r)).ToList();
                 row.Add(new ChatRowItem(ChatRowKind.Type, Draft));
                 if (Draft.Length > 0) row.Add(new ChatRowItem(ChatRowKind.Send, Draft));
@@ -220,7 +215,7 @@ namespace Scarlett.Surfaces
             }
         }
 
-        public int TypeIndex => _openService != null ? 0 : _quickReplies.Count;
+        public int TypeIndex => _quickReplies.Count;
 
         public IReadOnlyList<ChatLine> Lines
         {
@@ -419,23 +414,16 @@ namespace Scarlett.Surfaces
             {
                 case ChatRowKind.Reply: return SendText(item.Text, fromDraft: false);
                 case ChatRowKind.Send: return SendText(Draft, fromDraft: true);
-                case ChatRowKind.Open: return OpenService();
                 case ChatRowKind.Retry: _retry?.Invoke(); return true;
                 default: _beginTyping(); return true;
             }
-        }
-
-        private bool OpenService()
-        {
-            (Stopped != ChatStop.None ? _openStopped : _openService)?.Invoke();
-            return true;
         }
 
         /// <summary>Sends now, on the player's press. Empty text, or another message still on its way: nothing happens.</summary>
         private bool SendText(string? raw, bool fromDraft)
         {
             string text = ChatText.Clean(raw, _maxLength);
-            if (text.Length == 0 || Sending || _openService != null || Stopped != ChatStop.None) return false;
+            if (text.Length == 0 || Sending || Stopped != ChatStop.None) return false;
             // Sending a refused message again: the new attempt replaces it.
             int failed = _outgoing.FindIndex(o => o.State == ChatLineState.Failed && o.Text == text);
             if (failed >= 0) _outgoing.RemoveAt(failed);
