@@ -368,13 +368,13 @@ namespace Scarlett.Services
         public static bool CanEditFrameGeneration(string? settingsXml) => ProfileFor(ParseSettings(settingsXml)?.Root, null, null) != null;
 
         /// <summary>
-        /// Whether the installed Lossless Scaling has LSFG 4: its program is 3.3 or later, or its own settings already hold
-        /// LSFG 4 in some profile (only a version that has it writes that).
+        /// Whether the installed Lossless Scaling has LSFG 4: its program is 3.3 or later (3.3's file version is 3.3.0.0).
+        /// Where that can't be read, its own settings holding LSFG 4 in some profile say so: only a version that has it writes that.
         /// </summary>
         /// <param name="app">LosslessScaling.exe's file version, or null when it can't be read.</param>
         public static bool SupportsLsfg4(Version? app, string? settingsXml) =>
-            app >= FirstWithLsfg4
-            || Element(ParseSettings(settingsXml)?.Root, "GameProfiles")?.Elements().Any(p => LsfgVersion(Element(p, "FrameGeneration")?.Value) == 4) == true;
+            app != null ? app >= FirstWithLsfg4
+            : Element(ParseSettings(settingsXml)?.Root, "GameProfiles")?.Elements().Any(p => LsfgVersion(Element(p, "FrameGeneration")?.Value) == 4) == true;
 
         /// <summary>FrameGeneration's value as an LSFG version: 3, 4, or 0 for anything else.</summary>
         private static int LsfgVersion(string? value) =>

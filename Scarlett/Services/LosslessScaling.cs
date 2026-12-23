@@ -142,6 +142,9 @@ namespace Scarlett.Services
         /// <summary>Its settings file is there and reads as one Scarlett can change frame generation in.</summary>
         public static bool SettingsEditable => ReadSettings().Editable;
 
+        /// <summary>It has no settings file yet: it has never been opened and closed on this device.</summary>
+        public static bool NeverOpened => !File.Exists(SettingsPath);
+
         private static SettingsSeen ReadSettings()
         {
             try
@@ -511,13 +514,13 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// The player can choose between LSFG 3 and 4 for this game: Lossless Scaling has both, and the game's profile isn't
+        /// The player can choose between LSFG 3 and 4 for this game: Lossless Scaling has both, its settings can be changed, and the game's profile isn't
         /// set to frame generation Scarlett doesn't know.
         /// </summary>
         public static bool CanChooseLsfg(IntPtr window)
         {
             var settings = ReadSettings();
-            return HasLsfg4In(settings) && !LsfgSeen(settings, window).Unknown;
+            return settings.Editable && HasLsfg4In(settings) && !LsfgSeen(settings, window).Unknown;
         }
 
         private static LosslessLsfgChoice? KeptLsfg(string? profile) =>

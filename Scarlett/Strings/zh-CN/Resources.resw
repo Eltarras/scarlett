@@ -3562,6 +3562,12 @@ X / Y · X / Y
     <value>‹ › 选择 LSFG 3 或 4，按 A 应用。如果 Scarlett 已开启帧生成，Lossless Scaling 会重新启动，需要几秒钟；否则会在您下次在此处开启时使用。</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LosslessOpenOnce" xml:space="preserve">
+    <value>请先打开一次</value>
+  </data>
+  <data name="LosslessOpenOnceDescription" xml:space="preserve">
+    <value>此设备上还没有 Lossless Scaling 的设置文件。请打开一次再关闭，之后即可在 Scarlett 中选择帧生成。</value>
+  </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">
     <value>无法关闭它</value>
     <comment>ShellPage.LosslessScaling.cs</comment>

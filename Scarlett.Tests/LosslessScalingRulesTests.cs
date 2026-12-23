@@ -559,7 +559,9 @@ namespace Scarlett.Tests
             Assert.False(LosslessScalingRules.SupportsLsfg4(new Version(2, 13, 0, 0), Real));
             Assert.True(LosslessScalingRules.SupportsLsfg4(new Version(3, 3, 0, 0), Real));
             Assert.True(LosslessScalingRules.SupportsLsfg4(new Version(4, 0), null));
-            // Its own settings holding LSFG 4 in any profile say so too, whatever the version reads as.
+            // An older version stays without it, even over settings a newer one left behind.
+            Assert.False(LosslessScalingRules.SupportsLsfg4(new Version(3, 2, 2, 0), Generating("LSFG4")));
+            // Where the version can't be read, its own settings holding LSFG 4 in any profile say so.
             Assert.True(LosslessScalingRules.SupportsLsfg4(null, Generating("LSFG4")));
             Assert.True(LosslessScalingRules.SupportsLsfg4(null, WithGameProfile("Hades.exe").Replace("<LSFG3Multiplier>2</LSFG3Multiplier>\n      <FrameGeneration>Off<", "<LSFG3Multiplier>2</LSFG3Multiplier>\n      <FrameGeneration>LSFG4<")));
         }

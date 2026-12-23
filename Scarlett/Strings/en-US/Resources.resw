@@ -3557,6 +3557,12 @@
     <value>‹ › chooses LSFG 3 or 4 and A applies it. If Scarlett has frame generation on, Lossless Scaling restarts, which takes a few seconds; if not, it is used the next time you turn it on here.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LosslessOpenOnce" xml:space="preserve">
+    <value>Open it once first</value>
+  </data>
+  <data name="LosslessOpenOnceDescription" xml:space="preserve">
+    <value>Lossless Scaling has no settings file on this device yet. Open it once and close it again; then frame generation can be chosen in Scarlett.</value>
+  </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">
     <value>Couldn't close it</value>
     <comment>ShellPage.LosslessScaling.cs</comment>

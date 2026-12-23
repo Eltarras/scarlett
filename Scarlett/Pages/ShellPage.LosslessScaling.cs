@@ -31,6 +31,8 @@ namespace Scarlett.Pages
                 row(L10n.Get("LosslessFrameGeneration"), () => LosslessFrameGenValue(game), () => MenuLosslessFrameGen(game),
                     dir => _lsMenuChoice = LosslessScalingRules.SteppedFrameGen(_lsMenuChoice ?? LosslessScaling.ActiveFrameGen(game, _gameMenu.GameWindow), dir),
                     L10n.Get("LosslessFrameGenerationDescription"));
+            else if (LosslessScaling.NeverOpened)
+                row(L10n.Get("LosslessFrameGeneration"), () => L10n.Get("LosslessOpenOnce"), MenuOpenLossless, null, L10n.Get("LosslessOpenOnceDescription"));
             // LSFG 3 or 4, where the installed Lossless Scaling has both.
             if (LosslessScaling.CanChooseLsfg(_gameMenu.GameWindow))
                 row(L10n.Get("LosslessLsfgVersion"), () => LosslessMenuText.LsfgLabel(_lsMenuLsfg ?? LosslessScaling.ShownLsfg(game, _gameMenu.GameWindow)),

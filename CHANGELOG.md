@@ -9,7 +9,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   changing frame generation no longer puts LSFG 4 back to 3. The in-game menu's Lossless Scaling card has a new row,
   **LSFG version**, and the Command Center tile shows the version ("LSFG 4 · 2×") and goes on to the other one after 4×.
   LSFG 3 stays the default. The version is kept while frame generation is off. With an older Lossless Scaling the
-  choice isn't shown. Fixed with it: a game with its own Lossless Scaling profile now has that profile changed, not the
+  choice isn't shown, and where it has never been opened the card says to open it once. Fixed with it: a game with its own Lossless Scaling profile now has that profile changed, not the
   Default one. Not tried on a handheld yet.
 
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
