@@ -339,6 +339,7 @@ namespace Scarlett.Tests
             ["Scarlett/Services/Drivers/DriverScripts.Repair.cs"] = true,
             ["Scarlett/Services/Drivers/DriverUpdates.cs"] = false,
             ["Scarlett/Services/ElevatedCommand.cs"] = true,
+            ["Scarlett/Services/ElevatedScripts.cs"] = false,
             ["Scarlett/Services/FpsService.cs"] = false,
             ["Scarlett/Services/FpsSetup.cs"] = true,
             ["Scarlett/Services/GamepadRestartScript.cs"] = true,

@@ -73,7 +73,7 @@ namespace Scarlett.Services
                 DebugLogger.Log($"[Controller] gamepad task setup: {step}");
             });
             if (ok) { _installed = Task.FromResult(true); return SetupResult.Done; }
-            return last switch { null => SetupResult.Declined, "no-gamepad" => SetupResult.NoGamepad, _ => SetupResult.Failed };
+            return last switch { null when !Power.ArmouryCrateServices.StartBlocked => SetupResult.Declined, "no-gamepad" => SetupResult.NoGamepad, _ => SetupResult.Failed };
         }
 
         /// <summary>

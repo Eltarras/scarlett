@@ -16,6 +16,7 @@ using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Windows.ApplicationModel;
 using Windows.ApplicationModel.DataTransfer;
 using Step = Scarlett.Services.SetupFlow.Step;
@@ -576,6 +577,15 @@ namespace Scarlett.Pages
             return new Border { Background = SurfaceBrush, Child = row, Padding = new Thickness(15, 7, 12, 7), CornerRadius = Shape.CornerLarge };
         }
 
+        /// <summary>Draws the page again once Windows has said whether it keeps <paramref name="secret"/>, if it is still the one shown.</summary>
+        private async Task ShowAgainOnceAnsweredAsync(string secret, UIElement shown, Func<bool>? wanted = null)
+        {
+            if ((await SecretStore.AnswerAsync(secret)).State != SecretState.Stored) return;
+            if (Visibility == Visibility.Visible && shown is FrameworkElement { IsLoaded: true } && wanted?.Invoke() != false) Render();
+        }
+
+        private static PasswordBox? KeyBoxOf(Panel page) => page.Children.OfType<PasswordBox>().FirstOrDefault();
+
         private UIElement RenderSteamGridDb()
         {
             var page = Heading(L10n.Get("CommunityArtwork"), L10n.Get("SteamGridDBAddsCommunityMadeCoversBanners"));
@@ -588,6 +598,9 @@ namespace Scarlett.Pages
                 AddBack();
                 return Split(page, ShellPreview.Artwork());
             }
+            // Windows hasn't said whether there is a key: the page says so once it has, unless one is being typed.
+            bool saving = false;
+            if (ArtworkService.KeyNotKnown) _ = ShowAgainOnceAnsweredAsync(SecretStore.SteamGridDb, page, () => !saving && KeyBoxOf(page)?.Password is not { Length: > 0 });
 
             page.Children.Add(Text(L10n.Get("SignSteamGridDBCreateAPIKeyPreferences"), TypeRamp.Subtitle, Muted));
             var keyBox = new PasswordBox
@@ -627,20 +640,25 @@ namespace Scarlett.Pages
             page.Children.Add(buttons);
             page.Children.Add(keyBox);
 
-            AddAction(L10n.Get("SaveKeyAndContinue"), () =>
+            AddAction(L10n.Get("SaveKeyAndContinue"), async () =>
             {
+                if (saving) return; // Windows may take its time over it
                 string key = keyBox.Password.Trim();
                 if (key.Length == 0 || key.Any(char.IsWhiteSpace))
                 {
                     Hint.Text = L10n.Get("PasteAPIKeyFromSteamGridDBSelect");
                     return;
                 }
-                if (!SecretStore.Set("SteamGridDB", key))
+                saving = true;
+                bool saved = await SecretStore.SetAsync(SecretStore.SteamGridDb, key);
+                saving = false;
+                if (saved) ArtworkService.ClearMisses();
+                if (!keyBox.IsLoaded) return; // skipped or left meanwhile
+                if (!saved)
                 {
                     Hint.Text = L10n.Get("WindowsCouldnSaveKeyTryAgain");
                     return;
                 }
-                ArtworkService.ClearMisses();
                 Next();
             }, primary: true);
             AddAction(L10n.Get("SkipForNow"), Next);

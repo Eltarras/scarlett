@@ -25,6 +25,7 @@ namespace Scarlett.Services.Library
         public FriendService Service => FriendService.Xbox;
         public ChatAbilities Can => TurnedOn ? On : Off;
         public bool SignedIn => TurnedOn && XboxFriends.SignedIn;
+        public bool SignInUnreadable => TurnedOn && XboxFriends.SignInUnreadable;
         public string? Me => XboxFriends.Xuid;
         public bool HasLive => true;
 

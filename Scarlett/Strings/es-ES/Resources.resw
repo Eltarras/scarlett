@@ -1166,7 +1166,6 @@
   <data name="Checkout" xml:space="preserve"><value>Pago</value></data>
   <data name="CouldnTCreateAPhoneLink" xml:space="preserve"><value>No se pudo crear un enlace para el teléfono.</value></data>
   <data name="AudioOutput" xml:space="preserve"><value>Salida de audio</value></data>
-  <data name="SwitchBetweenTheTvSpeakersAndHeadphones" xml:space="preserve"><value>Cambia entre la tele, los altavoces y los auriculares.</value></data>
   <data name="LauncherDisplay" xml:space="preserve"><value>Pantalla del launcher</value></data>
   <data name="ChooseWhichDisplayScarlettOpensOn" xml:space="preserve"><value>Elige en qué pantalla se abre Scarlett.</value></data>
   <data name="PairAControllerOrHeadset" xml:space="preserve"><value>Empareja un mando o unos auriculares.</value></data>
@@ -1181,9 +1180,7 @@
   <data name="WindowsMainDisplay" xml:space="preserve"><value>Pantalla principal de Windows</value></data>
   <data name="Display0" xml:space="preserve"><value>Pantalla {0}</value></data>
   <data name="MainDisplay" xml:space="preserve"><value> · Pantalla principal</value></data>
-  <data name="CurrentOutput" xml:space="preserve"><value>Salida actual</value></data>
   <data name="CouldnTSwitchAudioTrySoundSettings" xml:space="preserve"><value>No se pudo cambiar el audio. Prueba con los ajustes de sonido de Windows.</value></data>
-  <data name="WindowsSoundSettings" xml:space="preserve"><value>Ajustes de sonido de Windows</value></data>
   <data name="WindowsHasNoWiFiAdapter" xml:space="preserve"><value>Windows no tiene adaptador Wi-Fi</value></data>
   <data name="AllowWiFiScanningInLocationSettings" xml:space="preserve"><value>Permite el análisis de Wi-Fi en los ajustes de ubicación</value></data>
   <data name="Signal0Of5" xml:space="preserve"><value>Señal {0}/5</value></data>
