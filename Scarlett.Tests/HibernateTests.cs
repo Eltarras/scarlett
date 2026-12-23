@@ -464,7 +464,8 @@ namespace Scarlett.Tests
             var (plans, store, _) = Setup();
             store.Values[A] = (600, 60); // on battery it already has what Scarlett writes
             store.Values[B] = (60, 600); // and this one plugged in
-            plans.Set(60, 60);
+            Assert.True(plans.Set(60, 60));
+            Assert.Equal(((60u, 60u), (60u, 60u)), (store.Values[A], store.Values[B]));
             plans.Restore("test");
             Assert.Equal((600u, 60u), store.Values[A]);
             Assert.Equal((60u, 600u), store.Values[B]);
