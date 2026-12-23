@@ -247,6 +247,7 @@ namespace Scarlett.Services.Library
 
         private static async Task FillSteamNamesAsync(Dictionary<string, string> owned)
         {
+            await SecretStore.ReadAsync(SecretStore.SteamGridDb);
             var sgdbKey = ArtworkService.ApiKey;
             if (sgdbKey == null) return;
             using var gate = new SemaphoreSlim(4);

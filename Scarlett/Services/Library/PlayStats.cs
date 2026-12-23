@@ -286,6 +286,7 @@ namespace Scarlett.Services.Library
         {
             GameSource.Epic => AchievementListRules.StateOf(EpicLinked, _epicLoading.ContainsKey(g.SourceId), _listFailed.ContainsKey(g.Key)),
             // Signed in, but the account's id not known yet: Xbox can't be asked until the sign-in is renewed.
+            GameSource.Xbox when XboxFriends.XuidUnreadable => AchievementListState.Loading,
             GameSource.Xbox => AchievementListRules.StateOf(XboxFriends.SignedIn, _xboxLoading.ContainsKey(g.SourceId),
                 _listFailed.ContainsKey(g.Key) || XboxFriends.Xuid == null),
             _ => AchievementListState.None,
