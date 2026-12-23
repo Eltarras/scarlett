@@ -208,6 +208,9 @@ namespace Scarlett.Surfaces
 
         public bool IsOpen => _model.IsOpen;
 
+        /// <summary>The game the page shows, as the store knows it (UnifiedStore.Key); null when the page is closed.</summary>
+        internal string? PageKey => _model.IsOpen ? _pageKey : null;
+
         /// <summary>The installed copy that Play would start (null when the page is closed).</summary>
         public Game? LaunchGame => _model.LaunchGame;
 

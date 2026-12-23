@@ -42,9 +42,13 @@ namespace Scarlett.Services
                 try
                 {
                     var vault = new PasswordVault();
-                    try { vault.Remove(vault.Retrieve(Resource, name)); }
-                    catch (Exception ex) when (ex.HResult == unchecked((int)0x80070490)) { /* nothing stored yet */ }
+                    // Adding replaces the value stored under this name, so the old one stays when the new one is refused.
                     if (value != null) vault.Add(new PasswordCredential(Resource, name, value));
+                    else
+                    {
+                        try { vault.Remove(vault.Retrieve(Resource, name)); }
+                        catch (Exception ex) when (ex.HResult == unchecked((int)0x80070490)) { /* nothing stored */ }
+                    }
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Secrets] write {name} failed: {ex.Message}"); return false; }
                 Cache[name] = value;

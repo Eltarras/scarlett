@@ -558,6 +558,9 @@
   <data name="Wide" xml:space="preserve"><value>Ancho</value></data>
   <data name="WideAndExpandedTilesOnHome" xml:space="preserve"><value>Mosaicos anchos y expandidos en Inicio</value></data>
   <data name="WindowsCouldnSaveKeyTryAgain" xml:space="preserve"><value>Windows no pudo guardar la clave. Inténtalo de nuevo o selecciona Omitir por ahora.</value></data>
+  <data name="WindowsCouldntSaveTheKey" xml:space="preserve">
+    <value>Windows no pudo guardar la clave. Inténtalo de nuevo.</value>
+  </data>
   <data name="WindowsFullScreenExperienceSetting" xml:space="preserve"><value>Ajuste de la experiencia a pantalla completa de Windows.</value></data>
   <data name="WindowsMayAskAdministratorApprovalChange" xml:space="preserve"><value>Si Windows pregunta si Windows PowerShell puede hacer cambios en tu dispositivo, elige Sí. Puedes cambiarlo más tarde en Ajustes → Rendimiento.</value></data>
   <data name="WindowsOnlyLetsChangeHomeScreen" xml:space="preserve"><value>Windows solo permite cambiar la pantalla de inicio en la edición completa para portátiles del modo Xbox. Cambia a ella con la Xbox Full Screen Experience Tool y vuelve a abrir Scarlett.</value></data>

@@ -2201,6 +2201,9 @@
     <value>Windows 无法保存密钥。请重试，或选择「暂时跳过」。</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
+  <data name="WindowsCouldntSaveTheKey" xml:space="preserve">
+    <value>Windows 无法保存密钥。请重试。</value>
+  </data>
   <data name="WindowsFullScreenExperienceSetting" xml:space="preserve">
     <value>Windows 全屏体验设置。</value>
     <comment>ShellPage.Settings.cs</comment>

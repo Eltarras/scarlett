@@ -2201,6 +2201,10 @@
     <value>Windows couldn’t save the key. Try again, or select Skip for now.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
+  <data name="WindowsCouldntSaveTheKey" xml:space="preserve">
+    <value>Windows couldn’t save the key. Try again.</value>
+    <comment>TextEntry.cs: saving an API key in Settings</comment>
+  </data>
   <data name="WindowsFullScreenExperienceSetting" xml:space="preserve">
     <value>Windows full screen experience setting.</value>
     <comment>ShellPage.Settings.cs</comment>
