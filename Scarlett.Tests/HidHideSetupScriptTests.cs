@@ -50,8 +50,7 @@ namespace Scarlett.Tests
         [Fact]
         public void ThePinnedHashIsTheBundledInstaller()
         {
-            string? folder = AssetsFolder();
-            if (folder == null) return; // run outside the repository
+            string folder = Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett", "Assets", "HidHide");
             using var stream = File.OpenRead(Path.Combine(folder, S.InstallerName));
             Assert.Equal(S.InstallerSha256, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream)));
         }
@@ -374,22 +373,11 @@ namespace Scarlett.Tests
                 Assert.True(script.All(c => c < 128), "ASCII only");
         }
 
-        [Fact]
+        [FactOnWindows]
         public void PowerShellAcceptsEveryScript()
         {
-            if (!OperatingSystem.IsWindows()) return;
             foreach (var script in All)
                 Assert.Equal("", LegionScriptsTests.ParseErrors(script));
-        }
-
-        private static string? AssetsFolder()
-        {
-            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-            {
-                string candidate = Path.Combine(dir.FullName, "Scarlett", "Assets", "HidHide");
-                if (Directory.Exists(candidate)) return candidate;
-            }
-            return null;
         }
     }
 }
