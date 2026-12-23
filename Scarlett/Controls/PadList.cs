@@ -216,7 +216,12 @@ namespace Scarlett.Controls
         private readonly List<PadRow> _items = new();
         private readonly List<TextBlock?> _values = new();
         private readonly List<SettingsParts?> _parts = new();
-        private readonly Dictionary<int, (Border Fill, Border Knob)> _bars = new();
+        private readonly Dictionary<int, (Border Fill, Border Knob, Grid Bar, TextBlock Value)> _bars = new();
+        /// <summary>The length of the bars now (<see cref="SliderFit"/>); plain lists keep the full one.</summary>
+        private double _barLength = SliderFit.Full;
+        /// <summary>The values of the rows with a choice of words, and the most room one takes (see <see cref="SliderFit.Words"/>).</summary>
+        private readonly List<TextBlock> _choiceValues = new();
+        private double _wordsWidth = double.PositiveInfinity;
         private readonly List<FrameworkElement> _rowElements = new();
         /// <summary>Rows of a plain list that have a description line: the row (its height follows the line) and the line.</summary>
         private readonly List<(Grid Row, TextBlock Text)?> _plainDetails = new();
@@ -365,6 +370,7 @@ namespace Scarlett.Controls
             _scroll.Content = _content;
             Children.Add(_scroll);
             _rows.SizeChanged += (_, _) => PlaceHighlight(false);
+            if (settingsRows) SizeChanged += (_, e) => FitValues(e.NewSize.Width);
         }
 
         public void SetHighlight(bool focused, bool rail = false)
@@ -404,6 +410,7 @@ namespace Scarlett.Controls
         {
             _items.Clear();
             _values.Clear();
+            _choiceValues.Clear();
             _parts.Clear();
             _bars.Clear();
             _rowElements.Clear();
@@ -689,7 +696,11 @@ namespace Scarlett.Controls
         private FrameworkElement WithFraction(PadRow r, TextBlock value, bool knob = true)
         {
             if (r.Fraction == null) return value;
-            var bar = new Grid { Width = 140, Height = 14, VerticalAlignment = VerticalAlignment.Center };
+            var bar = new Grid
+            {
+                Width = _barLength, Height = 14, VerticalAlignment = VerticalAlignment.Center,
+                Visibility = _barLength > 0 ? Visibility.Visible : Visibility.Collapsed,
+            };
             bar.Children.Add(new Border { Height = 4, CornerRadius = Shape.PillCorner(4), Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Stronger)) });
             var fill = new Border { Height = 4, CornerRadius = Shape.PillCorner(4), Background = new SolidColorBrush(Palette.OverlayLight), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
             var thumb = new Border
@@ -699,11 +710,38 @@ namespace Scarlett.Controls
             };
             bar.Children.Add(fill);
             bar.Children.Add(thumb);
-            _bars[_items.Count - 1] = (fill, thumb);
-            value.MinWidth = 110;
+            _bars[_items.Count - 1] = (fill, thumb, bar, value);
+            value.MinWidth = SliderFit.Value(_barLength);
             value.TextAlignment = TextAlignment.Right;
             return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, VerticalAlignment = VerticalAlignment.Center, Children = { bar, value } };
         }
+
+        /// <summary>The bars and the chosen words as long as a list this wide has room for, so that they never take the rows' names.</summary>
+        private void FitValues(double width)
+        {
+            double words = SliderFit.Words(width);
+            if (words != _wordsWidth)
+            {
+                _wordsWidth = words;
+                foreach (var v in _choiceValues) v.MaxWidth = words;
+            }
+            double length = SliderFit.Bar(width);
+            if (length == _barLength) return;
+            _barLength = length;
+            foreach (var (i, b) in _bars)
+            {
+                b.Bar.Width = length;
+                b.Bar.Visibility = length > 0 ? Visibility.Visible : Visibility.Collapsed;
+                b.Value.MinWidth = SliderFit.Value(length);
+                if (_items[i].Fraction is { } f) SetBar(b.Fill, b.Knob, f());
+            }
+        }
+
+        private void SetBar(Border fill, Border knob, double fraction) => SliderMotion.To(fill, _barLength * Math.Clamp(fraction, 0, 1), w =>
+        {
+            fill.Width = w;
+            knob.Margin = new Thickness(Math.Clamp(w - 7, 0, Math.Max(0, _barLength - 14)), 0, 0, 0);
+        });
 
         /// <summary>
         /// What a row starts with: its glyph, or in a list with icons a box of the icon's size holding the glyph and,
@@ -899,7 +937,12 @@ namespace Scarlett.Controls
             }
             else if (r.IsPicker && r.Invoke == null)
             {
-                value = new TextBlock { FontSize = TypeRamp.BodyLarge, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+                value = new TextBlock
+                {
+                    FontSize = TypeRamp.BodyLarge, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center,
+                    TextAlignment = TextAlignment.Right, TextWrapping = TextWrapping.Wrap, MaxWidth = _wordsWidth,
+                };
+                _choiceValues.Add(value);
                 right = new StackPanel
                 {
                     Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center,
@@ -1049,11 +1092,7 @@ namespace Scarlett.Controls
         {
             var row = _items[i];
             if (_bars.TryGetValue(i, out var b) && row.Fraction is { } f)
-                SliderMotion.To(b.Fill, 140 * Math.Clamp(f(), 0, 1), w =>
-                {
-                    b.Fill.Width = w;
-                    b.Knob.Margin = new Thickness(Math.Clamp(w - 7, 0, 126), 0, 0, 0);
-                });
+                SetBar(b.Fill, b.Knob, f());
             if (_values[i] is TextBlock tb)
             {
                 var v = row.Value?.Invoke() ?? "";
@@ -1306,7 +1345,7 @@ namespace Scarlett.Controls
                 : row.Value != null && before == row.Value();
             if (stuck)
             {
-                var target = _bars.TryGetValue(Index, out var b) ? (UIElement)b.Fill.Parent : _values[Index];
+                var target = _bars.TryGetValue(Index, out var b) && _barLength > 0 ? b.Bar : (UIElement?)_values[Index];
                 if (target != null) SliderMotion.Bump(target, dir);
             }
             else UiSound.Play(ElementSoundKind.Focus);

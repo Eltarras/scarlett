@@ -105,6 +105,7 @@ namespace Scarlett.Surfaces
             _sortText = sortText;
             _grid = grid;
             _grid.LogName = "library";
+            _grid.SelectedByTap += () => _host.UpdateFooter();
             _downloadsScroll = downloadsScroll;
             _downloadsList = downloadsList;
             // Before the collections, whose lists follow it: raised on whichever thread changed the numbers.
@@ -360,11 +361,19 @@ namespace Scarlett.Surfaces
                 default:
                     // Up from the top reaches the search bar (the header in Downloads, where it hides); Left reaches the rail.
                     if (InDownloads) { if (!DownloadInput(b)) _host.Leave(b); }
-                    else if (!_grid.Handle(b)) _host.Leave(b);
+                    else
+                    {
+                        bool plays = PlaysHere;
+                        if (!_grid.Handle(b)) _host.Leave(b);
+                        else if (plays != PlaysHere) _host.UpdateFooter();
+                    }
                     break;
             }
             return true;
         }
+
+        /// <summary>A plays what the cursor is on; not on a tile that adds a game, or in the achievements.</summary>
+        private bool PlaysHere => !InAchievements && _grid.Current?.Tag is not string;
 
         public void AddHints(List<(string Glyph, string Label)> hints)
         {
@@ -375,7 +384,7 @@ namespace Scarlett.Surfaces
                 hints.Add(("B", L10n.Get("Home")));
                 return;
             }
-            hints.Add(("A", L10n.Get(InAchievements ? "Select" : "Play")));
+            hints.Add(("A", L10n.Get(PlaysHere ? "Play" : "Select")));
             if (_model.HasSort) hints.Add(("X", L10n.Get("SortAndFilter")));
             hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get(_search.Query.Length > 0 ? "ClearSearch" : "Home")));
         }
@@ -746,6 +755,8 @@ namespace Scarlett.Surfaces
             // X Sort and filter shows where X opens it.
             _sortHint.Visibility = _model.HasSort ? Visibility.Visible : Visibility.Collapsed;
             SetText(_sortText, SortName(_model.Sort) + (_model.StoreFilter is GameSource sfx && section != LibraryViewModel.Emulated ? "  ·  " + StoreName(sfx) : ""));
+            // The head's own call came before these tiles, and what A does depends on the one under the cursor.
+            if (_host.IsShowing(this)) _host.UpdateFooter();
         }
 
         private static void SetText(TextBlock block, string text)

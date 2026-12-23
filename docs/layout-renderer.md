@@ -655,9 +655,9 @@ from the game page's, because it is arranged differently and a part belongs to o
       "focus": { "start": "main" },
       "children": [
         { "type": "grid", "columns": ["*", "auto", 360], "columnSpacing": 18, "children": [
-          { "type": "stack", "orientation": "horizontal", "spacing": 12, "children": [
+          { "type": "grid", "columns": ["auto", "*"], "columnSpacing": 12, "children": [
             { "type": "part", "name": "gamepass.title", "alignY": "center" },
-            { "type": "part", "name": "gamepass.count" } ] },
+            { "type": "part", "name": "gamepass.count", "column": 1 } ] },
           { "type": "part", "name": "gamepass.allGames", "column": 1, "alignY": "center" },
           { "type": "searchBar", "id": "search", "column": 2, "width": 360, "typed": "gamepass.search", "down": "main", "back": "main" } ] },
         { "type": "shelves", "id": "main", "row": 1, "items": "gamepass.shelves", "activate": "gamepass.open", "x": "gamepass.all", "up": "search" },
@@ -669,10 +669,10 @@ from the game page's, because it is arranged differently and a part belongs to o
 }
 ```
 
-This is the package's `layouts/game-pass.json`, with exactly the numbers ShellPage.xaml had. The root `grid` is
+This is the package's `layouts/game-pass.json`, with the numbers ShellPage.xaml had. The root `grid` is
 `GamePassView` (the tab's view, which keeps its own margins in the XAML): a row 44 high over the shelves, 10 apart. In
-that row, in columns of what is left, what it needs and 360, 18 apart, are the title and the count (in a row, 12 apart,
-the title centred down it), X All games (centred down the row) and the search bar, 360 wide. The search results share
+that row, in columns of what is left, what it needs and 360, 18 apart, are the title and the count (12 apart, the title
+centred down the row, the count cut with dots where there is little room), X All games (centred down the row) and the search bar, 360 wide. The search results share
 the shelves' cell, and the loading spinner sits in the middle of both rows. (The XAML also had the spinner span two
 columns of a grid that has one, which changed nothing, so the layout doesn't say it.)
 

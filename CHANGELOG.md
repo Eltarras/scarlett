@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Names and featured games are no longer cut short on narrow screens.** With a large Interface size and the Blades
+  theme, the featured game in Game Pass and the Store was squeezed into a strip with two letters of its title: the lists
+  beside it now give way first. In Settings, rows with a slider (the power levels, the pointer's speed, a
+  drive) had no room left for their name at 125 %, and their value and right arrow ran out of the row: the bar is now
+  shorter there, or left out, and a long choice such as "When the store doesn't show one" goes on two lines. On the
+  set-up and update pages, Up and Down now scroll text that doesn't fit where there is no list to choose from, and a wide choice goes under its name. The second line of
+  each button on the controller page is no longer cut off at the bottom. In the Library, the name on a game without a cover no longer runs under its store
+  icon, and the buttons at the bottom say Select, not Play, on the tile that adds a game. Not tried on a handheld yet.
+
 - **Fixes on Home, the game page and the living room pages.**
   - A keyboard works as soon as Scarlett starts. Its keys did nothing until you pressed Tab or clicked something.
     They also keep working after Tab, and after a click or a touch on an empty part of the screen.

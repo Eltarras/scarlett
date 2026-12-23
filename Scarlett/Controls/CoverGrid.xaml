@@ -12,7 +12,7 @@
                 <Grid Margin="6" CornerRadius="{x:Bind t:Shape.CornerMedium}" Background="{x:Bind Surface, Mode=OneWay}" Opacity="{x:Bind Opacity}">
                     <FontIcon Glyph="{x:Bind Icon}" FontSize="{x:Bind t:TypeRamp.Headline}" Visibility="{x:Bind IconVisibility}" Margin="0,0,0,24"/>
                     <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" FontSize="{x:Bind t:TypeRamp.BodySmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" Visibility="{x:Bind TitleVisibility, Mode=OneWay}"
-                               Margin="10" VerticalAlignment="Bottom" HorizontalAlignment="{x:Bind TitleAlignment}" Foreground="{x:Bind t:Palette.SharedPaint(t:Palette.TextStrong)}"/>
+                               Margin="{x:Bind TitleMargin}" VerticalAlignment="Bottom" HorizontalAlignment="{x:Bind TitleAlignment}" Foreground="{x:Bind t:Palette.SharedPaint(t:Palette.TextStrong)}"/>
                     <Image Source="{x:Bind Art, Mode=OneWay}" Stretch="{x:Bind ArtStretch}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <!-- Store icons (which stores you have this game on): a slot for each store there is, in place of a list,
                          so a tile made again for another game only changes what its slots show. The slots in use are the
