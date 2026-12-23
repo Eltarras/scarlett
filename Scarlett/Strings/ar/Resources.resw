@@ -6730,9 +6730,25 @@ X / Y · X / Y
     <value>لم يتم إعداد عداد الإطارات: رُفض طلب المسؤول.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FrameCounterSetupNoAccess" xml:space="preserve">
-    <value>لم يتم إعداد عداد الإطارات: لم يمنح Windows حسابك حق الوصول إلى أحداث الرسومات.</value>
+  <data name="FrameCounterSetupStopped" xml:space="preserve">
+    <value>لم يتم إعداد عداد الإطارات: أوقف شيء على هذا الجهاز الإعداد، وهو على الأرجح برنامج حماية أو تقييد على PowerShell. اسمح به هناك، ثم حاول مرة أخرى.</value>
+    <comment>ShellPage.OverlaySettings.cs — the approved setup command was stopped before it was done</comment>
+  </data>
+  <data name="FrameCounterSetupRefused" xml:space="preserve">
+    <value>لم يتم إعداد عداد الإطارات: رفض Windows تغيير أذوناته حتى بعد موافقتك. قد يحميها برنامج حماية أو سياسة.</value>
+    <comment>ShellPage.OverlaySettings.cs — the command ran, and Windows refused the change</comment>
+  </data>
+  <data name="FrameCounterSetupStillRefused" xml:space="preserve">
+    <value>اكتمل الإعداد، لكن Windows ما زال لا يسمح لـ Scarlett بقراءة الإطارات. أعد تشغيل الجهاز، ثم حاول مرة أخرى.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupBusy" xml:space="preserve">
+    <value>عداد الإطارات غير متاح الآن: لا يستطيع Windows بدء تسجيل آخر لأحداثه. أغلق التراكبات وتطبيقات المراقبة الأخرى أو أعد التشغيل، ثم حاول مرة أخرى.</value>
+    <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
+  </data>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>لم يتم إعداد عداد الإطارات. أرسل إلينا التفاصيل عبر الإبلاغ عن مشكلة في الإعدادات → التحديثات والمعلومات.</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>إعداد السكون المحسّن</value>
@@ -6985,6 +7001,170 @@ X / Y · X / Y
   <data name="DesktopMapDescription" xml:space="preserve">
     <value>يُستخدم في التطبيقات التي ليست ألعابًا: المؤشر والتمرير والمفاتيح.</value>
     <comment>ShellPage.ControllerPanel.cs</comment>
+  </data>
+  <data name="GameControls" xml:space="preserve">
+    <value>عناصر التحكم</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsDetail" xml:space="preserve">
+    <value>الخاصة بها أو تحكم الماوس</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwn" xml:space="preserve">
+    <value>الخاصة باللعبة</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwnDetail" xml:space="preserve">
+    <value>تتلقى اللعبة وحدة التحكم كما هي. وتبقى التغييرات في تخطيط وحدة التحكم الخاص بها سارية.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControls" xml:space="preserve">
+    <value>تحكم الماوس</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsDetail" xml:space="preserve">
+    <value>تعمل وحدة التحكم كماوس ولوحة مفاتيح في هذه اللعبة. للألعاب المصممة للماوس، مثل ألعاب بناء المدن، وللمتصفح المضاف إلى علامة تبويب الألعاب.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsIn0" xml:space="preserve">
+    <value>تحكم الماوس في {0}</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsPillOn0" xml:space="preserve">
+    <value>تخطيط {0} · اضغط مطولًا على زر القائمة لعرضه</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsPillAntiCheat0" xml:space="preserve">
+    <value>متوقف: تحتوي {0} على نظام مكافحة غش</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsAntiCheat" xml:space="preserve">
+    <value>تحتوي هذه اللعبة على نظام مكافحة غش قد يعدّ إدخال الماوس ولوحة المفاتيح من برنامج غشًا.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsActTwice" xml:space="preserve">
+    <value>يذكر Steam أن هذه اللعبة تدعم وحدة التحكم، لذا قد يعمل الزر مرتين: مرة في اللعبة ومرة كماوس أو لوحة مفاتيح.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsSteamInput" xml:space="preserve">
+    <value>إذا كان Steam Input مفعّلًا لهذه اللعبة، فقد يعمل الزر مرتين. يمكنك إيقافه في Steam من خصائص اللعبة، ضمن وحدة التحكم.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsUnchecked" xml:space="preserve">
+    <value>تعذّر على Scarlett التحقق من وجود نظام مكافحة غش في هذه اللعبة. اترك هذا متوقفًا في الألعاب عبر الإنترنت.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayout" xml:space="preserve">
+    <value>التخطيط</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilder" xml:space="preserve">
+    <value>بناء المدن</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilderDetail" xml:space="preserve">
+    <value>تحرك العصا اليمنى المؤشر واليسرى الخريطة (W A S D). ‏RT للنقر، وLT للنقر بالزر الأيمن، وA للمسافة، وB لـ Esc، وLB وRB للتكبير بالعجلة، وفي لوحة الاتجاهات من 1 إلى 4.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDown" xml:space="preserve">
+    <value>منظور علوي</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDownDetail" xml:space="preserve">
+    <value>تمشي العصا اليسرى (W A S D) وتصوّب اليمنى حول الشخصية. ‏RT للنقر، وLT للنقر بالزر الأيمن، وA للمسافة، وX للحرف R، وY للحرف F، وLB وRB للحرفين Q وE. يبقى المؤشر حول الشخصية: في القوائم استخدم لوحة اللمس أو شاشة اللمس، أو اضبط العصا اليمنى على المؤشر.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktop" xml:space="preserve">
+    <value>مثل سطح المكتب</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktopDetail" xml:space="preserve">
+    <value>تخطيط سطح المكتب، كما في التطبيقات التي ليست ألعابًا. للمتصفح أو المشغّل المضاف إلى علامة تبويب الألعاب.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChangeTo0" xml:space="preserve">
+    <value>التغيير إلى {0}؟ ستعود الأزرار والعصي التي غيّرتها إلى ما في التخطيط.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutUse" xml:space="preserve">
+    <value>تغيير</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChanges" xml:space="preserve">
+    <value>تغييراتك</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtons" xml:space="preserve">
+    <value>الأزرار</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtonsDetail" xml:space="preserve">
+    <value>حدّد وظيفة كل زر في هذه اللعبة على صورة وحدة التحكم.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseStickAim" xml:space="preserve">
+    <value>التصويب حول الشخصية</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseAimReach" xml:space="preserve">
+    <value>المسافة من الشخصية</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReachDetail" xml:space="preserve">
+    <value>مدى بُعد المؤشر عن الشخصية. عند 100% يصل إلى أقرب حافة للشاشة.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterX" xml:space="preserve">
+    <value>الشخصية، يسارًا أو يمينًا</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterY" xml:space="preserve">
+    <value>الشخصية، أعلى أو أسفل</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterDetail" xml:space="preserve">
+    <value>موضع الشخصية بالنسبة إلى وسط الشاشة. غيّره إذا كان التصويب منحرفًا إلى جانب.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReturns" xml:space="preserve">
+    <value>عودة المؤشر إلى الشخصية عند الإفلات</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutReset" xml:space="preserve">
+    <value>العودة إلى التخطيط</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutResetDetail" xml:space="preserve">
+    <value>يعود كل زر وعصا إلى ما في التخطيط. وتبقى السرعات والتصويب.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseFunctionLayout0" xml:space="preserve">
+    <value>{0} (التخطيط)</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseWheelUp" xml:space="preserve">
+    <value>العجلة لأعلى</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseWheelDown" xml:space="preserve">
+    <value>العجلة لأسفل</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseControlsGames" xml:space="preserve">
+    <value>ألعاب بتحكم الماوس</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsOffer" xml:space="preserve">
+    <value>لا يذكر Steam دعم وحدة التحكم لهذه اللعبة  ·  اضغط X لتحكم الماوس</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOn0" xml:space="preserve">
+    <value>تحكم الماوس قيد التشغيل: {0}  ·  اضغط X للتغيير</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOff" xml:space="preserve">
+    <value>تحكم الماوس متوقف  ·  اضغط X لتشغيله</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
   </data>
   <data name="OutsideGames" xml:space="preserve">
     <value>خارج الألعاب</value>
@@ -10829,15 +11009,6 @@ X / Y · X / Y
   <data name="ChatBack" xml:space="preserve">
     <value>العودة إلى الأصدقاء</value>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>محادثة Steam</value>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>الرد في محادثة Steam</value>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>الرسائل مع {0} موجودة في محادثة Steam، وتُفتح هنا داخل Scarlett.</value>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>لا يستطيع Scarlett عرض رسائل {0} بعد.</value>
   </data>
@@ -10935,7 +11106,7 @@ X / Y · X / Y
     <value>لم تُرسل: رسائل كثيرة دفعة واحدة. انتظر قليلاً.</value>
   </data>
   <data name="ChatStoppedRefused0" xml:space="preserve">
-    <value>رفض {0} الطلب</value>
+    <value>لم يسمح {0} لـ Scarlett بالوصول إلى محادثاتك</value>
   </data>
   <data name="ChatStoppedTooMuch0" xml:space="preserve">
     <value>يقول {0} إن الطلبات كثيرة جدًا</value>
@@ -10949,8 +11120,104 @@ X / Y · X / Y
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>يتعذر الوصول إلى {0}</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>اتصل Scarlett بـ {0} مرات كثيرة جدًا. حاول مرة أخرى خلال ساعة</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>توقف Scarlett ولن يحاول مجددًا من تلقاء نفسه.</value>
+  </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>محادثة Steam (تجريبية)</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>اقرأ رسائل أصدقائك على Steam ورد عليها في صفحة الأصدقاء. ميزة غير رسمية ولا تسمح بها شروط Steam.</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>اربط حسابك على Steam أولًا</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>الدردشة مع أصدقاء Steam في Scarlett</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>غير رسمية ولا تسمح بها شروط Steam</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>قد تقيّد Steam حسابًا يستخدمها. لا نعرف حالة كهذه. وقد تتوقف عن العمل في أي وقت.</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>يراك الأصدقاء متصلًا على Steam ما دامت صفحة الأصدقاء مفتوحة</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>حتى لو كنت قد اخترت الظهور كغير مرئي. يمكنك إيقاف ذلك أدناه، وقد لا تصل الرسائل حينها.</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>حتى لو كنت قد اخترت الظهور كغير مرئي. يمكنك تغيير ذلك في الإعدادات ← الحسابات.</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>تستخدم تسجيل دخولك الحالي إلى Steam</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>لا يحفظ Scarlett أي كلمة مرور أو مفتاح جديد ولا أي رسائل، بل وقت آخر فتح لكل محادثة فقط.</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>متصلة فقط ما دامت صفحة الأصدقاء مفتوحة</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>لا تتصل أبدًا أثناء اللعب. ويمكنك إيقافها من هنا في أي وقت.</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>إظهاري متصلًا على Steam</value>
+  </data>
+  <data name="EpicChatExperimental" xml:space="preserve">
+    <value>محادثة Epic (تجريبية)</value>
+  </data>
+  <data name="EpicChatDescription" xml:space="preserve">
+    <value>اقرأ رسائل أصدقائك على Epic ورد عليها في صفحة الأصدقاء. ميزة غير رسمية ولم توافق عليها Epic.</value>
+  </data>
+  <data name="EpicChatNeedsAccount" xml:space="preserve">
+    <value>سجّل الدخول إلى Epic Games أولًا</value>
+  </data>
+  <data name="EpicChatTitle" xml:space="preserve">
+    <value>الدردشة مع أصدقاء Epic في Scarlett</value>
+  </data>
+  <data name="EpicChatRisk" xml:space="preserve">
+    <value>غير رسمية ولم توافق عليها Epic</value>
+  </data>
+  <data name="EpicChatRiskBody" xml:space="preserve">
+    <value>قد تقيّد Epic حسابًا يستخدمها. لا نعرف حالة كهذه. وقد تتوقف عن العمل في أي وقت.</value>
+  </data>
+  <data name="EpicChatKey" xml:space="preserve">
+    <value>تضيف رسالتك الأولى مفتاحًا إلى حسابك على Epic</value>
+  </data>
+  <data name="EpicChatKeyBody" xml:space="preserve">
+    <value>تحتاجه Epic لقبول الرسائل. لا يمكن إزالته: ينتهي من تلقاء نفسه بعد 60 يومًا. وما دمت تكتب، يُضاف مفتاح جديد كل 30 يومًا تقريبًا. القراءة لا تضيف شيئًا.</value>
+  </data>
+  <data name="EpicChatStored" xml:space="preserve">
+    <value>يُحفظ المفتاح في مخزن Windows الآمن</value>
+  </data>
+  <data name="EpicChatStoredBody" xml:space="preserve">
+    <value>يؤدي إيقاف هذه الميزة إلى حذفه من هناك فلا يستطيع أحد استخدامه. لا يحفظ Scarlett أي رسائل، بل وقت آخر فتح لكل محادثة فقط.</value>
+  </data>
+  <data name="EpicChatOpenBody" xml:space="preserve">
+    <value>لا تتصل أبدًا أثناء اللعب. لا يُطبَّق هنا مرشّح الكلمات من Epic. ويمكنك إيقافها من هنا في أي وقت.</value>
+  </data>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>لا يُطبَّق هنا مرشح الكلمات من Epic. يمكنك إيقاف هذا مجددًا من الإعدادات ← الحسابات.</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>لن يحاول Scarlett مجددًا من تلقاء نفسه. حاول لاحقًا، أو تحدّث في تطبيق {0} نفسه.</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>سجّل الدخول إلى {0} مجددًا من الإعدادات ← الحسابات، ثم حاول مرة أخرى.</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>يمكنك أنت أو أحد والديك تغيير ذلك في حسابك على {0}. ثم حاول مرة أخرى.</value>
+  </data>
+  <data name="EpicChatKeyNotDeleted" xml:space="preserve">
+    <value>توقفت محادثة Epic، لكن تعذّر على Windows حذف مفتاحها. شغّلها ثم أوقفها للمحاولة مرة أخرى.</value>
+  </data>
+  <data name="ChatStoppedOff0" xml:space="preserve">
+    <value>الدردشة النصية متوقفة في إعدادات {0} لديك</value>
   </data>
   <data name="XboxChat" xml:space="preserve">
     <value>محادثة Xbox</value>

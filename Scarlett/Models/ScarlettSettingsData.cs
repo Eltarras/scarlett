@@ -91,6 +91,21 @@ namespace Scarlett.Models
         /// </summary>
         public string? AchievementPopups { get; set; } = "auto";
         /// <summary>
+        /// The Steam account (its id) the player turned Steam messages in Scarlett on for (SteamChat), which Steam's terms
+        /// don't allow: null until then, after reading that (ChatConsentPanel). Another account linked later is asked for itself.
+        /// </summary>
+        public string? SteamChatAccount { get; set; }
+        /// <summary>With Steam chat: the player's status on Steam isn't set to online while it is connected.</summary>
+        public bool SteamChatKeepStatus { get; set; }
+        /// <summary>
+        /// The Epic account (its id) the player turned Epic messages in Scarlett on for (EpicChat), after reading that it is
+        /// unofficial and that the first message adds a key to the account. Null until then.
+        /// </summary>
+        public string? EpicChatAccount { get; set; }
+
+        /// <summary>Epic chat was turned off and Windows hasn't confirmed yet that the signing key is deleted; the next start tries again.</summary>
+        public bool EpicChatKeyLeft { get; set; }
+        /// <summary>
         /// Xbox messages in Scarlett are turned off (XboxChat). On otherwise for anyone signed in to Xbox here: they use the
         /// sign-in the player already made.
         /// </summary>
@@ -203,6 +218,13 @@ namespace Scarlett.Models
         /// that isn't a game is in front. Replaced, never changed in place: the output thread reads it.
         /// </summary>
         public DesktopControlsSettings DesktopControls { get; set; } = new();
+        /// <summary>
+        /// Mouse controls per game (by Game.Key): whether they are on, the layout and what was changed in it. Only used while
+        /// ExperimentalFeature.MouseControls is on. Entries are replaced, never changed in place.
+        /// </summary>
+        public Dictionary<string, GameMouseControls> GameMouseControls { get; set; } = new();
+        /// <summary>Games (by Game.Key) Mouse controls were offered for as they started: once each.</summary>
+        public List<string> MouseControlsOffered { get; set; } = new();
         /// <summary>Optional: local-currency prices for Epic / GOG in the unified store. Kept and saved as the SteamGridDB key.</summary>
         [JsonIgnore] public string? IsThereAnyDealKey => Scarlett.Services.SecretStore.Get("IsThereAnyDeal") ?? LegacyIsThereAnyDealKey;
         /// <summary>Keys saved in plain text by older versions; moved to the Credential Locker on load.</summary>

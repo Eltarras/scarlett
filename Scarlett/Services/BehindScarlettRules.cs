@@ -74,16 +74,16 @@ namespace Scarlett.Services
         /// <summary>What the in-game menu does to the game as it opens.</summary>
         /// <param name="pauseOn">Settings → In game → the pause setting.</param>
         /// <param name="canFreeze">Quick Resume can freeze the game (QuickResume.Blocker). One it can't, with Freeze chosen, is treated as normal.</param>
-        /// <param name="desktopControls">
-        /// The game is played with desktop controls (a browser): it has no pause, and Esc would leave full screen. Esc
-        /// chosen for it is pressed all the same.
+        /// <param name="keepsEscBack">
+        /// The game is played with Mouse controls on the Desktop map (a browser; GameControlsRules.KeepsEscBack): it has no
+        /// pause, and Esc would leave full screen. Esc chosen for it is pressed all the same.
         /// </param>
-        internal static MenuPause OnMenu(BehindScarlettChoice choice, bool pauseOn, bool canFreeze, bool desktopControls)
+        internal static MenuPause OnMenu(BehindScarlettChoice choice, bool pauseOn, bool canFreeze, bool keepsEscBack)
         {
             if (choice == BehindScarlettChoice.KeepRunning) return MenuPause.None;
             if (choice == BehindScarlettChoice.PressEsc) return MenuPause.Esc;
             if (canFreeze && (pauseOn || choice == BehindScarlettChoice.Freeze)) return MenuPause.Freeze;
-            return pauseOn && !desktopControls ? MenuPause.Esc : MenuPause.None;
+            return pauseOn && !keepsEscBack ? MenuPause.Esc : MenuPause.None;
         }
 
         /// <summary>The game is held while Scarlett is in front of it (HomeHoldRules.MayHold's and StaysHeld's pause setting).</summary>

@@ -37,6 +37,10 @@ namespace Scarlett.Surfaces
         Elsewhere,
         /// <summary>It couldn't be connected to, several times.</summary>
         NoAnswer,
+        /// <summary>The account's own settings on the service don't let it chat, which Scarlett doesn't work around.</summary>
+        TurnedOff,
+        /// <summary>Scarlett's own limit: connected as often as it will within an hour (<see cref="ChatLiveRule.MostAnHour"/>).</summary>
+        Often,
     }
 
     /// <summary>
@@ -63,7 +67,7 @@ namespace Scarlett.Surfaces
     /// </summary>
     internal static class ChatSwitches
     {
-        public static readonly bool Xbox = true;
+        public static readonly bool Xbox = true, Steam = true, Epic = true;
     }
 
     /// <summary>

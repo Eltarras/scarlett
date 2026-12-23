@@ -1754,7 +1754,26 @@
   <data name="ApproveAdminPromptFrameCounter" xml:space="preserve"><value>Aprueba el aviso de administrador para configurar el contador de fotogramas…</value></data>
   <data name="FrameCounterOn" xml:space="preserve"><value>El contador de fotogramas está activado.</value></data>
   <data name="FrameCounterSetupDeclined" xml:space="preserve"><value>Contador de fotogramas sin configurar: se rechazó el aviso de administrador.</value></data>
-  <data name="FrameCounterSetupNoAccess" xml:space="preserve"><value>Contador de fotogramas sin configurar: Windows no dio a tu cuenta acceso a los eventos gráficos.</value></data>
+  <data name="FrameCounterSetupStopped" xml:space="preserve">
+    <value>Contador de fotogramas sin configurar: algo en este dispositivo detuvo la configuración, seguramente un programa de seguridad o una restricción de PowerShell. Permítela ahí e inténtalo de nuevo.</value>
+    <comment>ShellPage.OverlaySettings.cs — the approved setup command was stopped before it was done</comment>
+  </data>
+  <data name="FrameCounterSetupRefused" xml:space="preserve">
+    <value>Contador de fotogramas sin configurar: Windows no permitió cambiar sus permisos, ni siquiera con tu aprobación. Puede que un programa de seguridad o una directiva los proteja.</value>
+    <comment>ShellPage.OverlaySettings.cs — the command ran, and Windows refused the change</comment>
+  </data>
+  <data name="FrameCounterSetupStillRefused" xml:space="preserve">
+    <value>La configuración se completó, pero Windows sigue sin dejar que Scarlett lea los fotogramas. Reinicia el dispositivo e inténtalo de nuevo.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupBusy" xml:space="preserve">
+    <value>Contador de fotogramas no disponible por ahora: Windows no puede iniciar otra grabación de sus eventos. Cierra otras superposiciones y aplicaciones de supervisión, o reinicia, e inténtalo de nuevo.</value>
+    <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
+  </data>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>Contador de fotogramas sin configurar. Envíanos los detalles con Informar de un problema en Ajustes → Actualizaciones y acerca de.</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
+  </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve"><value>Configurar el Reposo mejorado</value></data>
   <data name="SetUpEnhancedSleepDescription" xml:space="preserve"><value>En esta ROG Ally, Scarlett solo puede seguir el botón de encendido después de que Windows pida aprobación de administrador una vez. Hasta entonces el botón de encendido funciona como en Windows. La misma aprobación configura el contador de fotogramas.</value></data>
   <data name="PowerButton" xml:space="preserve"><value>Botón de encendido</value></data>
@@ -1818,6 +1837,170 @@
   <data name="DesktopCardClose" xml:space="preserve"><value>Cerrar</value></data>
   <data name="DesktopMap" xml:space="preserve"><value>Mapa de escritorio</value></data>
   <data name="DesktopMapDescription" xml:space="preserve"><value>Se usa en apps que no son juegos: puntero, desplazamiento y teclas.</value></data>
+  <data name="GameControls" xml:space="preserve">
+    <value>Controles</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsDetail" xml:space="preserve">
+    <value>Los suyos o controles de ratón</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwn" xml:space="preserve">
+    <value>Los del juego</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwnDetail" xml:space="preserve">
+    <value>El juego recibe el mando tal cual. Los cambios en su mapa del mando siguen valiendo.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControls" xml:space="preserve">
+    <value>Controles de ratón</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsDetail" xml:space="preserve">
+    <value>El mando funciona como ratón y teclado en este juego. Para juegos pensados para ratón, como los de construir ciudades, y para un navegador añadido a la pestaña Juegos.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsIn0" xml:space="preserve">
+    <value>Controles de ratón en {0}</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsPillOn0" xml:space="preserve">
+    <value>Disposición {0} · mantén Menu para verla</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsPillAntiCheat0" xml:space="preserve">
+    <value>Desactivados: {0} tiene antitrampas</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsAntiCheat" xml:space="preserve">
+    <value>Este juego tiene un sistema antitrampas, que puede tomar por trampa las entradas de ratón y teclado enviadas por un programa.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsActTwice" xml:space="preserve">
+    <value>Steam indica que este juego es compatible con mando, así que un botón puede actuar dos veces: en el juego y como ratón o teclado.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsSteamInput" xml:space="preserve">
+    <value>Si Steam Input está activado para este juego, un botón puede actuar dos veces. Puedes desactivarlo en Steam, en las propiedades del juego, en Mando.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsUnchecked" xml:space="preserve">
+    <value>Scarlett no pudo comprobar si este juego tiene antitrampas. Déjalo desactivado en juegos en línea.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayout" xml:space="preserve">
+    <value>Disposición</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilder" xml:space="preserve">
+    <value>Construir ciudades</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilderDetail" xml:space="preserve">
+    <value>El stick derecho mueve el puntero y el izquierdo el mapa (W A S D). RT hace clic, LT es el clic derecho, A es Espacio, B es Esc, LB y RB hacen zoom con la rueda y la cruceta tiene del 1 al 4.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDown" xml:space="preserve">
+    <value>Vista cenital</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDownDetail" xml:space="preserve">
+    <value>El stick izquierdo camina (W A S D) y el derecho apunta alrededor del personaje. RT hace clic, LT es el clic derecho, A es Espacio, X es R, Y es F, LB y RB son Q y E. El puntero se queda alrededor del personaje: en los menús usa el panel táctil o la pantalla táctil, o pon el stick derecho en Puntero.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktop" xml:space="preserve">
+    <value>Igual que en el escritorio</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktopDetail" xml:space="preserve">
+    <value>El mapa de escritorio, como en las apps que no son juegos. Para un navegador o reproductor añadido a la pestaña Juegos.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChangeTo0" xml:space="preserve">
+    <value>¿Cambiar a {0}? Los botones y sticks que cambiaste vuelven a los de la disposición.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutUse" xml:space="preserve">
+    <value>Cambiar</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChanges" xml:space="preserve">
+    <value>Tus cambios</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtons" xml:space="preserve">
+    <value>Botones</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtonsDetail" xml:space="preserve">
+    <value>Elige qué hace cada botón en este juego, en la imagen del mando.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseStickAim" xml:space="preserve">
+    <value>Apuntar alrededor del personaje</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseAimReach" xml:space="preserve">
+    <value>Distancia al personaje</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReachDetail" xml:space="preserve">
+    <value>A qué distancia del personaje queda el puntero. Al 100 % llega al borde más cercano de la pantalla.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterX" xml:space="preserve">
+    <value>Personaje, izquierda o derecha</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterY" xml:space="preserve">
+    <value>Personaje, arriba o abajo</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterDetail" xml:space="preserve">
+    <value>Dónde está el personaje respecto al centro de la pantalla. Cámbialo si la mira se desvía a un lado.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReturns" xml:space="preserve">
+    <value>El puntero vuelve al personaje al soltar</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutReset" xml:space="preserve">
+    <value>Volver a la disposición</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutResetDetail" xml:space="preserve">
+    <value>Cada botón y stick hace lo que tiene la disposición. Las velocidades y la mira se quedan.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseFunctionLayout0" xml:space="preserve">
+    <value>{0} (disposición)</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseWheelUp" xml:space="preserve">
+    <value>Rueda arriba</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseWheelDown" xml:space="preserve">
+    <value>Rueda abajo</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseControlsGames" xml:space="preserve">
+    <value>Juegos con controles de ratón</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsOffer" xml:space="preserve">
+    <value>Steam no indica compatibilidad con mando para este juego  ·  pulsa X para los controles de ratón</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOn0" xml:space="preserve">
+    <value>Controles de ratón activados: {0}  ·  pulsa X para cambiar</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOff" xml:space="preserve">
+    <value>Controles de ratón desactivados  ·  pulsa X para activarlos</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
   <data name="OutsideGames" xml:space="preserve"><value>Fuera de los juegos</value></data>
   <data name="PointerAndSticks" xml:space="preserve"><value>Puntero y sticks</value></data>
   <data name="DesktopSpeedSummary" xml:space="preserve"><value>Puntero {0} %  ·  Desplazamiento {1} %</value></data>
@@ -4850,15 +5033,6 @@
   <data name="ChatBack" xml:space="preserve">
     <value>Volver a los amigos</value>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>Chat de Steam</value>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>Responder en el chat de Steam</value>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>Los mensajes con {0} están en el chat de Steam, que se abre aquí, en Scarlett.</value>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>Scarlett aún no puede mostrar los mensajes de {0}.</value>
   </data>
@@ -4956,7 +5130,7 @@
     <value>No enviado: demasiados mensajes seguidos. Espera un poco.</value>
   </data>
   <data name="ChatStoppedRefused0" xml:space="preserve">
-    <value>{0} lo ha rechazado</value>
+    <value>{0} no ha dejado a Scarlett acceder a tu chat</value>
   </data>
   <data name="ChatStoppedTooMuch0" xml:space="preserve">
     <value>{0} dice que recibe demasiadas solicitudes</value>
@@ -4970,8 +5144,104 @@
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>No se puede conectar con {0}</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>Scarlett se ha conectado a {0} muchas veces. Inténtalo de nuevo dentro de una hora</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett se ha detenido y no volverá a intentarlo por su cuenta.</value>
+  </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>Chat de Steam (experimental)</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>Lee y responde a tus amigos de Steam en la página Amigos. No es oficial y las condiciones de Steam no lo permiten.</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>Vincula primero tu cuenta de Steam</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>Chatear con amigos de Steam en Scarlett</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>No es oficial y las condiciones de Steam no lo permiten</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>Steam podría limitar una cuenta que lo use. No conocemos ningún caso. Puede dejar de funcionar en cualquier momento.</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>Tus amigos te ven en línea en Steam mientras la página Amigos está abierta</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>También si habías elegido Invisible. Puedes desactivarlo abajo; es posible que entonces no lleguen los mensajes.</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>También si habías elegido Invisible. Puedes cambiarlo en Ajustes → Cuentas.</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>Usa el inicio de sesión de Steam que ya tienes</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>Scarlett no guarda contraseñas ni claves nuevas, ni mensajes: solo cuándo abriste cada conversación por última vez.</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>Conectado solo mientras la página Amigos está abierta</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>Nunca mientras juegas. Puedes volver a desactivarlo aquí.</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>Mostrarme en línea en Steam</value>
+  </data>
+  <data name="EpicChatExperimental" xml:space="preserve">
+    <value>Chat de Epic (experimental)</value>
+  </data>
+  <data name="EpicChatDescription" xml:space="preserve">
+    <value>Lee y responde a tus amigos de Epic en la página Amigos. No es oficial ni está aprobado por Epic.</value>
+  </data>
+  <data name="EpicChatNeedsAccount" xml:space="preserve">
+    <value>Inicia sesión primero en Epic Games</value>
+  </data>
+  <data name="EpicChatTitle" xml:space="preserve">
+    <value>Chatear con amigos de Epic en Scarlett</value>
+  </data>
+  <data name="EpicChatRisk" xml:space="preserve">
+    <value>No es oficial ni está aprobado por Epic</value>
+  </data>
+  <data name="EpicChatRiskBody" xml:space="preserve">
+    <value>Epic podría limitar una cuenta que lo use. No conocemos ningún caso. Puede dejar de funcionar en cualquier momento.</value>
+  </data>
+  <data name="EpicChatKey" xml:space="preserve">
+    <value>Tu primer mensaje añade una clave a tu cuenta de Epic</value>
+  </data>
+  <data name="EpicChatKeyBody" xml:space="preserve">
+    <value>Epic la necesita para aceptar mensajes. No se puede quitar: caduca sola a los 60 días. Mientras sigas escribiendo, se añade una nueva cada 30 días más o menos. Leer no añade nada.</value>
+  </data>
+  <data name="EpicChatStored" xml:space="preserve">
+    <value>La clave se guarda en el almacén seguro de Windows</value>
+  </data>
+  <data name="EpicChatStoredBody" xml:space="preserve">
+    <value>Al desactivar esto se borra de ahí y nadie puede usarla. Scarlett no guarda mensajes, solo cuándo abriste cada conversación por última vez.</value>
+  </data>
+  <data name="EpicChatOpenBody" xml:space="preserve">
+    <value>Nunca mientras juegas. Aquí no se aplica el filtro de palabras de Epic. Puedes volver a desactivarlo aquí.</value>
+  </data>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>El filtro de palabras de Epic no se aplica aquí. Puedes desactivar el chat en Ajustes → Cuentas.</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>Scarlett no volverá a intentarlo por su cuenta. Prueba más tarde o chatea en la aplicación de {0}.</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>Vuelve a iniciar sesión en {0} en Ajustes → Cuentas y prueba de nuevo.</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>Tú o tus padres podéis cambiarlo en tu cuenta de {0}. Después, prueba de nuevo.</value>
+  </data>
+  <data name="EpicChatKeyNotDeleted" xml:space="preserve">
+    <value>El chat de Epic está desactivado, pero Windows no pudo borrar su clave. Actívalo y desactívalo para volver a intentarlo.</value>
+  </data>
+  <data name="ChatStoppedOff0" xml:space="preserve">
+    <value>El chat de texto está desactivado en tus ajustes de {0}</value>
   </data>
   <data name="XboxChat" xml:space="preserve">
     <value>Chat de Xbox</value>

@@ -765,7 +765,6 @@ namespace Scarlett.Pages
             // Another app took the screen from the menu over Home: it closes, so it isn't still open when Scarlett is
             // next in front, or counted as a menu while a game has the screen.
             if (!foreground && _launcherForeground && HomeMenuOpen) _gameMenu.HideGameMenu();
-            if (!foreground && WebChatPanel.Showing is { } chatPage && _panels.Contains(chatPage)) _panels.CloseAbove(_panels.ToList().IndexOf(chatPage));
             _launcherForeground = foreground;
             RefreshPresentation();
             NoteStartInFront();
