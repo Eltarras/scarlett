@@ -672,6 +672,38 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public async Task AQuickReplyPressedTwiceGoesOnceHoweverFastTheServiceIs()
+        {
+            // As on Steam: the message is there as soon as it is taken, so nothing is on its way at the second press.
+            var h = new Harness(Page(null)) { SentId = "a" };
+            await h.Model.LoadAsync();
+            h.Model.Run(ChatViewModel.FocusAt, 2);
+            Assert.True(h.Model.Run(ChatViewModel.Press));
+            h.Now += TimeSpan.FromSeconds(3); // a slow answer: the rest counts from when the message is there
+            h.Model.Take(Msg("a", Me, 31, "GG"));
+            h.Send!.SetResult(ChatSend.Accepted);
+            await h.Model.LastSend;
+            Assert.False(h.Model.Sending);
+            h.Now += TimeSpan.FromSeconds(1);
+            Assert.False(h.Model.Run(ChatViewModel.Press));
+            Assert.Equal(new[] { "GG" }, h.Sent);
+
+            h.Model.Run(ChatViewModel.FocusAt, 3); // another one is meant
+            Assert.True(h.Model.Run(ChatViewModel.Press));
+            h.Send!.SetResult(ChatSend.Failed);
+            await h.Model.LastSend;
+            Assert.True(h.Model.Run(ChatViewModel.Press)); // not sent: again, at once
+            h.Send!.SetResult(ChatSend.Failed);
+            await h.Model.LastSend;
+            Assert.Equal(new[] { "GG", "On my way", "On my way" }, h.Sent);
+
+            h.Now += ChatViewModel.ReplyRest;
+            h.Model.Run(ChatViewModel.FocusAt, 2);
+            Assert.True(h.Model.Run(ChatViewModel.Press)); // the same words again, a little later
+            Assert.Equal(4, h.Sent.Count);
+        }
+
+        [Fact]
         public async Task TheSameWordsSentBeforeDontCountAsThisMessage()
         {
             // "GG" a minute ago, and again now: the first one listed doesn't say the second arrived.
@@ -695,6 +727,7 @@ namespace Scarlett.Tests
             h.Model.Run(ChatViewModel.Press);
             h.Send!.SetResult(ChatSend.Accepted);
             await h.Model.LastSend;
+            h.Now += ChatViewModel.ReplyRest;
             h.Model.Run(ChatViewModel.Press);
             h.SentId = "b";
             h.Model.Take(second); // by itself, before the send is answered
@@ -714,6 +747,7 @@ namespace Scarlett.Tests
             h.Model.Run(ChatViewModel.Press);
             h.Send!.SetResult(ChatSend.Accepted);
             await h.Model.LastSend;
+            h.Now += ChatViewModel.ReplyRest;
             h.Model.Run(ChatViewModel.Press);
             h.Send!.SetResult(ChatSend.Unanswered);
             await h.Model.LastSend;
@@ -746,6 +780,7 @@ namespace Scarlett.Tests
             h.Model.Run(ChatViewModel.FocusAt, 2);
             foreach (var answer in new[] { ChatSend.Accepted, ChatSend.Unanswered })
             {
+                h.Now += ChatViewModel.ReplyRest;
                 h.Model.Run(ChatViewModel.Press);
                 h.Send!.SetResult(answer);
                 await h.Model.LastSend;
@@ -795,6 +830,7 @@ namespace Scarlett.Tests
             h.Model.Run(ChatViewModel.FocusAt, 2);
             foreach (var copy in new[] { Msg("a", Me, 31, "GG"), second })
             {
+                h.Now += ChatViewModel.ReplyRest;
                 h.SentId = copy.Id;
                 h.Model.Run(ChatViewModel.Press);
                 h.Model.Take(copy);
