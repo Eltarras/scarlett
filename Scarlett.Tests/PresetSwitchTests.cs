@@ -34,12 +34,12 @@ namespace Scarlett.Tests
         }
 
         // On the device. With RSR off its sharpness isn't written, so the driver keeps the player's 40.
-        private const string OwnText = "1920×1080 120 Hz RSR on (40) FSR 4 off AFMF off boost on fans auto";
-        private const string SilksongText = "1280×720 60 Hz RSR off (40) FSR 4 on AFMF on boost off fans quiet";
-        private const string HadesText = "1280×720 60 Hz RSR on (80) FSR 4 on AFMF on boost off fans quiet";
+        private const string OwnText = "1920×1080 120 Hz RSR on (40) FSR 4 off AFMF off boost on power boost on fans auto";
+        private const string SilksongText = "1280×720 60 Hz RSR off (40) FSR 4 on AFMF on boost off power boost stopped fans quiet";
+        private const string HadesText = "1280×720 60 Hz RSR on (80) FSR 4 on AFMF on boost off power boost stopped fans quiet";
 
         private static readonly PresetChoices Everything = new(
-            new[] { (1920, 1080, 120), (1920, 1080, 60), (1280, 720, 120), (1280, 720, 60) }, true, true, true, true, new[] { "auto", "quiet", "turbo" });
+            new[] { (1920, 1080, 120), (1920, 1080, 60), (1280, 720, 120), (1280, 720, 60) }, true, true, true, true, new[] { "auto", "quiet", "turbo" }, StopBoosting: true);
 
         /// <summary>A device and its settings file, over as many runs of Scarlett as the test needs.</summary>
         private sealed class Device
@@ -138,7 +138,7 @@ namespace Scarlett.Tests
         }
 
         [Theory]
-        [InlineData(0)] [InlineData(1)] [InlineData(2)] [InlineData(3)] [InlineData(4)] [InlineData(5)] [InlineData(6)] [InlineData(7)]
+        [InlineData(0)] [InlineData(1)] [InlineData(2)] [InlineData(3)] [InlineData(4)] [InlineData(5)] [InlineData(6)] [InlineData(7)] [InlineData(8)]
         public void EndedWhileAPresetGoesInForceTheOwnSettingsStillComeBack(int written)
         {
             foreach (var game in new[] { Silksong(), Hades() })
@@ -154,7 +154,7 @@ namespace Scarlett.Tests
         }
 
         [Theory]
-        [InlineData(0)] [InlineData(1)] [InlineData(2)] [InlineData(3)] [InlineData(4)] [InlineData(5)] [InlineData(6)] [InlineData(7)]
+        [InlineData(0)] [InlineData(1)] [InlineData(2)] [InlineData(3)] [InlineData(4)] [InlineData(5)] [InlineData(6)] [InlineData(7)] [InlineData(8)]
         public void EndedWhileTheOwnSettingsComeBackTheNextStartFinishesIt(int written)
         {
             foreach (var game in new[] { Silksong(), Hades() })
@@ -194,7 +194,7 @@ namespace Scarlett.Tests
             device.Front("silksong", Silksong());
             // Holds only a refresh rate: the rest is the player's own, not what the game before it had.
             device.Front("hades", new PresetValues { RefreshRate = 60 });
-            Assert.Equal("1920×1080 60 Hz RSR on (40) FSR 4 off AFMF off boost on fans auto", device.Text);
+            Assert.Equal("1920×1080 60 Hz RSR on (40) FSR 4 off AFMF off boost on power boost on fans auto", device.Text);
             device.Front(null, null);
             Assert.Equal(OwnText, device.Text);
         }
@@ -216,7 +216,7 @@ namespace Scarlett.Tests
             // The preset was made on a docked screen; the handheld's own has neither its resolution nor its rate.
             var device = new Device();
             device.Front("silksong", new PresetValues { Width = 3840, Height = 2160, RefreshRate = 165, FanMode = "loud", Fsr4 = true });
-            Assert.Equal("1920×1080 120 Hz RSR on (40) FSR 4 on AFMF off boost on fans auto", device.Text);
+            Assert.Equal("1920×1080 120 Hz RSR on (40) FSR 4 on AFMF off boost on power boost on fans auto", device.Text);
             device.Front(null, null);
             Assert.Equal(OwnText, device.Text);
         }
