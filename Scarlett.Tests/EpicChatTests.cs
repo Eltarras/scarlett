@@ -393,9 +393,9 @@ namespace Scarlett.Tests
 
             public Kept() => Keys = new EpicChatKeys(name => Unreadable ? null : Values.GetValueOrDefault(name), _ => Unreadable, (name, value) =>
             {
-                Values.Remove(name);
-                if (value != null && Full) return false;
+                if (value != null && Full) return false; // as SecretStore: what was stored before stays
                 if (value != null) Values[name] = value;
+                else Values.Remove(name);
                 return true;
             }, _ => { });
         }
@@ -431,6 +431,11 @@ namespace Scarlett.Tests
             int asked = 0;
             Task<string> Never(byte[] _) { asked++; return Task.FromResult("cert"); }
             Assert.Null(await new Kept { Full = true }.Keys.ForAsync(Me, Never, () => Now));
+            // A renewal that can't be kept isn't asked for either: the key from before goes on being used.
+            var kept = new Kept();
+            var first = await kept.Keys.ForAsync(Me, _ => Task.FromResult("cert"), () => Now);
+            kept.Full = true;
+            Assert.Equal(first!.Save(), (await kept.Keys.ForAsync(Me, Never, () => Now.AddDays(31)))!.Save());
             Assert.Null(await new Kept { Unreadable = true }.Keys.ForAsync(Me, Never, () => Now));
             Assert.Equal(0, asked);
         }
