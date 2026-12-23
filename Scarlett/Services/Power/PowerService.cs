@@ -1602,6 +1602,7 @@ namespace Scarlett.Services.Power
             if (confirmed.Length == 0 || entry.HasExited) { entry.Dispose(); return; }
             entry.Games = confirmed;
             Running[pid] = entry;
+            TrackpadStart.Refresh(); // it may have anti-cheat
         }
 
         /// <summary>The process belongs to a library game Scarlett watches. The UI thread; a lookup, no process is opened.</summary>

@@ -7875,6 +7875,12 @@ Menu · M    Exibir · V</value>
   <data name="TouchpadDescription" xml:space="preserve">
     <value>Ative ou desative o touchpad do controle. Uma configuração para todos os jogos e apps.</value>
   </data>
+  <data name="QuickerTrackpad" xml:space="preserve">
+    <value>Touchpad mais rápido (experimental)</value>
+  </data>
+  <data name="QuickerTrackpadDescription" xml:space="preserve">
+    <value>Gestos rápidos movem o ponteiro desde o primeiro instante. O Windows deixa de fora o começo de cada movimento, então um gesto curto pode não fazer nada; o Scarlett envia o que falta, nas próprias telas e com os controles de área de trabalho. Nunca em outros jogos e nunca enquanto um jogo com anti-cheat está em execução.</value>
+  </data>
   <data name="LegionTouchpadNote" xml:space="preserve">
     <value>Experimental neste dispositivo. Segue o protocolo documentado por projetos de código aberto e ainda não foi testado em um Legion Go.</value>
   </data>

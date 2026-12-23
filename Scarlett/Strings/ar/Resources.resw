@@ -7893,6 +7893,12 @@ X / Y · X / Y
     <value>تشغيل لوحة اللمس في وحدة التحكم أو إيقافها. إعداد واحد لكل الألعاب والتطبيقات.</value>
     <comment>Controller settings — what the touchpad switch does</comment>
   </data>
+  <data name="QuickerTrackpad" xml:space="preserve">
+    <value>لوحة لمس أسرع (تجريبي)</value>
+  </data>
+  <data name="QuickerTrackpadDescription" xml:space="preserve">
+    <value>تحرّك السحبات السريعة المؤشر من لحظتها الأولى. يتجاهل Windows بداية كل حركة، لذا قد لا تفعل الحركة القصيرة شيئًا؛ يرسل Scarlett الجزء الناقص، على شاشاته الخاصة ومع تحكم سطح المكتب. لا يعمل أبدًا في الألعاب الأخرى، ولا أثناء تشغيل لعبة فيها مكافحة غش.</value>
+  </data>
   <data name="LegionTouchpadNote" xml:space="preserve">
     <value>تجريبي على هذا الجهاز. يتبع البروتوكول الموثق لمشاريع مفتوحة المصدر، ولم تتم تجربته على Legion Go بعد.</value>
     <comment>Controller settings — note under the touchpad switch on a Legion Go, whose controller support is experimental</comment>

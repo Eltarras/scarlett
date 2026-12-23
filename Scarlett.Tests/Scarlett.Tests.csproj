@@ -234,6 +234,10 @@
     <Compile Include="../Scarlett/Services/Downloads/SteamManifestPoll.cs" Link="Downloads/SteamManifestPoll.cs" />
     <Compile Include="../Scarlett/Services/FullScreenRules.cs" Link="Services/FullScreenRules.cs" />
     <Compile Include="../Scarlett/Services/PointerRules.cs" Link="Services/PointerRules.cs" />
+    <!-- Quicker trackpad: the start of a stroke Windows leaves out -->
+    <Compile Include="../Scarlett/Services/TrackpadStartRules.cs" Link="Services/TrackpadStartRules.cs" />
+    <Compile Include="../Scarlett/Services/TrackpadStartGate.cs" Link="Services/TrackpadStartGate.cs" />
+    <Compile Include="../Scarlett/Services/TrackpadStartSpeed.cs" Link="Services/TrackpadStartSpeed.cs" />
     <Compile Include="../Scarlett/Services/LosslessScalingRules.cs" Link="Services/LosslessScalingRules.cs" />
     <Compile Include="../Scarlett/Services/ReleaseNotes.cs" Link="Services/ReleaseNotes.cs" />
     <Compile Include="../Scarlett/Services/UpdateFlow.cs" Link="Services/UpdateFlow.cs" />

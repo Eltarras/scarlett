@@ -7893,6 +7893,14 @@
     <value>Switch the controller’s touchpad on or off. One setting for every game and app.</value>
     <comment>Controller settings — what the touchpad switch does</comment>
   </data>
+  <data name="QuickerTrackpad" xml:space="preserve">
+    <value>Quicker trackpad (experimental)</value>
+    <comment>Controller settings — switch under the touchpad's own on a Legion Go 2, Experimental channel only</comment>
+  </data>
+  <data name="QuickerTrackpadDescription" xml:space="preserve">
+    <value>Quick flicks move the pointer from their first moment. Windows leaves out the start of every stroke, so a short flick can do nothing; Scarlett sends what is missing, over its own screens and with desktop controls. Never in other games, and never while a game with anti-cheat is running.</value>
+    <comment>Controller settings — what Quicker trackpad does</comment>
+  </data>
   <data name="LegionTouchpadNote" xml:space="preserve">
     <value>Experimental on this device. It follows open-source projects’ documented protocol and hasn’t been tried on a Legion Go yet.</value>
     <comment>Controller settings — note under the touchpad switch on a Legion Go, whose controller support is experimental</comment>

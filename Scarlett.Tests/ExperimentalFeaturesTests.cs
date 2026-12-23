@@ -30,6 +30,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.PcXboxButtonQuickAccess, ExperimentalFeature.XboxButtonSetup,
                 ExperimentalFeature.RestWhilePlaying,
                 ExperimentalFeature.GraphicsDriverRepair,
+                ExperimentalFeature.QuickerTrackpad,
             }, ExperimentalFeatures.All);
         }
 

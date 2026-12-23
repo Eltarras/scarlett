@@ -264,6 +264,7 @@ namespace Scarlett.Services
             GameControllerMapping.SetDesktop(true);
             // The pointer shows over Scarlett's own window too, behind a file picker or a windowed game in Xbox mode.
             PointerHider.DesktopControlsDriving(true);
+            TrackpadStart.Refresh();
             StartOutput();
             long now = Environment.TickCount64;
             if (!quiet && !settings.IntroShown)
@@ -290,6 +291,7 @@ namespace Scarlett.Services
             BackgroundGamepad.SetDesktopActive(false);
             GameControllerMapping.SetDesktop(false);
             PointerHider.DesktopControlsDriving(false);
+            if (wasOn) TrackpadStart.Refresh();
             if (_cardOpen) CloseCard();
             if (wasOn) _offSince = Environment.TickCount64;
             Announce($"off ({why})");

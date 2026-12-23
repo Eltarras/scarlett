@@ -39,6 +39,11 @@ namespace Scarlett.Services
         /// already under way is still seen to its end. Driver updates are on both channels.
         /// </summary>
         GraphicsDriverRepair,
+        /// <summary>
+        /// Legion Go 2: Settings → Controller → Quicker trackpad, the start of a stroke that Windows leaves out
+        /// (TrackpadStart). Off, the trackpad is read by nobody and nothing is sent, whatever was chosen.
+        /// </summary>
+        QuickerTrackpad,
     }
 
     internal static partial class ExperimentalFeatures

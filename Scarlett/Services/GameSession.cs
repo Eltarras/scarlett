@@ -202,11 +202,12 @@ namespace Scarlett.Services
         /// raw mouse input get these counts as they are; the desktop cursor follows Windows' pointer speed. False when
         /// Windows refused it (a game running as administrator doesn't take input from Scarlett). Called a few hundred
         /// times a second while aiming, so it allocates nothing: the one INPUT is passed by reference (it is blittable,
-        /// so it is pinned in place, not copied) and its size is worked out once.
+        /// so it is pinned in place, not copied) and its size is worked out once. <paramref name="mark"/> goes with the
+        /// movement as its extra information, for a listener that has to know it again (Quicker trackpad).
         /// </summary>
-        internal static bool MoveMouse(int dx, int dy)
+        internal static bool MoveMouse(int dx, int dy, uint mark = 0)
         {
-            var input = new INPUT { type = 0 /*INPUT_MOUSE*/, mi = new MOUSEINPUT { dx = dx, dy = dy, dwFlags = 0x0001 /*MOUSEEVENTF_MOVE*/ } };
+            var input = new INPUT { type = 0 /*INPUT_MOUSE*/, mi = new MOUSEINPUT { dx = dx, dy = dy, dwFlags = 0x0001 /*MOUSEEVENTF_MOVE*/, dwExtraInfo = (IntPtr)mark } };
             return SendOneInput(1, ref input, InputSize) == 1;
         }
 

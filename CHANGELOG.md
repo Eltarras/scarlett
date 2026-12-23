@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Quicker trackpad on the Legion Go 2 (experimental).** Windows leaves out the first tenth of a second of every stroke on
+  the Go 2's trackpad, so most quick flicks moved nothing. With this on, Scarlett sends the movement Windows leaves out,
+  and stops as soon as Windows moves the pointer itself. Taps and two-finger scrolling stay as they are. It works over
+  Scarlett's own screens and while desktop controls are on, never in other games, never while a game with anti-cheat is
+  running, and not over programs that run as administrator. It is on by default on the Experimental channel; turn it off
+  under **Settings → Controller → Adjust vibration and touchpad → Quicker trackpad**. Tried with made-up touches in a
+  virtual machine, not on a real trackpad yet.
+
 - **Fixed: the trackpad seemed dead after using the controller.** Scarlett puts the mouse pointer away in a corner of the
   screen while you use the controller, and put it back there after every small movement, so a quick flick or a slow drag
   did nothing. Now any movement of a finger brings the pointer back at once, in every direction, where it was before but
