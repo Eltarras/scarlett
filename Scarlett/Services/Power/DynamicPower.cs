@@ -41,7 +41,12 @@ namespace Scarlett.Services.Power
     /// given back at the first reading that shows it (FallAfterLowering). A raise that helped but not enough, or that the
     /// scene outran, is added to RaiseSeconds after it (AddToRaise). And in a steady scene a fall is raised for on one
     /// reading, when the last half second and the last second agree on it (Falling), not on a mean of seconds. Those
-    /// raises are sized to be enough at once; the limit comes down slowly afterwards.
+    /// raises are sized to be enough at once; the limit comes down slowly afterwards. All this only where the target is
+    /// met or was within MetSeconds, in a steady scene (InReach); elsewhere the rule goes by means, as below.
+    /// </para>
+    /// <para>
+    /// A raise after which the rate is clearly lower than before it stands once: watts cost no frames, so the scene got
+    /// heavier meanwhile. When the raises after it give nothing either, the limit goes back to where they began.
     /// </para>
     /// <para>
     /// Raising: the step is the shortfall over the slope (fps per watt) seen near this limit, or the prior fps ÷ (watts −
@@ -74,8 +79,9 @@ namespace Scarlett.Services.Power
     /// foretells the lower limit under the band the trial waits ThinSeconds; with the GPU busy or unknown, a 1 W trial
     /// after 5 quiet seconds, or ThinSeconds in a game whose GPU reading has shown room before (busy then means there is
     /// none). Every lowering is given back if its mean left the band by more than the scene's spread; trying that limit
-    /// again then waits a minute, doubling to 5 min, unless the rate the GPU could give has risen enough to make up for
-    /// what the limit cost. A kept trial or lowering lets the next follow at once.
+    /// again then waits a minute, doubling to 5 min (from 10 s in a scene that swings, out of reach, or when as low a limit
+    /// held the target a moment ago), unless the rate the GPU could give has risen enough to make up for what the limit
+    /// cost. A kept trial or lowering lets the next follow at once.
     /// </para>
     /// <para>
     /// Can't reach: a raise that gains nothing against the ten-second mean at the limit it left (less than half what a
@@ -259,6 +265,13 @@ namespace Scarlett.Services.Power
         internal const double MetSeconds = 60;
         /// <summary>A fall's raise is sized on this share of the slope known: enough at once, rather than a second raise.</summary>
         internal const double FallSlopeShare = 0.6;
+        /// <summary>Raises that show no gain stand, in case the scene got heavier, up to this many watts in all.</summary>
+        internal const int MaxUnproven = 8;
+        /// <summary>
+        /// A limit that failed is tried again after LowerWaitSeconds, not FailedWaitSeconds, when it or a lower one held the
+        /// target within this long: the scene dipped, not the watts.
+        /// </summary>
+        internal const double LowHeldSeconds = 120;
         /// <summary>A trial the GPU reading speaks against comes only after this long in the band.</summary>
         internal const double ThinSeconds = 60;
         /// <summary>
@@ -449,6 +462,12 @@ namespace Scarlett.Services.Power
         /// <summary>The highest limit that lately held the target with the GPU at work (0: none), when, and when the target was last met.</summary>
         private int _heldLimit;
         private double _heldAt, _metAt;
+        /// <summary>The lowest limit that held the target within LowHeldSeconds (0: none), and when.</summary>
+        private int _lowHeld;
+        private double _lowHeldAt;
+        /// <summary>Where the raises began that stood without a gain, in case the scene had got heavier (0: none), and the last one's verdict.</summary>
+        private int _unproven;
+        private double _unprovenAt;
         /// <summary>
         /// The last lowering while its limit stands: from, to, the rate it was made on and the slope that sized it (null:
         /// none, or not sized on a slope).
@@ -499,7 +518,7 @@ namespace Scarlett.Services.Power
             _plateauIdle = false; _idleOut = false; _busySince = double.NaN; _gpu = null;
             _movedAt = double.NegativeInfinity; _lastLower = null; _stepSlope = null;
             _quick = null; _fallSince = double.NaN; _loads.Clear(); _gpuTells = false; _heldLimit = 0; _heldAt = 0;
-            _metAt = double.NegativeInfinity;
+            _metAt = double.NegativeInfinity; _unproven = 0; _unprovenAt = 0; _lowHeld = 0; _lowHeldAt = 0;
         }
 
         /// <summary>
@@ -510,7 +529,7 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal void Paused()
         {
-            _pending = null; _window.Clear(); _origin = null; _chain = false;
+            _pending = null; _window.Clear(); _origin = null; _chain = false; _unproven = 0;
             _fallSince = double.NaN; _loads.Clear();
             _anchorFps = double.NaN; _readAt = double.NaN;
             _inBandSince = double.NaN; _shortSince = double.NaN;
@@ -738,6 +757,7 @@ namespace Scarlett.Services.Power
             }
             if (_last != current) Moved();
             _atCeiling = limit >= ceiling;
+            if (limit <= _unproven) _unproven = 0;
             if (sample.Fps is not double fps || !(fps >= 0) || targetFps <= 0)
             {
                 _fallSince = double.NaN;
@@ -823,7 +843,7 @@ namespace Scarlett.Services.Power
             DropPlateau();
             _candidate = null; _means.Clear();
             _window.Clear();
-            _heldLimit = 0; _metAt = double.NegativeInfinity;
+            _heldLimit = 0; _metAt = double.NegativeInfinity; _unproven = 0; _lowHeld = 0;
         }
 
         private void Moved()
@@ -840,6 +860,13 @@ namespace Scarlett.Services.Power
         private bool Steady() => _sceneN >= SceneKnown && Scene() <= SteadyShare;
 
         /// <summary>
+        /// The target is met, or was a moment ago, in a steady scene: only there does the rule answer single readings, step
+        /// down seldom and leave a failed limit alone for long. In a scene that swings one reading says little, and out of
+        /// reach every reading is low: there it goes by means, as it did before.
+        /// </summary>
+        private bool InReach() => Steady() && _now - _metAt <= MetSeconds && !HasPlateau && (_mark == null || _mark.Asleep);
+
+        /// <summary>
         /// The rate is under what the rule works to by more than the scene's spread, and not for one hitch: the last half
         /// second says so too, or (where it is not read) the reading before did. Only where one reading can be trusted to be
         /// about the watts: a steady scene (in one that swings, readings this low come and go), a target met a moment ago
@@ -848,7 +875,7 @@ namespace Scarlett.Services.Power
         private bool Falling(double now, double fps, double work)
         {
             double need = Math.Max(Band(work), FallSigmas * Scene() * work);
-            if (!Steady() || now - _metAt > MetSeconds || Idle(_gpu) || !(fps < work - need))
+            if (!InReach() || Idle(_gpu) || !(fps < work - need))
             {
                 _fallSince = double.NaN;
                 return false;
@@ -868,14 +895,12 @@ namespace Scarlett.Services.Power
             if (_pending is { Kind: Kind.Undo } undo && undo.To == limit)
             {
                 // A raise was taken back because it seemed to give nothing, and the rate falls further without it: it did.
-                if (HasPlateau || undo.From > ceiling || !(undo.Before < t - Band(t)) || !Falling(now, fps, undo.Before)) return limit;
+                if (undo.From > ceiling || !(undo.Before < t - Band(t)) || !Falling(now, fps, undo.Before)) return limit;
                 _pending = null; _mark = null; _dropped = null;
                 return undo.From;
             }
             if (_pending is not { Kind: Kind.Lower or Kind.Trial } m || m.To != limit) return limit;
             double b = Band(t);
-            // Out of reach a trial is held to the plateau's or the mark's rate, by its verdict.
-            if (PlateauOn(t, b) || (_mark != null && !_mark.Asleep)) return limit;
             if (!Falling(now, fps, t)) return limit;
             double low = Math.Min(fps, _quick ?? fps);
             int to = m.From;
@@ -903,7 +928,7 @@ namespace Scarlett.Services.Power
             if (_pending is not { Kind: Kind.Raise } m || m.To != limit || limit >= ceiling) return limit;
             if (now - _movedAt < RaiseSeconds - 1e-9 || limit - m.From >= MaxRaise) return limit;
             if (_gpu is double g && g < BusyGpuPercent) return limit;
-            if (HasPlateau || (_mark != null && !_mark.Asleep) || !Falling(now, fps, m.Aim)) return limit;
+            if (!Falling(now, fps, m.Aim)) return limit;
             double at = _quick ?? fps;
             double gain = at - m.Trig;
             int n;
@@ -1003,7 +1028,7 @@ namespace Scarlett.Services.Power
             bool longUnder = longFull && xl < work - LongBand(work) && x < work - bw;
             bool shortOver = full && x > t + ShortBand(t);
             bool longOver = longFull && xl > t + LongBand(t) && x > t + b;
-            bool falling = Falling(now, fps, work) && (_mark == null || _mark.Asleep) && !HasPlateau;
+            bool falling = Falling(now, fps, work);
             bool under = farUnder || shortUnder || longUnder || falling;
             // A plateau that holds the ten-second mean under the band is retried on a back-off: a plateau formed under
             // the knee, or brought back by one noisy verdict, would otherwise hold the limit there for good.
@@ -1069,13 +1094,17 @@ namespace Scarlett.Services.Power
             {
                 double? load = Load();
                 if (load < GpuTellsPercent) _gpuTells = true;
+                if (_lowHeld == 0 || limit <= _lowHeld || now - _lowHeldAt > LowHeldSeconds)
+                {
+                    _lowHeld = limit; _lowHeldAt = now;
+                }
                 if (!(load < BusyGpuPercent) && (limit >= _heldLimit || now - _heldAt > HeldSeconds))
                 {
                     _heldLimit = limit; _heldAt = now;
                 }
             }
             // The latest reading is under the band: no moment to lower, whatever the mean still says.
-            if (Steady() && fps < work - b) return limit;
+            if (InReach() && fps < work - b) return limit;
             if (_mark != null && !_mark.Asleep && work < t && now >= _mark.RetryAt && limit < ceiling) return Probe(now, limit, x, gpu, ceiling);
             int n;
             if (carriedSurplus)
@@ -1086,7 +1115,7 @@ namespace Scarlett.Services.Power
             }
             else n = Room(now, limit, t, x, gpu);
             if (n <= 0 || limit <= floor) return limit;
-            int to = Allowed(now, limit, Math.Max(limit - n, floor), _est, carriedSurplus ? t - b : t + b);
+            int to = Allowed(now, limit, Math.Max(limit - n, floor), _est, InReach() && !carriedSurplus ? t + b : t - b);
             if (to >= limit) return limit;
             _pending = new Move(Kind.Trial, limit, to, x) { Est = _est, GpuStep = limit - to > 1 && !carriedSurplus, Carried = carriedSurplus };
             _lastLower = _stepSlope is double slope ? (limit, to, _est, slope) : null;
@@ -1176,13 +1205,17 @@ namespace Scarlett.Services.Power
             {
                 // Clearly less than before the raise, still under the target, with the GPU busy or unread: watts can't have
                 // cost frames, so the scene got heavier meanwhile, and the mean from before says nothing about the raise.
-                // It stands, and the shortfall is raised for from here. Taken back, the limit went down in the middle of a
+                // It stands, and the shortfall is raised for from here; a second one only if the rate went on falling, and
+                // when the next gives nothing either, all of them go back. Taken back at once, the limit went down in the middle of a
                 // fall (the Legion Go 2, 2026-12-23: 12 to 10 W at 24.3 fps against 30, and on to 18.3). Under a plateau
                 // its own bounds decide.
                 if (!HasPlateau && Steady() && now - _metAt <= MetSeconds && after < t - b && after < m.Before - Beyond(m.Before)
-                    && !(gpu < GpuBusyPercent))
+                    && (_unproven == 0 || after < m.Trig - Beyond(m.Trig))
+                    && m.To - (_unproven > 0 ? _unproven : m.From) <= MaxUnproven && !(gpu < GpuBusyPercent))
                 {
                     _mark = null; _dropped = null;
+                    if (_unproven == 0) _unproven = m.From;
+                    _unprovenAt = now;
                     return null;
                 }
                 Learn(m.From, m.To, m.Before, after, now, t, b);
@@ -1229,8 +1262,12 @@ namespace Scarlett.Services.Power
                     gained = true;
                     same = false;
                 }
+                if (gained) _unproven = 0;
                 if (!gained && (after < t - b || same))
                 {
+                    // Nor did the raise before it, which stood in case the scene had got heavier: back to where they began.
+                    if (_unproven > 0 && _unproven < m.From && _metAt < _unprovenAt) m.From = _unproven;
+                    _unproven = 0;
                     NoGain(m, after, gpu, now, was, t);
                     _pending = new Move(Kind.Undo, m.To, m.From, after)
                     {
@@ -1550,21 +1587,23 @@ namespace Scarlett.Services.Power
             if (!Held(now, t, Band(t))) return 0;
             // Over the plateau's limit: it gave the best mean, so the trial goes straight to it.
             if (PlateauOn(t, Band(t)) && limit > _plateauLimit) return Math.Min(limit - _plateauLimit, MaxStep);
-            // Out of reach the GPU's word on the target says nothing: a watt at a time, held to the best mean.
-            bool rested = _work < t || now - _inBandSince >= ThinSeconds * Factor;
+            bool near = InReach();
+            bool rested = now - _inBandSince >= ThinSeconds * Factor;
             // The higher of the reading and its mean: one low reading is not room.
-            if (gpu is double g && g > 0 && Math.Max(g, Load() ?? g) is double load && load < (_gpuTells ? FullGpuPercent : GpuBusyPercent))
+            double? load = near && gpu is double read ? Math.Max(read, Load() ?? read) : gpu;
+            if (load is double g && g > 0 && g < (near && _gpuTells ? FullGpuPercent : GpuBusyPercent))
             {
-                double could = x * 100.0 / load;
+                double could = x * 100.0 / g;
                 _est = could;
                 double slope = could / Math.Max(limit - GpuOffset, 2.0);
                 // A watt less is foretold under the band: the game may still hold there, but seldom enough to ask seldom.
-                if (could - slope < t - Band(t)) return rested ? 1 : 0;
+                if (near && could - slope < t - Band(t)) return rested ? 1 : 0;
                 if (could <= t * (1 + LastShare) || _gpuDoubt) return 1;
+                if (!near) return SurplusStep(could, t, limit);
                 return Math.Clamp((int)Math.Floor((could - t) / slope), 1, MaxStep);
             }
             // Busy where the reading has shown room before: there is none now.
-            if (_gpuTells && _work >= t && gpu is double) return rested ? 1 : 0;
+            if (near && _gpuTells && gpu is double) return rested ? 1 : 0;
             if (now - _inBandSince >= QuietSeconds * Factor) return 1;
             return 0;
         }
@@ -1728,7 +1767,9 @@ namespace Scarlett.Services.Power
             }
             w.Rate = Math.Max(m.Est, m.Before); w.Fell = after; w.Failed = true;
             // In a scene that swings the failure may be the swing's: a shorter wait.
-            Lengthen(w, now, Steady() ? FailedWaitSeconds : LowerWaitSeconds);
+            // Nor where as little or less held the target a moment ago.
+            bool scene = _lowHeld > 0 && _lowHeld <= m.To && now - _lowHeldAt <= LowHeldSeconds;
+            Lengthen(w, now, InReach() && !scene ? FailedWaitSeconds : LowerWaitSeconds);
         }
 
         /// <summary>

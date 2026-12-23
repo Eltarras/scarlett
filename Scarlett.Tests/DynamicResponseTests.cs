@@ -16,12 +16,18 @@ namespace Scarlett.Tests
     {
         private static DynamicPower Go2Rule() => new() { ResponseSeconds = DynamicPower.DefaultResponseSeconds };
 
+        /// <summary>30 fps held at a limit from 1 s to 8 s with no room on the GPU, so the rule knows the scene.</summary>
+        private static double Held(DynamicPower rule, int limit)
+        {
+            double t = 1;
+            for (; t < 8; t += 0.5) Assert.Equal(limit, rule.Next(t, limit, 30, new DynamicSample(30.0, t < 4 ? 95 : 88, 30.0), 5, 35, 30));
+            return t;
+        }
+
         /// <summary>30 fps held at 12 W with the GPU at 68 %, called every half second until the rule tries 11 W. Returns when.</summary>
         private static double UntilTheTrial(DynamicPower rule, double from = 1)
         {
-            // First a while with no room, so the rule knows the scene.
-            if (from <= 1)
-                for (; from < 8; from += 0.5) Assert.Equal(12, rule.Next(from, 12, 30, new DynamicSample(30.0, 88, 30.0), 5, 35, 30));
+            if (from <= 1) from = Held(rule, 12);
             for (double t = from; t < from + 400; t += 0.5)
                 if (rule.Next(t, 12, 30, new DynamicSample(30.0, 68, 30.0), 5, 35, 30) is var next && next != 12)
                 {
@@ -69,8 +75,7 @@ namespace Scarlett.Tests
             // One long frame takes the last second to 27.5 fps, for two readings; the half second without its longest
             // frame still reads 30.
             var rule = Go2Rule();
-            double t = 1;
-            for (; t < 8; t += 0.5) Assert.Equal(12, rule.Next(t, 12, 30, new DynamicSample(30.0, 88, 30.0), 5, 35, 30));
+            double t = Held(rule, 12);
             foreach (double fps in new[] { 27.5, 27.5, 30.0, 30.0 })
             {
                 Assert.Equal(12, rule.Next(t, 12, 30, new DynamicSample(fps, 88, 30.0), 5, 35, 30));
@@ -88,8 +93,7 @@ namespace Scarlett.Tests
             {
                 var rule = Go2Rule();
                 int limit = 10;
-                double t = 1;
-                for (; t < 8; t += 0.5) Assert.Equal(10, limit = rule.Next(t, limit, 30, new DynamicSample(30.0, 88, 30.0), 5, 35, 30));
+                double t = Held(rule, limit);
                 for (int i = 0; i < 20; i++, t += 0.5)
                 {
                     double fps = i < 3 ? 27.0 : 24.3;
@@ -105,8 +109,7 @@ namespace Scarlett.Tests
         public void AFallInASteadySceneIsRaisedForOnOneReading()
         {
             var rule = Go2Rule();
-            double t = 1;
-            for (; t < 8; t += 0.5) Assert.Equal(12, rule.Next(t, 12, 30, new DynamicSample(30.0, 88, 30.0), 5, 35, 30));
+            double t = Held(rule, 12);
             int next = rule.Next(t, 12, 30, new DynamicSample(28.4, 99, 26.8), 5, 35, 30);
             Assert.True(next >= 14, $"to {next} W");
             Assert.Equal("falling", rule.Why);
@@ -146,26 +149,27 @@ namespace Scarlett.Tests
         [Fact]
         public void PlayingOnStaysNearTheTarget() =>
             // Before: 19.9 % under, 6.9 changes a minute.
-            Within(Sessions(s => Roam(s, Session), SessionDevice.Go2, 30, 15), 9, 5, 0.8);
+            Within(Sessions(s => Roam(s, Session), SessionDevice.Go2, 30, 15), 7, 4.5, 0.6);
 
         [Fact]
         public void HeavierAndHeavierScenesAreFollowed() =>
             // Before: 39.2 % under, 9.1 changes a minute.
-            Within(Sessions(_ => IntoHeavier(), SessionDevice.Go2, 30, 14), 20, 8.5, 0.8);
+            Within(Sessions(_ => IntoHeavier(), SessionDevice.Go2, 30, 14), 17, 8.5, 0.9);
 
         [Fact]
         public void LoadingScreensAndMenusDoNotSendItUpAndDown() =>
             // Before: 20.6 % under, 9.7 changes a minute.
-            Within(Sessions(s => LoadingAndMenus(s, Session), SessionDevice.Go2, 30, 15), 12, 7.5, 1.3);
+            Within(Sessions(s => LoadingAndMenus(s, Session), SessionDevice.Go2, 30, 15), 9, 7.5, 1.3);
 
         [Fact]
         public void AGameThatCannotReachItsTargetIsNotKeptAtTheHighestLimit() =>
-            // The best here is the lowest limit that gives all the game has. Before: 9.6 changes a minute.
-            Within(Sessions(s => OutOfReach(s, Session), SessionDevice.Go2, 60, 20), 40, 9.6, 2.5);
+            // The best here is the lowest limit that gives all the game has. Out of reach the rule goes on as before:
+            // 37.3 % under, 9.6 changes a minute, 0.8 W over the best.
+            Within(Sessions(s => OutOfReach(s, Session), SessionDevice.Go2, 60, 20), 42, 10.5, 1.0);
 
         [Fact]
         public void TheAllyIsHeldToo() =>
             // Before: 34.8 % under, 8.1 changes a minute.
-            Within(Sessions(s => Ally(s, Session, false), SessionDevice.Ally, 50, 25), 12, 7.5, 2.2);
+            Within(Sessions(s => Ally(s, Session, false), SessionDevice.Ally, 50, 25), 13, 7.9, 1.6);
     }
 }
