@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
 using Scarlett.Controls;
+using Scarlett.HostApi;
 using Scarlett.Layout;
 using Scarlett.Layout.Rendering;
 using Scarlett.Models;
@@ -120,6 +121,10 @@ namespace Scarlett.Surfaces
                 else if (_kept.TryGetValue(key, out var aside)) aside.Arrived(e);
             };
             host.Lifetime.On(() => chatFeed.Arrived += arrived, () => chatFeed.Arrived -= arrived, "ChatFeed.Arrived (friends)");
+            host.Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e =>
+            {
+                if (e.Setting is nameof(ScarlettSettingsData.SteamChatAccount) or nameof(ScarlettSettingsData.SteamChatKeepStatus)) ChatTurned(FriendService.Steam);
+            }), "setting.changed (friends)");
             host.Lifetime.Defer(() => { _settle?.Stop(); EndChat(); chatFeed.SetShowing(false); }, "the Friends page's conversation");
         }
 

@@ -58,6 +58,7 @@ namespace Scarlett.Surfaces
         private readonly Action _close, _beginTyping;
         private readonly Action? _openService, _retry, _openStopped;
         private readonly Func<DateTimeOffset> _now;
+        private readonly int _maxLength;
 
         /// <summary>From the service, oldest first.</summary>
         private List<ChatMessage> _received = new();
@@ -102,8 +103,10 @@ namespace Scarlett.Surfaces
         /// <param name="openService">For a service Scarlett can only read: opens its own chat, to reply there. Nothing is sent from here then.</param>
         /// <param name="retry">Asks a service again that refused (<see cref="Stopped"/>).</param>
         /// <param name="openStopped">Opens the service's own chat while Scarlett's is stopped; null when it has none.</param>
+        /// <param name="maxLength">The longest message the service takes.</param>
         public ChatViewModel(Person friend, Func<string?> me, IReadOnlyList<string> quickReplies, Func<string?, Task<ChatPage?>> read,
-            Func<string, Task<ChatSend>> send, Action close, Action beginTyping, Func<DateTimeOffset>? now = null, Action? openService = null, Action? retry = null, Action? openStopped = null)
+            Func<string, Task<ChatSend>> send, Action close, Action beginTyping, Func<DateTimeOffset>? now = null, Action? openService = null, Action? retry = null, Action? openStopped = null,
+            int maxLength = ChatText.MaxLength)
         {
             Friend = friend;
             _whoAmI = me;
@@ -116,6 +119,7 @@ namespace Scarlett.Surfaces
             _openService = openService;
             _retry = retry;
             _openStopped = openStopped;
+            _maxLength = maxLength;
 
             AddFeed(FriendFeed, () => Friend);
             AddFeed(LinesFeed, () => Lines);
@@ -385,7 +389,7 @@ namespace Scarlett.Surfaces
         /// <summary>Sends now, on the player's press. Empty text, or another message still on its way: nothing happens.</summary>
         private bool SendText(string? raw, bool fromDraft)
         {
-            string text = ChatText.Clean(raw);
+            string text = ChatText.Clean(raw, _maxLength);
             if (text.Length == 0 || Sending || _openService != null || Stopped != ChatStop.None) return false;
             // Sending a refused message again: the new attempt replaces it.
             int failed = _outgoing.FindIndex(o => o.State == ChatLineState.Failed && o.Text == text);
@@ -457,7 +461,7 @@ namespace Scarlett.Surfaces
         private bool SetDraftText(string? text)
         {
             text ??= "";
-            if (text.Length > ChatText.MaxLength) text = text[..ChatText.MaxLength];
+            if (text.Length > _maxLength) text = text[..(char.IsHighSurrogate(text[_maxLength - 1]) ? _maxLength - 1 : _maxLength)];
             if (text == Draft) return false;
             Draft = text;
             ClampFocus();

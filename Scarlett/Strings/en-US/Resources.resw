@@ -10939,6 +10939,45 @@
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett stopped and won't try again by itself.</value>
   </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>Steam chat (experimental)</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>Read and answer Steam friends on the Friends page. Unofficial, and not allowed by Steam's terms.</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>Link your Steam account first</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>Chat with Steam friends in Scarlett</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>Unofficial, and not allowed by Steam's terms</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>Steam could limit an account that uses it. We know of no such case. It may stop working at any time.</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>Friends see you online on Steam while the Friends page is open</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>The same as with Steam's own chat page. You can turn that off below; messages may then not arrive.</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>Uses the Steam sign-in you already have</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>Scarlett saves no new password or key. Messages are never saved.</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>Connected only while the Friends page is open</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>Never while you play. You can turn it off again here.</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>Show me as online on Steam</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
     <comment>Notice for a new message. {0} is the friend's name, {1} the message</comment>

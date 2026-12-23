@@ -10534,6 +10534,45 @@
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett berhenti dan tidak akan mencoba lagi sendiri.</value>
   </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>Obrolan Steam (eksperimental)</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>Baca dan balas teman Steam di halaman Teman. Tidak resmi, dan tidak diizinkan oleh ketentuan Steam.</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>Tautkan akun Steam-mu dulu</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>Mengobrol dengan teman Steam di Scarlett</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>Tidak resmi, dan tidak diizinkan oleh ketentuan Steam</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>Steam dapat membatasi akun yang memakainya. Kami tidak mengetahui kasus seperti itu. Fitur ini bisa berhenti berfungsi kapan saja.</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>Teman melihatmu online di Steam selama halaman Teman terbuka</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>Sama seperti halaman obrolan Steam sendiri. Kamu bisa mematikannya di bawah; pesan mungkin tidak akan masuk.</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>Memakai login Steam yang sudah ada</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>Scarlett tidak menyimpan kata sandi atau kunci baru. Pesan tidak pernah disimpan.</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>Terhubung hanya selama halaman Teman terbuka</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>Tidak pernah saat kamu bermain. Kamu bisa mematikannya lagi di sini.</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>Tampilkan aku online di Steam</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>

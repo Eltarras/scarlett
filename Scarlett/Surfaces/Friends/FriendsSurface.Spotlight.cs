@@ -11,6 +11,7 @@ using Scarlett.Services.Library;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
@@ -369,6 +370,24 @@ namespace Scarlett.Surfaces
             _body?.Children.Clear();
             chat.Compact(false); // typing may have ended with it, too late for SizeForTyping to tell it
             if (chat.HasUnsent) _kept[chat.Friend.Key] = chat;
+        }
+
+        /// <summary>A service's chat was turned on or off in Settings: its conversations go, with what was typed in them.</summary>
+        private void ChatTurned(FriendService service)
+        {
+            _chatFeed.SettingChanged(service);
+            foreach (var key in _kept.Where(k => k.Value.Friend.Service == service).Select(k => k.Key).ToList()) _kept.Remove(key);
+            if (_chat?.Friend.Service == service)
+            {
+                EndChat();
+                _chat = null;
+                _body?.Children.Clear();
+            }
+            _bodyFor = null;
+            if (!_host.IsShowing(this)) return;
+            ShowSpotlight();
+            _settle?.Start();
+            _host.UpdateFooter();
         }
 
         /// <summary>The conversation with the picked friend gets the controller (X, or a touch in it).</summary>

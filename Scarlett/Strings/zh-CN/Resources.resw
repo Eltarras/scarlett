@@ -10559,6 +10559,45 @@ X / Y · X / Y
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett 已停止，不会自动重试。</value>
   </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>Steam 聊天（实验性）</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>在“好友”页面阅读并回复 Steam 好友的消息。这是非官方功能，Steam 的条款不允许。</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>请先关联您的 Steam 账户</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>在 Scarlett 中与 Steam 好友聊天</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>非官方功能，且 Steam 的条款不允许</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>Steam 可能会限制使用此功能的账户。我们尚不知道有这样的案例。它随时可能停止工作。</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>“好友”页面打开时，好友会看到您在 Steam 上在线</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>与 Steam 自己的聊天页面相同。您可以在下方关闭，但之后可能收不到消息。</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>使用您现有的 Steam 登录</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>Scarlett 不会保存新的密码或密钥，也从不保存消息。</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>仅在“好友”页面打开时连接</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>游戏时绝不连接。您可以随时在此关闭。</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>在 Steam 上显示我为在线</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}：{1}</value>
   </data>

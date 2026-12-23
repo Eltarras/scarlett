@@ -234,6 +234,15 @@ namespace Scarlett.Surfaces
             Look(nudged: true);
         }
 
+        /// <summary>A service's chat was turned on or off in Settings, or how it connects changed: what stands ends, and starts again if it is still wanted.</summary>
+        public void SettingChanged(FriendService service)
+        {
+            if (LineOf(service) is not { } line) return;
+            Disconnect(line);
+            if (_inFront) Look(nudged: true);
+            else if (!line.Service.Can.Read) Forget(line, null);
+        }
+
         /// <summary>The Friends page opened: the inboxes are read soon rather than in up to 30 s.</summary>
         public void Nudge() => Look(nudged: true);
 
@@ -304,8 +313,8 @@ namespace Scarlett.Surfaces
             var now = DateTimeOffset.UtcNow;
             foreach (var line in _lines)
             {
-                if (!line.Service.Can.Read) continue;
-                if (!line.Service.SignedIn)
+                // Turned off in Settings is as signed out: nothing is asked, and nothing kept.
+                if (!line.Service.Can.Read || !line.Service.SignedIn)
                 {
                     Disconnect(line);
                     if (line.Inbox.Baselined || line.Account != null || line.Seen != null || line.Stop != ChatStop.None || line.NoLive) Forget(line, null);

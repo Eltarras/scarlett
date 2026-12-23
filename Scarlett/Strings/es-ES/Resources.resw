@@ -4343,6 +4343,45 @@
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett se ha detenido y no volverá a intentarlo por su cuenta.</value>
   </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>Chat de Steam (experimental)</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>Lee y responde a tus amigos de Steam en la página Amigos. No es oficial y las condiciones de Steam no lo permiten.</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>Vincula primero tu cuenta de Steam</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>Chatear con amigos de Steam en Scarlett</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>No es oficial y las condiciones de Steam no lo permiten</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>Steam podría limitar una cuenta que lo use. No conocemos ningún caso. Puede dejar de funcionar en cualquier momento.</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>Tus amigos te ven en línea en Steam mientras la página Amigos está abierta</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>Igual que con la página de chat de Steam. Puedes desactivarlo abajo; es posible que entonces no lleguen los mensajes.</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>Usa el inicio de sesión de Steam que ya tienes</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>Scarlett no guarda ninguna contraseña ni clave nueva. Los mensajes nunca se guardan.</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>Conectado solo mientras la página Amigos está abierta</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>Nunca mientras juegas. Puedes volver a desactivarlo aquí.</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>Mostrarme en línea en Steam</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>

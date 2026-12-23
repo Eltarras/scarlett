@@ -36,15 +36,15 @@ namespace Scarlett.Surfaces
 
     internal static class ChatText
     {
-        /// <summary>The longest message Scarlett sends.</summary>
+        /// <summary>The longest message Xbox takes, and Scarlett's own limit where a service names no other (<see cref="ChatAbilities.MaxLength"/>).</summary>
         public const int MaxLength = 256;
 
-        /// <summary>What's sent: trimmed, and cut at <see cref="MaxLength"/> without splitting a character in two.</summary>
-        public static string Clean(string? text)
+        /// <summary>What's sent: trimmed, and cut at <paramref name="max"/> without splitting a character in two.</summary>
+        public static string Clean(string? text, int max = MaxLength)
         {
             var s = (text ?? "").Trim();
-            if (s.Length <= MaxLength) return s;
-            int cut = MaxLength;
+            if (s.Length <= max) return s;
+            int cut = max;
             if (char.IsHighSurrogate(s[cut - 1])) cut--;
             return s[..cut].TrimEnd();
         }

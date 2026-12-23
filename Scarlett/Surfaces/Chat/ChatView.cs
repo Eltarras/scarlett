@@ -72,7 +72,8 @@ namespace Scarlett.Surfaces
             Action? openService = service.Can.Send ? null : () => WebChatPanel.Open(host, service.WebChat(friend.Id), friend);
             _model = new ChatViewModel(friend, () => service.Me, quick, continuation => feed.ReadAsync(friend, continuation),
                 text => feed.SendAsync(friend, text), closed, BeginTyping, openService: openService, retry: () => feed.TryAgain(friend.Service),
-                openStopped: service.WebChat(friend.Id) is string own ? () => WebChatPanel.Open(host, own, friend) : null);
+                openStopped: service.WebChat(friend.Id) is string own ? () => WebChatPanel.Open(host, own, friend) : null,
+                maxLength: service.Can.Send ? service.Can.MaxLength : ChatText.MaxLength);
             _model.NewestRead += () => { if (_active) MarkSeen(); };
             // The player may have gone on to another friend, or another tab: a message that didn't go must not go unnoticed.
             _model.NotSent += () => { if (!_active) host.ShowFriendToast(L10n.Format("ChatNotSentTo0", friend.Name), NoticeKind.Error); };
@@ -156,7 +157,7 @@ namespace Scarlett.Surfaces
                 string placeholder = L10n.Format("ChatMessage0", friend.Name);
                 _box = new TextBox
                 {
-                    MaxLength = Math.Min(ChatText.MaxLength, service.Can.MaxLength), PlaceholderText = placeholder, AcceptsReturn = false, TextWrapping = TextWrapping.NoWrap,
+                    MaxLength = service.Can.MaxLength, PlaceholderText = placeholder, AcceptsReturn = false, TextWrapping = TextWrapping.NoWrap,
                     FontSize = TypeRamp.Body, VerticalAlignment = VerticalAlignment.Center, Background = new SolidColorBrush(Colors.Transparent), BorderThickness = new Thickness(0),
                 };
                 SearchBoxChrome.Apply(_box); // the frame around it is the box

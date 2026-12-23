@@ -206,6 +206,8 @@
     <Compile Include="../Scarlett/Surfaces/Chat/ChatViewModel.cs" Link="Surfaces/ChatViewModel.cs" />
     <Compile Include="../Scarlett/Services/Library/XboxMessageData.cs" Link="Library/XboxMessageData.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamChatData.cs" Link="Library/SteamChatData.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamWire.cs" Link="Library/SteamWire.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamChatSession.cs" Link="Library/SteamChatSession.cs" />
     <Compile Include="../Scarlett/Surfaces/Friends/FriendsLastKnown.cs" Link="Surfaces/FriendsLastKnown.cs" />
     <Compile Include="../Scarlett/Surfaces/Friends/SpotlightFit.cs" Link="Surfaces/SpotlightFit.cs" />
     <Compile Include="../Scarlett/Surfaces/Friends/FriendsStatus.cs" Link="Surfaces/FriendsStatus.cs" />

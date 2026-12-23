@@ -23,6 +23,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   from other failures, and when a service refuses, Scarlett stops asking it and says so, with a button to try again. The
   live connection is unofficial, and hasn't been tried with a real account yet.
 
+- **Friends: Steam messages in Scarlett, if you turn them on (experimental).** Settings → Accounts → **Steam chat** reads
+  and answers Steam friends in the same conversation view as Xbox. It is unofficial and Steam's terms don't allow it, so it
+  is off until you turn it on, after a page that says so. It uses the Steam sign-in you already have, saves no messages,
+  and is connected only while the Friends page is open, never while you play. Friends see you online on Steam meanwhile,
+  unless you turn that off. If Steam refuses, Scarlett stops and says so. While it is off, **X** opens Steam's own chat page
+  as before. Not tried with a real account yet.
+
 - **Themes: the Friends tab has a title part and a messages action.** `friends.title` is the page's name and counts, and
   `friends.chat` opens the messages with the friend picked. Layouts without them keep working.
 

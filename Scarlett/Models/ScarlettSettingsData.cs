@@ -91,6 +91,13 @@ namespace Scarlett.Models
         /// </summary>
         public string? AchievementPopups { get; set; } = "auto";
         /// <summary>
+        /// The Steam account (its id) the player turned Steam messages in Scarlett on for (SteamChat), which Steam's terms
+        /// don't allow: null until then, after reading that (ChatConsentPanel). Another account linked later is asked for itself.
+        /// </summary>
+        public string? SteamChatAccount { get; set; }
+        /// <summary>With Steam chat: the player's status on Steam isn't set to online while it is connected.</summary>
+        public bool SteamChatKeepStatus { get; set; }
+        /// <summary>
         /// The notice for a friend's new message: "off", or "outside-games" (while Scarlett is in front). Anything else counts
         /// as "outside-games" (MessagePopupRule.ModeFor).
         /// </summary>

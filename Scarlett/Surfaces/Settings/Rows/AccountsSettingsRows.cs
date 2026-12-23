@@ -46,6 +46,7 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("SteamAccount"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("SteamAccountDescription"),
                     Value = () => d.LinkedSteamId == null ? L10n.Get("NotLinked") : L10n.Get("Linked"), Invoke = _signIn.OpenSteamSignIn },
+                .. ChatSwitches.Steam ? new[] { SteamChatRow() } : [],
                 new() { Label = L10n.Get("XboxFriends"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("XboxFriendsDescription"),
                     Value = () => XboxFriends.SignedIn ? XboxFriends.Gamertag ?? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"),
@@ -56,6 +57,34 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("StoreSetup"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("StoreSetupDescription"), Invoke = _signIn.OpenStoreSetup },
             ];
+        }
+
+        /// <summary>Steam messages on the Friends page: off until the player has read what that means (accounts).</summary>
+        private PadRow SteamChatRow()
+        {
+            var d = SettingsStore.Data;
+            return new()
+            {
+                Label = L10n.Get("SteamChatExperimental"), Glyph = "\uE8BD", OpensPage = true, Indent = true,
+                Detail = L10n.Get("SteamChatDescription"),
+                Value = () => L10n.Get(SteamChat.TurnedOn ? "On" : "Off"),
+                Blocked = () => SteamChat.Account == null ? L10n.Get("SteamChatNeedsAccount") : null,
+                Invoke = () => ChatConsentPanel.Open(Settings, "Steam", L10n.Get("SteamChatTitle"),
+                [
+                    new("\uE7BA", L10n.Get("SteamChatRisk"), L10n.Get("SteamChatRiskBody")),
+                    new("\uE716", L10n.Get("SteamChatOnline"), L10n.Get("SteamChatOnlineBody")),
+                    new("\uE72E", L10n.Get("SteamChatSignIn"), L10n.Get("SteamChatSignInBody")),
+                    new("\uE7E8", L10n.Get("ChatWhileOpen"), L10n.Get("ChatWhileOpenBody")),
+                ], SteamChat.TurnedOn, on =>
+                {
+                    d.SteamChatAccount = on ? SteamChat.Account : null;
+                    Saved(nameof(d.SteamChatAccount));
+                }, new PadRow
+                {
+                    Label = L10n.Get("SteamChatShowOnline"), Glyph = "\uE716",
+                    IsOn = () => !d.SteamChatKeepStatus, Adjust = _ => { d.SteamChatKeepStatus = !d.SteamChatKeepStatus; Saved(nameof(d.SteamChatKeepStatus)); },
+                }),
+            };
         }
 
         /// <summary>The keys for artwork and prices (accounts.apiKeys). Library → Game details and art points here for the SteamGridDB key.</summary>

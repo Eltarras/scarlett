@@ -63,7 +63,7 @@ namespace Scarlett.Surfaces
     /// </summary>
     internal static class ChatSwitches
     {
-        public static readonly bool Xbox = true;
+        public static readonly bool Xbox = true, Steam = true;
     }
 
     /// <summary>
