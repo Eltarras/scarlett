@@ -242,6 +242,9 @@
     <Compile Include="../Scarlett/Surfaces/Chat/ChatData.cs" Link="Surfaces/ChatData.cs" />
     <Compile Include="../Scarlett/Surfaces/Chat/ChatInbox.cs" Link="Surfaces/ChatInbox.cs" />
     <Compile Include="../Scarlett/Surfaces/Chat/ChatService.cs" Link="Surfaces/ChatService.cs" />
+    <Compile Include="../Scarlett/Surfaces/Chat/ChatLive.cs" Link="Surfaces/ChatLive.cs" />
+    <Compile Include="../Scarlett/Services/Library/ChatSocket.cs" Link="Library/ChatSocket.cs" />
+    <Compile Include="../Scarlett/Services/Library/XboxLiveMessages.cs" Link="Library/XboxLiveMessages.cs" />
     <Compile Include="../Scarlett/Surfaces/Chat/ChatViewModel.cs" Link="Surfaces/ChatViewModel.cs" />
     <Compile Include="../Scarlett/Services/Library/XboxMessageData.cs" Link="Library/XboxMessageData.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamChatData.cs" Link="Library/SteamChatData.cs" />

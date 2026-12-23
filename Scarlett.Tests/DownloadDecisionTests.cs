@@ -96,14 +96,20 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void ADiskSpaceRefusalIsACleanSentence()
+        public void ADiskSpaceRefusalIsACleanSentence() => RegionalSettings.With("en-US", () =>
         {
             Assert.Equal("Not enough disk space", LegendaryInstallCheck.Failure(1, "out", "[cli] INFO: x\r\n[cli] ERROR: Not enough free disk space\r\n\r\n", null, App, Exists));
             Assert.Equal("Not enough disk space: needs about 45.7 GB, 1.2 GB free",
                 LegendaryInstallCheck.Failure(1, " ! Failure: Not enough available disk space! 1.23 GiB < 45.67 GiB\n", "[cli] CRITICAL: Installation cannot proceed, exiting.", null, App, Exists));
             Assert.Equal("Not enough disk space: needs about 2 GB, 500 MB free",
                 LegendaryInstallCheck.Failure(1, "", "[cli] CRITICAL: Not enough available disk space! 500.00 MiB < 2048.00 MiB", null, App, Exists));
-        }
+        });
+
+        // Legendary always writes a point; the player reads the number as their PC writes it.
+        [Fact]
+        public void TheSentenceWritesNumbersAsThePlayersPcDoes() => RegionalSettings.With("de-DE", () =>
+            Assert.Equal("Not enough disk space: needs about 45,7 GB, 1,2 GB free",
+                LegendaryInstallCheck.Failure(1, " ! Failure: Not enough available disk space! 1.23 GiB < 45.67 GiB\n", "", null, App, Exists)));
 
         [Fact]
         public void TheIgnoredSpaceWarningIsNotAFailureReason() =>
@@ -193,14 +199,14 @@ namespace Scarlett.Tests
         public void NoHresultIsNotDiskFull() => Assert.False(DownloadFailures.IsDiskFull(null));
 
         [Fact]
-        public void TheSentenceUsesWhicheverFiguresAreKnown()
+        public void TheSentenceUsesWhicheverFiguresAreKnown() => RegionalSettings.With("en-US", () =>
         {
             const double GB = 1L << 30;
             Assert.Equal("Not enough disk space: needs about 42 GB, 12.5 GB free", DownloadFailures.DiskSpace(42 * GB, 12.5 * GB));
             Assert.Equal("Not enough disk space: needs about 42 GB", DownloadFailures.DiskSpace(42 * GB, null));
             Assert.Equal("Not enough disk space: 3 GB free", DownloadFailures.DiskSpace(0, 3 * GB));
             Assert.Equal("Not enough disk space", DownloadFailures.DiskSpace(null, null));
-        }
+        });
 
         [Fact]
         public void SteamsDiskFullResultIsRecognised()

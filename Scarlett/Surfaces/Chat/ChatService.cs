@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
@@ -16,9 +18,13 @@ namespace Scarlett.Surfaces
     {
         /// <summary>Not taken: the player decides whether to try again. Never retried by itself.</summary>
         Failed,
-        /// <summary>The service gave the message an id. It counts as delivered once the conversation lists it.</summary>
+        /// <summary>Not taken, and it won't be: the service doesn't let the player write to this friend (their privacy settings, or no longer friends).</summary>
+        NotAllowed,
+        /// <summary>Not taken: too many messages in a short time.</summary>
+        TooFast,
+        /// <summary>The service took the message. It counts as delivered once the conversation lists it.</summary>
         Accepted,
-        /// <summary>It went out and no clear answer came back (the connection dropped, or a success without an id): it may have arrived, so only the conversation says.</summary>
+        /// <summary>It went out and no clear answer came back (the connection dropped): it may have arrived, so only the conversation says.</summary>
         Unanswered,
     }
 
@@ -41,7 +47,23 @@ namespace Scarlett.Surfaces
         /// <summary>The service's own chat with a friend as a web page, for a service Scarlett can't send on; null when there is none.</summary>
         string? WebChat(string friendId) => null;
 
-        /// <summary>The newest conversations. Null while signed out. Throws when the service can't be reached or refuses.</summary>
+        /// <summary>Messages can be had as they arrive (<see cref="LiveAsync"/>).</summary>
+        bool HasLive => false;
+
+        /// <summary>Everything goes over the live connection: without it nothing can be read or sent.</summary>
+        bool NeedsLive => false;
+
+        /// <summary>
+        /// Stays connected and says what happens, on any thread, until cancelled or the connection ends. Only ever called
+        /// while the Friends page shows (<see cref="ChatLiveRule"/>). Throws when it can't connect, and
+        /// <see cref="ChatRefusedException"/> when the service refuses.
+        /// </summary>
+        Task LiveAsync(Action<ChatEvent> said, CancellationToken ct) => Task.CompletedTask;
+
+        /// <summary>
+        /// The newest conversations. Null while signed out. Throws when the service can't be reached, and
+        /// <see cref="ChatRefusedException"/> when it refuses: it isn't asked again then until the player wants it.
+        /// </summary>
         Task<IReadOnlyList<ChatConversation>?> InboxAsync();
 
         /// <summary>A page of a conversation: the newest (null) or the one before a continuation. Null while signed out. Throws as above.</summary>
@@ -49,5 +71,8 @@ namespace Scarlett.Surfaces
 
         /// <summary>Sends a text message, once. Never throws.</summary>
         Task<ChatSend> SendAsync(string friendId, string text);
+
+        /// <summary>The id the service gave the last message sent to this friend from here; null when it gave none.</summary>
+        string? LastSentId(string friendId) => null;
     }
 }

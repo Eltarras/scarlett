@@ -10901,11 +10901,74 @@ X / Y · X / Y
   <data name="ChatUnconfirmed" xml:space="preserve">
     <value>尚未确认</value>
   </data>
+  <data name="ChatUnlisted0" xml:space="preserve">
+    <value>未确认：{0} 已接收，但未在对话中显示。再次发送前，请先在 {0} 中查看。</value>
+  </data>
+  <data name="ChatNotConfirmedTo0" xml:space="preserve">
+    <value>你发给 {0} 的消息未确认</value>
+  </data>
   <data name="ChatNotSentTo0" xml:space="preserve">
     <value>给 {0} 的消息未发送</value>
   </data>
   <data name="ChatCouldntSend" xml:space="preserve">
     <value>未发送</value>
+  </data>
+  <data name="ChatPicture" xml:space="preserve">
+    <value>图片</value>
+  </data>
+  <data name="ChatSticker" xml:space="preserve">
+    <value>贴纸</value>
+  </data>
+  <data name="ChatClip" xml:space="preserve">
+    <value>剪辑或截图</value>
+  </data>
+  <data name="ChatVoice" xml:space="preserve">
+    <value>语音消息</value>
+  </data>
+  <data name="ChatGame" xml:space="preserve">
+    <value>游戏或邀请</value>
+  </data>
+  <data name="ChatSeeIn0" xml:space="preserve">
+    <value>请在 {0} 应用中查看</value>
+  </data>
+  <data name="ChatTyping0" xml:space="preserve">
+    <value>{0} 正在输入…</value>
+  </data>
+  <data name="ChatNotAllowed0" xml:space="preserve">
+    <value>未发送：{0} 不允许。可能是隐私设置所致。</value>
+  </data>
+  <data name="ChatTooFast" xml:space="preserve">
+    <value>未发送：短时间内消息过多，请稍等。</value>
+  </data>
+  <data name="ChatStoppedRefused0" xml:space="preserve">
+    <value>{0} 已拒绝</value>
+  </data>
+  <data name="ChatStoppedTooMuch0" xml:space="preserve">
+    <value>{0} 表示请求过于频繁</value>
+  </data>
+  <data name="ChatStoppedSignIn0" xml:space="preserve">
+    <value>{0} 不再接受你的登录信息</value>
+  </data>
+  <data name="ChatStoppedElsewhere0" xml:space="preserve">
+    <value>你的 {0} 聊天已在其他地方打开</value>
+  </data>
+  <data name="ChatStoppedNoAnswer0" xml:space="preserve">
+    <value>无法连接到 {0}</value>
+  </data>
+  <data name="ChatStoppedBody" xml:space="preserve">
+    <value>Scarlett 已停止，不会自动重试。</value>
+  </data>
+  <data name="XboxChat" xml:space="preserve">
+    <value>Xbox 聊天</value>
+  </data>
+  <data name="XboxChatDescription" xml:space="preserve">
+    <value>在“好友”页面阅读并回复 Xbox 好友的消息。这是非官方功能，未经 Microsoft 认可。</value>
+  </data>
+  <data name="XboxChatNeedsAccount" xml:space="preserve">
+    <value>请先登录 Xbox</value>
+  </data>
+  <data name="XboxChatIsOff" xml:space="preserve">
+    <value>Xbox 聊天已关闭。您可以在“设置”→“账户”中打开。</value>
   </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}：{1}</value>
