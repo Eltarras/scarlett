@@ -42,6 +42,9 @@ namespace Scarlett.Surfaces
         /// <summary>The player is signed in, as far as is known without asking the service.</summary>
         bool SignedIn { get; }
 
+        /// <summary>Whether the player is signed in isn't known yet: not the same as signed out.</summary>
+        bool SignInUnreadable => false;
+
         /// <summary>The player's own id on the service; null while signed out.</summary>
         string? Me { get; }
 

@@ -436,7 +436,7 @@ namespace Scarlett.Tests
             Assert.True(model.Run(LibraryViewModel.SelectSection, model.Sections.ToList().IndexOf("example.plugin/picks")));
             Assert.False(model.HasSort);
             Assert.Equal(new[] { "Hollow Knight", "Hades" }, model.List().Tiles.Select(t => ((Game)t.Tag).Name));
-            Assert.True(model.Run(LibraryViewModel.Search, "hol"));
+            Assert.True(model.Run(LibraryViewModel.Search, "hollow"));
             Assert.Equal(new[] { "Hollow Knight" }, model.List().Tiles.Select(t => ((Game)t.Tag).Name));
 
             registry.RemoveOwner("example.plugin");

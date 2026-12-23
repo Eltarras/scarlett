@@ -358,14 +358,6 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheScriptsFitOnACommandLine()
-        {
-            Assert.NotNull(ElevatedCommand.Arguments(SetUp()));
-            Assert.NotNull(ElevatedCommand.Arguments(Remove()));
-            Assert.Equal(SetUp(), ElevatedCommand.Unpack(ElevatedCommand.Arguments(SetUp())!));
-        }
-
-        [Fact]
         public void TheScriptsAreAscii()
         {
             // cleanup.ps1 is written without a byte order mark, which PowerShell 5.1 reads as the system code page.

@@ -252,6 +252,12 @@ namespace Scarlett.Surfaces
         /// <summary>The Friends page opened: the inboxes are read soon rather than in up to 30 s.</summary>
         public void Nudge() => Look(nudged: true);
 
+        /// <summary>Whether there is a sign-in is known now (<see cref="IChatService.SignInUnreadable"/>).</summary>
+        public void SignInAnswered()
+        {
+            if (_inFront) Look(nudged: true);
+        }
+
         /// <summary>The conversation as it was last read, to show at once; null when it hasn't been.</summary>
         public ChatPage? Known(string key) => _pages.TryGetValue(key, out var known) ? known.Page : null;
 
@@ -340,6 +346,7 @@ namespace Scarlett.Surfaces
             var now = DateTimeOffset.UtcNow;
             foreach (var line in _lines)
             {
+                if (line.Service.SignInUnreadable) continue; // what is known of the inbox stays; SignInAnswered looks again
                 // Turned off in Settings is as signed out: nothing is asked, and nothing kept.
                 if (!line.Service.Can.Read || !line.Service.SignedIn)
                 {
