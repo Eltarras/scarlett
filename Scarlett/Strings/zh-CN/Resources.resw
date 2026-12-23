@@ -4585,10 +4585,6 @@ X / Y · X / Y
     <value>音频输出</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="SwitchBetweenTheTvSpeakersAndHeadphones" xml:space="preserve">
-    <value>在电视、扬声器和耳机之间切换。</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="LauncherDisplay" xml:space="preserve">
     <value>启动器显示</value>
     <comment>ShellPage.LivingRoom.cs</comment>
@@ -4645,16 +4641,8 @@ X / Y · X / Y
     <value> · 主显示器</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="CurrentOutput" xml:space="preserve">
-    <value>当前输出</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="CouldnTSwitchAudioTrySoundSettings" xml:space="preserve">
     <value>无法切换音频设备。请尝试 Windows 声音设置。</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="WindowsSoundSettings" xml:space="preserve">
-    <value>Windows 声音设置</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
   <data name="WindowsHasNoWiFiAdapter" xml:space="preserve">

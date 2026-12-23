@@ -4581,10 +4581,6 @@
     <value>Audio output</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="SwitchBetweenTheTvSpeakersAndHeadphones" xml:space="preserve">
-    <value>Switch between the TV, speakers, and headphones.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="LauncherDisplay" xml:space="preserve">
     <value>Launcher display</value>
     <comment>ShellPage.LivingRoom.cs</comment>
@@ -4641,16 +4637,8 @@
     <value> · Main display</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="CurrentOutput" xml:space="preserve">
-    <value>Current output</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
   <data name="CouldnTSwitchAudioTrySoundSettings" xml:space="preserve">
     <value>Couldn’t switch audio. Try Windows sound settings.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="WindowsSoundSettings" xml:space="preserve">
-    <value>Windows sound settings</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
   <data name="WindowsHasNoWiFiAdapter" xml:space="preserve">

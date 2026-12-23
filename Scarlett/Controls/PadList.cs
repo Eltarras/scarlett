@@ -52,6 +52,12 @@ namespace Scarlett.Controls
         public Func<UIElement>? Preview { get; init; }
         /// <summary>Current value shown on the right (re-read on every refresh). Switches and pickers fill it themselves when not given.</summary>
         public Func<string>? Value { get => _value ?? DerivedValue(); init => _value = value; }
+        /// <summary>
+        /// Plain lists: the <see cref="Value"/> drawn under the label, in the description's small type, for a row whose
+        /// whole content is its label and its value (a picker heading a group, Quick settings' audio output). The value
+        /// keeps a picker value's arrows and ←/→, and the row takes the room a description's takes.
+        /// </summary>
+        public bool ValueUnderLabel { get; init; }
         /// <summary>A pressed.</summary>
         public Action? Invoke { get; init; }
         /// <summary>
@@ -92,7 +98,10 @@ namespace Scarlett.Controls
         public Func<int, bool>? ChooseAgain { get; init; }
         /// <summary>A numeric range (<see cref="Value"/> + <see cref="Adjust"/>): drawn as ‹ value › with touch arrows; A edits it with ←/→.</summary>
         public bool Stepper { get; init; }
-        /// <summary>Read-only information: never focused in a settings list, drawn as label and value without row chrome.</summary>
+        /// <summary>
+        /// Read-only information: never focused. A settings list draws it as label and value without row chrome; a
+        /// plain list draws it as an ordinary row, so it can head a group of them without taking the cursor.
+        /// </summary>
         public bool Fact { get; init; }
         /// <summary>Non-null when the row can't work now: drawn dimmed with this reason under its label, and not focusable.</summary>
         public Func<string?>? Blocked { get; init; }
@@ -158,9 +167,9 @@ namespace Scarlett.Controls
             }
         }
 
-        /// <summary>Whether focus can land on this row (settings lists also skip facts and blocked rows).</summary>
+        /// <summary>Whether focus can land on this row (facts never; settings lists also skip blocked rows).</summary>
         internal bool Selectable(bool settingsList) =>
-            !Header && Enabled && (!settingsList || (!Fact && Blocked?.Invoke() == null));
+            !Header && Enabled && !Fact && (settingsList || Blocked?.Invoke() == null);
 
         private Func<string>? DerivedValue() =>
             IsOn is { } on ? () => L10n.Get(on() ? "On" : "Off")
@@ -499,7 +508,8 @@ namespace Scarlett.Controls
                 if (was.Chips != null || now.Chips != null || was.Tag != null || now.Tag != null || was.Dimmed != null || now.Dimmed != null) return false;
                 if (was.Enabled != now.Enabled || (was.Detail == null) != (now.Detail == null) || was.ImageUrl != now.ImageUrl || was.IconOf != now.IconOf
                     || (now.ImageUrl != null ? was.Glyph != now.Glyph : (was.Glyph == null) != (now.Glyph == null))
-                    || HasValue(was) != HasValue(now) || (was.Fraction == null) != (now.Fraction == null)) return false;
+                    || HasValue(was) != HasValue(now) || (was.Fraction == null) != (now.Fraction == null)
+                    || was.ValueUnderLabel != now.ValueUnderLabel) return false;
             }
             return true;
         }
@@ -572,7 +582,7 @@ namespace Scarlett.Controls
                     Background = new SolidColorBrush(Colors.Transparent),
                     Opacity = r.Enabled ? 1 : 0.4,
                 };
-                SetRowHeight(grid, showDetail || chipLine ? DetailRowHeight : ItemHeight);
+                SetRowHeight(grid, showDetail || chipLine || r.ValueUnderLabel ? DetailRowHeight : ItemHeight);
                 // The glyph (or picture) is in the words' grid: across both lines while the row is one line high, level
                 // with the title once the focused row has grown (AlignLead), so it doesn't float among the description's lines.
                 var text = new Grid { VerticalAlignment = VerticalAlignment.Center, ColumnSpacing = 14, RowSpacing = 2 };
@@ -626,7 +636,21 @@ namespace Scarlett.Controls
                 if (chipLine && !showDetail) text.Children.Add(ChipLine(r.Chips!, _items.Count - 1));
                 _fits.Add((label, detail, lead, grid));
                 grid.Children.Add(text);
-                if (r.Value != null || r.Adjust != null || r.OpensPage)
+                if (r.ValueUnderLabel)
+                {
+                    // The value under the label, in the description's small type: the row is its label and its value.
+                    // UpdateValue re-reads it like any value, arrows and all, so a picker's ‹ option › lives here.
+                    value = new TextBlock
+                    {
+                        FontSize = TypeRamp.Label, Opacity = 0.65, VerticalAlignment = VerticalAlignment.Center,
+                        MaxLines = 1, TextTrimming = TextTrimming.CharacterEllipsis,
+                    };
+                    SetRow(value, 1);
+                    SetColumn(value, 1);
+                    SetColumnSpan(value, 2);
+                    text.Children.Add(value);
+                }
+                else if (r.Value != null || r.Adjust != null || r.OpensPage)
                 {
                     value = new TextBlock { FontSize = TypeRamp.BodyLarge, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
                     var right = WithFraction(r, value);

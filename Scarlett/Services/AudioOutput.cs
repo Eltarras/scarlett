@@ -78,8 +78,14 @@ namespace Scarlett.Services
             finally { Marshal.ReleaseComObject(client); }
         }
 
+        // The app's one ComImport class for the MMDeviceEnumerator coclass. The runtime keys ComImport activation by
+        // namespace and simple name, so a second class declared for the same coclass — CommandCenterBridge.Audio
+        // carried its own — throws at `new` with "Unable to cast object of type 'MMDeviceEnumerator' to type
+        // 'MMDeviceEnumerator'." whenever the other one activated first, which the bridge does on every state write
+        // (it reads the volume and the mute state). Interfaces may be declared as often as you like; coclasses may
+        // not. CommandCenterBridge.Audio borrows this class rather than declaring one of its own.
         [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-        private class MMDeviceEnumerator { }
+        internal class MMDeviceEnumerator { }
 
         [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface IMMDeviceEnumerator
@@ -88,7 +94,8 @@ namespace Scarlett.Services
             [PreserveSig] int GetDefaultAudioEndpoint(int flow, int role, out IMMDevice device);
         }
 
-        [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-C0A3FADEDBAB"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        // IID per mmdeviceapi.h (SDK 10.0.26100.0): 0BD7A1BE-7A1A-44DB-8397-CC5392387B5E.
+        [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface IMMDeviceCollection
         {
             [PreserveSig] int GetCount(out uint count);

@@ -95,7 +95,6 @@ namespace Scarlett.Surfaces
             switch (id)
             {
                 case LivingRoomViewModel.OpenQuickSettings: ShowQuickSettings(); break;
-                case LivingRoomViewModel.AudioOutput: OpenAudioOutputs(); break;
                 case LivingRoomViewModel.LauncherDisplay: ShowLauncherDisplays(); break;
                 case LivingRoomViewModel.WiFi: OpenWiFi(null); break;
                 case LivingRoomViewModel.Bluetooth: OpenBluetooth(); break;
@@ -177,13 +176,75 @@ namespace Scarlett.Surfaces
         private void ShowQuickSettings()
         {
             var panel = new PadPanel(PanelSide.Left, L10n.Get("QuickSettings"), L10n.Get("LivingRoomPC"), 440);
-            panel.List.SetRows(_model.QuickSettings.Select(QuickSettingsRow).ToArray());
+            // Audio output heads the list as one row: its label, then the device the sound plays through now under it
+            // in the description's small type, ←/→ (or the arrows) switching it without opening anything — the highlight
+            // takes the label and the selector together. The devices are read once the page is up; the row stays plain
+            // (no options yet, so nothing to adjust) until they're in.
+            var outputs = new List<(string Id, string Name)>();
+            var names = new List<string>();
+            var rows = new List<PadRow> { AudioOutputRow(outputs, names, panel.List) };
+            rows.AddRange(_model.QuickSettings.Select(QuickSettingsRow));
+            panel.List.SetRows(rows);
             _host.OpenSettingsPage(panel, L10n.Get("QuickSettings"));
+            _ = ReadOutputsAsync();
+
+            async Task ReadOutputsAsync()
+            {
+                try
+                {
+                    foreach (var output in await Task.Run(AudioOutput.List))
+                    {
+                        outputs.Add(output);
+                        names.Add(output.Name);
+                    }
+                    panel.List.RefreshValues();
+                }
+                catch (Exception ex) { DebugLogger.Log($"[Audio] {ex.Message}"); }
+            }
+        }
+
+        /// <summary>
+        /// The audio output row at the top of Quick settings: the label, then the device the sound plays through now
+        /// under it, switched with ←/→ (or the arrows). Plain until the devices are read (no options yet, so nothing
+        /// to adjust); the current device is re-read on every refresh, so one Windows swaps to on its own shows up as
+        /// selected.
+        /// </summary>
+        private PadRow AudioOutputRow(List<(string Id, string Name)> outputs, List<string> names, PadList list)
+        {
+            int CurrentIndex()
+            {
+                string? current = CurrentOutputDevice();
+                for (int i = 0; i < outputs.Count; i++) if (outputs[i].Id == current) return i;
+                return -1;
+            }
+            return new PadRow
+            {
+                Label = L10n.Get("AudioOutput"),
+                ValueUnderLabel = true,
+                Options = names,
+                // A row's value is drawn in the part built when the row is added, from what the row can do then — so
+                // the value is given from the start: plain until the devices are read, then the current device's
+                // name between the arrows (the arrows come with Adjust, once there are options to adjust through).
+                Value = () => names.Count == 0 ? "" : names[Math.Clamp(CurrentIndex(), 0, names.Count - 1)],
+                Selected = CurrentIndex,
+                Choose = index =>
+                {
+                    if (index < 0 || index >= outputs.Count || CurrentOutputDevice() == outputs[index].Id) return;
+                    try { AudioOutput.Select(outputs[index].Id); }
+                    catch (Exception ex) { DebugLogger.Log($"[Audio] {ex.Message}"); _host.ShowToast(L10n.Get("CouldnTSwitchAudioTrySoundSettings"), NoticeKind.Error); }
+                    list.RefreshValues();
+                },
+            };
+        }
+
+        private static string? CurrentOutputDevice()
+        {
+            try { return AudioOutput.Current; }
+            catch { return null; }
         }
 
         private PadRow QuickSettingsRow(string page) => page switch
         {
-            LivingRoomViewModel.AudioOutput => new() { Label = L10n.Get("AudioOutput"), Detail = L10n.Get("SwitchBetweenTheTvSpeakersAndHeadphones"), Invoke = () => _model.Run(page) },
             LivingRoomViewModel.LauncherDisplay => new() { Label = L10n.Get("LauncherDisplay"), Detail = L10n.Get("ChooseWhichDisplayScarlettOpensOn"), Invoke = () => _model.Run(page) },
             LivingRoomViewModel.WiFi => new() { Label = L10n.Get("WiFi"), Value = NetworkStatus, Invoke = () => _model.Run(page) },
             LivingRoomViewModel.Bluetooth => new() { Label = L10n.Get("Bluetooth"), Detail = L10n.Get("PairAControllerOrHeadset"), Invoke = () => _model.Run(page) },
@@ -236,35 +297,6 @@ namespace Scarlett.Surfaces
             {
                 _model.Run(LivingRoomViewModel.SelectDisplay, id);
                 panel.List.RefreshValues();
-            }
-        }
-
-        private async void OpenAudioOutputs()
-        {
-            var panel = ManagedPanel(L10n.Get("AudioOutput"));
-            var rows = new List<PadRow>();
-            try
-            {
-                var outputs = await Task.Run(AudioOutput.List);
-                rows.AddRange(outputs.Select(output => new PadRow
-                {
-                    Label = output.Name,
-                    Value = () => CurrentOutput() == output.Id ? L10n.Get("CurrentOutput") : "",
-                    Invoke = () =>
-                    {
-                        try { AudioOutput.Select(output.Id); panel.List.RefreshValues(); }
-                        catch (Exception ex) { DebugLogger.Log($"[Audio] {ex.Message}"); _host.ShowToast(L10n.Get("CouldnTSwitchAudioTrySoundSettings"), NoticeKind.Error); }
-                    },
-                }));
-            }
-            catch (Exception ex) { DebugLogger.Log($"[Audio] {ex.Message}"); }
-            rows.Add(WindowsSettingsRow(L10n.Get("WindowsSoundSettings"), "ms-settings:sound"));
-            panel.List.SetRows(rows);
-
-            static string? CurrentOutput()
-            {
-                try { return AudioOutput.Current; }
-                catch { return null; }
             }
         }
 
