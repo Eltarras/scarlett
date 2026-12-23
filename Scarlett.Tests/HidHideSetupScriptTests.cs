@@ -308,6 +308,11 @@ namespace Scarlett.Tests
 
             var plan = R.SetUpPlan(null, PadPaths, Shell);
             Assert.Null(S.SetUpScript("not a run id", Source, "Scarlett", plan, PadPaths, Shell));
+            // As long as a run's id, or made of the right letters, isn't enough: it goes into the script.
+            foreach (var id in new[] { "'; Remove-Item C:\\ -Recurse;   #", RunId[..31], RunId + "0", "" })
+                Assert.Null(S.SetUpScript(id, Source, "Scarlett", plan, PadPaths, Shell));
+            foreach (var source in new[] { @"5:\Scarlett\HidHide_1.5.230_x64.exe", @"C:Scarlett\HidHide_1.5.230_x64.exe", "C:", @"C" })
+                Assert.Null(S.SetUpScript(RunId, source, "Scarlett", plan, PadPaths, Shell));
             Assert.Null(S.SetUpScript(RunId, @"Assets\HidHide\HidHide_1.5.230_x64.exe", "Scarlett", plan, PadPaths, Shell));
             Assert.Null(S.SetUpScript(RunId, Source, "Scarlett'; Remove-Item C:\\ #", plan, PadPaths, Shell));
             Assert.Null(S.SetUpScript(RunId, Source, "Scarlett", plan, Array.Empty<string>(), Shell));
