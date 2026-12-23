@@ -1132,6 +1132,9 @@ namespace Scarlett.Controls
                     parts.NoteDrawn = note;
                     parts.NoteText!.Text = note ?? "";
                     parts.NoteLine.Visibility = note == null ? Visibility.Collapsed : Visibility.Visible;
+                    // The row is taller or shorter now. A list shorter than its panel keeps its own height, so no
+                    // SizeChanged places the highlight around it again.
+                    if (Index >= 0 && i < _rowElements.Count && _rowElements[i].ActualHeight > 0) PlaceHighlightOnceLaidOut(glide: true);
                 }
             }
             UpdateDetail(i);
