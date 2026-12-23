@@ -108,7 +108,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         internal static readonly TimeSpan ReplyRest = TimeSpan.FromSeconds(2);
         /// <summary>The quick reply sent last, and when it was pressed, or was there if that came later.</summary>
-        private (string Text, DateTimeOffset At)? _replied;
+        private (Outgoing Sent, DateTimeOffset At)? _replied;
 
         private readonly List<Outgoing> _outgoing = new();
         private int _sent, _follows;
@@ -397,7 +397,7 @@ namespace Scarlett.Surfaces
         private void TakesPlace(Outgoing o, ChatMessage listed)
         {
             _outgoing.Remove(o);
-            if (!o.Typed && o.State == ChatLineState.Sending && _replied?.Text == o.Text) _replied = (o.Text, _now());
+            if (o.State == ChatLineState.Sending && _replied?.Sent == o) _replied = (o, _now());
             // By its words another had taken it before its id was known.
             if (_onlyLive.Remove(listed.Id, out var was) && was != o) BackToOpen(was);
             if (_arrived.ContainsKey(listed.Id)) _onlyLive[listed.Id] = o;
@@ -474,8 +474,8 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>One that wasn't sent may be pressed again at once.</summary>
-        private bool JustReplied(string text) => _replied is var (last, at) && last == ChatText.Clean(text, _maxLength) && (_now() - at).Duration() < ReplyRest
-            && !_outgoing.Any(o => o.State == ChatLineState.Failed && o.Text == last);
+        private bool JustReplied(string text) => _replied is var (last, at) && last.State != ChatLineState.Failed
+            && last.Text == ChatText.Clean(text, _maxLength) && (_now() - at).Duration() < ReplyRest;
 
         /// <summary>Sends now, on the player's press. Empty text, or another message still on its way: nothing happens.</summary>
         private bool SendText(string? raw, bool fromDraft)
@@ -494,7 +494,7 @@ namespace Scarlett.Surfaces
             };
             _outgoing.Add(sending);
             if (fromDraft) Draft = "";
-            else _replied = (text, sending.At);
+            else _replied = (sending, sending.At);
             ClampFocus();
             Changed?.Invoke();
             LastSend = SendAndCheckAsync(sending);
