@@ -16,6 +16,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   that say where the game is from ("Steam · Installed"); a sale and your achievements still show. Reported by
   [kyleconrad](https://github.com/kyleconrad) in [#336](https://github.com/Eltarras/scarlett/issues/336).
 
+- **Choose what A does on a game.** New in **Settings → Home**: **When you press A on a game**, on Home and in the
+  Library, **Open its page** (as before) or **Start it** straight away. It also covers apps, and only what is closed:
+  Home still returns to a running game and resumes a suspended one, and the Library opens their page. The prompt, and
+  Home's main button, now say what A does with a game: Open where it opens the page, Play where it starts it. ≡ Options has both: **Play** there now starts
+  the game, where it opened its page first, and **Game page** opens the page. Reported by
+  [kyleconrad](https://github.com/kyleconrad) in [#386](https://github.com/Eltarras/scarlett/issues/386).
+
 - **Fixed: right after a restart, Scarlett could stop responding and be closed by Windows.** Windows' store for sign-ins
   and keys can take a minute or more to answer then, and Scarlett waited for it before it drew anything. Now it starts
   without waiting: friends, messages, achievements and Settings say they are checking and follow once Windows answers.
