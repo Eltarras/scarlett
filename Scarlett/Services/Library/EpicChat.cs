@@ -105,6 +105,13 @@ namespace Scarlett.Services.Library
             return session;
         }
 
+        /// <summary>Asked before every request, so nothing under way asks Epic for more once chat is off, also if that was during the renewal.</summary>
+        private async Task<(string Token, string Account)?> SignInWhileOnAsync(string me)
+        {
+            var session = Me == me ? await SignInAsync() : null;
+            return Me == me ? session : throw new OperationCanceledException("Epic chat is off");
+        }
+
         /// <summary>
         /// As Scarlett starts and when the update channel changes: a key that turning chat off didn't delete goes now, and so
         /// does any on the Stable channel, where nothing in Settings could delete it. The player's choice stays.
@@ -129,8 +136,7 @@ namespace Scarlett.Services.Library
             }
             // Renewing the sign-in can take a while: a connection given up meanwhile mustn't take the place of the one after it.
             ct.ThrowIfCancellationRequested();
-            // Asked before every request, so nothing under way asks Epic for more once chat is off.
-            var session = new EpicChatSession(Http, me, () => Me == me ? SignInAsync() : throw new OperationCanceledException("Epic chat is off"), refused: _refused);
+            var session = new EpicChatSession(Http, me, () => SignInWhileOnAsync(me), refused: _refused);
             _session = session;
             try { await session.RunAsync(said, ct); }
             finally { if (_session == session) _session = null; }
