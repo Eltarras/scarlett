@@ -630,7 +630,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameLogosDescription" xml:space="preserve">
-    <value>在主页上用游戏 Logo 作为标题。关闭后以纯文本显示游戏名称。</value>
+    <value>在主页和游戏页面上用游戏 Logo 作为标题。关闭后以纯文本显示游戏名称。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameName" xml:space="preserve">
@@ -2325,7 +2325,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="MinimalUiDescription" xml:space="preserve">
-    <value>在主页隐藏来源标签和独立的「继续游玩」标题。</value>
+    <value>隐藏主页上独立的「继续游玩」标题，以及主页和游戏页面上游戏名称上方的来源标签。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ExperimentalDeviceName" xml:space="preserve">

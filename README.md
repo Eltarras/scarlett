@@ -55,7 +55,7 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   and reclaim RAM for the game you're playing next. The game process stays alive, so Quick Resume cannot restore it after a restart.
   You can also suspend games automatically when switching and show short gameplay clips on their Home cards.
   Home offers a choice of background, clock format and where suspended games appear. **Minimal UI** hides the
-  source pill and shows the **Jump back in** heading only when it separates games in the same row as Quick Resume.
+  source pill, on game pages too, and shows the **Jump back in** heading only when it separates games in the same row as Quick Resume.
 - **Enhanced sleep and hibernate (ROG Ally and Legion Go 2; experimental on the original Legion Go and the Legion
   Go S).** Windows standby keeps draining the battery while the device sleeps. Turn on **Settings → Sleep → Enhanced sleep** and the power button
   suspends your games before the device sleeps, or keeps running downloads going with the screen dark and sleeps

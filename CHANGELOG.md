@@ -11,6 +11,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Each press gives the graphics chip a little less to do than before, and with Reduce motion on nothing slides, as
   before. Suggested by [kyleconrad](https://github.com/kyleconrad) in [#284](https://github.com/Eltarras/scarlett/issues/284).
 
+- **Game pages follow Game logos and Minimal UI.** With **Settings → Appearance → Game logos** off, a game's page, its
+  loading screen and the Quick Resume screen show its name in plain text, as Home does. With **Minimal UI** on they leave out the labels over the name
+  that say where the game is from ("Steam · Installed"); a sale and your achievements still show. Reported by
+  [kyleconrad](https://github.com/kyleconrad) in [#336](https://github.com/Eltarras/scarlett/issues/336).
+
 - **Fixed: right after a restart, Scarlett could stop responding and be closed by Windows.** Windows' store for sign-ins
   and keys can take a minute or more to answer then, and Scarlett waited for it before it drew anything. Now it starts
   without waiting: friends, messages, achievements and Settings say they are checking and follow once Windows answers.

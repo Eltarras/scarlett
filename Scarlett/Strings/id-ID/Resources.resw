@@ -606,7 +606,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameLogosDescription" xml:space="preserve">
-    <value>Gunakan logo game sebagai judul di Beranda. Jika dinonaktifkan, nama game akan ditampilkan sebagai teks biasa.</value>
+    <value>Gunakan logo game sebagai judul di Beranda dan di halaman game. Jika dinonaktifkan, nama game akan ditampilkan sebagai teks biasa.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameName" xml:space="preserve">
@@ -2271,7 +2271,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="MinimalUiDescription" xml:space="preserve">
-    <value>Sembunyikan label sumber dan judul "Lanjut Bermain" terpisah di Beranda.</value>
+    <value>Sembunyikan judul "Lanjut Bermain" terpisah di Beranda, serta label di atas nama game yang menunjukkan asalnya, di Beranda dan di halaman game.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ExperimentalDeviceName" xml:space="preserve">
