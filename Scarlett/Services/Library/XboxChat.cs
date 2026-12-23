@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -131,7 +132,8 @@ namespace Scarlett.Services.Library
                     return ChatSend.Failed;
                 }
                 using var request = Request(HttpMethod.Post, $"{Base}/conversations/users/xuid({xuid})", auth);
-                request.Content = new StringContent(XboxMessageData.SendBody(text), Encoding.UTF8, "application/json");
+                string sending = XboxMessageData.SendBody(text);
+                request.Content = new StringContent(sending, Encoding.UTF8, "application/json");
                 asked = true;
                 using var response = await Http.SendAsync(request);
                 var body = await response.Content.ReadAsStringAsync();
@@ -140,7 +142,8 @@ namespace Scarlett.Services.Library
                 bool accepted = id != null;
                 if (id != null) lock (_sent) _sent[xuid] = new(id, XboxMessageData.SentConversation(body), Environment.TickCount64);
                 // Which fields the answer has, never their values: they could echo the message or name people.
-                DebugLogger.Log($"[Chat] Xbox send: {(int)response.StatusCode}, {(accepted ? "message id given" : "no message id")}, answer {XboxMessageData.Shape(body)}");
+                DebugLogger.Log($"[Chat] Xbox send: {(int)response.StatusCode}, {(accepted ? "message id given" : "no message id")}, answer {XboxMessageData.Shape(body)}; "
+                    + $"asked with {XboxMessageData.Shape(sending)}, headers {string.Join(", ", request.Headers.Concat(request.Content.Headers).Select(h => h.Key))}");
                 return accepted ? ChatSend.Accepted : response.IsSuccessStatusCode ? ChatSend.Unanswered : response.StatusCode switch
                 {
                     HttpStatusCode.Forbidden => ChatSend.NotAllowed,
@@ -168,6 +171,9 @@ namespace Scarlett.Services.Library
             public int ByConversation;
         }
 
+        /// <summary>When a conversation was last asked for by its own id: whatever is sent, seldom. After a refusal, never again.</summary>
+        private long _askedByConversation;
+
         private readonly Dictionary<string, Sent> _sent = new(StringComparer.Ordinal);
 
         public string? LastSentId(string friendId) { lock (_sent) return _sent.GetValueOrDefault(friendId)?.Id; }
@@ -187,8 +193,10 @@ namespace Scarlett.Services.Library
                 sent.Said++;
                 sent.Listed = listed;
                 // Asked for the other way too, once soon and once after most of a minute.
-                if (!listed && sent.Conversation != null && age >= (sent.ByConversation == 0 ? 5_000 : 50_000) && sent.ByConversation < 2)
+                if (!listed && sent.Conversation != null && age >= (sent.ByConversation == 0 ? 5_000 : 50_000) && sent.ByConversation < 2
+                    && (_askedByConversation == 0 || Environment.TickCount64 - _askedByConversation >= 40_000))
                 {
+                    _askedByConversation = Environment.TickCount64;
                     sent.ByConversation++;
                     ask = true;
                 }
@@ -209,7 +217,7 @@ namespace Scarlett.Services.Library
                 using var request = Request(HttpMethod.Get, $"{Base}/conversations/OneToOne/{Uri.EscapeDataString(sent.Conversation!)}?maxItems=20", auth, contract: "2");
                 using var response = await Http.SendAsync(request);
                 var body = await response.Content.ReadAsStringAsync();
-                if (!response.IsSuccessStatusCode) lock (_sent) sent.ByConversation = 2;
+                if (!response.IsSuccessStatusCode) lock (_sent) _askedByConversation = long.MaxValue / 2;
                 DebugLogger.Log($"[Chat] Xbox conversation by its own id, {(Environment.TickCount64 - sent.Tick) / 1000} s after the send: "
                     + (response.IsSuccessStatusCode ? XboxMessageData.SentCheck(body, sent.Id, sent.Conversation, XboxFriends.Xuid, DateTimeOffset.UtcNow, out _)
                         : $"{(int)response.StatusCode}, answer {XboxMessageData.Shape(body)}"));

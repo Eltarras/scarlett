@@ -691,6 +691,40 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public async Task TheSameWordsSentAgainWithoutAnAnswerAreTheOnesTheConversationLists()
+        {
+            // The first is taken and never listed; the second gets no answer, and a later read has one of them.
+            var h = new Harness(Page(null), Page(null), Page(null), Page(null), Page(null), Page(null, Msg("b", Me, 31, "GG"))) { SentId = "a" };
+            await h.Model.LoadAsync();
+            h.Model.Run(ChatViewModel.FocusAt, 2);
+            h.Model.Run(ChatViewModel.Press);
+            h.Send!.SetResult(ChatSend.Accepted);
+            await h.Model.LastSend;
+            h.Model.Run(ChatViewModel.Press);
+            h.Send!.SetResult(ChatSend.Unanswered);
+            await h.Model.LastSend;
+            Assert.Equal(new[] { ChatLineState.Failed, ChatLineState.Unlisted }, h.Model.Lines.Select(l => l.State).OrderBy(l => l == ChatLineState.Unlisted));
+            await h.Model.RefreshAsync();
+            Assert.Equal(new[] { ChatLineState.Sent, ChatLineState.Unlisted }, h.Model.Lines.Select(l => l.State).OrderBy(l => l == ChatLineState.Unlisted));
+        }
+
+        [Fact]
+        public async Task AMessageThatCameByItselfAndIsntInTheConversationDoesntVanish()
+        {
+            var asked = Msg("m1", Kai, 0);
+            var h = new Harness(Page(null, asked), Page(null, asked)) { SentId = "a" };
+            await h.Model.LoadAsync();
+            h.Model.Run(ChatViewModel.FocusAt, 2);
+            h.Model.Run(ChatViewModel.Press);
+            h.Model.Take(Msg("a", Me, 31, "GG"));
+            h.Send!.SetResult(ChatSend.Accepted);
+            await h.Model.LastSend;
+            Assert.Equal(ChatLineState.Sent, h.Model.Lines[^1].State);
+            await h.Model.RefreshAsync();
+            Assert.Equal(new[] { ChatLineState.Sent, ChatLineState.Unlisted }, h.Model.Lines.Select(l => l.State));
+        }
+
+        [Fact]
         public async Task AMessageThatIsntListedStaysWhereItWasWrittenAndIsLookedForAWhile()
         {
             var asked = Msg("m1", Kai, 0);
