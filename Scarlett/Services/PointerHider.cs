@@ -246,7 +246,7 @@ namespace Scarlett.Services
             if (monitor == IntPtr.Zero || !GetMonitorInfo(monitor, ref info)) return "; left where it is: no monitor for Scarlett's window";
             var (x, y) = PointerRules.ReturnSpot(_before, moved, info.Bounds.Left, info.Bounds.Top, info.Bounds.Right, info.Bounds.Bottom);
             if (!SetCursorPos(x, y)) return $"; not taken back to {x},{y} (error {Marshal.GetLastWin32Error()})";
-            KeepBack(corner, (x, y));
+            KeepBack(corner, PointerRules.ReturnSpot(_before, default, info.Bounds.Left, info.Bounds.Top, info.Bounds.Right, info.Bounds.Bottom));
             return $"; back at {x},{y}";
         }
 
@@ -254,7 +254,7 @@ namespace Scarlett.Services
         /// Look a moment later, twice, whether Windows pulled the pointer into the corner again with the movement that
         /// showed it (seen in a VM with single steps left and up), and take it back once more.
         /// </summary>
-        private static void KeepBack((int X, int Y) corner, (int X, int Y) spot)
+        private static void KeepBack((int X, int Y) corner, (int X, int Y) home)
         {
             if (_dispatcher == null) return;
             int looks = 0;
@@ -265,9 +265,8 @@ namespace Scarlett.Services
             {
                 if (++looks >= 2 || _stopped || Rules.Hidden || _desktopDriving) t.Stop();
                 if (_stopped || Rules.Hidden || _desktopDriving || !GetCursorPos(out var at)) return;
-                if (!PointerRules.PulledBack((at.X, at.Y), corner, spot, out var again)) return;
+                if (!PointerRules.PulledBack((at.X, at.Y), corner, home, out var again)) return;
                 SetCursorPos(again.X, again.Y);
-                spot = again;
                 DebugLogger.Log($"[Pointer] it was in the corner again ({at.X},{at.Y}); back at {again.X},{again.Y}");
             };
             timer.Start();

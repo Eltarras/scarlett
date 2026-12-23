@@ -336,16 +336,16 @@ namespace Scarlett.Tests
         [Fact]
         public void APointerWindowsPulledIntoTheCornerAgainIsTakenBackWithWhatItMovedSince()
         {
-            // Put back at 696,500, then Windows applied the last step from the corner: it was at 1918,1199.
-            Assert.True(PointerRules.PulledBack((1918, 1199), (1919, 1199), (696, 500), out var again));
+            // It was at 700,500 before. Put back there with 4 steps left, then Windows applied the last one from the corner.
+            Assert.True(PointerRules.PulledBack((1914, 1199), (1919, 1199), (700, 500), out var again));
             Assert.Equal((695, 500), again);
         }
 
         [Fact]
         public void APointerThatStayedWhereItWasPutIsLeftAlone()
         {
-            Assert.False(PointerRules.PulledBack((696, 500), (1919, 1199), (696, 500), out _));
-            Assert.False(PointerRules.PulledBack((640, 470), (1919, 1199), (696, 500), out _)); // the finger went on
+            Assert.False(PointerRules.PulledBack((696, 500), (1919, 1199), (700, 500), out _));
+            Assert.False(PointerRules.PulledBack((640, 470), (1919, 1199), (700, 500), out _)); // the finger went on
             Assert.False(PointerRules.PulledBack((1800, 1199), (1919, 1199), (1800, 1199), out _));
         }
 

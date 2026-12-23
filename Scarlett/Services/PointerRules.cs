@@ -152,13 +152,13 @@ namespace Scarlett.Services
         /// <summary>
         /// Windows can apply the very movement that showed the pointer after Scarlett has put it back, from where it was
         /// parked: it is in the corner again. True when the pointer, now at <paramref name="at"/>, is nearer to
-        /// <paramref name="corner"/> than to <paramref name="spot"/>, the place it was put; <paramref name="again"/> is that
-        /// place moved on by how far it got from the corner meanwhile.
+        /// <paramref name="corner"/> than to <paramref name="home"/>, where it was before it was parked; <paramref name="again"/>
+        /// is that place moved on by how far it is from the corner, which is all the finger did.
         /// </summary>
-        internal static bool PulledBack((int X, int Y) at, (int X, int Y) corner, (int X, int Y) spot, out (int X, int Y) again)
+        internal static bool PulledBack((int X, int Y) at, (int X, int Y) corner, (int X, int Y) home, out (int X, int Y) again)
         {
-            again = (spot.X + at.X - corner.X, spot.Y + at.Y - corner.Y);
-            return Distance(at, corner) < Distance(at, spot);
+            again = (home.X + at.X - corner.X, home.Y + at.Y - corner.Y);
+            return Distance(at, corner) < Distance(at, home);
         }
 
         private static int Distance((int X, int Y) a, (int X, int Y) b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
