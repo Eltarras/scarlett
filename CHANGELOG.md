@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: right after a restart, Scarlett could stop responding and be closed by Windows.** Windows' store for sign-ins
+  and keys can take a minute or more to answer then, and Scarlett waited for it before it drew anything. Now it starts
+  without waiting: friends, messages, achievements and Settings say they are checking and follow once Windows answers.
+  Until then nobody counts as signed out and no key as missing. Not tried on a handheld yet.
+
 - **Fixed: opened with Game Bar's Home or Library button after it was closed, Scarlett could stay behind the window in
   front.** With Windows Settings open, for example, it looked as if Scarlett never came back. It now comes to the front,
   as it already did when it was running. Not tried on a handheld yet.

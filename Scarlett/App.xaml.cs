@@ -77,6 +77,9 @@ namespace Scarlett
 
         protected override async void OnLaunched(LaunchActivatedEventArgs args)
         {
+            // Asked for first, in the background: right after Windows starts, its Credential Locker can take over a minute.
+            Services.Library.XboxFriends.PreloadSignIn();
+            SecretStore.Preload(SecretStore.SteamGridDb, SecretStore.IsThereAnyDeal);
             // The theme this start draws, decided once (Extensions.ActiveTheme): safe mode's Scarlett Default, a Debug
             // build's development theme, or the one selected in the theme store. Then its token values (nothing happens
             // for Scarlett Default), so the resources below and every window are built with them.
@@ -285,6 +288,7 @@ namespace Scarlett
             XboxMode.StopWatching();
             // The restart ends this process without the usual clean-up: the last saves first.
             SafeFile.Flush();
+            SecretStore.Flush();
             // Only returns if Windows couldn't restart Scarlett; quit then, as switching to desktop does.
             var failure = Microsoft.Windows.AppLifecycle.AppInstance.Restart(arguments);
             DebugLogger.Log($"[App] restart failed: {failure}");
