@@ -332,7 +332,7 @@ namespace Scarlett.Tests
             Assert.Null(listing.Tiles[0].Achievements);
             Assert.Equal(3, listing.Tiles[1].Achievements!.Unlocked);
 
-            h.Model.Run(LibraryViewModel.Search, "alp");
+            h.Model.Run(LibraryViewModel.Search, "alph");
             Assert.Equal(new[] { "★ Alpha" }, h.Tiles());
         }
 

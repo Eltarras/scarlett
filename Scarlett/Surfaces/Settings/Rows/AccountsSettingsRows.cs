@@ -3,6 +3,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using System;
+using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
 {
@@ -54,7 +55,8 @@ namespace Scarlett.Surfaces
                 .. ChatSwitches.Steam ? new[] { SteamChatRow() } : [],
                 new() { Label = L10n.Get("XboxFriends"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("XboxFriendsDescription"),
-                    Value = () => XboxFriends.SignedIn ? XboxFriends.Gamertag ?? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"),
+                    Value = () => XboxFriends.SignedIn ? XboxFriends.Gamertag ?? L10n.Get("SignedIn")
+                        : L10n.Get(XboxFriends.SignInUnreadable ? "Checking" : "NotSignedIn"),
                     Invoke = _signIn.OpenXboxSignIn },
                 .. ChatSwitches.Xbox ? new[] { XboxChatRow() } : [],
                 new() { Label = L10n.Get("OpenXboxApp"), Glyph = "",
@@ -113,11 +115,18 @@ namespace Scarlett.Surfaces
                     new("\uE7E8", L10n.Get("ChatWhileOpen"), L10n.Get("EpicChatOpenBody")),
                 ], EpicChat.TurnedOn, on =>
                 {
-                    if (!EpicChat.Turn(on)) Host.ShowToast(L10n.Get("EpicChatKeyNotDeleted"), NoticeKind.Error);
-                    else if (on && !EpicChat.TurnedOn) Host.ShowToast(L10n.Get("EpicChatNeedsAccount"), NoticeKind.Error); // signed out meanwhile
+                    var turned = EpicChat.TurnAsync(on);
+                    if (!on) _ = TellIfKeptAsync(turned);
+                    else if (!EpicChat.TurnedOn) Host.ShowToast(L10n.Get("EpicChatNeedsAccount"), NoticeKind.Error); // signed out meanwhile
                     Saved(nameof(ScarlettSettingsData.EpicChatAccount));
                 }),
             };
+        }
+
+        /// <summary>Windows may take a while over deleting the key; the player only hears of it when it didn't.</summary>
+        private async Task TellIfKeptAsync(Task<bool> deleted)
+        {
+            if (!await deleted) Host.ShowToast(L10n.Get("EpicChatKeyNotDeleted"), NoticeKind.Error);
         }
 
         /// <summary>Xbox messages on the Friends page: on with the Xbox sign-in, until the player turns them off (accounts).</summary>
@@ -128,16 +137,26 @@ namespace Scarlett.Surfaces
             {
                 Label = L10n.Get("XboxChat"), Glyph = "\uE8BD", Indent = true,
                 Detail = L10n.Get("XboxChatDescription"),
-                Blocked = () => XboxChat.HasAccount ? null : L10n.Get("XboxChatNeedsAccount"),
+                Blocked = () => XboxChat.HasAccount ? null : L10n.Get(XboxFriends.SignInUnreadable ? "Checking" : "XboxChatNeedsAccount"),
                 IsOn = () => XboxChat.TurnedOn,
                 Adjust = _ => { d.XboxChatOff = !d.XboxChatOff; Saved(nameof(d.XboxChatOff)); },
             };
         }
 
-        /// <summary>Keeps an API key in the Credential Locker; false when Windows refused it.</summary>
-        private static bool SaveKey(string name, string? key, string setting)
+        /// <summary>Opens the page for an API key. Not while Windows hasn't said whether there is one: its box would be empty, and saving that removes the key.</summary>
+        private void EditKey(string name, string title, string hint, string? current, string setting)
         {
-            if (!SecretStore.Set(name, key)) return false;
+            if (SecretStore.Unreadable(name) && current == null) { Host.ShowToast(L10n.Format("WaitingFor0", "Windows")); return; }
+            _textEntry.EditKey(title, hint, current, key => SaveKeyAsync(name, key, setting));
+        }
+
+        /// <summary>Keeps an API key in the Credential Locker; false when Windows refused it.</summary>
+        private static async Task<bool> SaveKeyAsync(string name, string? key, string setting)
+        {
+            if (!await SecretStore.SetAsync(name, key)) return false;
+            // One an older version left in the settings file (MoveKeysToCredentialLockerAsync) is over too.
+            if (name == SecretStore.SteamGridDb) SettingsStore.Data.LegacySteamGridDbApiKey = null;
+            else SettingsStore.Data.LegacyIsThereAnyDealKey = null;
             Saved(setting);
             return true;
         }
@@ -151,12 +170,12 @@ namespace Scarlett.Surfaces
                 PadRow.Section(L10n.Get("APIKeys")),
                 new() { Label = L10n.Get("SteamGridDBAPIKey"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("SteamGridDBAPIKeyDescription"),
-                    Value = () => KeyState(d.SteamGridDbApiKey),
-                    Invoke = () => _textEntry.EditKey(L10n.Get("SteamGridDBAPIKey"), "steamgriddb.com → Preferences → API", d.SteamGridDbApiKey, v => SaveKey("SteamGridDB", v, nameof(d.SteamGridDbApiKey))) },
+                    Value = () => KeyState(SecretStore.SteamGridDb, d.SteamGridDbApiKey),
+                    Invoke = () => EditKey(SecretStore.SteamGridDb, L10n.Get("SteamGridDBAPIKey"), "steamgriddb.com → Preferences → API", d.SteamGridDbApiKey, nameof(d.SteamGridDbApiKey)) },
                 new() { Label = L10n.Get("IsThereAnyDealAPIKey"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("LookUpEpicAndGOGPricesInYourCurrency"),
-                    Value = () => KeyState(d.IsThereAnyDealKey),
-                    Invoke = () => _textEntry.EditKey(L10n.Get("IsThereAnyDealAPIKey"), "isthereanydeal.com → Apps → API key", d.IsThereAnyDealKey, v => SaveKey("IsThereAnyDeal", v, nameof(d.IsThereAnyDealKey))) },
+                    Value = () => KeyState(SecretStore.IsThereAnyDeal, d.IsThereAnyDealKey),
+                    Invoke = () => EditKey(SecretStore.IsThereAnyDeal, L10n.Get("IsThereAnyDealAPIKey"), "isthereanydeal.com → Apps → API key", d.IsThereAnyDealKey, nameof(d.IsThereAnyDealKey)) },
             ];
         }
 
@@ -171,6 +190,7 @@ namespace Scarlett.Surfaces
             int stores = (_signIn.EpicSignedIn ? 1 : 0) + (d.LinkedSteamId != null && !SteamExpired ? 1 : 0) + (XboxFriends.Available && XboxFriends.SignedIn ? 1 : 0);
             string connected = stores switch
             {
+                _ when XboxFriends.SignInUnreadable => L10n.Get("Checking"),
                 0 => L10n.Get("NoStoresConnected"),
                 1 => L10n.Get("OneStoreConnected"),
                 _ => L10n.Format("StoresConnected0", stores),
@@ -178,7 +198,8 @@ namespace Scarlett.Surfaces
             return $"{d.ProfileName ?? Environment.UserName} · {connected}";
         }
 
-        private static string KeyState(string? key) => SettingsStore.Clean(key) == null ? L10n.Get("NotSet") : L10n.Get("SetWithCheck");
+        private static string KeyState(string name, string? key) =>
+            L10n.Get(SettingsStore.Clean(key) != null ? "SetWithCheck" : SecretStore.Unreadable(name) ? "Checking" : "NotSet");
 
         private async void OpenXboxApp()
         {

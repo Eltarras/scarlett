@@ -453,7 +453,7 @@ namespace Scarlett.Surfaces
             string setting;
             if (p.Service == FriendService.Epic)
             {
-                EpicChat.Turn(on: true);
+                _ = EpicChat.TurnAsync(on: true);
                 if (!EpicChat.TurnedOn) // signed out meanwhile
                 {
                     _host.ShowToast(L10n.Get("EpicChatNeedsAccount"), NoticeKind.Error);
@@ -528,7 +528,9 @@ namespace Scarlett.Surfaces
             // Filtered to a service that isn't signed in to: the others are a trigger away.
             _filters!.Visibility = nobody && _model.SignInTo == null ? Visibility.Collapsed : Visibility.Visible;
             if (!nobody) return;
-            if (!_feed.Loaded)
+            // Nobody listed, and whether there is an Xbox sign-in isn't known yet: not the page that asks to sign in.
+            bool notKnown = !_feed.AnyLinked && FriendsStatus.Notice(_feed.States) == null && FriendsStatus.With(_feed.States, FriendServiceState.NotKnown).Count > 0;
+            if (!_feed.Loaded || notKnown)
             {
                 _nobody.Children.Add(Message("\uE716", null, L10n.Get("CheckingYourFriends"), null, null).View);
                 return;

@@ -26,7 +26,7 @@ namespace Scarlett.Services.Library
         private static readonly ChatAbilities Off = new(Read: false, Send: false, History: false, Unread: false, MaxLength: 0),
             // The longest Epic takes isn't published; others stop at 2048.
             On = new(Read: true, Send: true, History: true, Unread: true, MaxLength: 500);
-        private static readonly EpicChatKeys Keys = new(SecretStore.Get, SecretStore.Unreadable, SecretStore.Set, what => DebugLogger.Log("[Chat] Epic: " + what));
+        private static readonly EpicChatKeys Keys = new(SecretStore.ReadAsync, SecretStore.SetAsync, what => DebugLogger.Log("[Chat] Epic: " + what));
 
         private readonly EpicChatSession.RefusedToken _refused = new();
         private volatile EpicChatSession? _session;
@@ -65,17 +65,18 @@ namespace Scarlett.Services.Library
 
         /// <summary>
         /// Turned on for the account signed in now, or off, which deletes the signing key's private half from this device.
-        /// The caller saves the setting. False when Windows didn't delete it (chat is off all the same).
+        /// It counts at once, and the caller saves the setting then. The task ends when Windows has deleted the key, false
+        /// when it didn't (chat is off all the same).
         /// </summary>
-        internal static bool Turn(bool on)
+        internal static Task<bool> TurnAsync(bool on)
         {
             SettingsStore.Data.EpicChatAccount = on ? Account : null;
-            return on || ForgetKey();
+            return on ? Task.FromResult(true) : ForgetKeyAsync();
         }
 
-        private static bool ForgetKey()
+        private static async Task<bool> ForgetKeyAsync()
         {
-            bool gone = Keys.Forget();
+            bool gone = await Keys.ForgetAsync();
             DebugLogger.Log(gone ? "[Chat] Epic: no signing key on this device any more" : "[Chat] Epic: the signing key couldn't be deleted from this device");
             return gone;
         }
@@ -89,10 +90,12 @@ namespace Scarlett.Services.Library
         }
 
         /// <summary>For a build without Epic chat: a key from before isn't left behind, as nothing in Settings could delete it.</summary>
-        internal static void Drop()
+        internal static async Task DropAsync()
         {
-            if (SettingsStore.Data.EpicChatAccount == null) return;
-            if (Turn(on: false)) SettingsStore.Save();
+            // The account stays noted until the key is gone, so the next start tries again.
+            if (SettingsStore.Data.EpicChatAccount == null || !await ForgetKeyAsync()) return;
+            SettingsStore.Data.EpicChatAccount = null;
+            SettingsStore.Save();
         }
 
         public async Task LiveAsync(Action<ChatEvent> said, CancellationToken ct)
@@ -102,7 +105,7 @@ namespace Scarlett.Services.Library
             {
                 // Another account signed in since: it wasn't asked, and the key isn't its own.
                 DebugLogger.Log("[Chat] Epic: another account is signed in, so its chat is off until turned on for that one");
-                Turn(on: false);
+                _ = TurnAsync(on: false);
                 SettingsStore.Save();
                 HostEvents.SettingChanged(nameof(ScarlettSettingsData.EpicChatAccount));
                 return;

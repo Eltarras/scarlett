@@ -24,6 +24,15 @@ namespace Scarlett.Tests
         public void EveryOutcomeReadsDifferently(bool signedIn, bool lost, bool failed, int? count, bool keptFresh, string state) =>
             Assert.Equal(state, FriendsStatus.Of(signedIn, lost, failed, count, keptFresh).ToString());
 
+        [Fact]
+        public void ASignInThatIsntKnownYetIsNotSignedOut()
+        {
+            Assert.Equal(FriendServiceState.NotKnown, FriendsStatus.Of(false, lost: false, failed: false, count: null, keptFresh: false, known: false));
+            var states = States(FriendServiceState.Listed, FriendServiceState.Listed, FriendServiceState.NotKnown);
+            Assert.Null(FriendsStatus.Notice(states));
+            Assert.Empty(FriendsStatus.With(states, FriendServiceState.SignedOut));
+        }
+
         private static Dictionary<FriendService, FriendServiceState> States(FriendServiceState steam, FriendServiceState epic, FriendServiceState xbox) =>
             new() { [FriendService.Steam] = steam, [FriendService.Epic] = epic, [FriendService.Xbox] = xbox };
 

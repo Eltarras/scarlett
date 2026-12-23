@@ -46,25 +46,31 @@ namespace Scarlett.Services.Library
     /// are registered: the private half is stored before Epic is asked, and an answer that got lost is asked for again with
     /// the same one. At most one new key a day, whatever goes wrong.
     /// </summary>
-    /// <param name="set">Stores a value, or removes it for null; false when it couldn't.</param>
-    internal sealed class EpicChatKeys(Func<string, string?> get, Func<string, bool> unreadable, Func<string, string?, bool> set, Action<string> log)
+    /// <param name="read">What is stored under a name, once that is known. Not known isn't none: another key is only made where there is none.</param>
+    /// <param name="set">Stores a value, or removes it for null, in the order asked; false when it couldn't. It counts for reading at once.</param>
+    /// <param name="wait">Waits this long; only the tests use another.</param>
+    // Everything here runs on the thread of whoever asks (the UI's): only the storing itself is elsewhere.
+    internal sealed class EpicChatKeys(Func<string, Task<Secret>> read, Func<string, string?, Task<bool>> set, Action<string> log, Func<TimeSpan, Task>? wait = null)
     {
         internal const string Key = "EpicChatKey", Next = "EpicChatKeyNext";
         /// <summary>In place of the certificate until there is one, and as long: storage that can't hold it says so before Epic is asked.</summary>
         private static readonly string None = new('-', 800);
+        /// <summary>A message waits no longer than this for its key to be stored; then it isn't sent.</summary>
+        private static readonly TimeSpan StorePatience = TimeSpan.FromSeconds(15);
 
         private readonly SemaphoreSlim _one = new(1, 1);
-        /// <summary>One that couldn't be stored after all: used until Scarlett closes.</summary>
+        /// <summary>One that isn't stored yet, or couldn't be: used until it is, or Scarlett closes.</summary>
         private EpicChatKey? _unsaved;
         private int _forgotten;
 
         /// <summary>Deletes what is kept. False when it couldn't be.</summary>
-        public bool Forget()
+        public async Task<bool> ForgetAsync()
         {
             _unsaved = null;
             _forgotten++;
-            bool key = set(Key, null), next = set(Next, null);
-            return key && next;
+            // Both asked for now, so that nothing stored from here on is what they delete.
+            Task<bool> key = set(Key, null), next = set(Next, null);
+            return await key & await next;
         }
 
         /// <summary>The account's key, for a message being sent now; null when there is none to use, and nothing is sent.</summary>
@@ -74,23 +80,37 @@ namespace Scarlett.Services.Library
             await _one.WaitAsync();
             try
             {
-                var kept = _unsaved ?? EpicChatKey.Load(get(Key));
+                // Turned off while anything below is waited for: nothing is asked of Epic or stored any more, and nothing is sent.
+                int before = _forgotten;
+                var kept = _unsaved;
                 if (kept?.Usable(me, now()) == true) return kept;
-                var next = EpicChatKey.Load(get(Next));
-                if (unreadable(Key) || unreadable(Next))
+                if (kept == null)
                 {
-                    // There may be one: another isn't registered for that.
-                    log("the signing key couldn't be read, nothing sent");
-                    return null;
+                    var stored = await read(Key);
+                    if (before != _forgotten) return null;
+                    if (stored.State == SecretState.NotKnown) return Unread();
+                    kept = EpicChatKey.Load(stored.Value);
+                    if (kept?.Usable(me, now()) == true) return kept;
                 }
+                var waiting = await read(Next);
+                if (before != _forgotten) return null;
+                if (waiting.State == SecretState.NotKnown) return Unread();
+                var next = EpicChatKey.Load(waiting.Value);
                 // Past half its life, but its certificate still holds.
                 var old = kept != null && kept.Account == me && now() - kept.Made < TimeSpan.FromDays(55) && kept.Made - now() < TimeSpan.FromDays(1) ? kept : null;
                 if (next == null || next.Account != me || now() - next.Made >= TimeSpan.FromDays(1) || next.Made - now() >= TimeSpan.FromDays(1))
                 {
                     next = new EpicChatKey(me, RandomNumberGenerator.GetBytes(32), now(), None);
-                    if (!set(Next, next.Save())) return old;
+                    // Stored for certain, not only on its way, before Epic is asked.
+                    var storing = set(Next, next.Save());
+                    bool there = await Task.WhenAny(storing, (wait ?? Task.Delay)(StorePatience)) == storing && await storing;
+                    if (before != _forgotten) return null;
+                    if (!there)
+                    {
+                        log("a new signing key couldn't be stored, so Epic wasn't asked for one");
+                        return old;
+                    }
                 }
-                int before = _forgotten;
                 string certificate;
                 try { certificate = await register(next.Seed); }
                 catch (Exception ex) when (ex is not ChatRefusedException)
@@ -98,19 +118,29 @@ namespace Scarlett.Services.Library
                     log($"signing key not registered ({ex.GetType().Name})");
                     return before == _forgotten ? old : null;
                 }
-                // Turned off meanwhile: not kept, and nothing is sent.
                 if (before != _forgotten) return null;
                 var made = next with { Made = now(), Certificate = certificate };
-                if (set(Key, made.Save()))
-                {
-                    _unsaved = null;
-                    set(Next, null);
-                }
-                else _unsaved = made;
+                _unsaved = made;
                 log("a signing key was registered for this device");
+                _ = StoreAsync(made, before);
                 return made;
             }
             finally { _one.Release(); }
+
+            EpicChatKey? Unread()
+            {
+                // There may be one: another isn't registered for that.
+                log("the signing key couldn't be read, nothing sent");
+                return null;
+            }
+        }
+
+        /// <summary>The message needn't wait for this: its private half is stored already, and the key is used from here meanwhile.</summary>
+        private async Task StoreAsync(EpicChatKey made, int before)
+        {
+            if (!await set(Key, made.Save()) || before != _forgotten) return;
+            if (_unsaved == made) _unsaved = null;
+            await set(Next, null);
         }
     }
 

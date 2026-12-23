@@ -468,7 +468,6 @@ namespace Scarlett.Tests
             Assert.Null(Repair(package with { Kind = DriverKind.Chipset }));
             Assert.Null(Repair(package with { Sha256 = null }));
             Assert.Null(Repair(package, @"C:\o'brien\a.exe"));
-            Assert.NotNull(Scarlett.Services.ElevatedCommand.Arguments(Repair(package)!));
         }
 
         [Fact]

@@ -1,5 +1,6 @@
 using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.Crypto.Signers;
+using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Surfaces;
 using System;
@@ -413,13 +414,16 @@ namespace Scarlett.Tests
             public bool Full, Unreadable;
             public readonly EpicChatKeys Keys;
 
-            public Kept() => Keys = new EpicChatKeys(name => Unreadable ? null : Values.GetValueOrDefault(name), _ => Unreadable, (name, value) =>
+            /// <summary>While set, what is stored counts for reading, and whether it was kept isn't said yet.</summary>
+            public TaskCompletionSource<bool>? Slow;
+
+            public Kept(Func<TimeSpan, Task>? wait = null) => Keys = new EpicChatKeys(name => Task.FromResult(Unreadable ? default : Secret.Of(Values.GetValueOrDefault(name))), (name, value) =>
             {
-                if (value != null && Full) return false; // as SecretStore: what was stored before stays
+                if (value != null && Full) return Task.FromResult(false); // as SecretStore: what was stored before stays
                 if (value != null) Values[name] = value;
                 else Values.Remove(name);
-                return true;
-            }, _ => { });
+                return Slow?.Task ?? Task.FromResult(true);
+            }, _ => { }, wait ?? (_ => new TaskCompletionSource().Task));
         }
 
         [Fact]
@@ -469,10 +473,90 @@ namespace Scarlett.Tests
             var answer = new TaskCompletionSource<string>();
             var asking = kept.Keys.ForAsync(Me, _ => answer.Task, () => Now);
             Assert.Single(kept.Values); // stored before Epic is asked
-            Assert.True(kept.Keys.Forget());
+            Assert.True(await kept.Keys.ForgetAsync());
             answer.SetResult("cert");
             Assert.Null(await asking.WaitAsync(Soon));
             Assert.Empty(kept.Values);
+        }
+
+        [Fact]
+        public async Task EpicIsNotAskedUntilWindowsHasTheKeyForCertain()
+        {
+            int asked = 0;
+            Task<string> Ask(byte[] _) { asked++; return Task.FromResult("cert"); }
+            var kept = new Kept { Slow = new() };
+            var asking = kept.Keys.ForAsync(Me, Ask, () => Now);
+            Assert.Equal((1, 0), (kept.Values.Count, asked)); // it counts here already, but could still be refused
+            kept.Slow.SetResult(true);
+            Assert.NotNull(await asking.WaitAsync(Soon));
+            Assert.Equal(1, asked);
+
+            var refused = new Kept { Slow = new() };
+            asking = refused.Keys.ForAsync(Me, Ask, () => Now);
+            refused.Slow.SetResult(false);
+            Assert.Null(await asking.WaitAsync(Soon));
+            // Neither is a message left waiting for good.
+            Assert.Null(await new Kept(_ => Task.CompletedTask) { Slow = new() }.Keys.ForAsync(Me, Ask, () => Now).WaitAsync(Soon));
+            Assert.Equal(1, asked);
+        }
+
+        [Fact]
+        public async Task TurnedOffWhileTheKeyIsBeingStoredEpicIsNotAsked()
+        {
+            int asked = 0;
+            var kept = new Kept { Slow = new() };
+            var asking = kept.Keys.ForAsync(Me, _ => { asked++; return Task.FromResult("cert"); }, () => Now);
+            var forgetting = kept.Keys.ForgetAsync();
+            Assert.Empty(kept.Values);
+            kept.Slow.SetResult(true);
+            Assert.True(await forgetting.WaitAsync(Soon));
+            Assert.Null(await asking.WaitAsync(Soon));
+            Assert.Equal(0, asked);
+        }
+
+        /// <summary>Windows' store, holding every read until it opens, as right after a restart.</summary>
+        private sealed class LateVault : ISecretVault
+        {
+            public readonly ManualResetEventSlim Open = new(false);
+            public readonly ConcurrentDictionary<string, string> Kept = new();
+
+            public string? Read(string name)
+            {
+                Open.Wait();
+                return Kept.GetValueOrDefault(name);
+            }
+
+            public void Write(string name, string? value)
+            {
+                Open.Wait();
+                if (value == null) Kept.TryRemove(name, out _);
+                else Kept[name] = value;
+            }
+        }
+
+        [Fact]
+        public async Task AKeyWindowsHasNotGivenYetIsNeverReplacedByAnother()
+        {
+            var stored = new EpicChatKey(Me, MySeed, Now, "cert");
+            var vault = new LateVault();
+            vault.Kept[EpicChatKeys.Key] = stored.Save();
+            var cache = new SecretCache(vault, _ => { });
+            int asked = 0;
+            Task<string> Never(byte[] _) { asked++; return Task.FromResult("other"); }
+            TimeSpan? patience = TimeSpan.FromMilliseconds(50);
+            var keys = new EpicChatKeys(name => cache.AskAsync(name, patience), cache.WriteAsync, _ => { });
+            try
+            {
+                Assert.Null(await keys.ForAsync(Me, Never, () => Now).WaitAsync(Soon)); // not known: nothing is sent
+            }
+            finally { vault.Open.Set(); }
+            patience = null;
+            Assert.Equal(stored.Save(), (await keys.ForAsync(Me, Never, () => Now).WaitAsync(Soon))!.Save());
+            Assert.Equal(0, asked);
+
+            // Turned off: gone from Windows once the task ends.
+            Assert.True(await keys.ForgetAsync().WaitAsync(Soon));
+            Assert.Empty(vault.Kept);
         }
 
         [Fact]
