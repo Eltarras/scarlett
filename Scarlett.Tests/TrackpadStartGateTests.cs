@@ -44,7 +44,11 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void SwitchedOffMeansOff() => Assert.False(TrackpadStartGate.On(OverScarlett with { Chosen = false }));
+        public void SwitchedOffMeansOff()
+        {
+            Assert.False(TrackpadStartGate.On(OverScarlett with { Chosen = false }));
+            Assert.Equal("switched off", TrackpadStartGate.Why(OverScarlett with { Chosen = false }));
+        }
 
         [Theory]
         [InlineData(true)]

@@ -231,6 +231,17 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void APieceAfterASlowStartThatWindowsMovedNeedsNoThreeMillimetresEither()
+        {
+            var pad = new Pad(Go2);
+            pad.Stroke(2, 14, 2, 0, 400); // Windows took over half a millimetre in
+            Assert.Equal(0, pad.SentX);
+            pad.Id = 2;
+            pad.Stroke(4, 14, 2, 0, 20);
+            Assert.InRange(pad.SentX, 25, 27); // 2 mm; 2.5 with the start of the first piece
+        }
+
+        [Fact]
         public void WindowsLastMovementForOnePieceDoesNotStopTheNext()
         {
             var pad = new Pad(Go2);
@@ -268,6 +279,18 @@ namespace Scarlett.Tests
             pad.Now += 4;
             pad.Send();
             Assert.InRange(pad.SentX, 318, 320);
+            Assert.Equal(0, pad.SentY);
+        }
+
+        [Fact]
+        public void AnImpossiblePlaceInTheMiddleOfAStrokeLosesNoneOfIt()
+        {
+            var pad = new Pad(Never);
+            pad.Stroke(2, 14, 12, 0, 36, lift: false);
+            pad.Send(new PadFinger(1, true, false, 1792, 1792));
+            pad.Now += 4;
+            pad.Stroke(16, 14, 10, 0, 32); // the finger went on meanwhile
+            Assert.InRange(pad.SentX, 318, 320); // 24 mm
             Assert.Equal(0, pad.SentY);
         }
 
