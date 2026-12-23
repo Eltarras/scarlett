@@ -238,6 +238,10 @@
     <Compile Include="../Scarlett/Services/TrackpadStartRules.cs" Link="Services/TrackpadStartRules.cs" />
     <Compile Include="../Scarlett/Services/TrackpadStartGate.cs" Link="Services/TrackpadStartGate.cs" />
     <Compile Include="../Scarlett/Services/TrackpadStartSpeed.cs" Link="Services/TrackpadStartSpeed.cs" />
+    <!-- Scarlett's own palm rejection on a trackpad, counting only -->
+    <Compile Include="../Scarlett/Services/PalmRules.cs" Link="Services/PalmRules.cs" />
+    <Compile Include="../Scarlett/Services/PalmLog.cs" Link="Services/PalmLog.cs" />
+    <Compile Include="../Scarlett/Services/WindowsPalmRules.cs" Link="Services/WindowsPalmRules.cs" />
     <Compile Include="../Scarlett/Services/LosslessScalingRules.cs" Link="Services/LosslessScalingRules.cs" />
     <Compile Include="../Scarlett/Services/ReleaseNotes.cs" Link="Services/ReleaseNotes.cs" />
     <Compile Include="../Scarlett/Services/UpdateFlow.cs" Link="Services/UpdateFlow.cs" />

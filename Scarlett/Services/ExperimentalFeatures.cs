@@ -44,6 +44,11 @@ namespace Scarlett.Services
         /// (TrackpadStart). Off, the trackpad is read by nobody and nothing is sent, whatever was chosen.
         /// </summary>
         QuickerTrackpad,
+        /// <summary>
+        /// Legion Go 2: Settings → Controller → Palm rejection: Windows' own off while Scarlett runs, and Scarlett's own
+        /// counting in the log what it would ignore (PalmWatch). Off, Windows' setting is given back and nothing is counted.
+        /// </summary>
+        TrackpadPalmRejection,
     }
 
     internal static partial class ExperimentalFeatures

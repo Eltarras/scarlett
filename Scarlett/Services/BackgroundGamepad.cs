@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Windows.Gaming.Input;
@@ -46,6 +47,11 @@ namespace Scarlett.Services
         // Scarlett's own screens, in front: read next to Windows.Gaming.Input, to notice (and get past) the times it
         // lists the controller and reads nothing from it (ControllerInput).
         private static volatile bool _frontInput;
+        /// <summary>The right stick this far out of its middle is in use: past any stick's drift.</summary>
+        private const double RightStickUsed = 0.2;
+        // When the right stick and A, B, X, Y were last seen in use (or being let go), Stopwatch milliseconds. Under Lock.
+        private static double _stickAt = double.NegativeInfinity, _faceAt = double.NegativeInfinity;
+
         /// <summary>Set when a report shows the controller in use (or just let go): desktop controls' thread waits on it.</summary>
         private static readonly AutoResetEvent Arrived = new(false);
         private static int _chordSeen;
@@ -213,6 +219,31 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// What the right hand does on the controllers now, and when it last did: what a touch on a trackpad under the right
+        /// stick is judged by (PalmRules). Only as true as what is listened to: Scarlett in front, or desktop controls on.
+        /// </summary>
+        internal static RightHand RightHand
+        {
+            get
+            {
+                bool stick = false, face = false;
+                lock (Lock)
+                {
+                    foreach (var reading in Readings.Values)
+                    {
+                        stick |= UsesRightStick(reading);
+                        face |= UsesFace(reading);
+                    }
+                    return new RightHand(stick, face, _stickAt, _faceAt);
+                }
+            }
+        }
+
+        private static bool UsesRightStick(Reading r) => Math.Abs(r.RightX) > RightStickUsed || Math.Abs(r.RightY) > RightStickUsed;
+
+        private static bool UsesFace(Reading r) => (r.Buttons & (GamepadButtons.A | GamepadButtons.B | GamepadButtons.X | GamepadButtons.Y)) != 0;
+
+        /// <summary>
         /// One raw report, handed over by DualSenseInput's listener — the process's one window for the gamepad and
         /// joystick classes, since Raw Input delivers a class to no more than one window per process. Decoded into
         /// <see cref="Readings"/> while any feature has this listening, and dropped otherwise, as before.
@@ -287,7 +318,12 @@ namespace Scarlett.Services
                 lock (Lock)
                 {
                     if (!_active) return;
-                    wake = InUse(reading) || (Readings.TryGetValue(head.hDevice, out var before) && (InUse(before) || before.Buttons != reading.Buttons));
+                    bool known = Readings.TryGetValue(head.hDevice, out var before);
+                    wake = InUse(reading) || (known && (InUse(before) || before.Buttons != reading.Buttons));
+                    // The report that lets go counts too: from there on the hand is free.
+                    double now = Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency;
+                    if (UsesRightStick(reading) || (known && UsesRightStick(before))) _stickAt = now;
+                    if (UsesFace(reading) || (known && UsesFace(before))) _faceAt = now;
                     Readings[head.hDevice] = reading;
                 }
                 if (wake && _desktopInput) Arrived.Set();

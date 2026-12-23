@@ -7895,6 +7895,12 @@ X / Y · X / Y
   <data name="QuickerTrackpadDescription" xml:space="preserve">
     <value>تحرّك السحبات السريعة المؤشر من لحظتها الأولى. يتجاهل Windows بداية كل حركة، لذا قد لا تفعل الحركة القصيرة شيئًا؛ يرسل Scarlett الجزء الناقص، على شاشاته الخاصة ومع تحكم سطح المكتب. لا يعمل أبدًا في الألعاب الأخرى، ولا أثناء تشغيل لعبة فيها مكافحة غش.</value>
   </data>
+  <data name="TrackpadPalmRejection" xml:space="preserve">
+    <value>رفض راحة اليد من Scarlett (تجريبي)</value>
+  </data>
+  <data name="TrackpadPalmRejectionDescription" xml:space="preserve">
+    <value>يتوقف رفض راحة اليد في Windows أثناء تشغيل Scarlett ويعود عند إغلاقه. أما رفض Scarlett فلا يمنع شيئًا بعد: يكتب في سجله فقط اللمسات التي كان سيتجاهلها والسبب، دون موضعها على لوحة اللمس أبدًا.</value>
+  </data>
   <data name="LegionTouchpadNote" xml:space="preserve">
     <value>تجريبي على هذا الجهاز. يتبع البروتوكول الموثق لمشاريع مفتوحة المصدر، ولم تتم تجربته على Legion Go بعد.</value>
     <comment>Controller settings — note under the touchpad switch on a Legion Go, whose controller support is experimental</comment>

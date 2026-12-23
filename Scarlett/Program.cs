@@ -22,6 +22,8 @@ namespace Scarlett
         {
             // The power button daemon is this executable with a flag: no WinUI, no single-instance key.
             if (Services.Sleep.PowerButtonDaemon.IsDaemonLaunch(args)) return Services.Sleep.PowerButtonDaemon.Run(args);
+            // The same for the watcher that gives Windows' touchpad sensitivity back should Scarlett crash.
+            if (WindowsPalmRejection.IsWatcher(args)) return WindowsPalmRejection.Watch(args);
             WinRT.ComWrappersSupport.InitializeComWrappers();
             AppLanguage.Capture();
 

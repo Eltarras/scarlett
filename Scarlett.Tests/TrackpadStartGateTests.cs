@@ -44,6 +44,17 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void CountingForPalmRejectionHasTheSamePlacesAndAFeatureOfItsOwn()
+        {
+            var counting = OverScarlett with { Feature = ExperimentalFeature.TrackpadPalmRejection };
+            Assert.True(TrackpadStartGate.On(counting));
+            Assert.False(TrackpadStartGate.On(counting with { Channel = UpdateChannel.Stable }));
+            Assert.False(TrackpadStartGate.On(counting with { ScarlettScreen = false }));
+            Assert.False(TrackpadStartGate.On(counting with { AntiCheat = null }));
+            Assert.False(TrackpadStartGate.Offered(UpdateChannel.Experimental, "legion-go", ExperimentalFeature.TrackpadPalmRejection));
+        }
+
+        [Fact]
         public void SwitchedOffMeansOff() => Assert.False(TrackpadStartGate.On(OverScarlett with { Chosen = false }));
 
         [Theory]

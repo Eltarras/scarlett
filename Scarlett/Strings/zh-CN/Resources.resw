@@ -7895,6 +7895,12 @@ X / Y · X / Y
   <data name="QuickerTrackpadDescription" xml:space="preserve">
     <value>快速轻扫从一开始就能移动指针。Windows 会忽略每次滑动的开头，因此短促的轻扫可能毫无反应；在 Scarlett 自己的界面上以及使用桌面控制时，Scarlett 会补上缺少的部分。绝不用于其他游戏，带反作弊的游戏运行时也绝不启用。</value>
   </data>
+  <data name="TrackpadPalmRejection" xml:space="preserve">
+    <value>Scarlett 防误触（实验性）</value>
+  </data>
+  <data name="TrackpadPalmRejectionDescription" xml:space="preserve">
+    <value>Scarlett 运行时会关闭 Windows 自带的防误触功能，并在关闭 Scarlett 时恢复。Scarlett 自己的防误触目前不会拦截任何操作：只在日志中记录它本会忽略哪些触摸以及原因，绝不记录触摸位置。</value>
+  </data>
   <data name="LegionTouchpadNote" xml:space="preserve">
     <value>此设备上为实验性功能。依据开源项目记录的协议实现，尚未在 Legion Go 上试过。</value>
     <comment>Controller settings — note under the touchpad switch on a Legion Go, whose controller support is experimental</comment>

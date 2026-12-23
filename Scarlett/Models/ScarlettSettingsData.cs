@@ -439,6 +439,11 @@ namespace Scarlett.Models
         /// </summary>
         public bool QuickerTrackpad { get; set; } = true;
         /// <summary>
+        /// Settings → Controller → Palm rejection (experimental, Legion Go 2): Windows' own off while Scarlett runs, and
+        /// Scarlett's own counting (PalmWatch). On by default. Does nothing on Stable (ExperimentalFeature.TrackpadPalmRejection).
+        /// </summary>
+        public bool TrackpadPalmRejection { get; set; } = true;
+        /// <summary>
         /// The order of the menu's tabs as the player arranged it (Settings → In game → Arrange tabs), by key: a built-in
         /// tab's entry ID ("game", "system") or a plugin tab's ("pluginid/tabid"). A plugin tab's key stays while its
         /// plugin is off or removed, so it comes back in its place. Null: Scarlett's own order, plugin tabs after
