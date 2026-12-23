@@ -20,21 +20,21 @@ namespace Scarlett.Services.Power
         /// The player's limits on a power source, for <see cref="PowerBoost.For"/>: per level (<paramref name="watts"/>: what
         /// each stands for there), null where the maker's apply. An entry that can't be one is left out.
         /// </summary>
-        internal static BoostLimits?[] Own(IReadOnlyDictionary<string, int[]>? saved, IReadOnlyList<int> watts, PowerSource source, string? except = null)
+        internal static BoostLimits?[] Own(IReadOnlyDictionary<string, List<int>>? saved, IReadOnlyList<int> watts, PowerSource source, string? except = null)
         {
             var own = new BoostLimits?[Levels.Length];
             for (int i = 0; saved != null && i < Levels.Length && i < watts.Count; i++)
-                if (Levels[i] != except && watts[i] > 0 && saved.TryGetValue(Key(Levels[i], source), out var limits) && limits is { Length: 2 })
+                if (Levels[i] != except && watts[i] > 0 && saved.TryGetValue(Key(Levels[i], source), out var limits) && limits is { Count: 2 })
                     own[i] = new BoostLimits(watts[i], limits[0], limits[1]);
             return own;
         }
 
         /// <summary>A level's limits now, the player's or the maker's.</summary>
-        internal static BoostLimits Of(string level, IReadOnlyDictionary<string, int[]>? saved, IReadOnlyList<int> watts, PowerSource source, BoostTable table) =>
+        internal static BoostLimits Of(string level, IReadOnlyDictionary<string, List<int>>? saved, IReadOnlyList<int> watts, PowerSource source, BoostTable table) =>
             PowerBoost.For(watts[Array.IndexOf(Levels, level)], table, Own(saved, watts, source));
 
         /// <summary>A level's limits without anything set for it: the maker's, or between them for other watts.</summary>
-        internal static BoostLimits Makers(string level, IReadOnlyDictionary<string, int[]>? saved, IReadOnlyList<int> watts, PowerSource source, BoostTable table) =>
+        internal static BoostLimits Makers(string level, IReadOnlyDictionary<string, List<int>>? saved, IReadOnlyList<int> watts, PowerSource source, BoostTable table) =>
             PowerBoost.For(watts[Array.IndexOf(Levels, level)], table, Own(saved, watts, source, except: level));
 
         /// <summary>
@@ -46,11 +46,11 @@ namespace Scarlett.Services.Power
             : now with { Slow = Math.Clamp(now.Slow + dir, now.Steady, Math.Max(now.Steady, Math.Min(now.Fast, most.Slow))) };
 
         /// <summary>The settings with a level's limits set, or no longer kept when they are the <paramref name="makers"/>. A new dictionary.</summary>
-        internal static Dictionary<string, int[]> With(IReadOnlyDictionary<string, int[]>? saved, string level, PowerSource source, BoostLimits limits, BoostLimits makers)
+        internal static Dictionary<string, List<int>> With(IReadOnlyDictionary<string, List<int>>? saved, string level, PowerSource source, BoostLimits limits, BoostLimits makers)
         {
-            var next = saved == null ? new Dictionary<string, int[]>() : new Dictionary<string, int[]>(saved);
+            var next = saved == null ? new Dictionary<string, List<int>>() : new Dictionary<string, List<int>>(saved);
             if (limits == makers) next.Remove(Key(level, source));
-            else next[Key(level, source)] = new[] { limits.Slow, limits.Fast };
+            else next[Key(level, source)] = new List<int> { limits.Slow, limits.Fast };
             return next;
         }
     }

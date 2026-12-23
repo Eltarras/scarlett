@@ -1113,7 +1113,7 @@ namespace Scarlett.Services.Power
             if (BoostLimitsChanged) SaveBoostLimits(null, "back to the maker's");
         }
 
-        private static void SaveBoostLimits(Dictionary<string, int[]>? limits, string what)
+        private static void SaveBoostLimits(Dictionary<string, List<int>>? limits, string what)
         {
             SettingsStore.Data.BoostLimits = limits is { Count: > 0 } ? limits : null;
             SettingsStore.Save();

@@ -505,7 +505,7 @@ namespace Scarlett.Models
         /// missing has the maker's (Services.Power.BoostSettings).
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public Dictionary<string, int[]>? BoostLimits { get; set; }
+        public Dictionary<string, List<int>>? BoostLimits { get; set; }
         /// <summary>CPU boost turned off from Scarlett: the power plans Scarlett switches to get boost off too, until it's turned on or control is handed back.</summary>
         public bool CpuBoostOff { get; set; }
         /// <summary>Each power plan's boost values ("ac,dc", by plan GUID) from before Scarlett turned boost off, put back afterwards.</summary>

@@ -11,7 +11,7 @@ namespace Scarlett.Tests
         private static readonly BoostTable Table = MakerLimits.Ally("RC73X", Battery)!;
         private static readonly int[] Watts = { 13, 17, 25 };
 
-        private static Dictionary<string, int[]> Saved(string key, params int[] limits) => new() { [key] = limits };
+        private static Dictionary<string, List<int>> Saved(string key, params int[] limits) => new() { [key] = new(limits) };
 
         [Fact]
         public void ALevelSetApartIsUsedOnItsOwnPowerSourceOnly()
