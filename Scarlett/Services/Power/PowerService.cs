@@ -1634,10 +1634,13 @@ namespace Scarlett.Services.Power
         /// <see cref="LaunchIdentity.IsRunning"/>). What closing, freezing and the clip recorder take is
         /// <see cref="GameProcessIds"/>, the wider set.
         /// </summary>
-        public static bool IsGameRunning(Game g)
+        public static bool IsGameRunning(Game g) => RunningAmong(new[] { g }).Count > 0;
+
+        /// <summary>The keys of these games that are running (<see cref="IsGameRunning"/>), from one list of processes. Any thread.</summary>
+        internal static HashSet<string> RunningAmong(IReadOnlyList<Game> games)
         {
-            var dir = GameIdentity.Folder(g);
-            var programs = GameIdentity.Programs(g);
+            var left = games.Select(g => (Game: g, Dir: GameIdentity.Folder(g), Programs: GameIdentity.Programs(g))).ToList();
+            var running = new HashSet<string>();
             foreach (var proc in Process.GetProcesses())
             {
                 using (proc)
@@ -1645,10 +1648,11 @@ namespace Scarlett.Services.Power
                     int pid = proc.Id;
                     if (pid <= 4 || pid == Environment.ProcessId) continue;
                     var (path, family) = DescribeCached(proc);
-                    if (LaunchIdentity.IsRunning(g, dir, programs, path, family)) return true;
+                    left.RemoveAll(g => LaunchIdentity.IsRunning(g.Game, g.Dir, g.Programs, path, family) && running.Add(g.Game.Key));
+                    if (left.Count == 0) break;
                 }
             }
-            return false;
+            return running;
         }
 
         internal static Game? GameForForegroundProcess(int pid) => LibraryEntryForProcess(pid, LibraryService.Games);

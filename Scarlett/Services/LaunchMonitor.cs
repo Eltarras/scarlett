@@ -382,7 +382,7 @@ namespace Scarlett.Services
         {
             // The title running as itself (see LaunchIdentity.IsRunning), not a launcher of its that belongs to the
             // title: a client's launcher left in the game's folder must not hold the hand-over open after the game closed.
-            var all = Snapshot();
+            var all = Snapshot(remember: true);
             bool running = all.Any(p => p.Running && p.Launcher == null);
             if (!running)
             {
@@ -431,8 +431,20 @@ namespace Scarlett.Services
 
         private sealed record Proc(uint Pid, string Name, string? Path, bool IsGame, bool Running, string? Launcher, DateTime? Started);
 
-        private List<Proc> Snapshot()
+        /// <summary>
+        /// What the last <see cref="GameRunning"/> look read of the processes that aren't the title's, so the next needn't
+        /// open them all again: only of processes still in the list, and none that couldn't be read.
+        /// </summary>
+        private Dictionary<uint, (uint Parent, string Name, string Path, string? Family, DateTime Started)> _described = new();
+
+        /// <param name="remember">
+        /// The watch on a running game, every two seconds for as long as it is played: take what the last look read of a
+        /// process with the same id, parent and name. The title's own are always read again, as an id Windows has handed
+        /// on shows only in the start time. A launch's polls read everything.
+        /// </param>
+        private List<Proc> Snapshot(bool remember = false)
         {
+            var described = new Dictionary<uint, (uint Parent, string Name, string Path, string? Family, DateTime Started)>();
             var all = new List<Proc>();
             var running = new List<ProcessEntry>();
             var paths = new Dictionary<uint, string?>();
@@ -452,7 +464,13 @@ namespace Scarlett.Services
                 if (pid <= 4 || pid == Environment.ProcessId) continue;
                 parents[pid] = parent;
                 _everSeen.Add(pid);
-                var (path, family, started) = Describe(pid);
+                string? path, family;
+                DateTime? started;
+                if (remember && _described.TryGetValue(pid, out var known) && known.Parent == parent && known.Name == name
+                    && !_family.Contains(pid) && !LaunchIdentity.Matches(_game, _dir, _programs, known.Path, known.Family))
+                    (path, family, started) = (known.Path, known.Family, known.Started);
+                else (path, family, started) = Describe(pid);
+                if (remember && path != null && started is DateTime at) described[pid] = (parent, name, path, family, at);
                 bool isGame = LaunchIdentity.Matches(_game, _dir, _programs, path, family);
                 bool isRunning = LaunchIdentity.IsRunning(_game, _dir, _programs, path, family);
                 string? launcher = null;
@@ -558,6 +576,7 @@ namespace Scarlett.Services
                 var started = all.Select(q => (q.Pid, parents.GetValueOrDefault(q.Pid), RecordedParent(q.Pid), q.Name, q.Started)).ToList();
                 _adoption.Update(started, n => NeverTheGame.Contains(n) || BackgroundHelpers.Contains(n));
             }
+            _described = described;
             _paths = paths;
             _gamePids = gamePids;
             _folderLaunchers = folderLaunchers;

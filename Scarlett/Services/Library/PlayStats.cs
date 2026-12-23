@@ -155,7 +155,18 @@ namespace Scarlett.Services.Library
             BeginWatch(g, viaLegendary);
         }
 
-        private static void OnTick()
+        private static bool _ticking;
+
+        private static async void OnTick()
+        {
+            if (_ticking) return; // the last look is still under way: the next tick counts this one's time too
+            _ticking = true;
+            try { await CountAsync(); }
+            catch (Exception ex) { DebugLogger.Log($"[Playtime] check failed: {ex.Message}"); }
+            finally { _ticking = false; }
+        }
+
+        private static async Task CountAsync()
         {
             var now = DateTime.UtcNow;
             // A game started some other way (the Xbox app, a shortcut) that's in front: time it too.
@@ -165,10 +176,17 @@ namespace Scarlett.Services.Library
                 BeginWatch(front, viaLegendary: false);
             }
 
+            if (_sessions.Count == 0) return;
+            // Listing and opening every process takes a while: off the UI thread, once for all sessions.
+            var sessions = _sessions.Values.ToList();
+            var up = await Task.Run(() => PowerService.RunningAmong(sessions.Select(s => s.Game).ToList()));
+
             bool ended = false, added = false;
-            foreach (var s in _sessions.Values.ToList())
+            foreach (var s in sessions)
             {
-                bool running = PowerService.IsGameRunning(s.Game);
+                // Started again meanwhile: a new session, which the next tick counts from its own start.
+                if (!_sessions.TryGetValue(s.Game.Key, out var current) || current != s) continue;
+                bool running = up.Contains(s.Game.Key);
                 // Sleep or a long stall: count at most one tick and a half, so a night asleep isn't playtime.
                 var elapsed = TimeSpan.FromTicks(Math.Min((now - s.LastTick).Ticks, Tick.Ticks * 3 / 2));
                 s.LastTick = now;

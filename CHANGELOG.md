@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Less work beside a running game.** The clip recorder behind Quick Resume's clips takes and packs each frame with
+  less processor time, and keeps its buffers between frames; the clips look the same, except that very small text is a
+  little rougher. The watch that brings you back to Home when a game closes reads fewer programs again each time, play
+  time is counted off the thread that draws Scarlett, and the overlay's graphics load is one reading instead of one per
+  program, which also notices a newly started game sooner. Not tried on a handheld yet.
+
 - **Settings opens faster and moves more smoothly.** Moving through the categories and their rows redrew the button
   hints and the whole pane on the right at every press, and opening Settings drew every category's rows before showing
   the first. Now only what changed is drawn, a category's rows are made when you first go to it and kept while Settings
