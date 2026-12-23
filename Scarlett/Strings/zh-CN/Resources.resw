@@ -3454,6 +3454,70 @@ X / Y · X / Y
     <value>Windows 未接受 CPU 加速的更改。</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="StopBoosting" xml:space="preserve">
+    <value>停止功率提升</value>
+    <comment>The setting that holds every power limit level, without the slow and fast limits above it: Settings → Performance, a Command Center tile, the game preset editor, the update screen. Not CPU boost (CpuBoost), so the two names must stay apart</comment>
+  </data>
+  <data name="StopBoostingDescription0" xml:space="preserve">
+    <value>功率限制是芯片最终稳定的瓦数。芯片可以短时间超过它，依据是 {0} 的做法：游戏加载可能更快，但更耗电，风扇也可能更响。开启后，芯片会保持在限制以内。CPU 加速是另一项设置。</value>
+    <comment>Line under Stop boosting; {0} is the maker's software (Armoury Crate, Legion Space)</comment>
+  </data>
+  <data name="StopBoostingNotChanged" xml:space="preserve">
+    <value>无法更改“停止功率提升”。</value>
+    <comment>Toast: Stop boosting couldn't be changed</comment>
+  </data>
+  <data name="BoostsUpTo0" xml:space="preserve">
+    <value>短时最高 {0} W</value>
+    <comment>Beside a power limit ("7 W"), small: how high the chip may go for a short while; {0} is watts. Short: it shares a line on the Power tile</comment>
+  </data>
+  <data name="NoBoost" xml:space="preserve">
+    <value>不提升</value>
+    <comment>Beside a power limit, small: the chip stays at it (Stop boosting, Dynamic, Battery life). Short</comment>
+  </data>
+  <data name="UpdateBoostTitle" xml:space="preserve">
+    <value>功耗档位现在会短时提升</value>
+    <comment>Update screen, title of the page about power levels that boost</comment>
+  </data>
+  <data name="UpdateBoostBody0" xml:space="preserve">
+    <value>此前 Scarlett 让芯片严格保持在限制上。现在它可以短时间超过限制，依据是 {0} 的做法，然后回到限制。</value>
+    <comment>Update screen, under UpdateBoostTitle; {0} is the maker's software (Armoury Crate, Legion Space)</comment>
+  </data>
+  <data name="UpdateBoostFaster" xml:space="preserve">
+    <value>可能更快</value>
+    <comment>Update screen, first point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostFasterDescription" xml:space="preserve">
+    <value>加载、菜单和突然变重的场景会得到更多功率。长时间游玩时仍保持您的限制。</value>
+    <comment>Update screen, under UpdateBoostFaster</comment>
+  </data>
+  <data name="UpdateBoostCost" xml:space="preserve">
+    <value>更耗电</value>
+    <comment>Update screen, second point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostCostDescription" xml:space="preserve">
+    <value>设备也可能在一两分钟内更热，风扇更响。</value>
+    <comment>Update screen, under UpdateBoostCost</comment>
+  </data>
+  <data name="UpdateBoostWatts" xml:space="preserve">
+    <value>叠加层显示的瓦数更高</value>
+    <comment>Update screen, third point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostWattsDescription" xml:space="preserve">
+    <value>7 W 的限制可能会短暂显示 20 W。功耗磁贴会说明最高可到多少。</value>
+    <comment>Update screen, under UpdateBoostWatts</comment>
+  </data>
+  <data name="UpdateBoostKeep" xml:space="preserve">
+    <value>保留提升</value>
+    <comment>Update screen, the boost page's button that leaves boosting on</comment>
+  </data>
+  <data name="UpdateBoostHelper" xml:space="preserve">
+    <value>在此设备上，更新 Scarlett 助手后才会开始：设置 → 性能 → 性能控制 → Scarlett（需一次管理员确认）。</value>
+    <comment>Update screen, quiet line on the boost page on a Legion Go whose helper is from an older Scarlett</comment>
+  </data>
+  <data name="UpdateBoostLater0" xml:space="preserve">
+    <value>之后可在 {0} 中更改。</value>
+    <comment>Update screen, hint on the boost page; {0} is the path to the setting (Settings → Performance → Stop boosting)</comment>
+  </data>
   <data name="FanModeDescription" xml:space="preserve">
     <value>自动：风扇跟随功耗上限。静音、均衡或增强：无论功耗上限多少，风扇都保持该模式。</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -8115,7 +8179,7 @@ X / Y · X / Y
     <comment>PerformanceSettingsRows.cs — the Power levels preset that uses the ROG Ally's 13 / 17 / 25 W (brand name)</comment>
   </data>
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>实验性功能。静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。每个档位都严格保持其瓦数，不会超出，在联想的自定义模式下运行并使用你的风扇模式。在下方更改某个档位即可设置其瓦数。电源键显示为紫色。</value>
+    <value>实验性功能。静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。使用电池时，未更改的档位在联想自己的模式下运行，带有其短时提升和电源键颜色。其他情况都在联想的自定义模式下运行，电源键显示为紫色。在下方更改某个档位即可设置其瓦数。</value>
     <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go; Quiet, Balanced and Performance are Lenovo's mode names</comment>
   </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
@@ -8423,7 +8487,7 @@ X / Y · X / Y
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
   <data name="LegionPowerLevelsPreview" xml:space="preserve">
-    <value>每个档位都严格保持这些瓦数，不会超出，在联想的自定义模式下运行并使用你的风扇模式。电源键显示为紫色。</value>
+    <value>芯片最终稳定的瓦数。使用电池时，联想的档位会在联想自己的模式下短时超过它。同一设置中的“停止功率提升”可将其关闭。</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">
@@ -10172,7 +10236,7 @@ X / Y · X / Y
     <comment>LegionChargeLimit.cs — Charge limit row detail on a Legion Go 2 (fully supported)</comment>
   </data>
   <data name="LegionPowerLevelsSupportedDescription" xml:space="preserve">
-    <value>静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。每个档位都严格保持其瓦数，不会超出，在联想的自定义模式下运行并使用您的风扇模式。在下方更改某个档位即可设置其瓦数。电源键显示为紫色。</value>
+    <value>静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。使用电池时，未更改的档位在联想自己的模式下运行，带有其短时提升和电源键颜色。其他情况都在联想的自定义模式下运行，电源键显示为紫色。在下方更改某个档位即可设置其瓦数。</value>
     <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go 2 (fully supported); Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
   </data>
   <data name="LegionControlSupportedBody" xml:space="preserve">

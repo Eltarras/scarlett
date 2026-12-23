@@ -46,7 +46,7 @@ namespace Scarlett.Surfaces
         public const int Columns = 2;
 
         /// <summary>
-        /// The board as it comes, each setting once: Power wide (the mode, and the watts under it), then Overlay,
+        /// The board as it comes, each setting once: Power wide (the mode, and the watts under it), then Stop boosting, Overlay,
         /// Frame rate limit, Refresh rate, RSR, FSR 4.1 and AFMF one column each, Lossless Scaling wide under the
         /// driver's frame generation (a row of its own, so the pairs above and below stay whole), Wi-Fi and Bluetooth side
         /// by side (each where the device has the radio), then Desktop controls. Game preset is not a tile: it is the switch
@@ -56,6 +56,7 @@ namespace Scarlett.Surfaces
         public static readonly IReadOnlyList<BoardTile> Default = new BoardTile[]
         {
             new(GameMenuViewModel.PowerTile, TileSize.Wide),
+            new(GameMenuViewModel.StopBoostingTile, TileSize.Normal),
             new(GameMenuViewModel.OverlayTile, TileSize.Normal),
             new(GameMenuViewModel.FrameLimitTile, TileSize.Normal),
             new(GameMenuViewModel.RefreshRateTile, TileSize.Normal),

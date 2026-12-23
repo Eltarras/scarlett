@@ -97,7 +97,8 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   your account, so turn the switch off if a game misbehaves.
 - **Ally controls.** Use Armoury Crate's performance modes or let Scarlett set separate per-game power limits
   for battery and plugged-in play. Silent, Performance and Turbo can be set to your own watts on every ROG Ally
-  (**Settings → Performance → Power levels**). Under Scarlett's control, X on the Power tile switches to Dynamic (holds a frame
+  (**Settings → Performance → Power levels**). They boost for a short while, based on what Armoury Crate does;
+  **Stop boosting** keeps the chip at its limit. Not on the ROG Xbox Ally, whose limits aren't known yet. Under Scarlett's control, X on the Power tile switches to Dynamic (holds a frame
   rate target with the fewest watts) or Battery life (makes the battery last for a time you set); both are
   experimental and stay off until you choose one. Remap controller inputs, including the back buttons, in a Global
   map with In games and each game's own over it. **Gyro aiming** (experimental) aims by moving the device, and keeps
@@ -189,8 +190,9 @@ What is there on the Legion Go line-up (each item says what has been tried):
 - **Per-game power limits**, with separate limits on battery and plugged in, from 7 W (5 W on a Legion Go 2
   whose firmware allows it) up to 30 W (Legion Go, Legion Go S) or 35 W (Legion Go 2). This needs Scarlett control,
   which stops Legion Space's background service and apps and asks for administrator approval when you switch.
-  Silent, Performance and Turbo hold their watts with no boost above them, at Lenovo's values (7, 15 and 20 W on
-  the Legion Go 2) or the Ally's (13, 17 and 25 W), and each can be set to its own. Scarlett says when the firmware
+  Silent, Performance and Turbo use Lenovo's watts (7, 15 and 20 W on the Legion Go 2) or the Ally's (13, 17 and
+  25 W), and each can be set to its own. On battery they boost for a short while as in Lenovo's own modes; plugged in
+  they hold their watts for now. **Stop boosting** holds them everywhere. Scarlett says when the firmware
   isn't holding a limit, and on a Legion Go 2 tries to recover it. Dynamic and Battery life (experimental) work here
   too.
 - **Legion L and Legion R**, while Scarlett is in control: Legion L opens Scarlett's menu (Quick access over
@@ -260,8 +262,6 @@ What is missing:
   controller detached.
 - **Detached controllers** on the Legion Go and Legion Go 2. Nothing is known yet about how Legion L and
   Legion R behave when the controllers are off the tablet.
-- **Lenovo's thermal modes.** Scarlett's power levels are watt limits in Lenovo's Custom mode, not Lenovo's own
-  Quiet, Balanced and Performance modes with their boosts, so the power button shows purple.
 - **Fan curves on the Legion Go and Legion Go 2**, and a fan speed reading on the original Legion Go.
 - **The Legion Go S's higher limits.** It is capped at 30 W until its real ceiling is confirmed.
 - **The Command Center widget in Game Bar** still shows the Ally's power mode names.

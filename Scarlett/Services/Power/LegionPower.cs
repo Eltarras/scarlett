@@ -11,7 +11,7 @@ namespace Scarlett.Services.Power
 {
     /// <summary>
     /// Power control on the Legion Go models: put Lenovo's firmware in its Custom mode (in any other mode it ignores
-    /// written limits), then write the limits, all equal so the setting is what the handheld draws. Giving power back
+    /// written limits), then write the limits (worked out by <see cref="PowerBoost"/>). Giving power back
     /// means leaving Custom mode. The write discipline is GoPilot's (https://github.com/dlavia/GoPilot,
     /// src/GoSPanel.Service/LenovoWmi.cs SetTdp): Custom mode first, the limits in the order that never has a lower one
     /// above a higher one, then read back; it runs in the helper (LegionScripts.HelperScript) or, where Windows allows
@@ -20,10 +20,10 @@ namespace Scarlett.Services.Power
     /// Calls go through <see cref="LegionLink"/>; with an older Scarlett's one-shot helper (LegionLinkKind.OldHelper),
     /// still only the limit and Lenovo's modes, one PowerShell start each, as before.
     /// The fan and the charge limit are <see cref="LegionFirmware"/>'s; this class tells it when Custom mode is back.
-    /// Every limit runs in Custom, the power levels' too (<see cref="LegionPowerLevels"/>): Lenovo's own modes let the APU
-    /// boost well past their sustained limit (a Go 2's Quiet: 7 W sustained, 15 W slow and 20 W fast boost), so a level
-    /// there didn't draw what it said. The power button's light shows Lenovo's purple in Custom; its colour can't be set
-    /// any other way (a Go 2 takes only on or off for it).
+    /// A power level left at Lenovo's watts runs in Lenovo's own mode instead (<see cref="RunOwnMode"/>), whose boosts and
+    /// their times are then Lenovo's own (a Go 2's Quiet: 7 W sustained, 15 W slow and 20 W fast boost); every other limit
+    /// runs in Custom. The power button's light shows the mode's colour, purple in Custom; it can't be set any other way
+    /// (a Go 2 takes only on or off for it).
     /// The read-back decides whether a limit is in force (<see cref="LegionLimitRecovery"/>): a Go 2's firmware was seen,
     /// after a resume from hibernate, to keep reporting Custom mode while dropping every limit written. A limit that
     /// doesn't read back is written again, then Custom mode is left for one of Lenovo's modes and entered again; if the
@@ -214,8 +214,10 @@ namespace Scarlett.Services.Power
         /// (<see cref="LegionBoost.TableStandsOn"/>).
         /// </summary>
         public BoostTable? MakersLimits(PowerSource source) =>
-            LegionLink.Kind == LegionLinkKind.Helper && LegionLink.HelperAtLeast(LegionHelperProtocol.LimitsVersion) && LegionBoost.TableStandsOn(source)
-            && _tables.TryGetValue(source, out var table) ? table : null;
+            CanBoost && LegionBoost.TableStandsOn(source) && _tables.TryGetValue(source, out var table) ? table : null;
+
+        /// <summary>Through a helper that can; not only once Lenovo's table was read, which takes a moment after a start.</summary>
+        public bool CanBoost => LegionLink.Kind == LegionLinkKind.Helper && LegionLink.HelperAtLeast(LegionHelperProtocol.LimitsVersion);
 
         /// <summary>Lenovo's own mode for a limit, or null for Custom mode (<see cref="LegionBoost.OwnMode"/>).</summary>
         private uint? OwnModeFor(Target target) =>
