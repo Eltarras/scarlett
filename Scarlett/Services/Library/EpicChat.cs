@@ -107,6 +107,8 @@ namespace Scarlett.Services.Library
                 HostEvents.SettingChanged(nameof(ScarlettSettingsData.EpicChatAccount));
                 return;
             }
+            // Renewing the sign-in can take a while: a connection given up meanwhile mustn't take the place of the one after it.
+            ct.ThrowIfCancellationRequested();
             var session = new EpicChatSession(Http, me, SignInAsync, refused: _refused);
             _session = session;
             try { await session.RunAsync(said, ct); }

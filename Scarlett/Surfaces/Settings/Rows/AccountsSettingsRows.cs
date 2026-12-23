@@ -96,7 +96,7 @@ namespace Scarlett.Surfaces
         /// <summary>Epic messages on the Friends page: off until the player has read what that means (accounts).</summary>
         private PadRow EpicChatRow()
         {
-            // Asked once per list: it is read from Epic's sign-in file.
+            // Read from Epic's sign-in file, again only until there is one: signing in on this page counts at once.
             string? account = EpicChat.Account;
             return new()
             {
@@ -104,7 +104,7 @@ namespace Scarlett.Surfaces
                 Detail = L10n.Get("EpicChatDescription"),
                 Value = () => L10n.Get(EpicChat.TurnedOn ? "On" : "Off"),
                 // On, it can be turned off whatever became of the sign-in.
-                Blocked = () => account == null && !EpicChat.TurnedOn ? L10n.Get("EpicChatNeedsAccount") : null,
+                Blocked = () => !EpicChat.TurnedOn && (account ??= EpicChat.Account) == null ? L10n.Get("EpicChatNeedsAccount") : null,
                 Invoke = () => ChatConsentPanel.Open(Settings, "Epic Games", L10n.Get("EpicChatTitle"),
                 [
                     new("\uE7BA", L10n.Get("EpicChatRisk"), L10n.Get("EpicChatRiskBody")),
@@ -114,6 +114,7 @@ namespace Scarlett.Surfaces
                 ], EpicChat.TurnedOn, on =>
                 {
                     if (!EpicChat.Turn(on)) Host.ShowToast(L10n.Get("EpicChatKeyNotDeleted"), NoticeKind.Error);
+                    else if (on && !EpicChat.TurnedOn) Host.ShowToast(L10n.Get("EpicChatNeedsAccount"), NoticeKind.Error); // signed out meanwhile
                     Saved(nameof(ScarlettSettingsData.EpicChatAccount));
                 }),
             };
