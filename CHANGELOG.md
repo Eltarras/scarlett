@@ -5,11 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
-- **Fixed: the trackpad seemed dead after using the controller.** Scarlett puts the mouse pointer away in a corner of the
-  screen while you use the controller, and put it back there after every small movement, so a quick flick or a slow drag
-  did nothing. Now any movement of a finger brings the pointer back at once, in every direction, where it was before but
-  never at the very edge of the screen. A button pressed in the middle of a stroke, LB or RB for example, works as before
-  and no longer takes the pointer away. Gyro aiming and a mouse's jitter still don't bring it back.
+- **Fixed: a button pressed in the middle of a trackpad stroke took the pointer away.** A press, LB or RB for example,
+  works as before, but the pointer stays while the finger is moving. A pointer that comes back is also never at the very
+  edge of the screen any more. Not tried on a handheld yet.
+
+- **Fixed: small movements didn't bring the hidden mouse pointer back.** Scarlett puts the pointer away in a corner of the
+  screen while you use the controller, and put it back there after every small movement. Now small movements add up, in
+  every direction, and the pointer comes back where it was before. Gyro aiming and a mouse's jitter still don't bring it
+  back. Tried on a Legion Go 2: the pointer comes back, but quick flicks on its trackpad can still be missed.
 
 - **Library → Downloads: "Download first" on every waiting download.** It goes before the others and starts once the
   running one is through; the running one isn't interrupted ("Download now" does that). A mark shows which download is
