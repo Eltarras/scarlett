@@ -460,7 +460,9 @@ namespace Scarlett.Tests
             public DateTimeOffset Now = Noon.AddMinutes(30);
             public readonly ChatViewModel Model;
 
-            public Harness(params ChatPage?[] pages)
+            public Harness(params ChatPage?[] pages) : this(false, pages) { }
+
+            public Harness(bool follow, params ChatPage?[] pages)
             {
                 ChatViewModel.Wait = _ => Task.CompletedTask;
                 foreach (var p in pages) Pages.Enqueue(p);
@@ -468,7 +470,7 @@ namespace Scarlett.Tests
                 Model = new ChatViewModel(friend, () => Me, new[] { "Want to play?", "Give me 5 min", "GG", "On my way" },
                     c => { Asked.Add(c); return Task.FromResult(Pages.Count > 0 ? Pages.Dequeue() : null); },
                     t => { Sent.Add(t); Send = new TaskCompletionSource<ChatSend>(); return Send.Task; },
-                    () => Closed++, () => Typing++, () => Now, sentId: () => SentId);
+                    () => Closed++, () => Typing++, () => Now, sentId: () => SentId, follow: follow);
             }
         }
 
@@ -638,18 +640,22 @@ namespace Scarlett.Tests
         }
 
         [Theory]
-        [InlineData("""{"conversationId":"AB-1","folder":"Primary","deleteHorizon":"0","messages":[{"messageId":"15","sender":"1","timestamp":"2026-01-05T18:01:00Z","contentPayload":{"content":{"parts":[{"contentType":"text","text":"secret"}]}}}]}""",
-            "listed yes, same conversation yes, 1 messages, newest is it, delete mark older, folder primary, more pages no")]
-        [InlineData("""{"conversationId":"cd-2","folder":"secret","deleteHorizon":"16","continuationToken":"secret","messages":[{"messageId":"9"},{"messageId":"14"}]}""",
-            "listed no, same conversation no, 2 messages, newest older, delete mark newer, folder other, more pages yes")]
-        [InlineData("""{"messages":[{"messageId":"15","isDeleted":true},{"messageId":"16"}]}""",
-            "listed yes, as deleted, same conversation unknown, 2 messages, newest newer, delete mark unknown, folder none, more pages no")]
-        [InlineData("""{"messages":[{"messageId":"15","sender":"1"}]}""",
-            "listed yes, but it can't be read, same conversation unknown, 1 messages, newest is it, delete mark unknown, folder none, more pages no")]
-        [InlineData("""{"messages":null}""", "listed no, same conversation unknown, 0 messages, newest unknown, delete mark unknown, folder none, more pages no")]
-        [InlineData("secret", "not readable")]
-        public void TheLogSaysWhatCouldHideASentMessageAndNoIdsOrWords(string json, string expected) =>
-            Assert.Equal(expected, XboxMessageData.SentCheck(json, "15", "ab-1"));
+        [InlineData("""{"conversationId":"AB-1","folder":"Primary","deleteHorizon":"0","messages":[{"messageId":"15","sender":"1","timestamp":"2026-01-05T18:01:00Z","contentPayload":{"content":{"parts":[{"contentType":"text","text":"secret"}]}}}]}""", true,
+            "listed yes, same conversation yes, 1 messages, newest is it, from the player, 1.5 min old, id 2 digits, id given 2 digits, delete mark older, folder primary, more pages no")]
+        [InlineData("""{"conversationId":"cd-2","folder":"secret","deleteHorizon":"16","continuationToken":"secret","messages":[{"messageId":"9","sender":"2","timestamp":"2026-01-05T18:00:00Z"},{"messageId":"secret"}]}""", false,
+            "listed no, same conversation no, 2 messages, newest older, from the friend, 2.5 min old, id 1 digits, id given 2 digits, delete mark newer, folder other, more pages yes")]
+        [InlineData("""{"messages":[{"messageId":"15","isDeleted":true}]}""", true,
+            "listed yes, as deleted, same conversation unknown, 1 messages, newest none, id given 2 digits, delete mark unknown, folder none, more pages no")]
+        [InlineData("""{"messages":[{"messageId":"15","sender":"1"}]}""", true,
+            "listed yes, but it can't be read, same conversation unknown, 1 messages, newest none, id given 2 digits, delete mark unknown, folder none, more pages no")]
+        [InlineData("""{"messages":null}""", false, "listed no, same conversation unknown, 0 messages, newest none, id given 2 digits, delete mark unknown, folder none, more pages no")]
+        [InlineData("secret", false, "not readable")]
+        public void TheLogSaysWhatCouldHideASentMessageAndNoIdsOrWords(string json, bool there, string expected)
+        {
+            var now = new DateTimeOffset(2026, 1, 5, 18, 2, 30, TimeSpan.Zero);
+            Assert.Equal(expected, XboxMessageData.SentCheck(json, "15", "ab-1", "1", now, out bool found));
+            Assert.Equal(there, found);
+        }
 
         [Fact]
         public async Task TheSameWordsSentBeforeDontCountAsThisMessage()
@@ -662,7 +668,41 @@ namespace Scarlett.Tests
             h.Model.Run(ChatViewModel.Press);
             h.Send!.SetResult(ChatSend.Accepted);
             await h.Model.LastSend;
-            Assert.Equal(new[] { ChatLineState.Sent, ChatLineState.Failed }, h.Model.Lines.Select(l => l.State));
+            Assert.Equal(new[] { ChatLineState.Sent, ChatLineState.Unlisted }, h.Model.Lines.Select(l => l.State));
+        }
+
+        [Fact]
+        public async Task TheSameWordsSentTwiceAndListedOnceLeaveTheOneThatIsntThere()
+        {
+            var second = Msg("b", Me, 31, "GG");
+            var h = new Harness(Page(null), Page(null), Page(null)) { SentId = "a" };
+            await h.Model.LoadAsync();
+            h.Model.Run(ChatViewModel.FocusAt, 2);
+            h.Model.Run(ChatViewModel.Press);
+            h.Send!.SetResult(ChatSend.Accepted);
+            await h.Model.LastSend;
+            h.Model.Run(ChatViewModel.Press);
+            h.SentId = "b";
+            h.Model.Take(second); // by itself, before the send is answered
+            Assert.Contains(h.Model.Lines, l => l.State == ChatLineState.Unlisted);
+            h.Send!.SetResult(ChatSend.Accepted);
+            await h.Model.LastSend;
+            Assert.Equal(new[] { ChatLineState.Unlisted, ChatLineState.Sent }, h.Model.Lines.Select(l => l.State).OrderByDescending(l => l));
+        }
+
+        [Fact]
+        public async Task AMessageThatIsntListedStaysWhereItWasWrittenAndIsLookedForAWhile()
+        {
+            var asked = Msg("m1", Kai, 0);
+            var h = new Harness(follow: true, Page(null, asked), Page(null, asked), Page(null, asked), Page(null, asked, Msg("m3", Kai, 40)));
+            await h.Model.LoadAsync();
+            h.Model.Run(ChatViewModel.Press);
+            h.Send!.SetResult(ChatSend.Accepted);
+            await h.Model.LastSend;
+            await h.Model.LastFollow;
+            Assert.Equal(6, h.Asked.Count); // the first, two to confirm, three more
+            Assert.Equal(new[] { ChatLineState.Sent, ChatLineState.Unlisted, ChatLineState.Sent }, h.Model.Lines.Select(l => l.State));
+            Assert.Equal("m3", h.Model.Lines[^1].Id);
         }
 
         [Fact]

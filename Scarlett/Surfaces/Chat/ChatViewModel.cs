@@ -48,6 +48,9 @@ namespace Scarlett.Surfaces
         /// </summary>
         private static readonly TimeSpan[] ConfirmWaits = { TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5) };
 
+        /// <summary>One the service took and doesn't list is looked for this much longer, about a minute in all, without holding up the next message.</summary>
+        private static readonly TimeSpan[] FollowWaits = { TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(30) };
+
         /// <summary>How the confirming reads wait. The tests make it instant.</summary>
         internal static Func<TimeSpan, Task> Wait = Task.Delay;
 
@@ -56,6 +59,7 @@ namespace Scarlett.Surfaces
         private readonly Func<string?, Task<ChatPage?>> _read;
         private readonly Func<string, Task<ChatSend>> _send;
         private readonly Func<string?>? _sentId;
+        private readonly bool _follow;
         private readonly Action _close, _beginTyping;
         private readonly Action? _openService, _retry, _openStopped;
         private readonly Func<DateTimeOffset> _now;
@@ -106,9 +110,10 @@ namespace Scarlett.Surfaces
         /// <param name="retry">Asks a service again that refused (<see cref="Stopped"/>).</param>
         /// <param name="openStopped">Opens the service's own chat while Scarlett's is stopped; null when it has none.</param>
         /// <param name="sentId">The id the service gave the message just sent; null when it gave none.</param>
+        /// <param name="follow">Look for a message the service took and doesn't list for about a minute.</param>
         public ChatViewModel(Person friend, Func<string?> me, IReadOnlyList<string> quickReplies, Func<string?, Task<ChatPage?>> read,
             Func<string, Task<ChatSend>> send, Action close, Action beginTyping, Func<DateTimeOffset>? now = null, Action? openService = null, Action? retry = null, Action? openStopped = null,
-            Func<string?>? sentId = null)
+            Func<string?>? sentId = null, bool follow = false)
         {
             Friend = friend;
             _whoAmI = me;
@@ -122,6 +127,7 @@ namespace Scarlett.Surfaces
             _retry = retry;
             _openStopped = openStopped;
             _sentId = sentId;
+            _follow = follow;
 
             AddFeed(FriendFeed, () => Friend);
             AddFeed(LinesFeed, () => Lines);
@@ -182,6 +188,7 @@ namespace Scarlett.Surfaces
         /// <summary>The last read, send and older page started (for the tests, which wait for them).</summary>
         public Task LastRead { get; private set; } = Task.CompletedTask;
         public Task LastSend { get; private set; } = Task.CompletedTask;
+        public Task LastFollow { get; private set; } = Task.CompletedTask;
 
         /// <summary>A conversation read after a send doesn't have the message: how it is shown now.</summary>
         public event Action<ChatLineState>? NotListed;
@@ -215,8 +222,13 @@ namespace Scarlett.Surfaces
             {
                 string? me = _whoAmI();
                 var lines = _received.Select(m => new ChatLine(m.Id, m.SenderId == me, m.Text, m.HasOther, m.At, ChatLineState.Sent, m.Extra)).ToList();
+                int placed = 0;
                 foreach (var o in _outgoing)
-                    lines.Add(new ChatLine("out:" + o.Number, true, o.Text, false, o.At, o.State, Why: o.Why));
+                {
+                    // Not listed, and it may stay so: where it was written, rather than under everything that comes after.
+                    int at = o.State == ChatLineState.Unlisted ? Math.Min(_received.Count(m => m.At <= o.NotBefore) + placed++, lines.Count) : lines.Count;
+                    lines.Insert(at, new ChatLine("out:" + o.Number, true, o.Text, false, o.At, o.State, Why: o.Why));
+                }
                 return lines;
             }
         }
@@ -345,12 +357,21 @@ namespace Scarlett.Surfaces
         /// <summary>What was sent from here and the service now lists isn't shown twice.</summary>
         private void Settle()
         {
-            // Listed, so sent, even one marked otherwise before: the service's line takes its place, one for each.
+            // Listed, so sent, even one marked otherwise before: the service's line takes its place, one for each. By the
+            // service's id first, so that one with the same words never stands for another that isn't there.
+            foreach (var o in _outgoing.ToList())
+                if (o.Id != null && _received.FirstOrDefault(m => m.Id == o.Id) is { } same) Found(o, same);
             foreach (var o in _outgoing.ToList())
             {
-                if (Listed(o) is not { } listed) continue;
+                // The same words are on their way again, with no id yet: what came may be those.
+                if (o.Id != null && _outgoing.Any(other => other != o && other.Id == null && other.State == ChatLineState.Sending && other.Text == o.Text)) continue;
+                if (Listed(o) is { } listed) Found(o, listed);
+            }
+
+            void Found(Outgoing o, ChatMessage listed)
+            {
                 _outgoing.Remove(o);
-                foreach (var other in _outgoing.Where(other => other.Text == o.Text)) other.Before.Add(listed.Id);
+                foreach (var other in _outgoing) other.Before.Add(listed.Id);
                 // Its words had gone back in the box to try again: they arrived after all.
                 if (o.State == ChatLineState.Failed && Draft == o.Text)
                 {
@@ -365,7 +386,6 @@ namespace Scarlett.Surfaces
         {
             string? me = _whoAmI();
             if (me == null) return null;
-            if (o.Id != null && _received.FirstOrDefault(m => m.Id == o.Id) is { } same) return same;
             return _received.FirstOrDefault(m => m.SenderId == me && m.Text == o.Text && m.At >= o.NotBefore && !o.Before.Contains(m.Id));
         }
 
@@ -429,7 +449,11 @@ namespace Scarlett.Surfaces
                 return;
             }
             o.Why = answer;
-            if (answer == ChatSend.Accepted) o.Id = _sentId?.Invoke();
+            if (answer == ChatSend.Accepted && (o.Id = _sentId?.Invoke()) != null)
+            {
+                Settle(); // it may have come by itself before this answer
+                if (!_outgoing.Contains(o)) { Changed?.Invoke(); return; }
+            }
             o.ReadsBefore = _reads;
             // Still shown as sending until the conversation lists it (Merge takes it out then): only then has it really gone.
             bool read = false;
@@ -444,6 +468,17 @@ namespace Scarlett.Surfaces
             if (read) MarkNotListed(o);
             else o.State = ChatLineState.Unconfirmed; // nobody knows yet: the next read that works says
             Changed?.Invoke();
+            if (_follow && answer == ChatSend.Accepted) LastFollow = FollowAsync(o);
+        }
+
+        private async Task FollowAsync(Outgoing o)
+        {
+            foreach (var wait in FollowWaits)
+            {
+                await Wait(wait);
+                if (!_outgoing.Contains(o)) return;
+                await RefreshAsync();
+            }
         }
 
         /// <summary>
