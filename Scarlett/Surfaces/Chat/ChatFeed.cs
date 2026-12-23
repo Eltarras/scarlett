@@ -237,14 +237,15 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>A service's chat was turned on or off in Settings, or how it connects changed: what stands ends, and starts again if it is still wanted.</summary>
-        public void SettingChanged(FriendService service)
+        /// <param name="keepOpened">Not the player turning it off, but the update channel: what they had read stays read when it is back.</param>
+        public void SettingChanged(FriendService service, bool keepOpened = false)
         {
             if (LineOf(service) is not { } line) return;
             Disconnect(line);
             if (!line.Service.Can.Read)
             {
                 Forget(line, null);
-                if (line.Inbox.ForgetOpened(service)) SaveOpened();
+                if (!keepOpened && line.Inbox.ForgetOpened(service)) SaveOpened();
             }
             else if (_inFront) Look(nudged: true);
         }
@@ -281,7 +282,7 @@ namespace Scarlett.Surfaces
             try
             {
                 var page = await service.ConversationAsync(p.Id, continuation);
-                if (me != null && service.Me != me) return null; // signed in as somebody else meanwhile
+                if (!service.Can.Read || (me != null && service.Me != me)) return null; // turned off, or signed in as somebody else, meanwhile
                 if (page != null && continuation == null && number > _pageRead.GetValueOrDefault(p.Key))
                 {
                     if (_pages.Count >= MaxPages && !_pages.ContainsKey(p.Key)) _pages.Remove(_pages.Keys.First());
@@ -571,8 +572,8 @@ namespace Scarlett.Surfaces
             try
             {
                 var conversations = await line.Service.InboxAsync();
-                // Another account by now, or refused meanwhile: not this one's answer, or not wanted any more.
-                if (!line.Service.SignedIn || (asked != null && line.Service.Me != asked) || line.Stop != ChatStop.None) return;
+                // Turned off or another account by now, or refused meanwhile: not this one's answer, or not wanted any more.
+                if (!line.Service.Can.Read || !line.Service.SignedIn || (asked != null && line.Service.Me != asked) || line.Stop != ChatStop.None) return;
                 if (conversations == null)
                 {
                     // Signed in, yet nothing to ask with (the sign-in couldn't be renewed, or no connection): as a failure,

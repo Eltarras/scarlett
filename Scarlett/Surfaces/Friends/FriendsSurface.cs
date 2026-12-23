@@ -130,8 +130,8 @@ namespace Scarlett.Surfaces
                 // Steam's and Epic's messages are on the Experimental channel only: on Stable an open connection ends now.
                 else if (e.Setting == nameof(ScarlettSettingsData.UpdateChannel))
                 {
-                    ChatTurned(FriendService.Steam);
-                    ChatTurned(FriendService.Epic);
+                    ChatTurned(FriendService.Steam, channel: true);
+                    ChatTurned(FriendService.Epic, channel: true);
                     _ = EpicChat.TidyAsync(); // and Epic's signing key goes
                 }
             }), "setting.changed (friends)");

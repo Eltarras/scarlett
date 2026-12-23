@@ -129,7 +129,8 @@ namespace Scarlett.Services.Library
             }
             // Renewing the sign-in can take a while: a connection given up meanwhile mustn't take the place of the one after it.
             ct.ThrowIfCancellationRequested();
-            var session = new EpicChatSession(Http, me, SignInAsync, refused: _refused);
+            // Asked before every request, so nothing under way asks Epic for more once chat is off.
+            var session = new EpicChatSession(Http, me, () => Me == me ? SignInAsync() : throw new OperationCanceledException("Epic chat is off"), refused: _refused);
             _session = session;
             try { await session.RunAsync(said, ct); }
             finally { if (_session == session) _session = null; }
