@@ -30,6 +30,14 @@ namespace Scarlett.Pages
             feed.IsFriend = key => _friendsFeed.NameOf(key) != null;
             Lifetime.On(() => _friendsFeed.Changed += ShowChatBadge, () => _friendsFeed.Changed -= ShowChatBadge, "FriendsFeed.Changed (badge)");
             Lifetime.On(() => feed.NewMessage += OnChatMessage, () => feed.NewMessage -= OnChatMessage, "ChatFeed.NewMessage");
+            // Live messages only while the page is really on screen, and let go before the device sleeps rather than up to 30 s later.
+            Action covered = () => feed.SetCovered(_surfaces.Covered);
+            Lifetime.On(() => _surfaces.CoverChanged += covered, () => _surfaces.CoverChanged -= covered, "SurfaceStack.CoverChanged (messages)");
+            covered();
+            Action rest = feed.RestChanged;
+            Lifetime.On(() => Services.Sleep.SleepCoordinator.ActiveChanged += rest, () => Services.Sleep.SleepCoordinator.ActiveChanged -= rest, "SleepCoordinator.ActiveChanged (messages)");
+            Action<bool> display = _ => DispatcherQueue.TryEnqueue(() => feed.RestChanged());
+            Lifetime.On(() => OverlayService.DisplayChanged += display, () => OverlayService.DisplayChanged -= display, "OverlayService.DisplayChanged (messages)");
             // The page is going (a rebuild, or Scarlett closing): the next one says when it is in front.
             Lifetime.Defer(() => feed.SetInFront(false), "reading friends' messages");
         }

@@ -10,7 +10,7 @@ namespace Scarlett.Services
     /// </summary>
     internal static class SettingsUpgrade
     {
-        internal enum Step { X20Profile, BackButtonShortcuts, ButtonShortcuts, Highlight, Accent, DeviceButtonMaps, MouseControls }
+        internal enum Step { X20Profile, BackButtonShortcuts, ButtonShortcuts, Highlight, Accent, DeviceButtonMaps }
 
         /// <summary>
         /// Runs the steps these settings still need, in order. <paramref name="ran"/> hears of each one as it finishes, with
@@ -68,17 +68,6 @@ namespace Scarlett.Services
                 data.DeviceButtons = DeviceButtons.Upgrade(oldMaps, legionGo);
                 ran(Step.DeviceButtonMaps, $"[Settings] device button maps upgraded from version {from}: read as Global, In games and per game, "
                     + $"secondary functions in the Global map{(legionGo && from < 1 ? ", Legion L and R swapped" : "")}");
-            }
-            // The desktop controls switch no longer counts for games: those it kept off stay off. Looked at once only: after
-            // that a game on the list was put there with the switch meaning what it does now.
-            if (!data.MouseControlsCarried)
-            {
-                int games = data.DesktopControls?.OnGames.Count ?? 0;
-                var carried = MouseControls.GameControlsRules.CarryOver(data.DesktopControls);
-                if (carried != null) data.DesktopControls = carried;
-                data.MouseControlsCarried = true;
-                // Nothing to save on a new install, nor over a file that couldn't be read.
-                if (hasSettings) ran(Step.MouseControls, carried != null ? $"[Settings] desktop controls were off, so {games} games keep their own controls" : null);
             }
         }
     }

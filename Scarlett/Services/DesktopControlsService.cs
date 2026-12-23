@@ -232,9 +232,11 @@ namespace Scarlett.Services
                     return;
                 }
             }
-            // In a game: its own Mouse controls, made once per change (the snapshot compares them by reference).
-            var used = decision.GameKey is { } gameKey ? GameControlsService.Resolved(gameKey, settings) : settings;
-            var snapshot = BuildSnapshot(used, window, foregroundPid, decision.App ?? DesktopControls.ShellHost, decision.PointerOnly, decision.TaskView, decision.GameKey);
+            // In a game: its own Mouse controls, made once per change (the snapshot compares them by reference). On Stable the
+            // Desktop map, as in an app.
+            string? mouseGame = GameControlsService.Available ? decision.GameKey : null;
+            var used = mouseGame != null ? GameControlsService.Resolved(mouseGame, settings) : settings;
+            var snapshot = BuildSnapshot(used, window, foregroundPid, decision.App ?? DesktopControls.ShellHost, decision.PointerOnly, decision.TaskView, mouseGame);
             var current = _snapshot;
             if (current == null || !current.SameAs(snapshot)) _snapshot = snapshot;
             if (decision.TaskView)
@@ -268,7 +270,7 @@ namespace Scarlett.Services
             GamepadKeyMute.Set(keysPass || decision.PointerOnly ? IntPtr.Zero : window);
             if (current == null)
             {
-                TurnOn(used, decision.GameKey, quiet: decision.PointerOnly);
+                TurnOn(used, mouseGame, quiet: decision.PointerOnly);
                 if (!decision.PointerOnly) _onBehind = true;
             }
             else GameControllerMapping.SetDesktop(true, used);
@@ -276,6 +278,7 @@ namespace Scarlett.Services
             Announce($"on for {decision.App} [{facts.WindowClass}]{(decision.Reason != decision.App ? $" ({decision.Reason})" : "")}");
         }
 
+        /// <param name="gameKey">The game whose Mouse controls they are; null for the Desktop map.</param>
         /// <param name="quiet">No pill and no first-time layout card: over a pointer-only surface (Start opened from Scarlett),
         /// where neither says what the buttons do there.</param>
         private void TurnOn(DesktopControlsSettings settings, string? gameKey, bool quiet = false)
@@ -351,7 +354,7 @@ namespace Scarlett.Services
 
         /// <summary>Whether desktop controls are set to be on for what the toggle acts on: a game by its key, an app by the lists.</summary>
         private bool OnFor(DesktopControlsSettings settings, DesktopTarget target) =>
-            target.GameKey is { } key && !Everywhere(settings) ? DesktopControls.OnInGame(settings, key) : DesktopControls.OnFor(settings, target.App, target.CountsAsGame, _byHand);
+            target.GameKey is { } key && !Everywhere(settings) ? GameControlsService.Chosen(key) == GameControls.Mouse : DesktopControls.OnFor(settings, target.App, target.CountsAsGame, _byHand);
 
         // ------------------------------------------------------------------ the toggle
 
@@ -360,7 +363,8 @@ namespace Scarlett.Services
         /// in front, for the last other one that was. Saved in the off and on lists (DesktopMap.WithApp), for a game in
         /// its own list (DesktopMap.WithGame), and said in the pill. Turning them on while they are switched off in
         /// Settings switches them on there too: the person asked for them. With automatic switching off it turns them on
-        /// for every app until it is used again (DesktopControls.Toggle). UI thread.
+        /// for every app until it is used again (DesktopControls.Toggle). In a game it is its Mouse controls where those are
+        /// on offer (GameControlsService.Toggle), and the switch in Settings stays as it is. UI thread.
         /// </summary>
         internal static void Toggle() => _instance?.ToggleNow();
 
@@ -372,27 +376,26 @@ namespace Scarlett.Services
             Refresh();
             var settings = SettingsStore.Data.DesktopControls ?? new DesktopControlsSettings();
             bool everywhere = Everywhere(settings);
-            if (DesktopControls.Toggle(settings, _last?.App, everywhere ? null : _last?.GameKey, _last?.CountsAsGame == true, _byHand) is not { } result)
+            string? mouseGame = GameControlsService.Available && !everywhere ? _last?.GameKey : null;
+            (DesktopControlsSettings Settings, bool ByHand, bool On)? toggled = mouseGame != null
+                ? (settings, _byHand, GameControlsService.Chosen(mouseGame) != GameControls.Mouse)
+                : DesktopControls.Toggle(settings, _last?.App, everywhere ? null : _last?.GameKey, _last?.CountsAsGame == true, _byHand);
+            if (toggled is not { } result)
             {
                 DebugLogger.Log("[Desktop] toggle: nothing in front to turn desktop controls on or off for");
                 return;
             }
             string name = TargetName();
-            string? gameKey = everywhere ? null : _last?.GameKey;
-            if (result.On && gameKey != null)
+            if (result.On && mouseGame != null && GameControlsService.Known(mouseGame)?.Allowed == MouseControlsAllowed.AntiCheat)
             {
-                if (GameControlsService.Known(gameKey)?.Allowed == MouseControlsAllowed.AntiCheat)
-                {
-                    DebugLogger.Log($"[Desktop] toggle: {name} has anti-cheat, Mouse controls stay off");
-                    DesktopControlsOverlay.ShowPill(L10n.Get("MouseControls"), L10n.Format("MouseControlsPillAntiCheat0", name));
-                    return;
-                }
-                GameControlsService.LeaveSteamLayout(gameKey);
+                DebugLogger.Log($"[Desktop] toggle: {name} has anti-cheat, Mouse controls stay off");
+                DesktopControlsOverlay.ShowPill(L10n.Get("MouseControls"), L10n.Format("MouseControlsPillAntiCheat0", name));
+                return;
             }
             DebugLogger.Log($"[Desktop] turned {(result.On ? "on" : "off")} {(everywhere ? "until turned off" : $"in {name}")} by hand");
             // The toggle's own pill is the one to see, not "on" from the refresh the save causes.
             _pillQuietUntil = Environment.TickCount64 + 2500;
-            DesktopControlsOverlay.ShowPill(L10n.Get(gameKey != null ? "MouseControls" : "DesktopControls"),
+            DesktopControlsOverlay.ShowPill(L10n.Get(mouseGame != null ? "MouseControls" : "DesktopControls"),
                 everywhere ? L10n.Get(result.On ? "DesktopPillOnUntilOff" : "DesktopPillOff")
                 : name.Length == 0 ? L10n.Get("DesktopPillOff") : L10n.Format(result.On ? "DesktopPillOnIn0" : "DesktopPillOffIn0", name));
             // With an app in front they are on in it whatever the rules say; from Scarlett's own screens, wherever they fit.
@@ -401,8 +404,12 @@ namespace Scarlett.Services
             // Pressed over Start or Quick settings: it counts there at once. With any other window in front this is
             // worked out again.
             _onBehind = result.On;
-            SettingsStore.Data.DesktopControls = result.Settings;
-            SettingsStore.Save();
+            if (mouseGame != null) GameControlsService.Toggle(mouseGame, result.On);
+            else
+            {
+                SettingsStore.Data.DesktopControls = result.Settings;
+                SettingsStore.Save();
+            }
             // Turning them on or off by hand may leave the saved settings as they were.
             Refresh();
         }
@@ -473,7 +480,7 @@ namespace Scarlett.Services
         {
             if (!_cardOpen) return;
             if (_snapshot is not { } snapshot) { CloseCard(); return; }
-            try { DesktopControlsOverlay.ShowCard(BuildCard(snapshot.Settings, inGame: snapshot.GameKey != null, everywhere: _byHand)); }
+            try { DesktopControlsOverlay.ShowCard(BuildCard(snapshot.Settings, inGame: _last?.GameKey != null, mouseControls: snapshot.GameKey != null, everywhere: _byHand)); }
             catch (Exception ex) { DebugLogger.Log($"[Desktop] the layout card can't be shown: {ex.Message}"); CloseCard(); return; }
             _introTimer.Stop();
             if (_cardIntro) _introTimer.Start();
@@ -503,7 +510,7 @@ namespace Scarlett.Services
         /// on the left and in the middle, the face buttons and the paddles (where Scarlett writes the chip) on the right.
         /// </summary>
         /// <param name="everywhere">They were turned on by hand with automatic switching off: Y turns them off altogether, not in one app.</param>
-        private static DesktopCard BuildCard(DesktopControlsSettings settings, bool inGame, bool everywhere)
+        private static DesktopCard BuildCard(DesktopControlsSettings settings, bool inGame, bool mouseControls, bool everywhere)
         {
             DesktopCardRow Row(GamepadInputId id, string? cap = null, string? note = null) =>
                 new(cap ?? DesktopMapNames.Button(id), DesktopMapNames.Function(settings, id), note);
@@ -533,7 +540,7 @@ namespace Scarlett.Services
             {
                 new("A", L10n.Get("DesktopCardChange")), new("Y", L10n.Get(inGame ? "DesktopCardOffInGame" : everywhere ? "DesktopCardTurnOff" : "DesktopCardOffHere")), new("B", L10n.Get("DesktopCardClose")),
             };
-            return new DesktopCard(L10n.Get(inGame ? "MouseControls" : "DesktopControls"), new IReadOnlyList<DesktopCardRow>[] { left, middle, right }, hints);
+            return new DesktopCard(L10n.Get(mouseControls ? "MouseControls" : "DesktopControls"), new IReadOnlyList<DesktopCardRow>[] { left, middle, right }, hints);
         }
 
         /// <summary>"Arrow keys" when the D-pad is the four arrow keys, otherwise its four functions in a line.</summary>
@@ -573,11 +580,13 @@ namespace Scarlett.Services
                 ChosenGameHolder = GyroAimService.ChosenGameHolder,
                 ScarlettInFront = scarlett,
                 MenuOpen = menu,
-                LoadingScreen = _loadingScreen(),
+                LoadingScreen = GameControlsService.Available && _loadingScreen(),
                 GameBarOnScreen = CommandCenterBridge.GameBarOnScreen,
                 KnownGame = game?.Name,
                 KnownGameKey = game?.Key,
-                KnownGameRefused = game != null ? Refused(game, appPid) : null,
+                MouseControlsOffered = GameControlsService.Available,
+                MouseControls = game != null && GameControlsService.Available && GameControlsService.Chosen(game.Key) == GameControls.Mouse,
+                KnownGameRefused = game != null && GameControlsService.Available ? Refused(game, appPid) : null,
                 ProcessId = appPid,
                 ProgramPath = path,
                 WindowClass = windowClass,
@@ -716,7 +725,7 @@ namespace Scarlett.Services
             public IntPtr Window;
             public int ForegroundPid;
             public string App = "";
-            /// <summary>The library game in front, whose Mouse controls these are; null for an app or the desktop.</summary>
+            /// <summary>The library game in front, whose Mouse controls these are; null for an app or the desktop, and on Stable.</summary>
             public string? GameKey;
             /// <summary>A layout made for games: the game draws all the time, so the pointer needs no help to be drawn (DesktopPointerRefresh).</summary>
             public bool GameLayout;

@@ -147,6 +147,7 @@ namespace Scarlett.Tests
         public void AGamesSettingsSurviveSavingAndCopying()
         {
             var game = MouseLayouts.With(On(MouseLayouts.TopDown), Desktop, GamepadInputId.A, DesktopMap.Key('P'));
+            game.On = true;
             game.RightStick = "pointer";
             game.ScrollSpeed = 30;
             game.AimCenterX = -5;

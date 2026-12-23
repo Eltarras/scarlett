@@ -3,12 +3,14 @@ using System.Collections.Generic;
 namespace Scarlett.Models
 {
     /// <summary>
-    /// Mouse controls in one library game: the starting layout and what was changed from it. A game without an entry
-    /// uses the "Same as desktop" layout, so games that had desktop controls on before layouts existed stay as they were.
+    /// Mouse controls in one library game: whether they are on, the starting layout and what was changed from it. A game
+    /// with desktop controls turned on (DesktopControlsSettings.OnGames) and no entry uses the "Same as desktop" layout.
     /// Replaced, never changed in place (the output thread reads what is made from it): change a <see cref="Copy"/>.
     /// </summary>
     public sealed class GameMouseControls
     {
+        /// <summary>Chosen for the game. Kept apart from DesktopControlsSettings.OnGames, which works on the Stable channel too.</summary>
+        public bool On { get; set; }
         /// <summary>A Services.MouseControls.MouseLayouts id. Unknown (from a later version) = "Same as desktop".</summary>
         public string Layout { get; set; } = "desktop";
         /// <summary>Buttons changed from the layout. A button without an entry does what the layout says.</summary>
@@ -31,7 +33,7 @@ namespace Scarlett.Models
         {
             var copy = new GameMouseControls
             {
-                Layout = Layout, LeftStick = LeftStick, RightStick = RightStick, PointerSpeed = PointerSpeed, ScrollSpeed = ScrollSpeed,
+                On = On, Layout = Layout, LeftStick = LeftStick, RightStick = RightStick, PointerSpeed = PointerSpeed, ScrollSpeed = ScrollSpeed,
                 AimReach = AimReach, AimCenterX = AimCenterX, AimCenterY = AimCenterY, AimReturns = AimReturns,
             };
             if (Map != null)

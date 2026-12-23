@@ -1,4 +1,5 @@
 using Scarlett.Models;
+using Scarlett.Services;
 using Scarlett.Services.FrameLimiter;
 using Scarlett.Services.MouseControls;
 using System.Collections.Generic;
@@ -139,24 +140,28 @@ namespace Scarlett.Tests
             Assert.False(GameControlsRules.MayActTwice(ControllerSupport.Unknown));
         }
 
-        [Fact]
-        public void GamesOnTheListWhileTheSwitchWasOffStayOff()
-        {
-            Assert.Null(GameControlsRules.CarryOver(null));
-            Assert.Null(GameControlsRules.CarryOver(new DesktopControlsSettings { Enabled = false }));
-            var on = new DesktopControlsSettings { Enabled = true };
-            on.OnGames.Add("manual:chrome");
-            Assert.Null(GameControlsRules.CarryOver(on));
+        /// <summary>The choice as a player on this channel has it: Mouse controls and a Steam layout are Experimental only.</summary>
+        private static GameControls On(UpdateChannel channel, bool mouse = false, bool desktopInGame = false, bool steamLayout = false) =>
+            GameControlsRules.Chosen(ExperimentalFeatures.IsOn(ExperimentalFeature.MouseControls, channel), mouse, desktopInGame, steamLayout);
 
-            var off = new DesktopControlsSettings { Enabled = false, PointerSpeed = 150 };
-            off.OnGames.Add("manual:chrome");
-            off.OnApps.Add("vlc.exe");
-            var carried = GameControlsRules.CarryOver(off)!;
-            Assert.Empty(carried.OnGames);
-            Assert.Equal(new[] { "vlc.exe" }, carried.OnApps);
-            Assert.False(carried.Enabled);
-            Assert.Equal(150, carried.PointerSpeed);
-            Assert.Single(off.OnGames); // settings in use are never changed in place
+        [Fact]
+        public void OnStableOnlyTheDesktopControlsSwitchCounts()
+        {
+            Assert.Equal(GameControls.Own, On(UpdateChannel.Stable));
+            Assert.Equal(GameControls.Own, On(UpdateChannel.Stable, mouse: true));
+            Assert.Equal(GameControls.Own, On(UpdateChannel.Stable, steamLayout: true));
+            // Desktop controls turned on in a game work as before.
+            Assert.Equal(GameControls.Mouse, On(UpdateChannel.Stable, desktopInGame: true));
+        }
+
+        [Fact]
+        public void OnExperimentalTheSavedChoiceCounts()
+        {
+            Assert.Equal(GameControls.Own, On(UpdateChannel.Experimental));
+            Assert.Equal(GameControls.Mouse, On(UpdateChannel.Experimental, mouse: true));
+            Assert.Equal(GameControls.SteamLayout, On(UpdateChannel.Experimental, steamLayout: true));
+            // A game that had desktop controls on keeps them, as Mouse controls.
+            Assert.Equal(GameControls.Mouse, On(UpdateChannel.Experimental, desktopInGame: true));
         }
 
         [Fact]

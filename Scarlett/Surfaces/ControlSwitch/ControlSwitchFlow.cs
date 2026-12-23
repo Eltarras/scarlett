@@ -169,6 +169,7 @@ namespace Scarlett.Surfaces
                 else _dispatcher.TryEnqueue(() => window.SetCurrent(index));
             });
             bool ok;
+            ArmouryCrateServices.StartBlocked = false;
             try { ok = await run(progress); }
             catch (Exception ex)
             {
@@ -176,9 +177,13 @@ namespace Scarlett.Surfaces
                 ok = false;
             }
             if (ok) window.Succeed(success);
-            else window.Fail(L10n.Get("NotChangedAdminPromptDeclined"));
+            else window.Fail(NotChanged());
             await closed.Task;
         }
+
+        /// <summary>Why a switch changed nothing: the admin script was blocked, or its prompt was declined or failed.</summary>
+        private static string NotChanged() =>
+            L10n.Get(ArmouryCrateServices.StartBlocked ? "NotChangedBlockedBySecurity" : "NotChangedAdminPromptDeclined");
 
         /// <summary>A step's line in the progress window, and the help shown under the list while it runs.</summary>
         private static (string Label, string? Help) SwitchStepLine(ControlSwitchStep step) => step switch
@@ -630,8 +635,9 @@ namespace Scarlett.Surfaces
             try
             {
                 _host.ShowToast(PowerService.Oem(L10n.Get("ApproveAdminPromptTurnArmouryBackOn")), NoticeKind.Working);
+                ArmouryCrateServices.StartBlocked = false;
                 bool ok = await PowerService.TurnOemSoftwareBackOnAsync();
-                _host.ShowToast(ok ? PowerService.Oem(L10n.Get("ArmouryCrateControlsPerformanceAgain")) : L10n.Get("NotChangedAdminPromptDeclined"));
+                _host.ShowToast(ok ? PowerService.Oem(L10n.Get("ArmouryCrateControlsPerformanceAgain")) : NotChanged());
             }
             catch (Exception ex)
             {
