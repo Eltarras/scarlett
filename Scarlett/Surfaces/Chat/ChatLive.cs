@@ -37,8 +37,13 @@ namespace Scarlett.Surfaces
         Elsewhere,
         /// <summary>It couldn't be connected to, several times.</summary>
         NoAnswer,
+<<<<<<< HEAD
         /// <summary>The account's own settings on the service don't let it chat, which Scarlett doesn't work around.</summary>
         TurnedOff,
+=======
+        /// <summary>Scarlett's own limit: connected as often as it will within an hour (<see cref="ChatLiveRule.MostAnHour"/>).</summary>
+        Often,
+>>>>>>> chat-steam
     }
 
     /// <summary>

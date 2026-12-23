@@ -428,9 +428,11 @@ namespace Scarlett.Tests
         [Fact]
         public async Task NoKeyIsRegisteredThatCouldNotBeKeptOrRead()
         {
-            Task<string> Never(byte[] _) => throw new Xunit.Sdk.XunitException("asked Epic");
+            int asked = 0;
+            Task<string> Never(byte[] _) { asked++; return Task.FromResult("cert"); }
             Assert.Null(await new Kept { Full = true }.Keys.ForAsync(Me, Never, () => Now));
             Assert.Null(await new Kept { Unreadable = true }.Keys.ForAsync(Me, Never, () => Now));
+            Assert.Equal(0, asked);
         }
 
         [Fact]

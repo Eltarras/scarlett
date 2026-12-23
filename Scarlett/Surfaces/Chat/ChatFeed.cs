@@ -379,7 +379,16 @@ namespace Scarlett.Surfaces
             if (!wanted || (line.Live != null && line.LiveAccount != line.Service.Me)) Disconnect(line);
             if (!wanted || line.Live != null || line.LiveFailures >= ChatLiveRule.MostFailures) return;
             var wait = ChatLiveRule.Wait(now, _shown, line.LiveBegan, line.LiveEnded, line.LiveFailures);
-            if (ChatLiveRule.HourlyWait(now, line.LiveHour) is var full && full > wait) wait = full;
+            if (ChatLiveRule.HourlyWait(now, line.LiveHour) is var full && full > TimeSpan.Zero)
+            {
+                // Nothing can be read or sent without it: said, rather than every message waiting and failing.
+                if (line.Service.NeedsLive)
+                {
+                    Stop(line, new ChatRefusedException(ChatStop.Often, $"connected {ChatLiveRule.MostAnHour} times within an hour"));
+                    return;
+                }
+                if (full > wait) wait = full;
+            }
             if (wait > TimeSpan.Zero)
             {
                 // The timer looks again by itself every so often; this is for when that is too late.
@@ -504,6 +513,7 @@ namespace Scarlett.Surfaces
             // Never a reason to connect by itself: with the screen off, or the page left, a read that is still due finds none.
             if (Asleep || !_inFront || !Shows) return false;
             KeepLive(line, asleep: false, DateTimeOffset.UtcNow);
+            if (line.Stop != ChatStop.None) return false;
             var up = line.Up.Task;
             return await Task.WhenAny(up, Task.Delay(LivePatience)) == up && await up;
         }

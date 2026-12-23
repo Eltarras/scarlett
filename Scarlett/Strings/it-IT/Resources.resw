@@ -8460,6 +8460,9 @@ Menu · M    View · V</value>
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>{0} non è raggiungibile</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>Scarlett si è connesso a {0} troppo spesso. Riprova tra un’ora</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett si è fermato e non riproverà da solo.</value>
   </data>
