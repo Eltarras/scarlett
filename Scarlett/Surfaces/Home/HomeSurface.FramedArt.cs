@@ -23,7 +23,6 @@ namespace Scarlett.Surfaces
         private Grid? _framedHost;
         private FramedSlide? _framedFront, _framedBack;
         private Microsoft.UI.Xaml.Shapes.Rectangle? _heroLegibility;
-        private Microsoft.UI.Xaml.Shapes.Rectangle? _headerShade; // behind the header; a frame is below it, so it would only darken the art
 
         /// <summary>One game's look: the tinted background and the card. Two of them take turns, so a new game fades in over the last.</summary>
         private sealed class FramedSlide
@@ -51,7 +50,8 @@ namespace Scarlett.Surfaces
             HeroA.Visibility = HeroB.Visibility = framed ? Visibility.Collapsed : Visibility.Visible;
             // The banner's darkening behind the hero's text would darken the card's left side: the card has its own shade.
             if (_heroLegibility != null) _heroLegibility.Visibility = framed ? Visibility.Collapsed : Visibility.Visible;
-            if (_headerShade != null) _headerShade.Visibility = framed ? Visibility.Collapsed : Visibility.Visible;
+            // So would the header's shade its top: the card is below the header.
+            _ui.HeaderShade.Visibility = framed ? Visibility.Collapsed : Visibility.Visible;
             DebugLogger.Log($"[Home] art: {(framed ? "framed" : "banner")}");
             if (framed) ShowFramedArtFor(_heroPath, _heroWritten);
             FitHero();
@@ -68,7 +68,6 @@ namespace Scarlett.Surfaces
             // After the banner's pictures, so a Quick Resume clip (put in just after them) plays behind the card, not over it.
             HeroHost.Children.Insert(HeroHost.Children.IndexOf(HeroB) + 1, _framedHost);
             _heroLegibility = (HeroHost.Parent as FrameworkElement)?.FindName("HeroLegibility") as Microsoft.UI.Xaml.Shapes.Rectangle;
-            _headerShade = (HeroHost.Parent as FrameworkElement)?.FindName("HeaderShade") as Microsoft.UI.Xaml.Shapes.Rectangle;
         }
 
         private FramedSlide MakeSlide()

@@ -39,6 +39,8 @@ namespace Scarlett.Surfaces
         /// <summary>The two layers the art cross-fades between, each painted by an <see cref="ImageBrush"/>.</summary>
         public required Border HeroA, HeroB;
         public required UIElement DockScrim;
+        /// <summary>The slight darkening behind the header; not over framed art, which is below it.</summary>
+        public required UIElement HeaderShade;
         /// <summary>
         /// The stack Home fits the hero's lines in: Scarlett Default's <c>hero</c> stack, drawn again with each layout
         /// (<see cref="HomeSurface.UseLayout"/>), or a stack out of the tree under a layout that has none for Home to fit.
