@@ -68,13 +68,22 @@ namespace Scarlett.Tests
         [InlineData(120)]
         [InlineData(132)]
         [InlineData(400)]
-        [InlineData(1000)]
         public void WhereWindowsTakesOverTheTwoMakeUpTheWholeStrokeOnce(double ms)
         {
             var pad = new Pad(Go2);
             pad.Stroke(2, 14, 24, 0, ms);
             Assert.True(pad.WindowsX > 0);
             Assert.InRange(pad.SentX + pad.WindowsX, 316, 321);
+        }
+
+        /// <summary>Not 3 mm yet when Windows starts: the start stays lost, as without this, rather than a tap moving the pointer.</summary>
+        [Fact]
+        public void ASlowStrokeIsWindowsAlone()
+        {
+            var pad = new Pad(Go2);
+            pad.Stroke(2, 14, 24, 0, 1000);
+            Assert.Equal(0, pad.SentX);
+            Assert.InRange(pad.WindowsX, 280, 292);
         }
 
         [Fact]
