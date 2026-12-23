@@ -59,6 +59,7 @@ namespace Scarlett.Surfaces
         private readonly Action? _openService, _retry, _openStopped;
         private readonly Func<DateTimeOffset> _now;
         private readonly int _maxLength;
+        private readonly bool _rewrites;
 
         /// <summary>From the service, oldest first.</summary>
         private List<ChatMessage> _received = new();
@@ -104,9 +105,10 @@ namespace Scarlett.Surfaces
         /// <param name="retry">Asks a service again that refused (<see cref="Stopped"/>).</param>
         /// <param name="openStopped">Opens the service's own chat while Scarlett's is stopped; null when it has none.</param>
         /// <param name="maxLength">The longest message the service takes.</param>
+        /// <param name="rewrites">The service may list a message sent in words of its own.</param>
         public ChatViewModel(Person friend, Func<string?> me, IReadOnlyList<string> quickReplies, Func<string?, Task<ChatPage?>> read,
             Func<string, Task<ChatSend>> send, Action close, Action beginTyping, Func<DateTimeOffset>? now = null, Action? openService = null, Action? retry = null, Action? openStopped = null,
-            int maxLength = ChatText.MaxLength)
+            int maxLength = ChatText.MaxLength, bool rewrites = false)
         {
             Friend = friend;
             _whoAmI = me;
@@ -120,6 +122,7 @@ namespace Scarlett.Surfaces
             _retry = retry;
             _openStopped = openStopped;
             _maxLength = maxLength;
+            _rewrites = rewrites;
 
             AddFeed(FriendFeed, () => Friend);
             AddFeed(LinesFeed, () => Lines);
@@ -372,8 +375,10 @@ namespace Scarlett.Surfaces
         private bool Rewritten(Outgoing o)
         {
             string? me = _whoAmI();
-            if (me == null || !_received.Any(m => m.SenderId == me && m.At >= o.NotBefore && !o.Before.Contains(m.Id) && ChatText.CouldBe(m, o.Text))) return false;
+            if (!_rewrites || me == null || _received.FirstOrDefault(m => m.SenderId == me && m.At >= o.NotBefore && !o.Before.Contains(m.Id) && ChatText.CouldBe(m, o.Text)) is not { } listed) return false;
             _outgoing.Remove(o);
+            // One line stands for one message.
+            foreach (var other in _outgoing) other.Before.Add(listed.Id);
             return true;
         }
 
@@ -411,7 +416,7 @@ namespace Scarlett.Surfaces
             {
                 Number = ++_sent, Text = text, At = _now(), Typed = fromDraft,
                 NotBefore = Status != ChatStatus.Ready ? _now() - ClockSlack : Newest?.At ?? DateTimeOffset.MinValue,
-                Before = _received.Where(m => m.SenderId == me && ChatText.CouldBe(m, text)).Select(m => m.Id).ToHashSet(StringComparer.Ordinal),
+                Before = _received.Where(m => m.SenderId == me && (m.Text == text || (_rewrites && ChatText.CouldBe(m, text)))).Select(m => m.Id).ToHashSet(StringComparer.Ordinal),
             };
             _outgoing.Add(sending);
             if (fromDraft) Draft = "";

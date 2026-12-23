@@ -11,7 +11,8 @@ namespace Scarlett.Surfaces
     /// <param name="History">Messages from before Scarlett started can be read.</param>
     /// <param name="Unread">The service says what is unread.</param>
     /// <param name="MaxLength">The longest message it takes.</param>
-    internal sealed record ChatAbilities(bool Read, bool Send, bool History, bool Unread, int MaxLength);
+    /// <param name="Rewrites">It may list a message sent in words of its own (<see cref="ChatText.CouldBe"/>).</param>
+    internal sealed record ChatAbilities(bool Read, bool Send, bool History, bool Unread, int MaxLength, bool Rewrites = false);
 
     /// <summary>How a send ended, as far as the service said.</summary>
     internal enum ChatSend

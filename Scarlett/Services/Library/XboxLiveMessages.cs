@@ -74,7 +74,7 @@ namespace Scarlett.Services.Library
             {
                 using var doc = JsonDocument.Parse(body);
                 return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("AuthKey", out var key)
-                    && key.ValueKind == JsonValueKind.String && key.GetString() is { Length: > 0 } value ? value : null;
+                    && ChatJson.Text(key) is { Length: > 0 } value ? value : null;
             }
             catch (JsonException) { return null; }
         }
@@ -161,7 +161,7 @@ namespace Scarlett.Services.Library
         /// <summary>A string, or a number as written (ids come as both).</summary>
         private static string? Str(JsonElement e, string name) =>
             e.ValueKind != JsonValueKind.Object || !e.TryGetProperty(name, out var v) ? null
-            : v.ValueKind == JsonValueKind.String ? v.GetString() is { Length: > 0 } s ? s : null
+            : v.ValueKind == JsonValueKind.String ? ChatJson.Text(v) is { Length: > 0 } s ? s : null
             : v.ValueKind == JsonValueKind.Number ? v.GetRawText() : null;
     }
 }

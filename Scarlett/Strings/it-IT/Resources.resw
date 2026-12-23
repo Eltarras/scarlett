@@ -8482,13 +8482,13 @@ Menu · M    View · V</value>
     <value>Gli amici ti vedono online su Steam mentre la pagina Amici è aperta</value>
   </data>
   <data name="SteamChatOnlineBody" xml:space="preserve">
-    <value>Come con la pagina di chat di Steam. Puoi disattivarlo qui sotto; i messaggi potrebbero allora non arrivare.</value>
+    <value>Anche se avevi scelto Invisibile. Puoi disattivarlo qui sotto; i messaggi potrebbero allora non arrivare.</value>
   </data>
   <data name="SteamChatSignIn" xml:space="preserve">
     <value>Usa l’accesso a Steam che hai già</value>
   </data>
   <data name="SteamChatSignInBody" xml:space="preserve">
-    <value>Scarlett non salva nuove password o chiavi. I messaggi non vengono mai salvati.</value>
+    <value>Scarlett non salva nuove password o chiavi, né messaggi: solo quando hai aperto l’ultima volta una conversazione.</value>
   </data>
   <data name="ChatWhileOpen" xml:space="preserve">
     <value>Connessa solo mentre la pagina Amici è aperta</value>

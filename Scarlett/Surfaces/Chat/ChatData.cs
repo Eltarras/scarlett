@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
 namespace Scarlett.Surfaces
@@ -31,6 +32,21 @@ namespace Scarlett.Surfaces
         public string Key => Service.ToString().ToLowerInvariant() + ":" + FriendId;
     }
 
+    /// <summary>Strings of the services' JSON.</summary>
+    internal static class ChatJson
+    {
+        /// <summary>
+        /// The words of a JSON string; null for anything else, and for one that is no text (half an emoji written as an
+        /// escape), which .NET throws on: one odd message must not take a whole conversation with it.
+        /// </summary>
+        public static string? Text(System.Text.Json.JsonElement value)
+        {
+            if (value.ValueKind != System.Text.Json.JsonValueKind.String) return null;
+            try { return value.GetString(); }
+            catch (InvalidOperationException) { return null; }
+        }
+    }
+
     /// <summary>A page of a conversation, oldest first, and where the older messages before it start (null: there are none).</summary>
     internal sealed record ChatPage(IReadOnlyList<ChatMessage> Messages, string? Continuation);
 
@@ -50,22 +66,15 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Whether a message may be <paramref name="sent"/> in the service's own form: every word of it in the same order,
-        /// with more between them (a link's address), or something else in place of a link's words.
+        /// Whether a message may be <paramref name="sent"/> as Steam writes it: the same words, with a link's address in
+        /// brackets after it, or a card in place of a link that was all there was.
         /// </summary>
-        public static bool CouldBe(ChatMessage message, string sent)
-        {
-            if (message.Text == sent) return true;
-            if (message.Text == null) return message.HasOther && sent.Contains("://", StringComparison.Ordinal);
-            var words = message.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            int at = 0;
-            foreach (var word in sent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
-            {
-                while (at < words.Length && words[at] != word) at++;
-                if (at++ >= words.Length) return false;
-            }
-            return true;
-        }
+        public static bool CouldBe(ChatMessage message, string sent) => message.Text == null
+            ? message is { HasOther: true, Extra: ChatExtra.None } && sent.Contains("://", StringComparison.Ordinal) && !sent.Any(char.IsWhiteSpace)
+            : message.Text == sent || System.Text.RegularExpressions.Regex.Replace(message.Text, @" \(https?://[^\s)]+\)", "") == sent;
+
+        /// <summary>The longest a received message is drawn: longer than any service lets a friend write, short of what would hold the page up.</summary>
+        public const int MostShown = 6000;
 
         /// <summary>A one-line preview for a toast or a pop-up: whitespace and line breaks folded, cut at about <paramref name="max"/> characters.</summary>
         public static string Preview(string? text, int max = 60)

@@ -165,6 +165,20 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ConnectionsAreCountedByTheHourHoweverTheyEnded()
+        {
+            var began = new Queue<DateTimeOffset>();
+            for (int i = 0; i < ChatLiveRule.MostAnHour; i++)
+            {
+                Assert.Equal(TimeSpan.Zero, ChatLiveRule.HourlyWait(Noon.AddMinutes(i), began));
+                began.Enqueue(Noon.AddMinutes(i));
+            }
+            Assert.Equal(TimeSpan.FromMinutes(30), ChatLiveRule.HourlyWait(Noon.AddMinutes(30), began));
+            Assert.Equal(TimeSpan.Zero, ChatLiveRule.HourlyWait(Noon.AddMinutes(60), began));
+            Assert.Equal(ChatLiveRule.MostAnHour - 1, began.Count);
+        }
+
+        [Fact]
         public void AnInboxReadFromBeforeAMessageCameDoesntTakeItBackOrMakeItNewsAgain()
         {
             ChatConversation At(string id, int minute) => new(FriendService.Xbox, Kai, "c1", ServiceRead: false, Muted: false, Msg(id, Kai, minute));

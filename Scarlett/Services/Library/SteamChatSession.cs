@@ -14,7 +14,11 @@ using System.Threading.Tasks;
 namespace Scarlett.Services.Library
 {
     /// <summary>What Steam gives a signed-in browser to open its chat with. Good for one connection; never logged or kept.</summary>
-    internal sealed record SteamLogon(string SteamId, string AccountName, string Nonce);
+    internal sealed record SteamLogon(string SteamId, string AccountName, string Nonce)
+    {
+        // Never the word itself, wherever a record would print itself.
+        public override string ToString() => "a Steam chat logon";
+    }
 
     /// <summary>
     /// One connection to Steam's friend messages, as Steam's own web chat makes it, written from public descriptions of it.

@@ -10581,13 +10581,13 @@ X / Y · X / Y
     <value>“好友”页面打开时，好友会看到您在 Steam 上在线</value>
   </data>
   <data name="SteamChatOnlineBody" xml:space="preserve">
-    <value>与 Steam 自己的聊天页面相同。您可以在下方关闭，但之后可能收不到消息。</value>
+    <value>即使您之前选择了隐身也是如此。您可以在下方关闭，但之后可能收不到消息。</value>
   </data>
   <data name="SteamChatSignIn" xml:space="preserve">
     <value>使用您现有的 Steam 登录</value>
   </data>
   <data name="SteamChatSignInBody" xml:space="preserve">
-    <value>Scarlett 不会保存新的密码或密钥，也从不保存消息。</value>
+    <value>Scarlett 不会保存新的密码或密钥，也不保存消息，只记录您上次打开对话的时间。</value>
   </data>
   <data name="ChatWhileOpen" xml:space="preserve">
     <value>仅在“好友”页面打开时连接</value>

@@ -59,7 +59,7 @@ namespace Scarlett.Services.Library
             {
                 if (Number(m, "accountid") is not long account || account is <= 0 or > uint.MaxValue) continue;
                 if (Number(m, "timestamp") is not long time || Time(time) is not DateTimeOffset at) continue;
-                if (!m.TryGetProperty("message", out var t) || t.ValueKind != JsonValueKind.String || t.GetString() is not { Length: > 0 } text) continue;
+                if (!m.TryGetProperty("message", out var t) || ChatJson.Text(t) is not { Length: > 0 } text) continue;
                 long ordinal = Number(m, "ordinal") ?? 0;
                 messages.Add((time, ordinal, new ChatMessage(FormattableString.Invariant($"{time}:{ordinal}:{account}"), SteamId((uint)account), at, text, false)));
             }

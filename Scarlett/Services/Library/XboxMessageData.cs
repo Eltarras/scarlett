@@ -101,7 +101,7 @@ namespace Scarlett.Services.Library
                 // A link is its address, a mention its words: both are read as text.
                 if (kind is "text" or "directmention" || (kind == "weblink" && Str(part, "text") != null))
                 {
-                    if (part.TryGetProperty("text", out var t) && t.ValueKind == JsonValueKind.String && t.GetString() is { Length: > 0 } s)
+                    if (part.TryGetProperty("text", out var t) && ChatJson.Text(t) is { Length: > 0 } s)
                     {
                         if (text.Length > 0) text.Append('\n');
                         text.Append(s);
@@ -193,7 +193,7 @@ namespace Scarlett.Services.Library
             if (!m.TryGetProperty("contentPayload", out var payload)) return null;
             if (payload.ValueKind == JsonValueKind.String)
             {
-                using var inner = TryParse(payload.GetString() ?? "");
+                using var inner = TryParse(ChatJson.Text(payload) ?? "");
                 if (inner == null) return null;
                 // Cloned, so they outlive the inner document.
                 return PartsOf(inner.RootElement)?.Select(p => p.Clone()).ToList();
@@ -215,7 +215,7 @@ namespace Scarlett.Services.Library
         }
 
         private static string? Str(JsonElement e, string name) =>
-            e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } s ? s : null;
+            e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && ChatJson.Text(v) is { Length: > 0 } s ? s : null;
 
         /// <summary>An id that may come as a string or a number (XUIDs are 64-bit numbers).</summary>
         private static string? Id(JsonElement e, string name) =>
@@ -223,7 +223,7 @@ namespace Scarlett.Services.Library
 
         private static string? IdOf(JsonElement v) => v.ValueKind switch
         {
-            JsonValueKind.String when v.GetString() is { Length: > 0 } s => s,
+            JsonValueKind.String when ChatJson.Text(v) is { Length: > 0 } s => s,
             JsonValueKind.Number => v.GetRawText(),
             _ => null,
         };
