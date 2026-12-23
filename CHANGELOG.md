@@ -49,8 +49,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Scarlett uses less power while nothing happens.** With games suspended it looked at the whole system once per
   suspended process every three seconds; it now looks once for all of them, and only every half minute once nothing
   has changed for two minutes. And an Xbox-compatible controller that lies still keeps sending the same report,
-  hundreds of times a second on a Legion Go 2: Scarlett no longer works out each one again. Buttons and sticks respond
-  as before. Not tried on a handheld yet.
+  hundreds of times a second on a Legion Go 2: Scarlett no longer works out each one again. Once it has
+  lain still for a second, its reports are also read a few at a time, so the first press after a pause can arrive about
+  4 ms later; while it is in use nothing changes. Not tried on a handheld yet.
 
 - **Fixed: right after a restart, Scarlett could stop responding and be closed by Windows.** Windows' store for sign-ins
   and keys can take a minute or more to answer then, and Scarlett waited for it before it drew anything. Now it starts
