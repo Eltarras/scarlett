@@ -7,8 +7,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 - **Friends: a new page, with messages.** Your friends are on the left, those with new messages first, and the one you
   pick is on the right under a banner of their game with the last messages between you. **X** opens the conversation:
-  answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as not
-  sent unless Xbox really lists it. Steam friends' messages open on Steam's own chat page inside Scarlett; Epic's can't
+  answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as
+  sent only once Xbox lists it: if Xbox takes one and doesn't list it, Scarlett says it isn't confirmed. Steam friends' messages open on Steam's own chat page inside Scarlett; Epic's can't
   be shown yet. The Friends tab's icon counts the unread conversations, and a new message is announced while Scarlett
   is in front (Settings → Home → **Message pop-ups**). Nothing is checked while you play. Epic friends are now listed
   under Status unknown, as Epic doesn't say who is online, instead of Offline, and an empty page says what to do and has

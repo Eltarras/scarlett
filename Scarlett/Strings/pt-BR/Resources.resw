@@ -10707,6 +10707,12 @@ Menu · M    Exibir · V</value>
   <data name="ChatUnconfirmed" xml:space="preserve">
     <value>Ainda não confirmada</value>
   </data>
+  <data name="ChatUnlisted0" xml:space="preserve">
+    <value>Não confirmada: {0} aceitou, mas não mostra a mensagem. Verifique em {0} antes de enviar de novo.</value>
+  </data>
+  <data name="ChatNotConfirmedTo0" xml:space="preserve">
+    <value>Sua mensagem para {0} não foi confirmada</value>
+  </data>
   <data name="ChatNotSentTo0" xml:space="preserve">
     <value>Sua mensagem para {0} não foi enviada</value>
   </data>

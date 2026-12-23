@@ -4891,6 +4891,12 @@
   <data name="ChatUnconfirmed" xml:space="preserve">
     <value>Aún sin confirmar</value>
   </data>
+  <data name="ChatUnlisted0" xml:space="preserve">
+    <value>Sin confirmar: {0} lo aceptó, pero no lo muestra. Compruébalo en {0} antes de volver a enviarlo.</value>
+  </data>
+  <data name="ChatNotConfirmedTo0" xml:space="preserve">
+    <value>Tu mensaje para {0} no está confirmado</value>
+  </data>
   <data name="ChatNotSentTo0" xml:space="preserve">
     <value>Tu mensaje para {0} no se envió</value>
   </data>

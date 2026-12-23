@@ -152,6 +152,37 @@ namespace Scarlett.Services.Library
             return doc == null ? null : Id(doc.RootElement, "messageId");
         }
 
+        /// <summary>The conversation Xbox Live says it put a message in; null when the answer doesn't say.</summary>
+        public static string? SentConversation(string? json)
+        {
+            using var doc = TryParse(json ?? "");
+            return doc == null ? null : Id(doc.RootElement, "conversationId");
+        }
+
+        /// <summary>
+        /// For the log: whether a conversation as Xbox Live gave it has a message it took, and what could keep it from being
+        /// shown (another conversation, an entry that isn't read, a mark that hides older ones, an old page). Only yes, no,
+        /// counts and older or newer: never an id, a name or a text.
+        /// </summary>
+        public static string SentCheck(string json, string messageId, string? conversationId)
+        {
+            using var doc = TryParse(json);
+            if (doc?.RootElement is not { ValueKind: JsonValueKind.Object } root) return "not readable";
+            string? read = Id(root, "conversationId");
+            string same = conversationId == null || read == null ? "unknown" : conversationId.Equals(read, StringComparison.OrdinalIgnoreCase) ? "yes" : "no";
+            var messages = root.TryGetProperty("messages", out var array) && array.ValueKind == JsonValueKind.Array ? array.EnumerateArray().ToList() : new();
+            var ids = messages.Select(m => Id(m, "messageId")).ToList();
+            int at = ids.IndexOf(messageId);
+            string listed = at < 0 ? "no" : Bool(messages[at], "isDeleted") == true ? "yes, as deleted" : ParseMessage(messages[at]) == null ? "yes, but it can't be read" : "yes";
+            string folder = Str(root, "folder")?.ToLowerInvariant() switch { "primary" => "primary", "secondary" => "secondary", "unspecified" => "unspecified", null => "none", _ => "other" };
+            return $"listed {listed}, same conversation {same}, {messages.Count} messages, newest {Against(ids.Where(i => ulong.TryParse(i, out _)).MaxBy(i => ulong.Parse(i!)))}"
+                + $", delete mark {Against(Id(root, "deleteHorizon"))}, folder {folder}, more pages {(Str(root, "continuationToken") != null ? "yes" : "no")}";
+
+            // Ids grow with time. Too long for a double, so compared as whole numbers.
+            string Against(string? id) => !ulong.TryParse(id, out ulong other) || !ulong.TryParse(messageId, out ulong given) ? "unknown"
+                : other == given ? "is it" : other < given ? "older" : "newer";
+        }
+
         /// <summary>
         /// An answer for the log: its fields' names and kinds, with the value only of yes/no ones and of a number that is a
         /// code ("{messageId: string, nudgeUser: false}"), and a list by its length and its first entry's fields. Never a

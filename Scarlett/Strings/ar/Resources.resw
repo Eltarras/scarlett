@@ -10879,6 +10879,12 @@ X / Y · X / Y
   <data name="ChatUnconfirmed" xml:space="preserve">
     <value>لم يتم التأكيد بعد</value>
   </data>
+  <data name="ChatUnlisted0" xml:space="preserve">
+    <value>لم يتم التأكيد: قبِل {0} الرسالة لكنه لا يعرضها. تحقّق في {0} قبل إرسالها مجددًا.</value>
+  </data>
+  <data name="ChatNotConfirmedTo0" xml:space="preserve">
+    <value>لم يتم تأكيد رسالتك إلى {0}</value>
+  </data>
   <data name="ChatNotSentTo0" xml:space="preserve">
     <value>لم تُرسل رسالتك إلى {0}</value>
   </data>
