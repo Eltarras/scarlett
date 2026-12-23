@@ -1366,6 +1366,25 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
+        /// The running games with their processes as the scan last found them, for a sleep Windows starts (SuspendCatch). A
+        /// process that fits several games (two on one emulator) goes to the one played last, as when Scarlett freezes them
+        /// one after another. UI thread; opens no process.
+        /// </summary>
+        internal static List<(Game Game, int[] Pids)> RunningGameProcesses()
+        {
+            var taken = new HashSet<int>();
+            var games = new List<(Game, int[])>();
+            foreach (var game in RunningGames())
+            {
+                var pids = Running.Where(p => !taken.Contains(p.Key) && p.Value.Games.Any(g => g.Key == game.Key)).Select(p => p.Key).Order().ToArray();
+                if (pids.Length == 0) continue;
+                taken.UnionWith(pids);
+                games.Add((game, pids));
+            }
+            return games;
+        }
+
+        /// <summary>
         /// Drops the running games whose processes have ended, read through the handles Scarlett holds on them (one call
         /// each, no scan): their exit events normally do it, this covers one not handled yet. Called where running is read
         /// for display or acted on (Quick access's lists, Home's Play / Return to game, a press that would switch to a

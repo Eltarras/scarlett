@@ -7922,7 +7922,7 @@
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
   </data>
   <data name="EnhancedSleepOtherPcDescription" xml:space="preserve">
-    <value>Sleep in Scarlett's menus and Sleep when idle suspend your games first. After waking, the game you were playing comes back with your first press. The power button and Windows' own sleep work as before and don't suspend games.</value>
+    <value>Sleep in Scarlett's menus and Sleep when idle suspend your games first. When Windows itself puts the device to sleep, with the power button, the lid or its own timer, Scarlett suspends them as well if there is time. After waking, the game you were playing comes back with your first press.</value>
   </data>
   <data name="EnhancedSleepOtherPcNote" xml:space="preserve">
     <value>Experimental: not tried on this device yet. If sleep or waking misbehaves, turn Enhanced sleep off.</value>

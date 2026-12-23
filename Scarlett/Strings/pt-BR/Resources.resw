@@ -7897,7 +7897,7 @@ Menu · M    Exibir · V</value>
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
   </data>
   <data name="EnhancedSleepOtherPcDescription" xml:space="preserve">
-    <value>Suspender pelos menus do Scarlett e a suspensão por ociosidade suspendem seus jogos primeiro. Ao despertar, o jogo que você estava jogando volta com o primeiro toque. O botão liga/desliga e a suspensão do próprio Windows funcionam como antes e não suspendem os jogos.</value>
+    <value>Suspender pelos menus do Scarlett e a suspensão por ociosidade suspendem seus jogos primeiro. Quando é o próprio Windows que suspende o dispositivo, pelo botão liga/desliga, pela tampa ou pelo temporizador dele, o Scarlett também suspende os jogos se der tempo. Ao despertar, o jogo que você estava jogando volta com o primeiro toque.</value>
   </data>
   <data name="EnhancedSleepOtherPcNote" xml:space="preserve">
     <value>Experimental: ainda não foi testado neste dispositivo. Se a suspensão ou o despertar falharem, desative a Suspensão aprimorada.</value>

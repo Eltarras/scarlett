@@ -788,6 +788,33 @@ namespace Scarlett.Services.Sleep
         }
 
         /// <summary>
+        /// After a sleep Windows started (SuspendCatch): the game in front suspended for it comes back with the first input
+        /// after <paramref name="since"/> (a Stopwatch timestamp), which may already have come. With none in front, a game
+        /// still waiting from an earlier sleep waits on, for input after this one. UI thread.
+        /// </summary>
+        internal static void WaitForInput(string? front, long since)
+        {
+            if (_ui == null || SleepModeDecision.ResumeAfterFlow(front, since, _pendingResume, _pendingSince) is not var (key, from)) return;
+            _pendingResume = key;
+            _pendingSince = from;
+            IdleSleep.UpdateControllerWatch();
+            if (!UserActivity.InputSince(from)) DebugLogger.Log($"[Sleep] {FrozenName(key)} stays frozen until a button is pressed");
+            OnUserInput();
+        }
+
+        /// <summary>
+        /// The library game the player sees in front, also under Game Bar, Start or the taskbar, as the sleep flow finds it
+        /// (without the in-game menu, which the flow closes first). UI thread.
+        /// </summary>
+        internal static Game? GameInFront()
+        {
+            var foreground = GameSession.PlayerForeground;
+            var shown = MenuFront.Find(foreground, App.MainHwnd, walkIfNone: false).Window;
+            var window = SleepModeDecision.FrontWindow(IntPtr.Zero, shown, foreground);
+            return PowerService.GameForForegroundProcess(window == foreground ? GameSession.ForegroundProcessId : DesktopControlsService.WindowProcessId(window));
+        }
+
+        /// <summary>
         /// The screen came back on with a game still waiting for input and the controller off for it: Windows had put the
         /// device back to sleep by itself after a wake nobody asked for, so no sleep flow is there to look at this wake. The
         /// press that woke the device is not seen as input, and the controller can't give any, so Windows' record of the
