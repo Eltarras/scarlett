@@ -109,7 +109,7 @@ namespace Scarlett.Tests
             "libraryfolders"
             {
             	"contentstatsid"		"-1"
-            	// The first is Steam's own folder.
+            	// Steam's own folder comes first }
             	"0"
             	{
             		"path"		"C:\\Program Files (x86)\\Steam"
