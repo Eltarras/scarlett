@@ -630,7 +630,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameLogosDescription" xml:space="preserve">
-    <value>عرض شعار اللعبة كعنوان لها في الرئيسية. أوقفه لعرض الاسم كنص عادي.</value>
+    <value>عرض شعار اللعبة كعنوان لها في الرئيسية وفي صفحات الألعاب. أوقفه لعرض الاسم كنص عادي.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="GameName" xml:space="preserve">
@@ -660,6 +660,34 @@
   <data name="GamesShownDescription" xml:space="preserve">
     <value>اختر عدد الألعاب الأخيرة التي تظهر على رف الرئيسية.</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OpeningGames" xml:space="preserve">
+    <value>فتح الألعاب</value>
+    <comment>Settings → Home, section heading</comment>
+  </data>
+  <data name="PressAOnAGame" xml:space="preserve">
+    <value>عند الضغط على A فوق لعبة</value>
+    <comment>Settings → Home; A is the controller button</comment>
+  </data>
+  <data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>في الرئيسية وفي المكتبة، للألعاب والتطبيقات المغلقة. الخيار الآخر متاح دائمًا في ≡ الخيارات.</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+  </data>
+  <data name="PressAOpensPage" xml:space="preserve">
+    <value>فتح صفحتها</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="PressAStarts" xml:space="preserve">
+    <value>تشغيلها</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="GamePage" xml:space="preserve">
+    <value>صفحة اللعبة</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+  </data>
+  <data name="AppPage" xml:space="preserve">
+    <value>صفحة التطبيق</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
   </data>
   <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>ألعاب لها تخطيط خاص</value>
@@ -2325,7 +2353,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="MinimalUiDescription" xml:space="preserve">
-    <value>إخفاء شارة المصدر وعنوان «تابع اللعب» المنفصل في الرئيسية.</value>
+    <value>إخفاء عنوان «تابع اللعب» المنفصل في الرئيسية، والشارات فوق اسم اللعبة التي توضح مصدرها في الرئيسية وفي صفحات الألعاب.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ExperimentalDeviceName" xml:space="preserve">

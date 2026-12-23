@@ -70,6 +70,13 @@ namespace Scarlett.Services.Power
         /// </summary>
         public static AllyModel? Unrecognized => Detected.Value.Unrecognized;
 
+        /// <summary>
+        /// The limits Armoury Crate uses here, for a player on this channel: null where they aren't known, and always on Stable
+        /// (<see cref="PowerBoost.Offered"/>).
+        /// </summary>
+        internal BoostTable? MakersLimits(PowerSource source, UpdateChannel channel) =>
+            PowerBoost.Offered(channel) ? MakerLimits.Ally(BoardPrefix, source) : null;
+
         /// <summary>One limit without boost, as it is written: inside this model's range.</summary>
         /// <param name="floor">Lowest limit written: null for this model's <see cref="MinWatts"/>, lower only for download mode's dark override.</param>
         internal BoostLimits PowerLimits(int watts, int? floor = null) => PowerLimits(BoostLimits.Level(watts), floor);
