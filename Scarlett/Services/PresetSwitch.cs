@@ -21,20 +21,22 @@ namespace Scarlett.Services
         /// One switch, in the order that keeps the normal settings safe: the state changed and saved, the device written,
         /// the state changed and saved again. A write that throws leaves the switch unfinished.
         /// </summary>
+        /// <param name="live">What the device has, or will have once a change it already took on is done.</param>
         /// <param name="change">Puts the state the function makes of the present one in the settings, under their lock.</param>
         /// <param name="save">Saves the settings.</param>
-        /// <param name="write">Writes the target to the device.</param>
+        /// <param name="write">Writes the target (first) to the device. The second is the normal settings, as they are at the start of the switch.</param>
         public static void Run(string? want, PresetValues? values, PresetChoices? choices, PresetValues live,
-            Action<Func<State, State>> change, Action save, Action<PresetValues> write)
+            Action<Func<State, State>> change, Action save, Action<PresetValues, PresetValues> write)
         {
-            var target = live;
+            PresetValues target = live, normal = live;
             change(now =>
             {
                 (var begun, target) = Begin(now, want, values, choices, live);
+                normal = begun.Normal!.Copy(); // the kept ones can be changed while the device is written
                 return begun;
             });
             save();
-            write(target);
+            write(target, normal);
             change(now => Finish(now, want));
             save();
         }

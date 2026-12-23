@@ -66,6 +66,8 @@ namespace Scarlett.Services
             NormalPowerChanged(); // presets whose power follows the normal settings take them as they are now
             PowerService.Changed += Soon;
             PowerService.ControlChanged += _ => Soon();
+            AmdGraphics.Retried += OnRetried;
+            AmdGraphics.Changed += OnGraphicsChanged;
             _settle = ui.CreateTimer();
             _settle.Interval = TimeSpan.FromSeconds(20);
             _settle.IsRepeating = false;
@@ -189,6 +191,13 @@ namespace Scarlett.Services
         {
             var d = SettingsStore.Data;
             if (parts == PresetPart.None || d.GamePresetApplied is not string key || SafeStart.Active) return;
+            // Turned down for now and tried again soon: the driver doesn't have it yet, so it is kept once it does.
+            if (GraphicsName(parts) is { } name)
+            {
+                lock (StateGate) _keepLater[name] = (key, parts, forGame); // first, so its end isn't missed
+                if (AmdGraphics.IsPending(name)) return;
+                lock (StateGate) _keepLater.Remove(name);
+            }
             // Read here, on the UI thread: this follows a change the player just made in a menu, never a resume.
             var live = ReadLive();
             if (forGame)
@@ -205,6 +214,62 @@ namespace Scarlett.Services
             }
             SettingsStore.Save();
             Changed?.Invoke();
+        }
+
+        // Changes of the player's that the driver takes later (AmdGraphics.Retried), by its name for them. Under StateGate.
+        private static readonly Dictionary<string, (string Key, PresetPart Parts, bool ForGame)> _keepLater = new();
+
+        private static string? GraphicsName(PresetPart parts) => parts switch
+        {
+            PresetPart.Rsr or PresetPart.RsrSharpness => AmdGraphics.RsrName,
+            PresetPart.Fsr4 => AmdGraphics.Fsr4Name,
+            PresetPart.FrameGen => AmdGraphics.FrameGenName,
+            _ => null,
+        };
+
+        /// <summary>A change the driver first turned down ended (any thread): the player's own is kept now if it was taken.</summary>
+        private static void OnRetried(string name, string? error)
+        {
+            (string Key, PresetPart Parts, bool ForGame) later;
+            lock (StateGate) if (!_keepLater.Remove(name, out later)) return;
+            if (error != null) return;
+            _ui?.TryEnqueue(() => { if (SettingsStore.Data.GamePresetApplied == later.Key) Keep(later.Parts, later.ForGame); });
+        }
+
+        private static PresetValues Meant(PresetValues live, IReadOnlyDictionary<string, AmdGraphics.Asked> dropped)
+        {
+            if (dropped.Count == 0) return live;
+            var meant = live.Copy();
+            if (dropped.TryGetValue(AmdGraphics.RsrName, out var rsr))
+            {
+                meant.Rsr = rsr.On ?? meant.Rsr;
+                meant.RsrSharpness = rsr.Sharpness ?? meant.RsrSharpness;
+            }
+            if (dropped.TryGetValue(AmdGraphics.Fsr4Name, out var fsr4)) meant.Fsr4 = fsr4.On ?? meant.Fsr4;
+            if (dropped.TryGetValue(AmdGraphics.FrameGenName, out var frameGen)) meant.FrameGen = frameGen.On ?? meant.FrameGen;
+            return meant;
+        }
+
+        private static bool RsrUnread => !DeviceProfile.IsLivingRoom && AmdGraphics.Read().Rsr.Waiting;
+
+        /// <summary>
+        /// Under <see cref="StateGate"/>. The normal settings were taken while the driver couldn't say how it had RSR: how
+        /// it was found once it could, so the game's RSR doesn't stay on after it. True when they changed.
+        /// </summary>
+        private static bool NoteNormalRsr()
+        {
+            var d = SettingsStore.Data;
+            if (d.GamePresetApplied == null || d.GamePresetNormal is not { Rsr: null } normal || AmdGraphics.RsrFound is not { } found) return false;
+            normal.Rsr = found.On;
+            normal.RsrSharpness = found.Sharpness;
+            return true;
+        }
+
+        private static void OnGraphicsChanged()
+        {
+            bool noted;
+            lock (StateGate) noted = NoteNormalRsr();
+            if (noted) SettingsStore.Save();
         }
 
         // ── Putting presets in force ────────────────────────────────────
@@ -337,22 +402,33 @@ namespace Scarlett.Services
         {
             var d = SettingsStore.Data;
             var read = Stopwatch.StartNew();
+            // One the driver turned down before mustn't come after these. Dropped before the read, so it sees what is left.
+            var dropped = AmdGraphics.DropPresetChanges();
+            lock (StateGate) _keepLater.Clear();
             var live = ReadLive();
             if (read.ElapsedMilliseconds > SlowMs) DebugLogger.Log($"[GamePreset] reading the settings in use took {read.ElapsedMilliseconds} ms");
             var choices = job.Values == null ? null : Choices(live);
-            PresetSwitch.Run(want, job.Values, choices, live,
+            lock (StateGate) NoteNormalRsr();
+            // Outside a preset, a change still waiting on the driver is the normal setting, not what the driver has: the
+            // last game's AFMF going off, or one the player just turned on.
+            PresetSwitch.Run(want, job.Values, choices, Meant(live, dropped),
                 change: step => { lock (StateGate) SaveSwitch(d, step(SwitchState(d))); },
                 save: SettingsStore.Save,
-                write: target => WriteSwitch(want, job, target, live));
+                write: (target, normal) => WriteSwitch(want, job, target, normal, live));
         }
 
         /// <summary>The switch's writes to the device, from <paramref name="live"/> to <paramref name="target"/>.</summary>
-        private static void WriteSwitch(string? want, Job job, PresetValues target, PresetValues live)
+        private static void WriteSwitch(string? want, Job job, PresetValues target, PresetValues normal, PresetValues live)
         {
+            bool rsrDue = job.Values?.Rsr == true || want == null || normal.Rsr == true;
             DebugLogger.Log(want != null
                 ? $"[GamePreset] {job.Name ?? want}'s preset in force ({GamePresetRules.Describe(target)})"
                 : $"[GamePreset] normal settings back ({GamePresetRules.Describe(target)})");
             bool refreshChanged = Write(GamePresetRules.Changes(target, live));
+            // The driver can't say yet how it has RSR (the Legion Go 2's without AMD Software's service): asked for all the
+            // same, and written once it can. Not for a preset that only keeps off what is off.
+            if (rsrDue && live.Rsr == null && RsrUnread && (job.Values?.Rsr ?? target.Rsr) is bool rsr)
+                AmdGraphics.SetRsr(rsr, rsr ? job.Values?.RsrSharpness ?? target.RsrSharpness : null, background: true);
             bool owed = RefreshPaceRules.OwedAfterSwitch(_paceResetOwed, toGamePreset: want != null, refreshChanged);
             if (owed && !_paceResetOwed)
                 DebugLogger.Log("[GamePreset] the refresh rate changed under a game: Scarlett's window gets its frame pace back when it is next in front");
@@ -470,9 +546,9 @@ namespace Scarlett.Services
                 // it had when the preset was made), written to the display Scarlett is on (CommandCenterBridge.SetDisplayMode).
                 refreshChanged = Part("display mode", () => CommandCenterBridge.SetDisplayMode(changes.Width ?? 0, changes.Height ?? 0, changes.RefreshRate ?? 0))
                     && changes.RefreshRate != null;
-            if (changes.Rsr != null || changes.RsrSharpness != null) Part("RSR", () => AmdGraphics.SetRsr(changes.Rsr, changes.RsrSharpness));
-            if (changes.Fsr4 is bool fsr4) Part("FSR 4", () => AmdGraphics.SetFsr4(fsr4));
-            if (changes.FrameGen is bool frameGen) Part("AFMF", () => AmdGraphics.SetFrameGen(frameGen));
+            if (changes.Rsr != null || changes.RsrSharpness != null) Part("RSR", () => AmdGraphics.SetRsr(changes.Rsr, changes.RsrSharpness, background: true));
+            if (changes.Fsr4 is bool fsr4) Part("FSR 4", () => AmdGraphics.SetFsr4(fsr4, background: true));
+            if (changes.FrameGen is bool frameGen) Part("AFMF", () => AmdGraphics.SetFrameGen(frameGen, background: true));
             if (changes.CpuBoost is bool boost)
                 Part("CPU boost", () => PowerService.ScarlettControl ? CpuBoost.Set(boost) : "Scarlett doesn't control performance");
             if (changes.FanMode is string fans)

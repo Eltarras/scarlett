@@ -173,6 +173,15 @@ namespace Scarlett.Surfaces
             // Desktop controls in place of the game's own controls: for a browser added to the Games tab, so Quick Resume can
             // switch to it. Apps have them on already (and off from the layout card).
             AddGameAction("desktopControls", 200, g => !g.IsApp, ControllerPages.DesktopInGameRow);
+            // Freeze, Esc or neither while the menu or Scarlett is in front: for a stream or an online game. Apps are never paused.
+            AddGameAction("whenScarlettOpen", 250, g => !g.IsApp, g => new PadRow
+            {
+                Label = L10n.Get("WhenScarlettIsOpen"),
+                Detail = L10n.Get("WhenScarlettIsOpenDescription"),
+                Glyph = "\uE769",
+                Value = () => BehindScarlettName(BehindScarlett.For(g)),
+                Invoke = () => OpenBehindScarlett(g),
+            });
             // Apps get no game art.
             AddGameAction("artwork", 300, null, g => new PadRow { Label = L10n.Get("ChangeArtwork"), Detail = L10n.Get("PickCoverTileBannerOrLogo"), Glyph = "", Invoke = () => OpenArtMenu(g) });
             // The game's own page in its store (reviews, add-ons, news): "View on Steam". Also X on the game page.

@@ -16,6 +16,9 @@ namespace Scarlett.Services.Sleep
 
         private static readonly DimmedScreen Screen = new(() => StateFile, ScreenBrightness.Get, ScreenBrightness.Set);
 
+        /// <summary>The screen is "off" for download mode (or was when Scarlett ended): its brightness 0 is not the player's.</summary>
+        public static bool IsOff => Screen.IsOff;
+
         public static void TurnOff() => Screen.TurnOff();
 
         /// <summary>Undo <see cref="TurnOff"/>, from this run or one that crashed. Does nothing if the screen wasn't turned off.</summary>

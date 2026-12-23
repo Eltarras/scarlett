@@ -42,6 +42,17 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void WhileTheScreenIsOffItsZeroIsKnownNotToBeThePlayers()
+        {
+            // A power plan switched meanwhile must not keep that 0 (PlanBrightness).
+            Assert.False(Screen.IsOff);
+            Screen.TurnOff();
+            Assert.True(Screen.IsOff);
+            Screen.TurnOn();
+            Assert.False(Screen.IsOff);
+        }
+
+        [Fact]
         public void AScreenThatWasNotTurnedOffIsLeftAlone()
         {
             Screen.TurnOff();

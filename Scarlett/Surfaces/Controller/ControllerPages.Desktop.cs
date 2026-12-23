@@ -206,6 +206,13 @@ namespace Scarlett.Surfaces
                 },
                 new()
                 {
+                    Label = L10n.Get("DesktopSwitchAutomatically"), Indent = true,
+                    Detail = L10n.Get("DesktopSwitchAutomaticallyDetail"),
+                    IsOn = () => Desktop().SwitchAutomatically,
+                    Adjust = _ => Change(s => s.SwitchAutomatically = !s.SwitchAutomatically),
+                },
+                new()
+                {
                     Label = L10n.Get("DesktopPointerSpeed"), Indent = true, Stepper = true,
                     Value = () => L10n.Format("GyroPercent0", DesktopMap.Speed(Desktop().PointerSpeed)),
                     Fraction = () => Fraction(Desktop().PointerSpeed),
@@ -264,7 +271,9 @@ namespace Scarlett.Surfaces
             var onApps = Desktop().OnApps ?? new List<string>();
             var onGames = Desktop().OnGames ?? new List<string>();
             if (offApps.Count == 0)
-                rows.Add(new PadRow { Label = L10n.Get("NoneYet"), Enabled = false, Note = () => L10n.Get("DesktopOffAppsEmpty") });
+                rows.Add(new PadRow { Label = L10n.Get("NoneYet"), Enabled = false,
+                    // With automatic switching off Y turns them off everywhere, so nothing gets on this list that way.
+                    Note = () => Desktop().SwitchAutomatically ? L10n.Get("DesktopOffAppsEmpty") : null });
             foreach (var app in offApps) rows.Add(AppRow(app, off: true));
             // Only once something is on the list: turning desktop controls on in an app is done from the layout card,
             // in a game from its options too. Games show by name; one no longer in the library by its key.

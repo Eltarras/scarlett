@@ -73,7 +73,7 @@ namespace Scarlett.Tests
                     try
                     {
                         PresetSwitch.Run(want, values, Choices, Live.Copy(), change: step => _settings = step(_settings), save: () => File = _settings,
-                            write: target =>
+                            write: (target, _) =>
                             {
                                 var writes = Writes(GamePresetRules.Changes(target, Live));
                                 foreach (var write in writes.Take(diesAfter)) write();
@@ -117,7 +117,7 @@ namespace Scarlett.Tests
             var state = default(PresetSwitch.State);
             PresetSwitch.Run("silksong", Silksong(), Everything, Own(),
                 change: step => { state = step(state); steps.Add(state.Unfinished ? "started" : "finished"); },
-                save: () => steps.Add("saved"), write: _ => steps.Add("written"));
+                save: () => steps.Add("saved"), write: (_, _) => steps.Add("written"));
             Assert.Equal(new[] { "started", "saved", "written", "finished", "saved" }, steps);
         }
 
@@ -226,13 +226,31 @@ namespace Scarlett.Tests
             // Changed over Home while the preset was still being written (GamePresets.Keep saves it beside the switch).
             PresetSwitch.State settings = default, file = default;
             PresetSwitch.Run("silksong", Silksong(), Everything, Own(), change: step => settings = step(settings), save: () => file = settings,
-                write: _ => settings = settings with
+                write: (_, _) => settings = settings with
                 {
                     Normal = GamePresetRules.With(settings.Normal!, PresetPart.FanMode, new PresetValues { FanMode = "turbo" }),
                 });
             Assert.False(file.Unfinished);
             Assert.Equal("turbo", file.Normal?.FanMode);
             Assert.Equal(120, file.Normal?.RefreshRate);
+        }
+
+        [Fact]
+        public void TheWriteIsToldTheOwnSettingsNotTheGamesNorTheDevices()
+        {
+            // Going back asks for the player's own RSR by this when the driver can't say yet how it has it.
+            PresetSwitch.State settings = default;
+            var told = new List<string>();
+            void Switch(string? game, PresetValues? preset, PresetValues live) => PresetSwitch.Run(game, preset, Everything, live,
+                change: step => settings = step(settings), save: () => { }, write: (_, normal) =>
+                {
+                    told.Add(GamePresetRules.Describe(normal));
+                    normal.RefreshRate = 60; // its own copy: what is kept stays
+                });
+            Switch("silksong", Silksong(), Own());
+            Switch("hades", Hades(), Silksong());
+            Switch(null, null, Hades());
+            Assert.Equal(new[] { OwnText, OwnText, OwnText }, told);
         }
 
         [Fact]
