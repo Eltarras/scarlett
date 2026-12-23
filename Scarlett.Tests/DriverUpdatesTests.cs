@@ -1,3 +1,4 @@
+using Scarlett.Services;
 using Scarlett.Services.Drivers;
 using System;
 using System.Collections.Generic;
@@ -455,6 +456,18 @@ namespace Scarlett.Tests
             Assert.InRange(script.IndexOf("elseif (Waits $now) { $code = 56 }", StringComparison.Ordinal), put, script.IndexOf("Result 'putback=1'", StringComparison.Ordinal));
             Assert.Contains("$script:due -and $script:added", script);
             Assert.Equal(DriverScriptResult.FinishesAtRestart, DriverScripts.ResultOf(null, 56));
+        }
+
+        [Fact]
+        public void ARepairIsOfferedOnALegionGo2OnTheExperimentalChannelOnly()
+        {
+            foreach (var model in new[] { "83N0", "83N1" })
+            {
+                Assert.True(DriverChecks.RepairOffered(UpdateChannel.Experimental, DriverSource.Lenovo, model));
+                Assert.False(DriverChecks.RepairOffered(UpdateChannel.Stable, DriverSource.Lenovo, model));
+            }
+            Assert.False(DriverChecks.RepairOffered(UpdateChannel.Experimental, DriverSource.Lenovo, "83E1"));
+            Assert.False(DriverChecks.RepairOffered(UpdateChannel.Experimental, DriverSource.Asus, "RC73XA"));
         }
 
         [Fact]
