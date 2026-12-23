@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Text that still showed in English is now translated.** Settings, plugins, driver updates, game presets, the update
+  channel and other newer parts had English text left in Arabic, Spanish, Indonesian, Italian, Brazilian Portuguese and
+  Simplified Chinese; every text now has a translation in each of them. Misspelled, wrong or outdated text was
+  corrected too, most of it in Italian. The new text was translated by machine, so corrections are welcome. A few
+  texts, in English as well, that sent you to a place in Settings that has moved now name the right one.
+
 - **Names and featured games are no longer cut short on narrow screens.** With a large Interface size and the Blades
   theme, the featured game in Game Pass and the Store was squeezed into a strip with two letters of its title: the lists
   beside it now give way first. In Settings, rows with a slider (the power levels, the pointer's speed, a

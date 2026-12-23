@@ -774,7 +774,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">
-    <value>How the games on Home look. You can change it later in Settings → Home.</value>
+    <value>How the games on Home look. You can change it later in Settings → Appearance.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="HowItWorks" xml:space="preserve">
@@ -4002,7 +4002,7 @@
     <comment>Services/OverlayService.cs</comment>
   </data>
   <data name="StandardGamepadLayoutChooseAHandheld" xml:space="preserve">
-    <value>Standard gamepad layout. Choose a handheld model in Device settings.</value>
+    <value>Standard gamepad layout. Choose a handheld model in Settings → System → Device profile.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="AutoShowsAGamepadWhenOneIsConnected" xml:space="preserve">
@@ -7610,11 +7610,11 @@
     <comment>A color choice</comment>
   </data>
   <data name="UpdateColorsBody" xml:space="preserve">
-    <value>Scarlett now uses the same colors as Windows and the Xbox full screen experience. Choose the accent color, and the highlight around whatever the controller is on. Both are in Settings → System → Colors too.</value>
+    <value>Scarlett now uses the same colors as Windows and the Xbox full screen experience. Choose the accent color, and the highlight around whatever the controller is on. Both are in Settings → Appearance → Colors too.</value>
     <comment>FeatureSteps.cs — Colors page after the update</comment>
   </data>
   <data name="SetupColorsBody" xml:space="preserve">
-    <value>Choose Scarlett's accent color, and the highlight around whatever the controller is on. Both are in Settings → System → Colors too.</value>
+    <value>Choose Scarlett's accent color, and the highlight around whatever the controller is on. Both are in Settings → Appearance → Colors too.</value>
     <comment>FeatureSteps.cs — Colors page in first-run setup</comment>
   </data>
   <data name="ColorsAccentDetail" xml:space="preserve">
@@ -9038,7 +9038,7 @@
     <comment>A toast</comment>
   </data>
   <data name="PluginTurnedOff0" xml:space="preserve">
-    <value>{0} was turned off: it broke its limits three times. Turn it on again in Settings → Extensions</value>
+    <value>{0} was turned off: it broke its limits three times. Turn it on again in Settings → Plugins</value>
     <comment>A toast; {0} is the plugin's name</comment>
   </data>
   <data name="PluginTabLoading" xml:space="preserve">
