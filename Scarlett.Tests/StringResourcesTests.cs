@@ -60,7 +60,7 @@ namespace Scarlett.Tests
         public void No_text_has_markup_or_starts_or_ends_with_a_line_end()
         {
             var problems = Languages.SelectMany(language => Texts(language)
-                .Where(t => t.Value.Length > 0 && (t.Value[0] is '\r' or '\n' || t.Value[^1] is '\r' or '\n' || t.Value.Contains("</", StringComparison.Ordinal)))
+                .Where(t => Regex.IsMatch(t.Value, @"^[ \t]*[\r\n]|[\r\n][ \t]*$|</"))
                 .Select(t => $"{language}: {t.Name}: \"{t.Value}\"")).ToList();
             Assert.True(problems.Count == 0, "A line end or a tag got into these texts, and players see it:\n" + string.Join("\n", problems));
         }
