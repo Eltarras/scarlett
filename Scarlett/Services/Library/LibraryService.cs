@@ -133,6 +133,13 @@ namespace Scarlett.Services.Library
             return g;
         }
 
+        /// <summary>Add the games found in a folder, all in one go: whoever listens hears once.</summary>
+        internal static void AddManualGames(IEnumerable<FoundGame> games)
+        {
+            foreach (var game in games) ManualLibrary.Add(game.Name, LaunchKind.Exe, game.Program, isApp: false);
+            Notify();
+        }
+
         /// <summary>Start a game or app you added by hand with another program. Everything else about it is kept.</summary>
         public static void ChangeManualProgram(Game g, LaunchKind kind, string target)
         {

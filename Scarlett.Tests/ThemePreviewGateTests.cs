@@ -126,6 +126,7 @@ namespace Scarlett.Tests
             (PreviewGate.SaveSetting, "Scarlett/Surfaces/AddGame/AddGamePanels.cs", "private void AddProgram(string name, LaunchKind kind, string target, bool isApp, Game? replace = null)"),
             (PreviewGate.SaveSetting, "Scarlett/Surfaces/AddGame/AddGamePanels.Emulation.cs", "private void AddEmulated(IReadOnlyCollection<FoundRom> games)"),
             (PreviewGate.SaveSetting, "Scarlett/Surfaces/AddGame/AddGamePanels.Emulation.cs", "private void OpenAddByHand("),
+            (PreviewGate.SaveSetting, "Scarlett/Surfaces/AddGame/AddGamePanels.Folder.cs", "private void AddFoundGames(IReadOnlyCollection<FoundGame> games)"),
 
             // Quick access over Home: it opens, but none of its rows (plugin tabs' included) changes anything.
             (PreviewGate.QuickAccessChange, "Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "private void ActivateMenuItem(MenuItem item)"),
