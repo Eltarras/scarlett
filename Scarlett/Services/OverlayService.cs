@@ -227,6 +227,7 @@ namespace Scarlett.Services
                     if (msg == 0x0218 /*WM_POWERBROADCAST*/ && w == (IntPtr)0x0012 /*PBT_APMRESUMEAUTOMATIC*/)
                     {
                         QuickResume.OnSystemWake();
+                        PadArrivals.Current.Woke(Environment.TickCount64);
                         ExternalControllerSwitch.OnSystemWake();
                         // The firmware may have dropped the fan mode while asleep.
                         Power.PowerService.OnSystemWake();

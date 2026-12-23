@@ -160,6 +160,21 @@ namespace Scarlett.Services
             }
         }
 
+        /// <summary>A device's path, empty when it is gone again. The listener's window procedure asks, so it never throws.</summary>
+        private static string DeviceName(IntPtr handle)
+        {
+            uint length = 0;
+            GetRawInputDeviceInfo(handle, RidiDeviceName, IntPtr.Zero, ref length);
+            if (length is 0 or > 4096) return "";
+            var name = Marshal.AllocHGlobal((int)length * 2 + 2);
+            try
+            {
+                uint got = GetRawInputDeviceInfo(handle, RidiDeviceName, name, ref length);
+                return got is 0 or uint.MaxValue ? "" : Marshal.PtrToStringUni(name, (int)got).TrimEnd('\0');
+            }
+            finally { Marshal.FreeHGlobal(name); }
+        }
+
         private static void RegisterDevices(IntPtr hwnd)
         {
             var devices = new[]
@@ -191,6 +206,8 @@ namespace Scarlett.Services
                     BackgroundGamepad.Forget(lParam); // it hears the same reports, so it forgets the pad with us
                 }
                 RefreshPresence(); // a pad arrived or left: the screens' button faces follow
+                if (wParam == (IntPtr)1 /* GIDC_ARRIVAL, by Windows' headers */ && PadArrivals.Current.Arrived(DeviceName(lParam), Environment.TickCount64) is { } arrived)
+                    DebugLogger.Log($"[Pad] {arrived}");
             }
             if (msg == 0x00FF /* WM_INPUT */)
             {

@@ -42,6 +42,7 @@ namespace Scarlett.Pages
             public readonly TypingWatch Watch = new();
             public int Looks;
             public bool KeyboardUp;
+            public int Length;
         }
 
         /// <summary>How often the typing is looked at for the log: a short tap still shows.</summary>
@@ -58,11 +59,13 @@ namespace Scarlett.Pages
                 DebugLogger.Log("[Search] typing began but no text box has the focus");
                 return;
             }
-            var typing = new Typing { Box = box, Tab = ShowingTab, Docked = !BuiltInDisplay.Contains(App.MainHwnd) };
+            var typing = new Typing { Box = box, Tab = ShowingTab, Docked = !BuiltInDisplay.Contains(App.MainHwnd), Length = box.Text.Length };
             _typing = typing;
             box.PreviewKeyDown += OnTypingKey;
             box.LostFocus += OnTypingFocusLost;
+            box.TextChanged += OnTypingText;
             DebugLogger.Log($"[Search] typing on {ShowingTab.Id} ({(typing.Docked ? "external display" : "device screen")})");
+            LogControllerForKeyboard();
             LookAtTyping(typing);
             typing.Look = DispatcherQueue.CreateTimer();
             typing.Look.Interval = TimeSpan.FromMilliseconds(TypingLookMs);
@@ -80,15 +83,17 @@ namespace Scarlett.Pages
             try
             {
                 if (t.Looks++ % 4 == 0) t.KeyboardUp = OnScreenKeyboard.Up(out _); // it asks several parts of Windows
-                bool read = false;
+                bool read = false, a = false;
                 foreach (var pad in Windows.Gaming.Input.Gamepad.Gamepads)
                 {
                     var r = pad.GetCurrentReading();
+                    a |= (r.Buttons & Windows.Gaming.Input.GamepadButtons.A) != 0;
                     read |= ControllerInput.Pressing(r.Buttons, r.LeftThumbstickX, r.LeftThumbstickY, r.LeftTrigger, r.RightTrigger);
                 }
                 var own = BackgroundGamepad.Current;
                 bool reported = ControllerInput.Pressing(own.Buttons, own.X, own.Y, own.LeftTrigger, own.RightTrigger);
-                var look = new TypingWatch.Look(t.KeyboardUp, ForegroundMonitor.Describe(), GamepadKeyMute.State, DesktopControlsService.State, read, reported);
+                a |= (own.Buttons & Windows.Gaming.Input.GamepadButtons.A) != 0;
+                var look = new TypingWatch.Look(t.KeyboardUp, ForegroundMonitor.Describe(), GamepadKeyMute.State, DesktopControlsService.State, read, reported, a, OnScreenKeyboard.Opener);
                 if (t.Watch.Step(look, Environment.TickCount64) is { } line) DebugLogger.Log($"[Search] {line}");
             }
             catch (Exception ex)
@@ -98,6 +103,39 @@ namespace Scarlett.Pages
             }
         }
 
+        /// <summary>Counts what arrives in the box for the log; the text itself is never kept or logged.</summary>
+        private void OnTypingText(object sender, TextChangedEventArgs e)
+        {
+            if (_typing is not { } t || !ReferenceEquals(sender, t.Box)) return;
+            int length = t.Box.Text.Length, added = length - t.Length;
+            t.Length = length;
+            if (added <= 0) return;
+            LookAtTyping(t); // an A press since the last look comes first
+            t.Watch.Typed(added, Environment.TickCount64);
+        }
+
+        /// <summary>
+        /// For the log, once per typing: what may decide whether Windows' keyboard follows the controller (its number, when
+        /// it last came back, suspended games holding older ones, Steam). Off the UI thread: it lists processes.
+        /// </summary>
+        private static void LogControllerForKeyboard() => System.Threading.Tasks.Task.Run(() =>
+        {
+            try
+            {
+                long now = Environment.TickCount64;
+                var steam = System.Diagnostics.Process.GetProcessesByName("steam");
+                var keyboard = System.Diagnostics.Process.GetProcessesByName("TextInputHost");
+                string host = "not running";
+                try { if (keyboard.Length > 0) host = $"running for {(DateTime.Now - keyboard[0].StartTime).TotalHours:F1} h"; }
+                catch { host = "running"; } // Windows may keep its start time to itself
+                DebugLogger.Log($"[Search] {PadArrivals.Current.Describe(now)}; {QuickResume.SuspendedCount} game(s) suspended; Steam {(steam.Length > 0 ? "running" : "not running")}; "
+                    + $"Windows up {now / 3_600_000.0:F1} h, its keyboard {host}");
+                foreach (var p in steam) p.Dispose();
+                foreach (var p in keyboard) p.Dispose();
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Search] the controller can't be described: {ex.Message}"); }
+        });
+
         /// <summary>Scarlett ends the typing itself (before it hides the keyboard or takes the focus); why is logged if given.</summary>
         private void EndTyping(string? why)
         {
@@ -105,6 +143,7 @@ namespace Scarlett.Pages
             _typing = null;
             t.Box.PreviewKeyDown -= OnTypingKey;
             t.Box.LostFocus -= OnTypingFocusLost;
+            t.Box.TextChanged -= OnTypingText;
             t.Check?.Stop();
             t.Look?.Stop();
             DebugLogger.Log($"[Search] {t.Watch.Summary(Windows.Gaming.Input.Gamepad.Gamepads.Count)}");
