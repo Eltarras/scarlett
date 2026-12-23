@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Scarlett.Models;
+using Scarlett.Services.Power;
 
 namespace Scarlett.Services.Devices
 {
