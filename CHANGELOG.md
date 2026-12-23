@@ -5,6 +5,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Small improvements to Home, the Store and Quick Resume.** Not tried on a handheld yet.
+  - A game that has been suspended for two days or more shows it in days ("Suspended 17 days ago"), not in hours.
+  - Options says Resume for a suspended game, as Home does. It said Play.
+  - The Store shows a spinner while it loads, like Game Pass. It showed only a line of text.
+  - The icons, clock and battery at the top of Home are easier to read over light art: it is slightly darker behind them.
+- **Fixed: a game's resume could take away the next one's Quick Resume screen.** It happened when the first game took
+  very long, its screen was closed with a press, and another game was resumed meanwhile. Not tried on a handheld yet.
+- **Fixed: Home and the Quick Resume screen could show a suspended game's picture from an earlier time.** The new
+  picture has the old one's name, and the old one was still in memory. Not tried on a handheld yet.
+- **Report a problem: the line you add is always the line that is sent.** A line added right before Send could be left
+  out, and one added while the report was being sent showed as if it had gone along.
+
 - **Library → Downloads: "Download first" on every waiting download.** It goes before the others and starts once the
   running one is through; the running one isn't interrupted ("Download now" does that). A mark shows which download is
   next. It is a button now, by touch, mouse, keyboard and controller, and Y does the same: it was called "Move up"

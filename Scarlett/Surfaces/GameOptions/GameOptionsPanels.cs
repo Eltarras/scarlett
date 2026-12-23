@@ -158,7 +158,7 @@ namespace Scarlett.Surfaces
         internal void RegisterGameActions()
         {
             // A game of the library.
-            AddGameAction("play", 0, null, g => new PadRow { Label = g.IsApp ? L10n.Get("Open") : L10n.Get("Play"), Glyph = "\uE768", Invoke = () => { _host.CloseAllPanels(); if (_gamePage.LaunchGame == g) _launch.Launch(); else _host.StartGame(g); } });
+            AddGameAction("play", 0, null, g => new PadRow { Label = L10n.Get(GamePress.OptionsLabel(g, HomeFeed.RunState(g))), Glyph = "\uE768", Invoke = () => { _host.CloseAllPanels(); if (_gamePage.LaunchGame == g) _launch.Launch(); else _host.StartGame(g); } });
             // Its page, wherever A starts the game instead (Settings → Home); not on the page itself.
             AddGameAction("page", 50, g => _gamePage.LaunchGame != g, g => new PadRow { Label = g.IsApp ? L10n.Get("AppPage") : L10n.Get("GamePage"), Glyph = "\uE8A5", Invoke = () => { _host.CloseAllPanels(); _gamePage.OpenGame(g); } });
             // The game's preset (power, frame rate, display, graphics): its editor. Still "power" by id, the row it replaced,

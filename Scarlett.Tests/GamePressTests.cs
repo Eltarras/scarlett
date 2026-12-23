@@ -51,6 +51,15 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void OptionsSaysResumeForASuspendedGame()
+        {
+            Assert.Equal("Resume", GamePress.OptionsLabel(Game("a"), GameRunState.Suspended));
+            Assert.Equal("Resume", GamePress.OptionsLabel(Game("a", app: true), GameRunState.Suspended));
+            Assert.Equal("Play", GamePress.OptionsLabel(Game("a"), GameRunState.Closed));
+            Assert.Equal("Open", GamePress.OptionsLabel(Game("a", app: true), GameRunState.Closed));
+        }
+
+        [Fact]
         public void TheLibraryStartsTheCopyPlayedLast()
         {
             var older = Game("older", 10);

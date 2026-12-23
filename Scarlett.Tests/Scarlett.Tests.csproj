@@ -43,6 +43,7 @@
     <Compile Include="../Scarlett/Models/SuspendedGame.cs" Link="Models/SuspendedGame.cs" />
     <Compile Include="../Scarlett/Services/QuickResumeSwitch.cs" Link="Services/QuickResumeSwitch.cs" />
     <Compile Include="../Scarlett/Services/ReturnHomeRules.cs" Link="Services/ReturnHomeRules.cs" />
+    <Compile Include="../Scarlett/Services/SuspendedTime.cs" Link="Services/SuspendedTime.cs" />
     <Compile Include="../Scarlett/Surfaces/Resume/ResumeScreenRules.cs" Link="Surfaces/ResumeScreenRules.cs" />
     <Compile Include="../Scarlett/Models/StoreItem.cs" Link="Models/StoreItem.cs" />
     <!-- The settings file: the real class and its generated JSON context, and what older files go through (SettingsSavedTests, SettingsUpgradeTests). -->

@@ -298,8 +298,8 @@ namespace Scarlett.Surfaces
         /// <summary>The Quick Resume screen, while a suspended game wakes up behind it.</summary>
         void ShowResumeTransition(Game game);
 
-        /// <summary>The Quick Resume screen fades, after <paramref name="delayMs"/>.</summary>
-        void HideResumeTransition(int delayMs);
+        /// <summary>The resume of the game with <paramref name="key"/> is over: its Quick Resume screen fades, after <paramref name="delayMs"/>.</summary>
+        void HideResumeTransition(string key, int delayMs);
 
         /// <summary>How long the Quick Resume screen shows before the game comes to the front.</summary>
         TimeSpan ResumeTransitionTime { get; }

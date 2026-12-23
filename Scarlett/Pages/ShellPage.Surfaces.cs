@@ -442,7 +442,7 @@ namespace Scarlett.Pages
 
         void IShellHost.ShowResumeTransition(Game game) => _resume.Show(game);
 
-        void IShellHost.HideResumeTransition(int delayMs) => _resume.Hide(delayMs);
+        void IShellHost.HideResumeTransition(string key, int delayMs) => _resume.Ended(key, delayMs);
 
         TimeSpan IShellHost.ResumeTransitionTime => ResumeTransition.Time;
 
