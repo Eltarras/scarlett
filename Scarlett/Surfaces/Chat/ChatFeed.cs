@@ -294,7 +294,7 @@ namespace Scarlett.Surfaces
             }
             catch (ChatRefusedException ex)
             {
-                Stop(line, ex);
+                if (Wanted(service, me)) Stop(line, ex);
                 return null;
             }
             catch (Exception ex)
@@ -311,11 +311,12 @@ namespace Scarlett.Surfaces
             if (LineOf(p.Service) is not { Service: var service } line || !Goes()) return ChatSend.Failed;
             // Pressed while it still connects: the message waits for that, as sending, instead of failing at once.
             if (service.NeedsLive && (!await StandsAsync(line) || !Goes())) return ChatSend.Failed;
+            string? me = service.Me;
             try { return await service.SendAsync(p.Id, text); }
             catch (ChatRefusedException ex)
             {
                 // Said instead of taking it: it didn't go.
-                Stop(line, ex);
+                if (Wanted(service, me)) Stop(line, ex);
                 return ChatSend.Failed;
             }
 
@@ -594,7 +595,7 @@ namespace Scarlett.Surfaces
                 Changed?.Invoke();
                 if (_inFront) Read?.Invoke(line.Service.Service);
             }
-            catch (ChatRefusedException ex) { Stop(line, ex); }
+            catch (ChatRefusedException ex) { if (Wanted(line.Service, asked)) Stop(line, ex); }
             catch (Exception ex)
             {
                 line.Failures++;
@@ -602,6 +603,9 @@ namespace Scarlett.Surfaces
             }
             finally { line.Reading = false; }
         }
+
+        /// <summary>Whether a refusal still says something: chat is on, and not for another account than <paramref name="asked"/>.</summary>
+        private static bool Wanted(IChatService service, string? asked) => service.Can.Read && (asked == null || service.Me is not string me || me == asked);
 
         /// <summary>What went wrong, for the log. Only the services' own exceptions say more than their type: those are written here without text or names.</summary>
         private static string Describe(Exception ex) => ex is System.Net.Http.HttpRequestException or InvalidDataException or IOException ? $"{ex.GetType().Name} {ex.Message}" : ex.GetType().Name;
