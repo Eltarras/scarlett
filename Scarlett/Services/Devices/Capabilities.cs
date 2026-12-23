@@ -70,8 +70,11 @@ namespace Scarlett.Services.Devices
     {
         /// <summary>The limits offered (percent), lowest first.</summary>
         int[] Choices { get; }
-        /// <summary>Write a limit. True when the device took it.</summary>
-        bool Set(int percent);
+        /// <summary>
+        /// Write a limit. False when the device refused it; true when it took it, or when the write is on its way: then
+        /// <paramref name="answered"/> is told, from any thread, whether the device took it.
+        /// </summary>
+        bool Set(int percent, Action<bool> answered);
         /// <summary>Why the limit can't be set on this device although it has one (a resource key), or null.</summary>
         string? UnsupportedReasonKey { get; }
         /// <summary>The resource key of the line under the row that says what the limits do on this device.</summary>

@@ -114,7 +114,12 @@ namespace Scarlett.Surfaces
                     break;
                 case LivingRoomViewModel.ForceClose when argument is Game game:
                     _host.Confirm(PanelSide.Left, L10n.Format("Close0ImmediatelyUnsavedProgressLost", game.Name), L10n.Get("ForceClose"),
-                        () => { GameSession.ForceClose(game); _host.CloseAllPanels(); });
+                        async () =>
+                        {
+                            var closing = GameSession.ForceClose(game);
+                            _host.CloseAllPanels();
+                            if (!await closing) _host.ShowToast(L10n.Format("WindowsDidntLetScarlettClose0", game.Name), NoticeKind.Error);
+                        });
                     break;
                 case LivingRoomViewModel.OpenCheckout when argument is string checkout: ShowPhoneCheckout(checkout); break;
             }
@@ -312,6 +317,8 @@ namespace Scarlett.Surfaces
             rows.Add(WindowsSettingsRow(L10n.Get("WindowsNetworkSettings"), "ms-settings:network-wifi"));
             panel.List.SetRows(rows, at);
 
+            // The scan takes seconds: the player may have left this page by now.
+            if (join != null && !_host.IsPanelOpen(panel)) return;
             if (join != null && scan?.Adapter is { } joinAdapter && scan.Networks.FirstOrDefault(network => network.Ssid == join) is { } wanted)
                 ConnectWiFi(panel, joinAdapter, wanted, askPassword: true);
         }

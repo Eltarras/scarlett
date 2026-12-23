@@ -503,6 +503,26 @@ namespace Scarlett.Tests
             // A game this flow froze in front is the one to bring back.
             Assert.Equal<(string, long)?>(("now", 2000L), SleepModeDecision.ResumeAfterFlow("now", 2000, "earlier", 1000));
         }
+
+        [Theory]
+        [InlineData(0, 10, 10, 10)]  // the game has the focus
+        [InlineData(0, 10, 30, 10)]  // Game Bar or Start has it, the game shows under it
+        [InlineData(0, 0, 30, 30)]   // nothing under Game Bar: as it was
+        [InlineData(0, 0, 0, 0)]     // no window at all
+        [InlineData(10, 20, 20, 10)] // the in-game menu was open: its game, though Scarlett's window is in front
+        public void TheWindowInFrontAtSleepIsTheOneThePlayerSees(int underMenu, int shown, int foreground, int front) =>
+            Assert.Equal(new IntPtr(front), SleepModeDecision.FrontWindow(new IntPtr(underMenu), new IntPtr(shown), new IntPtr(foreground)));
+
+        [Theory]
+        [InlineData("Idle", true, true, true)]     // slept again by Windows itself, the controller still off: only the record can tell
+        [InlineData("Idle", true, false, false)]   // the controller is on: its first press brings the game back
+        [InlineData("Idle", false, true, false)]
+        [InlineData("Idle", false, false, false)]
+        [InlineData("Asleep", true, true, false)]  // the flow looks at its end
+        [InlineData("Waking", true, true, false)]
+        [InlineData("DownloadDark", true, true, false)]
+        public void AWakeOutsideAFlowIsLookedAtOnlyWhileAGameWaitsWithTheControllerOff(string state, bool waiting, bool controllerOff, bool look) =>
+            Assert.Equal(look, SleepModeDecision.LookWhoWoke(Enum.Parse<SleepFlowState>(state), waiting, controllerOff));
     }
 
     public sealed class LivenessWatchTests

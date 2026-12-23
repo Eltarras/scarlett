@@ -194,6 +194,9 @@ namespace Scarlett.Surfaces
         /// <summary>Settings → Storage, biggest games first, to make room for a download.</summary>
         void OpenStorageToFreeSpace();
 
+        /// <summary>Steam's sign-in page, over Settings → Accounts, for a download that waits for it.</summary>
+        void OpenSteamAccount();
+
         /// <summary>Shows the Library tab.</summary>
         void OpenLibrary();
 
@@ -286,6 +289,12 @@ namespace Scarlett.Surfaces
         /// <summary>Home or Library ("home", "library"), the menu on its System tab ("system"), as Game Bar's buttons go there.</summary>
         void GoTo(string where);
 
+        /// <summary>The in-game menu or Quick access is open over a game.</summary>
+        bool MenuOverGame { get; }
+
+        /// <summary>Something was pressed or touched in Scarlett itself, not in a menu over a game, after <paramref name="tick"/> (Environment.TickCount64).</summary>
+        bool UsedSince(long tick);
+
         /// <summary>The Quick Resume screen, while a suspended game wakes up behind it.</summary>
         void ShowResumeTransition(Game game);
 
@@ -348,7 +357,13 @@ namespace Scarlett.Surfaces
         /// <summary>The panel on top, while one is open.</summary>
         FrameworkElement? TopPanel { get; }
 
-        /// <summary>The panel is on the panel stack, on top or under another.</summary>
+        /// <summary>
+        /// What the player is looking at: the screen that has the controller, the panel on top and the game page's game.
+        /// Only for comparing with itself (Equals) after a wait, so that nothing opens over a screen they went on to.
+        /// </summary>
+        object Place { get; }
+
+        /// <summary>The panel is on the panel stack, on top or under another, or is the page showing inside Settings.</summary>
         bool IsPanelOpen(PadPanel panel);
 
         /// <summary>The tab showing, under whatever is open over it.</summary>

@@ -34,6 +34,11 @@ namespace Scarlett.Surfaces
         /// <summary>The friends as the services gave them, before what Scarlett knows of their last games is filled in.</summary>
         private List<Person> _listed = new();
 
+        /// <summary>Steam's friends page answered in this refresh, with a list or without one (a private list).</summary>
+        private bool _steamAnswered;
+        /// <summary>The last reading of Steam's sign-in; friends' last games wait for it.</summary>
+        private Task _steamSession = Task.CompletedTask;
+
         private DateTimeOffset _nextSteamSession, _nextSteamRecent;
         private readonly Dictionary<string, (string Game, DateTimeOffset? When)> _steamRecent = new();
 
@@ -83,6 +88,13 @@ namespace Scarlett.Surfaces
         /// <summary>The next <see cref="RefreshAsync"/> asks the services even if the last was under 2 minutes ago.</summary>
         public void RefreshSoon() => _pace.Soon();
 
+        /// <summary>The player signed in to Steam again: the next refresh reads the new sign-in, and friends' games with it.</summary>
+        public void SteamSignedInAgain()
+        {
+            _nextSteamSession = _nextSteamRecent = DateTimeOffset.MinValue;
+            RefreshSoon();
+        }
+
         public async Task RefreshAsync()
         {
             var now = DateTimeOffset.UtcNow;
@@ -105,7 +117,8 @@ namespace Scarlett.Surfaces
             {
                 LoadHistory();
                 string? user = SettingsStore.Data.LinkedSteamId ?? SteamCommunity.LocalUserId();
-                var steamTask = user == null ? Task.FromResult<(IReadOnlyList<SteamCommunity.Friend>?, bool)>((null, false)) : SafeAsync(SteamCommunity.FriendsAsync(user), "Steam");
+                _steamAnswered = false;
+                var steamTask = user == null ? Task.FromResult<(IReadOnlyList<SteamCommunity.Friend>?, bool)>((null, false)) : SafeAsync(SteamFriendsAsync(user), "Steam");
                 var epicTask = SafeAsync(EpicFriends.FriendsAsync(), "Epic");
                 var xboxTask = SafeAsync(XboxFriends.FriendsAsync(), "Xbox");
                 var (steam, steamFailed) = await steamTask;
@@ -167,7 +180,7 @@ namespace Scarlett.Surfaces
                 told = true;
                 // Steam friends' last games take a page each, one after another. Not part of the refresh: everyone is on the
                 // page meanwhile, and a service that couldn't be read is asked again without waiting for them.
-                if (steam != null) _ = RefreshSteamRecentAsync(steam);
+                if (_steamAnswered) _ = ReadSteamAsync(steam);
                 Publish();
             }
             catch (Exception ex)
@@ -209,6 +222,36 @@ namespace Scarlett.Surfaces
             return recent == null ? null : L10n.Format("0PlayedRecentlyOn1", recent.Name, recent.ServiceName);
         }
 
+        private async Task<IReadOnlyList<SteamCommunity.Friend>?> SteamFriendsAsync(string user)
+        {
+            var friends = await SteamCommunity.FriendsAsync(user);
+            _steamAnswered = true;
+            return friends;
+        }
+
+        /// <summary>Steam's sign-in, then the friends' last games with it. The sign-in also when the friends list is private.</summary>
+        private async Task ReadSteamAsync(IReadOnlyList<SteamCommunity.Friend>? friends)
+        {
+            if (_steamSession.IsCompleted) _steamSession = ReadSteamSessionAsync();
+            await _steamSession;
+            if (friends != null) await RefreshSteamRecentAsync(friends);
+        }
+
+        /// <summary>
+        /// Every 6 hours while linked, once Steam can be reached: Steam's sign-in from Scarlett's browser. The Library's
+        /// owned games need it too, so it is read even when the friends list is private and gave nothing.
+        /// </summary>
+        private async Task ReadSteamSessionAsync()
+        {
+            var now = DateTimeOffset.UtcNow;
+            if (now < _nextSteamSession || SettingsStore.Data.LinkedSteamId == null) return;
+            _nextSteamSession = now.AddHours(6);
+            // A page in Scarlett's browser, which may never come up.
+            try { await _loadSteamSession().WaitAsync(TimeSpan.FromMinutes(1)); }
+            catch (TimeoutException) { DebugLogger.Log("[Friends] Steam's sign-in took too long to read"); }
+            catch (Exception ex) { DebugLogger.Log($"[Friends] Steam's sign-in couldn't be read: {ex.GetType().Name}"); }
+        }
+
         /// <summary>
         /// Each Steam friend's most recent game from their profile, every 30 minutes. Uses the steamcommunity.com
         /// sign-in left in Scarlett's browser by the Steam link: Steam shows friends' games to friends only by default. The list
@@ -226,13 +269,6 @@ namespace Scarlett.Surfaces
         private async Task<bool> ReadSteamRecentAsync(IReadOnlyList<SteamCommunity.Friend> friends)
         {
             var now = DateTimeOffset.UtcNow;
-            if (now >= _nextSteamSession && SettingsStore.Data.LinkedSteamId != null)
-            {
-                _nextSteamSession = now.AddHours(6);
-                // A page in Scarlett's browser, which may never come up.
-                try { await _loadSteamSession().WaitAsync(TimeSpan.FromMinutes(1)); }
-                catch (TimeoutException) { DebugLogger.Log("[Friends] Steam's sign-in took too long to read"); }
-            }
             if (now < _nextSteamRecent) return false;
             _nextSteamRecent = now.AddMinutes(30);
             int found = 0;
@@ -266,24 +302,16 @@ namespace Scarlett.Surfaces
         private void LoadHistory()
         {
             if (_played != null) return;
-            _played = new();
-            _seen = new();
-            try
-            {
-                if (File.Exists(PlayedFile))
-                    _played = JsonSerializer.Deserialize(File.ReadAllText(PlayedFile), ScarlettJsonContext.Default.ListFriendPlay) ?? new();
-                if (File.Exists(SeenFile))
-                    _seen = JsonSerializer.Deserialize(File.ReadAllText(SeenFile), ScarlettJsonContext.Default.DictionaryStringInt64) ?? new();
-            }
-            catch (Exception ex) { DebugLogger.Log($"[Friends] history unreadable: {ex.GetType().Name}"); }
+            _played = SafeFile.Read(PlayedFile, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.ListFriendPlay)) ?? new();
+            _seen = SafeFile.Read(SeenFile, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.DictionaryStringInt64)) ?? new();
         }
 
         private void SaveHistory()
         {
             try
             {
-                File.WriteAllText(PlayedFile, JsonSerializer.Serialize(_played!, ScarlettJsonContext.Default.ListFriendPlay));
-                File.WriteAllText(SeenFile, JsonSerializer.Serialize(_seen!, ScarlettJsonContext.Default.DictionaryStringInt64));
+                SafeFile.Write(PlayedFile, JsonSerializer.Serialize(_played!, ScarlettJsonContext.Default.ListFriendPlay));
+                SafeFile.Write(SeenFile, JsonSerializer.Serialize(_seen!, ScarlettJsonContext.Default.DictionaryStringInt64));
             }
             catch (Exception ex) { DebugLogger.Log($"[Friends] history not saved: {ex.GetType().Name}"); }
         }
