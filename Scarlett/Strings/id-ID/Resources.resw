@@ -3118,6 +3118,10 @@
     <value>Memungkinkan prosesor berjalan di atas frekuensi dasarnya. Mematikannya membuat perangkat lebih dingin, lebih senyap, dan lebih hemat daya.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="ChargeLimitNotChanged" xml:space="preserve">
+    <value>Perangkat tidak menerima perubahan pada batas pengisian daya.</value>
+    <comment>Toast when the device refused the charge limit (Settings and the in-game menu)</comment>
+  </data>
   <data name="CpuBoostNotChanged" xml:space="preserve">
     <value>Windows tidak menerima perubahan pada CPU Boost.</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -5968,6 +5972,14 @@
   <data name="NoUnlocksYetDescription" xml:space="preserve">
     <value>Pencapaian yang anda buka di game Steam, Epic, dan Xbox muncul di sini.</value>
     <comment>ShellPage.Achievements.cs</comment>
+  </data>
+  <data name="SignInToXboxForAchievements" xml:space="preserve">
+    <value>Masuk ke Xbox di Pengaturan untuk melihat pencapaian game ini.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the Achievements tab for an Xbox game while signed out of Xbox</comment>
+  </data>
+  <data name="AchievementsCouldntLoad" xml:space="preserve">
+    <value>Tidak dapat memuat pencapaian. Periksa koneksi jaringan Anda, lalu coba lagi dalam satu menit.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the Achievements tab when Epic or Xbox couldn't be reached</comment>
   </data>
   <data name="AchievementsNotReady" xml:space="preserve">
     <value>Pencapaian belum siap. Coba lagi sebentar lagi.</value>

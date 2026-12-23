@@ -1484,14 +1484,18 @@ namespace Scarlett.Surfaces
             ShowMenuDialog();
         }
 
-        private void MenuForceClose()
+        private async void MenuForceClose()
         {
             if (MenuCloseTarget is not { } target) return;
             var name = target.Name;
-            GameSession.ForceClose(target);
+            var closing = GameSession.ForceClose(target);
             _menuClose = "";
+            if (_menuPaused) _homeFeed.PausedKey = target.Key; // should Windows refuse, Return to game presses Esc again
             ReturnHomeFromGameMenu();
-            ShowToast(L10n.Format("0Closed", name));
+            // Said once it is known: Windows can refuse (a game running as administrator, or a protected one).
+            bool closed = await closing;
+            if (closed && _homeFeed.PausedKey == target.Key) _homeFeed.PausedKey = null;
+            ShowToast(L10n.Format(closed ? "0Closed" : "WindowsDidntLetScarlettClose0", name), closed ? NoticeKind.Info : NoticeKind.Error);
         }
 
         /// <summary>The game may be showing its own "quit?" question: show it.</summary>
@@ -2562,6 +2566,10 @@ namespace Scarlett.Surfaces
         private void BuildGameMenu(Border? previewHost = null, bool shown = false)
         {
             long build = FrameProbe.Stamp();
+            // A question or a list open over the menu goes with what is taken down here: kept, it would take the next press
+            // unseen (A closes the game). A list with something to undo (Confirm display mode) is dismissed as B would.
+            ClosePicker();
+            _menuClose = ""; _menuDialog = null;
             if (previewHost == null) GameMenuOverlay.Children.Clear();
             _menuAsk = null; _menuAskEl = null;
             StopClip();

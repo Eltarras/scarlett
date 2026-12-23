@@ -423,6 +423,9 @@ namespace Scarlett.Pages
                 DispatcherQueue.TryEnqueue(() => ShowToast(text, kind));
             };
             Lifetime.On(() => PowerService.LimitRefused += limitRefused, () => PowerService.LimitRefused -= limitRefused, "PowerService.LimitRefused");
+            // A Legion Go's firmware answers a charge limit later: refused, it is put back, and Settings shows that.
+            Action chargeRefused = () => { ShowToast(L10n.Get("ChargeLimitNotChanged"), NoticeKind.Error); _settings.Refresh(); };
+            Lifetime.On(() => CommandCenterBridge.ChargeLimitRefused += chargeRefused, () => CommandCenterBridge.ChargeLimitRefused -= chargeRefused, "CommandCenterBridge.ChargeLimitRefused");
             if (first) Services.Downloads.DownloadManager.Init(DispatcherQueue);
             SteamCommunity.RenewSession = _signIn.RenewSteamSessionAsync;
             Lifetime.Defer(() => SteamCommunity.RenewSession = null, "SteamCommunity.RenewSession");

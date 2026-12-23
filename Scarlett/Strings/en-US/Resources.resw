@@ -3438,6 +3438,10 @@
     <value>Lets the processor run above its base clock. Off runs cooler and quieter, and saves battery.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="ChargeLimitNotChanged" xml:space="preserve">
+    <value>The device didn't take the charge limit change.</value>
+    <comment>Toast when the device refused the charge limit (Settings and the in-game menu)</comment>
+  </data>
   <data name="CpuBoostNotChanged" xml:space="preserve">
     <value>Windows didn't take the CPU boost change.</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -7337,6 +7341,14 @@
   <data name="NoUnlocksYetDescription" xml:space="preserve">
     <value>Achievements you unlock in Steam, Epic and Xbox games show here.</value>
     <comment>ShellPage.Achievements.cs</comment>
+  </data>
+  <data name="SignInToXboxForAchievements" xml:space="preserve">
+    <value>Sign in to Xbox in Settings to see this game's achievements.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the Achievements tab for an Xbox game while signed out of Xbox</comment>
+  </data>
+  <data name="AchievementsCouldntLoad" xml:space="preserve">
+    <value>Couldn’t load the achievements. Check your connection and try again in a minute.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the Achievements tab when Epic or Xbox couldn't be reached</comment>
   </data>
   <data name="AchievementsNotReady" xml:space="preserve">
     <value>Achievements aren't ready yet. Try again in a moment.</value>

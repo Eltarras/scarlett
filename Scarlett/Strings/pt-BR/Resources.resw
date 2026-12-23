@@ -3431,6 +3431,10 @@ Menu · M    Exibir · V</value>
     <value>Permite que o processador passe do clock base. Desativado esquenta menos, faz menos barulho e economiza bateria.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="ChargeLimitNotChanged" xml:space="preserve">
+    <value>O dispositivo não aceitou a mudança do limite de carga.</value>
+    <comment>Toast when the device refused the charge limit (Settings and the in-game menu)</comment>
+  </data>
   <data name="CpuBoostNotChanged" xml:space="preserve">
     <value>O Windows não aceitou a mudança do boost da CPU.</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -7307,6 +7311,14 @@ Menu · M    Exibir · V</value>
   <data name="NoUnlocksYetDescription" xml:space="preserve">
     <value>As conquistas que você desbloquear em jogos da Steam, Epic e Xbox aparecem aqui.</value>
     <comment>ShellPage.Achievements.cs</comment>
+  </data>
+  <data name="SignInToXboxForAchievements" xml:space="preserve">
+    <value>Entre no Xbox nas Configurações para ver as conquistas deste jogo.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the Achievements tab for an Xbox game while signed out of Xbox</comment>
+  </data>
+  <data name="AchievementsCouldntLoad" xml:space="preserve">
+    <value>Não foi possível carregar as conquistas. Verifique sua conexão e tente de novo em um minuto.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the Achievements tab when Epic or Xbox couldn't be reached</comment>
   </data>
   <data name="AchievementsNotReady" xml:space="preserve">
     <value>As conquistas ainda não estão prontas. Tente de novo em instantes.</value>

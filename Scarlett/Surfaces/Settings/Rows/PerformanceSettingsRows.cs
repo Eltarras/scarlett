@@ -207,7 +207,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>Charge limit, through the same command the in-game menu and the Command Center widget use.</summary>
-        private static PadRow ChargeLimitRow(Services.Devices.IChargeLimit charge)
+        private PadRow ChargeLimitRow(Services.Devices.IChargeLimit charge)
         {
             static int Current() => SettingsStore.Data.ChargeLimit is int limit and > 0 ? limit : 100;
             var limits = charge.Choices;
@@ -218,8 +218,13 @@ namespace Scarlett.Surfaces
                 Blocked = () => charge.UnsupportedReasonKey is { } reason ? L10n.Get(reason) : null,
                 Options = limits.Select(limit => $"{limit}%").ToArray(),
                 Selected = () => Math.Max(0, Array.IndexOf(limits, Current())),
-                // The limit is only saved once the device took it, so the row keeps showing the truth if it didn't.
-                Choose = i => CommandCenterBridge.Run(new JsonObject { ["t"] = "charge", ["v"] = limits[i] }),
+                // A limit the device refused isn't kept, so the row keeps showing the truth. A Legion Go answers later: the
+                // shell says so then, and the limit goes back (CommandCenterBridge.ChargeLimitRefused).
+                Choose = i =>
+                {
+                    if (CommandCenterBridge.Run(new JsonObject { ["t"] = "charge", ["v"] = limits[i] }) != null)
+                        Host.ShowToast(L10n.Get("ChargeLimitNotChanged"), NoticeKind.Error);
+                },
                 // The device can't be asked for its limit, and one set elsewhere (Armoury Crate, before Scarlett had the
                 // device) stays in force: until Scarlett sets one the row shows 100% and could be at 80%. So the option
                 // shown as current is sent again too; otherwise choosing 100% there would change nothing.
