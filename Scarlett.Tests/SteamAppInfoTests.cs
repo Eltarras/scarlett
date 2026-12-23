@@ -165,9 +165,19 @@ namespace Scarlett.Tests
 
             Write(0, (1030300, "Silksong", "Game"), (993090, "Lossless Scaling 3", "Application"));
             Assert.Equal("Lossless Scaling 3", SteamAppInfo.All(_steam)["993090"].Name);
+        }
 
-            // An app a whole file doesn't have is gone from Steam, not kept for ever.
-            Write(0, (1030300, "Silksong", "Game"));
+        [Fact]
+        public void AnAppAWholeFileNoLongerHasIsNotKept()
+        {
+            void Now(CacheFile file)
+            {
+                File.WriteAllBytes(Info, file.Bytes());
+                File.SetLastWriteTimeUtc(Info, _written = _written.AddMinutes(1));
+            }
+            Now(new CacheFile(V29).App(1030300, "Silksong", "Game").App(993090, "Lossless Scaling", "Application"));
+            Assert.Equal(2, SteamAppInfo.All(_steam).Count);
+            Now(new CacheFile(V29).App(1030300, "Silksong", "Game"));
             Assert.Equal(new[] { "1030300" }, SteamAppInfo.All(_steam).Keys);
         }
 
