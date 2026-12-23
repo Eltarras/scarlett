@@ -454,10 +454,13 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   limit, so games can load faster. It also uses more battery, and the handheld can get warmer and louder meanwhile; the
   overlay can show 20 W on a 7 W limit. The Power tile says how high a limit boosts. **Stop boosting** is in Settings →
   Performance, on Command Center and in each game's preset, and holds the chip at the limit as before. **Boost limits**,
-  under it in Settings, sets how far each level may go. Dynamic and Battery life never boost. On a Legion Go it works on battery only for now, and starts once Scarlett's helper is renewed (Settings
-  → Performance → Performance control → Scarlett, one administrator prompt); a level left as Lenovo has it then runs in
-  Lenovo's own mode, so the power button shows that mode's color. On the ROG Ally models the numbers are published ones,
-  not read by us; the ROG Xbox Ally doesn't boost until someone reads them. Not tried on a handheld yet.
+  under it in Settings, sets how far each level may go. Dynamic and Battery life never boost. On a Legion Go it works
+  on battery only for now, and starts once Scarlett's helper is updated (one administrator prompt). Until then a line
+  says **Power limits don't boost yet**, above the power levels in Settings → Performance and on Command Center: press
+  it to update. Scarlett tells you when limits boost. **CPU boost** is a different setting, and its description now
+  says that it doesn't change your power limits. A level left as Lenovo has it then runs in Lenovo's own mode, so the
+  power button shows that mode's color. On the ROG Ally models the numbers are published ones, not read by us; the ROG
+  Xbox Ally doesn't boost until someone reads them. Not tried on a handheld yet.
 
 - **ROG Ally: Turbo uses more power when plugged in, as in Armoury Crate.** It was 25 W on battery and on the charger.
   Plugged in it is now 30 W on the ROG Ally and ROG Ally X, and 35 W on the ROG Xbox Ally X and Xbox Ally X20. Games run

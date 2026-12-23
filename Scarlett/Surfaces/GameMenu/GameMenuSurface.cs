@@ -201,6 +201,7 @@ namespace Scarlett.Surfaces
         private void OpenSettings() => _host.OpenSettings();
         private void OpenControllerMap(Game? game, bool inGames) => _host.OpenControllerMap(game, inGames);
         private void RunFpsSetup() => _host.RunFpsSetup();
+        private void UpdatePowerHelper() => _host.UpdatePowerHelper();
         private void FillLosslessScalingCard(StackPanel body, Game game, Func<string, Func<string>, Action?, Action<int>?, string?, Border> row) =>
             _host.FillLosslessScalingCard(body, game, row);
 
@@ -4857,6 +4858,14 @@ namespace Scarlett.Surfaces
                                     : x.Key == "FanFullSpeed" ? "FanFullSpeedShort" : x.Key)).ToArray());
                         }
                     }
+                    // Limits don't boost yet, only for want of an updated helper: said under the limit, never first, so that a
+                    // press on opening the tab doesn't bring up the admin prompt.
+                    void BoostWaitsRow(StackPanel body)
+                    {
+                        if (!PowerService.BoostWaitsForHelper || _tourMenuShowing) return;
+                        Row(body, RowKind.Button, L10n.Get("LimitsDontBoostYet"), _ => L10n.Get(narrow ? "UpdateNow" : "LimitsDontBoostYetAction"), UpdatePowerHelper, null,
+                            L10n.Get("LimitsDontBoostYetDescription"), icon: "\uE895");
+                    }
                     AddCard(_menuHome ? L10n.Get("PowerCard") : L10n.Get(PowerService.Source == PowerSource.Plugged ? "PowerPluggedIn" : "PowerOnBattery"), body =>
                     {
                         bool hasGame = !_menuHome && (st0 == null || Obj(st0, "game") != null);
@@ -4888,6 +4897,7 @@ namespace Scarlett.Surfaces
                                     dir => { PowerService.SetDefaultWatts(source, PowerService.Step(PowerService.DefaultWatts(source), dir)); _homeSurface.UpdateHeroMeta(); RefreshMenuState(); },
                                     L10n.Get("OutsideGamesAndForGamesWithoutLimit"), extra: MenuDrawLine,
                                     fraction: narrow ? null : _ => Share(PowerService.DefaultWatts(source)));
+                            BoostWaitsRow(body);
                             FrameLimitRow(body);
                             Row(body, RowKind.Readout, L10n.Get("PowerDrawNow"), _ => PowerService.DeviceDrawText() ?? "—", null, null,
                                 L10n.Get("PowerDrawNowDescription"));
@@ -4921,6 +4931,7 @@ namespace Scarlett.Surfaces
                             Row(body, RowKind.Slider, L10n.Get("ManualPowerLimit"), st => ManualWatts(st) ? MenuWatts(st) + " W" : "—", null,
                                 MenuStepManualWatts, L10n.Format("ManualPowerLimitRange01", PowerService.MinWatts, PowerService.MaxWatts), ManualWatts,
                                 fraction: st => ManualWatts(st) ? MenuManualShare(MenuWatts(st)) : 0, extra: MenuDrawLine);
+                            BoostWaitsRow(body);
                             FrameLimitRow(body);
                             // What the device draws now, while there is a reading (full screen; over a game the card has tiles on this tab instead).
                             if (!narrow)

@@ -122,6 +122,7 @@
     <Compile Include="../Scarlett/Services/Power/PowerLimitRules.cs" Link="Power/PowerLimitRules.cs" />
     <Compile Include="../Scarlett/Services/Power/PowerSource.cs" Link="Power/PowerSource.cs" />
     <Compile Include="../Scarlett/Services/Power/PowerBoost.cs" Link="Power/PowerBoost.cs" />
+    <Compile Include="../Scarlett/Services/Power/HelperRenewal.cs" Link="Power/HelperRenewal.cs" />
     <Compile Include="../Scarlett/Services/Power/MakerLimits.cs" Link="Power/MakerLimits.cs" />
     <Compile Include="../Scarlett/Services/Power/BoostSettings.cs" Link="Power/BoostSettings.cs" />
     <Compile Include="../Scarlett/Services/Power/BoostGuardRules.cs" Link="Power/BoostGuardRules.cs" />

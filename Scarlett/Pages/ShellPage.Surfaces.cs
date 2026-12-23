@@ -485,6 +485,9 @@ namespace Scarlett.Pages
             if (!ThemePreview.Holds(PreviewGate.Install)) RunFpsSetup();
         }
 
+        // The switch asks the theme preview's gate itself.
+        void IShellHost.UpdatePowerHelper() => _controlSwitchFlow.SwitchControl(null);
+
         bool IShellHost.ShellVisible => Visibility == Visibility.Visible;
 
         FrameworkElement? IShellHost.TopPanel => _panels.Count > 0 ? _panels[^1] : null;

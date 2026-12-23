@@ -2250,7 +2250,7 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>  
 <data name="CpuBoostDescription" xml:space="preserve">
-    <value>Consenti overclock del processore. Disattivarlo mantiene il dispositivo più fresco, silenzioso e risparmia batteria.</value>
+    <value>Consenti overclock del processore. Disattivarlo mantiene il dispositivo più fresco, silenzioso e risparmia batteria. Non cambia i tuoi limiti di potenza.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>  
 <data name="CpuBoostNotChanged" xml:space="preserve">
@@ -2368,6 +2368,26 @@
   <data name="UpdateBoostLater0" xml:space="preserve">
     <value>Puoi cambiarlo più tardi in {0}.</value>
     <comment>Update screen, hint on the boost page; {0} is the path to the setting (Settings → Performance → Stop boosting)</comment>
+  </data>
+  <data name="LimitsDontBoostYet" xml:space="preserve">
+    <value>I limiti di potenza non hanno ancora picchi</value>
+    <comment>Performance settings, above the power levels, and Scarlett's menu, by the Power tile: a row that starts the update of Scarlett's helper on a Legion Go. Short. Boost as in BoostsUpTo0, not CPU boost</comment>
+  </data>
+  <data name="LimitsDontBoostYetAction" xml:space="preserve">
+    <value>Aggiorna ora (una richiesta di amministratore)</value>
+    <comment>Scarlett's menu, under LimitsDontBoostYet: what a press does. Short</comment>
+  </data>
+  <data name="LimitsDontBoostYetDescription" xml:space="preserve">
+    <value>L'helper di Scarlett su questo dispositivo è di una versione precedente. Aggiornalo (una richiesta di amministratore) e il chip potrà superare il suo limite per poco tempo. Non è CPU Boost.</value>
+    <comment>Description of the LimitsDontBoostYet row, in Performance settings and Scarlett's menu. CPU boost as in CpuBoost</comment>
+  </data>
+  <data name="LimitsBoostNow" xml:space="preserve">
+    <value>I limiti di potenza ora hanno dei picchi</value>
+    <comment>Notification after Scarlett's helper was updated</comment>
+  </data>
+  <data name="LimitsBoostNowOnBattery" xml:space="preserve">
+    <value>I limiti di potenza ora hanno dei picchi, solo con la batteria</value>
+    <comment>Notification after Scarlett's helper was updated, on a device whose limits boost on battery only</comment>
   </data>
 <data name="Custom" xml:space="preserve">
     <value>Personalizzato</value>

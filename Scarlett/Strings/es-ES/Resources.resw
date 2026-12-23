@@ -903,7 +903,7 @@
   <data name="FrameRateLimit" xml:space="preserve"><value>Límite de FPS</value></data>
   <data name="FanMode" xml:space="preserve"><value>Modo del ventilador</value></data>
   <data name="CpuBoost" xml:space="preserve"><value>Turbo de CPU</value></data>
-  <data name="CpuBoostDescription" xml:space="preserve"><value>Permite que el procesador funcione por encima de su reloj base. Desactivado va más fresco y silencioso, y ahorra batería.</value></data>
+  <data name="CpuBoostDescription" xml:space="preserve"><value>Permite que el procesador funcione por encima de su reloj base. Desactivado va más fresco y silencioso, y ahorra batería. No cambia tus límites de energía.</value></data>
   <data name="ChargeLimitNotChanged" xml:space="preserve">
     <value>El dispositivo no aceptó el cambio del límite de carga.</value>
     <comment>Toast when the device refused the charge limit (Settings and the in-game menu)</comment>
@@ -1020,6 +1020,26 @@
   <data name="UpdateBoostLater0" xml:space="preserve">
     <value>Puedes cambiarlo más tarde en {0}.</value>
     <comment>Update screen, hint on the boost page; {0} is the path to the setting (Settings → Performance → Stop boosting)</comment>
+  </data>
+  <data name="LimitsDontBoostYet" xml:space="preserve">
+    <value>Los límites de energía aún no tienen picos</value>
+    <comment>Performance settings, above the power levels, and Scarlett's menu, by the Power tile: a row that starts the update of Scarlett's helper on a Legion Go. Short. Boost as in BoostsUpTo0, not CPU boost</comment>
+  </data>
+  <data name="LimitsDontBoostYetAction" xml:space="preserve">
+    <value>Actualizar ahora (una solicitud de administrador)</value>
+    <comment>Scarlett's menu, under LimitsDontBoostYet: what a press does. Short</comment>
+  </data>
+  <data name="LimitsDontBoostYetDescription" xml:space="preserve">
+    <value>El asistente de Scarlett en este dispositivo es de una versión anterior. Actualízalo (una solicitud de administrador) y el chip podrá superar su límite un momento. No es el turbo de CPU.</value>
+    <comment>Description of the LimitsDontBoostYet row, in Performance settings and Scarlett's menu. CPU boost as in CpuBoost</comment>
+  </data>
+  <data name="LimitsBoostNow" xml:space="preserve">
+    <value>Los límites de energía ya tienen picos</value>
+    <comment>Notification after Scarlett's helper was updated</comment>
+  </data>
+  <data name="LimitsBoostNowOnBattery" xml:space="preserve">
+    <value>Los límites de energía ya tienen picos, solo con batería</value>
+    <comment>Notification after Scarlett's helper was updated, on a device whose limits boost on battery only</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve"><value>Automático sigue el límite de potencia. Silencioso, Equilibrado o Turbo mantienen los ventiladores en ese perfil con cualquier límite.</value></data>
   <data name="FanModeAutomatic" xml:space="preserve"><value>Automático</value></data>

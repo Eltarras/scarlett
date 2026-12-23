@@ -82,10 +82,11 @@ namespace Scarlett.Surfaces
             {
                 var (presetSwitch, drawPreset, presetWords) = NewGamePresetSwitch();
                 column.Children.Add(presetSwitch);
-                column.Children.Add(board);
                 AddGamePresetItem(presetSwitch, drawPreset, presetWords);
             }
-            else column.Children.Add(board);
+            // The line that says limits don't boost yet sits the same way, right above the Power tile: the cursor never starts on it.
+            if (PowerService.BoostWaitsForHelper && !_model.Editing && !_tourMenuShowing) column.Children.Add(NewBoostWaitsRow());
+            column.Children.Add(board);
             _menuList = column; // follows the sidebar's width (FitMenuList)
             _menuBody!.Children.Add(new ScrollViewer { Content = column, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
             // After the board's items, so the cursor starts on the board and the panel's items follow its tiles.
@@ -505,6 +506,38 @@ namespace Scarlett.Surfaces
             item.Idle = Paint(MenuTileEdge);
             item.Title = L10n.Get("GamePreset");
             item.Detail = L10n.Format("GamePresetDescription0", MenuPresetGameName(_menuState));
+        }
+
+        /// <summary>
+        /// "Power limits don't boost yet" and under it "Update now (one admin prompt)", across the card's width with the tiles'
+        /// fill and corners: while Scarlett's helper is too old for limits to boost. A (or a tap) starts the update.
+        /// </summary>
+        private Border NewBoostWaitsRow()
+        {
+            var g = new Grid { ColumnSpacing = 10 };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            g.ColumnDefinitions.Add(new ColumnDefinition());
+            g.Children.Add(new FontIcon { Glyph = "\uE895", FontSize = TypeRamp.BodyLarge, Foreground = Paint(MenuMuted), VerticalAlignment = VerticalAlignment.Center });
+            var name = new FitText
+            {
+                Overflow = TextOverflow.Scroll,
+                Block = { Text = L10n.Get("LimitsDontBoostYet"), FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold },
+            };
+            var action = new FitText
+            {
+                Overflow = TextOverflow.Scroll,
+                Block = { Text = L10n.Get("LimitsDontBoostYetAction"), FontSize = TypeRamp.BodySmall, Foreground = Paint(Palette.TextSecondary) },
+            };
+            var text = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Children = { name, action } };
+            Grid.SetColumn(text, 1);
+            g.Children.Add(text);
+            var el = new Border { CornerRadius = Shape.CornerXL, Padding = new Thickness(14, 10, 14, 10), Background = TileFill, Child = g };
+            var item = AddItem(el, 0, 0, UpdatePowerHelper).Fit(name, action);
+            item.Tile = true;
+            item.Idle = Paint(MenuTileEdge);
+            item.Title = L10n.Get("LimitsDontBoostYet");
+            item.Detail = L10n.Get("LimitsDontBoostYetDescription");
+            return el;
         }
 
         /// <summary>A tile's name, as the log says it.</summary>
