@@ -506,6 +506,20 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ACollectionThatCantCountShowsZeroAndTheRestOfTheRailKeepsItsCounts()
+        {
+            var h = Library();
+            h.Registry.Add(LibraryCollections.Point, "broken", new LibraryCollection(() => "Broken",
+                _ => new LibraryListing(Array.Empty<LibraryTile>(), 0), () => throw new InvalidOperationException("the plugin's own trouble")),
+                order: 250, owner: "plugin.broken");
+            h.Model.LayOut();
+            var counts = (Dictionary<string, int>)h.Model.Read(LibraryViewModel.CountsFeed)!;
+            Assert.Equal(0, counts["broken"]);
+            Assert.Equal(3, counts[LibraryViewModel.Installed]);
+            Assert.Equal(2, counts[LibraryViewModel.Apps]);
+        }
+
+        [Fact]
         public void ACollectionWithAchievementsOrderComesBeforeIt()
         {
             var h = Library();

@@ -93,47 +93,101 @@ namespace Scarlett.Services.Library
 
             var text = new StringBuilder();
             bool other = false;
+            var extra = ChatExtra.None;
             foreach (var part in parts)
             {
                 if (part.ValueKind != JsonValueKind.Object) { other = true; continue; }
-                if (Str(part, "contentType") is string kind && kind.Equals("text", StringComparison.OrdinalIgnoreCase))
+                string kind = Str(part, "contentType")?.ToLowerInvariant() ?? "";
+                // A link is its address, a mention its words: both are read as text.
+                if (kind is "text" or "directmention" || (kind == "weblink" && Str(part, "text") != null))
                 {
-                    if (part.TryGetProperty("text", out var t) && t.ValueKind == JsonValueKind.String && t.GetString() is { Length: > 0 } s)
+                    if (part.TryGetProperty("text", out var t) && ChatJson.Text(t) is { Length: > 0 } s)
                     {
                         if (text.Length > 0) text.Append('\n');
                         text.Append(s);
                     }
                 }
-                else other = true;
+                else
+                {
+                    other = true;
+                    if (extra == ChatExtra.None) extra = ExtraOf(kind);
+                }
             }
             if (text.Length == 0 && !other) return null;
-            return new ChatMessage(id, sender, at, text.Length > 0 ? text.ToString() : null, other);
+            return new ChatMessage(id, sender, at, text.Length > 0 ? text.ToString() : null, other, extra);
         }
 
-        /// <summary>The body of a text message, as community tools send it: <c>{"parts":[{"contentType":"text","version":0,"text":"…"}]}</c>.</summary>
-        public static string SendBody(string text)
+        private static ChatExtra ExtraOf(string kind) => kind switch
+        {
+            "image" => ChatExtra.Picture,
+            "feeditem" => ChatExtra.Clip,
+            "voice" => ChatExtra.Voice,
+            "title" => ChatExtra.Game,
+            _ => ChatExtra.None,
+        };
+
+        /// <summary>The longest message the outbox takes.</summary>
+        public const int MaxLength = 250;
+
+        /// <summary>
+        /// The body of a text message for the outbox, as Microsoft documents it:
+        /// <c>{"header":{"recipients":[{"xuid":123}]},"messageText":"…"}</c>. The friend's id is a number there.
+        /// </summary>
+        public static string SendBody(string xuid, string text)
         {
             using var stream = new MemoryStream();
             using (var w = new Utf8JsonWriter(stream))
             {
                 w.WriteStartObject();
-                w.WriteStartArray("parts");
+                w.WriteStartObject("header");
+                w.WriteStartArray("recipients");
                 w.WriteStartObject();
-                w.WriteString("contentType", "text");
-                w.WriteNumber("version", 0);
-                w.WriteString("text", text);
+                w.WriteNumber("xuid", ulong.Parse(xuid, NumberStyles.None, CultureInfo.InvariantCulture));
                 w.WriteEndObject();
                 w.WriteEndArray();
+                w.WriteEndObject();
+                w.WriteString("messageText", text);
                 w.WriteEndObject();
             }
             return Encoding.UTF8.GetString(stream.ToArray());
         }
 
-        /// <summary>The id Xbox Live gave a message it took: <c>{ messageId, conversationId }</c>. Null when the answer has none.</summary>
+        /// <summary>The id Xbox Live gave a message it took; null when the answer has none, as the outbox's doesn't.</summary>
         public static string? SentId(string? json)
         {
             using var doc = TryParse(json ?? "");
             return doc == null ? null : Id(doc.RootElement, "messageId");
+        }
+
+        /// <summary>
+        /// For the log: whether a conversation as Xbox Live gave it has a message it took, and what could keep it from being
+        /// shown (another conversation, an entry that isn't read, a mark that hides older ones, an old page). Only yes, no,
+        /// counts, ages, how long the ids are, and older or newer: never an id, a name or a text.
+        /// </summary>
+        public static string SentCheck(string json, string? messageId, string? conversationId, string? me, DateTimeOffset now, out bool found)
+        {
+            found = false;
+            using var doc = TryParse(json);
+            if (doc?.RootElement is not { ValueKind: JsonValueKind.Object } root) return "not readable";
+            string? read = Id(root, "conversationId");
+            string same = conversationId == null || read == null ? "unknown" : conversationId.Equals(read, StringComparison.OrdinalIgnoreCase) ? "yes" : "no";
+            var messages = root.TryGetProperty("messages", out var array) && array.ValueKind == JsonValueKind.Array ? array.EnumerateArray().ToList() : new();
+            var ids = messages.Select(m => Id(m, "messageId")).ToList();
+            int at = messageId == null ? -1 : ids.IndexOf(messageId);
+            string listed = messageId == null ? "unknown" : at < 0 ? "no" : Bool(messages[at], "isDeleted") == true ? "yes, as deleted" : ParseMessage(messages[at]) == null ? "yes, but it can't be read" : "yes";
+            found = at >= 0;
+            var newest = messages.OrderBy(m => Time(m, "timestamp")).LastOrDefault(m => Time(m, "timestamp") != null);
+            string last = newest.ValueKind != JsonValueKind.Object ? "none"
+                : $"{Against(Id(newest, "messageId"))}, from {(me == null ? "unknown" : Id(newest, "sender") == me ? "the player" : "the friend")}, {Math.Round((now - Time(newest, "timestamp")!.Value).TotalMinutes, 1).ToString(CultureInfo.InvariantCulture)} min old, id {Kind(Id(newest, "messageId"))}";
+            string folder = Str(root, "folder")?.ToLowerInvariant() switch { "primary" => "primary", "secondary" => "secondary", "unspecified" => "unspecified", null => "none", _ => "other" };
+            return $"listed {listed}, same conversation {same}, {messages.Count} messages, newest {last}, id given {Kind(messageId)}"
+                + $", delete mark {Against(Id(root, "deleteHorizon"))}, folder {folder}, more pages {(Str(root, "continuationToken") != null ? "yes" : "no")}";
+
+            static string Kind(string? id) => id == null ? "missing" : $"{id.Length} {(id.All(char.IsAsciiDigit) ? "digits" : "characters")}";
+
+            // Ids grow with time. Too long for a double, so compared as whole numbers.
+            string Against(string? id) => !ulong.TryParse(id, out ulong other) || !ulong.TryParse(messageId, out ulong given) ? "unknown"
+                : other == given ? "is it" : other < given ? "older" : "newer";
         }
 
         /// <summary>
@@ -177,7 +231,7 @@ namespace Scarlett.Services.Library
             if (!m.TryGetProperty("contentPayload", out var payload)) return null;
             if (payload.ValueKind == JsonValueKind.String)
             {
-                using var inner = TryParse(payload.GetString() ?? "");
+                using var inner = TryParse(ChatJson.Text(payload) ?? "");
                 if (inner == null) return null;
                 // Cloned, so they outlive the inner document.
                 return PartsOf(inner.RootElement)?.Select(p => p.Clone()).ToList();
@@ -199,7 +253,7 @@ namespace Scarlett.Services.Library
         }
 
         private static string? Str(JsonElement e, string name) =>
-            e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } s ? s : null;
+            e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && ChatJson.Text(v) is { Length: > 0 } s ? s : null;
 
         /// <summary>An id that may come as a string or a number (XUIDs are 64-bit numbers).</summary>
         private static string? Id(JsonElement e, string name) =>
@@ -207,7 +261,7 @@ namespace Scarlett.Services.Library
 
         private static string? IdOf(JsonElement v) => v.ValueKind switch
         {
-            JsonValueKind.String when v.GetString() is { Length: > 0 } s => s,
+            JsonValueKind.String when ChatJson.Text(v) is { Length: > 0 } s => s,
             JsonValueKind.Number => v.GetRawText(),
             _ => null,
         };
