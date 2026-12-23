@@ -159,7 +159,7 @@ namespace Scarlett.Surfaces
         internal void RegisterGameActions()
         {
             // A game of the library.
-            AddGameAction("play", 0, null, g => new PadRow { Label = g.IsApp ? L10n.Get("Open") : L10n.Get("Play"), Glyph = "\uE768", Invoke = () => { _host.CloseAllPanels(); if (_gamePage.LaunchGame == g) _launch.Launch(); else _gamePage.OpenGame(g); } });
+            AddGameAction("play", 0, null, g => new PadRow { Label = g.IsApp ? L10n.Get("Open") : L10n.Get("Play"), Glyph = "\uE768", Invoke = () => { _host.CloseAllPanels(); if (_gamePage.LaunchGame == g) _launch.Launch(); else if (GameUpdates.NeedsUpdate(g)) _gamePage.OpenGame(g); else _host.StartGame(g); } });
             // Its update: started, stopped, let pass, or (Epic, which refuses to start an old version) played without.
             AddGameAction("update", 20, g => GameUpdates.Of(g) != null || GameUpdates.Job(g) != null, g => new PadRow
             {
@@ -181,13 +181,15 @@ namespace Scarlett.Surfaces
                     _host.StartGame(g);
                 },
             });
-            AddGameAction("skipUpdate", 60, g => GameUpdates.Job(g) == null && GameUpdates.For(g) is { Phase: not GameUpdatePhase.Interrupted }, g => new PadRow
+            AddGameAction("skipUpdate", 45, g => GameUpdates.Job(g) == null && GameUpdates.For(g) is { Phase: not GameUpdatePhase.Interrupted }, g => new PadRow
             {
                 Label = L10n.Get("SkipThisUpdate"),
                 Detail = L10n.Get("SkipThisUpdateDetail"),
                 Glyph = "\uE893",
                 Invoke = () => { _host.CloseAllPanels(); _host.SkipUpdate(g); },
             });
+            // Its page, wherever A starts the game instead (Settings → Home); not on the page itself.
+            AddGameAction("page", 50, g => _gamePage.LaunchGame != g, g => new PadRow { Label = g.IsApp ? L10n.Get("AppPage") : L10n.Get("GamePage"), Glyph = "\uE8A5", Invoke = () => { _host.CloseAllPanels(); _gamePage.OpenGame(g); } });
             // The game's preset (power, frame rate, display, graphics): its editor. Still "power" by id, the row it replaced,
             // so plugins placed around it stay where they were. On a PC without power control it holds the display mode
             // and the frame rate limit.
@@ -283,7 +285,7 @@ namespace Scarlett.Surfaces
             });
 
             // A game of a store: play the copy installed, follow its download, or get it.
-            AddStoreAction("playInstalled", 0, t => t.Installed != null, t => new PadRow { Label = L10n.Get("Play"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _gamePage.OpenGame(t.Installed!); } });
+            AddStoreAction("playInstalled", 0, t => t.Installed != null, t => new PadRow { Label = L10n.Get("Play"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _host.StartGame(t.Installed!); } });
             AddStoreAction("storePageStore", 50, t => StorePageFor(t) != null, StorePageRow);
             AddStoreAction("downloadStatus", 100, t => t.Installed == null && t.Job is { Active: true }, t => new PadRow { Label = L10n.Get("Status"), Value = () => t.Job!.Status });
             AddStoreAction("pauseDownload", 200, t => t.Installed == null && t.Job is { Active: true, CanPause: true }, t =>

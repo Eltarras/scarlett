@@ -160,6 +160,8 @@ namespace Scarlett.Surfaces
         private bool _showFocusTitle;
         private TextBlock? _focusTitle;
         private Rect _ringTo, _ringRest;
+        /// <summary>The row had the cursor when the ring was last placed, so the ring was on screen.</summary>
+        private bool _ringShown;
         private double _ringScroll;
         private bool _rowSnap = true, _sizingTiles, _rowWarmed;
         private HomeRowRing? _ring;
@@ -296,6 +298,9 @@ namespace Scarlett.Surfaces
                 case nameof(ScarlettSettingsData.MinimalHomeUi):
                     UpdateJumpLabel();
                     UpdateHero();
+                    break;
+                case nameof(ScarlettSettingsData.StartGamesWithA):
+                    UpdatePlayButton();
                     break;
                 case nameof(ScarlettSettingsData.HidePlayStats):
                     ForgetHero();
@@ -1455,21 +1460,19 @@ namespace Scarlett.Surfaces
             if (_ring != null && index < _tiles.Count)
             {
                 _ring.Scale(_scale);
-                // The ring goes to where the focused tile will rest, and on the way trails the tile as it is now.
+                // The ring goes straight to where the focused tile will rest and keeps its size on the way: the tile grows
+                // and slides into it. Where the row scrolls to keep the tile in one place, it doesn't move at all.
                 var rest = FocusBounds(index, now: false);
                 var to = new Rect(rest.X - _scrollTarget - RingPad, rest.Y - RingPad, rest.Width + RingPad * 2, rest.Height + RingPad * 2);
-                if (snap || !_ring.Placed) _ring.Jump(to);
-                // A finger dragging the row carries the ring with it at once, as it does the tiles: only the scroll
-                // has changed, and a glide started afresh on every move of the finger left the ring far behind its tile.
-                else if (_touchScrolling && !started && rest == _ringRest) _ring.Carry(_scrollTarget - _ringScroll);
-                else if (started || to != _ringTo)
+                switch (HomeRowRingMoves.For(snap, _ring.Placed && _ringShown, _touchScrolling, started, rest == _ringRest, to == _ringTo))
                 {
-                    var now = FocusBounds(index, now: true);
-                    _ring.Glide(motion.Follow(tileSpeed, scrollSpeed, ringSpeed), to,
-                        new Vector4((float)(now.X - rest.X), (float)(now.Y - rest.Y), (float)(now.Width - rest.Width), (float)(now.Height - rest.Height)),
-                        _scrollTarget - _scroll.Now);
+                    case HomeRowRingMove.Jump: _ring.Jump(to); break;
+                    case HomeRowRingMove.Carry: _ring.Carry(_scrollTarget - _ringScroll); break;
+                    case HomeRowRingMove.Glide: _ring.Glide(motion.Glide(ringSpeed), to); break;
+                    case HomeRowRingMove.Scroll: _ring.Glide(motion.Glide(scrollSpeed), to); break;
                 }
                 _ringTo = to;
+                _ringShown = rowHasCursor && _tiles[index].Cartridge == null; // a cartridge has no ring (UpdateRowRing)
                 _ringRest = rest;
                 _ringScroll = _scrollTarget;
             }
@@ -2253,7 +2256,7 @@ namespace Scarlett.Surfaces
             });
         }
 
-        /// <summary>The main action for a game, by its state: return to it, resume it, or start it.</summary>
+        /// <summary>The main action for a game, by its state: return to it, resume it, or open its page (or start it: GamePress).</summary>
         private async Task PlayByStateAsync(Game g)
         {
             HomeFeed.ConfirmOpen(); // ended since Home showed it: started as usual below
@@ -2271,19 +2274,18 @@ namespace Scarlett.Surfaces
                     await _host.ResumeSuspendedAsync(g); // suspends the game running behind Home first, when Settings say so
                     break;
                 default:
-                    _host.OpenGame(g);
+                    if (GamePress.Starts(GameRunState.Closed, SettingsStore.Data, Services.Updates.GameUpdates.NeedsUpdate(g))) _host.StartGame(g);
+                    else _host.OpenGame(g);
                     break;
             }
         }
 
-        /// <summary>The hero's main button follows the focused game's state, and says when the game needs an update before it starts.</summary>
+        /// <summary>The hero's main button says what A does with the focused game.</summary>
         internal void UpdatePlayButton()
         {
             if (HeroGame is not Game g) return;
             var state = HomeFeed.RunState(g);
-            ShowPlay(state switch { GameRunState.Running => L10n.Get("ReturnToGame"), GameRunState.Suspended => L10n.Get("Resume"),
-                _ => L10n.Get(Services.Updates.GameUpdates.For(g) is { Needed: true } ? "UpdateGame" : "Play") },
-                running: state == GameRunState.Running);
+            ShowPlay(L10n.Get(GamePress.Label(g, state, SettingsStore.Data, Services.Updates.GameUpdates.NeedsUpdate(g))), running: state == GameRunState.Running);
         }
 
         /// <summary>

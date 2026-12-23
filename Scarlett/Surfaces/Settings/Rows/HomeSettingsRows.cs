@@ -10,7 +10,7 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Settings → Home: time played and achievements (with the achievement pop-ups), the tabs along the header and how many
+    /// Settings → Home: time played and achievements (with the achievement pop-ups), what A does on a game, the tabs along the header and how many
     /// games Home's row shows, a group of rows each. Home's look (its tile style, the game logos, the minimal header, the
     /// clock) is under Appearance (<see cref="AppearanceSettingsRows"/>). Home, the Library and the header follow a change
     /// by themselves (setting.changed).
@@ -23,6 +23,7 @@ namespace Scarlett.Surfaces
         {
             AddCategory(SettingsViewModel.HomeId, rail: 0, hub: 0, () => new(L10n.Get("Home"), "\uE80F", HomeSummary));
             AddRows("home.achievements", SettingsViewModel.HomeId, 0, AchievementRows);
+            AddRows("home.open", SettingsViewModel.HomeId, 50, OpenRows);
             AddRows("home.tabs", SettingsViewModel.HomeId, 100, TabRows);
             AddRows("home.jumpBackIn", SettingsViewModel.HomeId, 200, JumpBackInRows);
         }
@@ -39,6 +40,20 @@ namespace Scarlett.Surfaces
                     IsOn = () => !d.HidePlayStats,
                     Adjust = _ => { d.HidePlayStats = !d.HidePlayStats; Saved(nameof(d.HidePlayStats)); Settings.Rebuild(); } },
                 .. AchievementPopupRows(),
+            ];
+        }
+
+        /// <summary>What A does on a closed game, on Home and in the Library (home.open, GamePress).</summary>
+        private PadRow[] OpenRows()
+        {
+            var d = SettingsStore.Data;
+            return
+            [
+                PadRow.Section(L10n.Get("OpeningGames")),
+                new() { Label = L10n.Get("PressAOnAGame"), Glyph = "\uE768", Detail = L10n.Get("PressAOnAGameDescription"),
+                    Options = [L10n.Get("PressAOpensPage"), L10n.Get("PressAStarts")],
+                    Selected = () => d.StartGamesWithA ? 1 : 0,
+                    Choose = i => { d.StartGamesWithA = i == 1; Saved(nameof(d.StartGamesWithA)); } },
             ];
         }
 
