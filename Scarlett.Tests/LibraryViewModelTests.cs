@@ -177,7 +177,7 @@ namespace Scarlett.Tests
         {
             var h = Library();
             h.Model.LayOut();
-            Assert.False(h.Model.Run(LibraryViewModel.SelectSection, 7));
+            Assert.False(h.Model.Run(LibraryViewModel.SelectSection, 8));
             Assert.False(h.Model.Run(LibraryViewModel.SelectSection, -1));
             Assert.False(h.Model.Run(LibraryViewModel.SelectSection, "Apps"));
             Assert.Equal(0, h.Model.Index);
@@ -543,13 +543,13 @@ namespace Scarlett.Tests
             var h = Library();
             h.Registry.Add(LibraryCollections.Point, "favourites", Favourites(h, 1), order: 700, owner: "plugin.favourites");
             h.Show("favourites");
-            Assert.Equal(7, h.Model.Index);
+            Assert.Equal(8, h.Model.Index);
 
             Assert.Equal(1, h.Registry.RemoveOwner("plugin.favourites"));
             h.Model.LayOut();
             Assert.DoesNotContain("favourites", h.Model.Sections);
-            Assert.Equal(7, h.Model.Sections.Count);
-            Assert.Equal(6, h.Model.Index);
+            Assert.Equal(8, h.Model.Sections.Count);
+            Assert.Equal(7, h.Model.Index);
             Assert.Equal(LibraryViewModel.Hidden, h.Model.Section);
         }
 
