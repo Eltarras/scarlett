@@ -179,6 +179,7 @@ namespace Scarlett.Services.Power
 
         private static string? Write(int target)
         {
+            AmdGraphics.DropFrameLimit(); // an earlier limit still waiting on the driver no longer applies
             // Off while Scarlett's limiter limits the game in front; the target itself is kept, and written here again
             // once the game is no longer hooked or in front.
             if (LimitWriters.Driver(target, GameLimiter.On, GameLimiter.Front) is not int write) return null;

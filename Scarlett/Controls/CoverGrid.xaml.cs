@@ -96,6 +96,8 @@ namespace Scarlett.Controls
         private static readonly Brush NoSurface = new SolidColorBrush(Palette.Clear);
         /// <summary>The tile's own rectangle, which a shaped tile drops once its art is in.</summary>
         public Brush Surface => Shaped && _art != null ? NoSurface : TileSurface;
+        /// <summary>A name shown for want of a cover stays above the store icons in the corner, which covered its end.</summary>
+        public Thickness TitleMargin => new(10, 10, 10, StoreVisibility0 == Visibility.Visible ? 38 : 10);
         public Visibility TitleVisibility => Shaped && _art != null ? Visibility.Collapsed : Visibility.Visible;
         private string _badge = "";
         public string Badge
@@ -250,6 +252,9 @@ namespace Scarlett.Controls
 
         /// <summary>A pressed (or a focused tile tapped).</summary>
         public event Action<CoverItem>? Activated;
+
+        /// <summary>A tap moved the cursor to another tile (a press is told by <see cref="Handle"/>'s answer).</summary>
+        public event Action? SelectedByTap;
 
         public CoverGrid()
         {
@@ -592,7 +597,7 @@ namespace Scarlett.Controls
         {
             int i = _items.IndexOf(item);
             if (i == Index) Activated?.Invoke(item);
-            else SetIndex(i);
+            else if (SetIndex(i)) SelectedByTap?.Invoke();
         }
 
         public bool Handle(PadButton b)

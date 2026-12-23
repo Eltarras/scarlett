@@ -216,7 +216,12 @@ namespace Scarlett.Controls
         private readonly List<PadRow> _items = new();
         private readonly List<TextBlock?> _values = new();
         private readonly List<SettingsParts?> _parts = new();
-        private readonly Dictionary<int, (Border Fill, Border Knob)> _bars = new();
+        private readonly Dictionary<int, (Border Fill, Border Knob, Grid Bar, TextBlock Value)> _bars = new();
+        /// <summary>The length of the bars now (<see cref="SliderFit"/>); plain lists keep the full one.</summary>
+        private double _barLength = SliderFit.Full;
+        /// <summary>The values of the rows with a choice of words, and the most room one takes (see <see cref="SliderFit.Words"/>).</summary>
+        private readonly List<TextBlock> _choiceValues = new();
+        private double _wordsWidth = double.PositiveInfinity;
         private readonly List<FrameworkElement> _rowElements = new();
         /// <summary>Rows of a plain list that have a description line: the row (its height follows the line) and the line.</summary>
         private readonly List<(Grid Row, TextBlock Text)?> _plainDetails = new();
@@ -284,6 +289,15 @@ namespace Scarlett.Controls
             public Border? Track, Knob;
             public (Border Box, TextBlock Text)[]? Segments;
             public ProgressRing? Ring;
+
+            // What the pieces were last drawn as (null: not yet; the note: none, its line hidden). RefreshValues goes over
+            // every row, at every page shown and every change, and writes only what differs.
+            public string? ValueDrawn, SummaryDrawn, NoteDrawn;
+            public double OpacityDrawn = 1;
+            /// <summary>The switch: on or not, and the colours it was painted in (the accent's brush follows the accent by itself).</summary>
+            public (bool On, Color Knob, Color Line)? SwitchDrawn;
+            /// <summary>The two-way choice: the option chosen, and the colours of its label and of the other's.</summary>
+            public (int Selected, Color Lit, Color Quiet)? ChoiceDrawn;
         }
 
         public int Index { get; private set; } = -1;
@@ -356,6 +370,7 @@ namespace Scarlett.Controls
             _scroll.Content = _content;
             Children.Add(_scroll);
             _rows.SizeChanged += (_, _) => PlaceHighlight(false);
+            if (settingsRows) SizeChanged += (_, e) => FitValues(e.NewSize.Width);
         }
 
         public void SetHighlight(bool focused, bool rail = false)
@@ -395,6 +410,7 @@ namespace Scarlett.Controls
         {
             _items.Clear();
             _values.Clear();
+            _choiceValues.Clear();
             _parts.Clear();
             _bars.Clear();
             _rowElements.Clear();
@@ -680,7 +696,11 @@ namespace Scarlett.Controls
         private FrameworkElement WithFraction(PadRow r, TextBlock value, bool knob = true)
         {
             if (r.Fraction == null) return value;
-            var bar = new Grid { Width = 140, Height = 14, VerticalAlignment = VerticalAlignment.Center };
+            var bar = new Grid
+            {
+                Width = _barLength, Height = 14, VerticalAlignment = VerticalAlignment.Center,
+                Visibility = _barLength > 0 ? Visibility.Visible : Visibility.Collapsed,
+            };
             bar.Children.Add(new Border { Height = 4, CornerRadius = Shape.PillCorner(4), Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Stronger)) });
             var fill = new Border { Height = 4, CornerRadius = Shape.PillCorner(4), Background = new SolidColorBrush(Palette.OverlayLight), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
             var thumb = new Border
@@ -690,11 +710,38 @@ namespace Scarlett.Controls
             };
             bar.Children.Add(fill);
             bar.Children.Add(thumb);
-            _bars[_items.Count - 1] = (fill, thumb);
-            value.MinWidth = 110;
+            _bars[_items.Count - 1] = (fill, thumb, bar, value);
+            value.MinWidth = SliderFit.Value(_barLength);
             value.TextAlignment = TextAlignment.Right;
             return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, VerticalAlignment = VerticalAlignment.Center, Children = { bar, value } };
         }
+
+        /// <summary>The bars and the chosen words as long as a list this wide has room for, so that they never take the rows' names.</summary>
+        private void FitValues(double width)
+        {
+            double words = SliderFit.Words(width);
+            if (words != _wordsWidth)
+            {
+                _wordsWidth = words;
+                foreach (var v in _choiceValues) v.MaxWidth = words;
+            }
+            double length = SliderFit.Bar(width);
+            if (length == _barLength) return;
+            _barLength = length;
+            foreach (var (i, b) in _bars)
+            {
+                b.Bar.Width = length;
+                b.Bar.Visibility = length > 0 ? Visibility.Visible : Visibility.Collapsed;
+                b.Value.MinWidth = SliderFit.Value(length);
+                if (_items[i].Fraction is { } f) SetBar(b.Fill, b.Knob, f());
+            }
+        }
+
+        private void SetBar(Border fill, Border knob, double fraction) => SliderMotion.To(fill, _barLength * Math.Clamp(fraction, 0, 1), w =>
+        {
+            fill.Width = w;
+            knob.Margin = new Thickness(Math.Clamp(w - 7, 0, Math.Max(0, _barLength - 14)), 0, 0, 0);
+        });
 
         /// <summary>
         /// What a row starts with: its glyph, or in a list with icons a box of the icon's size holding the glyph and,
@@ -813,7 +860,7 @@ namespace Scarlett.Controls
                 parts.NoteText = new TextBlock { FontSize = TypeRamp.Label, TextWrapping = TextWrapping.WrapWholeWords, VerticalAlignment = VerticalAlignment.Center };
                 // A grid, not a horizontal stack: a stack gives the note all the width it asks for, so it never wrapped
                 // and ran past the card's edge.
-                var noteLine = new Grid { ColumnSpacing = 6, Opacity = 0.7 };
+                var noteLine = new Grid { ColumnSpacing = 6, Opacity = 0.7, Visibility = Visibility.Collapsed };
                 noteLine.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 noteLine.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 noteLine.Children.Add(new FontIcon { Glyph = "", FontSize = TypeRamp.Caption, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0) });
@@ -890,7 +937,12 @@ namespace Scarlett.Controls
             }
             else if (r.IsPicker && r.Invoke == null)
             {
-                value = new TextBlock { FontSize = TypeRamp.BodyLarge, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+                value = new TextBlock
+                {
+                    FontSize = TypeRamp.BodyLarge, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center,
+                    TextAlignment = TextAlignment.Right, TextWrapping = TextWrapping.Wrap, MaxWidth = _wordsWidth,
+                };
+                _choiceValues.Add(value);
                 right = new StackPanel
                 {
                     Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center,
@@ -1040,21 +1092,18 @@ namespace Scarlett.Controls
         {
             var row = _items[i];
             if (_bars.TryGetValue(i, out var b) && row.Fraction is { } f)
-                SliderMotion.To(b.Fill, 140 * Math.Clamp(f(), 0, 1), w =>
-                {
-                    b.Fill.Width = w;
-                    b.Knob.Margin = new Thickness(Math.Clamp(w - 7, 0, 126), 0, 0, 0);
-                });
+                SetBar(b.Fill, b.Knob, f());
             if (_values[i] is TextBlock tb)
             {
                 var v = row.Value?.Invoke() ?? "";
-                if (_parts[i] != null && (row.Fact || row.Stepper || row.IsPicker)) tb.Text = v;
-                else
+                if (_parts[i] == null || !(row.Fact || row.Stepper || row.IsPicker))
                 {
                     bool showArrows = row.Adjust != null && (!_settingsRows || (_editingValue && i == Index));
-                    tb.Text = showArrows ? "‹  " + v + "  ›"
+                    v = showArrows ? "‹  " + v + "  ›"
                         : row.OpensPage ? (string.IsNullOrEmpty(v) ? "›" : v + "  ›") : v;
                 }
+                if (_parts[i] is not { } drawn) tb.Text = v;
+                else if (drawn.ValueDrawn != v) tb.Text = drawn.ValueDrawn = v;
             }
             if (_parts[i] is not { } parts)
             {
@@ -1063,19 +1112,27 @@ namespace Scarlett.Controls
             }
 
             string? blocked = row.Blocked?.Invoke();
-            parts.Card.Opacity = !row.Enabled || blocked != null || row.Dimmed?.Invoke() == true ? 0.45 : 1;
+            double opacity = !row.Enabled || blocked != null || row.Dimmed?.Invoke() == true ? 0.45 : 1;
+            if (parts.OpacityDrawn != opacity) parts.Card.Opacity = parts.OpacityDrawn = opacity;
             if (parts.Summary != null)
             {
-                string? summary = row.Summary?.Invoke();
-                parts.Summary.Text = summary ?? "";
-                parts.Summary.Visibility = string.IsNullOrEmpty(summary) ? Visibility.Collapsed : Visibility.Visible;
+                string summary = row.Summary?.Invoke() ?? "";
+                if (parts.SummaryDrawn != summary)
+                {
+                    parts.Summary.Text = parts.SummaryDrawn = summary;
+                    parts.Summary.Visibility = summary.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+                }
             }
             UpdateChipsAndTag(i, row);
             if (parts.NoteLine != null)
             {
                 string? note = blocked ?? row.Note?.Invoke();
-                parts.NoteText!.Text = note ?? "";
-                parts.NoteLine.Visibility = note == null ? Visibility.Collapsed : Visibility.Visible;
+                if (parts.NoteDrawn != note)
+                {
+                    parts.NoteDrawn = note;
+                    parts.NoteText!.Text = note ?? "";
+                    parts.NoteLine.Visibility = note == null ? Visibility.Collapsed : Visibility.Visible;
+                }
             }
             UpdateDetail(i);
             if (parts.Ring != null)
@@ -1090,20 +1147,30 @@ namespace Scarlett.Controls
             if (parts.Track != null)
             {
                 bool on = row.IsOn!();
-                parts.SwitchText!.Text = L10n.Get(on ? "On" : "Off");
-                parts.Track.Background = on ? Palette.AccentBrush : new SolidColorBrush(Colors.Transparent);
-                parts.Track.BorderBrush = on ? Palette.AccentBrush : new SolidColorBrush(Palette.LightAt(Theming.Opacity.Half));
-                parts.Knob!.Background = new SolidColorBrush(on ? AccentDark : Palette.OverlayLight);
-                parts.Knob.Translation = new Vector3(on ? 20 : 0, 0, 0);
+                (bool On, Color Knob, Color Line) look = (on, on ? AccentDark : Palette.OverlayLight, Palette.LightAt(Theming.Opacity.Half));
+                if (parts.SwitchDrawn != look)
+                {
+                    parts.SwitchDrawn = look;
+                    parts.SwitchText!.Text = L10n.Get(on ? "On" : "Off");
+                    parts.Track.Background = on ? Palette.AccentBrush : Palette.SharedPaint(Colors.Transparent);
+                    parts.Track.BorderBrush = on ? Palette.AccentBrush : Palette.SharedPaint(look.Line);
+                    parts.Knob!.Background = Palette.SharedPaint(look.Knob);
+                    parts.Knob.Translation = new Vector3(on ? 20 : 0, 0, 0);
+                }
             }
             if (parts.Segments != null)
             {
                 int selected = row.SelectedIndex;
-                for (int s = 0; s < parts.Segments.Length; s++)
+                Color lit = AccentDark, quiet = Palette.LightAt(Theming.Opacity.Text);
+                if (parts.ChoiceDrawn != (selected, lit, quiet))
                 {
-                    var (box, label) = parts.Segments[s];
-                    box.Background = s == selected ? Palette.AccentBrush : new SolidColorBrush(Colors.Transparent);
-                    label.Foreground = new SolidColorBrush(s == selected ? AccentDark : Palette.LightAt(Theming.Opacity.Text));
+                    parts.ChoiceDrawn = (selected, lit, quiet);
+                    for (int s = 0; s < parts.Segments.Length; s++)
+                    {
+                        var (box, label) = parts.Segments[s];
+                        box.Background = s == selected ? Palette.AccentBrush : Palette.SharedPaint(Colors.Transparent);
+                        label.Foreground = Palette.SharedPaint(s == selected ? lit : quiet);
+                    }
                 }
             }
         }
@@ -1278,7 +1345,7 @@ namespace Scarlett.Controls
                 : row.Value != null && before == row.Value();
             if (stuck)
             {
-                var target = _bars.TryGetValue(Index, out var b) ? (UIElement)b.Fill.Parent : _values[Index];
+                var target = _bars.TryGetValue(Index, out var b) && _barLength > 0 ? b.Bar : (UIElement?)_values[Index];
                 if (target != null) SliderMotion.Bump(target, dir);
             }
             else UiSound.Play(ElementSoundKind.Focus);

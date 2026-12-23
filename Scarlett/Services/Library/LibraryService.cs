@@ -22,7 +22,7 @@ namespace Scarlett.Services.Library
 
         private static List<Game> _games = new();
         private static Dictionary<string, long> _played = new(); // our own launch times, key → unix seconds
-        private static readonly SemaphoreSlim _scanLock = new(1, 1);
+        private static readonly ScanTurns _scans = new();
         private static readonly List<FileSystemWatcher> _watchers = new();
         private static Timer? _debounce;
 
@@ -38,6 +38,9 @@ namespace Scarlett.Services.Library
 
         /// <summary>Apps (Library → Apps): software installed through Steam, plus apps added by hand.</summary>
         public static IReadOnlyList<Game> Apps => Current().Apps;
+
+        /// <summary>What the last scan (or the cache) found in the stores.</summary>
+        internal static IReadOnlyList<Game> Scanned => _games;
 
         public static bool IsHidden(Game g) => SettingsStore.Data.HiddenGames.Contains(g.Key);
 
@@ -161,7 +164,7 @@ namespace Scarlett.Services.Library
         {
             ManualLibrary.Remove(g.Key);
             EmulatedLibrary.Remove(g.Key);
-            if (SettingsStore.Data.GameLaunchOptions.Remove(g.Key)) SettingsStore.Save();
+            if (SettingsStore.Data.GameLaunchOptions.Remove(g.Key) | SettingsStore.Data.GameBehindScarlett.Remove(g.Key)) SettingsStore.Save();
             Notify();
         }
 
@@ -176,10 +179,8 @@ namespace Scarlett.Services.Library
         {
             try
             {
-                if (File.Exists(PlayedPath))
-                    _played = JsonSerializer.Deserialize(File.ReadAllText(PlayedPath), ScarlettJsonContext.Default.DictionaryStringInt64) ?? new();
-                if (File.Exists(CachePath))
-                    _games = JsonSerializer.Deserialize(File.ReadAllText(CachePath), ScarlettJsonContext.Default.ListGame) ?? new();
+                _played = SafeFile.Read(PlayedPath, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.DictionaryStringInt64)) ?? new();
+                _games = SafeFile.Read(CachePath, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.ListGame)) ?? new();
                 GameNames.Apply(_games);
                 ApplyLearnedPrograms(_games);
                 foreach (var m in ManualLibrary.Entries.Concat(EmulatedLibrary.Entries))
@@ -193,21 +194,25 @@ namespace Scarlett.Services.Library
             }
         }
 
-        public static async Task RefreshAsync()
+        /// <summary>Re-scan the stores. While a scan runs, another follows it (<see cref="ScanTurns"/>): it may have passed what changed.</summary>
+        public static Task RefreshAsync() =>
+            DevPreview.FrozenHome ? Task.CompletedTask // demo recording: keep the copied library
+            : _scans.Ask(ScanAsync);
+
+        private static async Task ScanAsync()
         {
-            if (DevPreview.FrozenHome) return; // demo recording: keep the copied library
-            if (!await _scanLock.WaitAsync(0)) return; // a scan is already running
+            await _scans.WaitAsync();
             try
             {
                 var sw = Stopwatch.StartNew();
-                var scanned = await Task.Run(GameSources.ScanAll);
+                var scanned = await Task.Run(() => GameSources.ScanAll(_games));
                 GameDisplayName.Recheck(); // name the scan from Steam's file as it is now
                 GameNames.Apply(scanned);
                 ApplyLearnedPrograms(scanned);
                 foreach (var g in scanned)
                     if (_played.TryGetValue(g.Key, out var ours) && ours > g.LastPlayed) g.LastPlayed = ours;
 
-                bool changed = !SameLibrary(_games, scanned);
+                bool changed = !LibraryCatalog.SameScan(_games, scanned);
                 _games = scanned;
                 Interlocked.Increment(ref _generation); // new objects even when nothing changed: the lists hand these out
                 DebugLogger.Log($"[Library] scan done in {sw.ElapsedMilliseconds} ms: {scanned.Count} games, changed={changed}");
@@ -220,7 +225,7 @@ namespace Scarlett.Services.Library
             }
             finally
             {
-                _scanLock.Release();
+                _scans.Done();
             }
         }
 
@@ -248,8 +253,7 @@ namespace Scarlett.Services.Library
             }
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             _played[game.Key] = now;
-            game.LastPlayed = now;
-            foreach (var m in ManualLibrary.Entries.Concat(EmulatedLibrary.Entries)) if (m.Key == game.Key) m.LastPlayed = now;
+            LibraryCatalog.MarkPlayed(game, _games.Concat(ManualLibrary.Entries).Concat(EmulatedLibrary.Entries), now);
             Save();
             DebugLogger.Log($"[Library] launch {game.Key} via {game.LaunchKind}: {game.LaunchTarget}");
             PlayStats.Started(game, viaLegendary: game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled);
@@ -386,6 +390,7 @@ namespace Scarlett.Services.Library
         {
             if (string.Equals(game.RunsAs, program, StringComparison.OrdinalIgnoreCase)) return;
             game.RunsAs = program;
+            foreach (var g in _games) if (g.Key == game.Key) g.RunsAs = program; // the library's copy too (see MarkPlayed)
             if (game.Source == GameSource.Manual) ManualLibrary.SetRunsAs(game.Key, program);
             else
             {
@@ -403,19 +408,14 @@ namespace Scarlett.Services.Library
         {
             try
             {
-                File.WriteAllText(CachePath, JsonSerializer.Serialize(_games, ScarlettJsonContext.Default.ListGame));
-                File.WriteAllText(PlayedPath, JsonSerializer.Serialize(_played, ScarlettJsonContext.Default.DictionaryStringInt64));
+                SafeFile.Write(CachePath, JsonSerializer.Serialize(_games, ScarlettJsonContext.Default.ListGame));
+                SafeFile.Write(PlayedPath, JsonSerializer.Serialize(_played, ScarlettJsonContext.Default.DictionaryStringInt64));
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Library] save failed: {ex.Message}");
             }
         }
-
-        private static bool SameLibrary(List<Game> a, List<Game> b) =>
-            a.Count == b.Count &&
-            a.Select(g => g.Key + "|" + g.Name + "|" + g.StoreName + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s)
-             .SequenceEqual(b.Select(g => g.Key + "|" + g.Name + "|" + g.StoreName + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s));
 
         /// <summary>Watch store folders so installs/uninstalls show up without a restart.</summary>
         private static void EnsureWatchers()

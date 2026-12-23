@@ -146,8 +146,8 @@ to Discord for it.
      over the pipe);
    - `assets.large_image` `scarlett` (the art asset uploaded with the application), `large_text` "Scarlett".
 5. **Cleared** (`SET_ACTIVITY` with no activity) when the game is suspended by Quick Resume or closes, and sent again
-   when it is resumed. Nothing is sent while Discord isn't running; when Discord starts during a game, Scarlett
-   connects then.
+   when it is resumed. Nothing is sent while Discord isn't running. When Discord starts during a game, Scarlett
+   connects at the next change of window: nothing looks for it on a clock behind a game (Rest while playing).
 6. **Setting:** Settings → In game → "Show what you play on Discord", **off until the player says yes** (ruled
    2026-12-23). Scarlett asks once, over Home, after a game was played with Discord installed; going back is a
    no, and once answered it isn't asked again. Before a yes nothing is sent, connected to or fetched. Discord's own "Share your activity" privacy setting still

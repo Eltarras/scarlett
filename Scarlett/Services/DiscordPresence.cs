@@ -31,8 +31,12 @@ namespace Scarlett.Services
 
         /// <summary>Discord takes five changes in 20 seconds; one every four is the most this sends.</summary>
         private static readonly TimeSpan Settle = TimeSpan.FromSeconds(4);
-        /// <summary>How often a running game is looked at again: Discord may have started, or the game's launcher given way to the game.</summary>
-        private static readonly TimeSpan Again = TimeSpan.FromSeconds(30);
+        /// <summary>
+        /// A game is looked at once more this long after it was first seen, by when its launcher has given way to it. Nothing
+        /// repeats after that (Rest while playing counts on it): another window coming to the front brings the next look,
+        /// which also finds a Discord started since, or one that closed and is back.
+        /// </summary>
+        private static readonly TimeSpan Again = TimeSpan.FromSeconds(20);
         /// <summary>After this many looks a game's processes are settled, and only the connection is looked at.</summary>
         private const int Looks = 4;
 
@@ -40,6 +44,7 @@ namespace Scarlett.Services
         private static readonly CancellationTokenSource Closing = new();
         private static DispatcherQueue? _ui;
         private static DispatcherQueueTimer? _timer;
+        private static string? _followed; // UI thread: the game whose second look has been asked for
         private static int _asked; // the newest look asked for: an earlier one gives up its turn
 
         // Under Turn.
@@ -106,6 +111,7 @@ namespace Scarlett.Services
             PowerService.Changed += Soon;
             QuickResume.Changed += Soon;
             SettingsStore.Changed += Soon;
+            ForegroundMonitor.Changed += Soon;
             Soon();
         }
 
@@ -116,6 +122,7 @@ namespace Scarlett.Services
             PowerService.Changed -= Soon;
             QuickResume.Changed -= Soon;
             SettingsStore.Changed -= Soon;
+            ForegroundMonitor.Changed -= Soon;
             _timer.Stop();
             Closing.Cancel();
             _discord?.Dispose();
@@ -126,7 +133,11 @@ namespace Scarlett.Services
         {
             if (Closing.IsCancellationRequested) return;
             if (PowerService.ForegroundGame is { IsApp: false }) _played = true;
-            if (!On) Interlocked.Increment(ref _asked); // turned off: a look under way sends nothing any more
+            if (!On)
+            {
+                Interlocked.Increment(ref _asked); // turned off: a look under way sends nothing any more
+                if (_followed == null) return; // and there is nothing to take back
+            }
             _timer!.Stop();
             _timer.Interval = Settle;
             _timer.Start();
@@ -135,11 +146,12 @@ namespace Scarlett.Services
         private static void Look()
         {
             var game = On && PowerService.ForegroundGame is { IsApp: false } running ? running : null;
-            if (game != null)
+            if (game != null && game.Key != _followed)
             {
                 _timer!.Interval = Again;
                 _timer.Start();
             }
+            _followed = game?.Key;
             int look = Interlocked.Increment(ref _asked);
             string? from = game == null ? null : From(game);
             _ = Task.Run(() => LookAsync(game, from, look));
