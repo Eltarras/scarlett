@@ -1071,7 +1071,7 @@ shows only for a game of the library where game presets are in force). To add th
 it as a region with the ID `performance` and name it first in the buttons' `down` and last but one in the others' `up`.
 `gamepage.times` takes no cursor and no ID. It is 86 high and at most 440 wide, at the right of the place it is given;
 Scarlett Default's is beside the buttons, their feet level (`"align": "topRight", "margin": [0, 320, 56, 0], "width": 440`).
-It gets narrower where the buttons, the title or the status line reach into it, and steps aside when no room is left. It
+A place without a width of its own gets 440. It gets narrower where the buttons, the title or the status line reach into it, and steps aside when no room is left. It
 shows only for a game whose times are known.
 
 ### Media viewer (`media-viewer`, `layouts/media-viewer.json`)

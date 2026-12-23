@@ -2019,11 +2019,11 @@
   </data>
   <data name="TimeToBeat" xml:space="preserve">
     <value>Tempo para terminar</value>
-    <comment>Settings → Home and tabs, and a game's Game details: the switch for how long games take</comment>
+    <comment>Settings → Home, and a game's Game details: the switch for how long games take</comment>
   </data>
   <data name="TimeToBeatDescription" xml:space="preserve">
     <value>Mostra na página de um jogo quanto tempo ele leva: a história principal, com extras e tudo. Se o tempo jogado também for mostrado, as barras se enchem com as suas horas. Os tempos são os que os jogadores informaram ao IGDB. O Scarlett baixa uma única lista, igual para todos, no máximo uma vez por dia, e procura seus jogos neste dispositivo.</value>
-    <comment>Settings → Home and tabs, under Time to beat</comment>
+    <comment>Settings → Home, under Time to beat</comment>
   </data>
   <data name="TimeToBeatFromIgdb0" xml:space="preserve">
     <value>Mostrado na página deste jogo. Do IGDB, {0} jogadores.</value>
@@ -2034,7 +2034,7 @@
     <comment>game page: the heading over the times to beat (capitals)</comment>
   </data>
   <data name="GamePageTimesPlayed0" xml:space="preserve">
-    <value>{0} jogadas</value>
+    <value>{0} jogados</value>
     <comment>game page: at the right of TIME TO BEAT; {0} = the time played, as in "46 h"</comment>
   </data>
   <data name="GamePageTimesStory" xml:space="preserve">
@@ -2054,7 +2054,7 @@
     <comment>game page: a chip by the title in themes without the strip; {0} = a time, as in "115 h"</comment>
   </data>
   <data name="TimesFromIgdb" xml:space="preserve">
-    <value>Tempos de jogo do IGDB</value>
+    <value>Tempos para terminar, do IGDB</value>
     <comment>Settings → Updates and about: where the times to beat come from (IGDB is a name)</comment>
   </data>
   <data name="TimesFromIgdbDescription" xml:space="preserve">

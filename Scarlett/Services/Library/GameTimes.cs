@@ -113,8 +113,10 @@ namespace Scarlett.Services.Library
                 int count = 0;
                 foreach (var game in games.EnumerateArray())
                 {
-                    if (game.ValueKind != JsonValueKind.Object || TimesOf(game) is not { } its) continue;
-                    count++;
+                    if (game.ValueKind != JsonValueKind.Object) continue;
+                    // One not worth showing still takes its IDs and names: another game that shares them stays unsure.
+                    var its = TimesOf(game);
+                    if (its != null) count++;
                     foreach (var store in Stores)
                         foreach (var id in Texts(game, store))
                             Add(times, StoreKey(store, id), its);
@@ -129,7 +131,8 @@ namespace Scarlett.Services.Library
 
         /// <summary>
         /// A game's times: by the player's own pick of its record when there is one, whatever that finds; else an emulated
-        /// game's by its name on its own system; else by the IDs of its copies, Steam's first. Null when nothing matches.
+        /// game's by its name on its own system; else by the IDs of the player's own copies, Steam's first, and only then by those
+        /// the page matched by title, which can be a remake's or another edition's. Null when nothing matches.
         /// </summary>
         public GameTimes? Find(GameTimesQuery query)
         {
@@ -142,7 +145,8 @@ namespace Scarlett.Services.Library
                     _ => ById(pick.Source, pick.Id),
                 };
             if (query.System != null) return ByName(query.System, query.Name);
-            return ById(GameMetadata.SteamSource, query.SteamId) ?? ById(GameMetadata.XboxSource, query.XboxId) ?? ById(GameMetadata.GogSource, query.GogId);
+            return ById(GameMetadata.SteamSource, query.SteamId) ?? ById(GameMetadata.XboxSource, query.XboxId) ?? ById(GameMetadata.GogSource, query.GogId)
+                ?? ById(GameMetadata.SteamSource, query.TitleSteamId) ?? ById(GameMetadata.XboxSource, query.TitleXboxId);
         }
 
         private GameTimes? ById(string store, string? id) =>
@@ -153,10 +157,10 @@ namespace Scarlett.Services.Library
 
         private static readonly string[] Stores = { GameMetadata.SteamSource, GameMetadata.XboxSource, GameMetadata.GogSource };
 
-        private static void Add(Dictionary<string, GameTimes?> times, string key, GameTimes its)
+        private static void Add(Dictionary<string, GameTimes?> times, string key, GameTimes? its)
         {
             // The same game naming an ID twice isn't two games.
-            if (!times.TryAdd(key, its) && !its.Equals(times[key])) times[key] = null;
+            if (!times.TryAdd(key, its) && !Equals(its, times[key])) times[key] = null;
         }
 
         private static string StoreKey(string store, string id) => store + ":" + id.Trim().ToUpperInvariant();
@@ -188,8 +192,9 @@ namespace Scarlett.Services.Library
 
     /// <summary>
     /// What a game is looked up by. <paramref name="System"/> is an emulated game's (EmuPlatforms' ID), null for any other:
-    /// a PC game is never matched by its name here, as the page has already matched it to a store's record by it.
+    /// a PC game is never matched by its name here, as the page has already matched it to a store's record by it
+    /// (<paramref name="TitleSteamId"/>, <paramref name="TitleXboxId"/>). The other IDs are the player's own copies'.
     /// </summary>
     internal sealed record GameTimesQuery(string Name, MetadataMatch? Pick = null, string? System = null,
-        string? SteamId = null, string? XboxId = null, string? GogId = null);
+        string? SteamId = null, string? XboxId = null, string? GogId = null, string? TitleSteamId = null, string? TitleXboxId = null);
 }

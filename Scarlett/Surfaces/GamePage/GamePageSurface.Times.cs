@@ -35,11 +35,16 @@ namespace Scarlett.Surfaces
             GpTimes.Visibility = Visibility.Collapsed;
             if (!_placesTimes) return;
             GpTimes.Height = Metrics.GamePage.TimesHeight;
+            // Without a width of its own the place would be as narrow as what is in it.
+            if (double.IsNaN(GpTimes.Width) && GpTimes.HorizontalAlignment != HorizontalAlignment.Stretch) GpTimes.Width = Metrics.GamePage.TimesMaxWidth;
             GpTimes.SizeChanged += (_, _) => FitTimes();
             GpActions.SizeChanged += (_, _) => FitTimes();
+            // The logo comes in later than the name, and moves the status line.
+            if (GpStatus.Parent is FrameworkElement title) title.SizeChanged += (_, _) => QueueTimesFit();
             GamePageOverlay.SizeChanged += (_, _) => QueueTimesFit();
             if (GpTimes.VerticalAlignment != VerticalAlignment.Top || GpActions.VerticalAlignment != VerticalAlignment.Top
-                || !ReferenceEquals(GpTimes.Parent, GpActions.Parent)) return;
+                || !ReferenceEquals(GpTimes.Parent, GpActions.Parent)
+                || !GameTimesFit.GoesWithButtons(GpTimes.Margin.Top, GpTimes.Height, GpActions.Margin.Top, GpPrimary.Height)) return;
             (_timesTop, _timesButtonsTop) = (GpTimes.Margin.Top, GpActions.Margin.Top);
             GpActions.RegisterPropertyChangedCallback(FrameworkElement.MarginProperty, (_, _) =>
             {
@@ -53,9 +58,15 @@ namespace Scarlett.Surfaces
         private void OnTimesChanged() => DispatcherQueue.TryEnqueue(Refresh);
 
         /// <summary>A game's times whatever is turned off, for its options: with its page open, by all that the page knows of it.</summary>
-        public GameTimes? TimesOf(Game g) =>
-            _model.IsOpen && _model.Entry is { } open && open.Games.Contains(g) ? GameTimesService.Of(_model.Product, open)
-                : GameTimesService.Of(null, _library.EntryFor(g));
+        public GameTimes? TimesOf(Game g)
+        {
+            if (_model.IsOpen && _model.Entry is { } open && open.Games.Contains(g)) return GameTimesService.Of(_model.Product, open);
+            // With its page closed, what the page last found of it.
+            var entry = _library.EntryFor(g);
+            var key = UnifiedStore.Key(entry.MatchName is { Length: > 0 } name ? name : entry.Name);
+            var product = _libraryProducts.TryGet(key, out var kept) ? kept.Product : _store.Games.GetValueOrDefault(key);
+            return GameTimesService.Of(product, entry);
+        }
 
         /// <summary>The keys of every copy of a game that is installed, its own among them.</summary>
         public IReadOnlyList<string> CopiesOf(Game g) =>
@@ -170,6 +181,7 @@ namespace Scarlett.Surfaces
             _timesFitQueued = DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
             {
                 _timesFitQueued = false;
+                GamePageOverlay.UpdateLayout(); // nothing promises that it has been laid out by now
                 FitTimes();
             });
         }
@@ -181,21 +193,17 @@ namespace Scarlett.Surfaces
         private void FitTimes()
         {
             if (GpTimes.Visibility != Visibility.Visible || GpTimes.ActualWidth <= 0 || GpTimes.Children.FirstOrDefault() is not StackPanel strip) return;
-            Rect Place(FrameworkElement e) => e.TransformToVisual(GamePageOverlay)
-                .TransformBounds(new Rect(0, 0, e is TextBlock ? Math.Min(e.ActualWidth, e.DesiredSize.Width) : e.ActualWidth, e.ActualHeight));
-            var place = Place(GpTimes);
-            double left = Math.Max(place.Left, place.Right - Metrics.GamePage.TimesMaxWidth);
-            foreach (var other in new FrameworkElement[] { GpActions, GpStatus, GpTitle, GpLogo })
+            GameTimesFit.Box Place(FrameworkElement e)
             {
-                if (other.Visibility != Visibility.Visible || other.ActualWidth <= 0) continue;
-                var its = Place(other);
-                if (its.Bottom > place.Top && its.Top < place.Bottom && its.Left < place.Right) left = Math.Max(left, its.Right + Metrics.GamePage.TimesClear);
+                var its = e.TransformToVisual(GamePageOverlay)
+                    .TransformBounds(new Rect(0, 0, e is TextBlock ? Math.Min(e.ActualWidth, e.DesiredSize.Width) : e.ActualWidth, e.ActualHeight));
+                return new(its.Left, its.Top, its.Right, its.Bottom);
             }
-            double width = place.Right - left;
-            int columns = ((Grid)strip.Children[1]).ColumnDefinitions.Count;
-            bool fits = width >= columns * Metrics.GamePage.TimesLeastColumn;
-            strip.Opacity = fits ? 1 : 0;
-            if (fits) strip.Width = width;
+            var others = new FrameworkElement[] { GpActions, GpStatus, GpTitle, GpLogo }.Where(e => e.Visibility == Visibility.Visible).Select(Place);
+            var width = GameTimesFit.Width(Place(GpTimes), others, ((Grid)strip.Children[1]).ColumnDefinitions.Count,
+                Metrics.GamePage.TimesMaxWidth, Metrics.GamePage.TimesClear, Metrics.GamePage.TimesLeastColumn);
+            strip.Opacity = width != null ? 1 : 0;
+            if (width is double fits) strip.Width = fits;
         }
     }
 }

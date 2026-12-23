@@ -16,7 +16,7 @@ namespace Scarlett.Services.Library
     internal sealed class GameTimesStore
     {
         internal const string Url = CatalogueRules.Origin + "v1/time-to-beat.json";
-        internal const string FileName = "time-to-beat.json", AskedFile = "asked.txt";
+        internal const string FileName = "time-to-beat.json", NextFile = "ask-again.txt";
         internal const long MaxBytes = 8 * 1024 * 1024;
 
         internal static readonly TimeSpan AskEvery = TimeSpan.FromDays(1);
@@ -77,23 +77,22 @@ namespace Scarlett.Services.Library
             try
             {
                 var now = _now();
-                string asked = Path.Combine(_folder, AskedFile);
-                // A time to come is a clock that was wrong: asked again.
-                if (File.Exists(asked) && DateTimeOffset.TryParse(File.ReadAllText(asked), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var last)
-                    && last <= now && now - last < AskEvery) return;
+                string nextFile = Path.Combine(_folder, NextFile);
+                // A time further off than is ever set is a clock that was wrong; without a file to show, the shorter wait holds.
+                if (File.Exists(nextFile) && DateTimeOffset.TryParse(File.ReadAllText(nextFile), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var next)
+                    && now < next && next - now <= (_file == null ? AskAgain : AskEvery)) return;
                 Directory.CreateDirectory(_folder);
-                // Kept as if it had failed until it hasn't, so a crash halfway counts as a failure too.
-                void Asked(DateTimeOffset at) => File.WriteAllText(asked, at.ToString("O", CultureInfo.InvariantCulture));
-                Asked(now - AskEvery + AskAgain);
+                void AskIn(TimeSpan wait) => File.WriteAllText(nextFile, (now + wait).ToString("O", CultureInfo.InvariantCulture));
+                AskIn(AskAgain); // until all of it has worked
 
                 var bytes = await _transport.GetAsync(Url, MaxBytes, CancellationToken.None).ConfigureAwait(false);
                 if (bytes == null) return;
-                Asked(now);
-                if (GameTimesFile.Parse(bytes) is not { } file) { DebugLogger.Log("[Times] the file fetched isn't one this Scarlett reads; kept the saved one"); return; }
+                if (GameTimesFile.Parse(bytes) is not { } file) { AskIn(AskEvery); DebugLogger.Log("[Times] the file fetched isn't one this Scarlett reads; kept the saved one"); return; }
                 string path = Path.Combine(_folder, FileName), temporary = path + ".tmp";
                 File.WriteAllBytes(temporary, bytes);
                 File.Move(temporary, path, overwrite: true);
                 _file = file;
+                AskIn(AskEvery);
                 DebugLogger.Log($"[Times] fetched, {file.Count} games");
             }
             catch (Exception ex) { DebugLogger.Log($"[Times] not refreshed: {ex.GetType().Name}"); return; }

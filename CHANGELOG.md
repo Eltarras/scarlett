@@ -8,9 +8,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Game pages can show how long a game takes.** Beside the buttons: hours for the main story, with extras, and for
   everything, with bars that fill as you play. The times come from players, through IGDB, and Scarlett is ready for them
   but doesn't have them yet: nothing shows until the list is published, and then it appears without an update. Steam,
-  Xbox and GOG games match by their store's ID, emulated games by name and system. A wrong match follows the game you pick
-  in Options → Game details → Look up details, or can be turned off there for one game. Settings → Home and tabs →
-  **Time to beat** turns it all off, the download too. Everyone downloads the same list, so nobody learns what you play.
+  Xbox and GOG games match by their store's ID, emulated games by name and system. Games
+  without a store's ID go by the Steam or Xbox game their page found by title. If the times are another game's, pick the
+  right one on the page in Options → Game details → Look up details, or turn them off there for that game. Settings →
+  Home → **Time to beat** turns it all off, the download too. Everyone downloads the same list, so nobody learns what you play.
   Themes: a new optional part, `gamepage.times`; without it the page says one time in a chip. Suggested by Sami on
   Discord.
 

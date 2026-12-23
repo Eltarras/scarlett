@@ -43,9 +43,13 @@ The job also leaves out games without a single-player or co-op mode, which Scarl
 1. The player's own pick (Options → Game details → Look up details), whatever it finds: one pick puts both the
    description and the times right. "No match" has no times.
 2. An emulated game: its exact name, on its own system.
-3. Any other: the Steam ID the page has (its copy's, or the exact title's), then the Xbox and the GOG copy's.
+3. Any other: the player's own copy's ID, Steam's, then Xbox's, then GOG's. Only then the Steam or Xbox game the page
+   matched by its exact title, which can be a remake's.
 
-An ID or a name on a system that two games in the file share finds nothing. Apps, add-ons and hardware have no times.
+A LaunchBox record picked for a PC game has no store's ID, so such a game has no times.
+
+An ID or a name on a system that two games in the file share finds nothing, also when one of the two isn't worth showing.
+The job counts every game IGDB has a time for before it leaves any out; a namesake without any time can't be seen. Apps, add-ons and hardware have no times.
 
 ## On the page
 

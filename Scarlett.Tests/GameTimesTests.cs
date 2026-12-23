@@ -85,6 +85,8 @@ namespace Scarlett.Tests
               { "name": "Hardly played", "times": [60, 90, 120], "players": 1, "steam": ["20"] },
               { "name": "Damaged", "times": [60, "x", 120], "players": 9, "steam": ["30"] },
               { "name": "Short", "times": [60], "players": 9, "steam": ["31"] },
+              { "name": "Super Mario World", "times": [60, 90, 120], "players": 1, "systems": ["gbc"], "steam": ["40"] },
+              { "name": "Super Mario World", "times": [65, 95, 125], "players": 9, "systems": ["gbc"], "steam": ["40", "41"] },
               5
             ] }
             """;
@@ -95,7 +97,7 @@ namespace Scarlett.Tests
         public void LeavesOutWhatIsDamagedOrNotWorthShowing()
         {
             var file = File();
-            Assert.Equal(7, file.Count);
+            Assert.Equal(8, file.Count);
             foreach (var id in new[] { "20", "30", "31", "", " " }) Assert.Null(file.Find(new GameTimesQuery("Any", SteamId: id)));
         }
 
@@ -131,6 +133,23 @@ namespace Scarlett.Tests
 
         [Fact]
         public void AnIdTwoGamesShareFindsNeither() => Assert.Null(File().Find(new GameTimesQuery("x", SteamId: "10")));
+
+        [Fact]
+        public void AGameLeftOutStillMakesWhatItSharesUnsure()
+        {
+            Assert.Null(File().Find(new GameTimesQuery("Super Mario World", System: "gbc")));
+            Assert.Null(File().Find(new GameTimesQuery("x", SteamId: "40")));
+            Assert.Equal(95, File().Find(new GameTimesQuery("x", SteamId: "41"))!.Extras);
+        }
+
+        [Fact]
+        public void ThePlayersOwnCopyComesBeforeAGameOfTheSameTitle()
+        {
+            // A GOG game whose title is also a remake's on Steam.
+            Assert.Equal(4320, File().Find(new GameTimesQuery("x", GogId: "1207664643", TitleSteamId: "1245620"))!.Extras);
+            Assert.Equal(6900, File().Find(new GameTimesQuery("x", GogId: "999", TitleSteamId: "1245620"))!.Extras);
+            Assert.Equal(6900, File().Find(new GameTimesQuery("x", TitleXboxId: "9P3J32CTXLRZ"))!.Extras);
+        }
 
         [Fact]
         public void AnEmulatedGameNeedsItsNameOnItsOwnSystem()
@@ -300,6 +319,63 @@ namespace Scarlett.Tests
             Assert.False(store.Available);
             await store.RefreshAsync();
             Assert.True(store.Available);
+
+            // Damaged soon after it came: not only the next day.
+            System.IO.File.WriteAllText(Path.Combine(_folder, GameTimesStore.FileName), "{ half");
+            store = Store();
+            await store.RefreshAsync();
+            Assert.True(store.Available);
+            Assert.Equal(2, Calls);
         }
+
+        [Fact]
+        public async Task AFileThatCouldNotBeSavedIsFetchedAgainSoon()
+        {
+            // A folder where the file goes: nothing can be saved there.
+            var inTheWay = Path.Combine(_folder, GameTimesStore.FileName);
+            Directory.CreateDirectory(Path.Combine(inTheWay, "x"));
+            Publish(GameTimesTests.Json);
+            var store = Store();
+            await store.RefreshAsync();
+            await store.RefreshAsync();
+            Assert.False(store.Available);
+            Assert.Equal(1, Calls);
+            Directory.Delete(inTheWay, recursive: true);
+            _now += GameTimesStore.AskAgain;
+            await store.RefreshAsync();
+            Assert.True(store.Available);
+        }
+    }
+
+    /// <summary>Where the times to beat fit beside the buttons (GameTimesFit.cs).</summary>
+    public sealed class GameTimesFitTests
+    {
+        private static readonly GameTimesFit.Box Place = new(784, 320, 1224, 406);
+
+        private static double? Width(int columns, params GameTimesFit.Box[] others) => GameTimesFit.Width(Place, others, columns, 440, 32, 100);
+
+        [Fact]
+        public void TakesItsPlaceWhenNothingReachesIntoIt()
+        {
+            Assert.Equal(440, Width(3));
+            Assert.Equal(440, Width(3, new GameTimesFit.Box(72, 352, 500, 406), new GameTimesFit.Box(72, 280, 1100, 320), new GameTimesFit.Box(72, 330, 72, 350)));
+            Assert.Equal(440, GameTimesFit.Width(Place with { Left = 200 }, Array.Empty<GameTimesFit.Box>(), 3, 440, 32, 100));
+        }
+
+        [Fact]
+        public void KeepsClearOfTheButtonsAndGoesWhenItsColumnsGetTooNarrow()
+        {
+            Assert.Equal(312, Width(3, new GameTimesFit.Box(72, 352, 880, 406)));
+            Assert.Null(Width(3, new GameTimesFit.Box(72, 352, 893, 406)));
+            Assert.Equal(299, Width(2, new GameTimesFit.Box(72, 352, 893, 406)));
+        }
+
+        [Theory]
+        [InlineData(320, true)]
+        [InlineData(405, true)]
+        [InlineData(406, false)]
+        [InlineData(26, false)] // a theme's, in the corner
+        [InlineData(500, false)]
+        public void GoesWithTheButtonsOnlyBesideThem(double top, bool goes) => Assert.Equal(goes, GameTimesFit.GoesWithButtons(top, 86, 352, 54));
     }
 }

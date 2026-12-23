@@ -2023,11 +2023,11 @@
   </data>
   <data name="TimeToBeat" xml:space="preserve">
     <value>Time to beat</value>
-    <comment>Settings → Home and tabs, and a game's Game details: the switch for how long games take</comment>
+    <comment>Settings → Home, and a game's Game details: the switch for how long games take</comment>
   </data>
   <data name="TimeToBeatDescription" xml:space="preserve">
     <value>Show how long a game takes on its page: the main story, with extras, and everything. While time played is shown too, the bars fill with your own hours. The times are what players told IGDB. Scarlett downloads one list, the same for everyone, at most once a day, and looks your games up on this device.</value>
-    <comment>Settings → Home and tabs, under Time to beat</comment>
+    <comment>Settings → Home, under Time to beat</comment>
   </data>
   <data name="TimeToBeatFromIgdb0" xml:space="preserve">
     <value>Shown on this game's page. From IGDB, {0} players.</value>

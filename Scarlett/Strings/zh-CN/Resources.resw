@@ -2023,11 +2023,11 @@
   </data>
   <data name="TimeToBeat" xml:space="preserve">
     <value>通关时长</value>
-    <comment>Settings → Home and tabs, and a game's Game details: the switch for how long games take</comment>
+    <comment>Settings → Home, and a game's Game details: the switch for how long games take</comment>
   </data>
   <data name="TimeToBeatDescription" xml:space="preserve">
     <value>在游戏页面显示通关所需的时间：主线剧情、主线加支线和全部内容。如果同时显示游戏时长，进度条会按您的游戏时长填充。时长数据来自 IGDB 玩家。Scarlett 每天最多下载一次对所有人都相同的列表，并在此设备上查找您的游戏。</value>
-    <comment>Settings → Home and tabs, under Time to beat</comment>
+    <comment>Settings → Home, under Time to beat</comment>
   </data>
   <data name="TimeToBeatFromIgdb0" xml:space="preserve">
     <value>显示在此游戏的页面上。来自 IGDB，{0} 名玩家。</value>
