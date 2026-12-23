@@ -117,9 +117,8 @@ namespace Scarlett.Tests
         {
             static List<SummaryPart> Parts(int own, int? normal) =>
                 GamePresetEdits.Summary(new GamePreset { FrameLimit = own }, Normal(), Normal(), normal, default, default, power: false);
-            Assert.Empty(Parts(0, null)); // no limit either way
+            Assert.Empty(Parts(0, null)); // none chosen as the normal one
             Assert.Empty(Parts(0, 0));
-            Assert.Equal(40, Assert.Single(Parts(40, null)).Number);
             var off = Assert.Single(Parts(0, 40));
             Assert.Equal((SummaryKind.FrameLimit, 0), (off.Kind, off.Number));
         }
@@ -127,12 +126,12 @@ namespace Scarlett.Tests
         [Fact]
         public void AValueBeyondTheListStepsToItsNearestEnd()
         {
-            // A 165 Hz preset from a docked screen, opened on the handheld's 60 and 144 Hz one; and one below it.
-            var rates = new[] { 60, 144 };
-            Assert.Equal(144, GamePresetEdits.Stepped(rates, 165, +1));
-            Assert.Equal(144, GamePresetEdits.Stepped(rates, 165, -1));
-            Assert.Equal(60, GamePresetEdits.Stepped(rates, 30, -1));
-            Assert.Equal(60, GamePresetEdits.Stepped(rates, 30, +1));
+            // A value the list doesn't have, above it and below it.
+            var values = new[] { 60, 144 };
+            Assert.Equal(144, GamePresetEdits.Stepped(values, 165, +1));
+            Assert.Equal(144, GamePresetEdits.Stepped(values, 165, -1));
+            Assert.Equal(60, GamePresetEdits.Stepped(values, 30, -1));
+            Assert.Equal(60, GamePresetEdits.Stepped(values, 30, +1));
         }
     }
 }

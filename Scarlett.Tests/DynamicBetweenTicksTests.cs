@@ -58,7 +58,7 @@ namespace Scarlett.Tests
         public void AnOrdinaryTickKeepsTheSampleUnderWay()
         {
             // A sample started under another generation is dropped, and none is judged just after the way began to run: a
-            // tick that touched either would leave Dynamic reading the game for ever without moving the limit.
+            // tick that touched either would throw samples away all the time, and Dynamic would answer late.
             var run = new WayRun();
             Step(run, PowerWay.Dynamic, PowerWayState.Run, 0);
             int generation = run.Generation;

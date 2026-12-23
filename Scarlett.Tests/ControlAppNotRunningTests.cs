@@ -14,7 +14,7 @@ namespace Scarlett.Tests
         [Fact]
         public void ArmouryCrateClosingIsNoticed()
         {
-            // The status is announced (the Settings row, the buttons' rule) only when this text differs from the last one.
+            // The status is announced (the Settings row follows it) only when this text differs from the last one.
             static string Said(bool running) =>
                 ControlSoftware.Status(false, new[] { ArmouryCrate(running) }, ControlSoftware.ArmouryCrate, GHelperScripts.ModeGamepad).Describe();
             Assert.Equal("Armoury Crate in control", Said(running: true));
