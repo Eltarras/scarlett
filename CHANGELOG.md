@@ -456,8 +456,9 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   is kept in Windows' safe storage and deleted when you turn Epic chat off or switch to Stable. Messages that aren't really signed by their
   sender aren't shown, and if text chat is off in your Epic settings, Scarlett leaves it off. If Epic
   doesn't let Scarlett in, the conversation says so and what you can do. As with Steam, its messages
-  aren't announced elsewhere in Scarlett. No Epic message has been read or sent with a real
-  account yet.
+  aren't announced elsewhere in Scarlett. Tried with one
+  account so far: it connected and Epic took a message, but we don't know yet that it arrived, or that a reply comes in
+  by itself.
 
 ## 0.2.8 (2026-12-17)
 
