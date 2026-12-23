@@ -35,6 +35,8 @@ namespace Scarlett.Services.Library
         public List<StoreOffer> Offers { get; } = new();
         public List<MetadataMedia> Screenshots { get; } = new();
         public List<MetadataVideo> Videos { get; } = new();
+        /// <summary>Developer, year and genres, from the record the description came from.</summary>
+        public GameFacts? Facts { get; set; }
         public bool Enriched { get; set; }
         /// <summary>
         /// The description and media came from the player's pick (another store's record, or none at all), so Steam's

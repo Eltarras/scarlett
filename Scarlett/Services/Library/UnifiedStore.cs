@@ -453,6 +453,7 @@ namespace Scarlett.Services.Library
                 g.Screenshots.AddRange(details.Screenshots);
                 g.Videos.Clear();
                 g.Videos.AddRange(details.Videos);
+                g.Facts = details.Facts;
             }
             var o = g.Offer(GameSource.Steam);
             if (d.TryGetProperty("is_free", out var free) && free.GetBoolean())

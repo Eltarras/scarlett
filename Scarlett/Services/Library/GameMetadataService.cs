@@ -7,6 +7,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Windows.Storage;
 
@@ -82,11 +83,19 @@ namespace Scarlett.Services.Library
                         return GameMetadata.ParseSteam(id, await Http.GetStringAsync(
                             $"https://store.steampowered.com/api/appdetails?appids={escaped}&cc={UnifiedStore.Country}&l={GameDisplayName.StoreCode()}"));
                     case GameMetadata.XboxSource:
-                        return GameMetadata.ParseXbox(await Http.GetStringAsync(
+                        var xbox = GameMetadata.ParseXbox(await Http.GetStringAsync(
                             $"https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={escaped}&market={UnifiedStore.Country}&languages={Language},en-us&MS-CV=DGU1mcuYo0WMMp+F.1"));
+                        // Its categories come in English whatever language is asked for.
+                        if (xbox?.Facts is { } facts && !Language.StartsWith("en", StringComparison.OrdinalIgnoreCase))
+                            xbox.Facts = GameFacts.Of(facts.Developer, facts.Year);
+                        return xbox;
                     case GameMetadata.GogSource:
-                        return GameMetadata.ParseGog(await Http.GetStringAsync(
+                        var more = GogFactsAsync(escaped);
+                        var gog = GameMetadata.ParseGog(await Http.GetStringAsync(
                             $"https://api.gog.com/products/{escaped}?expand=description,screenshots,videos"));
+                        if (gog != null && await more is { } its)
+                            gog.Facts = GameFacts.Of(its.Developer, its.Year ?? gog.Facts?.Year, its.Genres);
+                        return gog;
                     case GameMetadata.LaunchBoxSource:
                         return await Task.Run(() => LaunchBoxMetadataIndex.Fetch(LaunchBoxFolder, id));
                     default:
@@ -96,6 +105,26 @@ namespace Scarlett.Services.Library
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Metadata] {source} {id} failed: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// The developer and genres GOG's main record leaves out, the genres only in the player's language. Null when they
+        /// can't be had soon: the description waits for them. Never throws.
+        /// </summary>
+        private static async Task<GameFacts?> GogFactsAsync(string escapedId)
+        {
+            try
+            {
+                using var soon = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+                var locale = GameMetadata.GogLocale(Language);
+                var facts = GameMetadata.ParseGogFacts(await Http.GetStringAsync($"https://api.gog.com/v2/games/{escapedId}?locale={locale ?? "en-US"}", soon.Token));
+                return locale == null && facts != null ? GameFacts.Of(facts.Developer, facts.Year) : facts;
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Metadata] gog {escapedId} facts failed: {ex.Message}");
                 return null;
             }
         }
@@ -183,6 +212,7 @@ namespace Scarlett.Services.Library
                             product.Description = null;
                             product.Screenshots.Clear();
                             product.Videos.Clear();
+                            product.Facts = null;
                             break;
                         case GameMetadata.SteamSource:
                             if (!HasSteamCopy(entry)) { product.SteamAppId = pick.Id; product.SteamIdMatched = true; }
@@ -314,6 +344,7 @@ namespace Scarlett.Services.Library
             product.Screenshots.AddRange(details.Screenshots);
             product.Videos.Clear();
             product.Videos.AddRange(details.Videos);
+            product.Facts = details.Facts;
         }
 
         // ── Cache and reset ─────────────────────────────────────────────
@@ -336,7 +367,7 @@ namespace Scarlett.Services.Library
             Cache.Save(pageKey, new GameDetails
             {
                 Source = "page", Id = pageKey, Title = product.Title, Description = product.Description,
-                Screenshots = product.Screenshots.ToList(), Videos = product.Videos.ToList(), Fetched = DateTime.UtcNow,
+                Screenshots = product.Screenshots.ToList(), Videos = product.Videos.ToList(), Facts = product.Facts, Fetched = DateTime.UtcNow,
             });
         }
 
@@ -351,6 +382,7 @@ namespace Scarlett.Services.Library
             product.Description = null;
             product.Screenshots.Clear();
             product.Videos.Clear();
+            product.Facts = null;
             if (!product.SteamIdMatched) return;
             product.SteamIdMatched = false;
             product.SteamAppId = null;

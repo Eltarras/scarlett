@@ -81,6 +81,7 @@ namespace Scarlett.Surfaces
             }
             fresh.SteamAppId ??= known.SteamAppId;
             fresh.Description ??= known.Description;
+            fresh.Facts ??= known.Facts;
             if (fresh.Screenshots.Count == 0) fresh.Screenshots.AddRange(known.Screenshots);
             if (fresh.Videos.Count == 0) fresh.Videos.AddRange(known.Videos);
             fresh.IsHardware |= known.IsHardware;

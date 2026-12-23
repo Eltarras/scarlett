@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The game page says who made a game, when, and what it is.** Beside the About heading: the developer, the year and
+  up to three genres, from the store the description comes from (Steam, Xbox or GOG). Games described by LaunchBox show
+  the year. What the store doesn't have is left out: Xbox has its genres only in English, and GOG in English, Spanish
+  and Chinese, so in other languages the line goes without them. The year is the one the store gives, so a re-release
+  can show its own. Suggested by Sami on Discord.
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it

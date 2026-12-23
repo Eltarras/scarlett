@@ -74,6 +74,7 @@ namespace Scarlett.Tests
             var known = Game("hades");
             known.Enriched = true;
             known.Description = "Roguelike";
+            known.Facts = GameFacts.Of("Supergiant Games", 2020);
             var steam = known.Offer(GameSource.Steam);
             steam.Price = 5; steam.PriceText = "€5"; steam.Regular = 25; steam.RegularText = "€25";
             var gog = known.Offer(GameSource.Gog);
@@ -93,6 +94,7 @@ namespace Scarlett.Tests
             Assert.NotSame(gog, fresh.Offer(GameSource.Gog));
             Assert.Equal("US$4.00", fresh.Offer(GameSource.Epic).PriceText);
             Assert.Equal("Roguelike", fresh.Description);
+            Assert.Same(known.Facts, fresh.Facts);
             Assert.False(fresh.Enriched);
         }
 
