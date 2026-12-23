@@ -6724,9 +6724,25 @@ Menu · M    Exibir · V</value>
     <value>Contador de FPS não configurado: o aviso de administrador foi recusado.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FrameCounterSetupNoAccess" xml:space="preserve">
-    <value>Contador de FPS não configurado: o Windows não deu à sua conta acesso aos eventos gráficos.</value>
+  <data name="FrameCounterSetupStopped" xml:space="preserve">
+    <value>Contador de FPS não configurado: algo neste dispositivo interrompeu a configuração, provavelmente um programa de segurança ou uma restrição do PowerShell. Permita-a ali e tente de novo.</value>
+    <comment>ShellPage.OverlaySettings.cs — the approved setup command was stopped before it was done</comment>
+  </data>
+  <data name="FrameCounterSetupRefused" xml:space="preserve">
+    <value>Contador de FPS não configurado: o Windows não permitiu alterar as permissões dele, mesmo com a sua aprovação. Um programa de segurança ou uma política pode estar protegendo-as.</value>
+    <comment>ShellPage.OverlaySettings.cs — the command ran, and Windows refused the change</comment>
+  </data>
+  <data name="FrameCounterSetupStillRefused" xml:space="preserve">
+    <value>A configuração foi concluída, mas o Windows ainda não deixa o Scarlett ler os quadros. Reinicie o dispositivo e tente de novo.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupBusy" xml:space="preserve">
+    <value>Contador de FPS indisponível no momento: o Windows não consegue iniciar outra gravação dos eventos dele. Feche outras sobreposições e apps de monitoramento, ou reinicie, e tente de novo.</value>
+    <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
+  </data>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>Contador de FPS não configurado. Envie os detalhes para nós com Relatar um problema em Configurações → Atualizações e sobre.</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>Configurar Suspensão aprimorada</value>

@@ -6726,9 +6726,25 @@ X / Y · X / Y
     <value>帧率计数器未设置：管理员提示被拒绝。</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FrameCounterSetupNoAccess" xml:space="preserve">
-    <value>帧率计数器未设置：Windows 未授予您的账户访问图形事件的权限。</value>
+  <data name="FrameCounterSetupStopped" xml:space="preserve">
+    <value>帧率计数器未设置：此设备上的某个程序或限制中止了设置，很可能是安全软件或 PowerShell 限制。请在那里允许它，然后重试。</value>
+    <comment>ShellPage.OverlaySettings.cs — the approved setup command was stopped before it was done</comment>
+  </data>
+  <data name="FrameCounterSetupRefused" xml:space="preserve">
+    <value>帧率计数器未设置：即使您已批准，Windows 仍拒绝更改其权限。安全软件或策略可能在保护这些权限。</value>
+    <comment>ShellPage.OverlaySettings.cs — the command ran, and Windows refused the change</comment>
+  </data>
+  <data name="FrameCounterSetupStillRefused" xml:space="preserve">
+    <value>设置已完成，但 Windows 仍不允许 Scarlett 读取帧数。请重启设备，然后重试。</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupBusy" xml:space="preserve">
+    <value>帧率计数器暂时不可用：Windows 无法再启动一个事件记录。请关闭其他叠加层和监控应用，或重启设备，然后重试。</value>
+    <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
+  </data>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>帧率计数器未设置。请在设置 → 更新和关于中用报告问题把详情发送给我们。</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>设置增强睡眠</value>

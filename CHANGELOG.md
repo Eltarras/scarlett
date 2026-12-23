@@ -60,15 +60,24 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   never loaded before; that is fixed too. By [ibanezbass](https://github.com/ibanezbass) in
   [#393](https://github.com/Eltarras/scarlett/pull/393).
 
+- **Frame counter: the setup works where Windows restricts PowerShell, and says why when it fails.** Set up frame
+  counter could ask for administrator approval and then fail with "Windows didn't give your account access to the
+  graphics events", whatever had really gone wrong. Scarlett sent the approved command compressed. Microsoft Defender
+  can take such a command for malware and refuse it right after you approve it, and a PowerShell restriction refuses to
+  unpack it. It now goes as plain text and works under that restriction. When the setup still fails, the message gives
+  the likely reason and what to do: something on the device stopped it, Windows refused the change, a restart is needed,
+  or too many programs are recording Windows' events. In that last case Scarlett no longer asks for an approval that
+  wouldn't help. The log, and so Report a problem, now says which step failed, also when Scarlett sets the counter up
+  while taking device control, where a failure went unnoticed. Not tried on a handheld yet. Reported by Sami on Discord.
+
 - **Choosing Scarlett under Performance control is no longer blocked by Microsoft Defender.** Defender could take the
   command Scarlett asked Windows to run as administrator for malware (Trojan:Win32/ClickFix.DBU!MTB), because it was a
   hidden PowerShell unpacking a compressed script. It was refused after the admin prompt was approved (or with no prompt
   at all, where Windows is set not to ask), and Scarlett said the prompt was declined. The script now goes in a readable
-  file, and the command runs it only if the file is exactly what Scarlett wrote. The same goes for every other step that
-  asks for an admin prompt: the frame counter's and Enhanced sleep's setup, the gamepad tasks, driver installs and the
-  Xbox button setup. If the switch is still blocked, or its file is missing or changed, Scarlett now says so instead of
-  blaming the prompt. The switch to Scarlett was tried on a Legion Go 2; the other steps were not
-  ([#394](https://github.com/Eltarras/scarlett/issues/394)).
+  file, and the command runs it only if the file is exactly what Scarlett wrote. The same goes for the gamepad tasks,
+  driver installs and repairs, and the Xbox button setup. If the switch is still blocked, or its file is missing or
+  changed, Scarlett now says so instead of blaming the prompt. The switch to Scarlett was tried on a Legion Go 2; the
+  other steps were not ([#394](https://github.com/Eltarras/scarlett/issues/394)).
 
 - **Fixed: an Epic game that needed an update didn't start and nothing said why.** Epic's games don't start until they
   are up to date. For a game installed through Scarlett the loading screen ran on until it gave up. It now says the game

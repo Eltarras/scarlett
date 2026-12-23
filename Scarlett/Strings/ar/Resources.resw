@@ -6726,9 +6726,25 @@ X / Y · X / Y
     <value>لم يتم إعداد عداد الإطارات: رُفض طلب المسؤول.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FrameCounterSetupNoAccess" xml:space="preserve">
-    <value>لم يتم إعداد عداد الإطارات: لم يمنح Windows حسابك حق الوصول إلى أحداث الرسومات.</value>
+  <data name="FrameCounterSetupStopped" xml:space="preserve">
+    <value>لم يتم إعداد عداد الإطارات: أوقف شيء على هذا الجهاز الإعداد، وهو على الأرجح برنامج حماية أو تقييد على PowerShell. اسمح به هناك، ثم حاول مرة أخرى.</value>
+    <comment>ShellPage.OverlaySettings.cs — the approved setup command was stopped before it was done</comment>
+  </data>
+  <data name="FrameCounterSetupRefused" xml:space="preserve">
+    <value>لم يتم إعداد عداد الإطارات: رفض Windows تغيير أذوناته حتى بعد موافقتك. قد يحميها برنامج حماية أو سياسة.</value>
+    <comment>ShellPage.OverlaySettings.cs — the command ran, and Windows refused the change</comment>
+  </data>
+  <data name="FrameCounterSetupStillRefused" xml:space="preserve">
+    <value>اكتمل الإعداد، لكن Windows ما زال لا يسمح لـ Scarlett بقراءة الإطارات. أعد تشغيل الجهاز، ثم حاول مرة أخرى.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupBusy" xml:space="preserve">
+    <value>عداد الإطارات غير متاح الآن: لا يستطيع Windows بدء تسجيل آخر لأحداثه. أغلق التراكبات وتطبيقات المراقبة الأخرى أو أعد التشغيل، ثم حاول مرة أخرى.</value>
+    <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
+  </data>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>لم يتم إعداد عداد الإطارات. أرسل إلينا التفاصيل عبر الإبلاغ عن مشكلة في الإعدادات → التحديثات والمعلومات.</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>إعداد السكون المحسّن</value>

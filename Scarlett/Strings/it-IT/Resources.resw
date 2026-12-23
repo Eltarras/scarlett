@@ -7515,9 +7515,25 @@ Menu · M    View · V</value>
     <value>Il contatore dei frame è attivo.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>  
-<data name="FrameCounterSetupNoAccess" xml:space="preserve">
-    <value>Contatore dei frame non configurato: Windows non ha dato al tuo account l'accesso agli eventi grafici.</value>
+<data name="FrameCounterSetupStopped" xml:space="preserve">
+    <value>Contatore dei frame non configurato: qualcosa su questo dispositivo ha interrotto la configurazione, probabilmente un programma di sicurezza o una restrizione di PowerShell. Consentila lì, poi riprova.</value>
+    <comment>ShellPage.OverlaySettings.cs — the approved setup command was stopped before it was done</comment>
+  </data>
+  <data name="FrameCounterSetupRefused" xml:space="preserve">
+    <value>Contatore dei frame non configurato: Windows non ha permesso di modificare le sue autorizzazioni, nemmeno con la tua approvazione. Un programma di sicurezza o un criterio potrebbe proteggerle.</value>
+    <comment>ShellPage.OverlaySettings.cs — the command ran, and Windows refused the change</comment>
+  </data>
+  <data name="FrameCounterSetupStillRefused" xml:space="preserve">
+    <value>La configurazione è riuscita, ma Windows non permette ancora a Scarlett di leggere i frame. Riavvia il dispositivo, poi riprova.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupBusy" xml:space="preserve">
+    <value>Contatore dei frame non disponibile al momento: Windows non può avviare un'altra registrazione dei suoi eventi. Chiudi altri overlay e app di monitoraggio, o riavvia, poi riprova.</value>
+    <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
+  </data>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>Contatore dei frame non configurato. Inviaci i dettagli con Segnala un problema in Impostazioni → Aggiornamenti e informazioni.</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>  
 <data name="DesktopControls" xml:space="preserve">
     <value>Controlli desktop</value>
