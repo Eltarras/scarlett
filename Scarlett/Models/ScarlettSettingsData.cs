@@ -216,6 +216,11 @@ namespace Scarlett.Models
         public Dictionary<string, string> GameRunsAs { get; set; } = new();
         /// <summary>The Steam account (64-bit Steam ID) a Steam game starts with, keyed by game; none: whichever is signed in.</summary>
         public Dictionary<string, string> GameSteamAccounts { get; set; } = new();
+        /// <summary>
+        /// What a game does while the menu or Scarlett is in front of it, keyed by game (BehindScarlettRules.Write); none:
+        /// as <see cref="InGameMenuPause"/> says, or kept running for a streaming app Scarlett knows.
+        /// </summary>
+        public Dictionary<string, string> GameBehindScarlett { get; set; } = new();
         /// <summary>Games and apps you hid (by game key): not on Home or in the Library, only under Library → Hidden.</summary>
         public List<string> HiddenGames { get; set; } = new();
         /// <summary>Show a message and a dot on Settings when a new version is out.</summary>
@@ -389,7 +394,7 @@ namespace Scarlett.Models
         /// <summary>
         /// Hold the game (frozen where it is) while the in-game menu is open, and while Scarlett is in front of a game left
         /// running (HomeGameHold). A game that can't be frozen gets Esc as the menu opens (pauses most games) and again on
-        /// Resume, and keeps running behind Scarlett.
+        /// Resume, and keeps running behind Scarlett. A game can have a choice of its own (<see cref="GameBehindScarlett"/>).
         /// </summary>
         public bool InGameMenuPause { get; set; } = true;
         /// <summary>

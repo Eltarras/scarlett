@@ -2103,7 +2103,8 @@ namespace Scarlett
                 // be in the copy of the game that goes behind the menu.
                 bool overlay = OverlayService.Showing;
                 if (overlay) OverlayService.HideForMenu(true);
-                bool pause = SettingsStore.Data.InGameMenuPause;
+                bool pauseOn = SettingsStore.Data.InGameMenuPause;
+                var choice = BehindScarlett.For(game);
                 MenuBackdrop? backdrop;
                 MenuPresentation presentation;
                 (paused, allowFreeze, backdrop, presentation) = await Task.Run<(bool, bool, MenuBackdrop?, MenuPresentation)>(() =>
@@ -2113,7 +2114,9 @@ namespace Scarlett
                         DebugLogger.Log($"[GameMenu] open dropped while preparing: hwnd {hwnd} is no longer in front");
                         return (false, false, null, MenuPresentation.InScarlett);
                     }
-                    bool freeze = pause && QuickResume.Blocker(game) == null;
+                    bool canFreeze = BehindScarlettRules.Holds(choice, pauseOn) && QuickResume.Blocker(game) == null; // reads the game's folder: only when it matters
+                    var pause = BehindScarlettRules.OnMenu(choice, pauseOn, canFreeze, DesktopControlsService.OnInGame(game.Key));
+                    bool freeze = pause == MenuPause.Freeze;
                     var shown = ScarlettMenu.Presentation(freeze, GameSession.ExclusiveFullScreen(), preferKeyboard);
                     // Over the game, in a window of its own, the game itself shows through the menu: nothing is copied.
                     // Scarlett's window covers the game, so the copy that goes behind the menu there is taken now, before
@@ -2124,9 +2127,7 @@ namespace Scarlett
                         if (overlay) System.Threading.Thread.Sleep(50); // the overlay's thread hides it, then a frame is drawn without it
                         copy = MenuBackdrop.Capture(hwnd);
                     }
-                    if (!pause || freeze) return (false, freeze, copy, shown);
-                    // A game played with desktop controls (a browser) has no pause: Esc would leave full screen.
-                    if (DesktopControlsService.OnInGame(game.Key)) return (false, false, copy, shown);
+                    if (pause != MenuPause.Esc) return (false, freeze, copy, shown);
                     GameSession.TapKey(GameSession.VkEscape);
                     return (true, false, copy, shown);
                 });

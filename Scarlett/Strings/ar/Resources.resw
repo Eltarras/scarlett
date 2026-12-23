@@ -10330,6 +10330,54 @@ X / Y · X / Y
     <value>يوقف حركات Scarlett: ينتقل إطار التحديد وصف الرئيسية فورًا بدل الانزلاق، والنص الذي لا يتسع له الصف المحدد يلتف على عدة أسطر بدل التمرير. هذا إعداد خاص بـ Scarlett، ولا تغيّره «تأثيرات الحركة» في Windows.</value>
     <comment>AppearanceSettingsRows.cs — under Reduce motion. Animation effects is the switch in Windows Settings → Accessibility → Visual effects</comment>
   </data>
+  <data name="WhenScarlettIsOpen" xml:space="preserve">
+    <value>عندما يكون Scarlett مفتوحًا</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
+  <data name="WhenScarlettIsOpenDescription" xml:space="preserve">
+    <value>تجميد هذه اللعبة أو ضغط Esc أو تركها تعمل أثناء ظهور القائمة أو Scarlett في المقدمة</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
+  <data name="BehindScarlettNormal" xml:space="preserve">
+    <value>الإعداد العادي</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
+  <data name="BehindScarlettNormalDetail0" xml:space="preserve">
+    <value>يتبع الإعدادات ← داخل اللعبة ← {0}</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open. {0} = the setting's name, Pause in the menu and in Scarlett</comment>
+  </data>
+  <data name="BehindScarlettFreeze" xml:space="preserve">
+    <value>تجميد</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
+  <data name="BehindScarlettFreezeDetail" xml:space="preserve">
+    <value>يوقف اللعبة في مكانها أثناء ظهور القائمة أو Scarlett في المقدمة، حتى مع إيقاف ذلك الإعداد</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
+  <data name="BehindScarlettFreezeBlocked0" xml:space="preserve">
+    <value>{0}. يعمل مثل الإعداد العادي.</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open. {0} = why, a sentence without its full stop (It uses anti-cheat, which can…)</comment>
+  </data>
+  <data name="BehindScarlettEsc" xml:space="preserve">
+    <value>ضغط Esc</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open. Esc is the keyboard key</comment>
+  </data>
+  <data name="BehindScarlettEscDetail" xml:space="preserve">
+    <value>يضغط Esc عند فتح القائمة ومرة أخرى عند الاستئناف. تستمر اللعبة في العمل خلف Scarlett.</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
+  <data name="BehindScarlettRun" xml:space="preserve">
+    <value>إبقاؤها قيد التشغيل</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
+  <data name="BehindScarlettRunDetail" xml:space="preserve">
+    <value>لا يوقف اللعبة مؤقتًا أبدًا، ولا يعلّقها عند بدء لعبة أخرى. للألعاب عبر الإنترنت والبث. يستهلك مزيدًا من البطارية خلف Scarlett.</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
+  <data name="BehindScarlettRunStreamingDetail" xml:space="preserve">
+    <value>لا يوقف البث مؤقتًا أبدًا، ولا يعلّقه عند بدء لعبة. هذا هو الإعداد الافتراضي لهذا التطبيق. إذا ظل يستجيب لوحدة التحكم، فابحث في التطبيق عن إعداد لوحدة التحكم في الخلفية.</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → When Scarlett is open</comment>
+  </data>
   <data name="SignInExpired" xml:space="preserve">
     <value>انتهت صلاحية تسجيل الدخول</value>
     <comment>AccountsSettingsRows.cs — a store account's state, in place of Linked</comment>
