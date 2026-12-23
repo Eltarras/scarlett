@@ -130,7 +130,8 @@ namespace Scarlett.Tests
         public void InScarlettAPluginRunsBelowEverythingElseWithTheRealBudget()
         {
             var given = new PluginServices(_bus, new HttpClient(), _sink);
-            Assert.Equal((ThreadPriority.BelowNormal, null), (given.Priority, given.UiBudget));
+            Assert.Equal(ThreadPriority.BelowNormal, given.Priority);
+            Assert.Null(given.UiBudget); // PluginLimits.UiBudget
             Assert.Equal(TimeSpan.FromMilliseconds(250), PluginLimits.UiBudget);
         }
 
