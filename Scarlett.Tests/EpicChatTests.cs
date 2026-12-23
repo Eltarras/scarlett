@@ -1,0 +1,355 @@
+using Org.BouncyCastle.Crypto.Parameters;
+using Org.BouncyCastle.Crypto.Signers;
+using Scarlett.Services.Library;
+using Scarlett.Surfaces;
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Xunit;
+
+namespace Scarlett.Tests
+{
+    /// <summary>Epic's chat against a stand-in on this machine, with invented accounts and keys made here.</summary>
+    public sealed class EpicChatTests
+    {
+        private const string Me = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Kai = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", Talk = "TESTconversation0001", Kid = "20230621";
+        private static readonly TimeSpan Soon = TimeSpan.FromSeconds(15);
+        private static readonly byte[] EpicSeed = Seed(100), MySeed = Seed(0), KaiSeed = Seed(50);
+        private static readonly DateTimeOffset Now = new(2026, 12, 20, 18, 0, 0, TimeSpan.Zero);
+        private static readonly Dictionary<string, byte[]> Epic = new() { [Kid] = EpicChatData.PublicKey(EpicSeed) };
+
+        private static byte[] Seed(int from) => Enumerable.Range(from, 32).Select(i => (byte)i).ToArray();
+
+        // ── Signing ─────────────────────────────────────────────────────
+
+        [Fact]
+        public void AMessageIsSignedByteForByteAsEpicsOwnChatDoes()
+        {
+            Assert.Equal("A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=", Convert.ToBase64String(EpicChatData.PublicKey(MySeed)));
+            string body = EpicChatData.Body("0d4c2b1a-5e6f-4a7b-8c9d-0e1f2a3b4c5d", Me, Talk, "héllo 😀 <b> & \"q\"", DateTimeOffset.FromUnixTimeMilliseconds(1792001306956));
+            using var said = JsonDocument.Parse(Convert.FromBase64String(body));
+            Assert.Equal(new[] { "mid", "sid", "rid", "msg", "tst", "seq", "rec", "mts", "cty" }, said.RootElement.EnumerateObject().Select(p => p.Name));
+            Assert.Equal("héllo 😀 <b> & \"q\"", said.RootElement.GetProperty("msg").GetString());
+            const string vector = "eyJtaWQiOiIwZDRjMmIxYS01ZTZmLTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJzaWQiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInJpZCI6IlRFU1Rjb252ZXJzYXRpb24wMDAxIiwibXNnIjoiaMOpbGxvIPCfmIAgPGI+ICYgXCJxXCIiLCJ0c3QiOjE3OTIwMDEzMDY5NTYsInNlcSI6MSwicmVjIjpmYWxzZSwibXRzIjpbXSwiY3R5IjoiUGVyc2lzdGVudCJ9";
+            Assert.Equal("3fgHuXCCTMN1eky2Spiz1UMbDYklH9T1BE7vAzbDazAfAM6GCaJbQEGqVmYjq45gdiSU+X70/vxeEreH5i4dDw==", EpicChatData.Sign(vector, MySeed));
+            // Without a conversation yet, the message doesn't name one.
+            using var first = JsonDocument.Parse(Convert.FromBase64String(EpicChatData.Body("m", Me, null, "hi", Now)));
+            Assert.False(first.RootElement.TryGetProperty("rid", out _));
+        }
+
+        private static string Url(byte[] data) => Convert.ToBase64String(data).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+        private static string Certificate(string account, byte[] seed, DateTimeOffset until, byte[]? by = null, string kid = Kid)
+        {
+            string claims = JsonSerializer.Serialize(new { account_id = account, generated = 1, key_guid = "g", kid, key = Convert.ToBase64String(EpicChatData.PublicKey(seed)), expiration = until.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss") + ".123456789Z", type = "legacy" });
+            string head = Url(Encoding.ASCII.GetBytes("""{"alg":"EdDSA","typ":"JWT"}""")) + "." + Url(Encoding.UTF8.GetBytes(claims));
+            var signer = new Ed25519Signer();
+            signer.Init(true, new Ed25519PrivateKeyParameters(by ?? EpicSeed));
+            var data = Encoding.ASCII.GetBytes(head);
+            signer.BlockUpdate(data, 0, data.Length);
+            return head + "." + Url(signer.GenerateSignature());
+        }
+
+        [Fact]
+        public void OnlyWhatItsSenderSignedIsShown()
+        {
+            string body = EpicChatData.Body("m", Kai, Talk, "hey", Now), signature = EpicChatData.Sign(body, KaiSeed), good = Certificate(Kai, KaiSeed, Now.AddDays(10));
+            string? Check(string? b = null, string? s = null, string? c = null, string from = Kai, string talk = Talk) => EpicChatData.Checked(b ?? body, s ?? signature, c ?? good, from, talk, Epic, Now);
+            Assert.Equal("hey", Check());
+            Assert.Null(Check(b: EpicChatData.Body("m", Kai, Talk, "hex", Now)));                     // changed on the way
+            Assert.Null(Check(s: EpicChatData.Sign(body, MySeed)));                                   // signed by somebody else
+            Assert.Null(Check(s: "nonsense"));
+            Assert.Null(Check(c: Certificate(Kai, KaiSeed, Now.AddDays(-1))));                        // run out
+            Assert.Null(Check(c: Certificate(Kai, KaiSeed, Now.AddDays(1), by: KaiSeed)));            // not Epic's word
+            Assert.Null(Check(c: Certificate(Kai, KaiSeed, Now.AddDays(1), kid: "other")));
+            Assert.Null(Check(c: Certificate(Me, KaiSeed, Now.AddDays(1))));                          // another account's key
+            Assert.Null(Check(from: Me));
+            Assert.Null(Check(talk: "TESTconversation0002"));                                         // taken from another conversation
+            Assert.Null(EpicChatData.Checked(body, null, null, Kai, Talk, Epic, Now));
+            string posing = EpicChatData.Body("m", Me, Talk, "hey", Now);
+            Assert.Null(Check(b: posing, s: EpicChatData.Sign(posing, KaiSeed)));                      // says it is from the player
+        }
+
+        [Fact]
+        public void AKeyIsForOneAccountAndHalfItsCertificatesLife()
+        {
+            var key = new EpicChatKey(Me, MySeed, Now, "a.b.c");
+            var kept = EpicChatKey.Load(key.Save())!;
+            Assert.Equal((Me, Now, "a.b.c"), (kept.Account, kept.Made, kept.Certificate));
+            Assert.Equal(MySeed, kept.Seed);
+            Assert.True(kept.Usable(Me, Now.AddDays(29)));
+            Assert.False(kept.Usable(Me, Now.AddDays(30)));
+            Assert.False(kept.Usable(Kai, Now));
+            Assert.False(kept.Usable(Me, Now.AddDays(-2))); // the clock was wrong when it was made, or is now
+            foreach (string? bad in new[] { null, "", "-", "a|b|c|d", $"{Me}|AAAA|5|x", $"{Me}|{Convert.ToBase64String(MySeed)}|999999999999999|x" }) Assert.Null(EpicChatKey.Load(bad));
+            Assert.DoesNotContain(Convert.ToBase64String(MySeed), key.ToString());
+        }
+
+        [Theory]
+        [InlineData("""{"values":[{"settingName":"text","effectiveValue":"friends"}]}""", true)]
+        [InlineData("""{"settingName":"text","effectiveValue":"everybody","allowed":true}""", true)]
+        [InlineData("""{"settingName":"text","effectiveValue":"everybody","allowed":false,"denyReason":"x"}""", false)]
+        [InlineData("""{"a":{"settingName":"text","effectiveValue":"nobody"}}""", false)]
+        [InlineData("""{"settingName":"voice","effectiveValue":"friends"}""", null)]
+        [InlineData("""{"settingName":"text","effectiveValue":"something new"}""", null)]
+        [InlineData("""{}""", null)]
+        [InlineData("<html>", null)]
+        public void ChatIsOnlyUsedWhereEpicsSettingsSayItMayBe(string json, bool? may) => Assert.Equal(may, EpicChatData.MayChat(json));
+
+        [Fact]
+        public void AFrameEndsItsHeadAtTheFirstEmptyLine()
+        {
+            var frames = StompFrame.Read(Encoding.UTF8.GetBytes("\nMESSAGE\ntype:a:b\n\none\n\ntwo\0\n\nERROR\r\nx:1\r\n\r\nno\0"));
+            Assert.Equal(new[] { ("MESSAGE", "one\n\ntwo"), ("ERROR", "no") }, frames.Select(f => (f.Command, f.Body)));
+            Assert.Equal(("a:b", "1"), (frames[0].Headers["type"], frames[1].Headers["x"]));
+            Assert.Empty(StompFrame.Read("\n"u8.ToArray()));
+        }
+
+        // ── A stand-in for Epic ─────────────────────────────────────────
+
+        private sealed class Service : IAsyncDisposable
+        {
+            public readonly ChatStandIn Server = new();
+            public readonly HttpClient Http = new();
+            public readonly EpicChatSession Session;
+            public readonly ConcurrentQueue<string> Got = new();
+            public readonly ConcurrentQueue<(string Path, string Body)> Posted = new();
+            public string Setting = "friends", Account = Me;
+            public bool Has = true;
+            public Func<string, (int, string)?>? Instead;
+            public Func<ChatStandIn.Peer, Task>? OnUp;
+
+            public Service()
+            {
+                Server.OnRequest = (request, body) =>
+                {
+                    string path = request.RawUrl!;
+                    if (request.Headers["Authorization"] != "Bearer TOKEN") return (401, "");
+                    if (request.HttpMethod == "POST") Posted.Enqueue((path, body));
+                    if (Instead?.Invoke(path) is { } other) return other;
+                    if (path.StartsWith("/settings/")) return (200, $$"""{"settingName":"text","effectiveValue":"{{Setting}}"}""");
+                    if (path == "/keys/signing") return (200, $$"""{"keys":[{"kty":"EC","crv":"P-256","kid":"1","x":"AA"},{"kty":"OKP","crv":"Ed25519","kid":"{{Kid}}","x":"{{Url(Epic[Kid])}}"}]}""");
+                    if (path == "/keys/")
+                    {
+                        using var asked = JsonDocument.Parse(body);
+                        return (200, JsonSerializer.Serialize(new { jwt = Certify(Convert.FromBase64String(asked.RootElement.GetProperty("key").GetString()!)) }));
+                    }
+                    if (path.Contains("/conversations/dm/")) return (200, Has ? $$"""{"conversationId":"{{Talk}}","type":"dm"}""" : """{"type":"dm","active":true}""");
+                    if (request.HttpMethod == "POST")
+                    {
+                        Has = true;
+                        return (201, $$"""{"conversationId":"{{Talk}}","msgId":"TESTmessage0009","createdAt":"2026-12-20T18:08:25.783Z"}""");
+                    }
+                    return (404, """{"errorCode":"errors.com.epicgames.social.chat.conversation_not_found","errorMessage":"a name"}""");
+                };
+                Server.OnSocket = async (peer, _) =>
+                {
+                    while (await peer.ReadTextAsync() is { } text)
+                    {
+                        Got.Enqueue(text);
+                        if (text.StartsWith("CONNECT\n")) await peer.SendAsync("CONNECTED\nversion:1.2\nheart-beat:0,45000\n\n\0");
+                        else if (text.StartsWith("SUBSCRIBE\n"))
+                        {
+                            await peer.SendAsync("MESSAGE\nsubscription:sub-0\n\n{\"type\":\"core.connect.v1.connected\"}\0");
+                            if (OnUp != null) await OnUp(peer);
+                        }
+                    }
+                };
+                Session = new EpicChatSession(Http, Me, () => Task.FromResult<(string, string)?>(("TOKEN", Account)),
+                    new EpicChatSession.Places(Server.Http + "/chat", Server.Http + "/keys/", Server.Http + "/settings/", Server.Ws + "/live"));
+            }
+
+            public string? CertifyFor;
+
+            private string Certify(byte[] open)
+            {
+                string claims = JsonSerializer.Serialize(new { account_id = CertifyFor ?? Me, kid = Kid, key = Convert.ToBase64String(open), expiration = DateTimeOffset.UtcNow.AddDays(60).ToString("o") });
+                string head = "e30." + Url(Encoding.UTF8.GetBytes(claims));
+                var signer = new Ed25519Signer();
+                signer.Init(true, new Ed25519PrivateKeyParameters(EpicSeed));
+                signer.BlockUpdate(Encoding.ASCII.GetBytes(head), 0, head.Length);
+                return head + "." + Url(signer.GenerateSignature());
+            }
+
+            public async ValueTask DisposeAsync()
+            {
+                await Server.DisposeAsync();
+                Http.Dispose();
+            }
+        }
+
+        private static object Written(string id, string from, byte[] seed, string text, bool nested)
+        {
+            string body = EpicChatData.Body("m", from, Talk, text, Now);
+            var metadata = new { Pub = Certificate(from, seed, DateTimeOffset.UtcNow.AddDays(20)), Sig = EpicChatData.Sign(body, seed), TmV = "2" };
+            const string at = "2026-12-20T18:05:43.889Z";
+            return nested ? new { body, senderId = from, msgId = id, createdAt = at, metadata } : new { type = "social.chat.v1.NEW_MESSAGE", msgId = id, senderId = from, createdAt = at, metadata, message = new { body } };
+        }
+
+        private static string Said(string id, string from, byte[] seed, string text) => "MESSAGE\nsubscription:sub-0\n\n"
+            + JsonSerializer.Serialize(new { type = "social.chat.v1.NEW_MESSAGE", payload = new { conversation = new { conversationId = Talk, type = "dm" }, message = Written(id, from, seed, text, nested: true) } }) + "\0";
+
+        private static async Task<(ConcurrentQueue<ChatEvent> Said, Task Running, CancellationTokenSource Leave)> UpAsync(Service epic)
+        {
+            var said = new ConcurrentQueue<ChatEvent>();
+            var up = new TaskCompletionSource();
+            var leave = new CancellationTokenSource();
+            var running = epic.Session.RunAsync(e => { said.Enqueue(e); if (e.Kind == ChatEventKind.Connected) up.TrySetResult(); }, leave.Token);
+            Assert.Same(up.Task, await Task.WhenAny(up.Task, running, Task.Delay(Soon)));
+            return (said, running, leave);
+        }
+
+        [Fact]
+        public async Task MessagesArriveAndNothingIsRegisteredOrSaidForReading()
+        {
+            await using var epic = new Service();
+            epic.OnUp = async peer =>
+            {
+                await peer.SendAsync(Encoding.UTF8.GetBytes(Said("one", Kai, KaiSeed, "hey 🎮\n\nthere")), pieces: 4);
+                await peer.SendAsync(Said("forged", Kai, MySeed, "not from Kai"));
+                await peer.SendAsync(Said("two", Me, MySeed, "from my phone"));
+            };
+            var (said, running, leave) = await UpAsync(epic);
+            var end = DateTime.UtcNow + Soon;
+            while (said.Count < 3 && DateTime.UtcNow < end) await Task.Delay(20);
+            leave.Cancel();
+            await Assert.ThrowsAnyAsync<Exception>(() => running.WaitAsync(Soon));
+
+            Assert.Empty(epic.Server.Faults);
+            Assert.Equal(new (string?, string?, string?)[] { (null, null, null), (Kai, Talk, "hey 🎮\n\nthere"), (null, Talk, "from my phone") }, said.Select(e => (e.FriendId, e.ConversationId, e.Message?.Text)));
+            Assert.Empty(epic.Posted);
+            Assert.Contains($"/account/{Me}\n", epic.Got.ToArray()[1]);
+            Assert.Equal(2, epic.Got.Count); // nothing about being online
+        }
+
+        [Theory]
+        [InlineData("nobody", 0, ChatStop.TurnedOff)]
+        [InlineData("who knows", 0, ChatStop.Refused)]
+        [InlineData("friends", 403, ChatStop.Refused)]
+        [InlineData("friends", 429, ChatStop.TooMuch)]
+        public async Task ANoIsTakenBeforeAnythingIsConnectedTo(string setting, int status, object why)
+        {
+            await using var epic = new Service { Setting = setting };
+            if (status != 0) epic.Instead = _ => (status, """{"errorCode":"errors.com.epicgames.common.missing_permission","errorMessage":"somebody"}""");
+            var ex = await Assert.ThrowsAsync<ChatRefusedException>(() => epic.Session.RunAsync(_ => { }, default).WaitAsync(Soon));
+            Assert.Equal(why, ex.Why);
+            Assert.DoesNotContain("somebody", ex.Message);
+            Assert.Empty(epic.Got);
+            Assert.Single(epic.Server.Asked);
+        }
+
+        [Fact]
+        public async Task AnotherAccountsSignInIsNotUsed()
+        {
+            await using var epic = new Service { Account = Kai };
+            var ex = await Assert.ThrowsAsync<ChatRefusedException>(() => epic.Session.RunAsync(_ => { }, default).WaitAsync(Soon));
+            Assert.Equal(ChatStop.SignInEnded, ex.Why);
+            Assert.Empty(epic.Server.Asked);
+        }
+
+        [Theory]
+        [InlineData(4019, false)]
+        [InlineData(4001, true)]
+        public async Task EpicEndingTheConnectionIsARefusalUnlessItMeansLater(int code, bool refused)
+        {
+            await using var epic = new Service { OnUp = peer => peer.SendAsync($"ERROR\n\n{{\"statusCode\":{code},\"message\":\"somebody\"}}\0") };
+            var ex = await Record.ExceptionAsync(() => epic.Session.RunAsync(_ => { }, default).WaitAsync(Soon));
+            Assert.Equal(refused ? typeof(ChatRefusedException) : typeof(IOException), ex!.GetType());
+            Assert.DoesNotContain("TOKEN", ex.ToString());
+            Assert.DoesNotContain("somebody", ex.ToString());
+        }
+
+        [Fact]
+        public async Task TheInboxAndAConversationAreRead()
+        {
+            await using var epic = new Service();
+            epic.Instead = path => path.Contains("/conversations?") ? (200, JsonSerializer.Serialize(new { conversations = new object[]
+                {
+                    new { conversationId = Talk, type = "dm", members = new[] { Me, Kai }, unreadCount = 2, lastMessage = Written("m2", Kai, KaiSeed, "two", nested: false) },
+                    new { conversationId = "TESTgroup", type = "group", members = new[] { Me, Kai } },
+                } }))
+                : path.Contains("/messages?") ? (200, JsonSerializer.Serialize(new { page = new object[]
+                {
+                    Written("m2", Kai, KaiSeed, "two", nested: false), Written("forged", Kai, MySeed, "no", nested: false), Written("m1", Me, MySeed, "one", nested: false),
+                    new { type = "social.chat.v1.REPORTABILITY_CHANGE", system = true, msgId = "m0", createdAt = "2026-12-20T18:00:00.000Z" },
+                }, hasNextPage = true }))
+                : null;
+            var (_, _, leave) = await UpAsync(epic);
+            var one = Assert.Single(await epic.Session.InboxAsync().WaitAsync(Soon));
+            Assert.Equal((Kai, Talk, false, "two"), (one.FriendId, one.Id, one.ServiceRead, one.Last!.Text));
+            var (page, dropped) = await epic.Session.ConversationAsync(Kai, null).WaitAsync(Soon);
+            Assert.Equal(new[] { "one", "two" }, page.Messages.Select(m => m.Text));
+            Assert.Equal(("m0", 1), (page.Continuation, dropped));
+            Assert.Empty(epic.Posted); // nothing is marked as read either
+            leave.Cancel();
+        }
+
+        [Fact]
+        public async Task TheFirstMessageMakesTheConversationAndTheNextGoesInIt()
+        {
+            await using var epic = new Service { Has = false };
+            var (_, _, leave) = await UpAsync(epic);
+            Assert.Empty((await epic.Session.ConversationAsync(Kai, null).WaitAsync(Soon)).Page.Messages);
+            var key = await epic.Session.RegisterAsync().WaitAsync(Soon);
+            Assert.DoesNotContain(Convert.ToBase64String(key.Seed), Assert.Single(epic.Posted).Body); // only the public half goes
+
+            var (end, message, talk, detail) = await epic.Session.SendAsync(Kai, "hi <3", key).WaitAsync(Soon);
+            Assert.Equal((ChatSend.Accepted, "TESTmessage0009", Me, "hi <3", Talk), (end, message!.Id, message.SenderId, message.Text, talk));
+            Assert.DoesNotContain("hi", detail.Split(' '));
+            Assert.Equal(ChatSend.Accepted, (await epic.Session.SendAsync(Kai, "again", key).WaitAsync(Soon)).End);
+
+            var sent = epic.Posted.Skip(1).ToArray();
+            Assert.Equal(2, sent.Length);
+            Assert.StartsWith($"/chat/dm/{Me}/{Kai}?sourceMsgId=", sent[0].Path);
+            Assert.StartsWith($"/chat/conversations/{Talk}/messages?fromAccountId={Me}&sourceMsgId=", sent[1].Path);
+            string? Read(int i, string? conversation)
+            {
+                using var doc = JsonDocument.Parse(sent[i].Body);
+                var meta = doc.RootElement.GetProperty("metadata");
+                string body = doc.RootElement.GetProperty("message").GetProperty("body").GetString()!;
+                using var inside = JsonDocument.Parse(Convert.FromBase64String(body));
+                Assert.Equal(conversation, inside.RootElement.TryGetProperty("rid", out var rid) ? rid.GetString() : null);
+                Assert.EndsWith("sourceMsgId=" + inside.RootElement.GetProperty("mid").GetString(), sent[i].Path);
+                return EpicChatData.Checked(body, meta.GetProperty("Sig").GetString(), meta.GetProperty("Pub").GetString(), Me, conversation, Epic, DateTimeOffset.UtcNow);
+            }
+            Assert.Equal("hi <3", Read(0, null));
+            Assert.Equal("again", Read(1, Talk));
+            leave.Cancel();
+        }
+
+        [Theory]
+        [InlineData(400, ChatSend.Failed)]
+        [InlineData(403, ChatSend.NotAllowed)]
+        [InlineData(429, ChatSend.TooFast)]
+        [InlineData(503, ChatSend.Unanswered)]
+        public async Task AMessageIsSentOnceWhateverComesOfIt(int status, object end)
+        {
+            await using var epic = new Service();
+            epic.Instead = path => path.Contains("/messages?") ? (status, """{"errorCode":"errors.x","errorMessage":"somebody"}""") : null;
+            var (_, _, leave) = await UpAsync(epic);
+            var (what, message, _, detail) = await epic.Session.SendAsync(Kai, "hi", new EpicChatKey(Me, MySeed, DateTimeOffset.UtcNow, "c")).WaitAsync(Soon);
+            Assert.Equal(end, what);
+            Assert.Null(message);
+            Assert.Equal($"{status}, errors.x", detail);
+            Assert.Single(epic.Posted);
+            leave.Cancel();
+        }
+
+        [Fact]
+        public async Task AKeyCertifiedForSomebodyElseIsNotUsed()
+        {
+            await using var epic = new Service { CertifyFor = Kai };
+            var (_, _, leave) = await UpAsync(epic);
+            await Assert.ThrowsAsync<ChatRefusedException>(() => epic.Session.RegisterAsync().WaitAsync(Soon));
+            Assert.Single(epic.Posted);
+            leave.Cancel();
+        }
+    }
+}

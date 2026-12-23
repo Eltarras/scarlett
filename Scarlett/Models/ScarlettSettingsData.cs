@@ -98,6 +98,11 @@ namespace Scarlett.Models
         /// <summary>With Steam chat: the player's status on Steam isn't set to online while it is connected.</summary>
         public bool SteamChatKeepStatus { get; set; }
         /// <summary>
+        /// The Epic account (its id) the player turned Epic messages in Scarlett on for (EpicChat), after reading that it is
+        /// unofficial and that the first message adds a key to the account. Null until then.
+        /// </summary>
+        public string? EpicChatAccount { get; set; }
+        /// <summary>
         /// The notice for a friend's new message: "off", or "outside-games" (while Scarlett is in front). Anything else counts
         /// as "outside-games" (MessagePopupRule.ModeFor).
         /// </summary>

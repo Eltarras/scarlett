@@ -1,4 +1,5 @@
 using Scarlett.Controls;
+using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using System;
@@ -43,6 +44,7 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("EpicGamesAccount"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("EpicGamesAccountDescription"),
                     Value = () => _signIn.EpicSignedIn ? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"), Invoke = () => _signIn.OpenEpicSignIn(null) },
+                .. ChatSwitches.Epic ? new[] { EpicChatRow() } : [],
                 new() { Label = L10n.Get("SteamAccount"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("SteamAccountDescription"),
                     Value = () => d.LinkedSteamId == null ? L10n.Get("NotLinked") : L10n.Get("Linked"), Invoke = _signIn.OpenSteamSignIn },
@@ -83,6 +85,32 @@ namespace Scarlett.Surfaces
                 {
                     Label = L10n.Get("SteamChatShowOnline"), Glyph = "\uE716",
                     IsOn = () => !d.SteamChatKeepStatus, Adjust = _ => { d.SteamChatKeepStatus = !d.SteamChatKeepStatus; Saved(nameof(d.SteamChatKeepStatus)); },
+                }),
+            };
+        }
+
+        /// <summary>Epic messages on the Friends page: off until the player has read what that means (accounts).</summary>
+        private PadRow EpicChatRow()
+        {
+            // Asked once per list: it is read from Epic's sign-in file.
+            string? account = EpicChat.Account;
+            return new()
+            {
+                Label = L10n.Get("EpicChatExperimental"), Glyph = "\uE8BD", OpensPage = true, Indent = true,
+                Detail = L10n.Get("EpicChatDescription"),
+                Value = () => L10n.Get(EpicChat.TurnedOn ? "On" : "Off"),
+                // On, it can be turned off whatever became of the sign-in.
+                Blocked = () => account == null && !EpicChat.TurnedOn ? L10n.Get("EpicChatNeedsAccount") : null,
+                Invoke = () => ChatConsentPanel.Open(Settings, "Epic Games", L10n.Get("EpicChatTitle"),
+                [
+                    new("\uE7BA", L10n.Get("EpicChatRisk"), L10n.Get("EpicChatRiskBody")),
+                    new("\uE8D7", L10n.Get("EpicChatKey"), L10n.Get("EpicChatKeyBody")),
+                    new("\uE72E", L10n.Get("EpicChatStored"), L10n.Get("EpicChatStoredBody")),
+                    new("\uE7E8", L10n.Get("ChatWhileOpen"), L10n.Get("EpicChatOpenBody")),
+                ], EpicChat.TurnedOn, on =>
+                {
+                    if (!EpicChat.Turn(on)) Host.ShowToast(L10n.Get("EpicChatKeyNotDeleted"), NoticeKind.Error);
+                    Saved(nameof(ScarlettSettingsData.EpicChatAccount));
                 }),
             };
         }

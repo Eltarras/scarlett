@@ -30,6 +30,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   unless you turn that off. If Steam refuses, Scarlett stops and says so. While it is off, **X** opens Steam's own chat page
   as before. Not tried with a real account yet.
 
+- **Friends: Epic messages in Scarlett, if you turn them on (experimental).** Settings → Accounts → **Epic chat**. Unofficial
+  and not approved by Epic, so it is off until you turn it on, after a page that says so. Reading adds nothing to your Epic
+  account; the first message you send adds a signing key to it, which Epic needs and which runs out after 60 days. The key
+  is kept in Windows' safe storage and deleted when you turn Epic chat off. Messages that aren't really signed by their
+  sender aren't shown, and if text chat is off in your Epic settings, Scarlett leaves it off. Not tried with a real
+  account yet.
+
 - **Themes: the Friends tab has a title part and a messages action.** `friends.title` is the page's name and counts, and
   `friends.chat` opens the messages with the friend picked. Layouts without them keep working.
 

@@ -29,7 +29,7 @@ namespace Scarlett.Surfaces
     }
 
     /// <summary>
-    /// One service's messages with friends: Xbox (XboxChat), Steam (SteamChat); Epic to follow. One conversation per
+    /// One service's messages with friends: Xbox (XboxChat), Steam (SteamChat), Epic (EpicChat). One conversation per
     /// friend and service: the same person on two services isn't merged. Message text is never logged or written to disk,
     /// nothing is marked read on the service, and a message is only ever sent on the player's press.
     /// </summary>

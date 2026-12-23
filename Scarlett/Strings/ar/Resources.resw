@@ -10472,6 +10472,48 @@ X / Y · X / Y
   <data name="SteamChatShowOnline" xml:space="preserve">
     <value>إظهاري متصلًا على Steam</value>
   </data>
+  <data name="EpicChatExperimental" xml:space="preserve">
+    <value>محادثة Epic (تجريبية)</value>
+  </data>
+  <data name="EpicChatDescription" xml:space="preserve">
+    <value>اقرأ رسائل أصدقائك على Epic ورد عليها في صفحة الأصدقاء. ميزة غير رسمية ولم توافق عليها Epic.</value>
+  </data>
+  <data name="EpicChatNeedsAccount" xml:space="preserve">
+    <value>سجّل الدخول إلى Epic Games أولًا</value>
+  </data>
+  <data name="EpicChatTitle" xml:space="preserve">
+    <value>الدردشة مع أصدقاء Epic في Scarlett</value>
+  </data>
+  <data name="EpicChatRisk" xml:space="preserve">
+    <value>غير رسمية ولم توافق عليها Epic</value>
+  </data>
+  <data name="EpicChatRiskBody" xml:space="preserve">
+    <value>قد تقيّد Epic حسابًا يستخدمها. لا نعرف حالة كهذه. وقد تتوقف عن العمل في أي وقت.</value>
+  </data>
+  <data name="EpicChatKey" xml:space="preserve">
+    <value>تضيف رسالتك الأولى مفتاحًا إلى حسابك على Epic</value>
+  </data>
+  <data name="EpicChatKeyBody" xml:space="preserve">
+    <value>تحتاجه Epic لقبول الرسائل. لا يمكن إزالته: ينتهي من تلقاء نفسه بعد 60 يومًا، ويُضاف مفتاح جديد إذا واصلت الكتابة. القراءة لا تضيف شيئًا.</value>
+  </data>
+  <data name="EpicChatStored" xml:space="preserve">
+    <value>يبقى المفتاح على هذا الجهاز في مخزن Windows الآمن</value>
+  </data>
+  <data name="EpicChatStoredBody" xml:space="preserve">
+    <value>يؤدي إيقاف هذه الميزة إلى حذفه من هنا فلا يستطيع أحد استخدامه. ولا تُحفظ الرسائل أبدًا.</value>
+  </data>
+  <data name="EpicChatOpenBody" xml:space="preserve">
+    <value>لا تتصل أبدًا أثناء اللعب. لا يُطبَّق هنا مرشّح الكلمات من Epic. ويمكنك إيقافها من هنا في أي وقت.</value>
+  </data>
+  <data name="EpicChatOff" xml:space="preserve">
+    <value>محادثة Epic متوقفة. يمكنك تشغيلها من الإعدادات ← الحسابات.</value>
+  </data>
+  <data name="EpicChatKeyNotDeleted" xml:space="preserve">
+    <value>توقفت محادثة Epic، لكن تعذّر على Windows حذف مفتاحها. شغّلها ثم أوقفها للمحاولة مرة أخرى.</value>
+  </data>
+  <data name="ChatStoppedOff0" xml:space="preserve">
+    <value>الدردشة النصية متوقفة في إعدادات {0} لديك</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>

@@ -10978,6 +10978,48 @@
   <data name="SteamChatShowOnline" xml:space="preserve">
     <value>Show me as online on Steam</value>
   </data>
+  <data name="EpicChatExperimental" xml:space="preserve">
+    <value>Epic chat (experimental)</value>
+  </data>
+  <data name="EpicChatDescription" xml:space="preserve">
+    <value>Read and answer Epic friends on the Friends page. Unofficial, and not approved by Epic.</value>
+  </data>
+  <data name="EpicChatNeedsAccount" xml:space="preserve">
+    <value>Sign in to Epic Games first</value>
+  </data>
+  <data name="EpicChatTitle" xml:space="preserve">
+    <value>Chat with Epic friends in Scarlett</value>
+  </data>
+  <data name="EpicChatRisk" xml:space="preserve">
+    <value>Unofficial, and not approved by Epic</value>
+  </data>
+  <data name="EpicChatRiskBody" xml:space="preserve">
+    <value>Epic could limit an account that uses it. We know of no such case. It may stop working at any time.</value>
+  </data>
+  <data name="EpicChatKey" xml:space="preserve">
+    <value>Your first message adds a key to your Epic account</value>
+  </data>
+  <data name="EpicChatKeyBody" xml:space="preserve">
+    <value>Epic needs it to accept messages. It can't be removed: it runs out by itself after 60 days, and a new one is added if you still write then. Reading adds nothing.</value>
+  </data>
+  <data name="EpicChatStored" xml:space="preserve">
+    <value>The key stays on this device, in Windows' safe storage</value>
+  </data>
+  <data name="EpicChatStoredBody" xml:space="preserve">
+    <value>Turning this off deletes it here, so nobody can use it. Messages are never saved.</value>
+  </data>
+  <data name="EpicChatOpenBody" xml:space="preserve">
+    <value>Never while you play. Epic's word filter isn't applied here. You can turn it off again here.</value>
+  </data>
+  <data name="EpicChatOff" xml:space="preserve">
+    <value>Epic chat is off. You can turn it on in Settings → Accounts.</value>
+  </data>
+  <data name="EpicChatKeyNotDeleted" xml:space="preserve">
+    <value>Epic chat is off, but Windows couldn't delete its key. Turn it on and off again to try once more.</value>
+  </data>
+  <data name="ChatStoppedOff0" xml:space="preserve">
+    <value>Text chat is off in your {0} settings</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
     <comment>Notice for a new message. {0} is the friend's name, {1} the message</comment>

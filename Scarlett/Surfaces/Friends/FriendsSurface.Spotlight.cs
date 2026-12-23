@@ -342,7 +342,7 @@ namespace Scarlett.Surfaces
             _bodyFor = filled;
             body.Children.Clear();
             if (readable) return;
-            string text = ChatLabel(p) != null ? L10n.Format("ChatSteamOnly", p.Name) : L10n.Format("ChatNotHere", p.ServiceName);
+            string text = ChatLabel(p) != null ? L10n.Format("ChatSteamOnly", p.Name) : p.Service == FriendService.Epic && ChatSwitches.Epic ? L10n.Get("EpicChatOff") : L10n.Format("ChatNotHere", p.ServiceName);
             body.Children.Add(Message("\uE8BD", null, text, null, null).View);
         }
 

@@ -1,0 +1,364 @@
+using Org.BouncyCastle.Crypto.Parameters;
+using Org.BouncyCastle.Crypto.Signers;
+using Scarlett.Surfaces;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+
+namespace Scarlett.Services.Library
+{
+    /// <summary>
+    /// The key a player's Epic messages are signed with: Epic only shows messages signed by a key it has registered for the
+    /// account. <see cref="Seed"/> is the private half and never leaves the device; <see cref="Certificate"/> is Epic's word
+    /// that the public half is the player's, and goes with each message.
+    /// </summary>
+    internal sealed record EpicChatKey(string Account, byte[] Seed, DateTimeOffset Made, string Certificate)
+    {
+        /// <summary>Epic's certificate lasts 60 days and messages 30: replaced at half its life, one is good for as long as the message is kept.</summary>
+        public static readonly TimeSpan Life = TimeSpan.FromDays(30);
+
+        public bool Usable(string account, DateTimeOffset now) => Account == account && now - Made < Life && Made - now < TimeSpan.FromDays(1);
+
+        public string Save() => string.Join('|', Account, Convert.ToBase64String(Seed), Made.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture), Certificate);
+
+        public static EpicChatKey? Load(string? saved)
+        {
+            if (saved?.Split('|') is not [{ Length: > 0 } account, var seed, var made, { Length: > 0 } certificate]
+                || !long.TryParse(made, NumberStyles.None, CultureInfo.InvariantCulture, out long at) || at > 253402300799) return null;
+            try { return Convert.FromBase64String(seed) is { Length: 32 } bytes ? new(account, bytes, DateTimeOffset.FromUnixTimeSeconds(at), certificate) : null; }
+            catch (FormatException) { return null; }
+        }
+
+        // Never its private half, wherever a record would print itself.
+        public override string ToString() => "an Epic chat key";
+    }
+
+    /// <summary>
+    /// Epic's chat answers read into Scarlett's records, and its messages signed and checked. Written from public
+    /// descriptions; Epic documents none of it. No WinRT here, so the tests can run it.
+    /// </summary>
+    internal static class EpicChatData
+    {
+        /// <summary>An Epic account's id: 32 hexadecimal digits. It goes in addresses, so nothing else does.</summary>
+        public static bool IsAccount(string? id) => id is { Length: 32 } && id.All(char.IsAsciiHexDigit);
+
+        // ── Signing ─────────────────────────────────────────────────────
+
+        public static byte[] PublicKey(byte[] seed) => new Ed25519PrivateKeyParameters(seed).GeneratePublicKey().GetEncoded();
+
+        /// <summary>The message as Epic's own chat writes it. Without a conversation yet, that field is left out.</summary>
+        public static string Body(string id, string me, string? conversation, string text, DateTimeOffset now)
+        {
+            using var to = new MemoryStream();
+            using (var json = new Utf8JsonWriter(to, new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+            {
+                json.WriteStartObject();
+                json.WriteString("mid", id);
+                json.WriteString("sid", me);
+                if (conversation != null) json.WriteString("rid", conversation);
+                json.WriteString("msg", text);
+                json.WriteNumber("tst", now.ToUnixTimeMilliseconds());
+                json.WriteNumber("seq", 1);
+                json.WriteBoolean("rec", false);
+                json.WriteStartArray("mts");
+                json.WriteEndArray();
+                json.WriteString("cty", "Persistent");
+                json.WriteEndObject();
+            }
+            return Convert.ToBase64String(to.ToArray());
+        }
+
+        /// <summary>What is signed: the body as it is sent, and one zero byte.</summary>
+        private static byte[] Signed(string body) => [.. Encoding.ASCII.GetBytes(body), 0];
+
+        public static string Sign(string body, byte[] seed)
+        {
+            var signer = new Ed25519Signer();
+            signer.Init(true, new Ed25519PrivateKeyParameters(seed));
+            var data = Signed(body);
+            signer.BlockUpdate(data, 0, data.Length);
+            return Convert.ToBase64String(signer.GenerateSignature());
+        }
+
+        private static bool Verified(byte[] data, byte[] signature, byte[] key)
+        {
+            if (signature.Length != 64 || key.Length != 32) return false;
+            var signer = new Ed25519Signer();
+            try { signer.Init(false, new Ed25519PublicKeyParameters(key)); }
+            catch (ArgumentException) { return false; }
+            signer.BlockUpdate(data, 0, data.Length);
+            return signer.VerifySignature(signature);
+        }
+
+        public static string SendBody(string body, string signature, string certificate)
+        {
+            using var to = new MemoryStream();
+            using (var json = new Utf8JsonWriter(to))
+            {
+                json.WriteStartObject();
+                json.WriteStartObject("message");
+                json.WriteString("body", body);
+                json.WriteEndObject();
+                json.WriteStartObject("metadata");
+                json.WriteString("Sig", signature);
+                json.WriteString("Pub", certificate);
+                json.WriteString("TmV", "2");
+                json.WriteEndObject();
+                json.WriteEndObject();
+            }
+            return Encoding.UTF8.GetString(to.ToArray());
+        }
+
+        /// <summary>The keys Epic certifies with, by their names (GET …/publickey/signing).</summary>
+        public static Dictionary<string, byte[]> SigningKeys(string? json)
+        {
+            var keys = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+            using var doc = TryParse(json);
+            if (doc != null)
+                foreach (var k in Array(doc.RootElement, "keys"))
+                    if (Str(k, "crv") == "Ed25519" && Str(k, "kid") is { } kid && Bytes(Str(k, "x")) is { Length: 32 } x) keys[kid] = x;
+            return keys;
+        }
+
+        /// <summary>Epic's word on whose key it is: the public key, when it is signed by Epic, for this account, and not run out. Null otherwise.</summary>
+        public static byte[]? Certified(string? certificate, string account, IReadOnlyDictionary<string, byte[]> epic, DateTimeOffset now)
+        {
+            if (certificate?.Split('.') is not [var header, var claims, var signature] || Bytes(claims) is not { } said || Bytes(signature) is not { } signed) return null;
+            using var doc = TryParse(Encoding.UTF8.GetString(said));
+            if (doc?.RootElement is not { ValueKind: JsonValueKind.Object } root) return null;
+            if (Str(root, "kid") is not { } kid || !epic.TryGetValue(kid, out var by) || !Verified(Encoding.ASCII.GetBytes(header + "." + claims), signed, by)) return null;
+            if (Str(root, "account_id") != account || Time(Str(root, "expiration")) is not { } until || until <= now) return null;
+            return Bytes(Str(root, "key")) is { Length: 32 } key ? key : null;
+        }
+
+        /// <summary>
+        /// The text of a message, when it really is the sender's: signed by a key Epic certifies for them, for this
+        /// conversation. Null otherwise; Epic's own chat shows nothing of those either.
+        /// </summary>
+        public static string? Checked(string? body, string? signature, string? certificate, string sender, string? conversation, IReadOnlyDictionary<string, byte[]> epic, DateTimeOffset now)
+        {
+            if (body == null || Bytes(signature) is not { } signed || Certified(certificate, sender, epic, now) is not { } key || !Verified(Signed(body), signed, key)) return null;
+            if (Bytes(body) is not { } said) return null;
+            using var doc = TryParse(Encoding.UTF8.GetString(said));
+            if (doc?.RootElement is not { ValueKind: JsonValueKind.Object } root || Str(root, "sid") != sender) return null;
+            if (Str(root, "rid") is { } about && conversation != null && about != conversation) return null;
+            return Str(root, "msg") is { Length: > 0 } text ? text : null;
+        }
+
+        /// <summary>The certificate in the answer to registering a key; null when it isn't one for this account and key.</summary>
+        public static string? Registered(string? json, string account, byte[] publicKey, IReadOnlyDictionary<string, byte[]> epic, DateTimeOffset now)
+        {
+            using var doc = TryParse(json);
+            return doc?.RootElement is { } root && Str(root, "jwt") is { } jwt && Certified(jwt, account, epic, now) is { } key && key.AsSpan().SequenceEqual(publicKey) ? jwt : null;
+        }
+
+        // ── Reading ─────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Whether Epic's settings let this account use text chat. Null when the answer doesn't say; then it isn't used either.
+        /// A parent or the player may have turned it off, which Scarlett neither changes nor works around.
+        /// </summary>
+        public static bool? MayChat(string? json)
+        {
+            using var doc = TryParse(json);
+            return doc == null ? null : Look(doc.RootElement, 0);
+
+            static bool? Look(JsonElement e, int depth)
+            {
+                if (depth > 6) return null;
+                bool? found = null;
+                if (e.ValueKind == JsonValueKind.Object)
+                {
+                    if (Str(e, "effectiveValue") is { } value && (Str(e, "settingName") ?? "text") == "text")
+                        return e.TryGetProperty("allowed", out var allowed) && allowed.ValueKind == JsonValueKind.False ? false
+                            : value switch { "nobody" => false, "friends" or "friends-and-teammates" or "friends-team-connections" or "everybody" => true, _ => null };
+                    foreach (var p in e.EnumerateObject()) if (Look(p.Value, depth + 1) is { } said) found = found == false ? false : said;
+                }
+                else if (e.ValueKind == JsonValueKind.Array)
+                    foreach (var i in e.EnumerateArray()) if (Look(i, depth + 1) is { } said) found = found == false ? false : said;
+                return found;
+            }
+        }
+
+        /// <summary>The player's conversations with one other person. Null when the answer can't be read.</summary>
+        public static List<ChatConversation>? Conversations(string? json, string me, IReadOnlyDictionary<string, byte[]> epic, DateTimeOffset now)
+        {
+            using var doc = TryParse(json);
+            if (doc?.RootElement is not { ValueKind: JsonValueKind.Object } root || !root.TryGetProperty("conversations", out var all) || all.ValueKind != JsonValueKind.Array) return null;
+            var list = new List<ChatConversation>();
+            foreach (var c in Array(root, "conversations"))
+            {
+                if (Str(c, "type") != "dm" || Str(c, "conversationId") is not { Length: > 0 } id || !c.TryGetProperty("members", out var m) || m.ValueKind != JsonValueKind.Array) continue;
+                var members = m.EnumerateArray().Select(x => x.ValueKind == JsonValueKind.String ? x.GetString() : null).ToList();
+                if (members.Count != 2 || !members.Contains(me) || members.FirstOrDefault(x => x != me) is not { } friend || !IsAccount(friend)) continue;
+                var last = c.TryGetProperty("lastMessage", out var l) && l.ValueKind == JsonValueKind.Object ? Entry(l, id, epic, now) : null;
+                bool unread = c.TryGetProperty("unreadCount", out var n) && n.ValueKind == JsonValueKind.Number && n.TryGetInt32(out int count) && count > 0;
+                list.Add(new ChatConversation(FriendService.Epic, friend, id, ServiceRead: !unread, Muted: false, last));
+            }
+            return list;
+        }
+
+        /// <summary>The conversation's id in the answer to looking one up; null when there is none yet, which Epic answers without one.</summary>
+        public static string? ConversationId(string? json)
+        {
+            using var doc = TryParse(json);
+            return doc?.RootElement is { } root && Str(root, "conversationId") is { Length: > 0 } id ? id : null;
+        }
+
+        /// <summary>A page of a conversation, oldest first, and how many of its messages weren't really the sender's. Null when the answer can't be read.</summary>
+        public static (ChatPage Page, int Dropped)? Messages(string? json, string conversation, IReadOnlyDictionary<string, byte[]> epic, DateTimeOffset now)
+        {
+            using var doc = TryParse(json);
+            if (doc?.RootElement is not { ValueKind: JsonValueKind.Object } root || !root.TryGetProperty("page", out var page) || page.ValueKind != JsonValueKind.Array) return null;
+            var messages = new List<ChatMessage>();
+            int dropped = 0;
+            string? oldest = null;
+            foreach (var e in Array(root, "page"))
+            {
+                oldest = Str(e, "msgId") ?? oldest;
+                if (Str(e, "type") != "social.chat.v1.NEW_MESSAGE") continue; // a note of the service's own
+                if (Entry(e, conversation, epic, now) is { } message) messages.Add(message);
+                else dropped++;
+            }
+            messages.Reverse();
+            bool more = root.TryGetProperty("hasNextPage", out var next) && next.ValueKind == JsonValueKind.True;
+            return (new ChatPage(messages.OrderBy(m => m.At).ToList(), more ? oldest : null), dropped);
+        }
+
+        private static ChatMessage? Entry(JsonElement e, string conversation, IReadOnlyDictionary<string, byte[]> epic, DateTimeOffset now)
+        {
+            string? body = e.TryGetProperty("message", out var m) ? Str(m, "body") : null;
+            return One(e, body, conversation, epic, now);
+        }
+
+        /// <summary>The time is the service's: the one in the message is whatever its sender's device wrote.</summary>
+        private static ChatMessage? One(JsonElement e, string? body, string conversation, IReadOnlyDictionary<string, byte[]> epic, DateTimeOffset now)
+        {
+            if (Str(e, "msgId") is not { Length: > 0 } id || Str(e, "senderId") is not { } sender || Time(Str(e, "createdAt")) is not { } at || !e.TryGetProperty("metadata", out var meta)) return null;
+            return Checked(body, Str(meta, "Sig"), Str(meta, "Pub"), sender, conversation, epic, now) is { } text ? new ChatMessage(id, sender, at, text, false) : null;
+        }
+
+        /// <summary>The answer to sending: where the message is now. Null when it doesn't say.</summary>
+        public static (string Conversation, string Id, DateTimeOffset At)? Sent(string? json)
+        {
+            using var doc = TryParse(json);
+            return doc?.RootElement is { } root && Str(root, "conversationId") is { Length: > 0 } c && Str(root, "msgId") is { Length: > 0 } id && Time(Str(root, "createdAt")) is { } at ? (c, id, at) : null;
+        }
+
+        /// <summary>Epic's short name for what went wrong ("errors.com.epicgames…"), for the log: nothing else of the answer goes there.</summary>
+        public static string ErrorCode(string? json)
+        {
+            using var doc = TryParse(json);
+            string? code = doc?.RootElement is { } root ? Str(root, "errorCode") : null;
+            return code is { Length: > 0 and < 120 } && code.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-') ? code : "no code";
+        }
+
+        // ── Live ────────────────────────────────────────────────────────
+
+        /// <summary>What an event says; null for one that isn't about messages. Throws when Epic says the account may not chat any more.</summary>
+        public static ChatEvent? Event(string json, string me, IReadOnlyDictionary<string, byte[]> epic, DateTimeOffset now)
+        {
+            using var doc = TryParse(json);
+            if (doc?.RootElement is not { ValueKind: JsonValueKind.Object } root || Str(root, "type") is not { } type) return null;
+            root.TryGetProperty("payload", out var payload);
+            switch (type)
+            {
+                case "social.chat.v1.NEW_MESSAGE":
+                    if (!Object(payload, "conversation", out var c) || Str(c, "type") != "dm" || Str(c, "conversationId") is not { Length: > 0 } conversation || !Object(payload, "message", out var m)) return null;
+                    if (One(m, Str(m, "body"), conversation, epic, now) is not { } message) return null;
+                    // The player's own, from another device: only the conversation says to whom.
+                    return new ChatEvent(ChatEventKind.Message, message.SenderId == me ? null : message.SenderId, conversation, message);
+                case "social.chat.v1.MESSAGE_DELETED" or "social.chat.v1.MESSAGE_REDACTED":
+                    return Object(payload, "conversation", out var of) && Str(of, "conversationId") is { } where && Str(payload, "msgId") is { } gone
+                        ? new ChatEvent(ChatEventKind.Deleted, ConversationId: where, MessageId: gone) : new ChatEvent(ChatEventKind.InboxChanged);
+                case "social.chat.v1.MESSAGE_READ" or "social.chat.v1.CONVERSATION_CREATED" or "social.chat.v1.CONVERSATION_DELETED" or "social.chat.v1.CONVERSATION_DEACTIVATED":
+                    return new ChatEvent(ChatEventKind.InboxChanged);
+                case "socialban.v1.BAN_APPLIED":
+                    throw new ChatRefusedException(ChatStop.Refused, "Epic: the account was barred from chat");
+                default:
+                    return null;
+            }
+        }
+
+        // ── Small things ────────────────────────────────────────────────
+
+        private static JsonDocument? TryParse(string? json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            try { return JsonDocument.Parse(json); }
+            catch (JsonException) { return null; }
+        }
+
+        private static string? Str(JsonElement e, string name) =>
+            e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+        private static bool Object(JsonElement e, string name, out JsonElement found)
+        {
+            found = default;
+            return e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out found) && found.ValueKind == JsonValueKind.Object;
+        }
+
+        private static IEnumerable<JsonElement> Array(JsonElement e, string name) =>
+            e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var a) && a.ValueKind == JsonValueKind.Array ? a.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.Object) : Enumerable.Empty<JsonElement>();
+
+        /// <summary>Base64 in either of its two spellings, padded or not; null when it isn't any.</summary>
+        internal static byte[]? Bytes(string? text)
+        {
+            if (string.IsNullOrEmpty(text)) return null;
+            string plain = text.TrimEnd('=').Replace('-', '+').Replace('_', '/');
+            if (plain.Length % 4 == 1) return null;
+            try { return Convert.FromBase64String(plain.PadRight((plain.Length + 3) / 4 * 4, '=')); }
+            catch (FormatException) { return null; }
+        }
+
+        /// <summary>A time as Epic writes it, sometimes with nine decimals, two more than .NET reads.</summary>
+        internal static DateTimeOffset? Time(string? text)
+        {
+            if (text == null) return null;
+            int dot = text.IndexOf('.');
+            if (dot >= 0)
+            {
+                int end = dot + 1;
+                while (end < text.Length && char.IsAsciiDigit(text[end])) end++;
+                if (end - dot > 8) text = text[..(dot + 8)] + text[end..];
+            }
+            return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at : null;
+        }
+    }
+
+    /// <summary>One frame of STOMP, the simple text protocol Epic's live events come in.</summary>
+    internal sealed record StompFrame(string Command, IReadOnlyDictionary<string, string> Headers, string Body)
+    {
+        /// <summary>The frames in one websocket message; bare line ends between them only keep the line open.</summary>
+        public static List<StompFrame> Read(byte[] data)
+        {
+            var frames = new List<StompFrame>();
+            foreach (var piece in Encoding.UTF8.GetString(data).Split('\0'))
+            {
+                string text = piece.TrimStart('\r', '\n');
+                if (text.Length == 0) continue;
+                // The first empty line ends the head: a message can have empty lines of its own.
+                int cut = text.IndexOf("\n\n", StringComparison.Ordinal), wide = text.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+                bool windows = wide >= 0 && (cut < 0 || wide < cut);
+                int end = windows ? wide : cut;
+                var lines = (end < 0 ? text : text[..end]).Split('\n');
+                var headers = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var line in lines.Skip(1))
+                {
+                    int colon = line.IndexOf(':');
+                    if (colon > 0) headers.TryAdd(line[..colon], line[(colon + 1)..].TrimEnd('\r'));
+                }
+                frames.Add(new StompFrame(lines[0].TrimEnd('\r'), headers, end < 0 ? "" : text[(end + (windows ? 4 : 2))..]));
+            }
+            return frames;
+        }
+
+        public static string Write(string command, params (string Name, string Value)[] headers) =>
+            command + "\n" + string.Concat(headers.Select(h => $"{h.Name}:{h.Value}\n")) + "\n\0";
+    }
+}

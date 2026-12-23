@@ -10598,6 +10598,48 @@ X / Y · X / Y
   <data name="SteamChatShowOnline" xml:space="preserve">
     <value>在 Steam 上显示我为在线</value>
   </data>
+  <data name="EpicChatExperimental" xml:space="preserve">
+    <value>Epic 聊天（实验性）</value>
+  </data>
+  <data name="EpicChatDescription" xml:space="preserve">
+    <value>在“好友”页面阅读并回复 Epic 好友的消息。这是非官方功能，未经 Epic 认可。</value>
+  </data>
+  <data name="EpicChatNeedsAccount" xml:space="preserve">
+    <value>请先登录 Epic Games</value>
+  </data>
+  <data name="EpicChatTitle" xml:space="preserve">
+    <value>在 Scarlett 中与 Epic 好友聊天</value>
+  </data>
+  <data name="EpicChatRisk" xml:space="preserve">
+    <value>非官方功能，未经 Epic 认可</value>
+  </data>
+  <data name="EpicChatRiskBody" xml:space="preserve">
+    <value>Epic 可能会限制使用此功能的账户。我们尚不知道有这样的案例。它随时可能停止工作。</value>
+  </data>
+  <data name="EpicChatKey" xml:space="preserve">
+    <value>您的第一条消息会向您的 Epic 账户添加一个密钥</value>
+  </data>
+  <data name="EpicChatKeyBody" xml:space="preserve">
+    <value>Epic 需要它才能接受消息。它无法移除：60 天后会自动失效；如果您仍在发消息，则会添加新的密钥。仅阅读不会添加任何内容。</value>
+  </data>
+  <data name="EpicChatStored" xml:space="preserve">
+    <value>密钥只保存在此设备上的 Windows 安全存储中</value>
+  </data>
+  <data name="EpicChatStoredBody" xml:space="preserve">
+    <value>关闭此功能会将其从这里删除，任何人都无法使用。消息从不保存。</value>
+  </data>
+  <data name="EpicChatOpenBody" xml:space="preserve">
+    <value>游戏时绝不连接。此处不使用 Epic 的文字过滤。您可以随时在此关闭。</value>
+  </data>
+  <data name="EpicChatOff" xml:space="preserve">
+    <value>Epic 聊天已关闭。您可以在“设置”→“账户”中打开。</value>
+  </data>
+  <data name="EpicChatKeyNotDeleted" xml:space="preserve">
+    <value>Epic 聊天已关闭，但 Windows 无法删除其密钥。请再次打开并关闭以重试。</value>
+  </data>
+  <data name="ChatStoppedOff0" xml:space="preserve">
+    <value>您的 {0} 设置中已关闭文字聊天</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}：{1}</value>
   </data>

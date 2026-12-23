@@ -4382,6 +4382,48 @@
   <data name="SteamChatShowOnline" xml:space="preserve">
     <value>Mostrarme en línea en Steam</value>
   </data>
+  <data name="EpicChatExperimental" xml:space="preserve">
+    <value>Chat de Epic (experimental)</value>
+  </data>
+  <data name="EpicChatDescription" xml:space="preserve">
+    <value>Lee y responde a tus amigos de Epic en la página Amigos. No es oficial ni está aprobado por Epic.</value>
+  </data>
+  <data name="EpicChatNeedsAccount" xml:space="preserve">
+    <value>Inicia sesión primero en Epic Games</value>
+  </data>
+  <data name="EpicChatTitle" xml:space="preserve">
+    <value>Chatear con amigos de Epic en Scarlett</value>
+  </data>
+  <data name="EpicChatRisk" xml:space="preserve">
+    <value>No es oficial ni está aprobado por Epic</value>
+  </data>
+  <data name="EpicChatRiskBody" xml:space="preserve">
+    <value>Epic podría limitar una cuenta que lo use. No conocemos ningún caso. Puede dejar de funcionar en cualquier momento.</value>
+  </data>
+  <data name="EpicChatKey" xml:space="preserve">
+    <value>Tu primer mensaje añade una clave a tu cuenta de Epic</value>
+  </data>
+  <data name="EpicChatKeyBody" xml:space="preserve">
+    <value>Epic la necesita para aceptar mensajes. No se puede quitar: caduca sola a los 60 días, y se añade otra si sigues escribiendo. Leer no añade nada.</value>
+  </data>
+  <data name="EpicChatStored" xml:space="preserve">
+    <value>La clave se queda en este dispositivo, en el almacén seguro de Windows</value>
+  </data>
+  <data name="EpicChatStoredBody" xml:space="preserve">
+    <value>Al desactivar esto se borra de aquí y nadie puede usarla. Los mensajes nunca se guardan.</value>
+  </data>
+  <data name="EpicChatOpenBody" xml:space="preserve">
+    <value>Nunca mientras juegas. Aquí no se aplica el filtro de palabras de Epic. Puedes volver a desactivarlo aquí.</value>
+  </data>
+  <data name="EpicChatOff" xml:space="preserve">
+    <value>El chat de Epic está desactivado. Puedes activarlo en Ajustes → Cuentas.</value>
+  </data>
+  <data name="EpicChatKeyNotDeleted" xml:space="preserve">
+    <value>El chat de Epic está desactivado, pero Windows no pudo borrar su clave. Actívalo y desactívalo para volver a intentarlo.</value>
+  </data>
+  <data name="ChatStoppedOff0" xml:space="preserve">
+    <value>El chat de texto está desactivado en tus ajustes de {0}</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>

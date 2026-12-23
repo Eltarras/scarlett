@@ -10573,6 +10573,48 @@
   <data name="SteamChatShowOnline" xml:space="preserve">
     <value>Tampilkan aku online di Steam</value>
   </data>
+  <data name="EpicChatExperimental" xml:space="preserve">
+    <value>Obrolan Epic (eksperimental)</value>
+  </data>
+  <data name="EpicChatDescription" xml:space="preserve">
+    <value>Baca dan balas teman Epic di halaman Teman. Tidak resmi, dan tidak disetujui oleh Epic.</value>
+  </data>
+  <data name="EpicChatNeedsAccount" xml:space="preserve">
+    <value>Masuk ke Epic Games dulu</value>
+  </data>
+  <data name="EpicChatTitle" xml:space="preserve">
+    <value>Mengobrol dengan teman Epic di Scarlett</value>
+  </data>
+  <data name="EpicChatRisk" xml:space="preserve">
+    <value>Tidak resmi, dan tidak disetujui oleh Epic</value>
+  </data>
+  <data name="EpicChatRiskBody" xml:space="preserve">
+    <value>Epic dapat membatasi akun yang memakainya. Kami tidak mengetahui kasus seperti itu. Fitur ini bisa berhenti berfungsi kapan saja.</value>
+  </data>
+  <data name="EpicChatKey" xml:space="preserve">
+    <value>Pesan pertamamu menambahkan kunci ke akun Epic-mu</value>
+  </data>
+  <data name="EpicChatKeyBody" xml:space="preserve">
+    <value>Epic memerlukannya untuk menerima pesan. Kunci ini tidak bisa dihapus: habis sendiri setelah 60 hari, dan yang baru ditambahkan jika kamu masih menulis. Membaca tidak menambahkan apa pun.</value>
+  </data>
+  <data name="EpicChatStored" xml:space="preserve">
+    <value>Kunci tetap di perangkat ini, di penyimpanan aman Windows</value>
+  </data>
+  <data name="EpicChatStoredBody" xml:space="preserve">
+    <value>Mematikan ini menghapusnya dari sini, sehingga tidak ada yang bisa memakainya. Pesan tidak pernah disimpan.</value>
+  </data>
+  <data name="EpicChatOpenBody" xml:space="preserve">
+    <value>Tidak pernah saat kamu bermain. Filter kata Epic tidak diterapkan di sini. Kamu bisa mematikannya lagi di sini.</value>
+  </data>
+  <data name="EpicChatOff" xml:space="preserve">
+    <value>Obrolan Epic mati. Kamu bisa menyalakannya di Pengaturan → Akun.</value>
+  </data>
+  <data name="EpicChatKeyNotDeleted" xml:space="preserve">
+    <value>Obrolan Epic mati, tetapi Windows tidak dapat menghapus kuncinya. Nyalakan lalu matikan lagi untuk mencoba sekali lagi.</value>
+  </data>
+  <data name="ChatStoppedOff0" xml:space="preserve">
+    <value>Obrolan teks nonaktif di pengaturan {0} Anda</value>
+  </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>

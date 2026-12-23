@@ -124,6 +124,7 @@ namespace Scarlett.Surfaces
             host.Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e =>
             {
                 if (e.Setting == nameof(ScarlettSettingsData.SteamChatAccount)) ChatTurned(FriendService.Steam);
+                else if (e.Setting == nameof(ScarlettSettingsData.EpicChatAccount)) ChatTurned(FriendService.Epic);
                 else if (e.Setting == nameof(ScarlettSettingsData.SteamChatKeepStatus)) _chatFeed.SettingChanged(FriendService.Steam);
             }), "setting.changed (friends)");
             host.Lifetime.Defer(() => { _settle?.Stop(); EndChat(); chatFeed.SetShowing(false); }, "the Friends page's conversation");
