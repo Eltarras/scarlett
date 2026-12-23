@@ -103,7 +103,8 @@ namespace Scarlett.Surfaces
                     Detail = L10n.Get("AchievementPopupsDescription"),
                     Options = new[] { L10n.Get("Off"), L10n.Get("AchievementPopupsAuto"), L10n.Get("AchievementPopupsAlways") },
                     Selected = () => Array.IndexOf(modes, AchievementPopupRule.ModeFor(d.AchievementPopups)),
-                    Choose = i => { d.AchievementPopups = modes[i]; Saved(nameof(d.AchievementPopups)); } },
+                    // The style and position rows below come and go with it.
+                    Choose = i => { d.AchievementPopups = modes[i]; Saved(nameof(d.AchievementPopups)); Settings.Rebuild(); } },
                 // Style and position only while there are pop-ups to show.
                 .. (AchievementPopupRule.ModeFor(d.AchievementPopups) == AchievementPopupRule.Off ? [] : AchievementPopupLookRows()),
             ];

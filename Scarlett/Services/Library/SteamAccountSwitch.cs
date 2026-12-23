@@ -137,7 +137,7 @@ namespace Scarlett.Services.Library
             }
             else
             {
-                GameSession.ForceClose(game);
+                _ = GameSession.ForceClose(game);
                 for (int i = 0; i < 20 && GameSession.IsRunning(game); i++) await Task.Delay(250);
                 if (GameSession.IsRunning(game)) return false;
             }

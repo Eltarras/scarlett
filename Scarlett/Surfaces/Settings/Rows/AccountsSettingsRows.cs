@@ -45,7 +45,10 @@ namespace Scarlett.Surfaces
                     Value = () => _signIn.EpicSignedIn ? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"), Invoke = () => _signIn.OpenEpicSignIn(null) },
                 new() { Label = L10n.Get("SteamAccount"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("SteamAccountDescription"),
-                    Value = () => d.LinkedSteamId == null ? L10n.Get("NotLinked") : L10n.Get("Linked"), Invoke = _signIn.OpenSteamSignIn },
+                    Value = () => L10n.Get(d.LinkedSteamId == null ? "NotLinked" : SteamExpired ? "SignInExpired" : "Linked"),
+                    Note = () => SteamExpired ? L10n.Get("SteamSignInExpiredDetail") : null,
+                    ExtraLabel = () => SteamExpired ? L10n.Get("SignInAgain") : null, ExtraAction = _signIn.OpenSteamSignIn,
+                    Invoke = _signIn.OpenSteamSignIn },
                 new() { Label = L10n.Get("XboxFriends"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("XboxFriendsDescription"),
                     Value = () => XboxFriends.SignedIn ? XboxFriends.Gamertag ?? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"),
@@ -73,6 +76,14 @@ namespace Scarlett.Surfaces
             };
         }
 
+        /// <summary>Keeps an API key in the Credential Locker; false when Windows refused it.</summary>
+        private static bool SaveKey(string name, string? key, string setting)
+        {
+            if (!SecretStore.Set(name, key)) return false;
+            Saved(setting);
+            return true;
+        }
+
         /// <summary>The keys for artwork and prices (accounts.apiKeys). Library → Game details and art points here for the SteamGridDB key.</summary>
         private PadRow[] ApiKeyRows()
         {
@@ -83,19 +94,23 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("SteamGridDBAPIKey"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("SteamGridDBAPIKeyDescription"),
                     Value = () => KeyState(d.SteamGridDbApiKey),
-                    Invoke = () => _textEntry.Edit(L10n.Get("SteamGridDBAPIKey"), "steamgriddb.com → Preferences → API", d.SteamGridDbApiKey, v => { d.SteamGridDbApiKey = v; Saved(nameof(d.SteamGridDbApiKey)); }) },
+                    Invoke = () => _textEntry.EditKey(L10n.Get("SteamGridDBAPIKey"), "steamgriddb.com → Preferences → API", d.SteamGridDbApiKey, v => SaveKey("SteamGridDB", v, nameof(d.SteamGridDbApiKey))) },
                 new() { Label = L10n.Get("IsThereAnyDealAPIKey"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("LookUpEpicAndGOGPricesInYourCurrency"),
                     Value = () => KeyState(d.IsThereAnyDealKey),
-                    Invoke = () => _textEntry.Edit(L10n.Get("IsThereAnyDealAPIKey"), "isthereanydeal.com → Apps → API key", d.IsThereAnyDealKey, v => { d.IsThereAnyDealKey = v; Saved(nameof(d.IsThereAnyDealKey)); }) },
+                    Invoke = () => _textEntry.EditKey(L10n.Get("IsThereAnyDealAPIKey"), "isthereanydeal.com → Apps → API key", d.IsThereAnyDealKey, v => SaveKey("IsThereAnyDeal", v, nameof(d.IsThereAnyDealKey))) },
             ];
         }
 
-        /// <summary>"alex · 1 store connected" (Epic, Steam and Xbox count as stores).</summary>
+        /// <summary>Steam has said the linked account's web sign-in is over (<see cref="SteamCommunity.SignIn"/>).</summary>
+        private static bool SteamExpired =>
+            SettingsStore.Data.LinkedSteamId != null && SteamCommunity.SignIn == SteamSignInState.Expired;
+
+        /// <summary>"alex · 1 store connected" (Epic, Steam and Xbox count as stores; not Steam with an expired sign-in).</summary>
         private string AccountsSummary()
         {
             var d = SettingsStore.Data;
-            int stores = (_signIn.EpicSignedIn ? 1 : 0) + (d.LinkedSteamId != null ? 1 : 0) + (XboxFriends.Available && XboxFriends.SignedIn ? 1 : 0);
+            int stores = (_signIn.EpicSignedIn ? 1 : 0) + (d.LinkedSteamId != null && !SteamExpired ? 1 : 0) + (XboxFriends.Available && XboxFriends.SignedIn ? 1 : 0);
             string connected = stores switch
             {
                 0 => L10n.Get("NoStoresConnected"),
