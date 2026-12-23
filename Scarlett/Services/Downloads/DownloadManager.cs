@@ -47,7 +47,7 @@ namespace Scarlett.Services.Downloads
         /// <summary>The installed game this updates; null for an install.</summary>
         internal Game? Updates { get; init; }
         /// <summary>One of several started with Update all: one notice says how they went, once the last is through.</summary>
-        internal bool Together { get; init; }
+        internal bool Together { get; set; }
         /// <summary>Started by itself (GameUpdates.Automatic): it gives way to a game, and to the downloads the player asks for.</summary>
         internal bool Automatic { get; set; }
         /// <summary>An automatic update paused to give way, not by the player: it goes on by itself.</summary>
@@ -234,7 +234,10 @@ namespace Scarlett.Services.Downloads
         internal static void HoldQueue(bool held)
         {
             _held = held;
-            if (!held) Raise();
+            if (held) return;
+            // Awake, perhaps on battery now: whether an automatic update goes on is for GameUpdates to say, not for its turn.
+            foreach (var job in _jobs.Where(j => j.Automatic && j.InTurn)) (job.InTurn, job.SetAside) = (false, true);
+            Raise();
         }
 
         /// <summary>Start the next queued job, or go on with one paused before Resume all, if nothing is downloading.</summary>
@@ -303,6 +306,13 @@ namespace Scarlett.Services.Downloads
         /// <summary>The player set this one going: from here on it is theirs, and gives way to nothing.</summary>
         private static void Asked(DownloadJob job) => job.Automatic = job.SetAside = false;
 
+        /// <summary>The same for one the player picked out: how it went is said with its name, not counted with others.</summary>
+        private static void AskedForThis(DownloadJob job)
+        {
+            Asked(job);
+            job.Together = false;
+        }
+
         private static List<QueueEntry> Entries => _jobs.Select(j => j.Entry).ToList();
 
         /// <summary>It is the waiting download that goes on next.</summary>
@@ -334,7 +344,7 @@ namespace Scarlett.Services.Downloads
         {
             if (!job.InLine) return;
             LetGo();
-            Asked(job); // also when it is the next already
+            AskedForThis(job); // also when it is the next already
             DownloadFirst(job);
             Scarlett.Services.Updates.GameUpdates.GiveWay();
             foreach (var running in _jobs.Where(j => j.Started && j.State is DownloadState.Downloading or DownloadState.Starting).ToList())
@@ -479,7 +489,7 @@ namespace Scarlett.Services.Downloads
             if (byPlayer)
             {
                 LetGo();
-                Asked(job);
+                AskedForThis(job);
             }
             if (DownloadQueue.WaitsWhenResumed(Entries, _jobs.IndexOf(job), byPlayer))
             {
@@ -506,7 +516,7 @@ namespace Scarlett.Services.Downloads
         internal static void Continue(DownloadJob job)
         {
             if (!job.Active) return;
-            Asked(job);
+            AskedForThis(job);
             if (job.State == DownloadState.Paused) Resume(job);
             else if (job.InLine) StartNow(job);
             else
