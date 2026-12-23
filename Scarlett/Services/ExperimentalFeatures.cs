@@ -26,8 +26,6 @@ namespace Scarlett.Services
         DiscordTiles,
         /// <summary>The running game on the player's Discord profile: Settings → In game → Show what you play on Discord, and its question.</summary>
         DiscordPresence,
-        /// <summary>The overlay's Frame time graph item.</summary>
-        FrameTimeOverlay,
         /// <summary>Living-room PC: the controller's Xbox button opens Quick access when it replaces Game Bar.</summary>
         PcXboxButtonQuickAccess,
         /// <summary>
@@ -36,6 +34,13 @@ namespace Scarlett.Services
         /// stays as it is: nothing is offered, removed or uninstalled.
         /// </summary>
         XboxButtonSetup,
+        /// <summary>Settings → In game → Rest while playing. Off, Scarlett never rests behind a game, whatever was chosen.</summary>
+        RestWhilePlaying,
+        /// <summary>
+        /// Legion Go 2: Settings → Updates and about → Drivers → Repair the graphics driver. Off, none can be started; one
+        /// already under way is still seen to its end. Driver updates are on both channels.
+        /// </summary>
+        GraphicsDriverRepair,
     }
 
     internal static partial class ExperimentalFeatures

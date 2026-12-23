@@ -136,10 +136,9 @@ namespace Scarlett.Tests
             Assert.Contains("Remove-ItemProperty", ArmouryCrateScripts.SlotScript(false, widgetInstalled, Family, makersWidget: null));
         }
 
-        [Fact]
+        [FactOnWindows]
         public void PowerShellAcceptsBothScripts()
         {
-            if (!OperatingSystem.IsWindows()) return;
             Assert.Equal("", LegionScriptsTests.ParseErrors(Change(enabled: false)));
             Assert.Equal("", LegionScriptsTests.ParseErrors(Change(enabled: true)));
             foreach (bool scarlett in new[] { true, false })

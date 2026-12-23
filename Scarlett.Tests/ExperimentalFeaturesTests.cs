@@ -21,13 +21,15 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void ListsWhatIsHeldBackFromStable()
+        public void ListsTheZeroPointTwoPointNineSplit()
         {
-            // Held back since 0.2.8, but for DiscordPresence (after it). A feature graduates by leaving this list (and the enum).
+            // The features held back from Stable in 0.2.9. A feature graduates by leaving this list (and the enum).
             Assert.Equal(new[]
             {
                 ExperimentalFeature.SteamAccountPerGame, ExperimentalFeature.DiscordTiles, ExperimentalFeature.DiscordPresence,
-                ExperimentalFeature.FrameTimeOverlay, ExperimentalFeature.PcXboxButtonQuickAccess, ExperimentalFeature.XboxButtonSetup,
+                ExperimentalFeature.PcXboxButtonQuickAccess, ExperimentalFeature.XboxButtonSetup,
+                ExperimentalFeature.RestWhilePlaying,
+                ExperimentalFeature.GraphicsDriverRepair,
             }, ExperimentalFeatures.All);
         }
 

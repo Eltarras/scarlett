@@ -55,9 +55,12 @@ namespace Scarlett.Surfaces
         {
 #if DEBUG
             if (DevPreview.FriendsFile is string preview)
-                return [new PreviewChat(preview, FriendService.Xbox, read: true), new PreviewChat(preview, FriendService.Steam, read: DevPreview.SteamChatRead)];
+                return [new PreviewChat(preview, FriendService.Xbox, read: false, on: () => Services.Library.XboxChat.TurnedOn), new PreviewChat(preview, FriendService.Steam, read: DevPreview.SteamChatRead)];
 #endif
-            return [new Services.Library.XboxChat(), new Services.Library.SteamChat()];
+            var services = new System.Collections.Generic.List<IChatService>();
+            if (ChatSwitches.Xbox) services.Add(new Services.Library.XboxChat());
+            services.Add(new Services.Library.SteamChat());
+            return services.ToArray();
         }
 
         /// <summary>What Scarlett's screens and plugins contribute. A page's teardown takes Scarlett's own out; the next page registers them again.</summary>

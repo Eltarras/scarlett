@@ -167,7 +167,7 @@
   <data name="GameDetails" xml:space="preserve"><value>Detalles del juego</value></data>
   <data name="GameDetailsDescription" xml:space="preserve"><value>Descripción, capturas y tráileres</value></data>
   <data name="GameLogos" xml:space="preserve"><value>Logotipos de juegos</value></data>
-  <data name="GameLogosDescription" xml:space="preserve"><value>Muestra el logotipo del juego como título en Inicio. Desactívalo para mostrar el nombre en texto normal.</value></data>
+  <data name="GameLogosDescription" xml:space="preserve"><value>Muestra el logotipo del juego como título en Inicio y en las páginas de los juegos. Desactívalo para mostrar el nombre en texto normal.</value></data>
   <data name="GameName" xml:space="preserve"><value>Nombre del juego</value></data>
   <data name="GamePass" xml:space="preserve"><value>Game Pass</value></data>
   <data name="GamePassPage" xml:space="preserve"><value>Página de Game Pass</value></data>
@@ -175,6 +175,34 @@
   <data name="GameplayClipsDescription" xml:space="preserve"><value>La tarjeta de un juego suspendido reproduce 3 segundos del punto donde lo dejaste: en Inicio, en el menú en juego, o en ambos. Desactivado detiene la grabación en segundo plano (consume algo de CPU y batería mientras juegas).</value></data>
   <data name="GamesShown" xml:space="preserve"><value>Juegos mostrados</value></data>
   <data name="GamesShownDescription" xml:space="preserve"><value>Elige cuántos juegos recientes aparecen en la fila de Inicio.</value></data>
+  <data name="OpeningGames" xml:space="preserve">
+    <value>Abrir juegos</value>
+    <comment>Settings → Home, section heading</comment>
+  </data>
+  <data name="PressAOnAGame" xml:space="preserve">
+    <value>Al pulsar A en un juego</value>
+    <comment>Settings → Home; A is the controller button</comment>
+  </data>
+  <data name="PressAOnAGameDescription" xml:space="preserve">
+    <value>En Inicio y en la Biblioteca, para juegos y apps cerrados. La otra opción está siempre en ≡ Opciones.</value>
+    <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
+  </data>
+  <data name="PressAOpensPage" xml:space="preserve">
+    <value>Abrir su página</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="PressAStarts" xml:space="preserve">
+    <value>Iniciarlo</value>
+    <comment>Settings → Home, choice under When you press A on a game</comment>
+  </data>
+  <data name="GamePage" xml:space="preserve">
+    <value>Página del juego</value>
+    <comment>≡ Options, opens the game's page in Scarlett</comment>
+  </data>
+  <data name="AppPage" xml:space="preserve">
+    <value>Página de la app</value>
+    <comment>≡ Options, opens the app's page in Scarlett</comment>
+  </data>
   <data name="GamesWithTheirOwnMap" xml:space="preserve"><value>Juegos con mapa propio</value></data>
   <data name="GetTheTool" xml:space="preserve"><value>Obtener la herramienta</value></data>
   <data name="GettingASignInCode" xml:space="preserve"><value>Obteniendo un código de inicio de sesión…</value></data>
@@ -593,7 +621,7 @@
   <data name="LaunchViaGOGDescription" xml:space="preserve"><value>Inicia los juegos de GOG a través de GOG Galaxy, para que se sincronicen sus partidas en la nube y se busquen antes sus actualizaciones. Si Galaxy no está instalado, los juegos se inician con su propio programa. Las opciones de Opciones del juego no se aplican cuando un juego se inicia a través de Galaxy.</value></data>
   <data name="LegendaryLaunchOptionsFailed" xml:space="preserve"><value>Legendary no pudo iniciar este juego con sus opciones guardadas.</value></data>
   <data name="MinimalUi" xml:space="preserve"><value>Interfaz mínima</value></data>
-  <data name="MinimalUiDescription" xml:space="preserve"><value>Oculta la etiqueta de origen y el encabezado independiente Sigue jugando en Inicio.</value></data>
+  <data name="MinimalUiDescription" xml:space="preserve"><value>Oculta el encabezado independiente Sigue jugando en Inicio y las etiquetas sobre el nombre del juego que indican de dónde es, en Inicio y en las páginas de los juegos.</value></data>
   <data name="ExperimentalDeviceName" xml:space="preserve"><value>{0} (experimental)</value></data>
   <data name="ExperimentalDeviceSupport" xml:space="preserve"><value>Compatibilidad experimental</value></data>
   <data name="ExperimentalLegionDescription" xml:space="preserve"><value>Scarlett puede gestionar la energía y usar los botones Legion L y Legion R en este modelo. Es nuevo y aún no está confirmado en todas las Legion Go, así que Legion Space sigue al mando salvo que elijas el control de Scarlett.</value></data>
@@ -1166,7 +1194,6 @@
   <data name="Checkout" xml:space="preserve"><value>Pago</value></data>
   <data name="CouldnTCreateAPhoneLink" xml:space="preserve"><value>No se pudo crear un enlace para el teléfono.</value></data>
   <data name="AudioOutput" xml:space="preserve"><value>Salida de audio</value></data>
-  <data name="SwitchBetweenTheTvSpeakersAndHeadphones" xml:space="preserve"><value>Cambia entre la tele, los altavoces y los auriculares.</value></data>
   <data name="LauncherDisplay" xml:space="preserve"><value>Pantalla del launcher</value></data>
   <data name="ChooseWhichDisplayScarlettOpensOn" xml:space="preserve"><value>Elige en qué pantalla se abre Scarlett.</value></data>
   <data name="PairAControllerOrHeadset" xml:space="preserve"><value>Empareja un mando o unos auriculares.</value></data>
@@ -1181,9 +1208,7 @@
   <data name="WindowsMainDisplay" xml:space="preserve"><value>Pantalla principal de Windows</value></data>
   <data name="Display0" xml:space="preserve"><value>Pantalla {0}</value></data>
   <data name="MainDisplay" xml:space="preserve"><value> · Pantalla principal</value></data>
-  <data name="CurrentOutput" xml:space="preserve"><value>Salida actual</value></data>
   <data name="CouldnTSwitchAudioTrySoundSettings" xml:space="preserve"><value>No se pudo cambiar el audio. Prueba con los ajustes de sonido de Windows.</value></data>
-  <data name="WindowsSoundSettings" xml:space="preserve"><value>Ajustes de sonido de Windows</value></data>
   <data name="WindowsHasNoWiFiAdapter" xml:space="preserve"><value>Windows no tiene adaptador Wi-Fi</value></data>
   <data name="AllowWiFiScanningInLocationSettings" xml:space="preserve"><value>Permite el análisis de Wi-Fi en los ajustes de ubicación</value></data>
   <data name="Signal0Of5" xml:space="preserve"><value>Señal {0}/5</value></data>
@@ -4915,11 +4940,74 @@
   <data name="ChatUnconfirmed" xml:space="preserve">
     <value>Aún sin confirmar</value>
   </data>
+  <data name="ChatUnlisted0" xml:space="preserve">
+    <value>Sin confirmar: {0} lo aceptó, pero no lo muestra. Compruébalo en {0} antes de volver a enviarlo.</value>
+  </data>
+  <data name="ChatNotConfirmedTo0" xml:space="preserve">
+    <value>Tu mensaje para {0} no está confirmado</value>
+  </data>
   <data name="ChatNotSentTo0" xml:space="preserve">
     <value>Tu mensaje para {0} no se envió</value>
   </data>
   <data name="ChatCouldntSend" xml:space="preserve">
     <value>No enviado</value>
+  </data>
+  <data name="ChatPicture" xml:space="preserve">
+    <value>Imagen</value>
+  </data>
+  <data name="ChatSticker" xml:space="preserve">
+    <value>Sticker</value>
+  </data>
+  <data name="ChatClip" xml:space="preserve">
+    <value>Clip o captura</value>
+  </data>
+  <data name="ChatVoice" xml:space="preserve">
+    <value>Mensaje de voz</value>
+  </data>
+  <data name="ChatGame" xml:space="preserve">
+    <value>Juego o invitación</value>
+  </data>
+  <data name="ChatSeeIn0" xml:space="preserve">
+    <value>Ábrelo en la app de {0}</value>
+  </data>
+  <data name="ChatTyping0" xml:space="preserve">
+    <value>{0} está escribiendo…</value>
+  </data>
+  <data name="ChatNotAllowed0" xml:space="preserve">
+    <value>No enviado: {0} no lo permitió. Puede deberse a la privacidad.</value>
+  </data>
+  <data name="ChatTooFast" xml:space="preserve">
+    <value>No enviado: demasiados mensajes seguidos. Espera un poco.</value>
+  </data>
+  <data name="ChatStoppedRefused0" xml:space="preserve">
+    <value>{0} lo ha rechazado</value>
+  </data>
+  <data name="ChatStoppedTooMuch0" xml:space="preserve">
+    <value>{0} dice que recibe demasiadas solicitudes</value>
+  </data>
+  <data name="ChatStoppedSignIn0" xml:space="preserve">
+    <value>{0} ya no acepta tu inicio de sesión</value>
+  </data>
+  <data name="ChatStoppedElsewhere0" xml:space="preserve">
+    <value>Tu chat de {0} está abierto en otro sitio</value>
+  </data>
+  <data name="ChatStoppedNoAnswer0" xml:space="preserve">
+    <value>No se puede conectar con {0}</value>
+  </data>
+  <data name="ChatStoppedBody" xml:space="preserve">
+    <value>Scarlett se ha detenido y no volverá a intentarlo por su cuenta.</value>
+  </data>
+  <data name="XboxChat" xml:space="preserve">
+    <value>Chat de Xbox</value>
+  </data>
+  <data name="XboxChatDescription" xml:space="preserve">
+    <value>Lee y responde a tus amigos de Xbox en la página Amigos. No es oficial ni está aprobado por Microsoft.</value>
+  </data>
+  <data name="XboxChatNeedsAccount" xml:space="preserve">
+    <value>Primero inicia sesión en Xbox</value>
+  </data>
+  <data name="XboxChatIsOff" xml:space="preserve">
+    <value>El chat de Xbox está desactivado. Puedes activarlo en Ajustes → Cuentas.</value>
   </data>
   <data name="ChatToast" xml:space="preserve">
     <value>{0}: {1}</value>
@@ -5098,5 +5186,21 @@
   <data name="SteamNotSignedInShort" xml:space="preserve">
     <value>Sin sesión en Steam</value>
     <comment>SteamWait.cs — before SteamStartsWhen: signing in to Steam in Scarlett would start the download now</comment>
+  </data>
+  <data name="0NeedsAnUpdateBeforeItStarts" xml:space="preserve">
+    <value>{0} necesita una actualización para poder iniciarse</value>
+    <comment>LaunchSurface.cs — asked after Play; {0} = the game. The button is UpdateNow</comment>
+  </data>
+  <data name="0IsStillUpdating" xml:space="preserve">
+    <value>{0} todavía se está actualizando. Míralo en Biblioteca → Descargas.</value>
+    <comment>LaunchSurface.cs — Play pressed while the game's update is downloading; {0} = the game</comment>
+  </data>
+  <data name="EpicSignInKept0FromStarting" xml:space="preserve">
+    <value>No se pudo iniciar sesión en Epic, así que {0} no se inició. Comprueba la conexión o vuelve a iniciar sesión en Ajustes → Cuentas.</value>
+    <comment>LaunchSurface.cs — {0} = the game</comment>
+  </data>
+  <data name="EpicCouldntStart0" xml:space="preserve">
+    <value>El descargador de Epic no pudo iniciar {0}. Inténtalo de nuevo o reinicia Scarlett.</value>
+    <comment>LaunchSurface.cs — Epic's downloader didn't start the game, for a reason Scarlett doesn't know; {0} = the game</comment>
   </data>
 </root>

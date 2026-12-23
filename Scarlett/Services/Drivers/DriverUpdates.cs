@@ -325,9 +325,10 @@ namespace Scarlett.Services.Drivers
         private static async Task<DriverInstallBlock> RunElevatedAsync(List<DriverBatchItem> items, Guid run, string holdFile, Action<DriverOffer, DriverScriptResult, string?> ended)
         {
             var heldFor = DriverInstallBlock.None;
-            if (DriverScripts.InstallBatch(items, run, holdFile) is not { } script || ElevatedCommand.Arguments(script) is not { } arguments)
+            using var staged = DriverScripts.InstallBatch(items, run, holdFile) is { } script ? ElevatedScripts.Stage(script, "[Drivers] install") : null;
+            if (staged == null)
             {
-                DebugLogger.Log($"[Drivers] the install script for {items.Count} drivers can't be started (too long, or a value isn't safe)");
+                DebugLogger.Log($"[Drivers] the install script for {items.Count} drivers can't be started (a value isn't safe, or it couldn't be written)");
                 foreach (var i in items) ended(i.Offer, DriverScriptResult.CouldNotStart, null);
                 return heldFor;
             }
@@ -337,7 +338,7 @@ namespace Scarlett.Services.Drivers
             try
             {
                 // Off the UI thread: Process.Start waits for the admin prompt.
-                process = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", arguments)
+                process = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", staged.Arguments)
                 {
                     UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
                 }));
@@ -563,16 +564,13 @@ namespace Scarlett.Services.Drivers
 
         private static async Task<(DriverScriptResult Result, IReadOnlyDictionary<string, string> Lines)> RunAsync(string script, Guid run, string what, Action approved, Action? eachSecond = null)
         {
-            if (ElevatedCommand.Arguments(script) is not { } arguments)
-            {
-                DebugLogger.Log($"[Drivers] the {what} script ({script.Length} characters) is too long for Windows to start");
-                return (DriverScriptResult.CouldNotStart, new Dictionary<string, string>());
-            }
+            using var staged = ElevatedScripts.Stage(script, $"[Drivers] {what}");
+            if (staged == null) return (DriverScriptResult.CouldNotStart, new Dictionary<string, string>());
             int? startError = null, exitCode = null;
             try
             {
                 // Off the UI thread: Process.Start waits for the admin prompt.
-                using var p = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", arguments)
+                using var p = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", staged.Arguments)
                 {
                     UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
                 }));
