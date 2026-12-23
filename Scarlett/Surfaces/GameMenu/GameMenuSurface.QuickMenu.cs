@@ -139,6 +139,7 @@ namespace Scarlett.Surfaces
             try
             {
                 var (display, pixelsPerUnit, _) = GameSurfaceWindow.Measure(target);
+                _menuRoom = pixelsPerUnit > 0 ? display.Width / pixelsPerUnit : 0;
                 _menuSidebarWidth = QuickMenu.SidebarWidth(pixelsPerUnit > 0 ? display.Width / pixelsPerUnit : double.NaN, SidebarMinWidth, SidebarMaxWidth);
                 if (_quickWindow == null)
                 {
@@ -636,6 +637,7 @@ namespace Scarlett.Surfaces
             _cardHintsNormal = _cardHintsBoard = _cardHintsEdit = _cardHintsPanel = null;
             _cardHintsHost = null;
             _menuGrabbed = null;
+            ForgetLevels();
             _menuTabMarks.Clear();
             _menuReadouts.Clear();
             _menuSheets.Clear();
@@ -672,11 +674,12 @@ namespace Scarlett.Surfaces
             try
             {
                 var (display, pixelsPerUnit, _) = GameSurfaceWindow.Measure(_menuHwnd);
+                _menuRoom = pixelsPerUnit > 0 ? display.Width / pixelsPerUnit : 0;
                 double width = QuickMenu.SidebarWidth(pixelsPerUnit > 0 ? display.Width / pixelsPerUnit : double.NaN, SidebarMinWidth, SidebarMaxWidth);
                 if (Math.Abs(width - _menuSidebarWidth) > 0.5)
                 {
                     _menuSidebarWidth = width;
-                    if (_menuSidebar != null) _menuSidebar.Width = width;
+                    if (_menuSidebar != null) _menuSidebar.Width = CardWidth;
                     FitMenuList();
                 }
                 var bounds = _quickWindow.ShowSidebar(_menuHwnd, QuickWindowWidth);

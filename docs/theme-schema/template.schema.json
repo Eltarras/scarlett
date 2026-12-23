@@ -1364,6 +1364,8 @@
             "gameMenu.quickPowerTileHeight",
             "gameMenu.quickSliderKnobSize",
             "gameMenu.quickSliderBarHeight",
+            "gameMenu.levelColumnWidth",
+            "gameMenu.levelTrackWidth",
             "achievementPopup.edge",
             "achievementPopup.side",
             "keyPicker.keySize",

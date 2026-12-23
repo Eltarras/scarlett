@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Brightness and volume are sliders in the menu, on every tab.** Quick access (over a game and on Home) and the
+  in-game menu have both in a slim column down their left side, brightness over volume. Move to one like anything else
+  in the menu, press A to select it, change it with up and down, and press A or B when you are done. You can also drag
+  them with a finger, and tap the volume icon to mute. They are one level for everything, never a game's own. Their
+  tiles and rows in Command Center, Performance and System are gone, and the other tiles move up; a board you arranged
+  keeps its order. The Game Bar widget keeps its own. Not tried on a handheld yet. Suggested by Cryptosporidium96 on
+  Discord.
+
 - **APU power is shown on more devices.** The performance overlay and Command Center showed "—" for APU power on some
   handhelds, an original ROG Ally among them. Scarlett asked Windows for one energy meter by name ("Apu Power"), which
   not every device has. It now looks through the meters Windows lists, and where that one is missing it reads the

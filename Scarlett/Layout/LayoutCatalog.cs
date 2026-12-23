@@ -950,6 +950,7 @@ namespace Scarlett.Layout
             "gameMenu.boardColumnGap", "gameMenu.boardCardGap", "gameMenu.cardPadX", "gameMenu.cardPadY", "gameMenu.settingsDetailHeight",
             "gameMenu.settingsTopPad", "gameMenu.quickAppIconSize", "gameMenu.quickAppTileWidth", "gameMenu.quickPowerTileHeight",
             "gameMenu.quickSliderKnobSize", "gameMenu.quickSliderBarHeight",
+            "gameMenu.levelColumnWidth", "gameMenu.levelTrackWidth",
             "achievementPopup.edge", "achievementPopup.side",
             "keyPicker.keySize", "keyPicker.gap",
             "shell.contentTop", "shell.contentBottom", "shell.bladeWidth", "shell.bladeCurve",
