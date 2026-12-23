@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Living-room PC: Scarlett no longer opens again when you go to the desktop.** On a PC that starts in Xbox mode,
+  Windows holds startup apps back until you first switch to the desktop. With Start Scarlett at sign-in on, that
+  opened Scarlett full screen just after you had left it, or brought it back to the front. That late start is now
+  ignored once Scarlett has run since you signed in; signing in to the desktop still opens Scarlett. Not tried on a PC
+  yet. Reported by KI FUSEDGHOST on Discord.
+
 - **Add a whole folder of games at once.** Library → Add a game → **Scan a folder for games**: open the folder your
   games are in with the controller, choose Scan this folder, and Scarlett lists the games in it and its subfolders.
   Add all takes every one, or A adds one and stays in the list for the next. Each game folder is one game, named after

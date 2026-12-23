@@ -21,6 +21,14 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AStartHeldBackUntilTheSwitchToTheDesktopDoesNotReopenScarlett()
+        {
+            Assert.True(DesktopModeRules.OpensAtSignIn(livingRoom: true, ranSinceSignIn: false));
+            Assert.False(DesktopModeRules.OpensAtSignIn(livingRoom: true, ranSinceSignIn: true));
+            Assert.False(DesktopModeRules.OpensAtSignIn(livingRoom: false, ranSinceSignIn: false));
+        }
+
+        [Fact]
         public void SwitchToDesktopStaysInTheBackgroundOnlyWhereItMayAndXboxModeIsOn()
         {
             Assert.Equal(DesktopSwitch.Background, DesktopModeRules.ForSwitch(mayRunInBackground: true, xboxModeOn: true));
