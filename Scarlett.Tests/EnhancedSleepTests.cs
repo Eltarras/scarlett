@@ -285,14 +285,25 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void DoNothingIsNeverRecordedAsAnOriginal()
+        public void DoNothingLeftByARemovedScarlettGoesBackToSleep()
         {
             var (store, marker, plans) = Setup();
-            store.Values[Silent] = (0, 1);
+            store.Values[Silent] = (0, 0);
             plans.Take();
-            Assert.Equal(new ButtonAction(null, 1), marker.Saved![Silent]);
+            Assert.Equal(new ButtonAction(null, null), marker.Saved![Silent]);
             plans.Restore("test");
             Assert.Equal((1u, 1u), store.Values[Silent]);
+        }
+
+        [Fact]
+        public void DoNothingOnOnePowerSourceIsThePlayersOwn()
+        {
+            // Scarlett always writes both, so this can't be left over from it.
+            var (store, _, plans) = Setup();
+            store.Values[Silent] = (0, 1);
+            plans.Take();
+            plans.Restore("test");
+            Assert.Equal((0u, 1u), store.Values[Silent]);
         }
 
         [Fact]

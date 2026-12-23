@@ -61,7 +61,9 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   suspends your games before the device sleeps, or keeps running downloads going with the screen dark and sleeps
   when they finish. After a one-time set-up (**Turn the screen off** under **Download mode**, one administrator
   approval), download mode switches the screen off completely; without it, it shows a black screen at the lowest
-  brightness.
+  brightness. While Scarlett handles the power button, a small hidden Windows task waits in the background and gives
+  the button back to Windows if Scarlett is ended completely or removed, or at the next sign-in after a power loss. It
+  uses about 9 MB of memory and goes away when Scarlett gives the button back.
   **Hibernate** (experimental) then saves everything in memory to the drive and cuts all power, so the device
   uses almost no battery however long it sleeps, with your suspended games still ready to resume.
   **Standard hibernate** cuts power about a minute after every sleep. **Adaptive hibernate** learns when and how

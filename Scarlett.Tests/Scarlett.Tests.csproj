@@ -207,6 +207,7 @@
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonPipe.cs" Link="Sleep/PowerButtonPipe.cs" />
     <Compile Include="../Scarlett/Services/Sleep/LivenessWatch.cs" Link="Sleep/LivenessWatch.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonPlans.cs" Link="Sleep/PowerButtonPlans.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/PowerButtonGuardTask.cs" Link="Sleep/PowerButtonGuardTask.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonProtocol.cs" Link="Sleep/PowerButtonProtocol.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonReport.cs" Link="Sleep/PowerButtonReport.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonOwnership.cs" Link="Sleep/PowerButtonOwnership.cs" />

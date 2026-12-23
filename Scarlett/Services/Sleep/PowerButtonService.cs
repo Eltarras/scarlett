@@ -45,6 +45,8 @@ namespace Scarlett.Services.Sleep
         private static bool _running, _gaveUp;
         // Scarlett is closing (Close): the daemon is not started again, whatever asks.
         private static volatile bool _closed;
+        // Windows has asked Scarlett and the daemon to close (sign-out, shutdown, an update or uninstall).
+        private static volatile bool _windowsEnding;
         private static string? _aumid, _stateFolder;
 
         /// <summary>
@@ -144,6 +146,18 @@ namespace Scarlett.Services.Sleep
         }
 
         /// <summary>
+        /// Windows asks its apps to close (true), or has called it off (false). The daemon gives the button back and ends on
+        /// the same message, a moment before or after Scarlett gets it. Until Scarlett is closed as well no new one is
+        /// started: an update or uninstall would end that one without asking it, with the button still Scarlett's.
+        /// Any thread.
+        /// </summary>
+        public static void WindowsEnding(bool ending)
+        {
+            if (ending && _running && !_windowsEnding) PowerButtonLog.Log("Windows is closing Scarlett; no new daemon is started");
+            _windowsEnding = ending;
+        }
+
+        /// <summary>
         /// Scarlett is closing: stop for good. Closing saves settings (Windows' left edge swipe goes back), and the
         /// settings-changed handler from Start then asked Apply to match the setting again, which, with Enhanced sleep
         /// on, started a new daemon half a second after this one was told to stop. Nothing starts one after this.
@@ -200,7 +214,10 @@ namespace Scarlett.Services.Sleep
                 PowerButtonLog.Log($"the daemon{(known > 0 ? $" ({known})" : "")} is still running; leaving the power button to it, it gives the button back when it exits");
                 return;
             }
-            if (plans.HasMarker) plans.Restore(why);
+            if (!plans.HasMarker) return;
+            plans.Restore(why);
+            // The daemon went without cleaning up: its guard has the same values, and has nothing left to wait for.
+            PowerButtonGuard.Remove(_aumid!);
         }
 
         /// <summary>Bounded: a queued line on the open channel, or a one-off connection with a 1 s write.</summary>
@@ -258,6 +275,7 @@ namespace Scarlett.Services.Sleep
                 {
                     if (!DaemonRunning())
                     {
+                        if (_windowsEnding) { Thread.Sleep(200); continue; }
                         // The daemon gives the button back when Windows shuts down: don't take it again on the way out.
                         if (!first && GetSystemMetrics(0x2000 /*SM_SHUTTINGDOWN*/) != 0) { PowerButtonLog.Log("Windows is shutting down; not restarting the daemon"); return; }
                         if (!first && !Budget.TryConsume(DateTime.UtcNow)) { GiveUp(generation); return; }
@@ -441,7 +459,11 @@ namespace Scarlett.Services.Sleep
             }
             PowerButtonLog.Log("the daemon keeps stopping; Enhanced sleep is off until Scarlett restarts");
             var plans = Plans();
-            if (!DaemonRunning() && plans.HasMarker) plans.Restore("giving up on the daemon");
+            if (!DaemonRunning() && plans.HasMarker)
+            {
+                plans.Restore("giving up on the daemon");
+                PowerButtonGuard.Remove(_aumid!);
+            }
             PowerButtonNotice.ShowFeaturesOff(messageBoxFallback: false);
         }
 

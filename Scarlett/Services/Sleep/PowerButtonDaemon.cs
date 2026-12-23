@@ -26,11 +26,13 @@ namespace Scarlett.Services.Sleep
     /// virtual display, see <c>PanelOff</c>), every time the daemon acts on its own (sleeping for an unanswered press,
     /// restarting a crashed Scarlett, exiting) it first puts the display layout back to "built-in only", so a hung or
     /// dead Scarlett never leaves the player in front of a panel that is off. Only SetDisplayConfig, on a worker thread
-    /// and bounded; no scheduled task, and the marker stays for Scarlett's next start to finish the cleanup.
+    /// and bounded; none of the panel's own scheduled tasks, and the marker stays for Scarlett's next start to finish the cleanup.
     /// Who owns the button is decided by <see cref="PowerButtonOwnership"/>: on an Xbox Ally the HID button is heard
     /// through raw input and the button is taken at once; on other models (the ROG Ally and Ally X, whose ACPI button raw
     /// input can't see) the daemon first listens, through raw input and the kernel's power events
     /// (<see cref="PowerButtonTrace"/>), and only takes the button once it has heard it. This class runs its commands.
+    /// While the button is Scarlett's, a Windows task outside the package waits for this process to be gone and puts the
+    /// plans back if it couldn't itself (<see cref="PowerButtonGuard"/>).
     /// </summary>
     internal static class PowerButtonDaemon
     {
@@ -99,7 +101,9 @@ namespace Scarlett.Services.Sleep
                 return 0;
             }
 
-            _plans = new PowerButtonPlans(new WindowsPowerPlans(), new PlanMarkerFile(Path.Combine(parsed.StateFolder, PowerButtonProtocol.MarkerFileName)));
+            var hibernate = new PlanMarkerFile(Path.Combine(parsed.StateFolder, HibernateTimeoutPlans.MarkerFileName));
+            _plans = new PowerButtonPlans(new WindowsPowerPlans(), new PlanMarkerFile(Path.Combine(parsed.StateFolder, PowerButtonProtocol.MarkerFileName)),
+                new PowerButtonGuard(parsed.Aumid, hibernate.Load));
             AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             {
                 PowerButtonLog.Log($"daemon crashed: {e.ExceptionObject}");
