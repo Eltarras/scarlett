@@ -52,7 +52,7 @@ namespace Scarlett.Tests
 
         private PluginLibrary Library() => new(() => _games, game => game.Name == "Hades" ? 3600 : null, () => _version);
 
-        private PluginRuntime Start(string script, string permissions = Contributions, TimeSpan? uiBudget = null)
+        private PluginRuntime Start(string script, string permissions = Contributions, bool realBudget = false)
         {
             var files = new MemoryPackageFiles(new Dictionary<string, string>
             {
@@ -61,7 +61,7 @@ namespace Scarlett.Tests
             });
             var manifest = PluginManifest.Parse(Encoding.UTF8.GetBytes(PluginPackageTests.Manifest(permissions: permissions)), new List<LayoutProblem>())!;
             var runtime = new PluginRuntime(new PluginLoad(manifest, script, new string('a', 64), files), new PluginStorage(_data),
-                TestSink.Services(_bus, _sink, Library(), uiBudget));
+                TestSink.Services(_bus, _sink, Library(), realBudget));
             _started.Add(runtime);
             runtime.Start();
             return runtime;
@@ -241,7 +241,7 @@ namespace Scarlett.Tests
         [Fact]
         public void AnOnRunThatNeverEndsIsAStrikeAfterTheUiBudget()
         {
-            var runtime = Start("scarlett.gameActions.add({ id: 'spin', label: 'Spin', onRun: () => { while (true) {} } });", uiBudget: PluginLimits.UiBudget);
+            var runtime = Start("scarlett.gameActions.add({ id: 'spin', label: 'Spin', onRun: () => { while (true) {} } });", realBudget: true);
             Assert.True(TestSink.Wait(() => _sink.Actions.Count == 1));
             var started = DateTime.UtcNow;
             runtime.RunAction("spin", Info(_games[0]));
