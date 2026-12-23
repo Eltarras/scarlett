@@ -46,7 +46,7 @@ namespace Scarlett.Surfaces
         private readonly FrameworkElement? _typeGlyph;
         /// <summary>While the service refused: what happened, over the messages, and Try again in the replies' place.</summary>
         private readonly Border _stopNote;
-        private readonly TextBlock _stopTitle;
+        private readonly TextBlock _stopTitle, _stopBody;
         private readonly StackPanel _stopRow = new() { Orientation = Orientation.Horizontal, Spacing = 8, Visibility = Visibility.Collapsed };
         private readonly List<Border> _stopChips = new();
         private DispatcherQueueTimer? _typingEnds;
@@ -111,7 +111,7 @@ namespace Scarlett.Surfaces
             _stopTitle = new TextBlock { FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, TextWrapping = TextWrapping.Wrap };
             var said = new StackPanel { Spacing = 2 };
             said.Children.Add(_stopTitle);
-            said.Children.Add(new TextBlock { Text = L10n.Get("ChatStoppedBody"), FontSize = TypeRamp.BodySmall, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.TextSecondary) });
+            said.Children.Add(_stopBody = new TextBlock { FontSize = TypeRamp.BodySmall, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.TextSecondary) });
             var stop = new Grid { ColumnSpacing = 12 };
             stop.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             stop.ColumnDefinitions.Add(new ColumnDefinition());
@@ -455,10 +455,17 @@ namespace Scarlett.Surfaces
             foreach (var part in _bottom.Children)
                 if (part != _stopRow && part != _repliesScroll) part.Visibility = stopped ? Visibility.Collapsed : Visibility.Visible;
             if (_repliesScroll != null) _repliesScroll.Visibility = stopped || _compact ? Visibility.Collapsed : Visibility.Visible;
+            if (stopped) _stopBody.Text = _model.Stopped switch
+            {
+                ChatStop.Refused => L10n.Format("ChatStoppedRefusedBody0", Friend.ServiceName),
+                ChatStop.SignInEnded => L10n.Format("ChatStoppedSignInBody0", Friend.ServiceName),
+                ChatStop.TurnedOff => L10n.Format("ChatStoppedOffBody0", Friend.ServiceName),
+                _ => L10n.Get("ChatStoppedBody"),
+            };
             if (stopped) _stopTitle.Text = L10n.Format(_model.Stopped switch
             {
                 ChatStop.TooMuch => "ChatStoppedTooMuch0", ChatStop.SignInEnded => "ChatStoppedSignIn0", ChatStop.Elsewhere => "ChatStoppedElsewhere0",
-                ChatStop.NoAnswer => "ChatStoppedNoAnswer0", ChatStop.Often => "ChatStoppedOften0", _ => "ChatStoppedRefused0",
+                ChatStop.NoAnswer => "ChatStoppedNoAnswer0", ChatStop.Often => "ChatStoppedOften0", ChatStop.TurnedOff => "ChatStoppedOff0", _ => "ChatStoppedRefused0",
             }, Friend.ServiceName);
             double opacity = _model.Sending ? 0.5 : 1;
             foreach (var chip in _replyChips) chip.Opacity = opacity;

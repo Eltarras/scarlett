@@ -23,12 +23,14 @@ namespace Scarlett.Services.Library
         private ChatSocket() { }
 
         /// <summary>Connects, within <paramref name="within"/>. Throws when it can't, without the address in what it says.</summary>
-        public static async Task<ChatSocket> ConnectAsync(Uri address, string? protocol, TimeSpan within, CancellationToken ct)
+        /// <param name="agent">What Scarlett calls itself; null for nothing.</param>
+        public static async Task<ChatSocket> ConnectAsync(Uri address, string? protocol, TimeSpan within, CancellationToken ct, string? agent = null)
         {
             var socket = new ChatSocket();
             try
             {
                 if (protocol != null) socket._socket.Options.AddSubProtocol(protocol);
+                if (agent != null) socket._socket.Options.SetRequestHeader("User-Agent", agent);
                 // Notices a connection that died without a word (Wi-Fi gone).
                 socket._socket.Options.KeepAliveInterval = TimeSpan.FromSeconds(60);
                 socket._socket.Options.KeepAliveTimeout = TimeSpan.FromSeconds(30);

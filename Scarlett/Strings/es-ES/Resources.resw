@@ -4965,7 +4965,7 @@
     <value>No enviado: demasiados mensajes seguidos. Espera un poco.</value>
   </data>
   <data name="ChatStoppedRefused0" xml:space="preserve">
-    <value>{0} lo ha rechazado</value>
+    <value>{0} no ha dejado a Scarlett acceder a tu chat</value>
   </data>
   <data name="ChatStoppedTooMuch0" xml:space="preserve">
     <value>{0} dice que recibe demasiadas solicitudes</value>
@@ -5026,6 +5026,57 @@
   </data>
   <data name="SteamChatShowOnline" xml:space="preserve">
     <value>Mostrarme en línea en Steam</value>
+  </data>
+  <data name="EpicChatExperimental" xml:space="preserve">
+    <value>Chat de Epic (experimental)</value>
+  </data>
+  <data name="EpicChatDescription" xml:space="preserve">
+    <value>Lee y responde a tus amigos de Epic en la página Amigos. No es oficial ni está aprobado por Epic.</value>
+  </data>
+  <data name="EpicChatNeedsAccount" xml:space="preserve">
+    <value>Inicia sesión primero en Epic Games</value>
+  </data>
+  <data name="EpicChatTitle" xml:space="preserve">
+    <value>Chatear con amigos de Epic en Scarlett</value>
+  </data>
+  <data name="EpicChatRisk" xml:space="preserve">
+    <value>No es oficial ni está aprobado por Epic</value>
+  </data>
+  <data name="EpicChatRiskBody" xml:space="preserve">
+    <value>Epic podría limitar una cuenta que lo use. No conocemos ningún caso. Puede dejar de funcionar en cualquier momento.</value>
+  </data>
+  <data name="EpicChatKey" xml:space="preserve">
+    <value>Tu primer mensaje añade una clave a tu cuenta de Epic</value>
+  </data>
+  <data name="EpicChatKeyBody" xml:space="preserve">
+    <value>Epic la necesita para aceptar mensajes. No se puede quitar: caduca sola a los 60 días. Mientras sigas escribiendo, se añade una nueva cada 30 días más o menos. Leer no añade nada.</value>
+  </data>
+  <data name="EpicChatStored" xml:space="preserve">
+    <value>La clave se guarda en el almacén seguro de Windows</value>
+  </data>
+  <data name="EpicChatStoredBody" xml:space="preserve">
+    <value>Al desactivar esto se borra de ahí y nadie puede usarla. Scarlett no guarda mensajes, solo cuándo abriste cada conversación por última vez.</value>
+  </data>
+  <data name="EpicChatOpenBody" xml:space="preserve">
+    <value>Nunca mientras juegas. Aquí no se aplica el filtro de palabras de Epic. Puedes volver a desactivarlo aquí.</value>
+  </data>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>El filtro de palabras de Epic no se aplica aquí. Puedes desactivar el chat en Ajustes → Cuentas.</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>Scarlett no volverá a intentarlo por su cuenta. Prueba más tarde o chatea en la aplicación de {0}.</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>Vuelve a iniciar sesión en {0} en Ajustes → Cuentas y prueba de nuevo.</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>Tú o tus padres podéis cambiarlo en tu cuenta de {0}. Después, prueba de nuevo.</value>
+  </data>
+  <data name="EpicChatKeyNotDeleted" xml:space="preserve">
+    <value>El chat de Epic está desactivado, pero Windows no pudo borrar su clave. Actívalo y desactívalo para volver a intentarlo.</value>
+  </data>
+  <data name="ChatStoppedOff0" xml:space="preserve">
+    <value>El chat de texto está desactivado en tus ajustes de {0}</value>
   </data>
   <data name="XboxChat" xml:space="preserve">
     <value>Chat de Xbox</value>

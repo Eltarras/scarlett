@@ -10938,7 +10938,7 @@ X / Y · X / Y
     <value>لم تُرسل: رسائل كثيرة دفعة واحدة. انتظر قليلاً.</value>
   </data>
   <data name="ChatStoppedRefused0" xml:space="preserve">
-    <value>رفض {0} الطلب</value>
+    <value>لم يسمح {0} لـ Scarlett بالوصول إلى محادثاتك</value>
   </data>
   <data name="ChatStoppedTooMuch0" xml:space="preserve">
     <value>يقول {0} إن الطلبات كثيرة جدًا</value>
@@ -10999,6 +10999,57 @@ X / Y · X / Y
   </data>
   <data name="SteamChatShowOnline" xml:space="preserve">
     <value>إظهاري متصلًا على Steam</value>
+  </data>
+  <data name="EpicChatExperimental" xml:space="preserve">
+    <value>محادثة Epic (تجريبية)</value>
+  </data>
+  <data name="EpicChatDescription" xml:space="preserve">
+    <value>اقرأ رسائل أصدقائك على Epic ورد عليها في صفحة الأصدقاء. ميزة غير رسمية ولم توافق عليها Epic.</value>
+  </data>
+  <data name="EpicChatNeedsAccount" xml:space="preserve">
+    <value>سجّل الدخول إلى Epic Games أولًا</value>
+  </data>
+  <data name="EpicChatTitle" xml:space="preserve">
+    <value>الدردشة مع أصدقاء Epic في Scarlett</value>
+  </data>
+  <data name="EpicChatRisk" xml:space="preserve">
+    <value>غير رسمية ولم توافق عليها Epic</value>
+  </data>
+  <data name="EpicChatRiskBody" xml:space="preserve">
+    <value>قد تقيّد Epic حسابًا يستخدمها. لا نعرف حالة كهذه. وقد تتوقف عن العمل في أي وقت.</value>
+  </data>
+  <data name="EpicChatKey" xml:space="preserve">
+    <value>تضيف رسالتك الأولى مفتاحًا إلى حسابك على Epic</value>
+  </data>
+  <data name="EpicChatKeyBody" xml:space="preserve">
+    <value>تحتاجه Epic لقبول الرسائل. لا يمكن إزالته: ينتهي من تلقاء نفسه بعد 60 يومًا. وما دمت تكتب، يُضاف مفتاح جديد كل 30 يومًا تقريبًا. القراءة لا تضيف شيئًا.</value>
+  </data>
+  <data name="EpicChatStored" xml:space="preserve">
+    <value>يُحفظ المفتاح في مخزن Windows الآمن</value>
+  </data>
+  <data name="EpicChatStoredBody" xml:space="preserve">
+    <value>يؤدي إيقاف هذه الميزة إلى حذفه من هناك فلا يستطيع أحد استخدامه. لا يحفظ Scarlett أي رسائل، بل وقت آخر فتح لكل محادثة فقط.</value>
+  </data>
+  <data name="EpicChatOpenBody" xml:space="preserve">
+    <value>لا تتصل أبدًا أثناء اللعب. لا يُطبَّق هنا مرشّح الكلمات من Epic. ويمكنك إيقافها من هنا في أي وقت.</value>
+  </data>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>لا يُطبَّق هنا مرشح الكلمات من Epic. يمكنك إيقاف هذا مجددًا من الإعدادات ← الحسابات.</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>لن يحاول Scarlett مجددًا من تلقاء نفسه. حاول لاحقًا، أو تحدّث في تطبيق {0} نفسه.</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>سجّل الدخول إلى {0} مجددًا من الإعدادات ← الحسابات، ثم حاول مرة أخرى.</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>يمكنك أنت أو أحد والديك تغيير ذلك في حسابك على {0}. ثم حاول مرة أخرى.</value>
+  </data>
+  <data name="EpicChatKeyNotDeleted" xml:space="preserve">
+    <value>توقفت محادثة Epic، لكن تعذّر على Windows حذف مفتاحها. شغّلها ثم أوقفها للمحاولة مرة أخرى.</value>
+  </data>
+  <data name="ChatStoppedOff0" xml:space="preserve">
+    <value>الدردشة النصية متوقفة في إعدادات {0} لديك</value>
   </data>
   <data name="XboxChat" xml:space="preserve">
     <value>محادثة Xbox</value>

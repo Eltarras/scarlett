@@ -124,10 +124,16 @@ namespace Scarlett.Surfaces
             host.Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e =>
             {
                 if (e.Setting == nameof(ScarlettSettingsData.SteamChatAccount)) ChatTurned(FriendService.Steam);
+                else if (e.Setting == nameof(ScarlettSettingsData.EpicChatAccount)) ChatTurned(FriendService.Epic);
                 else if (e.Setting == nameof(ScarlettSettingsData.XboxChatOff)) ChatTurned(FriendService.Xbox);
                 else if (e.Setting == nameof(ScarlettSettingsData.SteamChatKeepStatus)) _chatFeed.SettingChanged(FriendService.Steam);
-                // Steam's messages are on the Experimental channel only: on Stable an open connection ends now.
-                else if (e.Setting == nameof(ScarlettSettingsData.UpdateChannel)) ChatTurned(FriendService.Steam, channel: true);
+                // Steam's and Epic's messages are on the Experimental channel only: on Stable an open connection ends now.
+                else if (e.Setting == nameof(ScarlettSettingsData.UpdateChannel))
+                {
+                    ChatTurned(FriendService.Steam, channel: true);
+                    ChatTurned(FriendService.Epic, channel: true);
+                    _ = EpicChat.TidyAsync(); // and Epic's signing key goes
+                }
             }), "setting.changed (friends)");
             host.Lifetime.Defer(() => { _settle?.Stop(); EndChat(); chatFeed.SetShowing(false); }, "the Friends page's conversation");
         }
