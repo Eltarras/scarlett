@@ -125,15 +125,6 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheScriptsFitOnACommandLine()
-        {
-            Assert.NotNull(ElevatedCommand.Arguments(Standalone));
-            Assert.NotNull(ElevatedCommand.Arguments(S.RemoveScript()));
-            // Riding along in Enhanced sleep's own prompt, with the power button permission.
-            Assert.NotNull(ElevatedCommand.Arguments(PowerButtonAccess.SetupScript(Player, grant: true, RideAlong)));
-        }
-
-        [Fact]
         public void RidingAlongLeavesTheAccessScriptAndItsExitCodesAlone()
         {
             string alone = PowerButtonAccess.SetupScript(Player, grant: true);

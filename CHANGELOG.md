@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Choosing Scarlett under Performance control is no longer blocked by Microsoft Defender.** Defender could take the
+  command Scarlett asked Windows to run as administrator for malware (Trojan:Win32/ClickFix.DBU!MTB), because it was a
+  hidden PowerShell unpacking a compressed script. No admin prompt came, and Scarlett said it was declined. The script
+  now goes in a readable file, and the command only checks that the file is exactly what Scarlett wrote before running
+  it. The same goes for every other step that asks for an admin prompt: the frame counter's and Enhanced sleep's setup,
+  the gamepad tasks, driver installs and the Xbox button setup. If Windows or security software still blocks the
+  switch, Scarlett now says so. The switch to Scarlett was tried on a Legion Go 2; the other steps were not
+  ([#394](https://github.com/Eltarras/scarlett/issues/394)).
+
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.
   Scarlett now makes sure for a moment that it has the focus, and asks for it again if the game or Game Bar took it
