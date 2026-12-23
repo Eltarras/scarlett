@@ -375,9 +375,9 @@ namespace Scarlett.Surfaces
         private IReadOnlyList<PadRow> GraphicsSettingsRows()
         {
             var amd = AmdGraphics.Read();
-            if (!amd.Fsr4.Supported && !amd.Rsr.Supported && !amd.FrameGen.Supported && !amd.Sharpening.Supported) return [];
+            if (!amd.Fsr4.Supported && !amd.Rsr.Supported && !amd.Rsr.Waiting && !amd.FrameGen.Supported && !amd.Sharpening.Supported) return [];
             // Without the AMD driver's support a row can't be used ("Not available" before, now with the reason).
-            string? Unsupported(AmdGraphics.Feature f) => f.Supported ? null : L10n.Get("NotAvailableWithThisGraphicsDriver");
+            string? Unsupported(AmdGraphics.Feature f) => f.Supported || f.Waiting ? null : L10n.Get("NotAvailableWithThisGraphicsDriver");
             string? Needs(AmdGraphics.Feature f, string parent) => Unsupported(f) ?? (f.On ? null : L10n.Format("Needs0", L10n.Get(parent)));
             string Amount(AmdGraphics.Feature f) => !f.Supported || !f.On || f.Max <= f.Min ? "—" : $"{100 * (f.Sharpness - f.Min) / (f.Max - f.Min)}%";
             int Nudge(AmdGraphics.Feature f, int dir) => Math.Clamp(f.Sharpness + dir * Math.Max(1, (f.Max - f.Min) / 10), f.Min, f.Max);
@@ -392,8 +392,8 @@ namespace Scarlett.Surfaces
                     Adjust = _ => Report(AmdGraphics.SetFsr4(!AmdGraphics.Read().Fsr4.On)) },
                 new() { Label = L10n.Get("RSRRadeonSuperResolution"), Glyph = "",
                     Detail = L10n.Get("RSRRadeonSuperResolutionDescription"),
-                    IsOn = () => AmdGraphics.Read().Rsr.On, Blocked = () => Unsupported(AmdGraphics.Read().Rsr),
-                    Adjust = _ => Report(AmdGraphics.SetRsr(!AmdGraphics.Read().Rsr.On, null)) },
+                    IsOn = () => AmdGraphics.Read().Rsr.Wanted, Blocked = () => Unsupported(AmdGraphics.Read().Rsr),
+                    Adjust = _ => Report(AmdGraphics.SetRsr(!AmdGraphics.Read().Rsr.Wanted, null)) },
                 new() { Label = L10n.Get("RSRSharpness"), Glyph = "",
                     Stepper = true, Indent = true, Blocked = () => Needs(AmdGraphics.Read().Rsr, "RSRRadeonSuperResolution"),
                     Value = () => Amount(AmdGraphics.Read().Rsr),

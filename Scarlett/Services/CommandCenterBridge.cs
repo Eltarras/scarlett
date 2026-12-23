@@ -395,7 +395,7 @@ namespace Scarlett.Services
         private static JsonObject Gfx()
         {
             var g = AmdGraphics.Read();
-            static JsonObject F(AmdGraphics.Feature f) => new() { ["sup"] = f.Supported, ["on"] = f.On, ["sharp"] = f.Sharpness, ["min"] = f.Min, ["max"] = f.Max };
+            static JsonObject F(AmdGraphics.Feature f) => new() { ["sup"] = f.Supported || f.Waiting, ["on"] = f.Wanted, ["sharp"] = f.Sharpness, ["min"] = f.Min, ["max"] = f.Max };
             var l = g.FrameLimit;
             // While Scarlett's own limiter paces the game in front the driver's limit is off: the limit shown is the library's.
             var limiter = FrameLimiter.GameLimiter.Front;

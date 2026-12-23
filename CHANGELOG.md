@@ -5,6 +5,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Legion Go 2: RSR and AFMF should no longer need AMD Software open.** Lenovo's graphics driver only takes these
+  changes while AMD Software's background service runs, and can't even say it has RSR without it, so Scarlett hid RSR.
+  Scarlett now starts that service by itself, without a window, a little after it opens or the screen comes on, and
+  waits if a game is loading. RSR stays in the in-game menu and Settings until the driver has answered, and a game preset's RSR is set as
+  soon as it does. A change the driver turns down is tried again for a few seconds, and one made as the screen goes off
+  waits until it is back on. The frame rate limit is also
+  written so that this driver takes it at once: until now it could switch on with an earlier number, such as 60 in
+  place of 30. The service takes some memory; how much on a Legion Go 2 hasn't been measured. Not tried on the device
+  yet. Devices with AMD's own desktop install, such as the ROG Ally, work as before.
+
 - **Friends: three faults fixed.** At a larger Interface size the picked friend's game had so little room beside its art
   that the title broke in the middle of a word ("Hade / s") and the lines around it were cut off; the art is now smaller
   there. A long name under it ends in "…" instead of being cut through a letter. And when Steam, Epic or Xbox doesn't
