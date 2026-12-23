@@ -169,10 +169,10 @@ namespace Scarlett.Surfaces
         public bool Sending => _outgoing.Any(o => o.State == ChatLineState.Sending);
 
         /// <summary>A message the service took that no read has been able to check yet: the next one settles it.</summary>
-        public bool HasUnconfirmed => _outgoing.Any(o => o.State == ChatLineState.Unconfirmed);
+        public bool HasUnconfirmed => _onlyLive.Count > 0 || _outgoing.Any(o => o.State == ChatLineState.Unconfirmed);
 
         /// <summary>Something here would be lost with this model: a message on its way or not sent, or words in the box.</summary>
-        public bool HasUnsent => _outgoing.Count > 0 || Draft.Length > 0;
+        public bool HasUnsent => _outgoing.Count > 0 || _onlyLive.Count > 0 || Draft.Length > 0;
 
         /// <summary>The service has older messages before the first one shown.</summary>
         public bool HasOlder => _continuation != null;
@@ -352,6 +352,8 @@ namespace Scarlett.Surfaces
             DateTimeOffset? from = newest && page.Count > 0 ? page.Min(m => m.At) : null;
             // The newest page covers its own time: what it no longer lists there was deleted, unless it came after the page was asked for.
             var kept = _received.Where(m => !ids.Contains(m.Id) && (!(from is DateTimeOffset start && m.At >= start) || (_arrived.TryGetValue(m.Id, out int read) && number <= read))).ToList();
+            // An empty page covers all time, for what was sent from here and only came by itself.
+            if (newest && page.Count == 0) kept.RemoveAll(m => _onlyLive.ContainsKey(m.Id) && number > _arrived.GetValueOrDefault(m.Id));
             var added = new HashSet<string>(StringComparer.Ordinal);
             kept.AddRange(page.Where(m => added.Add(m.Id)));
             var gone = _received.Select(m => m.Id).Except(kept.Select(m => m.Id)).ToList();
@@ -365,7 +367,8 @@ namespace Scarlett.Surfaces
                     _outgoing.Add(o);
                 }
             Settle();
-            foreach (string id in ids) _onlyLive.Remove(id);
+            // Listed, or from before this page: nothing more to find out.
+            foreach (string id in _onlyLive.Keys.Where(id => ids.Contains(id) || (newest && number > _arrived.GetValueOrDefault(id))).ToList()) _onlyLive.Remove(id);
         }
 
         /// <summary>What was sent from here and the service now lists isn't shown twice.</summary>
@@ -385,7 +388,7 @@ namespace Scarlett.Surfaces
             {
                 _outgoing.Remove(o);
                 if (_arrived.ContainsKey(listed.Id)) _onlyLive[listed.Id] = o;
-                foreach (var other in _outgoing) other.Before.Add(listed.Id);
+                foreach (var other in _outgoing.Concat(_onlyLive.Values)) if (other != o) other.Before.Add(listed.Id);
                 // Its words had gone back in the box to try again: they arrived after all.
                 if (o.State == ChatLineState.Failed && Draft == o.Text)
                 {
@@ -459,9 +462,10 @@ namespace Scarlett.Surfaces
             ChatSend answer;
             try { answer = await _send(o.Text); }
             catch { answer = ChatSend.Failed; }
-            if (!_outgoing.Contains(o)) return; // a read has listed it meanwhile
+            if (!Open(o)) return; // a read has listed it meanwhile
             if (answer is not (ChatSend.Accepted or ChatSend.Unanswered))
             {
+                if (!_outgoing.Contains(o)) return; // it came by itself, whatever the answer says
                 o.Why = answer;
                 MarkNotSent(o);
                 // Sent with the Send button and the cursor hasn't moved since: one press tries again.
@@ -473,7 +477,7 @@ namespace Scarlett.Surfaces
             if (answer == ChatSend.Accepted && (o.Id = _sentId?.Invoke()) != null)
             {
                 Settle(); // it may have come by itself before this answer
-                if (!_outgoing.Contains(o)) { Changed?.Invoke(); return; }
+                if (!_outgoing.Contains(o)) Changed?.Invoke();
             }
             o.ReadsBefore = _reads;
             // Still shown as sending until the conversation lists it (Merge takes it out then): only then has it really gone.
@@ -484,22 +488,30 @@ namespace Scarlett.Surfaces
                 var reading = RefreshAsync();
                 LastRead = reading;
                 read = await reading;
-                if (!_outgoing.Contains(o)) return;
+                if (!Open(o)) return;
             }
-            if (!read) o.State = ChatLineState.Unconfirmed; // nobody knows yet: the next read that works says
-            else if (o.State != ChatLineState.Unlisted) MarkNotListed(o); // a read may have said so already
+            if (!_outgoing.Contains(o)) return; // it came by itself, and no read has worked since: the next one says
+            // A read may have said already that it isn't listed.
+            if (o.State != ChatLineState.Unlisted)
+            {
+                if (read) MarkNotListed(o);
+                else o.State = ChatLineState.Unconfirmed; // nobody knows yet: the next read that works says
+            }
             Changed?.Invoke();
-            if (_follow && answer == ChatSend.Accepted) LastFollow = FollowAsync(o);
+            if (_follow && answer == ChatSend.Accepted) LastFollow = FollowAsync();
         }
 
+        /// <summary>No read has listed it yet, whether or not it came by itself.</summary>
+        private bool Open(Outgoing o) => _outgoing.Contains(o) || _onlyLive.ContainsValue(o);
+
         /// <summary>One at a time, for the newest message: each read looks for all of them.</summary>
-        private async Task FollowAsync(Outgoing o)
+        private async Task FollowAsync()
         {
             int mine = ++_follows;
             foreach (var wait in FollowWaits)
             {
                 await Wait(wait);
-                if (mine != _follows || !_outgoing.Contains(o)) return;
+                if (mine != _follows || !_outgoing.Any(other => other.State is ChatLineState.Unconfirmed or ChatLineState.Unlisted)) return;
                 await RefreshAsync();
             }
         }
