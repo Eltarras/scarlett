@@ -187,7 +187,12 @@ namespace Scarlett.Services.Updates
             if (job is { State: DownloadState.Done, Updates: { } game })
             {
                 // Legendary leaves its record of an unfinished download when it found nothing left to fetch: it is through.
-                if (game.Source == GameSource.Epic) Legendary.ForgetHalfDone(game.SourceId);
+                if (game.Source == GameSource.Epic)
+                {
+                    Legendary.ForgetHalfDone(game.SourceId);
+                    // Nor does it write down the new version then: what the last check found is done with all the same.
+                    if (SettingsStore.Data.EpicUpdatesFound.Remove(game.SourceId)) SettingsStore.Save();
+                }
                 _all = new(_all); // the game can be played at once, before the library has been looked through
                 _all.Remove(game.Key);
                 _xbox = new(_xbox);
