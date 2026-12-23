@@ -5,6 +5,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The memory a suspended game frees is shown rounded.** The note after suspending a game read like "2.0974502563476562
+  GB of memory freed"; it now reads "2.1 GB".
+
 - **Pictures take less memory.** The game art in the in-game menu and Quick access is kept for the last few pictures
   instead of every one shown since Scarlett started. The Quick Resume screen and the screenshot viewer let go of their
   picture when they close, and fewer of the blurred backgrounds behind Game Pass and the Store are kept. Art or an app

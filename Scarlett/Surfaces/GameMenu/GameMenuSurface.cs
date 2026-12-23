@@ -1338,7 +1338,7 @@ namespace Scarlett.Surfaces
             _homeSurface.RefreshQuickResume();
             _homeSurface.FocusLastQuickResume();
             ShowToast(freed > 0
-                ? L10n.Format("0Suspended1GBOfMemoryFreed", g.Name, freed / 1073741824.0)
+                ? L10n.Format("0Suspended1GBOfMemoryFreed", g.Name, (freed / 1073741824.0).ToString("0.0"))
                 : L10n.Format("0Suspended", g.Name));
         }
 

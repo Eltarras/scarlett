@@ -2202,7 +2202,7 @@ namespace Scarlett.Surfaces
             RefreshQuickResumeUi();
             var freed = QuickResume.Games.FirstOrDefault(x => x.Key == g.Key)?.FreedBytes ?? 0;
             _host.ShowToast(freed > 0
-                ? L10n.Format("0Suspended1GBOfMemoryFreed", g.Name, freed / 1073741824.0)
+                ? L10n.Format("0Suspended1GBOfMemoryFreed", g.Name, (freed / 1073741824.0).ToString("0.0"))
                 : L10n.Format("0Suspended", g.Name));
         }
 
