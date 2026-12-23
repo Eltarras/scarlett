@@ -30,7 +30,11 @@ namespace Scarlett.Surfaces
         private readonly FriendsLastKnown _lastKnown = new();
         private bool _steamLinked, _epicLinked, _xboxLinked;
         private DateTimeOffset _nextRefresh;
-        private bool _refreshing;
+        private bool _refreshing, _readingRecent;
+        /// <summary>Refreshes in a row in which a service couldn't be read: the first few are tried again sooner.</summary>
+        private int _failedInARow;
+        /// <summary>The friends as the services gave them, before what Scarlett knows of their last games is filled in.</summary>
+        private List<Person> _listed = new();
 
         private DateTimeOffset _nextSteamSession, _nextSteamRecent;
         private readonly Dictionary<string, (string Game, DateTimeOffset? When)> _steamRecent = new();
@@ -71,8 +75,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The list may have changed: the services answered, or the refresh failed. Once more in the same refresh when Steam
-        /// friends' last games came in after them.
+        /// The list may have changed: the services answered, the refresh failed, or Steam friends' last games came in after.
         /// </summary>
         public event Action? Changed;
 
@@ -113,60 +116,54 @@ namespace Scarlett.Surfaces
 
                 // Xbox and Epic say "no list" for a sign-in that couldn't be renewed too: signed out only once it is gone.
                 bool xboxSignedIn = XboxFriends.SignedIn;
-                xboxFailed |= xbox == null && (xboxSignedIn || XboxFriends.SignInUnreadable);
+                // Windows couldn't say whether there is a sign-in: only a failure where Xbox friends have been seen before.
+                bool xboxUnknown = XboxFriends.SignInUnreadable && _seen!.Keys.Any(k => k.StartsWith("xbox:", StringComparison.Ordinal));
+                xboxFailed |= xbox == null && (xboxSignedIn || xboxUnknown);
                 bool epicSignedIn = Legendary.IsInstalled && File.Exists(Path.Combine(Legendary.ConfigDir, "user.json"));
                 epicFailed |= epic == null && epicSignedIn;
                 SetStates(new()
                 {
-                    [FriendService.Steam] = FriendsStatus.Of(user != null, lost: false, steamFailed, steam?.Count, _lastKnown.IsFresh(FriendService.Steam, now)),
-                    [FriendService.Epic] = FriendsStatus.Of(epicSignedIn, lost: false, epicFailed, epic?.Count, _lastKnown.IsFresh(FriendService.Epic, now)),
-                    [FriendService.Xbox] = FriendsStatus.Of(xboxSignedIn, XboxFriends.SignInLost, xboxFailed, xbox?.Count, _lastKnown.IsFresh(FriendService.Xbox, now)),
+                    [FriendService.Steam] = FriendsStatus.Of(user != null, lost: false, steamFailed, steam?.Count, _lastKnown.IsFresh(FriendService.Steam, user, now)),
+                    [FriendService.Epic] = FriendsStatus.Of(epicSignedIn, lost: false, epicFailed, epic?.Count, _lastKnown.IsFresh(FriendService.Epic, null, now)),
+                    [FriendService.Xbox] = FriendsStatus.Of(xboxSignedIn, XboxFriends.SignInLost, xboxFailed, xbox?.Count, _lastKnown.IsFresh(FriendService.Xbox, null, now)),
                 });
-                Show();
-                // Steam friends' last games take a page each, one after another: everyone is on the page meanwhile.
-                if (steam != null && await RefreshSteamRecentAsync(steam)) Show();
+                // Just awake, the network can take a few seconds: not a "couldn't be loaded" for two minutes.
+                _failedInARow = steamFailed || epicFailed || xboxFailed ? _failedInARow + 1 : 0;
+                if (_failedInARow is > 0 and <= 3) _nextRefresh = now.AddSeconds(30);
 
-                void Show()
+                var steamPeople = steam?.Select(f => new Person(FriendService.Steam, f.Id, f.Name, f.Avatar, f.Online, f.Game, null, null)).ToList();
+                // Epic doesn't say who's online or what they play, only when they were last online.
+                var epicPeople = epic?.Select(f => new Person(FriendService.Epic, f.Id, f.Name, null, false, null, null, f.LastOnline) { StatusKnown = false }).ToList();
+                var xboxPeople = xbox?.Select(f => new Person(FriendService.Xbox, f.Xuid, f.Gamertag, f.Picture, f.Online, f.Playing, f.LastGame, f.LastSeen)).ToList();
+                var answered = new[] { steamPeople, epicPeople, xboxPeople }.OfType<List<Person>>().SelectMany(p => p).ToList();
+                var people = new List<Person>();
+                people.AddRange(_lastKnown.Take(FriendService.Steam, user, steamPeople, steamFailed, now));
+                people.AddRange(_lastKnown.Take(FriendService.Epic, null, epicPeople, epicFailed, now));
+                people.AddRange(_lastKnown.Take(FriendService.Xbox, null, xboxPeople, xboxFailed, now));
+
+                // Remember who was online and what they played, for friends whose service doesn't keep that.
+                long stamp = now.ToUnixTimeSeconds();
+                foreach (var p in answered.Where(p => p.Online)) _seen![p.Key] = stamp;
+                foreach (var p in answered.Where(p => p.Game != null))
                 {
-                    var steamPeople = steam?.Select(f => _steamRecent.TryGetValue(f.Id, out var recent)
-                        ? new Person(FriendService.Steam, f.Id, f.Name, f.Avatar, f.Online, f.Game, recent.Game, recent.When)
-                        : new Person(FriendService.Steam, f.Id, f.Name, f.Avatar, f.Online, f.Game, null, null)).ToList();
-                    // Epic doesn't say who's online or what they play, only when they were last online.
-                    var epicPeople = epic?.Select(f => new Person(FriendService.Epic, f.Id, f.Name, null, false, null, null, f.LastOnline) { StatusKnown = false }).ToList();
-                    var xboxPeople = xbox?.Select(f => new Person(FriendService.Xbox, f.Xuid, f.Gamertag, f.Picture, f.Online, f.Playing, f.LastGame, f.LastSeen)).ToList();
-                    var answered = new[] { steamPeople, epicPeople, xboxPeople }.OfType<List<Person>>().SelectMany(p => p).ToList();
-                    var people = new List<Person>();
-                    people.AddRange(_lastKnown.Take(FriendService.Steam, user, steamPeople, steamFailed, now));
-                    people.AddRange(_lastKnown.Take(FriendService.Epic, null, epicPeople, epicFailed, now));
-                    people.AddRange(_lastKnown.Take(FriendService.Xbox, null, xboxPeople, xboxFailed, now));
-
-                    // Remember who was online and what they played, for friends whose service doesn't keep that.
-                    long stamp = now.ToUnixTimeSeconds();
-                    foreach (var p in answered.Where(p => p.Online)) _seen![p.Key] = stamp;
-                    foreach (var p in answered.Where(p => p.Game != null))
-                    {
-                        var key = UnifiedStore.Key(p.Game!);
-                        var entry = _played!.FirstOrDefault(e => e.Friend == p.Key && UnifiedStore.Key(e.Game) == key);
-                        if (entry == null) _played!.Add(entry = new FriendPlay { Friend = p.Key, Game = p.Game! });
-                        entry.Name = p.Name;
-                        entry.Avatar = p.Avatar;
-                        entry.At = stamp;
-                    }
-                    long cutoff = now.Subtract(RecentWindow).ToUnixTimeSeconds();
-                    _played!.RemoveAll(e => e.At < cutoff);
-                    SaveHistory();
-
-                    _people = people.Select(p =>
-                    {
-                        if (p.Online) return p;
-                        var seen = p.LastSeen ?? (_seen!.TryGetValue(p.Key, out var s) ? DateTimeOffset.FromUnixTimeSeconds(s) : null);
-                        var last = p.LastGame ?? _played!.Where(e => e.Friend == p.Key).OrderByDescending(e => e.At).FirstOrDefault()?.Game;
-                        return p with { LastSeen = seen, LastGame = last };
-                    }).ToList();
-                    Loaded = true;
-                    told = true;
-                    Changed?.Invoke();
+                    var key = UnifiedStore.Key(p.Game!);
+                    var entry = _played!.FirstOrDefault(e => e.Friend == p.Key && UnifiedStore.Key(e.Game) == key);
+                    if (entry == null) _played!.Add(entry = new FriendPlay { Friend = p.Key, Game = p.Game! });
+                    entry.Name = p.Name;
+                    entry.Avatar = p.Avatar;
+                    entry.At = stamp;
                 }
+                long cutoff = now.Subtract(RecentWindow).ToUnixTimeSeconds();
+                _played!.RemoveAll(e => e.At < cutoff);
+                SaveHistory();
+
+                _listed = people;
+                Loaded = true;
+                told = true;
+                // Steam friends' last games take a page each, one after another. Not part of the refresh: everyone is on the
+                // page meanwhile, and a service that couldn't be read is asked again without waiting for them.
+                if (steam != null) _ = RefreshSteamRecentAsync(steam);
+                Publish();
             }
             catch (Exception ex)
             {
@@ -174,6 +171,21 @@ namespace Scarlett.Surfaces
                 if (!told) Changed?.Invoke();
             }
             finally { _refreshing = false; }
+        }
+
+        /// <summary>The friends as last listed, with their last games and times as far as Scarlett knows them now.</summary>
+        private void Publish()
+        {
+            _people = _listed.Select(p =>
+            {
+                if (p.LastGame == null && p.Service == FriendService.Steam && _steamRecent.TryGetValue(p.Id, out var recent))
+                    p = p with { LastGame = recent.Game, LastSeen = recent.When ?? p.LastSeen };
+                if (p.Online) return p;
+                var seen = p.LastSeen ?? (_seen!.TryGetValue(p.Key, out var s) ? DateTimeOffset.FromUnixTimeSeconds(s) : null);
+                var last = p.LastGame ?? _played!.Where(e => e.Friend == p.Key).OrderByDescending(e => e.At).FirstOrDefault()?.Game;
+                return p with { LastSeen = seen, LastGame = last };
+            }).ToList();
+            Changed?.Invoke();
         }
 
         /// <summary>Home's hero line: "Kestrel is playing on Steam" / "Kestrel played recently on Xbox".</summary>
@@ -190,16 +202,27 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Each Steam friend's most recent game from their profile, every 30 minutes. Uses the steamcommunity.com
-        /// sign-in left in Scarlett's browser by the Steam link: Steam shows friends' games to friends only by default. True when any
-        /// friend's changed.
+        /// sign-in left in Scarlett's browser by the Steam link: Steam shows friends' games to friends only by default. The list
+        /// is published again when any changed.
         /// </summary>
-        private async Task<bool> RefreshSteamRecentAsync(IReadOnlyList<SteamCommunity.Friend> friends)
+        private async Task RefreshSteamRecentAsync(IReadOnlyList<SteamCommunity.Friend> friends)
+        {
+            if (_readingRecent) return;
+            _readingRecent = true;
+            try { if (await ReadSteamRecentAsync(friends)) Publish(); }
+            catch (Exception ex) { DebugLogger.Log($"[Friends] Steam recent games failed: {ex.GetType().Name}"); }
+            finally { _readingRecent = false; }
+        }
+
+        private async Task<bool> ReadSteamRecentAsync(IReadOnlyList<SteamCommunity.Friend> friends)
         {
             var now = DateTimeOffset.UtcNow;
             if (now >= _nextSteamSession && SettingsStore.Data.LinkedSteamId != null)
             {
                 _nextSteamSession = now.AddHours(6);
-                await _loadSteamSession();
+                // A page in Scarlett's browser, which may never come up.
+                try { await _loadSteamSession().WaitAsync(TimeSpan.FromMinutes(1)); }
+                catch (TimeoutException) { DebugLogger.Log("[Friends] Steam's sign-in took too long to read"); }
             }
             if (now < _nextSteamRecent) return false;
             _nextSteamRecent = now.AddMinutes(30);

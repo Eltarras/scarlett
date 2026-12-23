@@ -17,8 +17,8 @@ namespace Scarlett.Surfaces
         private readonly Dictionary<FriendService, (string? Account, IReadOnlyList<Person> People, DateTimeOffset At)> _last = new();
 
         /// <summary>There are friends from this service's last answer, and it was minutes ago.</summary>
-        public bool IsFresh(FriendService service, DateTimeOffset now) =>
-            _last.TryGetValue(service, out var last) && last.People.Count > 0 && now - last.At < StatusLasts;
+        public bool IsFresh(FriendService service, string? account, DateTimeOffset now) =>
+            _last.TryGetValue(service, out var last) && last.Account == account && last.People.Count > 0 && now - last.At < StatusLasts;
 
         /// <summary>The service's friends to show.</summary>
         /// <param name="account">The player's account there, when known.</param>

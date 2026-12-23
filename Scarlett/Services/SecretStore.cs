@@ -14,15 +14,15 @@ namespace Scarlett.Services
         private static readonly Dictionary<string, string?> Cache = new();
         private static readonly object Gate = new();
         /// <summary>Values Windows couldn't read, and when: asked for again after a while, not taken as "nothing stored" until Scarlett closes.</summary>
-        private static readonly Dictionary<string, DateTime> Unread = new();
-        private static readonly TimeSpan AskAgainAfter = TimeSpan.FromSeconds(10);
+        private static readonly Dictionary<string, long> Unread = new();
+        private static readonly long AskAgainAfterMs = 10_000;
 
         public static string? Get(string name)
         {
             lock (Gate)
             {
                 if (Cache.TryGetValue(name, out var cached)) return cached;
-                if (Unread.TryGetValue(name, out var failed) && DateTime.UtcNow - failed < AskAgainAfter) return null;
+                if (Unread.TryGetValue(name, out var failed) && Environment.TickCount64 - failed < AskAgainAfterMs) return null;
                 string? value = null;
                 try
                 {
@@ -34,7 +34,7 @@ namespace Scarlett.Services
                 catch (Exception ex)
                 {
                     DebugLogger.Log($"[Secrets] read {name} failed: 0x{ex.HResult:X8} {ex.Message}");
-                    Unread[name] = DateTime.UtcNow;
+                    Unread[name] = Environment.TickCount64;
                     return null;
                 }
                 if (Unread.Remove(name)) DebugLogger.Log($"[Secrets] {name} readable again");

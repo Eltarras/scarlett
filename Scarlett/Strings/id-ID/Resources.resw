@@ -10516,6 +10516,9 @@
   <data name="FriendsNotRead" xml:space="preserve">
     <value>Tidak dapat memuat teman {0}</value>
   </data>
+  <data name="FriendsNotReadBody" xml:space="preserve">
+    <value>Scarlett akan terus mencoba. Jika tetap begini, periksa koneksi internet, atau keluar lalu masuk lagi di Pengaturan → Akun.</value>
+  </data>
   <data name="FriendsTryingAgain" xml:space="preserve">
     <value>Akan dicoba lagi otomatis</value>
   </data>

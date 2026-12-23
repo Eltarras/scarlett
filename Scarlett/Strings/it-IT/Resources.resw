@@ -8442,6 +8442,9 @@ Menu · M    View · V</value>
   <data name="FriendsNotRead" xml:space="preserve">
     <value>Impossibile caricare gli amici di {0}</value>
   </data>
+  <data name="FriendsNotReadBody" xml:space="preserve">
+    <value>Scarlett continuerà a riprovare. Se il problema resta, controlla la connessione a Internet oppure esci e accedi di nuovo in Impostazioni → Account.</value>
+  </data>
   <data name="FriendsTryingAgain" xml:space="preserve">
     <value>Nuovo tentativo automatico</value>
   </data>

@@ -28,15 +28,15 @@ namespace Scarlett.Services.Library
         private const string RefreshSecret = "xbox-refresh-token";
         /// <summary>The player's Xbox user id, kept so the record of unlocks knows the Xbox account without asking Xbox Live.</summary>
         private const string XuidSecret = "xbox-xuid";
-        /// <summary>When Microsoft ended the sign-in (Unix seconds), so the Friends page can say so; gone once the player signs in or out.</summary>
+        /// <summary>When Microsoft ended the sign-in (Unix seconds), so the Friends page can say so; gone once the player signs in.</summary>
         private const string LostSecret = "xbox-sign-in-lost";
-        private static readonly TimeSpan LostIsSaidFor = TimeSpan.FromDays(30);
+        private static readonly TimeSpan LostIsSaidFor = TimeSpan.FromDays(7);
         private const string Scope = "XboxLive.signin offline_access";
         private const string TokenUrl = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
         private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
         private static readonly SemaphoreSlim Gate = new(1, 1);
         /// <summary>The Xbox Live token in use. A class, so that a call on another thread never reads half of it.</summary>
-        private sealed record XstsToken(string Header, DateTimeOffset Expires, DateTimeOffset Given);
+        private sealed record XstsToken(string Header, DateTimeOffset Expires, long GivenTick);
         private static XstsToken? _xsts;
         private static string? _lastFriendsLog;
 
@@ -44,7 +44,7 @@ namespace Scarlett.Services.Library
         public static bool SignedIn => Available && SecretStore.Get(RefreshSecret) != null;
         public static string? Gamertag { get; private set; }
 
-        /// <summary>Microsoft ended the sign-in, not the player. Said for a month, or until they sign in again.</summary>
+        /// <summary>Microsoft ended the sign-in, not the player. Said for a week, or until they sign in again.</summary>
         public static bool SignInLost => !SignedIn && long.TryParse(SecretStore.Get(LostSecret), out long at)
             && DateTimeOffset.UtcNow.ToUnixTimeSeconds() - at < LostIsSaidFor.TotalSeconds;
 
@@ -198,7 +198,8 @@ namespace Scarlett.Services.Library
                 DebugLogger.Log($"[Xbox] sign-in: Xbox Live's answer couldn't be read: {Describe(ex)}");
                 throw new XboxSignInException(XboxSignInProblem.Refused, ex.Message, ex);
             }
-            SecretStore.Set(RefreshSecret, refreshToken);
+            if (!SecretStore.Set(RefreshSecret, refreshToken))
+                throw new XboxSignInException(XboxSignInProblem.Refused, "Windows couldn't save the sign-in");
             SecretStore.Set(LostSecret, null);
             DebugLogger.Log($"[Xbox] sign-in: done; gamertag {(Gamertag != null ? "known" : "not given")}, Xbox user id {(SecretStore.Get(XuidSecret) != null ? "known" : "not known yet")}");
         }
@@ -215,8 +216,8 @@ namespace Scarlett.Services.Library
         // ── Friends ──
 
         /// <summary>
-        /// Null when not signed in, when the sign-in couldn't be renewed, or when Xbox Live refused the token (the next call
-        /// has a new one); throws for any other failure. What came of it is logged, as a status and counts only.
+        /// Null when not signed in, when the sign-in couldn't be renewed, or when Xbox Live refused the token (see
+        /// <see cref="ForgetToken"/>); throws for any other failure. What came of it is logged, as a status and counts only.
         /// </summary>
         public static async Task<IReadOnlyList<XboxFriend>?> FriendsAsync()
         {
@@ -311,8 +312,7 @@ namespace Scarlett.Services.Library
             var claims = r.GetProperty("DisplayClaims").GetProperty("xui")[0];
             string header = $"XBL3.0 x={claims.GetProperty("uhs").GetString()};{r.GetProperty("Token").GetString()}";
             if (claims.TryGetProperty("gtg", out var gtg)) Gamertag = gtg.GetString();
-            var now = DateTimeOffset.UtcNow;
-            _xsts = new(header, DateTimeOffset.TryParse(r.GetProperty("NotAfter").GetString(), out var until) ? until : now.AddHours(4), now);
+            _xsts = new(header, DateTimeOffset.TryParse(r.GetProperty("NotAfter").GetString(), out var until) ? until : DateTimeOffset.UtcNow.AddHours(4), Environment.TickCount64);
             if (Str(claims, "xid") is string xid) KeepXuid(xid);
             else if (SecretStore.Get(XuidSecret) == null) await ProfileXuidAsync(header);
             return header;
@@ -325,7 +325,7 @@ namespace Scarlett.Services.Library
         /// </summary>
         internal static void ForgetToken()
         {
-            if (_xsts is { } token && DateTimeOffset.UtcNow - token.Given > TimeSpan.FromMinutes(5)) _xsts = null;
+            if (_xsts is { } token && Environment.TickCount64 - token.GivenTick > 5 * 60_000) _xsts = null;
         }
 
         private static void KeepXuid(string xuid)

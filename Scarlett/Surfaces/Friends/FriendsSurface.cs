@@ -661,7 +661,7 @@ namespace Scarlett.Surfaces
             string names = string.Join(", ", services);
             return state == FriendServiceState.SignInLost
                 ? (L10n.Format("FriendsSignInAgain", names), L10n.Get("FriendsSignInEnded"), L10n.Format("FriendsSignInAgainBody", names), L10n.Get("FriendsOpenAccounts"))
-                : (L10n.Format("FriendsNotRead", names), L10n.Get("FriendsTryingAgain"), L10n.Get("FriendsUnreachableBody"), L10n.Get("TryAgain"));
+                : (L10n.Format("FriendsNotRead", names), L10n.Get("FriendsTryingAgain"), L10n.Get("FriendsNotReadBody"), L10n.Get("TryAgain"));
         }
 
         private void PressNotice()

@@ -10541,6 +10541,9 @@ X / Y · X / Y
   <data name="FriendsNotRead" xml:space="preserve">
     <value>无法加载 {0} 好友</value>
   </data>
+  <data name="FriendsNotReadBody" xml:space="preserve">
+    <value>Scarlett 会继续重试。如果一直如此，请检查网络连接，或在“设置 → 账户”中退出后重新登录。</value>
+  </data>
   <data name="FriendsTryingAgain" xml:space="preserve">
     <value>将自动重试</value>
   </data>

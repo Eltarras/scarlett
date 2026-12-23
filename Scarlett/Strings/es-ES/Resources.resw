@@ -4325,6 +4325,9 @@
   <data name="FriendsNotRead" xml:space="preserve">
     <value>No se pudieron cargar los amigos de {0}</value>
   </data>
+  <data name="FriendsNotReadBody" xml:space="preserve">
+    <value>Scarlett seguirá intentándolo. Si no se soluciona, comprueba la conexión a Internet o cierra sesión y vuelve a iniciarla en Ajustes → Cuentas.</value>
+  </data>
   <data name="FriendsTryingAgain" xml:space="preserve">
     <value>Se reintentará automáticamente</value>
   </data>

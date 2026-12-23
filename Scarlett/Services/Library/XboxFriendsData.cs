@@ -11,7 +11,7 @@ namespace Scarlett.Services.Library
 
     /// <summary>
     /// Xbox Live's friends list (peoplehub.xboxlive.com) read into friends. A field that is missing or of another type
-    /// leaves that field out, never the friend. No WinRT here, so the tests can run it.
+    /// leaves that field out, not the friend; only an entry without an id is nobody. No WinRT here, so the tests can run it.
     /// </summary>
     internal static class XboxFriendsData
     {
@@ -27,7 +27,7 @@ namespace Scarlett.Services.Library
             var friends = new List<XboxFriend>();
             foreach (var p in people.EnumerateArray())
             {
-                if (p.ValueKind != JsonValueKind.Object || Str(p, "xuid") is not string xuid) continue; // nobody to show
+                if (p.ValueKind != JsonValueKind.Object || Id(p) is not string xuid) continue;
                 if (Is(p, "isFollowedByCaller", JsonValueKind.False) && !Is(p, "isFriend", JsonValueKind.True)) continue;
                 friends.Add(Read(p, xuid, now));
             }
@@ -74,6 +74,9 @@ namespace Scarlett.Services.Library
 
         private static bool Is(JsonElement e, string name, JsonValueKind kind) =>
             e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == kind;
+
+        private static string? Id(JsonElement p) =>
+            Str(p, "xuid") ?? (Is(p, "xuid", JsonValueKind.Number) ? p.GetProperty("xuid").GetRawText() : null);
 
         private static string? Str(JsonElement e, string name) =>
             e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } s ? s : null;

@@ -10123,6 +10123,9 @@ Menu · M    Exibir · V</value>
   <data name="FriendsNotRead" xml:space="preserve">
     <value>Não foi possível carregar os amigos: {0}</value>
   </data>
+  <data name="FriendsNotReadBody" xml:space="preserve">
+    <value>O Scarlett continua tentando. Se não resolver, verifique a conexão com a internet ou saia e entre de novo em Configurações → Contas.</value>
+  </data>
   <data name="FriendsTryingAgain" xml:space="preserve">
     <value>Nova tentativa automática</value>
   </data>

@@ -6,9 +6,9 @@ namespace Scarlett.Surfaces
     /// <summary>What came of asking one service for the player's friends.</summary>
     internal enum FriendServiceState
     {
-        /// <summary>Never signed in to here, or signed out of by the player.</summary>
+        /// <summary>Not signed in to here.</summary>
         SignedOut,
-        /// <summary>The service ended the sign-in: only the player can start it again.</summary>
+        /// <summary>The service ended the sign-in, not the player: only they can start it again. Known for Xbox only.</summary>
         SignInLost,
         /// <summary>Signed in, but the list couldn't be read, and there is none from the last minutes to show instead.</summary>
         Failed,
@@ -22,7 +22,7 @@ namespace Scarlett.Surfaces
     }
 
     /// <summary>
-    /// What the Friends page says about the services themselves, so that a service's friends are never just missing: signed
+    /// What the Friends page says about the services themselves, so that friends don't go missing without a word: signed
     /// out, a sign-in that ended, a list that couldn't be read and an empty list all read differently. XAML-free, so the
     /// tests can hold it.
     /// </summary>

@@ -10415,6 +10415,9 @@ X / Y · X / Y
   <data name="FriendsNotRead" xml:space="preserve">
     <value>تعذّر تحميل أصدقاء {0}</value>
   </data>
+  <data name="FriendsNotReadBody" xml:space="preserve">
+    <value>سيواصل Scarlett المحاولة. إذا استمر ذلك، فتحقق من الاتصال بالإنترنت، أو سجّل الخروج ثم الدخول مجددًا من الإعدادات ← الحسابات.</value>
+  </data>
   <data name="FriendsTryingAgain" xml:space="preserve">
     <value>ستتم إعادة المحاولة تلقائيًا</value>
   </data>

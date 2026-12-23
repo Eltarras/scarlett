@@ -46,10 +46,11 @@ namespace Scarlett.Tests
         public void KeptFriendsAreFreshForMinutesOnly()
         {
             var last = new FriendsLastKnown();
-            Assert.False(last.IsFresh(FriendService.Xbox, Now));
+            Assert.False(last.IsFresh(FriendService.Xbox, null, Now));
             last.Take(FriendService.Xbox, null, new[] { new Person(FriendService.Xbox, "1", "Ada", null, true, null, null, null) }, linked: true, Now);
-            Assert.True(last.IsFresh(FriendService.Xbox, Now.AddMinutes(4)));
-            Assert.False(last.IsFresh(FriendService.Xbox, Now.AddHours(1)));
+            Assert.True(last.IsFresh(FriendService.Xbox, null, Now.AddMinutes(4)));
+            Assert.False(last.IsFresh(FriendService.Xbox, "another account", Now.AddMinutes(4)));
+            Assert.False(last.IsFresh(FriendService.Xbox, null, Now.AddHours(1)));
         }
 
         [Fact]
@@ -59,7 +60,7 @@ namespace Scarlett.Tests
                 { "people": [
                   { "xuid": "1", "modernGamertag": "Ada", "presenceState": "Online", "isFollowedByCaller": true,
                     "presenceDetails": [ { "TitleName": "Home", "IsGame": false, "State": "Active" }, { "TitleName": "Hades", "IsGame": true, "State": "Active" } ] },
-                  { "xuid": "2" },
+                  { "xuid": 2 },
                   { "xuid": "3", "gamertag": "Cy", "modernGamertag": null, "presenceState": null, "presenceDetails": null, "presenceText": 5, "lastSeenDateTimeUtc": "soon", "isFollowedByCaller": null },
                   { "xuid": "4", "gamertag": "Di", "presenceText": "Last seen 3h ago: Tunic", "presenceDetails": [ 1, null ] },
                   { "xuid": "5", "gamertag": "Eve", "isFollowedByCaller": false, "isFriend": true },
@@ -69,6 +70,7 @@ namespace Scarlett.Tests
             Assert.Equal(8, answer?.People);
             var friends = answer!.Value.Friends;
             Assert.Equal(new[] { "Ada", "Xbox player", "Cy", "Di", "Eve" }, friends.Select(f => f.Gamertag));
+            Assert.Equal("2", friends[1].Xuid);
             Assert.Equal("Hades", friends[0].Playing);
             Assert.False(friends[2].Online);
             Assert.Equal(("Tunic", Now.AddHours(-3)), (friends[3].LastGame, friends[3].LastSeen!.Value));
