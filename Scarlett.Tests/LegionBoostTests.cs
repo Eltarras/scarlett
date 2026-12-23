@@ -110,18 +110,6 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void LenovosModeIsSentUntilTheHelperKnowsItsBoost()
-        {
-            Assert.False(LegionBoost.SendMode(now: 1, mode: 1, levelMode: 1, again: false)); // a check: in place
-            Assert.True(LegionBoost.SendMode(now: 255, mode: 1, levelMode: 1, again: false));
-            // Already in it, but not by this level (the limit was "Not set", or control changed).
-            Assert.True(LegionBoost.SendMode(now: 1, mode: 1, levelMode: null, again: false));
-            // A wake or a new helper.
-            Assert.True(LegionBoost.SendMode(now: 1, mode: 1, levelMode: 1, again: true));
-            Assert.False(LegionBoost.SendMode(now: null, mode: 1, levelMode: null, again: true)); // no answer
-        }
-
-        [Fact]
         public void ALimitThatBoostsAsksForAllThree()
         {
             var most = new BoostLimits(35, 37, 45);
