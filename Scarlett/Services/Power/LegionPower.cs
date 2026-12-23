@@ -82,6 +82,11 @@ namespace Scarlett.Services.Power
         private volatile Dictionary<PowerSource, BoostTable> _tables = new();
         /// <summary>Lenovo's mode a power level runs in now, put there by <see cref="RunOwnMode"/>; null in Custom mode. Firmware queue.</summary>
         private uint? _levelMode;
+        /// <summary>
+        /// The next limit that boosts is sent even when the firmware has it: the device woke, or the helper is a new one that
+        /// has to know the boost it takes off should Scarlett end.
+        /// </summary>
+        private volatile bool _boostAgain;
         /// <summary>A limit the helper didn't answer (starved, or gone): sent once more when it answers again.</summary>
         private readonly LegionUnconfirmedLimit _unconfirmed = new();
         /// <summary>Scarlett just took control: the fan choice made on this device is written again with the first limit.</summary>
@@ -258,6 +263,7 @@ namespace Scarlett.Services.Power
                         _recovery.Urgent("the checks paused (sleep)");
                         // The firmware may state another range after sleep: read with the next write, whichever it is.
                         _rereadNext = true;
+                        _boostAgain = true;
                         // Another limit asked for during the wait is queued behind this one: left to it.
                         if (!ReferenceEquals(_last, target)) return;
                         Write(target, verify: !changed);
@@ -447,13 +453,16 @@ namespace Scarlett.Services.Power
         /// <summary>Put a limit in force (<see cref="Write(int, PowerSource, bool, bool)"/>). Runs on the firmware queue.</summary>
         private void Write(Target target, bool verify)
         {
-            if (OwnModeFor(target) is uint mode) RunOwnMode(target, mode);
-            else Write(target.Watts, target.Source, verify);
+            if (OwnModeFor(target) is uint mode) { RunOwnMode(target, mode); return; }
+            // Unanswered, it is sent again when the helper answers (_unconfirmed), so the flag needs no second look here.
+            if (_boostAgain && target.Limits.Boosts) (_boostAgain, verify) = (false, false);
+            Write(target.Watts, target.Source, verify);
         }
 
         /// <summary>
         /// Run a power level in Lenovo's own mode, which brings Lenovo's limits and its light: set it when the firmware is in
-        /// another one. Nothing of the Custom mode's recovery applies here; the next check looks again. Runs on the firmware queue.
+        /// another one, or when it has to be sent again (<see cref="LegionBoost.SendMode"/>). Nothing of the Custom mode's
+        /// recovery applies here; the next check looks again. Runs on the firmware queue.
         /// </summary>
         private void RunOwnMode(Target target, uint mode)
         {
@@ -461,11 +470,13 @@ namespace Scarlett.Services.Power
             // The range follows the power source, as in Custom mode: the menu and Settings show it.
             ReadCaps(target.Source);
             uint? now = LegionHelperProtocol.Number(LegionHelperProtocol.Values(LegionLink.Call("state")), "mode");
-            bool switched = now != mode;
-            if (now != null && switched)
+            bool again = _boostAgain;
+            _boostAgain = false;
+            bool sent = LegionBoost.SendMode(now, mode, _levelMode, again);
+            if (sent)
             {
                 // A mode of Lenovo's found before Scarlett set one is where giving power back returns to.
-                if (_levelMode == null && now is >= LenovoFirmware.ModeQuiet and <= LenovoFirmware.ModePerformance) _modeBefore ??= now;
+                if (now != mode && _levelMode == null && now is >= LenovoFirmware.ModeQuiet and <= LenovoFirmware.ModePerformance) _modeBefore ??= now;
                 var was = now;
                 now = LegionHelperProtocol.Number(LegionHelperProtocol.Values(LegionLink.Call($"mode {mode} {target.Watts}")), "now");
                 DebugLogger.Log($"[Lenovo] {target.Limits} W is Lenovo's own {name} mode: mode was {was}, reads {now?.ToString() ?? "no answer"}");
@@ -473,6 +484,7 @@ namespace Scarlett.Services.Power
             if (now != mode)
             {
                 // No answer, or not taken: the next check, or the helper answering again, tries once more.
+                if (again) _boostAgain = true;
                 _unconfirmed.Sent(target.Watts, answered: now != null);
                 _readBack = null;
                 return;
@@ -486,7 +498,7 @@ namespace Scarlett.Services.Power
                 ClearNotApplied();
             }
             _readBack = _last == target ? target : null;
-            if (switched) PowerService.MarkApplied();
+            if (sent) PowerService.MarkApplied();
         }
 
         /// <summary>
@@ -677,6 +689,7 @@ namespace Scarlett.Services.Power
                     // A moment for the firmware to finish waking, as GoPilot's ResumeWatcher gives it.
                     Thread.Sleep(3000);
                     _recovery.Urgent("resume from sleep");
+                    _boostAgain = true;
                     Write(last, verify: true);
                     LegionFirmware.FanAgainNow("resume from sleep");
                 });
@@ -688,6 +701,7 @@ namespace Scarlett.Services.Power
         /// </summary>
         private void OnHelperAnswering()
         {
+            _boostAgain = true;
             if (_preview || !PowerService.ScarlettControl) return;
             _recovery.Urgent("the helper answers again");
             if (_unconfirmed.Take() is not int watts || _last is not { } last || last.Watts != watts) return;
