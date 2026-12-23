@@ -17,6 +17,14 @@ namespace Scarlett.Tests
             return rests;
         }
 
+        [Theory]
+        [InlineData(true, UpdateChannel.Experimental, true)]
+        [InlineData(false, UpdateChannel.Experimental, false)]
+        [InlineData(true, UpdateChannel.Stable, false)] // chosen on Experimental before: kept, but nothing rests
+        [InlineData(false, UpdateChannel.Stable, false)]
+        public void ScarlettRestsOnTheExperimentalChannelOnly(bool chosen, UpdateChannel channel, bool rests) =>
+            Assert.Equal(rests, RestRules.On(chosen, channel));
+
         [Fact]
         public void ScarlettRestsOnceTheGameHasBeenInFrontThirtySeconds()
         {
