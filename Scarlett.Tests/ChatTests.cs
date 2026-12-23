@@ -479,22 +479,6 @@ namespace Scarlett.Tests
         private static ChatPage Page(string? continuation, params ChatMessage[] messages) => new(messages, continuation);
 
         [Fact]
-        public void OnAServiceThatCanOnlyBeReadTheOnePlaceOpensItsOwnChatAndNothingIsSent()
-        {
-            int opened = 0, sent = 0, typing = 0;
-            var friend = new Person(FriendService.Steam, "76561198000000001", "Kai", null, true, null, null, null);
-            var model = new ChatViewModel(friend, () => Me, new[] { "GG" }, _ => Task.FromResult<ChatPage?>(null), _ => { sent++; return Task.FromResult(ChatSend.Accepted); },
-                () => { }, () => typing++, () => Noon, openService: () => opened++);
-            Assert.Equal(ChatRowKind.Open, Assert.Single(model.Row).Kind);
-            Assert.False(model.Run(ChatViewModel.FocusNext));
-            Assert.True(model.Run(ChatViewModel.Press));
-            Assert.True(model.Run(ChatViewModel.Type));
-            model.Run(ChatViewModel.SetDraft, "hello");
-            Assert.False(model.Run(ChatViewModel.Send));
-            Assert.Equal((2, 0, 0), (opened, sent, typing));
-        }
-
-        [Fact]
         public void TheChatContractIdsNeverChange()
         {
             var model = new Harness().Model;

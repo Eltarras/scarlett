@@ -10813,15 +10813,6 @@ X / Y · X / Y
   <data name="ChatBack" xml:space="preserve">
     <value>العودة إلى الأصدقاء</value>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>محادثة Steam</value>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>الرد في محادثة Steam</value>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>الرسائل مع {0} موجودة في محادثة Steam، وتُفتح هنا داخل Scarlett.</value>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>لا يستطيع Scarlett عرض رسائل {0} بعد.</value>
   </data>
@@ -10962,6 +10953,9 @@ X / Y · X / Y
   </data>
   <data name="SteamChatOnlineBody" xml:space="preserve">
     <value>حتى لو كنت قد اخترت الظهور كغير مرئي. يمكنك إيقاف ذلك أدناه، وقد لا تصل الرسائل حينها.</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>حتى لو كنت قد اخترت الظهور كغير مرئي. يمكنك تغيير ذلك في الإعدادات ← الحسابات.</value>
   </data>
   <data name="SteamChatSignIn" xml:space="preserve">
     <value>تستخدم تسجيل دخولك الحالي إلى Steam</value>

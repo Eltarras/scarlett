@@ -9,9 +9,9 @@ namespace Scarlett.Services.Library
 {
     /// <summary>
     /// Steam messages with friends, over the connection Steam's own web chat uses (<see cref="SteamChatSession"/>), with the
-    /// sign-in in SteamCommunity.cs. Experimental and off until the player turns it on (Settings → Accounts → Steam chat),
-    /// after being told that Steam's terms don't allow it: while off nothing is asked of Steam's chat, and X opens Steam's
-    /// own page. Everything goes over that one connection, which stands only while the Friends page shows.
+    /// sign-in in SteamCommunity.cs. Experimental and off until the player turns it on (Settings → Accounts → Steam chat, or
+    /// beside a Steam friend), after being told that Steam's terms don't allow it: while off nothing is asked of Steam's
+    /// chat. Everything goes over that one connection, which stands only while the Friends page shows.
     /// </summary>
     internal sealed class SteamChat : IChatService
     {
@@ -45,7 +45,7 @@ namespace Scarlett.Services.Library
         public bool HasLive => true;
         public bool NeedsLive => true;
 
-        public string? WebChat(string friendId) => SteamChatData.Account(friendId) == null ? null : "https://steamcommunity.com/chat/friend/" + friendId;
+        public bool CanTurnOn => ChatSwitches.Steam && Account != null && !TurnedOn;
 
         public async Task LiveAsync(Action<ChatEvent> said, CancellationToken ct)
         {
