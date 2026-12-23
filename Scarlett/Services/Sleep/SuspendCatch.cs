@@ -57,11 +57,16 @@ namespace Scarlett.Services.Sleep
         {
             SettingsStore.Changed -= Apply;
             ForegroundMonitor.Changed -= Prepare;
-            var registration = Interlocked.Exchange(ref _registration, IntPtr.Zero);
-            if (registration != IntPtr.Zero) PowerUnregisterSuspendResumeNotification(registration);
+            Unregister();
             List<(SuspendedGame Entry, bool InFront)>? caught;
             lock (Gate) (caught, _caught) = (_caught, null);
             if (caught != null) foreach (var (entry, _) in caught) QuickResume.LetGoAfterWindowsSleep(entry);
+        }
+
+        private static void Unregister()
+        {
+            var registration = Interlocked.Exchange(ref _registration, IntPtr.Zero);
+            if (registration != IntPtr.Zero) PowerUnregisterSuspendResumeNotification(registration);
         }
 
         private static bool Wanted => SuspendCatchRules.Catches(SleepGate.Enabled, PowerButtonService.CanOwnButton,
@@ -78,6 +83,7 @@ namespace Scarlett.Services.Sleep
         {
             if (!SleepGate.Enabled || PowerButtonService.CanOwnButton || !SettingsStore.Data.AutoSuspendOnSwitch)
             {
+                Unregister();
                 _timer?.Stop();
                 Nothing();
                 return;
