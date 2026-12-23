@@ -11,7 +11,10 @@ namespace Scarlett.Services.Sleep
     internal sealed class DimmedScreen
     {
         /// <summary>For a screen left dark whose own brightness is lost: easy to see, and not glaring at night.</summary>
-        internal const int WhenLost = 50;
+        private const int WhenLost = 50;
+
+        /// <summary>Set to 0, a display may say a little more: displays round to steps of their own.</summary>
+        private const int DarkUpTo = 3;
 
         private readonly Func<string> _file;
         private readonly Func<int?> _brightness;
@@ -32,7 +35,12 @@ namespace Scarlett.Services.Sleep
             if (IsOff) return; // already off: keep the original brightness
             if (_brightness() is not int brightness) { DebugLogger.Log("[Sleep] brightness unknown; screen left on"); return; }
             try { Save(brightness.ToString()); }
-            catch (Exception ex) { DebugLogger.Log($"[Sleep] brightness not saved, screen left on: {ex.Message}"); return; }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Sleep] brightness not saved, screen left on: {ex.Message}");
+                try { File.Delete(_file()); } catch { } // half written, it would say that the screen is off
+                return;
+            }
             _set(0);
             DebugLogger.Log($"[Sleep] screen off (brightness {brightness}% → 0)");
         }
@@ -42,14 +50,28 @@ namespace Scarlett.Services.Sleep
             try
             {
                 if (!IsOff) return;
-                bool known = int.TryParse(File.ReadAllText(_file()).Trim(), out int brightness);
-                if (known) _set(Math.Clamp(brightness, 0, 100));
-                // The file was damaged by a power cut. Lit means the screen never went dark: its brightness is the player's.
-                else if (_brightness() is not > 0) _set(WhenLost);
-                File.Delete(_file());
-                DebugLogger.Log($"[Sleep] screen on (brightness {(known ? brightness + "%" : $"lost; {WhenLost}% if it was dark")})");
+                if (Saved() is int saved)
+                {
+                    _set(Math.Clamp(saved, 0, 100));
+                    File.Delete(_file());
+                    DebugLogger.Log($"[Sleep] screen on (brightness {saved}%)");
+                    return;
+                }
+                // Damaged by a power cut. Lit means that the screen never went dark, or the player has raised it since.
+                int? now = _brightness();
+                if (now is not > DarkUpTo) _set(WhenLost);
+                // A display that doesn't say may not be there to be set (docked, with the built-in screen off): once more next time.
+                if (now != null) File.Delete(_file());
+                DebugLogger.Log($"[Sleep] screen on (its brightness was lost; now {(now is > DarkUpTo ? now : WhenLost)}%{(now == null ? ", if the display took it" : "")})");
             }
             catch (Exception ex) { DebugLogger.Log($"[Sleep] screen not turned back on: {ex.Message}"); }
+        }
+
+        /// <summary>The player's brightness, or null when the file is damaged or can't be read.</summary>
+        private int? Saved()
+        {
+            try { return int.TryParse(File.ReadAllText(_file()).Trim(), out int brightness) ? brightness : null; }
+            catch (Exception ex) { DebugLogger.Log($"[Sleep] the saved brightness can't be read: {ex.Message}"); return null; }
         }
 
         /// <summary>On the disk itself before this returns, not only in Windows' cache: the screen goes dark right after.</summary>

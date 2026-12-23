@@ -83,22 +83,49 @@ namespace Scarlett.Tests
 
         // What a power cut can leave of the file: nothing, zeros, or text that is no number.
         [Theory]
-        [InlineData("")]
-        [InlineData("\0\0")]
-        [InlineData("x")]
-        public void ADarkScreenComesBackEvenWhenItsBrightnessWasLost(string left)
+        [InlineData("", 0)]
+        [InlineData("\0\0", 0)]
+        [InlineData("x", 0)]
+        [InlineData("", 3)] // set to 0, some displays say a little more
+        public void ADarkScreenComesBackEvenWhenItsBrightnessWasLost(string left, int reads)
         {
             File.WriteAllText(FilePath, left);
-            _brightness = 0; // as the power cut left it
+            _brightness = reads;
             Screen.TurnOn();
             Assert.Equal(50, _brightness);
             Assert.False(File.Exists(FilePath)); // so the next start leaves the player's own change alone
+        }
 
-            // A display that doesn't say how bright it is may be dark too.
-            File.WriteAllText(FilePath, left);
-            int? set = null;
-            new DimmedScreen(() => FilePath, () => null, value => set = value).TurnOn();
-            Assert.Equal(50, set);
+        [Fact]
+        public void ADarkScreenComesBackWhenTheFileCannotBeRead()
+        {
+            File.WriteAllText(FilePath, "70");
+            _brightness = 0;
+            using (new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.None)) Screen.TurnOn();
+            Assert.Equal(50, _brightness);
+        }
+
+        [Fact]
+        public void ADarkScreenThatIsNotThereYetIsTriedAgainAtTheNextStart()
+        {
+            File.WriteAllText(FilePath, "");
+            new DimmedScreen(() => FilePath, () => null, _ => { }).TurnOn(); // docked, with the built-in screen off
+            _brightness = 0; // undocked
+            Screen.TurnOn();
+            Assert.Equal(50, _brightness);
+            Assert.False(File.Exists(FilePath));
+        }
+
+        [Theory]
+        [InlineData("70")]
+        [InlineData("")]
+        public void TheFileIsKeptUntilTheScreenIsLit(string saved)
+        {
+            // Ended between the two, the next start still has something to go by.
+            File.WriteAllText(FilePath, saved);
+            bool? there = null;
+            new DimmedScreen(() => FilePath, () => 0, _ => there = File.Exists(FilePath)).TurnOn();
+            Assert.True(there);
         }
 
         [Fact]
