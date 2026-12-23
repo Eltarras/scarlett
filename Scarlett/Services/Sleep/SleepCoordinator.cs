@@ -359,6 +359,7 @@ namespace Scarlett.Services.Sleep
                     else
                     {
                         if (pauseDownloads) PauseDownloadsForSleep();
+                        screen.HibernatesInMinutes = Hibernation.SoonMinutes;
                         screen.ShowGoingToSleep(downloadsPaused: pauseDownloads);
                         controllerOff = await ControllerOffBeforeFreezeAsync(frontGame);
                     }
@@ -368,6 +369,7 @@ namespace Scarlett.Services.Sleep
                         // Power press during the download screen: pause the downloads and sleep like the sleep path.
                         Current = State.SleepAnimating;
                         PauseDownloadsForSleep();
+                        screen.HibernatesInMinutes = Hibernation.SoonMinutes;
                         screen.ShowGoingToSleep(downloadsPaused: true);
                         await Task.Delay(SleepScreen.SleepTime);
                     }

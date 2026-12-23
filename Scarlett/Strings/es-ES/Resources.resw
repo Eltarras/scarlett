@@ -646,6 +646,13 @@
   <data name="HibernateExperimental" xml:space="preserve"><value>Hibernación (experimental)</value></data>
   <data name="HibernateDescription" xml:space="preserve"><value>Permite que tu dispositivo hiberne al pasar a reposo: guarda todo lo que hay en memoria en la unidad y corta toda la energía. Tus juegos suspendidos siguen listos para reanudarse cuando vuelvas, pero arrancar desde la hibernación tardará un poco más.</value></data>
   <data name="HibernateUnavailable" xml:space="preserve"><value>La hibernación está desactivada en Windows en este dispositivo</value></data>
+  <data name="HibernateBlackScreen" xml:space="preserve"><value>Mientras tu dispositivo hiberna, la pantalla está en negro y el botón de encendido no hace nada durante medio minuto como máximo. Espera y púlsalo una vez.</value></data>
+  <data name="HibernatesInMinutes0" xml:space="preserve"><value>Hiberna en unos {0} min</value></data>
+  <data name="HibernateFailedTitle" xml:space="preserve"><value>La hibernación está desactivada</value></data>
+  <data name="HibernateFailedDescription" xml:space="preserve"><value>Tu dispositivo no pudo volver de la hibernación, así que Windows se inició desde cero. Los juegos suspendidos se cerraron.</value></data>
+  <data name="HibernateFailedKeepOff" xml:space="preserve"><value>Dejarla desactivada</value></data>
+  <data name="HibernateFailedTurnOn" xml:space="preserve"><value>Volver a activarla</value></data>
+  <data name="HibernateFailedTurnOnDescription" xml:space="preserve"><value>Puede volver a ocurrir. Guarda tus partidas antes de que el dispositivo entre en reposo.</value></data>
   <data name="HibernateStandard" xml:space="preserve"><value>Hibernación estándar</value></data>
   <data name="HibernateAdaptive" xml:space="preserve"><value>Hibernación adaptativa</value></data>
   <data name="HibernateAdaptiveNow0" xml:space="preserve"><value>Ahora mismo: hiberna tras {0} min de espera con batería</value></data>

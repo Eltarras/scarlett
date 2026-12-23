@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Hibernate says what to expect, and when it went wrong.** While a device hibernates, its screen is black and the power
+  button does nothing for a while, which can look like a dead device. The Hibernate setting and its setup page now say
+  so, and the sleep screen says "Hibernates in about 1 min" when it is that soon. If the device couldn't come back from
+  hibernate and Windows started fresh, Scarlett tells you at the next start and turns Hibernate off. You can turn it on
+  again right there. Not tried on a handheld yet.
+
 - **Fixed: right after a restart, Scarlett could stop responding and be closed by Windows.** Windows' store for sign-ins
   and keys can take a minute or more to answer then, and Scarlett waited for it before it drew anything. Now it starts
   without waiting: friends, messages, achievements and Settings say they are checking and follow once Windows answers.

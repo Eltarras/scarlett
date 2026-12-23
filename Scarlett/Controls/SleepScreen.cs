@@ -76,6 +76,9 @@ namespace Scarlett.Controls
             Children.Add(_content);
         }
 
+        /// <summary>Set before <see cref="ShowGoingToSleep"/>: the device hibernates this many minutes into the sleep. Null: not soon, or never.</summary>
+        public int? HibernatesInMinutes { get; set; }
+
         /// <summary>Play "Going to sleep". The screen should turn off <see cref="SleepTime"/> later.</summary>
         /// <param name="downloadsPaused">Downloads were paused for the sleep (download mode skipped with a second press, or not used): say so.</param>
         public void ShowGoingToSleep(bool downloadsPaused = false)

@@ -529,6 +529,7 @@ namespace Scarlett.Pages
             _ = _controlSwitchFlow.CheckArmouryCrateAsync();
             _ = _controlSwitchFlow.CheckGHelperControllerModeAsync();
             _ = _controlSwitchFlow.CheckUnfinishedSwitchAsync();
+            _ = TellFailedHibernateAsync();
             // The first time: the start marker's ten seconds, the theme toast, safe mode's page (ShellPage.Recovery.cs).
             OnShellStarted();
         }

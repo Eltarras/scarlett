@@ -2523,6 +2523,34 @@
     <value>此设备的 Windows 已关闭休眠功能</value>
     <comment>ShellPage.Sleep.cs — why the Hibernate setting can't be used</comment>
   </data>
+  <data name="HibernateBlackScreen" xml:space="preserve">
+    <value>设备进入休眠时，屏幕会变黑，电源键在最多半分钟内没有反应。请稍等，然后按一次。</value>
+    <comment>SleepSettingsRows.cs: under what Standard and Adaptive hibernate do, in Settings, setup and the update screen</comment>
+  </data>
+  <data name="HibernatesInMinutes0" xml:space="preserve">
+    <value>约 {0} 分钟后休眠</value>
+    <comment>SleepScreen.Styles.cs: under "Going to sleep" when the device hibernates soon; {0} is a number of minutes, 1 to 5</comment>
+  </data>
+  <data name="HibernateFailedTitle" xml:space="preserve">
+    <value>休眠现已关闭</value>
+    <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume; Scarlett has turned Hibernate off</comment>
+  </data>
+  <data name="HibernateFailedDescription" xml:space="preserve">
+    <value>您的设备未能从休眠中恢复，因此 Windows 重新启动了。已挂起的游戏已关闭。</value>
+    <comment>ShellPage.Hibernate.cs: what happened</comment>
+  </data>
+  <data name="HibernateFailedKeepOff" xml:space="preserve">
+    <value>保持关闭</value>
+    <comment>ShellPage.Hibernate.cs: choice, Hibernate stays off</comment>
+  </data>
+  <data name="HibernateFailedTurnOn" xml:space="preserve">
+    <value>重新开启</value>
+    <comment>ShellPage.Hibernate.cs: choice, Hibernate as it was set before</comment>
+  </data>
+  <data name="HibernateFailedTurnOnDescription" xml:space="preserve">
+    <value>这种情况可能再次发生。请在设备睡眠前保存游戏。</value>
+    <comment>ShellPage.Hibernate.cs: under that choice</comment>
+  </data>
   <data name="HibernateStandard" xml:space="preserve">
     <value>标准休眠</value>
     <comment>ShellPage.Sleep.cs — Hibernate choice: every sleep hibernates about a minute after standby begins</comment>

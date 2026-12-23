@@ -2523,6 +2523,34 @@
     <value>الإسبات متوقف في Windows على هذا الجهاز</value>
     <comment>ShellPage.Sleep.cs — why the Hibernate setting can't be used</comment>
   </data>
+  <data name="HibernateBlackScreen" xml:space="preserve">
+    <value>أثناء دخول جهازك في الإسبات، تكون الشاشة سوداء ولا يستجيب زر الطاقة لمدة تصل إلى نصف دقيقة. انتظر ثم اضغط عليه مرة واحدة.</value>
+    <comment>SleepSettingsRows.cs: under what Standard and Adaptive hibernate do, in Settings, setup and the update screen</comment>
+  </data>
+  <data name="HibernatesInMinutes0" xml:space="preserve">
+    <value>الإسبات خلال حوالي {0} دقيقة</value>
+    <comment>SleepScreen.Styles.cs: under "Going to sleep" when the device hibernates soon; {0} is a number of minutes, 1 to 5</comment>
+  </data>
+  <data name="HibernateFailedTitle" xml:space="preserve">
+    <value>الإسبات متوقف الآن</value>
+    <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume; Scarlett has turned Hibernate off</comment>
+  </data>
+  <data name="HibernateFailedDescription" xml:space="preserve">
+    <value>تعذّر على جهازك العودة من الإسبات، لذا بدأ Windows من جديد. أُغلقت الألعاب التي كانت معلّقة.</value>
+    <comment>ShellPage.Hibernate.cs: what happened</comment>
+  </data>
+  <data name="HibernateFailedKeepOff" xml:space="preserve">
+    <value>إبقاؤه متوقفًا</value>
+    <comment>ShellPage.Hibernate.cs: choice, Hibernate stays off</comment>
+  </data>
+  <data name="HibernateFailedTurnOn" xml:space="preserve">
+    <value>تشغيله مرة أخرى</value>
+    <comment>ShellPage.Hibernate.cs: choice, Hibernate as it was set before</comment>
+  </data>
+  <data name="HibernateFailedTurnOnDescription" xml:space="preserve">
+    <value>قد يحدث ذلك مجددًا. احفظ ألعابك قبل أن يدخل الجهاز في السكون.</value>
+    <comment>ShellPage.Hibernate.cs: under that choice</comment>
+  </data>
   <data name="HibernateStandard" xml:space="preserve">
     <value>الإسبات القياسي</value>
     <comment>ShellPage.Sleep.cs — Hibernate choice: every sleep hibernates about a minute after standby begins</comment>

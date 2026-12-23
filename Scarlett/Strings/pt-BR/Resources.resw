@@ -2523,6 +2523,34 @@
     <value>A hibernação está desativada no Windows deste dispositivo</value>
     <comment>ShellPage.Sleep.cs — why the Hibernate setting can't be used</comment>
   </data>
+  <data name="HibernateBlackScreen" xml:space="preserve">
+    <value>Enquanto o dispositivo hiberna, a tela fica preta e o botão liga/desliga não faz nada por até meio minuto. Espere e pressione uma vez.</value>
+    <comment>SleepSettingsRows.cs: under what Standard and Adaptive hibernate do, in Settings, setup and the update screen</comment>
+  </data>
+  <data name="HibernatesInMinutes0" xml:space="preserve">
+    <value>Hiberna em cerca de {0} min</value>
+    <comment>SleepScreen.Styles.cs: under "Going to sleep" when the device hibernates soon; {0} is a number of minutes, 1 to 5</comment>
+  </data>
+  <data name="HibernateFailedTitle" xml:space="preserve">
+    <value>A hibernação está desativada agora</value>
+    <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume; Scarlett has turned Hibernate off</comment>
+  </data>
+  <data name="HibernateFailedDescription" xml:space="preserve">
+    <value>O dispositivo não conseguiu voltar da hibernação, então o Windows iniciou do zero. Os jogos suspensos foram fechados.</value>
+    <comment>ShellPage.Hibernate.cs: what happened</comment>
+  </data>
+  <data name="HibernateFailedKeepOff" xml:space="preserve">
+    <value>Deixar desativada</value>
+    <comment>ShellPage.Hibernate.cs: choice, Hibernate stays off</comment>
+  </data>
+  <data name="HibernateFailedTurnOn" xml:space="preserve">
+    <value>Ativar de novo</value>
+    <comment>ShellPage.Hibernate.cs: choice, Hibernate as it was set before</comment>
+  </data>
+  <data name="HibernateFailedTurnOnDescription" xml:space="preserve">
+    <value>Pode acontecer de novo. Salve seus jogos antes de o dispositivo suspender.</value>
+    <comment>ShellPage.Hibernate.cs: under that choice</comment>
+  </data>
   <data name="HibernateStandard" xml:space="preserve">
     <value>Hibernação padrão</value>
     <comment>ShellPage.Sleep.cs — Hibernate choice: every sleep hibernates about a minute after standby begins</comment>
