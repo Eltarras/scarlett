@@ -651,25 +651,7 @@ namespace Scarlett.Services
         }
 
         /// <summary>Windows.Gaming.Input's buttons as XInput's bits (the ones GameControllerMapping.Buttons uses).</summary>
-        internal static ushort XInputButtons(GamepadButtons b)
-        {
-            ushort bits = 0;
-            if ((b & GamepadButtons.DPadUp) != 0) bits |= 0x0001;
-            if ((b & GamepadButtons.DPadDown) != 0) bits |= 0x0002;
-            if ((b & GamepadButtons.DPadLeft) != 0) bits |= 0x0004;
-            if ((b & GamepadButtons.DPadRight) != 0) bits |= 0x0008;
-            if ((b & GamepadButtons.Menu) != 0) bits |= 0x0010;
-            if ((b & GamepadButtons.View) != 0) bits |= 0x0020;
-            if ((b & GamepadButtons.LeftThumbstick) != 0) bits |= 0x0040;
-            if ((b & GamepadButtons.RightThumbstick) != 0) bits |= 0x0080;
-            if ((b & GamepadButtons.LeftShoulder) != 0) bits |= 0x0100;
-            if ((b & GamepadButtons.RightShoulder) != 0) bits |= 0x0200;
-            if ((b & GamepadButtons.A) != 0) bits |= 0x1000;
-            if ((b & GamepadButtons.B) != 0) bits |= 0x2000;
-            if ((b & GamepadButtons.X) != 0) bits |= 0x4000;
-            if ((b & GamepadButtons.Y) != 0) bits |= 0x8000;
-            return bits;
-        }
+        internal static ushort XInputButtons(GamepadButtons b) => PadButtonNumbers.ToXInput(b);
 
         public void Dispose()
         {

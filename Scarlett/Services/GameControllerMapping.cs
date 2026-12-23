@@ -399,6 +399,9 @@ namespace Scarlett.Services
             : o.Key == 0x7C ? "F13 stand-in" : o.Key == 0x7D ? "F14 stand-in"
             : o.Key != 0 ? $"key 0x{o.Key:X2}" : "nothing";
 
+        /// <summary>Everything this class types and what for: equal means a held key is still wanted by the same button.</summary>
+        private string BoundKeys => SecondaryLayer.Signature(_bindings, _sentinels, _chords);
+
         private static string KeysText(IReadOnlyList<ushort> keys) => string.Join("+", keys.Select(k => $"0x{k:X2}"));
 
         /// <summary>A change in the paddles held or in the mapped buttons pressed (others don't matter here).</summary>
@@ -433,6 +436,8 @@ namespace Scarlett.Services
         /// <summary>XInput masks whose secondary Windows action already ran during this press.</summary>
         private uint _actionsFired;
         private int _pid;
+        /// <summary>Desktop controls were on when the bindings were last made.</summary>
+        private bool _boundDesktop;
         private bool _ready, _exited;
 
         /// <summary>
@@ -485,7 +490,8 @@ namespace Scarlett.Services
             var now = DateTime.UtcNow;
             // A gap in the upkeep is a wake: the chip may have come up again in its own mode (AllyChipWrites).
             if (HardwareRemappingAvailable && now - _lastTick > TimeSpan.FromSeconds(5)) AllyController.ForgetMode();
-            if (TriggerRangesAvailable && (now - _lastTick > TimeSpan.FromSeconds(5) || now - _chipAt > TimeSpan.FromMinutes(2)))
+            // The rewrite every two minutes waits while a mapped key or a paddle is held: writing the chip ends a paddle's hold.
+            if (TriggerRangesAvailable && (now - _lastTick > TimeSpan.FromSeconds(5) || (now - _chipAt > TimeSpan.FromMinutes(2) && _held.Count == 0 && !BackButtons.Any(BackDown))))
                 RefreshContext(force: true);
             else if (_chipGame == null && _pid > 4 && _pid != Environment.ProcessId)
                 RefreshContext(); // the foreground game may have appeared in the library since the last lookup
@@ -506,8 +512,12 @@ namespace Scarlett.Services
             // and other apps keeps the back buttons' keys held rather than cutting a combination short.
             if (!force && game == null && _chipGame == null && !_chipInGame && _pid != 0) { _pid = pid; return; }
 
-            Release();
+            // The same place as before: with the same keys too, whatever is held stays held (a setting was saved, or the chip
+            // is only written again). Letting go would stop a sprint until every mapped button was pressed again.
+            bool samePlace = pid == _pid && game?.Key == _chipGame?.Key && (game != null) == _chipInGame && _desktop == _boundDesktop;
+            var before = samePlace ? BoundKeys : null;
             _pid = pid;
+            _boundDesktop = _desktop;
             if (pid != Environment.ProcessId) { _rawTriggers = 0; _feelPreview = 0; }
             ApplyChip(game, game != null, force);
             _bindings.Clear();
@@ -544,6 +554,7 @@ namespace Scarlett.Services
             if (SecondaryLayerActive)
                 _chords.AddRange(SecondaryLayer.Build(SecondariesOf(game),
                     other => Buttons.FirstOrDefault(b => b.Id == (game != null ? OutputOf(game, other) : other)).Mask));
+            if (before == null || before != BoundKeys) Release();
             // The buttons to keep back while the paddle is held (only where Scarlett writes the chip), and the hook that
             // takes their stand-in keys, set while there are any.
             _silencePlan = HardwareRemappingAvailable && !PowerService.ThirdPartyHasButtons && SettingsStore.Data.SecondaryHidesOwnPress

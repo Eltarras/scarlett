@@ -187,10 +187,13 @@ namespace Scarlett.Pages
             if (ThemePreview.Holds(PreviewGate.Install)) return;
             if (s.Source == GameSource.Epic)
             {
+                var place = Place;
                 try { _signIn.EpicSignedIn = await Legendary.IsSignedInAsync(); }
                 catch { _signIn.EpicSignedIn = false; }
                 if (!_signIn.EpicSignedIn)
                 {
+                    // Left meanwhile, or a second press while the first one's sign-in came up: not another one.
+                    if (!place.Equals(Place)) return;
                     _signIn.OpenEpicSignIn(() => StartStoreDownload(s));
                     return;
                 }

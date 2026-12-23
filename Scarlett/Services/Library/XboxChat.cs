@@ -1,0 +1,124 @@
+using Scarlett.Surfaces;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Scarlett.Services.Library
+{
+    /// <summary>
+    /// Xbox messages through xblmessaging.xboxlive.com, with the sign-in in XboxFriends.cs (not approved by Microsoft;
+    /// see there). Reading was checked against the real service on 2026-12-08. Sending is what public clients do, and
+    /// real sends got 200 while no conversation changed: what the answer says is logged, without the message, to find out
+    /// why. It only ever happens when the player presses send. Nothing is ever marked read on Xbox Live. Message text is
+    /// never logged or written to disk.
+    /// </summary>
+    internal sealed class XboxChat : IChatService
+    {
+        public FriendService Service => FriendService.Xbox;
+        public ChatAbilities Can { get; } = new(Read: true, Send: true, History: true, Unread: true, ChatText.MaxLength);
+        public bool SignedIn => XboxFriends.SignedIn;
+        public string? Me => XboxFriends.Xuid;
+
+        private const string Base = "https://xblmessaging.xboxlive.com/network/Xbox/users/me";
+        private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
+
+        private static string Language => CultureInfo.CurrentUICulture.Name is { Length: > 0 } l ? l : "en-US";
+
+        /// <summary>
+        /// The Primary inbox's newest conversations (Secondary holds requests from non-friends and isn't read). Null
+        /// while signed out or without the player's XUID (own messages couldn't be told apart). Throws when Xbox Live
+        /// can't be reached or refuses.
+        /// </summary>
+        public async Task<IReadOnlyList<ChatConversation>?> InboxAsync()
+        {
+            if (!XboxFriends.SignedIn || await XboxFriends.AuthorizationAsync() is not string auth) return null;
+            if (XboxFriends.Xuid is not string me) return null;
+            using var request = Request(HttpMethod.Get, $"{Base}/inbox/primary?maxItems=20", auth);
+            var body = await SendAsync(request, "inbox");
+            return XboxMessageData.ParseInbox(body, me) ?? throw new InvalidDataException("Xbox's inbox couldn't be read");
+        }
+
+        /// <summary>
+        /// A conversation with one friend, newest page first; <paramref name="continuation"/> asks for the page before it.
+        /// Null while signed out. Throws when Xbox Live can't be reached or refuses.
+        /// </summary>
+        public async Task<ChatPage?> ConversationAsync(string xuid, string? continuation)
+        {
+            if (!XboxMessageData.IsXuid(xuid)) return null;
+            if (!XboxFriends.SignedIn || await XboxFriends.AuthorizationAsync() is not string auth) return null;
+            if (XboxFriends.Xuid == null) return null; // own messages couldn't be told apart
+            string url = $"{Base}/conversations/users/xuid({xuid})?maxItems=20"
+                + (continuation != null ? "&continuationToken=" + Uri.EscapeDataString(continuation) : "");
+            using var request = Request(HttpMethod.Get, url, auth);
+            var body = await SendAsync(request, "conversation");
+            return XboxMessageData.ParseConversation(body) ?? throw new InvalidDataException("Xbox's conversation couldn't be read");
+        }
+
+        /// <summary>
+        /// Sends a text message. Accepted only when the answer gives it an id: a 200 alone has meant nothing. Never
+        /// retried here: a failure goes back to the player, who decides.
+        /// </summary>
+        public async Task<ChatSend> SendAsync(string xuid, string text)
+        {
+            if (!XboxMessageData.IsXuid(xuid) || text.Length == 0) return ChatSend.Failed;
+            bool asked = false;
+            try
+            {
+                if (!XboxFriends.SignedIn || await XboxFriends.AuthorizationAsync() is not string auth)
+                {
+                    DebugLogger.Log("[Chat] Xbox send: not signed in");
+                    return ChatSend.Failed;
+                }
+                if (XboxFriends.Xuid == null)
+                {
+                    // Whether it arrived couldn't be checked: the conversation wouldn't say which messages are the player's.
+                    DebugLogger.Log("[Chat] Xbox send: no player id, not sent");
+                    return ChatSend.Failed;
+                }
+                using var request = Request(HttpMethod.Post, $"{Base}/conversations/users/xuid({xuid})", auth);
+                request.Content = new StringContent(XboxMessageData.SendBody(text), Encoding.UTF8, "application/json");
+                asked = true;
+                using var response = await Http.SendAsync(request);
+                var body = await response.Content.ReadAsStringAsync();
+                if (response.StatusCode == HttpStatusCode.Unauthorized) XboxFriends.ForgetToken();
+                bool accepted = response.IsSuccessStatusCode && XboxMessageData.SentId(body) != null;
+                // Which fields the answer has, never their values: they could echo the message or name people.
+                DebugLogger.Log($"[Chat] Xbox send: {(int)response.StatusCode}, {(accepted ? "message id given" : "no message id")}, answer {XboxMessageData.Shape(body)}");
+                return accepted ? ChatSend.Accepted : response.IsSuccessStatusCode ? ChatSend.Unanswered : ChatSend.Failed;
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Chat] Xbox send failed: {ex.GetType().Name}");
+                // It may have reached Xbox before the connection dropped: not called unsent until the conversation says so.
+                return asked ? ChatSend.Unanswered : ChatSend.Failed;
+            }
+        }
+
+        private static HttpRequestMessage Request(HttpMethod method, string url, string auth)
+        {
+            var request = new HttpRequestMessage(method, url);
+            request.Headers.TryAddWithoutValidation("Authorization", auth);
+            request.Headers.Add("x-xbl-contract-version", "1");
+            request.Headers.TryAddWithoutValidation("Accept-Language", Language);
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            return request;
+        }
+
+        private static async Task<string> SendAsync(HttpRequestMessage request, string what)
+        {
+            using var response = await Http.SendAsync(request);
+            var body = await response.Content.ReadAsStringAsync();
+            // A token Xbox Live no longer takes: the next call renews it.
+            if (response.StatusCode == HttpStatusCode.Unauthorized) XboxFriends.ForgetToken();
+            if (!response.IsSuccessStatusCode)
+                throw new HttpRequestException($"{what}: {(int)response.StatusCode}, answer {XboxMessageData.Shape(body)}", null, response.StatusCode);
+            return body;
+        }
+    }
+}
