@@ -273,14 +273,14 @@ namespace Scarlett.Services.Sleep
 
         private static IReadOnlyList<DownloadJob> ActiveJobs() => DownloadManager.ActiveJobs.ToList();
 
-        private static bool DownloadsWorking() => SleepModeDecision.IsDownloadMode(DownloadManager.Jobs.Select(job => job.State.ToString()));
+        private static bool DownloadsWorking() => SleepModeDecision.IsDownloadMode(DownloadManager.WorkStates.Select(state => state.ToString()));
 
         private static async void Begin(string why)
         {
             if (Current != State.Idle) return;
             // Download mode as the setting has it at this press (Only on charger: plugged in now). Without it, working
             // downloads are paused for the sleep as when download mode is skipped with a second press, and resumed on wake.
-            var jobStates = DownloadManager.Jobs.Select(job => job.State.ToString()).ToList();
+            var jobStates = DownloadManager.WorkStates.Select(state => state.ToString()).ToList();
             bool download = SleepModeDecision.IsDownloadMode(jobStates, SettingsStore.Data.DownloadMode, PowerService.Source == PowerSource.Plugged);
             bool pauseDownloads = !download && SleepModeDecision.IsDownloadMode(jobStates);
             // The in-game menu closes first, as for its own Sleep: it holds the game frozen itself, which would keep it so
@@ -642,7 +642,7 @@ namespace Scarlett.Services.Sleep
             if (_pausedDownloads.Count > 0) DebugLogger.Log($"[Sleep] resuming {_pausedDownloads.Count} download(s)");
             foreach (var job in _pausedDownloads)
             {
-                try { if (job.State == DownloadState.Paused) DownloadManager.Resume(job); }
+                try { if (job.State == DownloadState.Paused) DownloadManager.Resume(job, byPlayer: false); }
                 catch (Exception ex) { DebugLogger.Log($"[Sleep] resuming {job.Title} failed: {ex.Message}"); }
             }
             _pausedDownloads.Clear();

@@ -1262,6 +1262,18 @@
   <data name="SearchPCGamePass" xml:space="preserve"><value>Buscar en PC Game Pass</value></data>
   <data name="GamePassPageHeader.Text" xml:space="preserve"><value>PC Game Pass</value></data>
   <data name="Queued" xml:space="preserve"><value>En cola</value></data>
+  <data name="DownloadBadgeWaiting" xml:space="preserve">
+    <value>Esperando</value>
+    <comment>DownloadManager.cs — a download's badge on its tile and in the header: waiting for a game to close. Short</comment>
+  </data>
+  <data name="DownloadBadgeInstalling" xml:space="preserve">
+    <value>Instalando</value>
+    <comment>DownloadManager.cs — a download's badge on its tile and in the header. Short, no ellipsis</comment>
+  </data>
+  <data name="LessThanAMinuteLeft" xml:space="preserve">
+    <value>queda menos de un minuto</value>
+    <comment>DownloadManager.cs — Library → Downloads, after the download's progress and a dot</comment>
+  </data>
   <data name="StartsWhenYourGameCloses" xml:space="preserve"><value>Empieza cuando se cierre tu juego</value></data>
   <data name="StartingEllipsis" xml:space="preserve"><value>Iniciando…</value></data>
   <data name="PerSecond" xml:space="preserve"><value> · {0}/s</value></data>

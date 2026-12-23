@@ -5,6 +5,20 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Pause all pauses the whole download queue, and the Store and Game Pass get over a lost connection.** Pause all
+  stopped the current download but the next one in the queue started at once. Now nothing in the queue starts until you
+  choose Resume all, resume one of the downloads, or choose Download now; a game you install afterwards still
+  downloads. Steam downloads already under way or waiting for a game to close are not paused: Scarlett can't pause those.
+  Resume all goes on with one download at a time, in order. Pausing an Xbox or Epic download while it is still starting
+  now works too. A queue paused this way no longer keeps the device awake in download mode, and it stays paused after
+  sleep.
+  Move up and Download now show the new order straight away, with the highlight staying on the download you moved. Game
+  Pass opened without a connection stayed empty until a restart: it now tries again when you come back to it, and so
+  does the Store's Game Pass shelf. All games no longer opens an empty page while Game Pass is loading. A Store search says that it failed when no store could be reached, instead of that
+  nothing was found, and "Searching for" no longer stays up after you delete a letter. Screenshot and artwork
+  thumbnails are kept between restarts instead of being downloaded again each time, and the leftover copies are deleted
+  once. A download's time left and its badge now follow Scarlett's language. Not tried on a handheld yet.
+
 - **The in-game menu no longer keeps an invisible question open, and says what really happened.** With Close game's
   question on screen, touching another kind of controller (Xbox or PlayStation) redrew the menu without the question,
   and the next A still closed the game with unsaved progress lost. The question, or a list of options, now closes when

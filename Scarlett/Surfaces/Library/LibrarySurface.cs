@@ -472,7 +472,7 @@ namespace Scarlett.Surfaces
             if (_model.Section == LibraryViewModel.Downloads)
             {
                 if (!_host.LauncherIsActive || !_host.IsShowing(this)) _dirty = true; // Downloads' list is drawn again when it shows
-                else if (_dlRows.Count == DownloadManager.Jobs.Count && _dlRows.All(r => DownloadManager.Jobs.Contains(r.Job))) UpdateDownloadRows();
+                else if (_dlRows.Select(r => r.Job).SequenceEqual(ListedDownloads())) UpdateDownloadRows();
                 else Build();
                 return;
             }
@@ -1057,12 +1057,15 @@ namespace Scarlett.Surfaces
             return b;
         }
 
+        /// <summary>The downloads in the order the page lists them.</summary>
+        private static List<DownloadJob> ListedDownloads() => DownloadQueue.Listed(DownloadManager.Jobs, job => job.State);
+
         /// <summary>"Pause all / Cancel all" on top, the active download as a large card, then the queue.</summary>
         private void BuildDownloads()
         {
-            var jobs = DownloadManager.Jobs
-                .OrderBy(j => j.State is DownloadState.Downloading or DownloadState.Installing or DownloadState.Starting ? 0 : 1)
-                .ToList();
+            var jobs = ListedDownloads();
+            // The cursor stays on its download when the order changes (Move up), or the next press would act on another.
+            if (FocusedJob is DownloadJob focused && jobs.IndexOf(focused) is >= 0 and int at) _dlRow = at;
             _dlRow = Math.Clamp(_dlRow, -1, jobs.Count - 1);
             _downloadsList.Children.Clear();
             _dlRows.Clear();
@@ -1143,8 +1146,7 @@ namespace Scarlett.Surfaces
         private void UpdateDownloadRows()
         {
             bool content = _host.HasFocus(this) && InDownloads;
-            bool anyRunning = _dlRows.Any(r => r.Job.State is DownloadState.Downloading or DownloadState.Starting or DownloadState.Queued);
-            if (_pauseAllText != null) _pauseAllText.Text = anyRunning || _dlRows.Count == 0 ? L10n.Get("PauseAll") : L10n.Get("ResumeAll");
+            if (_pauseAllText != null) _pauseAllText.Text = L10n.Get(DownloadManager.ResumesAll ? "ResumeAll" : "PauseAll");
             if (_pauseAll != null) _pauseAll.BorderBrush = content && _dlRow == -1 && _dlCol == 0 ? Palette.FocusRingBrush : NoRing;
             if (_cancelAll != null) _cancelAll.BorderBrush = content && _dlRow == -1 && _dlCol == 1 ? Palette.FocusRingBrush : NoRing;
 
@@ -1196,9 +1198,8 @@ namespace Scarlett.Surfaces
                 case PadButton.A when _dlRow == -1:
                     if (_dlCol == 0)
                     {
-                        bool anyRunning = DownloadManager.Jobs.Any(j => j.State is DownloadState.Downloading or DownloadState.Starting);
-                        foreach (var j in DownloadManager.Jobs.ToList())
-                            if (anyRunning) DownloadManager.Pause(j); else DownloadManager.Resume(j);
+                        if (DownloadManager.ResumesAll) DownloadManager.ResumeAll();
+                        else if (!DownloadManager.PauseAll()) _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));
                     }
                     else if (DownloadManager.Jobs.Any(j => j.Active))
                         _host.Confirm(PanelSide.Right, L10n.Get("CancelAllDownloads"), L10n.Get("CancelAll"), () => { foreach (var j in DownloadManager.Jobs.ToList()) DownloadManager.Cancel(j); });

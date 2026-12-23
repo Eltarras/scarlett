@@ -103,6 +103,7 @@ namespace Scarlett.Services.Library
             Http.DefaultRequestHeaders.UserAgent.ParseAdd("Scarlett-Launcher/1.0");
             DropLooseMatches();
             DropSmallIconTiles();
+            DropLostThumbnails();
         }
 
         /// <summary>
@@ -152,6 +153,30 @@ namespace Scarlett.Services.Library
             }
             catch (Exception ex) { DebugLogger.Log($"[Art] cache cleanup failed: {ex.Message}"); }
         }
+
+        /// <summary>
+        /// Once: delete the screenshot and artwork picker thumbnails older versions downloaded, which nothing finds again
+        /// (<see cref="ArtCacheNames.IsLostThumbnail"/>). In the background: there can be thousands, a set per restart.
+        /// </summary>
+        private static void DropLostThumbnails() => _ = Task.Run(() =>
+        {
+            var marker = Path.Combine(CacheDir, "stable-thumbnails-v1");
+            if (File.Exists(marker)) return;
+            try
+            {
+                int dropped = 0;
+                foreach (var f in Directory.EnumerateFiles(CacheDir))
+                {
+                    if (!ArtCacheNames.IsLostThumbnail(Path.GetFileName(f))) continue;
+                    // Not TryDelete: no picture on screen comes from these, so nothing has to be read again.
+                    try { File.Delete(f); dropped++; }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                }
+                File.WriteAllText(marker, "");
+                DebugLogger.Log($"[Art] {dropped} thumbnails from an older version deleted");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Art] thumbnail cleanup failed: {ex.Message}"); }
+        });
 
         public static string? ApiKey => SettingsStore.Clean(SettingsStore.Data.SteamGridDbApiKey);
 
