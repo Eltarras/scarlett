@@ -281,8 +281,9 @@ namespace Scarlett.Services.Power
                 {
                     try
                     {
-                        if ((before ?? ActivePlan()) is Guid plan)
-                            PlanBrightness.Keep(plan, () => PowerSetActiveScheme(IntPtr.Zero, ref plan));
+                        // CPU boost turned off stays off in the plan that comes back, as in every plan Scarlett switches to
+                        // (nothing to do once control was handed over: the choice is forgotten then, CpuBoost.Release).
+                        if ((before ?? ActivePlan()) is Guid plan) CpuBoost.FollowAndActivate(plan);
                     }
                     catch (Exception ex) { DebugLogger.Log($"[Power] giving the power plan back failed: {ex.Message}"); }
                     finally { _switchingPlan = false; }

@@ -277,6 +277,9 @@ namespace Scarlett.Services.Power
         public void ControlChanged()
         {
             _modeBefore = null;
+            // The limit from before the change is no longer wanted: a firmware event must not write it again when Scarlett
+            // gets the device back with no limit set. One that is set is applied right after this.
+            _last = null;
             _recovery.Reset();
             ForgetRestriction();
             PowerService.SetLimitNotApplied(null, announce: false);

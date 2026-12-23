@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Legion Go: setting the power limit to Not set gives power back.** Stepping the limit down past the lowest value to
+  Not set showed Not set, but the last limit, usually the lowest, stayed, and games could run very slowly with no limit
+  shown. The same happened when the charger was plugged in or out and only the other power source had a limit. Scarlett
+  now gives power back once, as it already did when a game with its own limit closed: the Legion Go leaves Custom mode
+  for the mode it had before. A ROG Ally gets its earlier Windows power plan back, with CPU boost still off if you
+  turned it off; its firmware may still keep the last limit until another one is set. Not tried on a handheld yet.
+
 - **Sleep no longer freezes Scarlett while a game is frozen.** With Enhanced sleep off, choosing Sleep with a game
   held by Quick Resume, or held behind Scarlett or its menu, could leave Scarlett stuck on screen until that game was
   closed. Scarlett no longer waits for it. Not tried on a handheld yet.
