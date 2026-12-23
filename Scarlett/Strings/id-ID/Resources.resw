@@ -3121,6 +3121,18 @@
     <value>Memungkinkan prosesor berjalan di atas frekuensi dasarnya. Mematikannya membuat perangkat lebih dingin, lebih senyap, dan lebih hemat daya.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="LaunchingSection" xml:space="preserve">
+    <value>Saat memulai game</value>
+    <comment>PerformanceSettingsRows.cs — section over what the device does while a game starts</comment>
+  </data>
+  <data name="QuickLaunch" xml:space="preserve">
+    <value>Mulai cepat</value>
+    <comment>PerformanceSettingsRows.cs — setting: more power while a game starts (not Quick Resume)</comment>
+  </data>
+  <data name="QuickLaunchDescription" xml:space="preserve">
+    <value>Daya lebih besar dan CPU Boost saat game dimulai. Pengaturan Anda kembali begitu game terbuka.</value>
+    <comment>PerformanceSettingsRows.cs — under Quick launch</comment>
+  </data>
   <data name="ChargeLimitNotChanged" xml:space="preserve">
     <value>Perangkat tidak menerima perubahan pada batas pengisian daya.</value>
     <comment>Toast when the device refused the charge limit (Settings and the in-game menu)</comment>

@@ -427,6 +427,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   keeps it. This came up while looking into a report by Don_Mystery on Discord that secondary functions often don't
   work in games; whether it is what happened there isn't known yet. Not tried on a device yet.
 
+### Experimental channel
+
+Only on with Settings → Updates and about → Update channel set to Experimental.
+
+- **Quick launch: more power while a game starts.** With Settings → Performance → **Quick launch** on, a ROG Ally or
+  Legion Go runs at its Turbo level with CPU boost on from Play until the game is up, for two minutes at most. Then the
+  game's preset or your own settings are back. It never lowers a limit, and does nothing below 20 % battery, with
+  Battery life, or while Armoury Crate or Legion Space controls performance. A change you make meanwhile wins at once.
+  The fan can get louder during a launch, and a Legion Go's power button can change colour. Off by default. Not tried on
+  a handheld yet.
+
 ## 0.2.8 (2026-12-17)
 
 - **Report a problem from Settings.** Settings → Updates and about → Troubleshooting → Report a problem sends a report

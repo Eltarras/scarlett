@@ -233,6 +233,7 @@ namespace Scarlett.Services.Power
 
         public static void Start(DispatcherQueue dispatcher)
         {
+            CpuBoost.TakeBackAfterCrash(); // before anything reads CPU boost, whatever the device or the update channel
             // Only on models Scarlett knows the safe range of: other machines from the same makers expose the
             // same interfaces with different ranges.
             UnavailableReason = Backend == null ? L10n.Get("PowerUnavailableNotAnAlly") : Backend.Unavailable();
@@ -772,6 +773,7 @@ namespace Scarlett.Services.Power
             // The level the limit stands for: before it is saved for a preset that is on, after for one this turns on (its
             // new profiles take the normal levels first, GamePresets.TurnOn). A preset that stays off is left as it is.
             bool wasOn = GamePresets.IsOn(g);
+            if (apply) QuickLaunch.End(QuickLaunch.ByPlayer);
             if (wasOn) RecordLevel(g.Key, s, watts);
             GamePresets.SetWatts(g, s, watts);
             if (!wasOn && GamePresets.IsOn(g))
@@ -789,6 +791,7 @@ namespace Scarlett.Services.Power
         public static void SetDefaultWatts(PowerSource s, int watts)
         {
             if (ThemePreview.Holds(PreviewGate.Power)) return;
+            QuickLaunch.End(QuickLaunch.ByPlayer);
             if (s == PowerSource.Battery) SettingsStore.Data.DefaultWattsBattery = watts;
             else SettingsStore.Data.DefaultWattsPlugged = watts;
             RecordLevel(null, s, watts);
@@ -858,6 +861,7 @@ namespace Scarlett.Services.Power
         internal static void OnSystemWake()
         {
             if (Supported) Backend?.Woke();
+            _gameDispatcher?.TryEnqueue(() => QuickLaunch.End("the device woke up")); // a sleep Scarlett didn't start
         }
 
         public static void Reapply()
@@ -1044,6 +1048,7 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal static void WaitForWrite(TimeSpan limit)
         {
+            QuickLaunch.ShutDown(limit);
             if (Backend is not { } backend) return;
             try
             {
@@ -1089,6 +1094,7 @@ namespace Scarlett.Services.Power
                 _applied = -1;
                 _appliedDynamic = false;
                 if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(WayReason.NoControl); }
+                QuickLaunch.End("Scarlett doesn't control performance");
                 return;
             }
             int target = EffectiveWatts(ProfileGame, source);
@@ -1109,20 +1115,31 @@ namespace Scarlett.Services.Power
             // A way of control (Dynamic, Battery life) chooses the limit itself while it is at work. A profile on Manual
             // costs one settings read here. Held off while the override is set.
             bool dynamic = false;
-            if (_overrideWatts == null)
+            // Nor while Quick launch holds a higher limit for a game that is starting: two would move the same limit, and it
+            // starts over from the profile's own once the game is up.
+            bool launching = QuickLaunch.Holds(source, target, overridden: _overrideWatts != null);
+            if (_overrideWatts == null && !launching)
             {
                 if (DynamicPowerControl.Limit(ProfileGame, source, target) is int moved) { target = moved; level = null; dynamic = true; }
                 _wayInForce = dynamic;
             }
-            else if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(WayReason.Override); }
+            else if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(launching ? WayReason.NotYetInFront : WayReason.Override); }
             // The lowest limit written is this model's; only the override may go below it (SetOverrideWatts allows that
             // only where the backend can).
             int floor = MinWatts;
             if (_overrideWatts is int forced) { target = forced; floor = Math.Min(forced, MinWatts); level = null; }
-            // Three steps, in this order: which limit (all of the above); a temporary raise of it (none yet: whatever
-            // needs one goes here, hands over watts and a level, and never lowers a limit); then the chip's three limits,
+            // Three steps, in this order: which limit (all of the above); a temporary raise of it (Quick launch's: it hands
+            // over watts and a level, and never lowers any of the three limits); then the chip's three limits,
             // which nothing else works out. A limit moved by a way, held over Home or set by the override never boosts.
             var limits = PowerBoost.For(target, backend.MakersLimits(source), stopped: BoostStopped || dynamic || idle || _overrideWatts != null);
+            bool raised = false;
+            if (launching && QuickLaunchRules.Raised(target, LevelWatts.Of("turbo", source), MaxWatts) is int higher)
+            {
+                raised = true;
+                limits = QuickLaunchRules.Higher(limits, PowerBoost.For(higher, backend.MakersLimits(source), stopped: BoostStopped));
+                target = higher;
+                level = LevelWatts.Device != null ? "turbo" : null;
+            }
             bool sameLimits = limits == _appliedLimits;
             // Whether to write, and how (PowerApply.Decide): a move inside a way waits for the backend's gap between such
             // writes (_applied stays, so a later tick tries again), and leaving a way goes the full way.
@@ -1160,7 +1177,7 @@ namespace Scarlett.Services.Power
                 // A move inside a way is DynamicPowerControl's to log, and nothing else changes for those listening.
                 if (!move)
                 {
-                    DebugLogger.Log($"[Power] {(ProfileGame?.Name ?? "default")} {SourceName(source)}: {Describe(target, source)}{(limits.Boosts ? $", boosting ({limits} W)" : "")}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ProfileGame, source)) + ")" : "")}");
+                    DebugLogger.Log($"[Power] {(ProfileGame?.Name ?? "default")} {SourceName(source)}: {Describe(target, source)}{(limits.Boosts ? $", boosting ({limits} W)" : "")}{(raised ? ", raised while it starts" : "")}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ProfileGame, source)) + ")" : "")}");
                     Changed?.Invoke();
                 }
             }
@@ -1656,6 +1673,7 @@ namespace Scarlett.Services.Power
             _launched = g;
             _launchLooked.Clear();
             Launch.Begin(g.Key);
+            QuickLaunch.Begin(g);
             SelectRunningGame();
         }
 
@@ -1682,6 +1700,7 @@ namespace Scarlett.Services.Power
         {
             if (handedOver) Launch.HandOver(DateTime.UtcNow);
             else Launch.End();
+            QuickLaunch.End(handedOver ? "the game is up" : "the launch is over");
             SelectRunningGame();
         }
 

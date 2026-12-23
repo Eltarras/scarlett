@@ -403,7 +403,7 @@ namespace Scarlett.Surfaces
                     var launchers = LaunchMonitor.LaunchersRunning();
                     string power = PowerService.Source == PowerSource.Battery ? $"battery {Windows.System.Power.PowerManager.RemainingChargePercent} %" : "plugged in";
                     string boost = CpuBoost.Get() switch { true => "on", false => "off", _ => "unknown" };
-                    DebugLogger.Log($"[LaunchTime] {g.Name}: play, {power}, {(watts > 0 ? $"{watts} W" : "no power limit set")}, CPU boost {boost}; "
+                    DebugLogger.Log($"[LaunchTime] {g.Name}: play, {power}, {(watts > 0 ? $"{watts} W" : "no power limit set")}, CPU boost {boost}{(QuickLaunch.Offered ? $", Quick launch {(QuickLaunch.On ? "on" : "off")}" : "")}; "
                         + $"already running: {(launchers.Count > 0 ? string.Join(", ", launchers) : "no launcher")}");
                 }
                 catch (Exception ex) { DebugLogger.Log($"[LaunchTime] {g.Name}: play; what it started from can't be read: {ex.Message}"); }

@@ -502,6 +502,14 @@ namespace Scarlett.Models
         public bool CpuBoostOff { get; set; }
         /// <summary>Each power plan's boost values ("ac,dc", by plan GUID) from before Scarlett turned boost off, put back afterwards.</summary>
         public Dictionary<string, string> CpuBoostBefore { get; set; } = new();
+        /// <summary>Quick launch: more power and CPU boost while a game starts. Null until the player chose (QuickLaunchRules.OnByDefault).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? QuickLaunch { get; set; }
+        /// <summary>
+        /// Each power plan's boost values ("ac,dc", by plan GUID) from before Quick launch turned boost on for a launch. Empty
+        /// outside a launch: anything here at start is put back first (CpuBoost.TakeBackAfterCrash).
+        /// </summary>
+        public Dictionary<string, string> CpuBoostLaunch { get; set; } = new();
         /// <summary>Fan mode under Scarlett control: "auto" (or missing) leaves the fans to the power limit's mode; "silent", "performance" or "turbo" holds that profile.</summary>
         public string? FanMode { get; set; }
         /// <summary>

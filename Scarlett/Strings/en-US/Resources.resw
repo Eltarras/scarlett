@@ -3442,6 +3442,18 @@
     <value>Lets the processor run above its base clock. Off runs cooler and quieter, and saves battery.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="LaunchingSection" xml:space="preserve">
+    <value>Launching</value>
+    <comment>PerformanceSettingsRows.cs — section over what the device does while a game starts</comment>
+  </data>
+  <data name="QuickLaunch" xml:space="preserve">
+    <value>Quick launch</value>
+    <comment>PerformanceSettingsRows.cs — setting: more power while a game starts (not Quick Resume)</comment>
+  </data>
+  <data name="QuickLaunchDescription" xml:space="preserve">
+    <value>More power and CPU boost while a game starts. Your own settings are back once it is up.</value>
+    <comment>PerformanceSettingsRows.cs — under Quick launch</comment>
+  </data>
   <data name="ChargeLimitNotChanged" xml:space="preserve">
     <value>The device didn't take the charge limit change.</value>
     <comment>Toast when the device refused the charge limit (Settings and the in-game menu)</comment>

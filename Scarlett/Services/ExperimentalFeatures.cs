@@ -34,6 +34,11 @@ namespace Scarlett.Services
         /// stays as it is: nothing is offered, removed or uninstalled.
         /// </summary>
         XboxButtonSetup,
+        /// <summary>
+        /// Settings → Performance → Quick launch: the Turbo level and CPU boost while a game starts. Putting CPU boost back
+        /// after a crash is not held back (CpuBoost.TakeBackAfterCrash).
+        /// </summary>
+        QuickLaunch,
     }
 
     internal static partial class ExperimentalFeatures

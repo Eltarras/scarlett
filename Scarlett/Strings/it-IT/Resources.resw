@@ -2241,6 +2241,18 @@
     <value>Mappatura Nei giochi</value>
     <comment>ShellPage.GameMenu.cs — in-game menu, Controller tab: opens the In games map</comment>
   </data>
+  <data name="LaunchingSection" xml:space="preserve">
+    <value>Avvio dei giochi</value>
+    <comment>PerformanceSettingsRows.cs — section over what the device does while a game starts</comment>
+  </data>
+  <data name="QuickLaunch" xml:space="preserve">
+    <value>Avvio rapido</value>
+    <comment>PerformanceSettingsRows.cs — setting: more power while a game starts (not Quick Resume)</comment>
+  </data>
+  <data name="QuickLaunchDescription" xml:space="preserve">
+    <value>Più potenza e CPU Boost mentre un gioco si avvia. Le tue impostazioni tornano appena è aperto.</value>
+    <comment>PerformanceSettingsRows.cs — under Quick launch</comment>
+  </data>
   <data name="GlobalMap" xml:space="preserve">
     <value>Mappatura Globale</value>
   

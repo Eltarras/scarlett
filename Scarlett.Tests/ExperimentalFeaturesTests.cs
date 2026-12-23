@@ -28,6 +28,7 @@ namespace Scarlett.Tests
             {
                 ExperimentalFeature.SteamAccountPerGame, ExperimentalFeature.DiscordTiles, ExperimentalFeature.FrameTimeOverlay,
                 ExperimentalFeature.PcXboxButtonQuickAccess, ExperimentalFeature.XboxButtonSetup,
+                ExperimentalFeature.QuickLaunch,
             }, ExperimentalFeatures.All);
         }
 

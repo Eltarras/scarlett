@@ -876,6 +876,18 @@
   <data name="FanMode" xml:space="preserve"><value>Modo del ventilador</value></data>
   <data name="CpuBoost" xml:space="preserve"><value>Turbo de CPU</value></data>
   <data name="CpuBoostDescription" xml:space="preserve"><value>Permite que el procesador funcione por encima de su reloj base. Desactivado va más fresco y silencioso, y ahorra batería.</value></data>
+  <data name="LaunchingSection" xml:space="preserve">
+    <value>Al iniciar juegos</value>
+    <comment>PerformanceSettingsRows.cs — section over what the device does while a game starts</comment>
+  </data>
+  <data name="QuickLaunch" xml:space="preserve">
+    <value>Inicio rápido</value>
+    <comment>PerformanceSettingsRows.cs — setting: more power while a game starts (not Quick Resume)</comment>
+  </data>
+  <data name="QuickLaunchDescription" xml:space="preserve">
+    <value>Más potencia y turbo de CPU mientras se inicia un juego. Tus ajustes vuelven en cuanto está abierto.</value>
+    <comment>PerformanceSettingsRows.cs — under Quick launch</comment>
+  </data>
   <data name="ChargeLimitNotChanged" xml:space="preserve">
     <value>El dispositivo no aceptó el cambio del límite de carga.</value>
     <comment>Toast when the device refused the charge limit (Settings and the in-game menu)</comment>
