@@ -10559,6 +10559,9 @@ X / Y · X / Y
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>无法连接到 {0}</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>Scarlett 连接 {0} 过于频繁。请一小时后重试</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett 已停止，不会自动重试。</value>
   </data>

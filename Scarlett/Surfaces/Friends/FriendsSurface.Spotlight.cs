@@ -97,8 +97,8 @@ namespace Scarlett.Surfaces
                 return;
             }
 
-            // A conversation belongs to one friend: another one picked (or this one gone) closes it.
-            if (_chat != null && _chat.Friend.Key != p.Key) PutChatAside();
+            // A conversation belongs to one friend and one account of the player's: another one picked, or signed in to, closes it.
+            if (_chat != null && (_chat.Friend.Key != p.Key || (_chat.Account is string mine && _chatFeed.For(p.Service)?.Me is string me && me != mine))) PutChatAside();
             string shown = $"{p.Key}|{p.Name}|{p.Avatar}|{p.Online}|{p.Game}|{p.LastGame}|{ChatLabel(p)}";
             if (shown != _shownPerson)
             {

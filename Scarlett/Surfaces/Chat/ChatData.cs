@@ -71,7 +71,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         public static bool CouldBe(ChatMessage message, string sent) => message.Text == null
             ? message is { HasOther: true, Extra: ChatExtra.None } && sent.Contains("://", StringComparison.Ordinal) && !sent.Any(char.IsWhiteSpace)
-            : message.Text == sent || System.Text.RegularExpressions.Regex.Replace(message.Text, @" \(https?://[^\s)]+\)", "") == sent;
+            : message.Text == sent || System.Text.RegularExpressions.Regex.Replace(message.Text, @" \(https?://(?:[^\s()]|\([^\s()]*\))+\)", "") == sent;
 
         /// <summary>The longest a received message is drawn: longer than any service lets a friend write, short of what would hold the page up.</summary>
         public const int MostShown = 6000;

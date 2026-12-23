@@ -576,6 +576,7 @@ namespace Scarlett.Tests
 
         [Theory]
         [InlineData("look example.com, now", "look example.com (http://example.com), now", true)]
+        [InlineData("see x.org/Foo_(bar) now", "see x.org/Foo_(bar) (https://x.org/Foo_(bar)) now", true)]
         [InlineData("GG", "GG that was fun", false)]
         [InlineData("see you at 8", "see you at 9", false)]
         public async Task AMessageTheServiceWritesItsOwnWayIsNotOfferedAgain(string sent, string listed, bool same)

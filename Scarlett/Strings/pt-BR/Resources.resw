@@ -10141,6 +10141,9 @@ Menu · M    Exibir · V</value>
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>Não foi possível acessar {0}</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>O Scarlett se conectou a {0} muitas vezes. Tente novamente em uma hora</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>O Scarlett parou e não tentará de novo sozinho.</value>
   </data>

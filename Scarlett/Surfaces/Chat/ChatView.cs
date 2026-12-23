@@ -462,7 +462,7 @@ namespace Scarlett.Surfaces
             if (stopped) _stopTitle.Text = L10n.Format(_model.Stopped switch
             {
                 ChatStop.TooMuch => "ChatStoppedTooMuch0", ChatStop.SignInEnded => "ChatStoppedSignIn0", ChatStop.Elsewhere => "ChatStoppedElsewhere0",
-                ChatStop.NoAnswer => "ChatStoppedNoAnswer0", _ => "ChatStoppedRefused0",
+                ChatStop.NoAnswer => "ChatStoppedNoAnswer0", ChatStop.Often => "ChatStoppedOften0", _ => "ChatStoppedRefused0",
             }, Friend.ServiceName);
             double opacity = _model.Sending ? 0.5 : 1;
             foreach (var chip in _replyChips) chip.Opacity = opacity;

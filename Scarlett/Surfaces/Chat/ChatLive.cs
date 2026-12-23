@@ -37,6 +37,8 @@ namespace Scarlett.Surfaces
         Elsewhere,
         /// <summary>It couldn't be connected to, several times.</summary>
         NoAnswer,
+        /// <summary>Scarlett's own limit: connected as often as it will within an hour (<see cref="ChatLiveRule.MostAnHour"/>).</summary>
+        Often,
     }
 
     /// <summary>

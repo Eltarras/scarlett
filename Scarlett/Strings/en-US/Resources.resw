@@ -10939,6 +10939,9 @@
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>{0} can't be reached</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>Scarlett connected to {0} too often. Try again in an hour</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett stopped and won't try again by itself.</value>
   </data>

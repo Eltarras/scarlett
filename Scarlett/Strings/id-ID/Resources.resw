@@ -10534,6 +10534,9 @@
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>{0} tidak dapat dihubungi</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>Scarlett terlalu sering terhubung ke {0}. Coba lagi dalam satu jam</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett berhenti dan tidak akan mencoba lagi sendiri.</value>
   </data>

@@ -4343,6 +4343,9 @@
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>No se puede conectar con {0}</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>Scarlett se ha conectado a {0} muchas veces. Inténtalo de nuevo dentro de una hora</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett se ha detenido y no volverá a intentarlo por su cuenta.</value>
   </data>
