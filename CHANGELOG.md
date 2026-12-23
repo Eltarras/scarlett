@@ -38,6 +38,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   there. A long name under it ends in "…" instead of being cut through a letter. And when Steam, Epic or Xbox doesn't
   answer once, its friends stay in the list instead of disappearing until the next try (after ten minutes they show as
   offline), and the page says it couldn't reach them rather than asking you to link an account you have linked.
+  Signing in to Epic Games also loads your Epic friends at once.
 
 - **A game left open behind Scarlett no longer takes your button presses.** Going to Scarlett with Game Bar's Home
   button while a game ran could leave the game reading the controller, so presses meant for Scarlett went to the game.

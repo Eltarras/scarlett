@@ -9119,6 +9119,9 @@ Menu · M    Exibir · V</value>
     <value>Esta conta Microsoft ainda não aceitou os termos do Xbox. Entre uma vez em xbox.com para aceitá-los e tente de novo.</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916234</comment>
   </data>
+  <data name="XboxSignInNotSaved" xml:space="preserve">
+    <value>A Microsoft aceitou o login, mas o Windows não conseguiu salvá-lo. Tente novamente.</value>
+  </data>
   <data name="XboxSignInRegion" xml:space="preserve">
     <value>O Xbox Live não está disponível no país ou região desta conta Microsoft.</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916235</comment>
