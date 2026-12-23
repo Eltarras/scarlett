@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Living-room PC: Settings says when Windows' Xbox mode keeps Game Bar on the Xbox button.** With the Xbox button set
+  to open Quick access or the in-game menu, Scarlett turns off Windows' own Game Bar shortcut on it, but in Xbox mode
+  Windows can open Game Bar all the same. While Xbox mode is on, a line under Settings → In game → **Open Quick access
+  instead of Game Bar** (or under **Menu button**, when that is the Xbox button) now says so, and **Leave Xbox mode**
+  below it goes back to the desktop with Scarlett still open. Scarlett doesn't need Xbox mode on a living-room PC. So
+  far Xbox mode has only been seen doing this with the built-in controller of a ROG Xbox Ally X, not with a separate
+  one on a desktop PC, and the new row has not been tried on a PC yet. Game Bar opening on the Xbox button was reported
+  by heksesang and mirotaro on Discord, and in report SR-W9ALH.
+
 - **Fixed: a game's page at a larger Interface size.** With Settings → Appearance → Interface size at 110% or 125%, the
   Performance strip that 0.2.8 added to a game's page was drawn over the Play button. A game's page now fits the
   height it has, as Home does: the title and the buttons move up first, then the logo, and last the description and the
