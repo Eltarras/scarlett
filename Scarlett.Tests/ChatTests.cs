@@ -148,14 +148,15 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheSendBodyIsTheTextAsOnePart()
+        public void TheSendBodyIsTheFriendsNumberAndTheText()
         {
             string text = "Say \"hi\" \\ to 🎮\nok";
-            using var doc = JsonDocument.Parse(XboxMessageData.SendBody(text));
-            var part = Assert.Single(doc.RootElement.GetProperty("parts").EnumerateArray());
-            Assert.Equal("text", part.GetProperty("contentType").GetString());
-            Assert.Equal(0, part.GetProperty("version").GetInt32());
-            Assert.Equal(text, part.GetProperty("text").GetString());
+            string body = XboxMessageData.SendBody("2533270000000002", text);
+            using var doc = JsonDocument.Parse(body);
+            var friend = Assert.Single(doc.RootElement.GetProperty("header").GetProperty("recipients").EnumerateArray());
+            Assert.Equal(2533270000000002UL, friend.GetProperty("xuid").GetUInt64());
+            Assert.Equal(text, doc.RootElement.GetProperty("messageText").GetString());
+            Assert.Equal("{header: {recipients: [1 of {xuid: number}]}, messageText: string}", XboxMessageData.Shape(body)); // as it is logged
         }
 
         [Fact]
