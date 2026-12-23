@@ -448,6 +448,15 @@ namespace Scarlett.Tests
             Assert.EndsWith("…", preview);
         }
 
+        [Theory]
+        [InlineData("look\nhttps://example.com/a\nnow", "look https://example.com/a now", true)]
+        [InlineData("s** you at 8", "see you at 8", true)]
+        [InlineData("see you at 9", "see you at 8", false)]
+        [InlineData("see you", "see you at 8", false)]
+        [InlineData("**", "GG", false)]
+        public void AMessageIsKnownInTheServicesOwnSpellingOnly(string listed, string sent, bool same) =>
+            Assert.Equal(same, ChatText.CouldBe(new ChatMessage("m", Me, Noon, listed, false), sent));
+
         // ── The conversation screen ─────────────────────────────────────
 
         private sealed class Harness

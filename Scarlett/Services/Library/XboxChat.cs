@@ -28,7 +28,7 @@ namespace Scarlett.Services.Library
         public string? Me => XboxFriends.Xuid;
         public bool HasLive => true;
 
-        private static readonly ChatAbilities On = new(Read: true, Send: true, History: true, Unread: true, XboxMessageData.MaxLength),
+        private static readonly ChatAbilities On = new(Read: true, Send: true, History: true, Unread: true, XboxMessageData.MaxLength, Rewrites: true),
             Off = new(Read: false, Send: false, History: false, Unread: false, MaxLength: 0);
 
         /// <summary>On unless the player turned it off in Settings → Accounts; the friends list doesn't depend on it.</summary>

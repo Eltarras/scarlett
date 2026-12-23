@@ -443,10 +443,7 @@ namespace Scarlett.Surfaces
         {
             string? me = _whoAmI();
             if (!_rewrites || me == null || GivesWay(o) || _received.FirstOrDefault(m => m.SenderId == me && m.At >= o.NotBefore && !o.Before.Contains(m.Id) && ChatText.CouldBe(m, o.Text)) is not { } listed) return false;
-            _outgoing.Remove(o);
-            if (_arrived.ContainsKey(listed.Id)) _onlyLive[listed.Id] = o;
-            // One line stands for one message.
-            foreach (var other in _outgoing.Concat(_onlyLive.Values)) if (other != o) other.Before.Add(listed.Id);
+            TakesPlace(o, listed);
             return true;
         }
 
