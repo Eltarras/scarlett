@@ -8,9 +8,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Experimental channel: Enhanced sleep on other handhelds and laptops.** Until now it was only there on the ROG Ally,
   Xbox Ally and Legion Go. With **Settings → Sleep → Enhanced sleep** on, choosing Sleep in Scarlett's menus, or leaving
   the device alone for the time you set, suspends your games before the device sleeps. After waking, the game you were
-  playing comes back with your first press. The power button, the lid and Windows' own sleep work as before and don't
-  suspend games yet, and download mode and Hibernate aren't offered there. It is off until you turn it on, not offered on
-  living-room PCs, and not tried on a real device yet. Nothing changes on the Allys and the Legion Go.
+  playing comes back with your first press. The power button, the lid and Windows' own sleep timer work as before. When
+  one of them puts the device to sleep, Scarlett suspends your games as well if there is time. Windows doesn't wait for
+  that, so a game may now and then sleep without it, as before. Download mode and Hibernate aren't offered there. It is
+  off until you turn it on, not offered on living-room PCs, and not tried on a real device yet. Nothing changes on the
+  Allys and the Legion Go.
 
 - **The power button no longer stays dead when Scarlett is gone.** With Enhanced sleep on, Windows is told to leave the
   power button to Scarlett. If Scarlett was ended completely in Task Manager, or the device lost power, the button did

@@ -229,6 +229,8 @@ namespace Scarlett
             Services.Sleep.Hibernation.Init();
             Services.Sleep.PowerButtonService.Start(DispatcherQueue);
             Services.Sleep.IdleSleep.Start(DispatcherQueue);
+            // The in-game menu holds its game by itself, and a game still starting is left to start.
+            Services.Sleep.SuspendCatch.Start(DispatcherQueue, () => ShellPageControl.GameMenuOverGame || ShellPageControl.LaunchUnderWay);
             // Windows' Game Bar shortcut on the Xbox button, left off by an earlier build, is put back now. A living-room
             // PC settles it in ShowShell.
             if (!DeviceProfile.IsLivingRoom) ApplyWindowsShortcuts(livingRoomMenu: false);
@@ -948,6 +950,7 @@ namespace Scarlett
             // No game preset switch starts from here on; one being written gets a moment to finish (the next start puts
             // back what applies then, as before).
             GamePresets.ShutDown();
+            Services.Sleep.SuspendCatch.Stop();
             Services.Sleep.SleepCoordinator.ShutDown();
             // The way out of download mode asks for the normal power limit again; its write is on the power backend's
             // own thread. An Ally whose mode changes with it pauses 1.5 s before the write, hence more than a second.

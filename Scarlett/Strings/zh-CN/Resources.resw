@@ -8301,7 +8301,7 @@ X / Y · X / Y
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
   </data>
   <data name="EnhancedSleepOtherPcDescription" xml:space="preserve">
-    <value>从 Scarlett 菜单进入睡眠和闲置睡眠都会先暂停您的游戏。唤醒后，您第一次按键时，之前在玩的游戏就会恢复。电源键和 Windows 自身的睡眠与以前一样，不会暂停游戏。</value>
+    <value>从 Scarlett 菜单进入睡眠和闲置睡眠都会先暂停您的游戏。当 Windows 自身通过电源键、合上盖子或其计时器让设备进入睡眠时，如果来得及，Scarlett 也会暂停游戏。唤醒后，您第一次按键时，之前在玩的游戏就会恢复。</value>
   </data>
   <data name="EnhancedSleepOtherPcNote" xml:space="preserve">
     <value>实验性功能：尚未在此设备上试用。如果睡眠或唤醒出现问题，请关闭增强睡眠。</value>
