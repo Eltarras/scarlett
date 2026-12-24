@@ -50,8 +50,8 @@ namespace Scarlett.Tests
         public void TheFirstWindowIsInTheMiddleOfItsDisplay()
         {
             Assert.Equal(new ScreenBox(690, 320, 1180, 760), WindowModeRules.Place(null, [Monitor, Tv], Monitor, 1));
-            // At 200 % it is twice the pixels, and never larger than the display.
-            Assert.Equal(new ScreenBox(100, 0, 2360, 1400), WindowModeRules.Place(null, [Monitor], Monitor, 2));
+            // At 200 % it would be nearly the whole display: 85 % of it, but no less than the smallest size.
+            Assert.Equal(new ScreenBox(192, 100, 2176, 1200), WindowModeRules.Place(null, [Monitor], Monitor, 2));
         }
 
         [Fact]
