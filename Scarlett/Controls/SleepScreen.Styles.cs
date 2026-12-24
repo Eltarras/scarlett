@@ -171,7 +171,7 @@ namespace Scarlett.Controls
                 _content.Children.Add(shutters);
                 motion.Add(down, "ScaleY", 0, 1, 40, 300, easeOut: true);
                 motion.Add(up, "ScaleY", 0, 1, 40, 300, easeOut: true);
-                motion.Add(_veil, "Opacity", 0, 1, 340, 1);
+                motion.Add(_veil, "Opacity", 0, 1, SleepAnimation.LightsOut.SolidMs(), 1);
             }
 
             var glowScale = new ScaleTransform();
@@ -488,7 +488,7 @@ namespace Scarlett.Controls
             motion.Add(ripple, "Opacity", 0.6, 0, 180, 360);
             motion.Add(echo, "Opacity", 0, 0.35, 260, 60);
             motion.Add(echo, "Opacity", 0.35, 0, 400, 560);
-            motion.Add(_veil, "Opacity", 0, 1, 600, 1);
+            motion.Add(_veil, "Opacity", 0, 1, SleepAnimation.Button.SolidMs(), 1);
 
             return late =>
             {

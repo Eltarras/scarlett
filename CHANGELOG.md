@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: B didn't cancel download mode over a game.** The download screen says "B Cancel", but with a game in front
+  Scarlett wasn't reading the controller at that moment, so only the power button worked. Not tried on a handheld yet.
+
+- **The sleep screen should no longer leave a strip of the game at the right edge.** Seen now and then on an Ally and a
+  Legion Go 2, although the sleep screen itself was exactly as large as the display. Once the animation has covered the
+  game, solid black now goes behind it, so Windows has nothing of the game left to show. The log also records what is at
+  the right edge. Not tried on a handheld yet.
+
 - **Fixed: a Legion Go 2's trackpad could stay off after a sleep.** Scarlett switches it off while the sleep screen is
   up. After a wake it tried only once to switch it on again, at a moment when the controller didn't take it yet. Now it
   keeps trying for over a minute. Tried on a Legion Go 2.
