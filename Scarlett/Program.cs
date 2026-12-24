@@ -24,6 +24,8 @@ namespace Scarlett
             if (Services.Sleep.PowerButtonDaemon.IsDaemonLaunch(args)) return Services.Sleep.PowerButtonDaemon.Run(args);
             // So is the guard that takes a boost off a ROG Ally once Scarlett is gone.
             if (Services.Power.BoostGuardRules.IsGuardLaunch(args)) return Services.Power.BoostGuard.Run();
+            // The same for the watcher that gives Windows' touchpad sensitivity back should Scarlett crash.
+            if (WindowsPalmRejection.IsWatcher(args)) return WindowsPalmRejection.Watch(args);
             WinRT.ComWrappersSupport.InitializeComWrappers();
             AppLanguage.Capture();
 

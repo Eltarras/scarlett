@@ -2562,6 +2562,12 @@
   <data name="QuickerTrackpadDescription" xml:space="preserve">
     <value>Los gestos rápidos mueven el puntero desde el primer momento. Windows omite el comienzo de cada movimiento, así que un gesto corto puede no hacer nada; Scarlett envía lo que falta, en sus propias pantallas y con los controles de escritorio. Nunca en otros juegos ni mientras se ejecuta un juego con antitrampas.</value>
   </data>
+  <data name="TrackpadPalmRejection" xml:space="preserve">
+    <value>Rechazo de la palma de Scarlett (experimental)</value>
+  </data>
+  <data name="TrackpadPalmRejectionDescription" xml:space="preserve">
+    <value>El rechazo de la palma de Windows está desactivado mientras Scarlett se ejecuta y vuelve al cerrarlo. El de Scarlett aún no bloquea nada: solo anota en su registro qué toques habría ignorado y por qué. Nunca en qué punto del panel.</value>
+  </data>
   <data name="LegionTouchpadNote" xml:space="preserve">
     <value>Experimental en este dispositivo. Sigue el protocolo documentado por proyectos de código abierto y aún no se ha probado en una Legion Go.</value>
   </data>

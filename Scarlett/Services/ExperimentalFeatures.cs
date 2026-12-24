@@ -79,6 +79,11 @@ namespace Scarlett.Services
         /// game's own choice in its Options). Updating by hand isn't part of it.
         /// </summary>
         AutomaticGameUpdates,
+        /// <summary>
+        /// Legion Go 2: Settings → Controller → Palm rejection: Windows' own off while Scarlett runs, and Scarlett's own
+        /// counting in the log what it would ignore (PalmWatch). Off, Windows' setting is given back and nothing is counted.
+        /// </summary>
+        TrackpadPalmRejection,
     }
 
     internal static partial class ExperimentalFeatures

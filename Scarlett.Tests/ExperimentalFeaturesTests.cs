@@ -38,6 +38,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.QuickLaunch,
                 ExperimentalFeature.PreloadLaunchers,
                 ExperimentalFeature.AutomaticGameUpdates,
+                ExperimentalFeature.TrackpadPalmRejection,
             }, ExperimentalFeatures.All);
         }
 

@@ -28,6 +28,7 @@ namespace Scarlett.Services
 
         /// <summary>Whether the setting is there on this device and channel.</summary>
         internal static bool Offered => TrackpadStartGate.Offered(ExperimentalFeatures.Channel, Device);
+        internal static bool PalmOffered => TrackpadStartGate.Offered(ExperimentalFeatures.Channel, Device, ExperimentalFeature.TrackpadPalmRejection);
 
         /// <summary>Start with the UI thread's dispatcher (MainWindow).</summary>
         internal static void Start(DispatcherQueue dispatcher)
@@ -35,6 +36,7 @@ namespace Scarlett.Services
             // Known for the whole run; elsewhere this costs nothing at all.
             if (Device != TrackpadStartGate.Go2) return;
             _dispatcher = dispatcher;
+            Palm();
             TrackpadStartInput.MouseHeard = Heard;
             TrackpadStartInput.MouseLeft = () => dispatcher.TryEnqueue(() => { if (!_on) Lend(false); });
             ForegroundMonitor.Changed += Refresh;
@@ -51,9 +53,25 @@ namespace Scarlett.Services
             SettingsStore.Changed -= OnSettingsChanged;
             _ask++;
             TrackpadStartInput.Stop();
+            WindowsPalmRejection.Close();
         }
 
-        private static void OnSettingsChanged() => _dispatcher?.TryEnqueue(Refresh);
+        private static void OnSettingsChanged() => _dispatcher?.TryEnqueue(() =>
+        {
+            Palm();
+            Refresh();
+        });
+
+        private static bool? _windowsPalm;
+
+        /// <summary>Windows' own palm rejection off while Scarlett's is chosen; also what a run that crashed left behind.</summary>
+        private static void Palm()
+        {
+            bool off = SettingsStore.Data.TrackpadPalmRejection && PalmOffered;
+            if (_dispatcher == null || _windowsPalm == off) return;
+            _windowsPalm = off;
+            WindowsPalmRejection.Set(off, Windows.Storage.ApplicationData.Current.LocalFolder.Path);
+        }
 
         /// <summary>Look again at whether movement may be sent: also after desktop controls went on or off.</summary>
         internal static void Refresh()
@@ -68,7 +86,7 @@ namespace Scarlett.Services
             TrackpadStartInput.ScarlettInFront = own;
             var facts = new TrackpadStartFacts(SettingsStore.Data.QuickerTrackpad, ExperimentalFeatures.Channel, Device,
                 ScarlettScreens.IsScreen(front), DesktopControlsService.Active, own ? false : null, null);
-            if (!TrackpadStartGate.Here(facts))
+            if (!TrackpadStartGate.Here(facts) && !TrackpadStartGate.Here(Counting(facts)))
             {
                 Apply(facts);
                 return;
@@ -95,13 +113,17 @@ namespace Scarlett.Services
             });
         }
 
+        /// <summary>The same moment, asked for counting unwanted touches (PalmWatch) instead of sending movement: the same places, a switch of its own.</summary>
+        private static TrackpadStartFacts Counting(TrackpadStartFacts facts) =>
+            facts with { Chosen = SettingsStore.Data.TrackpadPalmRejection, Feature = ExperimentalFeature.TrackpadPalmRejection };
+
         private static void Apply(TrackpadStartFacts facts)
         {
             string? why = TrackpadStartGate.Why(facts);
             _on = why == null;
             // Lent before the listener registers, and back once it has let go (MouseLeft).
             if (_on) Lend(true);
-            TrackpadStartInput.Set(_on);
+            TrackpadStartInput.Set(_on, count: TrackpadStartGate.On(Counting(facts)));
             string state = why == null ? "on" : $"off ({why})";
             // Known only a moment later: not worth a line.
             if (state == _state || (!_on && TrackpadStartGate.Here(facts) && facts.AntiCheat == null)) return;
