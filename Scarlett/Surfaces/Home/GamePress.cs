@@ -36,5 +36,9 @@ namespace Scarlett.Surfaces
             GameRunState.Suspended => "Resume",
             _ => Starts(state, settings, needsUpdate) && !game.IsApp ? "Play" : "Open",
         };
+
+        /// <summary>The string for the first row of ≡ Options, which starts the game or resumes a suspended one.</summary>
+        public static string OptionsLabel(Game game, GameRunState state) =>
+            state == GameRunState.Suspended ? "Resume" : game.IsApp ? "Open" : "Play";
     }
 }

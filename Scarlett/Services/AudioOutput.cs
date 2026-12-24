@@ -102,7 +102,7 @@ namespace Scarlett.Services
         // carried its own — throws at `new` with "Unable to cast object of type 'MMDeviceEnumerator' to type
         // 'MMDeviceEnumerator'." whenever the other one activated first, which the bridge does on every state write
         // (it reads the volume and the mute state). Interfaces may be declared as often as you like; coclasses may
-        // not. CommandCenterBridge.Audio borrows this class rather than declaring one of its own.
+        // not. CommandCenterBridge.Audio and AudioInput borrow this class rather than declaring one of their own.
         [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
         internal class MMDeviceEnumerator { }
 
@@ -147,8 +147,9 @@ namespace Scarlett.Services
 
         [DllImport("ole32.dll")] private static extern int PropVariantClear(ref PropVariant value);
 
+        // Borrowed by AudioInput for the same reason as MMDeviceEnumerator above: one ComImport class per coclass.
         [ComImport, Guid("870AF99C-171D-4F9E-AF0D-E63DF40C2BC9")]
-        private class PolicyConfigClient { }
+        internal class PolicyConfigClient { }
 
         [ComImport, Guid("F8679F50-850A-41CF-9C72-430F290290C8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface IPolicyConfig

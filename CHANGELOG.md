@@ -148,6 +148,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   never loaded before; that is fixed too. By [ibanezbass](https://github.com/ibanezbass) in
   [#393](https://github.com/Eltarras/scarlett/pull/393).
 
+- **Living-room PC: change the microphone from Quick settings.** An audio input row sits under the audio output's and works
+  the same way: Left and Right switch the device, A opens Windows' sound settings. Not tried by us on a device yet. By
+  [ibanezbass](https://github.com/ibanezbass) in [#456](https://github.com/Eltarras/scarlett/pull/456).
 - **Frame counter: the setup works where Windows restricts PowerShell, and says why when it fails.** Set up frame
   counter could ask for administrator approval and then fail with "Windows didn't give your account access to the
   graphics events", whatever had really gone wrong. Scarlett sent the approved command compressed. Microsoft Defender
@@ -562,6 +565,21 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   button again while still holding the paddle quietly took the request back, so no keyboard came. Now a second press
   keeps it. This came up while looking into a report by Don_Mystery on Discord that secondary functions often don't
   work in games; whether it is what happened there isn't known yet. Not tried on a device yet.
+
+- **Fixed: Refresh library now shows games you just got on Steam or Epic.** It looked only for installed games, so a new
+  game you hadn't installed could stay missing from All games for a while. Not tried on a device yet. By
+  [EddyArellanes](https://github.com/EddyArellanes) in [#457](https://github.com/Eltarras/scarlett/pull/457).
+- **Small improvements to Home, the Store and Quick Resume.** Not tried on a handheld yet.
+  - A game that has been suspended for two days or more shows it in days ("Suspended 17 days ago"), not in hours.
+  - Options says Resume for a suspended game, as Home does. It said Play.
+  - The Store shows a spinner while it loads, like Game Pass. It showed only a line of text.
+  - The icons, clock and battery at the top of Home are easier to read over light art: it is slightly darker behind them.
+- **Fixed: a game's resume could take away the next one's Quick Resume screen.** It happened when the first game took
+  very long, its screen was closed with a press, and another game was resumed meanwhile. Not tried on a handheld yet.
+- **Fixed: Home and the Quick Resume screen could show a suspended game's picture from an earlier time.** The new
+  picture has the old one's name, and the old one was still in memory. Not tried on a handheld yet.
+- **Report a problem: the line you add is always the line that is sent.** A line added right before Send could be left
+  out, and one added while the report was being sent showed as if it had gone along.
 
 ### Experimental channel
 

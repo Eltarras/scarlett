@@ -3406,6 +3406,10 @@ Menu · M    Exibir · V</value>
     <value>{0} min</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="DurationDays" xml:space="preserve">
+    <value>{0} dias</value>
+    <comment>SuspendedTime.cs, for "Suspended {0} ago"; always 2 or more</comment>
+  </data>
   <data name="PlayingFor0" xml:space="preserve">
     <value>jogando há {0}</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -4784,6 +4788,10 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="AudioOutput" xml:space="preserve">
     <value>Saída de áudio</value>
+    <comment>ShellPage.LivingRoom.cs</comment>
+  </data>
+  <data name="AudioInput" xml:space="preserve">
+    <value>Entrada de áudio</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
   <data name="LauncherDisplay" xml:space="preserve">
