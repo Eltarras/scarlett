@@ -40,6 +40,21 @@ namespace Scarlett.Surfaces
                     IsOn = () => !d.HidePlayStats,
                     Adjust = _ => { d.HidePlayStats = !d.HidePlayStats; Saved(nameof(d.HidePlayStats)); Settings.Rebuild(); } },
                 .. AchievementPopupRows(),
+                .. TimesRows(), // after the pop-ups' rows, which stand indented under Time played and achievements
+            ];
+        }
+
+        /// <summary>Times to beat on game pages: only once there are times to show.</summary>
+        private PadRow[] TimesRows()
+        {
+            var d = SettingsStore.Data;
+            if (!GameTimesService.Available) return [];
+            return
+            [
+                new() { Label = L10n.Get("TimeToBeat"), Glyph = "\uE916",
+                    PreviewDetail = L10n.Get("TimeToBeatDescription"),
+                    IsOn = () => !d.HideTimeToBeat,
+                    Adjust = _ => { d.HideTimeToBeat = !d.HideTimeToBeat; Saved(nameof(d.HideTimeToBeat)); GameTimesService.RefreshAsync(); } },
             ];
         }
 

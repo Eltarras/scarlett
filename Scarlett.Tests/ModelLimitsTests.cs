@@ -48,22 +48,21 @@ namespace Scarlett.Tests
         public void EveryModelsOwnLevelsAreInsideItsRangeAndRise()
         {
             // As the models' tables have them, before anything is clamped.
-            var levels = AllyModel.Models.Select(m => (m.Name, Min: m.MinWatts, Max: m.MaxWatts, Watts: m.Presets.Select(p => p.Watts).ToArray()))
+            var levels = AllyModel.Models.Select(m => (m.Name, Min: m.LowestWatts, Max: m.MaxWatts, Watts: m.Presets.Select(p => p.Watts).ToArray()))
                 .Concat(LegionModel.Models.Select(m => (m.Name, Min: LegionModel.MinWatts, Max: m.MaxWatts, Watts: m.Presets.Select(p => p.Watts).ToArray()))).ToList();
             Assert.Equal(8, levels.Count);
             Assert.All(levels, m => Assert.True(m.Watts.Length == 3 && m.Watts[0] < m.Watts[1] && m.Watts[1] < m.Watts[2],
                 $"{m.Name}: the levels don't rise: {string.Join(" / ", m.Watts)}"));
             var outside = levels.SelectMany(m => m.Watts.Where(w => w < m.Min || w > m.Max).Select(w => $"{m.Name}: {w} W, its range is {m.Min}-{m.Max} W"));
-            // The one exception, meant that way (AllyPowerLevels): it has the other Allys' 25 W, and is held to its 20 W wherever it is used.
-            Assert.Equal(new[] { "ROG Xbox Ally: 25 W, its range is 7-20 W" }, outside);
+            Assert.Empty(outside);
         }
 
         [Fact]
-        public void TheXboxAllysLevelsStayApartOnceItsTurboIsHeldToItsRange()
+        public void TheXboxAllysLevelsStayApartInItsRange()
         {
             var ally = AllyModel.Match("ASUSTeK COMPUTER INC.", "", "", "RC73YA")!;
-            var own = new[] { ally.SilentWatts, ally.PerformanceWatts, ally.TurboWatts };
-            Assert.Equal(new[] { 13, 17, 20 }, PowerLevelRules.Watts(own, null, ally.MinWatts, ally.MaxWatts));
+            foreach (var source in new[] { PowerSource.Battery, PowerSource.Plugged })
+                Assert.Equal(new[] { 6, 15, 20 }, PowerLevelRules.Watts(ally.LevelsOn(source), null, ally.LowestWatts, ally.MaxWatts));
         }
 
         [Fact]

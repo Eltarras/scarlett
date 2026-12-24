@@ -65,6 +65,25 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheChargerChangesNothingWhileTheLevelStays()
+        {
+            // Plugged in, the level's limits are its watts alone, and what the firmware reads back is neither those nor the
+            // battery's: only the mode counts, so nothing is sent again, at the change or at any check after it.
+            var helper = new FakeHelper();
+            var own = helper.Own();
+            Put(own, 3, Turbo);
+            helper.LimitsLost = true; // reads 35 / 37 / 45 W
+            for (int check = 0; check < 5; check++)
+                Assert.Equal(new OwnModeResult(3, false, 3), own.Run(3, BoostLimits.Level(20)));
+            Assert.Equal(new OwnModeResult(3, false, 3), own.Run(3, Turbo));
+            Assert.Equal(new[] { "mode 3 20" }, helper.Sent);
+            // Entered plugged in: the helper is told the same watts to go level at should Scarlett end.
+            var plugged = new FakeHelper();
+            Put(plugged.Own(), 3, BoostLimits.Level(20));
+            Assert.Equal(20, plugged.LevelLater);
+        }
+
+        [Fact]
         public void AModeAlreadyInForceIsSentSoTheHelperKnowsItsBoost()
         {
             // Quiet was there before the level: the limit was "Not set", or Scarlett just took control.

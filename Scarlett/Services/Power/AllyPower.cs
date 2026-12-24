@@ -55,12 +55,12 @@ namespace Scarlett.Services.Power
         public string DeviceName => _model.Name;
         public string OemSoftware => "Armoury Crate";
         public int MaxWatts => _model.MaxWatts;
-        public int MinWatts => _model.MinWattsOn(ExperimentalFeatures.Channel);
+        public int MinWatts => _model.LowestWatts;
         /// <summary>
         /// Armoury Crate's modes at this model's own watts (the original Ally's Silent is 10 W, not the Ally X's 13 W): the
         /// plan a limit runs in is the lowest whose cap covers it (<see cref="PowerService.ModeFor(int)"/>).
         /// </summary>
-        public (string Name, int Watts)[] Presets => _model.PresetsOn(ExperimentalFeatures.Channel);
+        public (string Name, int Watts)[] Presets => _model.Presets;
         public TimeSpan Enforce => TimeSpan.FromSeconds(5);
         public bool Busy => _switchingPlan;
 
@@ -73,7 +73,7 @@ namespace Scarlett.Services.Power
         /// </summary>
         public bool LowerDarkLimit => true;
 
-        public BoostTable? MakersLimits(PowerSource source) => _model.MakersLimits(source, ExperimentalFeatures.Channel);
+        public BoostTable? MakersLimits(PowerSource source) => _model.MakersLimits(source);
         public bool CanBoost => MakersLimits(PowerSource.Battery) != null || MakersLimits(PowerSource.Plugged) != null;
 
         public void Apply(BoostLimits limits, PowerSource source, bool changed, int floor, string? level)
@@ -228,7 +228,7 @@ namespace Scarlett.Services.Power
             PowerService.LimitWritten(write);
             // The lowest limits are untried on some models. One the firmware refuses would leave the last limit in force, a
             // Turbo's for all Scarlett knows: the lowest every Ally takes instead.
-            if (write.Accepted || steady >= AllyModel.StandardMinWatts || !PowerBoost.Offered(ExperimentalFeatures.Channel)) return;
+            if (write.Accepted || steady >= AllyModel.StandardMinWatts) return;
             int lowest = AllyModel.StandardMinWatts;
             WriteThree(_written = BoostLimits.Level(lowest));
             if (_refused == steady) return;

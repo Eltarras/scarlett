@@ -138,6 +138,11 @@ namespace Scarlett.Surfaces
                 Preview = DiscordPreview },
             new() { Label = L10n.Get("License"), Glyph = "", Fact = true, Value = () => L10n.Get("MIT"), Detail = L10n.Get("LicenseDescription") },
             new() { Label = L10n.Get("ThanksToOmniConsole"), Glyph = "", Fact = true, Detail = L10n.Get("ThanksToOmniConsoleDescription") },
+            // IGDB asks to be named where it can always be found, for as long as its times are here.
+            .. GameTimesService.Available
+                ? new PadRow[] { new() { Label = L10n.Get("TimesFromIgdb"), Glyph = "\uE916", Detail = L10n.Get("TimesFromIgdbDescription"),
+                    Value = () => "igdb.com", Invoke = () => Host.OpenUri(GameTimesService.SourcePage) } }
+                : [],
         ];
 
         /// <summary>The recent log page, latest entries first, with a way to copy it.</summary>

@@ -11,7 +11,7 @@ namespace Scarlett.Tests
     public sealed class CommandCenterBoardTests
     {
         private static readonly GameMenuDevice Ally = new(Power: true, LivingRoom: false, Rsr: true, Fsr4: true, FrameGen: true,
-            FrameLimit: true, GamePreset: true, DesktopControls: true, CpuBoost: true, FanMode: true, Wifi: true, Bluetooth: true);
+            FrameLimit: true, GamePreset: true, DesktopControls: true, CpuBoost: true, FanMode: true, Wifi: true, Bluetooth: true, WindowsPower: true, CpuGpuBalance: true);
 
         private static BoardTile N(string id) => new(id, TileSize.Normal);
         private static BoardTile W(string id) => new(id, TileSize.Wide);
@@ -24,7 +24,7 @@ namespace Scarlett.Tests
         public void TheDefaultBoardHasEachSettingOnceWithPowerWide()
         {
             var board = CommandCenterBoard.Default;
-            Assert.Equal(new[] { "power", "stopboost", "ov", "fps", "hz", "rsr", "fsr4", "afmf", "lossless", "wifi", "bt", "desk" }, Ids(board));
+            Assert.Equal(new[] { "power", "stopboost", "winmode", "epp", "ov", "fps", "hz", "rsr", "fsr4", "afmf", "lossless", "wifi", "bt", "desk" }, Ids(board));
             Assert.Equal(board.Count, board.Select(t => t.Id).Distinct().Count());
             // Power, Stop boosting and Lossless Scaling wide, each a row of its own; the rest one column each.
             Assert.Equal(new[] { "power", "stopboost", "lossless" }, Ids(board.Where(t => t.Wide)));
@@ -39,12 +39,12 @@ namespace Scarlett.Tests
         public void TheCatalogueSaysWhichTilesAreSliders()
         {
             var sliders = GameMenuEntries.Tiles.Where(e => e.Value.Slider).Select(e => e.Id);
-            Assert.Equal(new[] { "sharp" }, sliders);
+            Assert.Equal(new[] { "sharp", "epp" }, sliders);
             Assert.Equal(TileSize.Wide, CommandCenterBoard.Find("power")!.Size);
             Assert.Equal(TileSize.Wide, CommandCenterBoard.Find("lossless")!.Size);
             Assert.Null(CommandCenterBoard.Find("gone"));
             // The new tiles come after the old ones, a hundred apart, and never show on the full menu's Game tab.
-            Assert.Equal(new[] { 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 2900, 3000 }, GameMenuEntries.Tiles.Skip(9).Select(e => e.Order));
+            Assert.Equal(new[] { 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 2900, 3000, 3100, 3200 }, GameMenuEntries.Tiles.Skip(9).Select(e => e.Order));
             Assert.Equal(new[] { "power", "ov", "rsr", "fsr4", "afmf" }, GameMenuViewModel.TilesFor(Ally, GameMenuViewModel.OverGameContext));
         }
 
@@ -134,10 +134,11 @@ namespace Scarlett.Tests
             // and Bluetooth side by side under it, and Desktop controls last, alone since Game profile's tile left the
             // board (Game preset is the switch above it).
             var standard = CommandCenterBoard.Layout(CommandCenterBoard.Default);
-            Assert.Equal(8, CommandCenterBoard.Rows(standard));
-            Assert.Equal(("desk", 7, 0), (standard[^1].Tile.Id, standard[^1].Row, standard[^1].Column));
-            Assert.Equal((5, 0, 2), standard.Where(c => c.Tile.Id == "lossless").Select(c => (c.Row, c.Column, c.Span)).Single());
-            Assert.Equal(new[] { ("wifi", 6, 0), ("bt", 6, 1) }, standard.Where(c => c.Row == 6).Select(c => (c.Tile.Id, c.Row, c.Column)));
+            Assert.Equal(9, CommandCenterBoard.Rows(standard));
+            Assert.Equal(new[] { ("winmode", 0), ("epp", 1) }, standard.Where(c => c.Row == 2).Select(c => (c.Tile.Id, c.Column)));
+            Assert.Equal(("desk", 8, 0), (standard[^1].Tile.Id, standard[^1].Row, standard[^1].Column));
+            Assert.Equal((6, 0, 2), standard.Where(c => c.Tile.Id == "lossless").Select(c => (c.Row, c.Column, c.Span)).Single());
+            Assert.Equal(new[] { ("wifi", 7, 0), ("bt", 7, 1) }, standard.Where(c => c.Row == 7).Select(c => (c.Tile.Id, c.Row, c.Column)));
             Assert.DoesNotContain(standard.SkipLast(1), c => c.Span == 1 && !standard.Any(o => o != c && o.Row == c.Row));
         }
 
@@ -220,6 +221,53 @@ namespace Scarlett.Tests
             var saved = CommandCenterBoard.Load(new[] { W("power"), N("hz") });
             Assert.Equal(new[] { "power", "hz" }, Ids(saved));
             Assert.Contains("Connections: wifi bt plane winset", Groups(CommandCenterBoard.PanelGroups(saved, Ally, GameMenuViewModel.QuickContext)));
+        }
+
+        [Fact]
+        public void WindowsPowerModeAndItsBalanceShowOnTheCardOfAHandheldWhereTheyCanBeRead()
+        {
+            static bool Is(string id) => id is "winmode" or "epp";
+            var both = new[] { "winmode", "epp" };
+            // Beside a game and over Home alike: they are the device's, for the power source in use.
+            foreach (var context in new[] { GameMenuViewModel.QuickContext, GameMenuViewModel.OverHomeContext })
+            {
+                Assert.Equal(both, Ids(CommandCenterBoard.Shown(CommandCenterBoard.Default, Ally, context)).Where(Is));
+                // Windows doesn't give them, or a PC without power control: hidden, their places kept, and not offered to add.
+                foreach (var without in new[] { Ally with { WindowsPower = false, CpuGpuBalance = false }, Ally with { Power = false } })
+                {
+                    Assert.DoesNotContain(Ids(CommandCenterBoard.Shown(CommandCenterBoard.Default, without, context)), Is);
+                    Assert.DoesNotContain(Ids(PanelTiles(new[] { N("ov") }, without, context)), Is);
+                }
+                // No integrated graphics: there is no balance to set, the power mode stays.
+                Assert.Equal(new[] { "winmode" }, Ids(CommandCenterBoard.Shown(CommandCenterBoard.Default, Ally with { CpuGpuBalance = false }, context)).Where(Is));
+            }
+            // The full menu has them on its Performance tab, not among the Game tab's tiles.
+            Assert.DoesNotContain(GameMenuViewModel.TilesFor(Ally, GameMenuViewModel.OverGameContext), Is);
+            // A board the player saved before they came keeps what it had: they are offered in the edit panel, one column each.
+            var saved = CommandCenterBoard.Load(new[] { W("power"), N("ov") });
+            Assert.Equal(new[] { "power", "ov" }, Ids(saved));
+            Assert.Equal(new[] { N("winmode"), N("epp") }, PanelTiles(saved, Ally, GameMenuViewModel.QuickContext).Where(t => Is(t.Id)));
+        }
+
+        [Fact]
+        public void OnStableTheBoardIsAsWithoutWindowsPowerModeAndItsBalance()
+        {
+            static GameMenuDevice On(UpdateChannel channel)
+            {
+                bool offered = Services.Power.WindowsPowerRules.Offered(powerControl: true, channel);
+                return Ally with { StopBoosting = true, WindowsPower = offered, CpuGpuBalance = offered };
+            }
+            var before = new[] { W("power"), W("stopboost"), N("ov"), N("fps"), N("hz"), N("rsr"), N("fsr4"), N("afmf"), N("wifi"), N("bt"), N("desk") };
+            var stable = CommandCenterBoard.Shown(CommandCenterBoard.Default, On(UpdateChannel.Stable), GameMenuViewModel.QuickContext);
+            Assert.Equal(before, stable);
+            Assert.Equal(CommandCenterBoard.Layout(before), CommandCenterBoard.Layout(stable));
+            Assert.Equal(before.Take(2).Concat(new[] { N("winmode"), N("epp") }).Concat(before.Skip(2)),
+                CommandCenterBoard.Shown(CommandCenterBoard.Default, On(UpdateChannel.Experimental), GameMenuViewModel.QuickContext));
+            // A board edited on Experimental: Stable passes over the two and doesn't offer them; they keep their places for later.
+            var saved = CommandCenterBoard.Load(new[] { W("epp"), N("ov"), N("winmode"), N("hz") });
+            Assert.Equal(new[] { "ov", "hz" }, Ids(CommandCenterBoard.Shown(saved, On(UpdateChannel.Stable), GameMenuViewModel.QuickContext)));
+            Assert.DoesNotContain(Ids(PanelTiles(new[] { N("ov") }, On(UpdateChannel.Stable), GameMenuViewModel.QuickContext)), id => id is "winmode" or "epp");
+            Assert.Equal(new[] { "epp", "ov", "winmode", "hz" }, Ids(CommandCenterBoard.Shown(saved, On(UpdateChannel.Experimental), GameMenuViewModel.QuickContext)));
         }
 
         [Fact]
@@ -429,6 +477,7 @@ namespace Scarlett.Tests
                 ["power"] = TileCategory.Performance, ["draw"] = TileCategory.Performance, ["boost"] = TileCategory.Performance,
                 ["stopboost"] = TileCategory.Performance,
                 ["fan"] = TileCategory.Performance, ["fps"] = TileCategory.Performance,
+                ["winmode"] = TileCategory.Performance, ["epp"] = TileCategory.Performance,
                 ["hz"] = TileCategory.Display, ["res"] = TileCategory.Display,
                 ["rsr"] = TileCategory.Graphics, ["sharp"] = TileCategory.Graphics, ["fsr4"] = TileCategory.Graphics,
                 ["afmf"] = TileCategory.Graphics, ["lossless"] = TileCategory.Graphics,
@@ -479,7 +528,7 @@ namespace Scarlett.Tests
             var board = new[] { N("hz") };
             Assert.Equal(new[]
             {
-                "Performance: power fps draw boost fan",
+                "Performance: power fps draw boost fan winmode epp",
                 "Display: res",
                 "Graphics: rsr fsr4 afmf sharp",
                 "Overlay: ov ovpos",

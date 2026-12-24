@@ -5,6 +5,26 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental channel: Windows' power mode and a CPU / GPU balance.** Settings → Performance → **Windows power** sets Windows' own power
+  mode (Best power efficiency, Balanced or Best performance) and the **CPU / GPU balance**, each for battery and plugged
+  in. The balance reads as a split, processor first (80%/20%): more for the processor speeds it up sooner; more for
+  graphics holds it back, which leaves more of the power limit for graphics and saves battery. It is the processor's
+  energy performance preference (EPP), a preference rather than an exact split, and shows only on a device with
+  integrated graphics. The menu's Performance tab, Quick access (two tiles under Power) and the Command Center widget
+  have both for the power source in use. A Quick access board you have edited keeps its tiles: Menu there offers the new
+  ones under Performance. They work whoever controls performance, for the whole device rather than per game. Best power
+  efficiency and Best performance have an EPP of their own that Windows uses over the power plan's, so Scarlett sets the
+  one of the mode in use, and each mode keeps its own balance. Other handheld software sets EPP too and leaves it behind
+  when it goes, so as Scarlett takes control of performance every mode goes to the balance you chose in Scarlett, or to
+  your device's default; the power mode stays as it is. If Scarlett already has control, the update changes nothing.
+  Handing control back changes neither. Y on a balance row resets it to the default. Power plans that aren't Windows'
+  own keep their values, and a reset there goes back to what was there before. A processor with fast and compact cores
+  (Ryzen Z2 Extreme) has an EPP for each kind, and the balance sets both. Windows uses its power modes only with a plan
+  of its Balanced type: with another, the mode shows as not available and the balance is the plan's own. Where the
+  balance is the plan's, it goes along as Scarlett switches a ROG Ally's Armoury Crate plans with the power limit. While
+  Windows' Energy saver is on, Windows uses Best power efficiency whatever is chosen, so both are dimmed and say so.
+  Tried on a Legion Go 2, plan switches with plans made for the test; not yet on a ROG Ally.
+
 - **Experimental channel: Enhanced sleep on other handhelds and laptops.** Until now it was only there on the ROG Ally,
   Xbox Ally and Legion Go. With **Settings → Sleep → Enhanced sleep** on, choosing Sleep in Scarlett's menus, or leaving
   the device alone for the time you set, suspends your games before the device sleeps. After waking, the game you were
@@ -659,6 +679,13 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   precision" on, as it is unless you changed it, and does nothing at very slow or very different touchpad and mouse
   speeds. Tried on a Legion Go 2.
 
+- **Quicker trackpad next to a suspended game with anti-cheat (Legion Go 2, experimental).** With such a game in Quick
+  Resume, Quicker trackpad was off everywhere, so the trackpad felt slow on Home as well. Now it works on Scarlett's own
+  screens then. Scarlett sends no mouse movement for this; it only puts the pointer in its new place, as it already does
+  when it hides the pointer. It stops before the game is resumed, and when Scarlett can't tell that the game is
+  suspended. Outside Scarlett's screens, and while a game with anti-cheat is running, nothing changes: it stays off. Not
+  tried on a device yet: how far and how fast the pointer goes may still need adjusting.
+
 - **Palm rejection on the Legion Go 2's trackpad (experimental), counting only.** Windows' own palm rejection is off while
   desktop controls or a game's mouse controls are on, since those send key presses and it can ignore the trackpad after
   one. On Scarlett's own screens and in other games it stays as you set it in Windows. Your setting comes back when
@@ -746,6 +773,13 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   themselves, and stay off in games with anti-cheat. The Controls choice stands in for "Desktop controls in this game": games that have
   that on show as Mouse controls with the layout **Same as desktop**. On Stable that switch stays as it was. Not tried
   on a handheld yet.
+
+- **ROG Ally: Mouse controls work beside Armoury Crate.** In a game you set to **Mouse controls** (its options, ≡ →
+  **Controls**) they now also work while Armoury Crate runs and has the controller. Everywhere else, on the
+  desktop, in apps and in other games, Armoury Crate keeps it as before. Handheld Companion, G-Helper or Legion Space
+  with the controller still keeps them off, and the game's Controls row now says which app it is. Not tried on an Ally
+  yet. Reported by
+  [kyleconrad](https://github.com/kyleconrad) in [#385](https://github.com/Eltarras/scarlett/issues/385).
 
 - **Friends: Steam messages in Scarlett, if you turn them on (experimental).** **X** on a Steam friend opens
   the same conversation view as Xbox, with no web page in it. It is unofficial and Steam's terms don't allow it, so it is
