@@ -33,6 +33,8 @@
     <Compile Include="../Scarlett/Services/FrozenLookPace.cs" Link="Services/FrozenLookPace.cs" />
     <Compile Include="../Scarlett/Services/DualSense.cs" Link="Services/DualSense.cs" />
     <Compile Include="../Scarlett/Services/PadFace.cs" Link="Services/PadFace.cs" />
+    <Compile Include="../Scarlett/Services/HintPress.cs" Link="Services/HintPress.cs" />
+    <Compile Include="../Scarlett/Services/SliderDrag.cs" Link="Services/SliderDrag.cs" />
     <Compile Include="../Scarlett/Services/WindowsControllerShortcuts.cs" Link="Services/WindowsControllerShortcuts.cs" />
     <Compile Include="../Scarlett/Services/LivingRoomXboxButton.cs" Link="Services/LivingRoomXboxButton.cs" />
     <Compile Include="../Scarlett/Services/InterfaceScale.cs" Link="Services/InterfaceScale.cs" />

@@ -169,7 +169,9 @@ namespace Scarlett.Controls
                 sp.Children.Add(Glyph(g));
                 var label = new TextBlock { Text = l, FontSize = TypeRamp.BodySmall, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
                 sp.Children.Add(label);
-                _hints.Children.Add(IsBackGlyph(g) ? BackHint(sp) : sp);
+                // With a mouse there is otherwise nothing to click to leave a full-screen panel such as Settings, which covers
+                // the shade a click outside a side panel closes it with. Back is there for touch too.
+                _hints.Children.Add(HintChip.Make(sp, g, PressHint, touch: IsBackGlyph(g)));
                 _hintsDrawn.Add((g, label));
             }
         }
@@ -182,33 +184,10 @@ namespace Scarlett.Controls
             return false;
         }
 
-        /// <summary>
-        /// The B hint (Back, Close settings, Done, Not now...) can be clicked or touched: it does what B does here. With a
-        /// mouse and keyboard there is otherwise nothing to click to leave a full-screen panel such as Settings, which
-        /// covers the shade a click outside a side panel closes it with.
-        /// </summary>
-        private Border BackHint(UIElement content)
+        /// <summary>A click on a hint: as that button on the panel stack, this panel's own use of it first (Settings goes back a page).</summary>
+        private void PressHint(PadButton button)
         {
-            var rest = new SolidColorBrush(Colors.Transparent);
-            var hover = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Subtle));
-            var hint = new Border
-            {
-                Child = content,
-                CornerRadius = Shape.CornerXXL,
-                Padding = Metrics.Hint.ChipInset,
-                Margin = Metrics.Hint.ChipOutset,
-                // Transparent rather than none, so the whole chip takes the click and not only the glyph and the text.
-                Background = rest,
-            };
-            hint.PointerEntered += (_, _) => hint.Background = hover;
-            hint.PointerExited += (_, _) => hint.Background = rest;
-            hint.Tapped += (_, e) =>
-            {
-                e.Handled = true;
-                // As a B press on the panel stack: this panel's own B first (Settings goes back a page), then Back.
-                if (!Handle(PadButton.B)) Back?.Invoke();
-            };
-            return hint;
+            if (!Handle(button) && button is PadButton.B or PadButton.Menu or PadButton.View) Back?.Invoke();
         }
 
         /// <summary>

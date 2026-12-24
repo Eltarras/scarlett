@@ -73,6 +73,9 @@ namespace Scarlett.Surfaces
                 e.Handled = true;
                 if (CurrentTourStop is TourStop.Welcome or TourStop.QuickResume or TourStop.GameMenu or TourStop.GameMenuPreview or TourStop.Done)
                     HandleWelcomeTour(PadButton.A);
+                // The others show the button the launcher waits for: a click presses it. Touch does it in the launcher.
+                else if (MouseChoice.IsMouse(e.PointerDeviceType) && ButtonOf(CurrentTourStop) is { } button)
+                    Pressed?.Invoke(button);
             };
         }
 
@@ -135,6 +138,20 @@ namespace Scarlett.Surfaces
             }
             return false;
         }
+
+        /// <summary>The prompt was clicked: the button it shows, for the launcher.</summary>
+        public event Action<PadButton>? Pressed;
+
+        private static PadButton? ButtonOf(TourStop stop) => stop switch
+        {
+            TourStop.Browse => PadButton.Right,
+            TourStop.Options => PadButton.Menu,
+            TourStop.CloseOptions or TourStop.CloseSystem => PadButton.B,
+            TourStop.System => PadButton.View,
+            TourStop.Library => PadButton.RB,
+            TourStop.BackHome => PadButton.LB,
+            _ => null,
+        };
 
         /// <summary>The tour finished or was skipped (not when it only went off screen).</summary>
         public event Action? Finished;

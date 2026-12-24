@@ -106,6 +106,12 @@ namespace Scarlett.Surfaces
             _grid = grid;
             _grid.LogName = "library";
             _grid.SelectedByTap += () => _host.UpdateFooter();
+            _grid.SelectedByMouse += () =>
+            {
+                if (!_host.CursorInContent || _host.RailHasCursor(this)) _host.SelectContentWithPointer();
+                if (_host.RailHasCursor(this)) _host.MoveCursor();
+                _host.UpdateFooter();
+            };
             _downloadsScroll = downloadsScroll;
             _downloadsList = downloadsList;
             // Before the collections, whose lists follow it: raised on whichever thread changed the numbers.
