@@ -16,7 +16,7 @@ namespace Scarlett.Services.Sleep
     /// (<see cref="PowerButtonGuardTask"/>) registered and waiting for exactly as long as the plans are changed; it puts the
     /// originals back when the daemon is no longer there to. Only the daemon arms it. No administrator rights: the task is
     /// this user's own. When it can't be set up the button is taken all the same, as before it existed, and the daemon's
-    /// recheck tries again every minute.
+    /// recheck tries again, after a few failures less often (<see cref="PowerButtonGuardTask.TriesNow"/>).
     /// </summary>
     internal sealed class PowerButtonGuard : IPowerButtonGuard
     {
@@ -33,6 +33,9 @@ namespace Scarlett.Services.Sleep
         private volatile TaskCompletionSource? _connected;
         private string? _armed, _lastFailure;
         private long _checkedAt;
+        // Tries to arm that failed in a row, and when the last one did. Only used by Arm's caller, the daemon's loop.
+        private int _failures;
+        private long _failedAt;
 
         /// <param name="hibernate">The hibernate timeouts' originals while the Hibernate setting has changed them: they go back the same way.</param>
         public PowerButtonGuard(string aumid, Func<IReadOnlyDictionary<Guid, ButtonAction>?> hibernate)
@@ -44,8 +47,9 @@ namespace Scarlett.Services.Sleep
 
         public void Arm(IReadOnlyDictionary<Guid, ButtonAction> originals, Guid? active)
         {
+            if (!PowerButtonGuardTask.TriesNow(_failures, Environment.TickCount64 - _failedAt)) return;
             var copy = originals.ToDictionary(p => p.Key, p => p.Value);
-            Bounded("setting up", ArmLimit, () =>
+            bool armed = Bounded("setting up", ArmLimit, () =>
             {
                 string sid = System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value;
                 var hibernate = _hibernate();
@@ -70,6 +74,8 @@ namespace Scarlett.Services.Sleep
                 _lastFailure = null;
                 PowerButtonLog.Log($"guard task '{_task}' is waiting");
             });
+            _failures = armed ? 0 : _failures + 1;
+            if (!armed) _failedAt = Environment.TickCount64;
         }
 
         public void Disarm() => Bounded("removing", DisarmLimit, () =>
@@ -90,8 +96,8 @@ namespace Scarlett.Services.Sleep
             catch (Exception ex) { PowerButtonLog.Log($"removing the guard task failed: {(ex.InnerException ?? ex).Message}"); }
         }
 
-        /// <summary>On a pool thread, one at a time, waited for at most <paramref name="limit"/>: Windows' task service may not answer.</summary>
-        private void Bounded(string what, TimeSpan limit, Action action)
+        /// <summary>On a pool thread, one at a time, waited for at most <paramref name="limit"/>: Windows' task service may not answer. False when it failed or took longer.</summary>
+        private bool Bounded(string what, TimeSpan limit, Action action)
         {
             try
             {
@@ -101,13 +107,15 @@ namespace Scarlett.Services.Sleep
                     try { action(); }
                     finally { Monitor.Exit(_gate); }
                 });
-                if (!work.Wait(limit)) Failed("Windows' task service didn't answer in time");
+                if (work.Wait(limit)) return true;
+                Failed("Windows' task service didn't answer in time");
             }
             catch (Exception ex) { Failed((ex as AggregateException)?.InnerException?.Message ?? ex.Message); }
+            return false;
 
             void Failed(string why)
             {
-                // Tried again every minute: said once.
+                // Tried again and again: said once.
                 if (why != _lastFailure) PowerButtonLog.Log($"{what} the guard task failed: {why}");
                 _lastFailure = why;
             }

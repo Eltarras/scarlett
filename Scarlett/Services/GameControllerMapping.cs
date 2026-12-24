@@ -845,7 +845,8 @@ namespace Scarlett.Services
                 if (Pressed(reading.RightTrigger, RightTrigger)) raw |= RightTrigger;
             }
             uint pressed = xinput | raw;
-            _triggersDown = pressed & (LeftTrigger | RightTrigger);
+            // Without the wheel a trigger is let go at half its travel, where it is pressed.
+            _triggersDown = ControllerMap.WheelAvailable ? pressed & (LeftTrigger | RightTrigger) : 0;
             bool Pressed(double pull, uint trigger) => SecondaryWheel.TriggerPressed(pull, (_triggersDown & trigger) != 0);
             // Buttons kept back from the game type stand-in keys instead, which the hook takes and reports.
             if (_silenceWanted) pressed |= SecondarySilence.PressedMask(_chords, _silencePlan, SecondaryKeyHook.IsDown);

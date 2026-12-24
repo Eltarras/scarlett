@@ -2068,7 +2068,7 @@ namespace Scarlett.Services.Power
         /// read or has ended: an ended process stays readable while anything holds a handle to it (Scarlett's scan, Gaming
         /// Services, Game Bar…), so its exit code is read too (OpenNowRules.Ended), and one that has ended is nothing.
         /// </summary>
-        private static (string? Path, string? Family) DescribeProcess(int pid)
+        internal static (string? Path, string? Family) DescribeProcess(int pid)
         {
             var h = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, (uint)pid);
             if (h == IntPtr.Zero) return (null, null);

@@ -468,7 +468,8 @@ namespace Scarlett.Services
         // ── A sleep Windows starts (SuspendCatch) ─────────────────────────
 
         /// <summary>What a sleep Windows starts freezes of one game, worked out while it runs.</summary>
-        internal sealed record SleepTarget(Game Game, bool InFront, int[] Pids, long[] Starts, int WindowPid, long WindowStart);
+        /// <param name="Programs">What each process runs, for the note of what is frozen (SuspendCatchNote); null where it can't be read.</param>
+        internal sealed record SleepTarget(Game Game, bool InFront, int[] Pids, long[] Starts, string?[] Programs, int WindowPid, long WindowStart);
 
         /// <summary>
         /// Work out beforehand what <see cref="FreezeForWindowsSleep"/> freezes: the slow part (the anti-cheat look through the
@@ -484,61 +485,92 @@ namespace Scarlett.Services
             var top = GameSession.MainWindow(mine.Select(p => p.Pid).ToHashSet());
             if (top != IntPtr.Zero) GetWindowThreadProcessId(top, out window);
             var owner = Array.Find(mine, p => p.Pid == (int)window);
-            return new SleepTarget(g, inFront, mine.Select(p => p.Pid).ToArray(), mine.Select(p => p.Start).ToArray(), owner.Pid, owner.Start);
+            return new SleepTarget(g, inFront, mine.Select(p => p.Pid).ToArray(), mine.Select(p => p.Start).ToArray(),
+                mine.Select(p => PowerService.DescribeProcess(p.Pid).Path).ToArray(), owner.Pid, owner.Start);
         }
 
         /// <summary>
         /// Freeze a prepared game now: Windows is about to suspend the PC and doesn't wait. Only the freezing, a few system
-        /// calls; <see cref="KeepAfterWindowsSleepAsync"/> does the rest after waking. Null when it is suspended already or
-        /// the process with its window couldn't be frozen (nothing is left frozen then). Any thread.
+        /// calls; <see cref="KeepAfterWindowsSleep"/> does the rest after waking. Null when it is suspended already or the
+        /// freeze doesn't hold (<see cref="QuickResumeRules.FreezeHolds"/>; nothing is left frozen then). Any thread.
         /// </summary>
         internal static SuspendedGame? FreezeForWindowsSleep(SleepTarget target)
         {
             if (IsSuspended(target.Game.Key)) return null;
             var entry = new SuspendedGame { Key = target.Game.Key, Name = target.Game.Name, At = DateTime.Now, FrozenForSleep = true };
+            var missed = new List<int>();
             for (int i = 0; i < target.Pids.Length; i++)
             {
                 int pid = target.Pids[i];
                 if (!SameProcess(pid, target.Starts[i])) continue;
                 var h = OpenProcess(PROCESS_SUSPEND_RESUME, false, (uint)pid);
-                if (h == IntPtr.Zero) continue;
+                if (h == IntPtr.Zero) { missed.Add(pid); continue; }
                 try
                 {
-                    if (NtSuspendProcess(h) != 0) continue;
+                    if (NtSuspendProcess(h) != 0) { missed.Add(pid); continue; }
                     entry.Pids.Add(pid);
                     entry.Starts.Add(target.Starts[i]);
                     if (pid == target.WindowPid) (entry.WindowPid, entry.WindowStart) = (pid, target.WindowStart);
                 }
                 finally { CloseHandle(h); }
             }
-            if (entry.Pids.Count > 0 && (target.WindowPid == 0 || entry.WindowPid != 0)) return entry;
-            Unfreeze(entry);
+            if (QuickResumeRules.FreezeHolds((uint)target.WindowPid, entry.Pids, missed, pid => StartTicks(pid) != 0)) return entry;
+            Unfreeze(entry, inPart: true);
             return null;
         }
 
-        /// <summary>Awake again: the frozen game joins Quick Resume like any other, with its still and clip. UI thread.</summary>
-        internal static async Task KeepAfterWindowsSleepAsync(SuspendedGame entry, bool inFront)
+        /// <summary>
+        /// Awake again: the frozen game joins Quick Resume like any other, and is saved there. Its still and clip come after
+        /// (<see cref="AddPicturesAsync"/>): should Scarlett end meanwhile, the pictures are lost and not the game. UI thread.
+        /// </summary>
+        internal static void KeepAfterWindowsSleep(SuspendedGame entry)
         {
             // Frozen by Quick Resume now; the hold behind Scarlett would only keep it so after its resume.
             HomeGameHold.ReleaseGame(entry.Key, "Quick Resume takes it over");
-            await Task.Run(() =>
+            Add(entry);
+        }
+
+        /// <summary>The still and clip of a game kept after a sleep Windows started, unless it was resumed meanwhile. UI thread.</summary>
+        internal static async Task AddPicturesAsync(SuspendedGame entry, bool inFront)
+        {
+            if (!Snapshot().Contains(entry)) return;
+            var (commit, thumb, clip, hero) = await Task.Run(() =>
             {
+                long bytes = 0;
                 foreach (int pid in entry.Pids)
                 {
                     var h = OpenProcess(PROCESS_QUERY_INFORMATION, false, (uint)pid);
                     if (h == IntPtr.Zero) continue;
-                    try { entry.CommitBytes += Commit(h); }
+                    try { bytes += Commit(h); }
                     finally { CloseHandle(h); }
                 }
-                entry.Thumb = KeepFrame(entry.Key, ClipRecorder.LatestFrame(entry.Pids));
-                entry.Clip = inFront ? ClipRecorder.SaveClip(entry.Key) : null;
-                entry.HeroFrame = entry.Thumb != null ? BlurFrame(entry.Thumb) : null;
+                string? still = KeepFrame(entry.Key, ClipRecorder.LatestFrame(entry.Pids));
+                return (bytes, still, inFront ? ClipRecorder.SaveClip(entry.Key) : null, still != null ? BlurFrame(still) : null);
             });
-            Add(entry);
+            if (!Snapshot().Contains(entry)) return;
+            (entry.CommitBytes, entry.Thumb, entry.Clip, entry.HeroFrame) = (commit, thumb, clip, hero);
+            SettingsStore.Save();
+            Changed?.Invoke();
         }
 
-        /// <summary>Scarlett closes before it could keep the game: it runs on.</summary>
-        internal static void LetGoAfterWindowsSleep(SuspendedGame entry) => Unfreeze(entry);
+        /// <summary>Scarlett closes before it could keep the game, or couldn't: it runs on.</summary>
+        internal static void LetGoAfterWindowsSleep(SuspendedGame entry) => Unfreeze(entry, inPart: true);
+
+        /// <summary>
+        /// Let go of what the last run froze for a sleep Windows started and never got to list: no entry leads to it, so it
+        /// would stay frozen for good. Only processes that are certainly the same (<see cref="Sleep.SuspendCatchNote.LeftFrozen"/>).
+        /// </summary>
+        internal static void LetGoLeftFrozen(IReadOnlyList<Sleep.SuspendCatchNote.Frozen> noted)
+        {
+            var left = new SuspendedGame { Name = "a game left from a sleep" };
+            foreach (var p in Sleep.SuspendCatchNote.LeftFrozen(noted, HeldPids(), StartTicks, pid => PowerService.DescribeProcess(pid).Path))
+            {
+                left.Pids.Add(p.Pid);
+                left.Starts.Add(p.Start);
+            }
+            if (left.Pids.Count > 0) Unfreeze(left, inPart: true);
+            DebugLogger.Log($"[QuickResume] Scarlett ended while games were suspended for a sleep Windows started: let go of {left.Pids.Count} of {noted.Count} processes");
+        }
 
         /// <summary>Put a frozen game in Quick Resume. UI thread.</summary>
         private static void Add(SuspendedGame entry)

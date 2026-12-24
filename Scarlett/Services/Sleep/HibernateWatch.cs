@@ -33,10 +33,13 @@ namespace Scarlett.Services.Sleep
         /// <summary>With <see cref="FailureToTell"/>: the Hibernate setting it happened with, to turn it on again.</summary>
         public string? FailedMode => Read() is { Failed: true } state ? state.Mode : null;
 
-        /// <summary>The plans hold Scarlett's timeout from now on. Keeps the time of a watch already under way, and a failure not told yet.</summary>
+        /// <summary>
+        /// The plans hold Scarlett's timeout from now on. Keeps the time of a watch already under way. A failure not told yet
+        /// is dropped: it switched Hibernate off, so the player has turned it on again, and the next one must be noticed.
+        /// </summary>
         public void Begin()
         {
-            if (Read() == null) Write(_utcNow(), failed: false);
+            if (Read() is not { Failed: false }) Write(_utcNow(), failed: false);
         }
 
         /// <summary>The plans hold Windows' own timeouts again. A failure not told yet stays.</summary>

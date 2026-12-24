@@ -76,6 +76,19 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TurnedOnAgainBeforeThePlayerWasToldTheNextFailureIsNoticedToo()
+        {
+            NewRun().Begin();
+            var run = NewRun();
+            run.FoundFailedResume(Log(Event16), "standard");
+            _now = Began.AddHours(9);
+            run.Begin(); // Hibernate went off with the failure: only the player turns it on
+            Assert.False(run.FailureToTell);
+            Assert.True(NewRun().FoundFailedResume(Log(Event16), "adaptive"));
+            Assert.Contains("2026-12-07T03:00:00.000Z", _asked[1]);
+        }
+
+        [Fact]
         public void AFileThatCannotBeReadClaimsNothingAndIsReplaced()
         {
             Directory.CreateDirectory(_folder);

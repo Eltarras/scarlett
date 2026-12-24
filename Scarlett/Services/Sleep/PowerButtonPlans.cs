@@ -28,6 +28,13 @@ namespace Scarlett.Services.Sleep
         /// <summary>The recorded originals; null when there is no marker, empty when it can't be read.</summary>
         Dictionary<Guid, ButtonAction>? Load();
         bool Save(IReadOnlyDictionary<Guid, ButtonAction> originals);
+        /// <summary>The same, with <see cref="Written"/>.</summary>
+        bool Save(IReadOnlyDictionary<Guid, ButtonAction> originals, IReadOnlyCollection<uint>? written) => Save(originals);
+        /// <summary>
+        /// Every value Scarlett has put into the plans since the originals were recorded, where that isn't always the same
+        /// one (the hibernate timeouts). Null when it isn't known: a marker of an older version.
+        /// </summary>
+        HashSet<uint>? Written => null;
         void Delete();
         /// <summary>
         /// This installation has given every plan its original back before, and changed none since: "Do nothing" found in a
@@ -118,7 +125,9 @@ namespace Scarlett.Services.Sleep
 
         /// <summary>
         /// Put the recorded originals back on every plan that still exists, apply the active plan, and delete the marker.
-        /// Without a marker nothing happens. A marker that can't be read puts Sleep back on plans left at "Do nothing".
+        /// Only where the button still does nothing, on AC and on battery apart: any other action was chosen after the guard
+        /// had given the button back, and stays. Without a marker nothing happens. A marker that can't be read puts Sleep
+        /// back on plans left at "Do nothing".
         /// </summary>
         public void Restore(string why)
         {
@@ -144,7 +153,14 @@ namespace Scarlett.Services.Sleep
                 {
                     if (!plans.Contains(plan)) { all = false; PowerButtonLog.Log($"plan {plan} no longer exists; skipped"); continue; }
                     uint ac = original.Ac ?? Sleep, dc = original.Dc ?? Sleep;
-                    if (_store.Write(plan, ac, dc)) PowerButtonLog.Log($"plan {plan}: power button back to AC {ac}, DC {dc}");
+                    var found = _store.Read(plan);
+                    if (found is var (foundAc, foundDc))
+                    {
+                        if (foundAc != DoNothing) ac = foundAc;
+                        if (foundDc != DoNothing) dc = foundDc;
+                    }
+                    if (found == (ac, dc)) PowerButtonLog.Log($"plan {plan}: power button already at AC {ac}, DC {dc}");
+                    else if (_store.Write(plan, ac, dc)) PowerButtonLog.Log($"plan {plan}: power button back to AC {ac}, DC {dc}");
                     else { ok = false; PowerButtonLog.Log($"plan {plan}: couldn't put the power button back"); }
                 }
                 if (_store.ActivePlan() is Guid active) _store.Apply(active);
@@ -185,7 +201,22 @@ namespace Scarlett.Services.Sleep
             return result;
         }
 
-        public bool Save(IReadOnlyDictionary<Guid, ButtonAction> originals)
+        public HashSet<uint>? Written
+        {
+            get
+            {
+                try
+                {
+                    if (!File.Exists(_path) || JsonNode.Parse(File.ReadAllText(_path))?["written"] is not JsonArray values) return null;
+                    return values.Select(Number).OfType<uint>().ToHashSet();
+                }
+                catch { return null; }
+            }
+        }
+
+        public bool Save(IReadOnlyDictionary<Guid, ButtonAction> originals) => Save(originals, null);
+
+        public bool Save(IReadOnlyDictionary<Guid, ButtonAction> originals, IReadOnlyCollection<uint>? written)
         {
             try
             {
@@ -193,6 +224,7 @@ namespace Scarlett.Services.Sleep
                 foreach (var (plan, action) in originals.OrderBy(p => p.Key))
                     plans[plan.ToString("D")] = new JsonObject { ["ac"] = action.Ac, ["dc"] = action.Dc };
                 var root = new JsonObject { ["version"] = 1, ["saved"] = DateTime.UtcNow.ToString("O"), ["plans"] = plans };
+                if (written != null) root["written"] = new JsonArray(written.Order().Select(value => (JsonNode?)JsonValue.Create(value)).ToArray());
                 Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
                 string temp = _path + ".tmp";
                 using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))

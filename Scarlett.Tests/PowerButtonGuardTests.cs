@@ -131,6 +131,42 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void WhatThePlayerChoseAfterTheGuardStays()
+        {
+            NewRun().Take();
+            _guard.ScarlettIsGone(); // the marker is still there
+            _windows.Values[Turbo] = (2, 2);
+            NewRun().Restore("left over from an earlier run");
+            Assert.Equal((2u, 2u), _windows.Values[Turbo]);
+            Assert.Equal((1u, 3u), _windows.Values[Silent]);
+            NewRun().Take();
+            NewRun().Restore("closing");
+            Assert.Equal((2u, 2u), _windows.Values[Turbo]);
+        }
+
+        [Theory]
+        [InlineData(0u, 1u)] // plugged in it still does nothing
+        [InlineData(2u, 0u)]
+        [InlineData(0u, 0u)]
+        public void AGuardCutOffHalfwayLeavesNoDeadButton(uint ac, uint dc)
+        {
+            NewRun().Take();
+            _windows.Values[Turbo] = (ac, dc);
+            NewRun().Restore("left over from an earlier run");
+            AssertOriginals();
+        }
+
+        [Fact]
+        public void ATaskThatCannotBeSetUpIsNotTriedAtEveryLook()
+        {
+            const long minute = 60_000;
+            Assert.True(PowerButtonGuardTask.TriesNow(failures: 0, sinceLastMs: 0));
+            Assert.True(PowerButtonGuardTask.TriesNow(failures: 2, sinceLastMs: minute));
+            Assert.False(PowerButtonGuardTask.TriesNow(failures: 3, sinceLastMs: 14 * minute));
+            Assert.True(PowerButtonGuardTask.TriesNow(failures: 40, sinceLastMs: 15 * minute));
+        }
+
+        [Fact]
         public void APlanAddedLaterIsGuardedToo()
         {
             var run = NewRun();

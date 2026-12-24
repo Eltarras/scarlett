@@ -32,8 +32,10 @@ namespace Scarlett.Services.Sleep
         private static int _preparing;
         private static QuickResume.SleepTarget[] _targets = Array.Empty<QuickResume.SleepTarget>();
 
-        // One caught sleep, from Windows' notice to the resume; under Gate.
+        // One caught sleep, from Windows' notice until its games are in Quick Resume; under Gate. The note holds the same for
+        // the next start, should Scarlett end in between.
         private static readonly object Gate = new();
+        private static SuspendCatchNote? _note;
         private static List<(SuspendedGame Entry, bool InFront)>? _caught;
         private static long _noticeTicks;
 
@@ -43,6 +45,17 @@ namespace Scarlett.Services.Sleep
             if (_ui != null) return;
             _ui = ui;
             _leaveAlone = leaveAlone;
+            // Whatever the settings are now: the last run may have had others.
+            try
+            {
+                _note = new SuspendCatchNote(System.IO.Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, SuspendCatchNote.FileName));
+                if (_note.Read() is { } left)
+                {
+                    if (left.Count > 0) QuickResume.LetGoLeftFrozen(left);
+                    _note.Delete();
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Sleep] looking for games left suspended failed: {ex.Message}"); }
             _timer = ui.CreateTimer();
             _timer.Interval = Look;
             _timer.IsRepeating = true;
@@ -58,9 +71,13 @@ namespace Scarlett.Services.Sleep
             SettingsStore.Changed -= Apply;
             ForegroundMonitor.Changed -= Prepare;
             Unregister();
-            List<(SuspendedGame Entry, bool InFront)>? caught;
-            lock (Gate) (caught, _caught) = (_caught, null);
-            if (caught != null) foreach (var (entry, _) in caught) QuickResume.LetGoAfterWindowsSleep(entry);
+            lock (Gate)
+            {
+                if (_caught == null) return;
+                foreach (var (entry, _) in _caught) QuickResume.LetGoAfterWindowsSleep(entry);
+                _caught = null;
+                _note?.Delete();
+            }
         }
 
         private static void Unregister()
@@ -166,18 +183,32 @@ namespace Scarlett.Services.Sleep
             // have begun since, and it has suspended the games already.
             if (SleepCoordinator.Active) return;
             var targets = Volatile.Read(ref _targets);
-            var caught = new List<(SuspendedGame, bool)>();
+            var caught = new List<(SuspendedGame Entry, bool InFront)>();
             lock (Gate)
             {
                 // Frozen first and written down after: every line of the log costs time there may not be.
                 foreach (var target in targets)
+                {
+                    if (_caught?.Any(c => c.Entry.Key == target.Game.Key) == true) continue; // frozen for the sleep before, not listed yet
                     if (QuickResume.FreezeForWindowsSleep(target) is { } entry) caught.Add((entry, target.InFront));
+                }
                 if (_caught != null) _caught.AddRange(caught); // a second notice without a resume between
                 else (_caught, _noticeTicks) = (caught, notice);
+                if (caught.Count > 0) _note?.Write(_caught.SelectMany(c => Noted(c.Entry, targets)));
             }
             var took = Stopwatch.GetElapsedTime(notice);
             DebugLogger.Log($"[Sleep] Windows is going to sleep: suspended {caught.Count} of {targets.Length} game(s) in {took.TotalMilliseconds:0.0} ms");
             _ui?.TryEnqueue(CheckNeverSlept);
+        }
+
+        private static IEnumerable<SuspendCatchNote.Frozen> Noted(SuspendedGame entry, QuickResume.SleepTarget[] targets)
+        {
+            var target = Array.Find(targets, t => t.Game.Key == entry.Key);
+            return entry.Pids.Select((pid, i) =>
+            {
+                int at = target == null ? -1 : Array.IndexOf(target.Pids, pid);
+                return new SuspendCatchNote.Frozen(pid, entry.Starts[i], at < 0 ? null : target!.Programs[at]);
+            });
         }
 
         /// <summary>
@@ -204,31 +235,62 @@ namespace Scarlett.Services.Sleep
 
         private static void Resumed()
         {
-            List<(SuspendedGame Entry, bool InFront)>? caught;
             long from;
+            int count;
             lock (Gate)
             {
-                caught = _caught;
-                _caught = null;
+                if (_caught == null) return;
+                count = _caught.Count;
                 from = SuspendCatchRules.InputCountsFrom(_noticeTicks, Stopwatch.GetTimestamp(), Stopwatch.Frequency);
             }
-            if (caught == null) return;
-            DebugLogger.Log($"[Sleep] awake again after a sleep Windows started; {caught.Count} game(s) suspended for it");
-            _ui?.TryEnqueue(async () =>
+            DebugLogger.Log($"[Sleep] awake again after a sleep Windows started; {count} game(s) suspended for it");
+            _ui?.TryEnqueue(() => Keep(from));
+        }
+
+        /// <summary>
+        /// The caught games join Quick Resume. Each stays in _caught until it is listed, so one that isn't yet is let go when
+        /// Scarlett closes (<see cref="Stop"/>). The pictures, which take a while, come once all are. UI thread.
+        /// </summary>
+        private static async void Keep(long from)
+        {
+            try
             {
-                string? front = null;
+                List<(SuspendedGame Entry, bool InFront)> caught;
+                lock (Gate)
+                {
+                    if (_caught == null) return; // Windows' second notice of the same wake
+                    caught = _caught.ToList();
+                }
+                foreach (var (entry, _) in caught)
+                {
+                    try { QuickResume.KeepAfterWindowsSleep(entry); }
+                    catch (Exception ex)
+                    {
+                        DebugLogger.Log($"[Sleep] {entry.Name} couldn't be kept in Quick Resume: {ex.Message}");
+                        if (!QuickResume.IsSuspended(entry.Key)) QuickResume.LetGoAfterWindowsSleep(entry);
+                    }
+                }
+                lock (Gate)
+                {
+                    // Another sleep may have caught more meanwhile.
+                    _caught?.RemoveAll(c => caught.Any(kept => ReferenceEquals(kept.Entry, c.Entry)));
+                    if (_caught?.Count == 0) _caught = null;
+                }
+                // The note goes once the list is on the drive, off this thread.
+                _ = Task.Run(() =>
+                {
+                    SafeFile.Flush();
+                    lock (Gate) if (_caught == null) _note?.Delete();
+                });
                 foreach (var (entry, inFront) in caught)
                 {
-                    try
-                    {
-                        await QuickResume.KeepAfterWindowsSleepAsync(entry, inFront);
-                        if (inFront) front = entry.Key;
-                    }
-                    catch (Exception ex) { DebugLogger.Log($"[Sleep] {entry.Name} couldn't be kept in Quick Resume: {ex.Message}"); }
+                    try { await QuickResume.AddPicturesAsync(entry, inFront); }
+                    catch (Exception ex) { DebugLogger.Log($"[Sleep] no still or clip of {entry.Name}: {ex.Message}"); }
                 }
-                try { SleepCoordinator.WaitForInput(front, from); }
-                catch (Exception ex) { DebugLogger.Log($"[Sleep] waiting for input after a sleep Windows started failed: {ex.Message}"); }
-            });
+                string? front = caught.FirstOrDefault(c => c.InFront).Entry?.Key;
+                SleepCoordinator.WaitForInput(front != null && QuickResume.IsSuspended(front) ? front : null, from);
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Sleep] keeping the games of a sleep Windows started failed: {ex.Message}"); }
         }
 
         /// <summary>
