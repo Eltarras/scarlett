@@ -237,7 +237,7 @@ namespace Scarlett.Tests
             Assert.True(model.Where.Desktop);
             Assert.Equal(new[] { "gamemenu.resume", "gamemenu.back-to-scarlett", "gamemenu.suspend", "gamemenu.close-game" },
                 (IReadOnlyList<string>)model.Read(GameMenuViewModel.ActionsFeed)!);
-            // Over a library app, and over a program outside the library (the bare desktop), the same place.
+            // Over a library app, and over a program outside the library, the same place.
             model.OpenQuick("app:edge", fullMenu: false, app: true, desktop: true);
             Assert.Equal(new[] { "gamemenu.resume", "gamemenu.back-to-scarlett", "gamemenu.close-game" }, model.Actions);
             model.OpenQuick("", fullMenu: false, desktop: true);
@@ -245,6 +245,48 @@ namespace Scarlett.Tests
             // The button does something there, and Home does nothing.
             Assert.True(model.Run(GameMenuViewModel.BackToScarlett));
             Assert.False(model.Run(GameMenuViewModel.Home));
+        }
+
+        [Fact]
+        public void OverTheBareDesktopThereIsNothingToResume()
+        {
+            var h = new Harness(Frozen("steam:b", 5));
+            var model = h.Model;
+            // In desktop mode Back to Scarlett is the only button, and so the first: the cursor starts on it.
+            model.OpenQuick("", fullMenu: false, desktop: true, bareDesktop: true);
+            Assert.True(model.BareDesktop);
+            Assert.True(model.Where.BareDesktop);
+            Assert.Equal(new[] { "gamemenu.back-to-scarlett" }, (IReadOnlyList<string>)model.Read(GameMenuViewModel.ActionsFeed)!);
+            Assert.Equal(0, model.Cursor);
+            Assert.False(model.Run(GameMenuViewModel.Resume));
+            Assert.True(model.Run(GameMenuViewModel.BackToScarlett));
+            // A suspended game is still there to switch to.
+            Assert.True(model.Run(GameMenuViewModel.SwitchTo, "steam:b"));
+            Assert.Equal(new[] { "gamemenu.back-to-scarlett", "gamemenu.switch-to.select" }, h.Pressed.Select(p => p.Id));
+            // Outside desktop mode it is Home.
+            model.OpenQuick("", fullMenu: false, bareDesktop: true);
+            Assert.Equal(new[] { "gamemenu.home" }, model.Actions);
+        }
+
+        [Fact]
+        public void ResumeIsBackWithSomethingInFront()
+        {
+            var model = new Harness().Model;
+            // A library game or app is something to go back to, whatever window it was found by.
+            model.OpenQuick("steam:a", fullMenu: false, desktop: true, bareDesktop: true);
+            Assert.False(model.BareDesktop);
+            Assert.Contains(GameMenuViewModel.Resume, model.Actions);
+            // The bare desktop is forgotten when the card closes, or opens over something else.
+            model.OpenQuick("", fullMenu: false, desktop: true, bareDesktop: true);
+            model.Closed();
+            Assert.False(model.BareDesktop);
+            model.OpenQuick("", fullMenu: false, desktop: true, bareDesktop: true);
+            model.OpenQuick("", fullMenu: false, desktop: true);
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.back-to-scarlett" }, model.Actions);
+            model.OpenQuick("", fullMenu: false, desktop: true, bareDesktop: true);
+            model.OpenOverGame("steam:a");
+            Assert.False(model.BareDesktop);
+            Assert.Contains(GameMenuViewModel.Resume, model.Actions);
         }
 
         [Fact]

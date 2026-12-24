@@ -2470,6 +2470,33 @@
   <data name="CloseScarlettDescription" xml:space="preserve">
     <value>Los botones del mando y Quick access dejan de funcionar hasta que vuelvas a abrir Scarlett.</value>
   </data>
+  <data name="CloseScarlettInXboxMode" xml:space="preserve">
+    <value>En ambos casos sales del modo Xbox y vas al escritorio de Windows.</value>
+  </data>
+  <data name="CloseScarlettOnDesktop" xml:space="preserve">
+    <value>Si solo necesitas el escritorio un rato, minimízalo en su lugar.</value>
+  </data>
+  <data name="MinimizeScarlett" xml:space="preserve">
+    <value>Minimizar Scarlett</value>
+  </data>
+  <data name="MinimizeScarlettDescription" xml:space="preserve">
+    <value>Scarlett se queda en la barra de tareas. Los botones del mando, la superposición y Quick access siguen funcionando.</value>
+  </data>
+  <data name="BackToScarlettOnDesktopDescription" xml:space="preserve">
+    <value>Abrir Scarlett de nuevo a pantalla completa, donde lo dejaste</value>
+  </data>
+  <data name="ScarlettOpensIn" xml:space="preserve">
+    <value>Scarlett se abre en</value>
+  </data>
+  <data name="ScarlettOpensInDescription" xml:space="preserve">
+    <value>Escritorio: Scarlett se abre a pantalla completa sin activar el modo Xbox y puedes minimizarlo para usar Windows.</value>
+  </data>
+  <data name="ScarlettOpensInXboxMode" xml:space="preserve">
+    <value>Modo Xbox</value>
+  </data>
+  <data name="ScarlettOpensInDesktop" xml:space="preserve">
+    <value>Escritorio</value>
+  </data>
   <data name="QuickAccessDesktop" xml:space="preserve">
     <value>Escritorio</value>
   </data>

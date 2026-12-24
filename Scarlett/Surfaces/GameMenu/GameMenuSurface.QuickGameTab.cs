@@ -74,8 +74,8 @@ namespace Scarlett.Surfaces
         /// The Game tab on the card: the sections the model lists (GameMenuEntries.Sections: header, actions, the Resume list,
         /// Recent; over Home the lists alone, or the empty line), one under the other across the card's list width, each
         /// drawn by its part, scrolling when they don't fit. The cursor starts on the first thing: Resume beside a game,
-        /// the first row of the first list with one over Home. Down goes through the action tiles, the Resume list's rows,
-        /// Recent's rows, then the Full menu row.
+        /// Back to Scarlett (or Home) over the bare desktop, the first row of the first list with one over Home. Down goes
+        /// through the action tiles, the Resume list's rows, Recent's rows, then the Full menu row.
         /// </summary>
         private void BuildQuickGameTab()
         {
@@ -447,7 +447,7 @@ namespace Scarlett.Surfaces
         /// over the art's darkened foot (QuickGameBanner), or just the two lines where there is no art to show (what is
         /// in front isn't in the library, or its art isn't on disk); outside the library the title is the program's name
         /// ("Not a game in your library" when it has none), and "Desktop" over the bare desktop (GameMenuSurface.DesktopMode.cs). The status line, running · playing for · FPS, is kept current
-        /// by ApplyMenuState.
+        /// by ApplyMenuState; "Desktop" has none, as nothing is running there.
         /// </summary>
         private FrameworkElement QuickGameHeader()
         {
@@ -459,9 +459,13 @@ namespace Scarlett.Surfaces
                 Text = front?.Name ?? (_menuDesktopHeader ? L10n.Get("QuickAccessDesktop") : _menuProgramName ?? L10n.Get("QuickAccessNoGame")), FontSize = banner ? TypeRamp.Title : TypeRamp.TitleLarge, FontWeight = TypeRamp.DisplayWeight,
                 TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 2, TextWrapping = TextWrapping.WrapWholeWords,
             };
-            var status = new TextBlock { FontSize = TypeRamp.Body, Foreground = Paint(Palette.TextBody), Text = MenuStatusLine(), TextTrimming = TextTrimming.CharacterEllipsis };
-            _menuLiveStatus = status;
-            var words = new StackPanel { Spacing = Shape.RingGap, Children = { title, status } };
+            var words = new StackPanel { Spacing = Shape.RingGap, Children = { title } };
+            _menuLiveStatus = null;
+            if (!_menuDesktopHeader)
+            {
+                _menuLiveStatus = new TextBlock { FontSize = TypeRamp.Body, Foreground = Paint(Palette.TextBody), Text = MenuStatusLine(), TextTrimming = TextTrimming.CharacterEllipsis };
+                words.Children.Add(_menuLiveStatus);
+            }
             if (banner) return QuickGameBanner(art!, words);
             words.Margin = new Thickness(Shape.RadiusSmall, 0, Shape.RadiusSmall, 0);
             return words;
@@ -491,23 +495,25 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The actions part: Resume across the top (A closes the sidebar and the game is in front again), then the model's
-        /// other buttons as tiles side by side (Home, Suspend and Close game over a library game; Home and Close over a
-        /// library app; Home alone otherwise).
+        /// The actions part: the model's first button across the top, then its others as tiles side by side. The first is
+        /// Resume (A closes the sidebar and the game is in front again), with Home, Suspend and Close game over a library
+        /// game, Home and Close over a library app, and Home alone otherwise. Over the bare desktop, with nothing to resume,
+        /// it is Back to Scarlett (Home outside desktop mode), on its own.
         /// </summary>
         private FrameworkElement QuickGameActions()
         {
             var actions = _model.Actions;
-            var tiles = actions.Where(id => id != GameMenuViewModel.Resume).ToList();
+            var tiles = actions.Skip(1).ToList();
             var grid = new Grid { RowSpacing = QuickTileGap, ColumnSpacing = QuickTileGap };
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            if (tiles.Count > 0) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             for (int c = 0; c < Math.Max(1, tiles.Count); c++) grid.ColumnDefinitions.Add(new ColumnDefinition());
 
-            if (actions.Contains(GameMenuViewModel.Resume))
+            if (actions.Count > 0)
             {
+                var first = actions[0];
                 var dark = Paint(Palette.TextOnAccent);
-                var resume = new Border
+                var bar = new Border
                 {
                     Height = ResumeHeight, CornerRadius = Shape.CornerXL, Padding = new Thickness(CardPadX, 0, CardPadX, 0), Background = Palette.AccentBrush,
                     Child = new StackPanel
@@ -517,13 +523,13 @@ namespace Scarlett.Surfaces
                         {
                             // A PlayStation pad's cross comes as a picture: the black one where this button's ink is dark.
                             KeyGlyph("A", dark, dark: Palette.TextOnAccent.R + Palette.TextOnAccent.G + Palette.TextOnAccent.B < 384),
-                            new TextBlock { Text = L10n.Get("Resume"), FontSize = TypeRamp.TitleSmall, FontWeight = TypeRamp.Bold, Foreground = dark, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
+                            new TextBlock { Text = GameActionLook(first).Label, FontSize = TypeRamp.TitleSmall, FontWeight = TypeRamp.Bold, Foreground = dark, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
                         },
                     },
                 };
-                Grid.SetColumnSpan(resume, Math.Max(1, tiles.Count));
-                grid.Children.Add(resume);
-                ByPress(AddItem(resume, 0, 0, () => _model.Run(GameMenuViewModel.Resume)));
+                Grid.SetColumnSpan(bar, Math.Max(1, tiles.Count));
+                grid.Children.Add(bar);
+                ByPress(AddItem(bar, 0, 0, () => _model.Run(first)));
             }
 
             for (int i = 0; i < tiles.Count; i++)

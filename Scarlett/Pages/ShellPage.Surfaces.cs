@@ -229,6 +229,12 @@ namespace Scarlett.Pages
         /// <summary>Back to the game: give it the screen again and unpause it (over Home, the menu just closes).</summary>
         public void ResumeFromMenu(bool unpause = true) => _gameMenu.ResumeFromMenu(unpause);
 
+        /// <summary>The menu closes and nothing is brought to the front.</summary>
+        internal void CloseMenu() => _gameMenu.HideGameMenu();
+
+        /// <summary>Settings, if open, builds its rows again: what desktop mode offers there changed.</summary>
+        internal void RebuildSettings() => _settings.Rebuild();
+
         internal void CloseGameMenuWindow() => _gameMenu.CloseGameMenuWindow();
 
         /// <summary>A sleep begins (<see cref="GameMenuSurface.CloseForSleep"/>).</summary>
@@ -460,6 +466,8 @@ namespace Scarlett.Pages
         bool IShellHost.InDesktopMode => Services.DesktopMode.Active;
 
         DesktopPowerRow IShellHost.DesktopModeRow => Services.DesktopMode.PowerRow;
+
+        bool IShellHost.ReturnsToXboxMode => Services.DesktopMode.ReturnsToXboxMode;
 
         void IShellHost.BackToScarlett(Action? then) => _ = Services.DesktopMode.ReturnAsync(ShellTabs.Home, then);
 

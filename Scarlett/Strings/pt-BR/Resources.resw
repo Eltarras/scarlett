@@ -8160,6 +8160,42 @@ Menu · M    Exibir · V</value>
     <value>Os botões do controle e o Acesso rápido param de funcionar até o Scarlett ser aberto de novo.</value>
     <comment>Surfaces/GameMenu, Settings → System — what Close Scarlett means, under its question and as its row's description</comment>
   </data>
+  <data name="CloseScarlettInXboxMode" xml:space="preserve">
+    <value>Nos dois casos, você sai do modo Xbox e vai para a área de trabalho do Windows.</value>
+    <comment>Pages/ShellPage.Close.cs — under the question CloseScarlettQuestion when Scarlett is closed in Xbox mode (Alt + F4); the choices are Close Scarlett, Switch to desktop mode and Cancel, and "either way" means the first two</comment>
+  </data>
+  <data name="CloseScarlettOnDesktop" xml:space="preserve">
+    <value>Se você só precisa da área de trabalho por um tempo, minimize em vez de fechar.</value>
+    <comment>Pages/ShellPage.Close.cs — under the question CloseScarlettQuestion when Scarlett is closed on the desktop with Xbox mode off (Alt + F4, Close window on the taskbar); the choices are Close Scarlett, Minimize Scarlett and Cancel, each with its own description</comment>
+  </data>
+  <data name="MinimizeScarlett" xml:space="preserve">
+    <value>Minimizar o Scarlett</value>
+    <comment>Surfaces/GameMenu, Settings → System, Pages/ShellPage.Close.cs — with Xbox mode off: Scarlett's full-screen window goes to the Windows taskbar and keeps running</comment>
+  </data>
+  <data name="MinimizeScarlettDescription" xml:space="preserve">
+    <value>O Scarlett fica na barra de tarefas. Os botões do controle, a sobreposição e o Acesso rápido continuam funcionando.</value>
+    <comment>Surfaces/GameMenu, Settings → System, Pages/ShellPage.Close.cs — what Minimize Scarlett means, as its row's description and under it in the close question</comment>
+  </data>
+  <data name="BackToScarlettOnDesktopDescription" xml:space="preserve">
+    <value>Abre o Scarlett de novo em tela cheia, de onde você parou</value>
+    <comment>Surfaces/GameMenu — the description of the System tab's Back to Scarlett row while Scarlett is minimized on the desktop and stays there (BackToScarlettDescription is the one that returns to Xbox mode)</comment>
+  </data>
+  <data name="ScarlettOpensIn" xml:space="preserve">
+    <value>O Scarlett abre em</value>
+    <comment>Settings → System → Start up: a choice between Xbox mode and Desktop (ScarlettOpensInXboxMode, ScarlettOpensInDesktop)</comment>
+  </data>
+  <data name="ScarlettOpensInDescription" xml:space="preserve">
+    <value>Área de trabalho: o Scarlett abre em tela cheia sem ativar o modo Xbox, e você pode minimizá-lo para usar o Windows.</value>
+    <comment>Settings → System → Start up: the description of Scarlett opens in; "Desktop" is the option ScarlettOpensInDesktop</comment>
+  </data>
+  <data name="ScarlettOpensInXboxMode" xml:space="preserve">
+    <value>Modo Xbox</value>
+    <comment>Settings → System → Start up: an option of Scarlett opens in</comment>
+  </data>
+  <data name="ScarlettOpensInDesktop" xml:space="preserve">
+    <value>Área de trabalho</value>
+    <comment>Settings → System → Start up: an option of Scarlett opens in (the Windows desktop)</comment>
+  </data>
   <data name="QuickAccessDesktop" xml:space="preserve">
     <value>Área de trabalho</value>
     <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the heading of Quick access's Game tab over the bare Windows desktop or taskbar</comment>

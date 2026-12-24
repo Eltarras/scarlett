@@ -120,7 +120,7 @@ namespace Scarlett.Surfaces
         private readonly Func<GameMenuWhere, IReadOnlyList<string>> _pluginTabs;
         private readonly Func<QuickTabArrangement> _arrangement;
         private string _gameKey = "";
-        private bool _frontIsApp, _desktop;
+        private bool _frontIsApp, _desktop, _bareDesktop;
 
         /// <param name="suspended">The games in Quick Resume.</param>
         /// <param name="state">Command Center's state as the menu last read it (null until it has).</param>
@@ -225,10 +225,15 @@ namespace Scarlett.Surfaces
         public bool Desktop => Quick && _desktop;
 
         /// <summary>
-        /// Where it is open, whether over a library game or (beside one only) a library app, and whether in desktop mode:
-        /// what its entries' visibility is asked about.
+        /// Open as Quick access with only the desktop behind it (its header says "Desktop"): there is nothing to resume.
         /// </summary>
-        public GameMenuWhere Where => new(Context, _gameKey.Length > 0 && !_frontIsApp, _gameKey.Length > 0 && _frontIsApp, Desktop);
+        public bool BareDesktop => Quick && _bareDesktop;
+
+        /// <summary>
+        /// Where it is open, whether over a library game or (beside one only) a library app, whether in desktop mode, and
+        /// whether over the bare desktop: what its entries' visibility is asked about.
+        /// </summary>
+        public GameMenuWhere Where => new(Context, _gameKey.Length > 0 && !_frontIsApp, _gameKey.Length > 0 && _frontIsApp, Desktop, BareDesktop);
 
         /// <summary>
         /// Every tab here, by its key, in the order the strip shows them: the built-in ones by their entry IDs
@@ -335,7 +340,7 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// The Game tab's buttons, in order: over a game all four; beside a game or app Resume and Home (Back to Scarlett in
         /// its place in desktop mode), and Suspend and Close game over a library game (Close only over a library app:
-        /// Quick Resume holds games only); none over Home.
+        /// Quick Resume holds games only); over the bare desktop no Resume; none over Home.
         /// </summary>
         public IReadOnlyList<string> Actions => GameMenuEntries.Pick(GameMenuEntries.Actions, Where);
 
@@ -419,15 +424,17 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Opened as the quick menu (Quick access), over <paramref name="gameKey"/> (empty: not in the library): its tabs,
-        /// on <see cref="QuickMenu.Opening"/> (the Game tab, the cursor on Resume). <paramref name="fullMenu"/>: it offers
-        /// the full menu over that game. <paramref name="app"/>: the key is a library app's, not a game's.
-        /// <paramref name="desktop"/>: in desktop mode (<see cref="Desktop"/>).
+        /// on <see cref="QuickMenu.Opening"/> (the Game tab, the cursor on its first button). <paramref name="fullMenu"/>: it
+        /// offers the full menu over that game. <paramref name="app"/>: the key is a library app's, not a game's.
+        /// <paramref name="desktop"/>: in desktop mode (<see cref="Desktop"/>). <paramref name="bareDesktop"/>: only the
+        /// desktop is behind it (<see cref="BareDesktop"/>).
         /// </summary>
-        public void OpenQuick(string gameKey, bool fullMenu, bool app = false, bool desktop = false)
+        public void OpenQuick(string gameKey, bool fullMenu, bool app = false, bool desktop = false, bool bareDesktop = false)
         {
             Open(QuickContext, QuickMenu.Opening, gameKey);
             _frontIsApp = app && gameKey.Length > 0; // after Open, which starts over a game
             _desktop = desktop;
+            _bareDesktop = bareDesktop && gameKey.Length == 0;
             OffersFullMenu = fullMenu;
         }
 
@@ -443,6 +450,7 @@ namespace Scarlett.Surfaces
             _gameKey = "";
             _frontIsApp = false;
             _desktop = false;
+            _bareDesktop = false;
             StopEditing();
         }
 
@@ -672,6 +680,7 @@ namespace Scarlett.Surfaces
             _gameKey = gameKey;
             _frontIsApp = false;
             _desktop = false;
+            _bareDesktop = false;
             BuildStrip(GameMenuEntries.Pick(GameMenuEntries.Tabs, Where));
             PluginTab = null;
             Tab = tab;
@@ -768,9 +777,10 @@ namespace Scarlett.Surfaces
 
     /// <summary>
     /// Where the menu is open (<see cref="GameMenuViewModel.Context"/>), whether over a library game, whether over a
-    /// library app (Quick access only), and whether in desktop mode (Quick access only: <see cref="GameMenuViewModel.Desktop"/>).
+    /// library app (Quick access only), whether in desktop mode (Quick access only: <see cref="GameMenuViewModel.Desktop"/>),
+    /// and whether over the bare desktop (Quick access only: <see cref="GameMenuViewModel.BareDesktop"/>).
     /// </summary>
-    internal sealed record GameMenuWhere(string Context, bool HasGame, bool HasApp = false, bool Desktop = false);
+    internal sealed record GameMenuWhere(string Context, bool HasGame, bool HasApp = false, bool Desktop = false, bool BareDesktop = false);
 
     /// <summary>A row of the card's Resume and Recent lists: a game or an app.</summary>
     internal enum QuickRowKind { Game, App }
@@ -840,11 +850,12 @@ namespace Scarlett.Surfaces
         /// The Game tab's buttons: none over Home, where no game is in front; elsewhere Resume and Home, and Suspend and Close game only over a library
         /// game (Quick access can be over any app); Close also over a library app (Quick access), which Quick Resume
         /// doesn't hold, so it has no Suspend. In desktop mode Back to Scarlett takes Home's place (and order hint):
-        /// Scarlett's window is hidden, and going back to it means entering Xbox mode again.
+        /// Scarlett's window is hidden, and going back to it means entering Xbox mode again. Over the bare desktop there is
+        /// no Resume: it would only close the card, as B does.
         /// </summary>
         public static readonly IReadOnlyList<GameMenuEntry<string, GameMenuWhere>> Actions = new GameMenuEntry<string, GameMenuWhere>[]
         {
-            new(GameMenuViewModel.Resume, GameMenuViewModel.Resume, 0, NotOverHome),
+            new(GameMenuViewModel.Resume, GameMenuViewModel.Resume, 0, w => NotOverHome(w) && !w.BareDesktop),
             new(GameMenuViewModel.Home, GameMenuViewModel.Home, 100, w => NotOverHome(w) && !w.Desktop),
             new(GameMenuViewModel.BackToScarlett, GameMenuViewModel.BackToScarlett, 100, w => NotOverHome(w) && w.Desktop),
             new(GameMenuViewModel.Suspend, GameMenuViewModel.Suspend, 200, w => NotOverHome(w) && w.HasGame),

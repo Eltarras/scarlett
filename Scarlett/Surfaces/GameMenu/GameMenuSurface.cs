@@ -5144,12 +5144,16 @@ namespace Scarlett.Surfaces
                         (L10n.Get("Sleep"), "", sleep, _menuHome || _menuInQuickWindow ? null : L10n.Get("TheGameStaysPausedWhileThePcSleeps")),
                         (L10n.Get("Restart"), "", () => MenuAskPower(L10n.Get("RestartTheDevice"), L10n.Get("Restart"), PowerActions.Restart), null),
                         (L10n.Get("ShutDown"), "", () => MenuAskPower(L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown), null));
-                    // Desktop mode's rows (DesktopModeRules.PowerRow): Switch to desktop mode; on the desktop Back to
-                    // Scarlett and Close Scarlett; where Scarlett can't stay in the background, Close Scarlett alone.
+                    // Desktop mode's rows (DesktopModeRules.PowerRow): Switch to desktop mode; on the desktop Minimize or
+                    // Back to Scarlett, and Close Scarlett; where it can't stay in the background, Close Scarlett alone.
                     switch (_host.DesktopModeRow)
                     {
                         case DesktopPowerRow.BackAndClose:
-                            Row(body, RowKind.Button, L10n.Get("BackToScarlett"), _ => "", DesktopBackToScarlett, null, L10n.Get("BackToScarlettDescription"), icon: "\uE80F");
+                            Row(body, RowKind.Button, L10n.Get("BackToScarlett"), _ => "", DesktopBackToScarlett, null, L10n.Get(_host.ReturnsToXboxMode ? "BackToScarlettDescription" : "BackToScarlettOnDesktopDescription"), icon: "\uE80F");
+                            Row(body, RowKind.Button, L10n.Get("CloseScarlett"), _ => "", () => MenuAskCloseScarlett(desktopMode: true), null, L10n.Get("CloseScarlettDescription"), icon: "\uE711");
+                            break;
+                        case DesktopPowerRow.MinimizeAndClose:
+                            Row(body, RowKind.Button, L10n.Get("MinimizeScarlett"), _ => "", MenuMinimize, null, L10n.Get("MinimizeScarlettDescription"), icon: "\uE921");
                             Row(body, RowKind.Button, L10n.Get("CloseScarlett"), _ => "", () => MenuAskCloseScarlett(desktopMode: true), null, L10n.Get("CloseScarlettDescription"), icon: "\uE711");
                             break;
                         case DesktopPowerRow.CloseOnly:

@@ -7,8 +7,8 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Quick access in desktop mode (DesktopMode: Xbox mode is off and Scarlett runs in the background with its window
-    /// hidden). The card is the same; what differs is decided by DesktopModeRules and reached through the shell
+    /// Quick access in desktop mode (DesktopMode: Xbox mode is off and Scarlett runs in the background with its window on
+    /// the taskbar). The card is the same; what differs is decided by DesktopModeRules and reached through the shell
     /// (<see cref="IShellHost.InDesktopMode"/>, <see cref="IShellHost.BackToScarlett"/>, <see cref="IShellHost.CloseScarlett"/>):
     /// Back to Scarlett stands where Home does, the header names the bare desktop, and anything that needs Scarlett's
     /// window goes Back to Scarlett first with that action waiting.
@@ -23,9 +23,9 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// In desktop mode, an action that needs Scarlett's window (DesktopModeRules.ForCardAction) goes Back to Scarlett
-        /// first: the card closes at once, Windows asks to enter Xbox mode, and <paramref name="then"/> runs once
-        /// Scarlett's window is back (nothing happens if the user stays on the desktop). True when it went that way; false
-        /// when the action runs where it is, as everywhere else.
+        /// first: the card closes at once, Windows asks to enter Xbox mode where Scarlett left it, and
+        /// <paramref name="then"/> runs once Scarlett's window is back (nothing happens if the user stays on the desktop).
+        /// True when it went that way; false when the action runs where it is, as everywhere else.
         /// </summary>
         private bool BackToScarlettFirst(DesktopCardAction action, Action? then)
         {
@@ -36,7 +36,18 @@ namespace Scarlett.Surfaces
             return true;
         }
 
-        /// <summary>The Back to Scarlett tile (and the Power card's row): the card closes and Scarlett comes back at Home.</summary>
+        /// <summary>
+        /// Minimize Scarlett, on the desktop: to the taskbar at once, with nothing to ask, as coming back is one press. A
+        /// game under the menu goes on: it is what the player minimizes Scarlett for, or is behind it either way.
+        /// </summary>
+        private void MenuMinimize()
+        {
+            if (_menuHome) HideGameMenu();
+            else ResumeFromMenu();
+            _host.ExitToDesktop();
+        }
+
+        /// <summary>The Back to Scarlett tile (and the Power card's row): the card closes and Scarlett comes back, at Home in Xbox mode.</summary>
         private void DesktopBackToScarlett()
         {
             DebugLogger.Log("[DesktopMode] Quick access: Back to Scarlett");
@@ -46,8 +57,9 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Close Scarlett, after the menu's question: in desktop mode it closes for good (<paramref name="desktopMode"/>),
-        /// elsewhere (a living-room PC, the dev modes) the old desktop mode path, which only ever closed it.
+        /// Close Scarlett, after the menu's question: on the desktop, in the background or open, it closes for good
+        /// (<paramref name="desktopMode"/>), elsewhere (a living-room PC, the dev modes) the old desktop mode path, which
+        /// only ever closed it.
         /// </summary>
         private void MenuAskCloseScarlett(bool desktopMode) =>
             AskInMenu(L10n.Get("CloseScarlettQuestion"), L10n.Get("CloseScarlettDescription"), L10n.Get("CloseScarlett"), () =>

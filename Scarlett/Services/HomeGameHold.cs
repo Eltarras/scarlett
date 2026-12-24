@@ -109,10 +109,11 @@ namespace Scarlett.Services
             if (held != null)
             {
                 _settle?.Stop();
-                bool pauseOn = BehindScarlett.Holds(held.Game);
-                if (HomeHoldRules.StaysHeld(pauseOn, front, retaking: _focus?.IsRunning == true)) return;
-                Release(!pauseOn ? "the settings let it run now" : front == HomeFront.Game ? "it is in front" : "another program is in front");
-                if (!pauseOn) lock (Lock) _triedKey = null; // turned on again, still in Scarlett: held again
+                // Minimized, Scarlett isn't in front of the game any more, whatever is (perhaps only the taskbar).
+                bool pauseOn = BehindScarlett.Holds(held.Game), minimized = DesktopMode.Active;
+                if (!minimized && HomeHoldRules.StaysHeld(pauseOn, front, retaking: _focus?.IsRunning == true)) return;
+                Release(minimized ? "Scarlett is minimized" : !pauseOn ? "the settings let it run now" : front == HomeFront.Game ? "it is in front" : "another program is in front");
+                if (minimized || !pauseOn) lock (Lock) _triedKey = null; // back in Scarlett, or turned on again there: held again
                 return;
             }
             if (Candidate(front) == null) { _settle?.Stop(); return; }
