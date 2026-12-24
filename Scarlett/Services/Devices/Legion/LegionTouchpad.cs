@@ -48,8 +48,9 @@ namespace Scarlett.Services.Devices
             if (hold)
             {
                 if (_held) return;
-                // Nothing to hold where the touchpad is off anyway, or isn't Scarlett's to switch.
-                bool back = Chosen ?? Reported ?? true;
+                // Nothing to hold where the touchpad is off anyway, or isn't Scarlett's to switch. Off because the last
+                // hold isn't given back yet (its tries still run) is not off anyway: this hold takes over from them.
+                bool back = HoldLeftBehind || (Chosen ?? Reported ?? true);
                 if (!back || !PowerService.ScarlettControl) return;
                 try { System.IO.File.WriteAllText(HoldFile, "on"); }
                 catch (Exception ex) { DebugLogger.Log($"[Legion] touchpad left on for the sleep screen (flag not written): {ex.Message}"); return; }
@@ -62,12 +63,13 @@ namespace Scarlett.Services.Devices
         /// <summary>The touchpad on again after a hold, from this run or one that ended while holding.</summary>
         private void GiveBack(string why, int delayMs = 0)
         {
-            try
-            {
-                if (!System.IO.File.Exists(HoldFile)) { _held = false; return; }
-            }
-            catch { _held = false; return; }
+            // This run's own hold is given back with or without the file: a try for the hold before it that worked just
+            // now may have deleted it.
+            bool held = _held;
+            bool file = false;
+            try { file = System.IO.File.Exists(HoldFile); } catch { }
             _held = false;
+            if (!held && !file) return;
             Run(why, write: Chosen ?? true, delayMs: delayMs, done: ok =>
             {
                 // Not given back (Scarlett isn't in control now, or no answer in all the tries): the file stays, and the next
