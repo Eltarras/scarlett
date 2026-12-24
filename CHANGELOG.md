@@ -502,6 +502,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   keeps it. This came up while looking into a report by Don_Mystery on Discord that secondary functions often don't
   work in games; whether it is what happened there isn't known yet. Not tried on a device yet.
 
+- **Small improvements to Home, the Store and Quick Resume.** Not tried on a handheld yet.
+  - A game that has been suspended for two days or more shows it in days ("Suspended 17 days ago"), not in hours.
+  - Options says Resume for a suspended game, as Home does. It said Play.
+  - The Store shows a spinner while it loads, like Game Pass. It showed only a line of text.
+  - The icons, clock and battery at the top of Home are easier to read over light art: it is slightly darker behind them.
+- **Fixed: a game's resume could take away the next one's Quick Resume screen.** It happened when the first game took
+  very long, its screen was closed with a press, and another game was resumed meanwhile. Not tried on a handheld yet.
+- **Fixed: Home and the Quick Resume screen could show a suspended game's picture from an earlier time.** The new
+  picture has the old one's name, and the old one was still in memory. Not tried on a handheld yet.
+- **Report a problem: the line you add is always the line that is sent.** A line added right before Send could be left
+  out, and one added while the report was being sent showed as if it had gone along.
+
 ### Experimental channel
 
 Only on with Settings → Updates and about → Update channel set to Experimental.
@@ -549,18 +561,6 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   aren't announced elsewhere in Scarlett. Tried with one
   account so far: it connected and Epic took a message, but we don't know yet that it arrived, or that a reply comes in
   by itself.
-
-- **Small improvements to Home, the Store and Quick Resume.** Not tried on a handheld yet.
-  - A game that has been suspended for two days or more shows it in days ("Suspended 17 days ago"), not in hours.
-  - Options says Resume for a suspended game, as Home does. It said Play.
-  - The Store shows a spinner while it loads, like Game Pass. It showed only a line of text.
-  - The icons, clock and battery at the top of Home are easier to read over light art: it is slightly darker behind them.
-- **Fixed: a game's resume could take away the next one's Quick Resume screen.** It happened when the first game took
-  very long, its screen was closed with a press, and another game was resumed meanwhile. Not tried on a handheld yet.
-- **Fixed: Home and the Quick Resume screen could show a suspended game's picture from an earlier time.** The new
-  picture has the old one's name, and the old one was still in memory. Not tried on a handheld yet.
-- **Report a problem: the line you add is always the line that is sent.** A line added right before Send could be left
-  out, and one added while the report was being sent showed as if it had gone along.
 
 ## 0.2.8 (2026-12-17)
 
