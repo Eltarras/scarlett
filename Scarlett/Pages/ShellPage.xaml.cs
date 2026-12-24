@@ -230,7 +230,7 @@ namespace Scarlett.Pages
             _gamePage = new GamePageSurface(this, _contributions, _libraryFeed, _storeFeed, new GamePageParts
             {
                 GamePageOverlay = GamePageOverlay, GpArtHost = GpArtHost, GpArt = GpArt, GpLogo = GpLogo, GpBack = GpBack, GpBackText = GpBackText,
-                GpTitleBlock = GpTitleBlock, GpTitle = GpTitle, GpStatus = GpStatus, GpChips = GpChips, GpActions = GpActions, GpPrimary = GpPrimary,
+                GpTitleBlock = GpTitleBlock, GpTitle = GpTitle, GpStatus = GpStatus, GpChips = GpChips, GpActions = GpActions, GpPrimary = GpPrimary, GpUpdate = GpUpdate, GpUpdateText = GpUpdateText,
                 GpPrimaryGlyph = GpPrimaryGlyph, GpPrimaryGlyphText = GpPrimaryGlyphText, GpPrimaryText = GpPrimaryText,
                 GpStore = GpStore, GpStoreIcon = GpStoreIcon, GpStoreText = GpStoreText, GpMore = GpMore, GpDownload = GpDownload,
                 GpDlTitle = GpDlTitle, GpDlDetail = GpDlDetail, GpDlBar = GpDlBar, GpDlPause = GpDlPause, GpDlPauseText = GpDlPauseText,
@@ -265,17 +265,19 @@ namespace Scarlett.Pages
             {
                 [HomeLayout.Dock] = QrDock, [HomeLayout.Source] = HeroSourcePill, [HomeLayout.Title] = HeroLogoBox, [HomeLayout.Meta] = HeroMeta,
                 [HomeLayout.Friends] = HeroFriendActivity, [HomeLayout.Buttons] = HeroButtons, [HomeLayout.Stats] = HeroStats,
-                [HomeLayout.Strip] = QrStripRow, [HomeLayout.JumpLabel] = JumpLabel, [HomeLayout.Empty] = EmptyText,
+                [HomeLayout.Strip] = QrStripRow, [HomeLayout.Media] = HomeMediaPart, [HomeLayout.JumpLabel] = JumpLabel, [HomeLayout.Empty] = EmptyText,
             };
             _homeArranged = HomeArrangement.Arrange(HomeView, _homeParts, RowHost, shell.ScarlettDefault);
             var heroPanel = _homeArranged.Hero;
-            _homeSurface = new HomeSurface(this, _homeFeed, _friendsFeed, _contributions, new HomeParts
+            _homeSurface = new HomeSurface(this, _homeFeed, _friendsFeed, _contributions,
+                new GameMediaSource(_libraryFeed, _storeFeed), _gamePage.OpenHomeMedia, new HomeParts
             {
                 Root = Root, HomeView = HomeView, HeroHost = HeroHost, HeroA = HeroA, HeroB = HeroB, DockScrim = DockScrim,
                 HeroPanel = heroPanel, HeroSourcePill = HeroSourcePill, HeroSource = HeroSource, HeroLogoBox = HeroLogoBox,
                 HeroLogo = HeroLogo, HeroTitle = HeroTitle, HeroMeta = HeroMeta, HeroFriendActivity = HeroFriendActivity,
                 PlayButton = PlayButton, PlayLabel = PlayLabel, OptionsButton = OptionsButton,
                 PresetButton = PresetButton, PresetButtonText = PresetButtonText, HeroStats = HeroStats, QrDock = QrDock,
+                HomeMediaPart = HomeMediaPart, HomeMediaLabel = HomeMediaLabel, HomeMediaScroll = HomeMediaScroll, HomeMediaItems = HomeMediaItems,
                 QrDockInfo = QrDockInfo, QrDockScroll = QrDockScroll, QrDockList = QrDockList, QrDockFade = QrDockFade,
                 QrStripRow = QrStripRow, QrStrip = QrStrip, JumpLabel = JumpLabel, RowHost = RowHost, RowClip = RowClip,
                 RowCanvas = RowCanvas, RowLabels = RowLabels, RowRing = RowRing, EmptyText = EmptyText,
@@ -308,6 +310,8 @@ namespace Scarlett.Pages
             // ≡ Options and what its rows open; Settings → Storage uninstalls through it. Its rows are registered below.
             _gameOptions = new GameOptionsPanels(this, _contributions, _settings, _gamePage, _homeSurface, _libraryFeed, _launch, _tour,
                 _textEntry, _addGame, _controlSwitchFlow);
+            _discordQuestion = new DiscordPresenceQuestion(this, _homeSurface, () => _tour.TourActive || LaunchUnderWay, DispatcherQueue);
+            Lifetime.Defer(_discordQuestion.Stop, "DiscordPresenceQuestion");
             // After the screens are made, so what the shell lays out again comes after what they did themselves.
             FollowChangedSettings();
             RegisterTabs();
@@ -435,6 +439,9 @@ namespace Scarlett.Pages
             Action chargeRefused = () => { ShowToast(L10n.Get("ChargeLimitNotChanged"), NoticeKind.Error); _settings.Refresh(); };
             Lifetime.On(() => CommandCenterBridge.ChargeLimitRefused += chargeRefused, () => CommandCenterBridge.ChargeLimitRefused -= chargeRefused, "CommandCenterBridge.ChargeLimitRefused");
             if (first) Services.Downloads.DownloadManager.Init(DispatcherQueue);
+            if (first) Services.Updates.GameUpdates.Init(DispatcherQueue);
+            Lifetime.On(() => Services.Updates.GameUpdates.Changed += OnGameUpdatesChanged,
+                () => Services.Updates.GameUpdates.Changed -= OnGameUpdatesChanged, "GameUpdates.Changed");
             SteamCommunity.RenewSession = _signIn.RenewSteamSessionAsync;
             Lifetime.Defer(() => SteamCommunity.RenewSession = null, "SteamCommunity.RenewSession");
             Services.Downloads.SteamInstaller.GameLaunching = () => LaunchUnderWay;
@@ -476,7 +483,11 @@ namespace Scarlett.Pages
 
         private void OnDownloadFinished(Services.Downloads.DownloadJob job)
         {
-            if (job.State == Services.Downloads.DownloadState.Done) ShowToast(L10n.Format("0IsReadyToPlay", job.Title));
+            if (job.Updates != null)
+            {
+                if (job.Notice is { } notice) ShowToast(notice.Text, notice.Failed ? NoticeKind.Error : NoticeKind.Info);
+            }
+            else if (job.State == Services.Downloads.DownloadState.Done) ShowToast(L10n.Format("0IsReadyToPlay", job.Title));
             else if (job.Failure == Services.Downloads.DownloadFailure.DiskSpace) ShowToast(L10n.Format("DownloadFailedDiskSpace", job.Title), NoticeKind.Error);
             else ShowToast(L10n.Format("0CouldnTBeInstalled", job.Title), NoticeKind.Error);
         }
@@ -564,6 +575,7 @@ namespace Scarlett.Pages
         private async Task AnnounceUpdateAsync()
         {
             _ = AnnounceDriversAsync();
+            _ = Services.Updates.GameUpdates.TickAsync();
             _ = Surfaces.Themes.CatalogueAnnouncer.AnnounceAsync(ShowToast, UpdateUpdateDot);
             var state = await UpdateCheck.CheckAsync();
             UpdateUpdateDot();
@@ -772,6 +784,7 @@ namespace Scarlett.Pages
             _launcherForeground = foreground;
             RefreshPresentation();
             NoteStartInFront();
+            if (foreground) _discordQuestion.OfferSoon();
         }
 
         private void RefreshPresentation()

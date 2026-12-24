@@ -2340,6 +2340,22 @@
     <value>بدء ألعاب GOG عبر GOG Galaxy، لمزامنة الحفظ السحابي والتحقق من التحديثات أولًا. تبدأ الألعاب عبر برنامجها الخاص إذا لم يكن Galaxy مثبتًا. لا تنطبق الخيارات المعيّنة في خيارات اللعبة عند بدء اللعبة عبر Galaxy.</value>
     <comment>LibrarySettingsRows.cs</comment>
   </data>
+  <data name="LaunchersSection" xml:space="preserve">
+    <value>مشغّلات الألعاب</value>
+    <comment>LibrarySettingsRows.cs — section over Preload game launchers</comment>
+  </data>
+  <data name="PreloadLaunchers" xml:space="preserve">
+    <value>تحميل مشغّلات الألعاب مسبقًا</value>
+    <comment>LibrarySettingsRows.cs — setting: starts Steam, Ubisoft Connect and others ahead</comment>
+  </data>
+  <data name="PreloadLaunchersDescription" xml:space="preserve">
+    <value>يبدأها في الخلفية بعد Scarlett بقليل، لتفتح اللعبة الأولى أسرع. يستخدم ذاكرة أكبر. عند توصيل الشاحن فقط.</value>
+    <comment>LibrarySettingsRows.cs — under Preload game launchers</comment>
+  </data>
+  <data name="PreloadOpenedWindow" xml:space="preserve">
+    <value>فتح نافذة في المرة الماضية. افتحه بنفسك مرة واحدة، وسيبدأه Scarlett مسبقًا من جديد.</value>
+    <comment>LibrarySettingsRows.cs — note on a launcher that showed a window when it was started ahead</comment>
+  </data>
   <data name="LegendaryLaunchOptionsFailed" xml:space="preserve">
     <value>تعذّر على Legendary تشغيل هذه اللعبة بخياراتها المحفوظة.</value>
     <comment>LibraryService.cs</comment>
@@ -3467,8 +3483,20 @@ X / Y · X / Y
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="CpuBoostDescription" xml:space="preserve">
-    <value>يسمح للمعالج بالعمل فوق تردده الأساسي. الإيقاف يجعله أبرد وأهدأ ويوفر البطارية.</value>
+    <value>يسمح للمعالج بالعمل فوق تردده الأساسي. الإيقاف يجعله أبرد وأهدأ ويوفر البطارية. ولا يغيّر حدود الطاقة.</value>
     <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="LaunchingSection" xml:space="preserve">
+    <value>عند بدء الألعاب</value>
+    <comment>PerformanceSettingsRows.cs — section over what the device does while a game starts</comment>
+  </data>
+  <data name="QuickLaunch" xml:space="preserve">
+    <value>بدء سريع</value>
+    <comment>PerformanceSettingsRows.cs — setting: more power while a game starts (not Quick Resume)</comment>
+  </data>
+  <data name="QuickLaunchDescription" xml:space="preserve">
+    <value>طاقة أعلى وتعزيز CPU أثناء بدء اللعبة. تعود إعداداتك بمجرد فتحها.</value>
+    <comment>PerformanceSettingsRows.cs — under Quick launch</comment>
   </data>
   <data name="ChargeLimitNotChanged" xml:space="preserve">
     <value>لم يطبق الجهاز تغيير حد الشحن.</value>
@@ -3477,6 +3505,138 @@ X / Y · X / Y
   <data name="CpuBoostNotChanged" xml:space="preserve">
     <value>لم يطبق Windows تغيير تعزيز CPU.</value>
     <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="StopBoosting" xml:space="preserve">
+    <value>إيقاف تعزيز الطاقة</value>
+    <comment>The setting that holds every power limit level, without the slow and fast limits above it: Settings → Performance, a Command Center tile, the game preset editor, the update screen. Not CPU boost (CpuBoost), so the two names must stay apart</comment>
+  </data>
+  <data name="StopBoostingDescription0" xml:space="preserve">
+    <value>حد الطاقة هو قيمة الواط التي يستقر عندها المعالج. ويمكنه لفترة قصيرة استخدام المزيد، استنادًا إلى ما يفعله {0}: قد تُحمَّل الألعاب أسرع، لكنه يستهلك بطارية أكثر وقد يعلو صوت المروحة. فعّل هذا لإبقاء المعالج عند الحد. تعزيز CPU إعداد منفصل.</value>
+    <comment>Line under Stop boosting; {0} is the maker's software (Armoury Crate, Legion Space)</comment>
+  </data>
+  <data name="StopBoostingNotChanged" xml:space="preserve">
+    <value>تعذّر تغيير «إيقاف تعزيز الطاقة».</value>
+    <comment>Toast: Stop boosting couldn't be changed</comment>
+  </data>
+  <data name="BoostLimits" xml:space="preserve">
+    <value>حدود التعزيز</value>
+    <comment>Settings → Performance: opens the page with each power level's slow and fast limits</comment>
+  </data>
+  <data name="BoostLimitsDescription" xml:space="preserve">
+    <value>إلى أي حد يمكن لكل مستوى طاقة أن يتجاوز قيمته بالواط، ولأي مدة. القيم الواقعة بين مستويين تأخذ حدودًا بينهما.</value>
+    <comment>Line under Boost limits, and the page's own description</comment>
+  </data>
+  <data name="BoostLimitsLike0" xml:space="preserve">
+    <value>مثل {0}</value>
+    <comment>Value of Boost limits where they were read on the device itself; {0} is the maker's software (Legion Space)</comment>
+  </data>
+  <data name="BoostLimitsBasedOn0" xml:space="preserve">
+    <value>استنادًا إلى {0}</value>
+    <comment>Value of Boost limits where they are published numbers nobody at Scarlett has checked; {0} is the maker's software (Armoury Crate)</comment>
+  </data>
+  <data name="BoostLimitsUnused" xml:space="preserve">
+    <value>لا تُستخدم أثناء تفعيل «إيقاف تعزيز الطاقة»</value>
+    <comment>Quiet line under Boost limits and its rows while Stop boosting is on</comment>
+  </data>
+  <data name="SlowBoost" xml:space="preserve">
+    <value>تعزيز طويل</value>
+    <comment>Boost limits page: the higher power limit that lasts up to about two minutes (sPPT)</comment>
+  </data>
+  <data name="SlowBoostDescription" xml:space="preserve">
+    <value>أقصى ما يمكن للمعالج استخدامه لبعض الوقت، نحو دقيقتين على ROG Ally، قبل أن يستقر عند قيمة المستوى.</value>
+    <comment>Line under Slow boost</comment>
+  </data>
+  <data name="FastBoost" xml:space="preserve">
+    <value>تعزيز سريع</value>
+    <comment>Boost limits page: the highest power limit, which lasts up to about ten seconds (fPPT)</comment>
+  </data>
+  <data name="FastBoostDescription" xml:space="preserve">
+    <value>أقصى ما يمكنه استخدامه للحظة، نحو عشر ثوانٍ على ROG Ally.</value>
+    <comment>Line under Fast boost</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
+    <value>تجريبي. ما تستخدمه أوضاع صامت والأداء وتوربو. Lenovo: قيم الواط لأوضاع Lenovo الخاصة هادئ ومتوازن والأداء. ASUS: القيم 13 و17 و25 W، كما في ROG Ally. على البطارية، يعمل المستوى الذي لم يتغير في وضع Lenovo الخاص، مع تعزيزه ولون زر الطاقة فيه. وكل ما عدا ذلك يعمل في وضع «مخصص» من Lenovo، ويضيء زر الطاقة باللون البنفسجي. غيّر أحد المستويات أدناه لضبط قيمته بالواط.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
+  </data>
+  <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
+    <value>ما تستخدمه أوضاع صامت والأداء وتوربو. Lenovo: قيم الواط لأوضاع Lenovo الخاصة هادئ ومتوازن والأداء. ASUS: القيم 13 و17 و25 W، كما في ROG Ally. على البطارية، يعمل المستوى الذي لم يتغير في وضع Lenovo الخاص، مع تعزيزه ولون زر الطاقة فيه. وكل ما عدا ذلك يعمل في وضع «مخصص» من Lenovo، ويضيء زر الطاقة باللون البنفسجي. غيّر أحد المستويات أدناه لضبط قيمته بالواط.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsSupportedDescription on the Experimental channel, where levels boost (Legion Go 2)</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
+    <value>قيم الواط التي يستقر عندها المعالج. على البطارية، تتجاوزها مستويات Lenovo لفترة قصيرة في أوضاع Lenovo الخاصة. ويوقف ذلك «إيقاف تعزيز الطاقة» في الإعدادات نفسها.</value>
+    <comment>FeatureSteps.Legion.cs — LegionPowerLevelsPreview on the Experimental channel, where levels boost</comment>
+  </data>
+  <data name="BoostsUpTo0" xml:space="preserve">
+    <value>يصل مؤقتًا إلى {0} W</value>
+    <comment>Beside a power limit ("7 W"), small: how high the chip may go for a short while; {0} is watts. Short: it shares a line on the Power tile</comment>
+  </data>
+  <data name="NoBoost" xml:space="preserve">
+    <value>دون تعزيز</value>
+    <comment>Beside a power limit, small: the chip stays at it (Stop boosting, Dynamic, Battery life). Short</comment>
+  </data>
+  <data name="UpdateBoostTitle" xml:space="preserve">
+    <value>مستويات الطاقة تدعم التعزيز الآن</value>
+    <comment>Update screen, title of the page about power levels that boost</comment>
+  </data>
+  <data name="UpdateBoostBody0" xml:space="preserve">
+    <value>كان Scarlett يثبت المعالج عند حدّه تمامًا. أما الآن فيمكنه تجاوزه لفترة قصيرة، استنادًا إلى ما يفعله {0}، ثم يستقر عند الحد.</value>
+    <comment>Update screen, under UpdateBoostTitle; {0} is the maker's software (Armoury Crate, Legion Space)</comment>
+  </data>
+  <data name="UpdateBoostFaster" xml:space="preserve">
+    <value>قد يكون أسرع</value>
+    <comment>Update screen, first point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostFasterDescription" xml:space="preserve">
+    <value>يحصل التحميل والقوائم والمشاهد الثقيلة المفاجئة على طاقة أكبر. أما في اللعب الطويل فيبقى حدّك كما هو.</value>
+    <comment>Update screen, under UpdateBoostFaster</comment>
+  </data>
+  <data name="UpdateBoostCost" xml:space="preserve">
+    <value>يستهلك بطارية أكثر</value>
+    <comment>Update screen, second point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostCostDescription" xml:space="preserve">
+    <value>وقد يصبح الجهاز أدفأ وصوت المروحة أعلى لدقيقة أو دقيقتين.</value>
+    <comment>Update screen, under UpdateBoostCost</comment>
+  </data>
+  <data name="UpdateBoostWatts" xml:space="preserve">
+    <value>قيم واط أعلى في التراكب</value>
+    <comment>Update screen, third point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostWattsDescription" xml:space="preserve">
+    <value>قد يعرض حدّ 7 W قيمة 20 W للحظة. ويوضح مربع الطاقة إلى أي حد يمكن أن يصل.</value>
+    <comment>Update screen, under UpdateBoostWatts</comment>
+  </data>
+  <data name="UpdateBoostKeep" xml:space="preserve">
+    <value>الإبقاء على التعزيز</value>
+    <comment>Update screen, the boost page's button that leaves boosting on</comment>
+  </data>
+  <data name="UpdateBoostHelper" xml:space="preserve">
+    <value>يبدأ هذا على هذا الجهاز بعد تحديث الأداة المساعدة من Scarlett: الإعدادات ← الأداء ← التحكم في الأداء ← Scarlett (مطالبة مسؤول واحدة).</value>
+    <comment>Update screen, quiet line on the boost page on a Legion Go whose helper is from an older Scarlett</comment>
+  </data>
+  <data name="UpdateBoostLater0" xml:space="preserve">
+    <value>يمكنك تغيير ذلك لاحقًا في {0}.</value>
+    <comment>Update screen, hint on the boost page; {0} is the path to the setting (Settings → Performance → Stop boosting)</comment>
+  </data>
+  <data name="LimitsDontBoostYet" xml:space="preserve">
+    <value>حدود الطاقة لا تدعم التعزيز بعد</value>
+    <comment>Performance settings, above the power levels, and Scarlett's menu, by the Power tile: a row that starts the update of Scarlett's helper on a Legion Go. Short. Boost as in BoostsUpTo0, not CPU boost</comment>
+  </data>
+  <data name="LimitsDontBoostYetAction" xml:space="preserve">
+    <value>التحديث الآن (مطالبة مسؤول واحدة)</value>
+    <comment>Scarlett's menu, under LimitsDontBoostYet: what a press does. Short</comment>
+  </data>
+  <data name="LimitsDontBoostYetDescription" xml:space="preserve">
+    <value>الأداة المساعدة من Scarlett على هذا الجهاز من إصدار أقدم. حدّثها (مطالبة مسؤول واحدة) ليتمكن المعالج من تجاوز حدّه لفترة قصيرة. هذا ليس تعزيز CPU.</value>
+    <comment>Description of the LimitsDontBoostYet row, in Performance settings and Scarlett's menu. CPU boost as in CpuBoost</comment>
+  </data>
+  <data name="LimitsBoostNow" xml:space="preserve">
+    <value>حدود الطاقة تدعم التعزيز الآن</value>
+    <comment>Notification after Scarlett's helper was updated</comment>
+  </data>
+  <data name="LimitsBoostNowOnBattery" xml:space="preserve">
+    <value>حدود الطاقة تدعم التعزيز الآن، على البطارية فقط</value>
+    <comment>Notification after Scarlett's helper was updated, on a device whose limits boost on battery only</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve">
     <value>«تلقائي» يتبع حد الطاقة. و«صامت» أو «متوازن» أو «توربو» يبقي المراوح على ذلك الوضع عند أي حد.</value>
@@ -3584,6 +3744,20 @@ X / Y · X / Y
   <data name="LosslessFrameGenerationDescription" xml:space="preserve">
     <value>‹ › للاختيار بين إيقاف و2× و3× و4×، و[A] للتطبيق. يعاد تشغيل Lossless Scaling لتغييره، وهذا يستغرق بضع ثوانٍ؛ ويوقف عداد الإطارات الخاص به.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLsfgVersion" xml:space="preserve">
+    <value>إصدار LSFG</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLsfgVersionDescription" xml:space="preserve">
+    <value>‹ › للاختيار بين LSFG 3 و4، و[A] للتطبيق. إذا كان توليد الإطارات مفعّلًا من Scarlett، يعاد تشغيل Lossless Scaling، وهذا يستغرق بضع ثوانٍ؛ وإلا فيُستخدم في المرة القادمة التي تفعّله فيها هنا.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessOpenOnce" xml:space="preserve">
+    <value>افتحه مرة واحدة أولًا</value>
+  </data>
+  <data name="LosslessOpenOnceDescription" xml:space="preserve">
+    <value>لا يوجد ملف إعدادات لـ Lossless Scaling على هذا الجهاز بعد. افتحه مرة واحدة ثم أغلقه، وبعدها يمكن اختيار توليد الإطارات من Scarlett.</value>
   </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">
     <value>تعذر إغلاقه</value>
@@ -8079,6 +8253,12 @@ X / Y · X / Y
   <data name="QuickerTrackpadDescription" xml:space="preserve">
     <value>تحرّك السحبات السريعة المؤشر من لحظتها الأولى. يتجاهل Windows بداية كل حركة، لذا قد لا تفعل الحركة القصيرة شيئًا؛ يرسل Scarlett الجزء الناقص، على شاشاته الخاصة ومع تحكم سطح المكتب. لا يعمل أبدًا في الألعاب الأخرى، ولا أثناء تشغيل لعبة فيها مكافحة غش.</value>
   </data>
+  <data name="TrackpadPalmRejection" xml:space="preserve">
+    <value>رفض راحة اليد من Scarlett (تجريبي)</value>
+  </data>
+  <data name="TrackpadPalmRejectionDescription" xml:space="preserve">
+    <value>يتوقف رفض راحة اليد في Windows أثناء تشغيل Scarlett ويعود عند إغلاقه. أما رفض Scarlett فلا يمنع شيئًا بعد: يكتب في سجله فقط اللمسات التي كان سيتجاهلها والسبب، دون موضعها على لوحة اللمس أبدًا.</value>
+  </data>
   <data name="LegionTouchpadNote" xml:space="preserve">
     <value>تجريبي على هذا الجهاز. يتبع البروتوكول الموثق لمشاريع مفتوحة المصدر، ولم تتم تجربته على Legion Go بعد.</value>
     <comment>Controller settings — note under the touchpad switch on a Legion Go, whose controller support is experimental</comment>
@@ -8346,6 +8526,10 @@ X / Y · X / Y
   <data name="ResetPowerLevelsDescription" xml:space="preserve">
     <value>يعيد كل المستويات إلى قيم الواط في الإعداد المسبق</value>
     <comment>PerformanceSettingsRows.cs — line under ResetPowerLevelsTo0</comment>
+  </data>
+  <data name="PowerLevelPluggedIn0" xml:space="preserve">
+    <value>على الشاحن: {0} W</value>
+    <comment>PerformanceSettingsRows.cs — quiet line under a power level whose watts are higher plugged in than on battery (a ROG Ally's Turbo); {0} is the watts</comment>
   </data>
   <data name="PowerButtonLight" xml:space="preserve">
     <value>ضوء زر الطاقة</value>
@@ -10523,6 +10707,38 @@ X / Y · X / Y
     <value>تضغط مربعات الكتم وإيقاف السماع والتراكب الخاصة بـ Discord في الوصول السريع مفاتيحَ اختصارات Discord. اضبطها مرة واحدة في Discord: Settings ← Keybinds، وأضف Toggle Mute على {0} و Toggle Deafen على {1} و Toggle Overlay على {2}. لضبط مفتاح بدون لوحة مفاتيح، اختر Record Keybind في Discord، ثم افتح الوصول السريع واضغط المربع المطابق: سيضغط Scarlett مفتاحه ليسجله Discord. لا يمكن لـ Scarlett معرفة ما إذا كان الكتم أو إيقاف السماع مفعّلًا. اضغط [A] لفتح Discord.</value>
     <comment>Settings → In game, Discord keys row: {0} {1} {2} are key names such as F18</comment>
   </data>
+  <data name="DiscordShowsGame" xml:space="preserve">
+    <value>إظهار ما تلعبه على Discord</value>
+    <comment>Settings → In game, switch (InGameSettingsRows.cs)</comment>
+  </data>
+  <data name="DiscordShowsGameDescription" xml:space="preserve">
+    <value>يُظهر اللعبة التي تلعبها على ملفك الشخصي في Discord، حتى عندما لا يتعرّف عليها Discord بنفسه، مثل الألعاب المُحاكاة. يخبر Scarlett تطبيق Discord على هذا الجهاز باسم اللعبة ومصدرها ووقت بدئها. إعداداتك في Discord تحدد من يراها. ولاستبعاد الألعاب التي يعرضها Discord أصلًا، ينزّل Scarlett قائمة ألعاب Discord العامة، مرة واحدة في الأسبوع على الأكثر.</value>
+    <comment>Settings → In game, under Show what you play on Discord</comment>
+  </data>
+  <data name="DiscordShowsGameQuestion" xml:space="preserve">
+    <value>هل تريد إظهار الألعاب التي تلعبها على Discord؟</value>
+    <comment>DiscordPresenceQuestion.cs — asked once, over Home</comment>
+  </data>
+  <data name="DiscordShowsGameQuestionBody" xml:space="preserve">
+    <value>يمكن لملفك الشخصي في Discord أن يُظهر اللعبة التي تلعبها، حتى عندما لا يتعرّف عليها Discord بنفسه، مثل الألعاب المُحاكاة. سيخبر Scarlett تطبيق Discord على هذا الجهاز باسم اللعبة ومصدرها ووقت بدئها، وينزّل قائمة ألعاب Discord العامة لاستبعاد ما يعرضه أصلًا. إعداداتك في Discord تحدد من يراها.</value>
+    <comment>DiscordPresenceQuestion.cs — under the question</comment>
+  </data>
+  <data name="DiscordShowsGameYes" xml:space="preserve">
+    <value>إظهار ألعابي</value>
+    <comment>DiscordPresenceQuestion.cs — the yes</comment>
+  </data>
+  <data name="DiscordShowsGameNo" xml:space="preserve">
+    <value>عدم إظهارها</value>
+    <comment>DiscordPresenceQuestion.cs — the no; it is not asked again</comment>
+  </data>
+  <data name="DiscordShowsGameOn" xml:space="preserve">
+    <value>تظهر ألعابك الآن على Discord. لإيقاف ذلك: الإعدادات ← داخل اللعبة.</value>
+    <comment>DiscordPresenceQuestion.cs — message after a yes</comment>
+  </data>
+  <data name="DiscordShowsGameOff" xml:space="preserve">
+    <value>لا تظهر ألعابك على Discord. لتغيير ذلك: الإعدادات ← داخل اللعبة.</value>
+    <comment>DiscordPresenceQuestion.cs — message after a no</comment>
+  </data>
   <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
     <value>غير متاح: حد معدل الإطارات في Scarlett هو الحد الموجود في AMD Software، وبرنامج تشغيل الرسومات هذا لا يوفره. لا يزال إعداد معدل الإطارات في اللعبة نفسها يعمل.</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>
@@ -11691,5 +11907,309 @@ X / Y · X / Y
   <data name="DownloadIsNext" xml:space="preserve">
     <value>التالي</value>
     <comment>Downloads page: mark on the waiting download that starts after the running one. Short.</comment>
+  </data>
+  <data name="UpdateGame" xml:space="preserve">
+    <value>تحديث</value>
+    <comment>Button and label — a game's update: install it</comment>
+  </data>
+  <data name="ContinueUpdate" xml:space="preserve">
+    <value>إكمال التحديث</value>
+    <comment>Button — an update that was cut off half-way</comment>
+  </data>
+  <data name="StopUpdate" xml:space="preserve">
+    <value>إيقاف التحديث</value>
+    <comment>Button — stop an update that is downloading</comment>
+  </data>
+  <data name="CloseAndUpdate" xml:space="preserve">
+    <value>إغلاق وتحديث</value>
+    <comment>Button — the game is open: close it, then update it</comment>
+  </data>
+  <data name="SkipUpdate" xml:space="preserve">
+    <value>تخطٍّ</value>
+    <comment>Button — let this version of a game's update pass</comment>
+  </data>
+  <data name="UpdateAll" xml:space="preserve">
+    <value>تحديث الكل</value>
+    <comment>Button above the list of updates</comment>
+  </data>
+  <data name="CheckNow" xml:space="preserve">
+    <value>تحقق الآن</value>
+    <comment>Button above the list of updates</comment>
+  </data>
+  <data name="LastCheck0" xml:space="preserve">
+    <value>آخر تحقق: {0}</value>
+    <comment>Beside Check now; {0} = "3 hours ago"</comment>
+  </data>
+  <data name="OneUpdate" xml:space="preserve">
+    <value>تحديث واحد</value>
+    <comment>Library → Updates, the count</comment>
+  </data>
+  <data name="0Updates" xml:space="preserve">
+    <value>عدد التحديثات: {0}</value>
+    <comment>Library → Updates, the count; {0} is 2 or more</comment>
+  </data>
+  <data name="NoGameUpdates" xml:space="preserve">
+    <value>لا تُبلغ متاجرك عن أي تحديثات الآن. قد يستغرق Steam بضعة أيام حتى يلاحظ تحديثًا.</value>
+    <comment>Library → Updates, when the list is empty. Never say that everything is up to date: Steam tells late</comment>
+  </data>
+  <data name="EpicUpdatesNotChecked" xml:space="preserve">
+    <value>تعذّر سؤال Epic. تحقق من الاتصال، أو سجّل الدخول من جديد في الإعدادات ← الحسابات.</value>
+    <comment>Library → Updates</comment>
+  </data>
+  <data name="UpdatesInOtherLaunchers" xml:space="preserve">
+    <value>تُحدَّث ألعاب GOG وUbisoft وEA وBattle.net، وألعاب Epic المثبّتة بمشغّل Epic نفسه، عبر مشغّلاتها ولا تظهر هنا.</value>
+    <comment>Library → Updates, a note under the list</comment>
+  </data>
+  <data name="UpdatesNotCheckedDuringAGame" xml:space="preserve">
+    <value>أغلق لعبتك أو علّقها أولًا، ثم تحقق من التحديثات.</value>
+    <comment>Check now pressed while a game runs</comment>
+  </data>
+  <data name="0ToDownload" xml:space="preserve">
+    <value>{0} للتنزيل</value>
+    <comment>{0} = a size ("2.3 GB")</comment>
+  </data>
+  <data name="UpdateSizeNotKnown" xml:space="preserve">
+    <value>الحجم غير معروف بعد</value>
+    <comment>An update whose size the store hasn't told</comment>
+  </data>
+  <data name="NeedsAnUpdateToStart0" xml:space="preserve">
+    <value>تحتاج إلى تحديث قبل أن تبدأ · {0}</value>
+    <comment>Game page, the status line; {0} = the size to download or why it waits</comment>
+  </data>
+  <data name="0IsUpdatingIt" xml:space="preserve">
+    <value>يقوم {0} بتحديثها</value>
+    <comment>{0} = Steam or Windows, which installs the update by itself</comment>
+  </data>
+  <data name="SuspendedCloseToUpdate" xml:space="preserve">
+    <value>معلّقة. أغلقها لتحديثها.</value>
+    <comment>The game is suspended in Quick Resume</comment>
+  </data>
+  <data name="OpenCloseToUpdate" xml:space="preserve">
+    <value>قيد التشغيل. أغلقها لتحديثها.</value>
+    <comment>The game is running</comment>
+  </data>
+  <data name="UpdateWasCutOff" xml:space="preserve">
+    <value>لم يكتمل التحديث الأخير. أكمله لتلعب.</value>
+    <comment>The game's last update was cut off half-way</comment>
+  </data>
+  <data name="TheUpdateOf0WasCutOff" xml:space="preserve">
+    <value>لم يكتمل التحديث الأخير للعبة {0}، لذلك لا يمكن أن تبدأ بعد. هل تريد إكماله الآن؟</value>
+    <comment>Asked after Play; {0} = the game. The button is ContinueUpdate</comment>
+  </data>
+  <data name="Close0AndUpdateIt" xml:space="preserve">
+    <value>هل تريد إغلاق {0} وتحديثها؟ ستُغلق فورًا: ستفقد كل ما لم تحفظه.</value>
+    <comment>Asked before updating a game that is open or suspended; {0} = the game. The button is CloseAndUpdate</comment>
+  </data>
+  <data name="UpdatingFrom0YouCanLeaveThisPage" xml:space="preserve">
+    <value>جارٍ التحديث من {0}. يمكنك مغادرة هذه الصفحة.</value>
+    <comment>Game page, while it updates; {0} = the store</comment>
+  </data>
+  <data name="UpdateSkipped" xml:space="preserve">
+    <value>تم التخطي حتى صدور الإصدار التالي.</value>
+    <comment>A notification</comment>
+  </data>
+  <data name="UpdateSkipped0MayInstallIt" xml:space="preserve">
+    <value>تم التخطي حتى الإصدار التالي. قد يثبّته {0} من تلقاء نفسه.</value>
+    <comment>A notification; {0} = Steam or Windows</comment>
+  </data>
+  <data name="StopUpdating0" xml:space="preserve">
+    <value>هل تريد إيقاف تحديث {0}؟</value>
+    <comment>Asked before an update is stopped; {0} = the game</comment>
+  </data>
+  <data name="StopUpdating0EpicGame" xml:space="preserve">
+    <value>هل تريد إيقاف تحديث {0}؟ لا يمكنك لعبها حتى يكتمل التحديث.</value>
+    <comment>Asked before an update is stopped; {0} = the game</comment>
+  </data>
+  <data name="StopUpdating0SteamGame" xml:space="preserve">
+    <value>هل تريد إيقاف تحديث {0}؟ قد يواصله Steam من تلقاء نفسه.</value>
+    <comment>Asked before an update is stopped; {0} = the game</comment>
+  </data>
+  <data name="0IsUpdatedAndReady" xml:space="preserve">
+    <value>تم تحديث {0} وهي جاهزة للعب</value>
+    <comment>A notification; {0} = the game</comment>
+  </data>
+  <data name="0CouldntBeUpdated" xml:space="preserve">
+    <value>تعذّر تحديث {0}. راجع المكتبة ← التنزيلات.</value>
+    <comment>A notification; {0} = the game</comment>
+  </data>
+  <data name="OneGameWasUpdated" xml:space="preserve">
+    <value>تم تحديث لعبة واحدة.</value>
+    <comment>A notification after Update all</comment>
+  </data>
+  <data name="0GamesWereUpdated" xml:space="preserve">
+    <value>عدد الألعاب التي تم تحديثها: {0}.</value>
+    <comment>A notification after Update all; {0} is 2 or more</comment>
+  </data>
+  <data name="OneUpdateFailed" xml:space="preserve">
+    <value>تعذّر تحديث لعبة واحدة.</value>
+    <comment>A notification after Update all, may follow OneGameWasUpdated or 0GamesWereUpdated</comment>
+  </data>
+  <data name="0UpdatesFailed" xml:space="preserve">
+    <value>عدد الألعاب التي تعذّر تحديثها: {0}.</value>
+    <comment>A notification after Update all, may follow OneGameWasUpdated or 0GamesWereUpdated; {0} is 2 or more</comment>
+  </data>
+  <data name="SteamDidntBeginTheUpdate" xml:space="preserve">
+    <value>لم يبدأ Steam التحديث. افتح Steam لمعرفة السبب.</value>
+    <comment>Why an update failed</comment>
+  </data>
+  <data name="PlayWithoutUpdate" xml:space="preserve">
+    <value>اللعب دون تحديث</value>
+    <comment>≡ Options of an Epic game</comment>
+  </data>
+  <data name="PlayWithoutUpdateDetail" xml:space="preserve">
+    <value>يبدأ الإصدار الموجود لديك. قد لا يعمل اللعب عبر الإنترنت.</value>
+    <comment>≡ Options of an Epic game</comment>
+  </data>
+  <data name="SkipThisUpdate" xml:space="preserve">
+    <value>تخطّي هذا التحديث</value>
+    <comment>≡ Options of a game with an update</comment>
+  </data>
+  <data name="SkipThisUpdateDetail" xml:space="preserve">
+    <value>خارج القائمة حتى صدور الإصدار التالي</value>
+    <comment>≡ Options of a game with an update</comment>
+  </data>
+  <data name="Updating0Started" xml:space="preserve">
+    <value>جارٍ تحديث {0}. راجع المكتبة ← التنزيلات.</value>
+    <comment>A notification; {0} = the game</comment>
+  </data>
+  <data name="UpdateGamesAutomatically" xml:space="preserve">
+    <value>تحديث الألعاب تلقائيًا</value>
+    <comment>Settings → Library, a switch</comment>
+  </data>
+  <data name="UpdateGamesAutomaticallyDescription" xml:space="preserve">
+    <value>ألعاب Steam وEpic، فقط أثناء الشحن وعندما لا تلعب. يتيح زر الطاقة إكمال التحديثات والشاشة مطفأة.</value>
+    <comment>Settings → Library, under the switch</comment>
+  </data>
+  <data name="AutomaticUpdates" xml:space="preserve">
+    <value>التحديثات التلقائية</value>
+    <comment>≡ Options of a game</comment>
+  </data>
+  <data name="AutomaticUpdatesGameDescription" xml:space="preserve">
+    <value>هل يحدّث Scarlett هذه اللعبة أثناء الشحن</value>
+    <comment>≡ Options of a game</comment>
+  </data>
+  <data name="AutoUpdateAlways" xml:space="preserve">
+    <value>دائمًا</value>
+    <comment>A game's automatic updates, a choice</comment>
+  </data>
+  <data name="AutoUpdateNever" xml:space="preserve">
+    <value>أبدًا</value>
+    <comment>A game's automatic updates, a choice</comment>
+  </data>
+  <data name="AutoUpdateNormalOn" xml:space="preserve">
+    <value>كما في الإعدادات ← المكتبة: قيد التشغيل</value>
+    <comment>A game's automatic updates, under Use normal</comment>
+  </data>
+  <data name="AutoUpdateNormalOff" xml:space="preserve">
+    <value>كما في الإعدادات ← المكتبة: متوقف</value>
+    <comment>A game's automatic updates, under Use normal</comment>
+  </data>
+  <data name="AutoUpdateAlwaysDetail" xml:space="preserve">
+    <value>أثناء الشحن وعندما لا تلعب، حتى لو كان الخيار متوقفًا في الإعدادات.</value>
+    <comment>A game's automatic updates, under Always</comment>
+  </data>
+  <data name="AutoUpdateNeverDetail" xml:space="preserve">
+    <value>فقط عندما تضغط على تحديث</value>
+    <comment>A game's automatic updates, under Never</comment>
+  </data>
+  <data name="AutoUpdateNeverSteamDetail" xml:space="preserve">
+    <value>فقط عندما تضغط على تحديث. قد يقوم Steam بذلك من تلقاء نفسه.</value>
+    <comment>A game's automatic updates, under Never, for a Steam game</comment>
+  </data>
+  <data name="WindowsHasntBegunTheUpdate" xml:space="preserve">
+    <value>لم يبدأ Windows التحديث بعد. قد يقوم به من تلقاء نفسه لاحقًا.</value>
+    <comment>Why an update of an Xbox game failed</comment>
+  </data>
+  <data name="AutoUpdateNormalOnSteam" xml:space="preserve">
+    <value>كما في الإعدادات ← المكتبة: قيد التشغيل. ليس إذا كان Steam يحدّثها فقط عند تشغيلها.</value>
+    <comment>Options, Automatic updates of a Steam game: the choice that follows the setting, which is on. 'Launch' as in Steam's own per-game choice to update only when the game is launched.</comment>
+  </data>
+  <data name="TheUpdateOf0IsPaused" xml:space="preserve">
+    <value>تحديث {0} متوقف مؤقتًا ويجب أن يكتمل قبل أن تتمكن من اللعب.</value>
+    <comment>Asked when Play is pressed while the game's update is paused half-way. {0} is a game. Other sentences follow, the last is ContinueNowQuestion.</comment>
+  </data>
+  <data name="0LeftToDownload" xml:space="preserve">
+    <value>المتبقي للتنزيل: {0}.</value>
+    <comment>Part of the question about a paused update. {0} is a size, such as 1.2 GB.</comment>
+  </data>
+  <data name="TheConnectionIsPaidByUse" xml:space="preserve">
+    <value>قد يفرض هذا الاتصال رسومًا على البيانات.</value>
+    <comment>Part of the question about a paused update: Windows says the connection is metered.</comment>
+  </data>
+  <data name="ContinueNowQuestion" xml:space="preserve">
+    <value>هل تريد المتابعة الآن؟</value>
+    <comment>Last sentence of the question about a paused update.</comment>
+  </data>
+  <data name="ContinueNow" xml:space="preserve">
+    <value>متابعة الآن</value>
+    <comment>Button: continues the game's paused update.</comment>
+  </data>
+  <data name="UpdatePaused" xml:space="preserve">
+    <value>التحديث متوقف مؤقتًا</value>
+    <comment>Title of the question about a paused update.</comment>
+  </data>
+  <data name="UpdatePausedResumeToPlay" xml:space="preserve">
+    <value>التحديث متوقف مؤقتًا. استأنفه، ويمكنك اللعب بعد اكتماله.</value>
+    <comment>Under the game's title on its page while its update is paused half-way. The Resume button is below.</comment>
+  </data>
+  <data name="ButtonControl" xml:space="preserve">
+    <value>التحكم في الأزرار</value>
+    <comment>ControllerPages.Owner.cs — the entry under the controller picture and its page: whether Scarlett or Armoury Crate controls the controller's buttons</comment>
+  </data>
+  <data name="WhoControlsTheButtons" xml:space="preserve">
+    <value>من يتحكم في الأزرار</value>
+    <comment>ControllerPages.Owner.cs — heading over the choice between Scarlett and Armoury Crate</comment>
+  </data>
+  <data name="ScarlettControlsButtonsDescription" xml:space="preserve">
+    <value>تُطبَّق خرائط وحدة التحكم والأزرار الخلفية والزنادان والاهتزاز كما ضبطتها في Scarlett، حتى عندما يتحكم Armoury Crate في الأداء.</value>
+    <comment>ControllerPages.Owner.cs — under the choice Scarlett (the default)</comment>
+  </data>
+  <data name="ArmouryCrateControlsButtonsDescription" xml:space="preserve">
+    <value>عندما يتحكم Armoury Crate في الأداء، يترك له Scarlett الأزرار والأزرار الخلفية والزنادين والمناطق الميتة للعصوين والاهتزاز. عندها لا تعمل خرائط وحدة التحكم في Scarlett ولا خرائط كل لعبة ولا مفاتيح الأزرار الخلفية ولا الوظائف الثانوية. وتبقى محفوظة لحين عودتك.</value>
+    <comment>ControllerPages.Owner.cs — under the choice Armoury Crate</comment>
+  </data>
+  <data name="ArmouryCrateButtonsNotBack" xml:space="preserve">
+    <value>إذا لم تكن الأزرار كما ضبطتها في Armoury Crate، فابدأ لعبة أو بدّل وضع التحكم في Command Center الخاص به. وإذا لم ينفع ذلك، فأعد تشغيل الجهاز.</value>
+    <comment>ControllerPages.Owner.cs — under Armoury Crate while it is chosen. Control mode is the name Armoury Crate uses in its own Command Center</comment>
+  </data>
+  <data name="ButtonsNeedArmouryCrateInControl" xml:space="preserve">
+    <value>لا يتحكم Armoury Crate في الأداء الآن، لذا تكون الأزرار لدى Scarlett. لاختيار Armoury Crate هنا، سلّمه التحكم أولًا من الإعدادات ← الأداء.</value>
+    <comment>ControllerPages.Owner.cs — why Armoury Crate can't be chosen while it doesn't have performance control</comment>
+  </data>
+  <data name="ButtonsHeldByApp0" xml:space="preserve">
+    <value>الأزرار لدى {0} أثناء تحكمه في هذا الجهاز.</value>
+    <comment>ControllerPages.Owner.cs — {0} is G-Helper or Handheld Companion</comment>
+  </data>
+  <data name="ArmouryCrateHasTheButtons" xml:space="preserve">
+    <value>يتحكم Armoury Crate في الأزرار</value>
+    <comment>ControllerMapEditor.cs — above the controller picture while Armoury Crate controls the buttons</comment>
+  </data>
+  <data name="SetInArmouryCrate" xml:space="preserve">
+    <value>يُضبط في Armoury Crate</value>
+    <comment>Controller panel, in-game menu — in place of a button's function or a trigger's setting while Armoury Crate controls the buttons</comment>
+  </data>
+  <data name="ButtonsSetInArmouryCrate" xml:space="preserve">
+    <value>يتحكم Armoury Crate في الأزرار، لذا لا تعمل إعدادات Scarlett لها. غيّر ذلك من الإعدادات ← وحدة التحكم ← التحكم في الأزرار.</value>
+    <comment>ControllerMap.cs, in-game menu — why a button, trigger, dead zone or vibration can't be changed while Armoury Crate controls the buttons. Button control is ButtonControl</comment>
+  </data>
+  <data name="SetupButtonsTitle" xml:space="preserve">
+    <value>من يتحكم في الأزرار؟</value>
+    <comment>OnboardingPage.xaml.cs — first-run setup on an Ally where Armoury Crate keeps performance control: the choice is Scarlett or Armoury Crate</comment>
+  </data>
+  <data name="SetupButtonsBody" xml:space="preserve">
+    <value>يحتفظ Armoury Crate بالتحكم في الأداء. يمكنك تغيير ذلك لاحقًا من الإعدادات ← وحدة التحكم ← التحكم في الأزرار.</value>
+    <comment>OnboardingPage.xaml.cs — under SetupButtonsTitle. Button control is ButtonControl</comment>
+  </data>
+  <data name="SetupButtonsScarlettDescription" xml:space="preserve">
+    <value>خرائط وحدة التحكم في Scarlett، لكل الألعاب ولكل لعبة على حدة، مع الوظائف التي تختارها للأزرار الخلفية.</value>
+    <comment>OnboardingPage.xaml.cs — under the choice Scarlett (preselected), one line</comment>
+  </data>
+  <data name="SetupButtonsArmouryCrateDescription" xml:space="preserve">
+    <value>يبقى تخطيطك في Armoury Crate مع اختصارات الأزرار الخلفية. ولا تعمل خرائط وحدة التحكم في Scarlett.</value>
+    <comment>OnboardingPage.xaml.cs — under the choice Armoury Crate, one line. Paddle shortcuts: what a button does while a back paddle is held</comment>
+  </data>
+  <data name="ButtonsArmouryCrateOff" xml:space="preserve">
+    <value>تم إيقاف Armoury Crate، لذا تكون الأزرار لدى Scarlett. لتشغيله، اختر Scarlett من الإعدادات ← الأداء ← التحكم في الأداء، ثم اختر Armoury Crate من جديد.</value>
+    <comment>ControllerPages.Owner.cs — why Armoury Crate can't be chosen while its services are switched off. The path is Settings, Performance, PerformanceControl</comment>
   </data>
 </root>

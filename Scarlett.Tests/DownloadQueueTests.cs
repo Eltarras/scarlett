@@ -182,6 +182,61 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void PauseAllHoldsAnUpdateThatWaitsForItsTurn()
+        {
+            // The queue let it start, but it waits for its game or for its turn.
+            var waits = Started(DownloadState.Queued) with { Waits = true };
+            Assert.True(DownloadQueue.PausesAny(new[] { waits }));
+            Assert.True(DownloadQueue.PausesAny(new[] { waits with { State = DownloadState.WaitingForGame } }));
+            Assert.Equal(DownloadState.Queued, DownloadQueue.WorkState(waits));
+
+            var held = waits with { Held = true };
+            Assert.False(DownloadQueue.PausesAny(new[] { held }));
+            Assert.True(DownloadQueue.ResumesAll(new[] { held }));
+            Assert.Equal(DownloadState.Paused, DownloadQueue.WorkState(held));
+        }
+
+        [Fact]
+        public void AnUpdateWhoseGameClosedWaitsInTheQueueLikeTheOthers()
+        {
+            var closed = Started(DownloadState.Queued) with { Waits = true };
+            var running = Started(DownloadState.Downloading);
+
+            // Its turn comes by its place, and nothing else starts then.
+            Assert.Equal(0, DownloadQueue.Next(new[] { closed, Queued() }));
+            Assert.True(DownloadQueue.MayTakeTurn(new[] { closed, Queued() }, 0));
+            Assert.False(DownloadQueue.MayTakeTurn(new[] { Queued(), closed }, 1));
+            Assert.False(DownloadQueue.MayTakeTurn(new[] { running, closed }, 1));
+            Assert.False(DownloadQueue.MayTakeTurn(new[] { closed with { Held = true } }, 0));
+
+            // "Download first" and the mark cover it too.
+            Assert.True(DownloadQueue.IsNext(new[] { running, closed, Queued() }, 1));
+            Assert.True(DownloadQueue.CanGoFirst(new[] { running, Queued(), closed }, 2));
+            Assert.Equal((1, false), DownloadQueue.PutFirst(new[] { running, Queued(), closed }, 2));
+            Assert.Equal((1, false), DownloadQueue.PutFirst(new[] { running, closed, Queued() }, 2));
+        }
+
+        [Fact]
+        public void AnUpdateKeepsTheTurnItWasGivenWhileItLooksForItsGame()
+        {
+            var looks = Started(DownloadState.Starting) with { Waits = true };
+            Assert.True(DownloadQueue.MayTakeTurn(new[] { Queued(), looks }, 1));
+            Assert.False(DownloadQueue.MayTakeTurn(new[] { Started(DownloadState.Installing), looks }, 1));
+        }
+
+        [Fact]
+        public void AnUpdateThatWaitsForItsGameIsPassedOver()
+        {
+            var open = Started(DownloadState.WaitingForGame) with { Waits = true };
+            var jobs = new[] { open, Queued(), Queued() };
+            Assert.Equal(1, DownloadQueue.Next(jobs));
+            Assert.False(DownloadQueue.IsNext(jobs, 0));
+            Assert.False(DownloadQueue.CanGoFirst(jobs, 0));
+            Assert.True(DownloadQueue.IsNext(jobs, 1));
+            Assert.Equal((1, false), DownloadQueue.PutFirst(jobs, 2));
+        }
+
+        [Fact]
         public void TheListPutsWhatRunsFirstThenTheQueueAsItStands()
         {
             var states = new Dictionary<string, DownloadState>

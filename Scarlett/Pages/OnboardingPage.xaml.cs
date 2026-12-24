@@ -58,6 +58,8 @@ namespace Scarlett.Pages
         private bool _showStore;
         private bool _showFriends;
         private bool _showPlayStats = true;
+        /// <summary>The Buttons page's answer: Armoury Crate controls the buttons. Saved in Finish, and only when the page was shown.</summary>
+        private bool _makerButtons;
         private string _homeLayout = "row";
         private string _homeTheme = "square";
         private string _updates = "notify"; // "auto", "notify" or "off"
@@ -120,6 +122,7 @@ namespace Scarlett.Pages
             _device = DeviceProfile.Get(settings.DeviceProfile);
             _devicePicker = _detected == null || _device != _detected;
             _autoSuspend = settings.AutoSuspendOnSwitch;
+            _makerButtons = settings.ArmouryCrateHasButtons;
             _homeLayout = settings.HomeQuickResume is "strip" or "dock" ? settings.HomeQuickResume : "row";
             _homeTheme = HomeTheme.FromId(settings.HomeTileStyle).Id;
             _updates = settings.AutoUpdate ? "auto" : settings.UpdateNotify ? "notify" : "off";
@@ -173,6 +176,7 @@ namespace Scarlett.Pages
             {
                 Step.Device => RenderDevice(),
                 Step.DeviceControl => RenderDeviceControl(),
+                Step.Buttons => RenderButtons(),
                 Step.LivingRoom => RenderLivingRoom(),
                 Step.QuickResume => RenderQuickResume(),
                 Step.Home => RenderHome(),
@@ -388,6 +392,35 @@ namespace Scarlett.Pages
 
         /// <summary>Where the Device control page asked the device to go: Scarlett (null) or a control app's id.</summary>
         private readonly record struct ControlRequest(string? Target);
+
+        /// <summary>
+        /// Armoury Crate keeps performance control: who controls the buttons, as Settings → Controller asks it (Scarlett
+        /// unless chosen otherwise). Nothing is written to the controller before setup is finished, whichever it is.
+        /// </summary>
+        private UIElement RenderButtons()
+        {
+            var page = Heading(L10n.Get("SetupButtonsTitle"), L10n.Get("SetupButtonsBody"));
+            var choices = new StackPanel { Spacing = 10, Margin = new Thickness(0, 8, 0, 0) };
+            foreach (var (maker, title, description) in new[]
+            {
+                (false, "Scarlett", L10n.Get("SetupButtonsScarlettDescription")),
+                (true, "Armoury Crate", L10n.Get("SetupButtonsArmouryCrateDescription")),
+            })
+            {
+                var choice = Choice(title, description, _makerButtons == maker, () =>
+                {
+                    _makerButtons = maker;
+                    DebugLogger.Log($"[Onboarding] the buttons are to be controlled by {(maker ? "Armoury Crate" : "Scarlett")}");
+                    Next();
+                });
+                choices.Children.Add(choice);
+                if (_makerButtons == maker) _initialFocus = choice;
+            }
+            page.Children.Add(choices);
+            AddBack();
+            Hint.Text = L10n.Get("AConfirmBBack");
+            return Split(page, ShellPreview.Device(ControllerMapArt.Picture(new[] { GamepadInputId.BackLeft, GamepadInputId.BackRight })));
+        }
 
         private UIElement RenderQuickResume()
         {
@@ -678,6 +711,9 @@ namespace Scarlett.Pages
             var settings = SettingsStore.Data;
             settings.DeviceProfile = _device.Id;
             settings.AutoSuspendOnSwitch = _autoSuspend;
+            // Armoury Crate only when that was the answer on the way here: Scarlett otherwise (the page wasn't needed).
+            // Nothing has to come off the controller: Scarlett wrote nothing to it so far, so Armoury Crate's mapping is on it.
+            settings.ArmouryCrateHasButtons = _makerButtons && _shown.Contains(Step.Buttons);
             settings.HomeQuickResume = _homeLayout;
             settings.HomeTileStyle = _homeTheme;
             settings.HideGamePass = !_showGamePass;
@@ -745,7 +781,12 @@ namespace Scarlett.Pages
             Hibernate: _features.HibernateCanRun(livingRoom) && _features.WantsHibernate,
             SleepAnimation: _features.WantsSleepAnimation,
             EmulatedGames: _features.WantsEmulatedGames,
-            QuickAccess: _features.QuickAccessCanRun(livingRoom));
+            QuickAccess: _features.QuickAccessCanRun(livingRoom),
+            Buttons: AsksButtons);
+
+        /// <summary>Who controls the buttons is asked (<see cref="SetupFlow.AsksButtons"/>). A device without a Device control page has nothing to answer first.</summary>
+        private bool AsksButtons => SetupFlow.AsksButtons(GameControllerMapping.HardwareRemappingAvailable, ControlApps.Looked,
+            PowerService.ButtonsOwnerShown, !PowerService.HardwareSupported || _shown.Contains(Step.DeviceControl), PowerService.ButtonsOwner.CanChoose);
 
         /// <summary>The pages that are FeatureSteps', by their id there.</summary>
         private static string? FeatureId(Step step) => step switch

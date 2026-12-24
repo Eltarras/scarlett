@@ -187,6 +187,13 @@
                             <StackPanel x:Name="QrStrip" Orientation="Horizontal" Spacing="12" Visibility="Collapsed"/>
                         </ScrollViewer>
                     </Grid>
+                    <!-- home.hero.media: optional theme part; hidden unless the focused game has media -->
+                    <StackPanel x:Name="HomeMediaPart" Spacing="8" Visibility="Collapsed">
+                        <TextBlock x:Name="HomeMediaLabel" x:Uid="ShellPageGpMediaLabel" FontSize="{x:Bind t:TypeRamp.Label}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" CharacterSpacing="{x:Bind t:TypeRamp.OverlineSpacing}" Foreground="{StaticResource Muted}"/>
+                        <ScrollViewer x:Name="HomeMediaScroll" HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" Padding="4,4,36,4">
+                            <StackPanel x:Name="HomeMediaItems" Orientation="Horizontal" Spacing="10"/>
+                        </ScrollViewer>
+                    </StackPanel>
                     <!-- home.jumpLabel -->
                     <TextBlock x:Name="JumpLabel" x:Uid="ShellPageJumpLabel" FontSize="{x:Bind t:TypeRamp.Body}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" Foreground="{StaticResource Muted}"/>
                     <!-- The row: the layout's "carousel", drawn by Home's own code (HomeRowMotion) -->
@@ -422,6 +429,13 @@
                     <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                         <Border x:Name="GpPrimaryGlyph" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="GpPrimaryGlyphText" Text="A" Style="{StaticResource GlyphText}"/></Border>
                         <TextBlock x:Name="GpPrimaryText" FontWeight="{x:Bind t:TypeRamp.Bold}" FontSize="{x:Bind t:TypeRamp.TitleSmall}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+                <!-- An update the game may start without: its own button; one it needs is the main button's -->
+                <Border x:Name="GpUpdate" Visibility="Collapsed" Height="54" Padding="18,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" BorderBrush="Transparent">
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <FontIcon Glyph="&#xE896;" FontSize="{x:Bind t:TypeRamp.Subtitle}"/>
+                        <TextBlock x:Name="GpUpdateText" FontWeight="{x:Bind t:TypeRamp.SemiBold}" FontSize="{x:Bind t:TypeRamp.Subtitle}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Border>
                 <Border x:Name="GpStore" Height="54" Padding="18,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" BorderBrush="Transparent">
