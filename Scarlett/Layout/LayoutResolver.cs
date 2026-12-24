@@ -92,12 +92,12 @@ namespace Scarlett.Layout
         public int? FocusAnchor { get; init; }
         /// <summary>Whether Home shows the focused game's title beside its tile.</summary>
         public bool ShowFocusTitle { get; init; }
-        /// <summary>Where Home's row shows "Quick Resume" and "Jump back in" (<c>quickResumeLabels</c>).</summary>
-        public PlanRowLabels QuickResumeLabels { get; init; }
         public IReadOnlyList<PlanLength>? Rows { get; init; }
         public IReadOnlyList<PlanLength>? Columns { get; init; }
         public double? RowSpacing { get; init; }
         public double? ColumnSpacing { get; init; }
+        /// <summary>Where Home's row shows "Quick Resume" and "Jump back in" (<c>quickResumeLabels</c>).</summary>
+        public PlanRowLabels QuickResumeLabels { get; init; }
 
         /// <summary>The room a container (or the shell's hints) keeps inside its own edges; null leaves the element's own.</summary>
         public PlanThickness? Padding { get; init; }

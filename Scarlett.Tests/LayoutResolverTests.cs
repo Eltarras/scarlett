@@ -107,19 +107,6 @@ namespace Scarlett.Tests
             Assert.True(plan.Root.ShowFocusTitle);
         }
 
-        [Theory]
-        [InlineData("", "Top")]
-        [InlineData(", \"quickResumeLabels\": \"top\"", "Top")]
-        [InlineData(", \"quickResumeLabels\": \"bottom\"", "Bottom")]
-        [InlineData(", \"quickResumeLabels\": \"hidden\"", "Hidden")]
-        public void HomeRowResolvesWhereItsLabelsGo(string option, string expected)
-        {
-            var (plan, problems) = Resolve("{ \"type\": \"carousel\", \"items\": \"home.games\"" + option + " }");
-
-            Assert.Empty(problems);
-            Assert.Equal(expected, plan!.Root.QuickResumeLabels.ToString());
-        }
-
         [Fact]
         public void HomeRowScalingIsResolvedAndClamped()
         {
@@ -132,6 +119,19 @@ namespace Scarlett.Tests
             var row = plan!.Find("row")!;
             Assert.Equal(0.5, row.TileScale);
             Assert.Equal(1.5, row.FocusScale);
+        }
+
+        [Theory]
+        [InlineData("", "Top")]
+        [InlineData(", \"quickResumeLabels\": \"top\"", "Top")]
+        [InlineData(", \"quickResumeLabels\": \"bottom\"", "Bottom")]
+        [InlineData(", \"quickResumeLabels\": \"hidden\"", "Hidden")]
+        public void HomeRowResolvesWhereItsLabelsGo(string option, string expected)
+        {
+            var (plan, problems) = Resolve("{ \"type\": \"carousel\", \"items\": \"home.games\"" + option + " }");
+
+            Assert.Empty(problems);
+            Assert.Equal(expected, plan!.Root.QuickResumeLabels.ToString());
         }
 
         // Every node type the catalog knows is drawn now that each screen has its layout, so no layout is refused for

@@ -450,19 +450,19 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   started. Reported by [kyleconrad](https://github.com/kyleconrad) in
   [#337](https://github.com/Eltarras/scarlett/issues/337).
 
+- **Themes: Home's Quick Resume labels can go below the tiles, or away.** `"quickResumeLabels"` on the Home carousel
+  puts "Quick Resume" and "Jump back in" above the tiles (`"top"`, as before), below them (`"bottom"`), or leaves them
+  out (`"hidden"`); the badge on a suspended or running game stays. Below the tiles, the row hangs from its top edge,
+  and the labels also stay clear of the focused game's title. The theme checker knows the option. Not yet tried on a
+  device. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
+  ([#332](https://github.com/Eltarras/scarlett/pull/332)).
+
 - **Themes: Home's carousel can keep the focused tile in one place and show its title.** A layout can set
   `"focusAnchor"` on the Home carousel (a column from 0 to 10, counted from the left) so the row scrolls under a
   focused tile that stays put, and `"showFocusTitle": true` to show the focused game's name beside its tile, as on a
   PS5-style Home. The row grows to fit the title. Without them Home looks as before. The theme checker knows both
   options. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
   ([#331](https://github.com/Eltarras/scarlett/pull/331)).
-
-- **Themes: Home's Quick Resume labels can go below the tiles, or away.** `"quickResumeLabels"` on the Home carousel
-  puts "Quick Resume" and "Jump back in" above the tiles (`"top"`, as before), below them (`"bottom"`), or leaves them
-  out (`"hidden"`); the badge on a suspended or running game stays. Below the tiles, the row hangs from its top edge,
-  and the labels also stay clear of the focused game's title. The theme checker knows the option. Seen in a virtual
-  machine; not yet tried on a device. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
-  ([#332](https://github.com/Eltarras/scarlett/pull/332)).
 
 - **The on-screen keyboard still opens when its shortcut is pressed twice with a back paddle held.** With the keyboard
   set as a button's secondary function, it opens once the paddle is let go. Nothing shows until then, and pressing the
