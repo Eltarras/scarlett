@@ -127,6 +127,9 @@
     <Compile Include="../Scarlett/Services/Power/ApuMeterRules.cs" Link="Power/ApuMeterRules.cs" />
     <Compile Include="../Scarlett/Services/Power/FrameLimitAvailability.cs" Link="Power/FrameLimitAvailability.cs" />
     <Compile Include="../Scarlett/Services/Power/PowerLimitRules.cs" Link="Power/PowerLimitRules.cs" />
+    <Compile Include="../Scarlett/Services/Power/PowerSource.cs" Link="Power/PowerSource.cs" />
+    <Compile Include="../Scarlett/Services/Power/PowerBoost.cs" Link="Power/PowerBoost.cs" />
+    <Compile Include="../Scarlett/Services/Power/MakerLimits.cs" Link="Power/MakerLimits.cs" />
     <Compile Include="../Scarlett/Services/Power/PowerWay.cs" Link="Power/PowerWay.cs" />
     <Compile Include="../Scarlett/Services/Power/DynamicPower.cs" Link="Power/DynamicPower.cs" />
     <Compile Include="../Scarlett/Services/Power/BatteryLifePlan.cs" Link="Power/BatteryLifePlan.cs" />

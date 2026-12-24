@@ -73,18 +73,20 @@ namespace Scarlett.Services.Power
         /// </summary>
         public bool LowerDarkLimit => true;
 
-        public void Apply(int watts, PowerSource source, bool changed, int floor)
+        public BoostTable? MakersLimits(PowerSource source) => _model.MakersLimits(source, ExperimentalFeatures.Channel);
+
+        public void Apply(BoostLimits limits, PowerSource source, bool changed, int floor, string? level)
         {
-            if (_preview) { if (changed) DebugLogger.Log($"[Power] preview: would switch Armoury Crate's mode and write {watts} W"); }
+            if (_preview) { if (changed) DebugLogger.Log($"[Power] preview: would switch Armoury Crate's mode and write {limits} W"); }
             else if (changed)
             {
                 // Off the UI thread from the start: finding the plan runs powercfg the first time (up to 3 s), and the
                 // switch is a call into Windows' power service, both at every change of game, a resume's too. Busy from
                 // here on, so PowerService.Tick neither starts a second switch nor queues a limit write meanwhile.
                 _switchingPlan = true;
-                _pending = Task.Run(() => SwitchModeThenApplyAsync(watts, source, floor, watts));
+                _pending = Task.Run(() => SwitchModeThenApplyAsync(limits, source, floor, limits.Steady));
             }
-            else _pending = QueueEnforce(watts, floor); // enforce exact limits
+            else _pending = QueueEnforce(limits, floor); // enforce exact limits
         }
 
         /// <summary>
@@ -100,10 +102,10 @@ namespace Scarlett.Services.Power
             {
                 if (_preview) { DebugLogger.Log($"[Power] preview: would switch Armoury Crate's mode for {_model.MaxWatts} W and write {watts} W (a way of control)"); return; }
                 _switchingPlan = true;
-                _pending = Task.Run(() => SwitchModeThenApplyAsync(watts, source, floor, _model.MaxWatts));
+                _pending = Task.Run(() => SwitchModeThenApplyAsync(BoostLimits.Level(watts), source, floor, _model.MaxWatts));
             }
             // Every write a way starts is the pending one too, so closing waits for it (PendingWrite).
-            else if (!_preview) _pending = QueueEnforce(watts, floor);
+            else if (!_preview) _pending = QueueEnforce(BoostLimits.Level(watts), floor);
         }
 
         // The last Apply's work: the mode switch with its limit write after it, or the limit write alone.
@@ -117,10 +119,10 @@ namespace Scarlett.Services.Power
         /// The driver calls take a few milliseconds and the limits are re-applied every few seconds: write them in order
         /// on a pool thread, so the UI thread doesn't drop frames each time.
         /// </summary>
-        private Task QueueWriteLimits(int watts, int floor) =>
+        private Task QueueWriteLimits(BoostLimits limits, int floor) =>
             _writes = _writes.ContinueWith(_ =>
             {
-                try { WriteLimits(watts, floor); }
+                try { WriteLimits(limits, floor); }
                 catch (Exception ex) { DebugLogger.Log($"[Power] writing limits failed: {ex.Message}"); }
             }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
 
@@ -136,10 +138,10 @@ namespace Scarlett.Services.Power
         /// The limits again, or a way's move, without the full path. The fan mode goes first only when it may have been lost
         /// (<see cref="Woke"/>); Restore and ControlChanged are followed by a full apply, which writes it anyway.
         /// </summary>
-        private Task QueueEnforce(int watts, int floor)
+        private Task QueueEnforce(BoostLimits limits, int floor)
         {
             if (_fanStale && _fanWatts > 0) QueueWriteFanMode(_fanWatts);
-            return QueueWriteLimits(watts, floor);
+            return QueueWriteLimits(limits, floor);
         }
 
         /// <summary>
@@ -214,15 +216,13 @@ namespace Scarlett.Services.Power
             DebugLogger.Log($"[Power] fan mode {what}: wrote policy {policy}, not taken ({answer?.ToString() ?? "no answer"})");
         }
 
-        private void WriteLimits(int watts, int floor)
+        private void WriteLimits(BoostLimits limits, int floor)
         {
-            var model = _model;
-            // Keep boost limits at the sustained target unless the firmware requires a higher minimum.
-            var (sustained, slowBoost, fastBoost) = model.PowerLimits(watts, floor);
-            var a = AsusAcpi.Write(AsusAcpi.SustainedLimit, sustained);
-            var b = AsusAcpi.Write(AsusAcpi.SlowBoostLimit, slowBoost);
-            var c = AsusAcpi.Write(AsusAcpi.FastBoostLimit, fastBoost);
-            PowerService.LimitWritten(new Sleep.LimitWrite(watts, sustained, slowBoost, fastBoost, a, b, c));
+            var (steady, slow, fast) = _model.PowerLimits(limits, floor);
+            var a = AsusAcpi.Write(AsusAcpi.SustainedLimit, steady);
+            var b = AsusAcpi.Write(AsusAcpi.SlowBoostLimit, slow);
+            var c = AsusAcpi.Write(AsusAcpi.FastBoostLimit, fast);
+            PowerService.LimitWritten(new Sleep.LimitWrite(limits.Steady, steady, slow, fast, a, b, c));
         }
 
         /// <summary>
@@ -232,7 +232,7 @@ namespace Scarlett.Services.Power
         /// mode follow <paramref name="planWatts"/>: the target itself, or the model's maximum for a way of control
         /// (<see cref="ApplyDynamic"/>).
         /// </summary>
-        private async Task SwitchModeThenApplyAsync(int watts, PowerSource source, int floor, int planWatts)
+        private async Task SwitchModeThenApplyAsync(BoostLimits wanted, PowerSource source, int floor, int planWatts)
         {
             Task limits;
             try
@@ -251,7 +251,7 @@ namespace Scarlett.Services.Power
                 // The fan mode first (it can reset the limits), then the exact limits on top of that mode's headroom.
                 _fanWatts = planWatts;
                 QueueWriteFanMode(planWatts);
-                limits = QueueWriteLimits(watts, floor);
+                limits = QueueWriteLimits(wanted, floor);
             }
             catch (Exception ex)
             {

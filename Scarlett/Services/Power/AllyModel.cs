@@ -70,12 +70,26 @@ namespace Scarlett.Services.Power
         /// </summary>
         public static AllyModel? Unrecognized => Detected.Value.Unrecognized;
 
+        /// <summary>
+        /// The limits Armoury Crate uses here, for a player on this channel: null where they aren't known, and always on Stable
+        /// (<see cref="PowerBoost.Offered"/>).
+        /// </summary>
+        internal BoostTable? MakersLimits(PowerSource source, UpdateChannel channel) =>
+            PowerBoost.Offered(channel) ? MakerLimits.Ally(BoardPrefix, source) : null;
+
+        /// <summary>One limit without boost, as it is written: inside this model's range.</summary>
         /// <param name="floor">Lowest limit written: null for this model's <see cref="MinWatts"/>, lower only for download mode's dark override.</param>
-        internal (int Sustained, int SlowBoost, int FastBoost) PowerLimits(int watts, int? floor = null)
+        internal BoostLimits PowerLimits(int watts, int? floor = null) => PowerLimits(BoostLimits.Level(watts), floor);
+
+        /// <summary>
+        /// The three limits as they are written, whatever was asked for: the steady one inside this model's range, a boost
+        /// never past the most Armoury Crate allows here (<see cref="MakerLimits"/>, on either power source), and none at all
+        /// on a model whose limits aren't known.
+        /// </summary>
+        internal BoostLimits PowerLimits(BoostLimits limits, int? floor = null)
         {
-            // Boost limits match the sustained one, so the setting is what the handheld draws (on every model, the X20 too).
-            int sustained = Math.Clamp(watts, Math.Min(floor ?? MinWatts, MinWatts), MaxWatts);
-            return (sustained, sustained, sustained);
+            int steady = Math.Clamp(limits.Steady, Math.Min(floor ?? MinWatts, MinWatts), MaxWatts);
+            return limits.Fitted(steady, MakerLimits.Ally(BoardPrefix, PowerSource.Plugged)?.Highest ?? BoostLimits.Level(steady));
         }
 
         /// <param name="maker">SystemManufacturer.</param>

@@ -32,27 +32,25 @@ namespace Scarlett.Services.Power
         /// </summary>
         bool LowerDarkLimit { get; }
 
-        /// <summary>
-        /// Make the device run at this limit. <paramref name="changed"/> is false for the periodic re-check of the same limit.
-        /// <paramref name="floor"/> is the lowest limit that may be written: this model's <see cref="MinWatts"/>, lower only
-        /// for the dark override on a backend with <see cref="LowerDarkLimit"/>.
-        /// </summary>
-        void Apply(int watts, PowerSource source, bool changed, int floor);
+        /// <summary>The maker's own limits on this device and power source, or null where they aren't known: every limit is then level.</summary>
+        BoostTable? MakersLimits(PowerSource source) => null;
 
         /// <summary>
-        /// <see cref="Apply(int, PowerSource, bool, int)"/> for a limit that stands for a power level (<paramref name="level"/>:
-        /// "silent", "perf" or "turbo"; null for Manual, a limit of its own, the idle limit or download mode's). Only a
-        /// device with power levels of its own (Devices.IPowerLevels) runs a level differently; the others write the watts.
+        /// Make the device run at these limits (worked out by <see cref="PowerBoost"/>, never here). <paramref name="changed"/> is false for the periodic re-check of the same limit.
+        /// <paramref name="floor"/> is the lowest limit that may be written: this model's <see cref="MinWatts"/>, lower only
+        /// for the dark override on a backend with <see cref="LowerDarkLimit"/>. <paramref name="level"/> is the power level the
+        /// limit stands for ("silent", "perf" or "turbo"; null for Manual, a limit of its own, the idle limit or download
+        /// mode's), for a device that runs a level differently.
         /// </summary>
-        void Apply(int watts, PowerSource source, bool changed, int floor, string? level) => Apply(watts, source, changed, floor);
+        void Apply(BoostLimits limits, PowerSource source, bool changed, int floor, string? level);
 
         /// <summary>
         /// A limit chosen by a way of control (Dynamic, Battery life: DynamicPowerControl), which moves it every few seconds.
         /// <paramref name="entering"/> is true for the first write in a way (or after a change of power source or a
-        /// Reapply), when whatever the backend needs once can be done; after that only the limit moves. By default the
-        /// same as <see cref="Apply(int, PowerSource, bool, int)"/>.
+        /// Reapply), when whatever the backend needs once can be done; after that only the limit moves. Always level: a boost
+        /// would make a limit look better than it is for as long as it lasts. By default the same as <see cref="Apply"/>.
         /// </summary>
-        void ApplyDynamic(int watts, PowerSource source, bool entering, bool changed, int floor) => Apply(watts, source, changed, floor);
+        void ApplyDynamic(int watts, PowerSource source, bool entering, bool changed, int floor) => Apply(BoostLimits.Level(watts), source, changed, floor, level: null);
 
         /// <summary>
         /// True while a limit that was asked for is not in force yet (a write on its way through a helper that answers
@@ -76,7 +74,7 @@ namespace Scarlett.Services.Power
         double FrameResponseSeconds => 1.25;
 
         /// <summary>
-        /// The write of the limit last handed to <see cref="Apply(int, PowerSource, bool, int)"/>: done once it is written
+        /// The write of the limit last handed to <see cref="Apply"/>: done once it is written
         /// or given up on, and already done when none is under way. Scarlett waits on it for a moment as it closes
         /// (<see cref="PowerService.WaitForWrite"/>), so a limit asked for on the way out isn't lost to the exit.
         /// </summary>
