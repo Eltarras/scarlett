@@ -687,6 +687,9 @@ namespace Scarlett.Controls
 
         private double _stepMismatchWidth = -1;
 
+        /// <summary>The first tile, or the last.</summary>
+        internal bool JumpToEnd(bool last) => SetIndex(last ? _items.Count - 1 : 0);
+
         /// <param name="still">With the mouse: without a sound, and the grid stays where it is.</param>
         public bool SetIndex(int i, bool still = false)
         {

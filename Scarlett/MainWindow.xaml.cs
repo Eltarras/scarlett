@@ -122,7 +122,7 @@ namespace Scarlett
 
             _hwnd = WindowNative.GetWindowHandle(this);
             _keyboardShortcuts = new LivingRoomHotkeys(_hwnd,
-                () => DispatcherQueue.TryEnqueue(() => HandleMenuRequest(quickMenuOutside: false, keyboard: true)),
+                () => DispatcherQueue.TryEnqueue(() => HandleMenuRequest(quickMenuOutside: !DeviceProfile.IsLivingRoom, keyboard: true)),
                 () => DispatcherQueue.TryEnqueue(ReturnLivingRoomHome));
             App.MainHwnd = _hwnd;
             if (Content is Controls.InterfaceScaleHost scaleHost) scaleHost.ScaleWindow = _hwnd; // fitted on an external display
@@ -410,7 +410,8 @@ namespace Scarlett
         private void UpdateMenuShortcut()
         {
             bool enabled = LivingRoomMenuOn;
-            if (enabled) _keyboardShortcuts.Enable();
+            // Ctrl+Shift+M works on a handheld too, for one with a keyboard; there it does what the menu button does.
+            if (!_shuttingDown && SettingsStore.Data.OnboardingCompleted) _keyboardShortcuts.Enable(home: enabled);
             else _keyboardShortcuts.Dispose();
             UpdateXboxButton();
             ApplyWindowsShortcuts(enabled);

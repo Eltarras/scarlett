@@ -29,6 +29,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   hibernate and Windows started fresh, Scarlett tells you at the next start and turns Hibernate off. You can turn it on
   again right there. Not tried on a handheld yet.
 
+- **More of Scarlett works from the keyboard.**
+  - Pages with a text box start in it when you use a keyboard, so the first letters no longer act as buttons. Esc leaves the
+    box, and the touch keyboard stays away while you use a real one.
+  - Page Up, Page Down, Home and End move through lists; Home and End also work in the Library. Ctrl+F searches.
+  - Ctrl+Shift+M opens the menu on a handheld too, as on a living-room PC.
+  - Holding Esc skips the Welcome tour. Holding V and M for three seconds opens the recovery panel, as View and Menu do on
+    a controller.
+  - Enter confirms the SteamGridDB key and Epic's code.
+
 - **The mouse works everywhere in Scarlett.** Before, much of it needed a controller or the keyboard.
   - On a living-room PC, pointing at a game, a row or a setting chooses it, and one click opens it. Nothing scrolls or
     grows under the pointer. On a handheld a click still chooses first, since the trackpad is part of the controller.

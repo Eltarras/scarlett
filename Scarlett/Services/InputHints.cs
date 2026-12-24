@@ -14,6 +14,10 @@ namespace Scarlett.Services
     internal static class InputHints
     {
         private static DispatcherQueueTimer? _settle;
+        private static bool _realKey;
+
+        /// <summary>Someone sits at a real keyboard: a key of it was used, and no controller since.</summary>
+        internal static bool KeysInUse => _realKey && PadFace.Keyboard;
 
         /// <summary>Start with the UI thread's dispatcher (MainWindow).</summary>
         internal static void Init(DispatcherQueue dispatcher)
@@ -27,7 +31,10 @@ namespace Scarlett.Services
         /// <summary>A key that is one of Scarlett's buttons, or a shortcut of its own. Not one typed on the touch keyboard.</summary>
         internal static void Key()
         {
-            if (PadFace.Keyboard || OnScreenKeyboard.Up(out _)) return;
+            if (_realKey && PadFace.Keyboard) return;
+            if (OnScreenKeyboard.Up(out _)) return;
+            _realKey = true;
+            if (PadFace.Keyboard) return; // the mouse brought the keys before
             PadFace.KeyUsed(Environment.TickCount64);
             Look();
         }
