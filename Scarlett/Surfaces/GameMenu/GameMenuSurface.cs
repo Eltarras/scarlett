@@ -2281,6 +2281,7 @@ namespace Scarlett.Surfaces
             GamePreset = st == null ? _menuGame != null && GamePresets.InForceHere : Obj(st, "game") != null && Bool(st, "presets") != false,
             DesktopControls = st == null ? DesktopControlsService.LastApp != null : Obj(st, "desk") != null,
             CpuBoost = st == null || Bool(Obj(st, "sys"), "boost") != null,
+            StopBoosting = PowerService.CanBoost,
             LibraryGame = _menuGame != null,
             Wifi = Connections.MayHave(ConnectionRadio.WiFi),
             Bluetooth = Connections.MayHave(ConnectionRadio.Bluetooth),
@@ -4838,6 +4839,9 @@ namespace Scarlett.Surfaces
                     // The frame rate limit is not one of them: it belongs to the game's preset (FrameLimitRow).
                     void DeviceRows(StackPanel body)
                     {
+                        if (PowerService.CanBoost)
+                            Row(body, RowKind.Switch, L10n.Get("StopBoosting"), st => OnOff(Bool(Obj(st, "sys"), "stopBoosting") == true), null, _ => MenuToggleStopBoosting(),
+                                L10n.Format("StopBoostingDescription0", PowerService.MakersSoftware), on: st => Bool(Obj(st, "sys"), "stopBoosting") == true);
                         if (st0 == null || Bool(Obj(st0, "sys"), "boost") != null)
                             Row(body, RowKind.Switch, L10n.Get("CpuBoost"), st => Bool(Obj(st, "sys"), "boost") is bool b ? OnOff(b) : "—", null, _ => MenuToggleCpuBoost(),
                                 L10n.Get("CpuBoostDescription"), st => Bool(Obj(st, "sys"), "boost") != null, on: st => Bool(Obj(st, "sys"), "boost") == true);

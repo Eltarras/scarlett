@@ -208,6 +208,8 @@ namespace Scarlett.Surfaces
                 GameMenuViewModel.PowerDrawTile => new("", L10n.Get("PowerDrawNow"), st => MenuDraw(Obj(st, "m")) is string draw ? $"{draw} W" : "—", ("14.2 W", null)),
                 GameMenuViewModel.CpuBoostTile => new("", L10n.Get("CpuBoost"), st => Bool(Obj(st, "sys"), "boost") is bool b ? OnOff(b) : "—", (OnOff(true), null),
                     Enabled: st => Bool(Obj(st, "sys"), "boost") != null, Toggle: MenuToggleCpuBoost),
+                GameMenuViewModel.StopBoostingTile => new("\uE71A", L10n.Get("StopBoosting"), st => OnOff(Bool(Obj(st, "sys"), "stopBoosting") == true), (OnOff(false), null),
+                    Toggle: MenuToggleStopBoosting),
                 GameMenuViewModel.FanModeTile => new("", L10n.Get("FanMode"), st => L10n.Get(Services.Devices.Handheld.Current.Thermal?.KeyFor(Str(Obj(st, "sys"), "fanMode")) ?? FanProfiles.KeyFor(Str(Obj(st, "sys"), "fanMode"))), (L10n.Get("Automatic"), null),
                     Toggle: MenuCycleFanMode),
                 GameMenuViewModel.ChargeLimitTile => new("", L10n.Get("ChargeLimit"), MenuChargeLimitLabel, ("80%", null), Toggle: MenuCycleChargeLimit),
@@ -344,7 +346,8 @@ namespace Scarlett.Surfaces
         /// The Power tile Wide, as the Command Center widget had it: "Power" between LT and RT, the mode large with its
         /// marks (LT / RT step it, as anywhere on the tab), and under them the power limit's watts (‹ › while held) over a
         /// slider. A holds the tile: Left / Right then change the watts 1 W at a time, which switches the mode to Manual
-        /// (MenuStepManualWatts, as the Manual power limit row does), knocking against the model's lowest and highest. X
+        /// (MenuStepManualWatts, as the Manual power limit row does), knocking against the model's lowest and highest. Beside
+        /// the watts, how high the limit boosts. X
         /// switches the way of control (MenuCycleWay): in Dynamic or Battery life the mode names the way, the limit in
         /// force takes the marks' row, and the slider is the frame rate target (DynamicTarget.Lowest to the highest) or the
         /// time left (the shortest to the longest that can be asked for now), which Left / Right step. While another app
@@ -364,6 +367,9 @@ namespace Scarlett.Surfaces
             view.Less = TileChevron("‹");
             view.More = TileChevron("›");
             var watts = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Children = { view.Less, view.Value, view.More } };
+            // Beside the watts: how high the limit boosts for a while (PowerService.BoostLine).
+            var boost = new TextBlock { FontSize = TypeRamp.BodySmall, Foreground = Paint(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center };
+            watts.Children.Add(boost);
             var track = NewSliderTrack(view);
             var limit = new StackPanel { Spacing = 2, Children = { watts, track } };
             var head = PowerTileHead();
@@ -421,6 +427,9 @@ namespace Scarlett.Surfaces
                     view.Value.Text = MenuWayValue(st, way) ?? "—";
                     view.SetFraction(MenuWayShare(st, way) ?? 0);
                 }
+                // In Dynamic or Battery life the value is a target, not watts, and nothing boosts.
+                boost.Text = ours && way == PowerWays.ManualId ? PowerService.BoostLine(MenuWatts(st), PowerService.Source) ?? "" : "";
+                boost.Visibility = boost.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
                 wayHint(st);
             });
             item.Tile = true;
@@ -979,6 +988,16 @@ namespace Scarlett.Surfaces
             if (_menuHome) cmd["scope"] = "default"; // over Home a change is to the normal settings (GamePresets.Keep)
             if (CommandCenterBridge.Run(cmd) != null) ShowToast(L10n.Get("CpuBoostNotChanged"), NoticeKind.Error);
             else Local(s2 => Sub(s2, "sys")["boost"] = !b);
+        }
+
+        /// <summary>Stop boosting on or off (the Device card's switch, its tile): the power limits without the boost above them.</summary>
+        private void MenuToggleStopBoosting()
+        {
+            bool stop = Bool(Obj(_menuState, "sys"), "stopBoosting") != true;
+            var cmd = new JsonObject { ["t"] = "stopBoosting", ["on"] = stop };
+            if (_menuHome) cmd["scope"] = "default"; // over Home a change is to the normal settings (GamePresets.Keep)
+            if (CommandCenterBridge.Run(cmd) != null) ShowToast(L10n.Get("StopBoostingNotChanged"), NoticeKind.Error);
+            else Local(s2 => Sub(s2, "sys")["stopBoosting"] = stop);
         }
 
         /// <summary>The fan mode (FanProfiles), shown at once and sent as the widget sends it.</summary>

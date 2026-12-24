@@ -908,6 +908,82 @@
     <comment>Toast when the device refused the charge limit (Settings and the in-game menu)</comment>
   </data>
   <data name="CpuBoostNotChanged" xml:space="preserve"><value>Windows no aceptó el cambio del turbo de CPU.</value></data>
+  <data name="StopBoosting" xml:space="preserve">
+    <value>Sin picos de potencia</value>
+    <comment>The setting that holds every power limit level, without the slow and fast limits above it: Settings → Performance, a Command Center tile, the game preset editor, the update screen. Not CPU boost (CpuBoost), so the two names must stay apart</comment>
+  </data>
+  <data name="StopBoostingDescription0" xml:space="preserve">
+    <value>Un límite de energía son los vatios en los que se estabiliza el chip. Durante un momento puede usar más, según lo que hace {0}: los juegos pueden cargar más rápido, pero gasta más batería y el ventilador puede sonar más. Actívalo para mantener el chip en el límite. El turbo de CPU es un ajuste aparte.</value>
+    <comment>Line under Stop boosting; {0} is the maker's software (Armoury Crate, Legion Space)</comment>
+  </data>
+  <data name="StopBoostingNotChanged" xml:space="preserve">
+    <value>No se pudo cambiar «Sin picos de potencia».</value>
+    <comment>Toast: Stop boosting couldn't be changed</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
+    <value>Experimental. Lo que usan Silencioso, Rendimiento y Turbo. Lenovo: los vatios de los modos propios de Lenovo Silencioso, Equilibrado y Rendimiento. ASUS: 13, 17 y 25 W, como en la ROG Ally. Con batería, un nivel sin cambiar funciona en el modo propio de Lenovo, con sus picos y su color en el botón de encendido. Todo lo demás funciona en el modo Personalizado de Lenovo, y el botón se ilumina en morado. Cambia un nivel abajo para elegir sus vatios.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
+  </data>
+  <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
+    <value>Lo que usan Silencioso, Rendimiento y Turbo. Lenovo: los vatios de los modos propios de Lenovo Silencioso, Equilibrado y Rendimiento. ASUS: 13, 17 y 25 W, como en la ROG Ally. Con batería, un nivel sin cambiar funciona en el modo propio de Lenovo, con sus picos y su color en el botón de encendido. Todo lo demás funciona en el modo Personalizado de Lenovo, y el botón se ilumina en morado. Cambia un nivel abajo para elegir sus vatios.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsSupportedDescription on the Experimental channel, where levels boost (Legion Go 2)</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
+    <value>Los vatios en los que se estabiliza el chip. Con batería, los niveles de Lenovo los superan un momento, en los modos propios de Lenovo. «Sin picos de potencia», en los mismos ajustes, lo desactiva.</value>
+    <comment>FeatureSteps.Legion.cs — LegionPowerLevelsPreview on the Experimental channel, where levels boost</comment>
+  </data>
+  <data name="BoostsUpTo0" xml:space="preserve">
+    <value>picos de hasta {0} W</value>
+    <comment>Beside a power limit ("7 W"), small: how high the chip may go for a short while; {0} is watts. Short: it shares a line on the Power tile</comment>
+  </data>
+  <data name="NoBoost" xml:space="preserve">
+    <value>sin picos</value>
+    <comment>Beside a power limit, small: the chip stays at it (Stop boosting, Dynamic, Battery life). Short</comment>
+  </data>
+  <data name="UpdateBoostTitle" xml:space="preserve">
+    <value>Los niveles de energía ahora tienen picos</value>
+    <comment>Update screen, title of the page about power levels that boost</comment>
+  </data>
+  <data name="UpdateBoostBody0" xml:space="preserve">
+    <value>Hasta ahora Scarlett mantenía el chip exactamente en su límite. Ahora puede superarlo un momento, según lo que hace {0}, y luego se estabiliza en el límite.</value>
+    <comment>Update screen, under UpdateBoostTitle; {0} is the maker's software (Armoury Crate, Legion Space)</comment>
+  </data>
+  <data name="UpdateBoostFaster" xml:space="preserve">
+    <value>Puede ir más rápido</value>
+    <comment>Update screen, first point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostFasterDescription" xml:space="preserve">
+    <value>Las cargas, los menús y las escenas exigentes repentinas reciben más potencia. En partidas largas se mantiene tu límite.</value>
+    <comment>Update screen, under UpdateBoostFaster</comment>
+  </data>
+  <data name="UpdateBoostCost" xml:space="preserve">
+    <value>Gasta más batería</value>
+    <comment>Update screen, second point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostCostDescription" xml:space="preserve">
+    <value>También puede calentarse más, y el ventilador sonar más, durante uno o dos minutos.</value>
+    <comment>Update screen, under UpdateBoostCost</comment>
+  </data>
+  <data name="UpdateBoostWatts" xml:space="preserve">
+    <value>Más vatios en la superposición</value>
+    <comment>Update screen, third point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostWattsDescription" xml:space="preserve">
+    <value>Un límite de 7 W puede mostrar 20 W por un momento. El mosaico Energía indica hasta dónde puede llegar.</value>
+    <comment>Update screen, under UpdateBoostWatts</comment>
+  </data>
+  <data name="UpdateBoostKeep" xml:space="preserve">
+    <value>Mantener los picos</value>
+    <comment>Update screen, the boost page's button that leaves boosting on</comment>
+  </data>
+  <data name="UpdateBoostHelper" xml:space="preserve">
+    <value>En este dispositivo empieza cuando se actualice el asistente de Scarlett: Ajustes → Rendimiento → Control del rendimiento → Scarlett (una solicitud de administrador).</value>
+    <comment>Update screen, quiet line on the boost page on a Legion Go whose helper is from an older Scarlett</comment>
+  </data>
+  <data name="UpdateBoostLater0" xml:space="preserve">
+    <value>Puedes cambiarlo más tarde en {0}.</value>
+    <comment>Update screen, hint on the boost page; {0} is the path to the setting (Settings → Performance → Stop boosting)</comment>
+  </data>
   <data name="FanModeDescription" xml:space="preserve"><value>Automático sigue el límite de potencia. Silencioso, Equilibrado o Turbo mantienen los ventiladores en ese perfil con cualquier límite.</value></data>
   <data name="FanModeAutomatic" xml:space="preserve"><value>Automático</value></data>
   <data name="FrameRateLimitDescription" xml:space="preserve"><value>Con el preajuste del juego activado, este juego conserva su propio límite. Desactivado, usa el normal. Un límite más bajo ahorra batería y calor. Funciona en juegos en pantalla completa exclusiva. En otros juegos, usa el límite de fotogramas del propio juego.</value></data>

@@ -3478,6 +3478,82 @@ X / Y · X / Y
     <value>لم يطبق Windows تغيير تعزيز CPU.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="StopBoosting" xml:space="preserve">
+    <value>إيقاف تعزيز الطاقة</value>
+    <comment>The setting that holds every power limit level, without the slow and fast limits above it: Settings → Performance, a Command Center tile, the game preset editor, the update screen. Not CPU boost (CpuBoost), so the two names must stay apart</comment>
+  </data>
+  <data name="StopBoostingDescription0" xml:space="preserve">
+    <value>حد الطاقة هو قيمة الواط التي يستقر عندها المعالج. ويمكنه لفترة قصيرة استخدام المزيد، استنادًا إلى ما يفعله {0}: قد تُحمَّل الألعاب أسرع، لكنه يستهلك بطارية أكثر وقد يعلو صوت المروحة. فعّل هذا لإبقاء المعالج عند الحد. تعزيز CPU إعداد منفصل.</value>
+    <comment>Line under Stop boosting; {0} is the maker's software (Armoury Crate, Legion Space)</comment>
+  </data>
+  <data name="StopBoostingNotChanged" xml:space="preserve">
+    <value>تعذّر تغيير «إيقاف تعزيز الطاقة».</value>
+    <comment>Toast: Stop boosting couldn't be changed</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
+    <value>تجريبي. ما تستخدمه أوضاع صامت والأداء وتوربو. Lenovo: قيم الواط لأوضاع Lenovo الخاصة هادئ ومتوازن والأداء. ASUS: القيم 13 و17 و25 W، كما في ROG Ally. على البطارية، يعمل المستوى الذي لم يتغير في وضع Lenovo الخاص، مع تعزيزه ولون زر الطاقة فيه. وكل ما عدا ذلك يعمل في وضع «مخصص» من Lenovo، ويضيء زر الطاقة باللون البنفسجي. غيّر أحد المستويات أدناه لضبط قيمته بالواط.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
+  </data>
+  <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
+    <value>ما تستخدمه أوضاع صامت والأداء وتوربو. Lenovo: قيم الواط لأوضاع Lenovo الخاصة هادئ ومتوازن والأداء. ASUS: القيم 13 و17 و25 W، كما في ROG Ally. على البطارية، يعمل المستوى الذي لم يتغير في وضع Lenovo الخاص، مع تعزيزه ولون زر الطاقة فيه. وكل ما عدا ذلك يعمل في وضع «مخصص» من Lenovo، ويضيء زر الطاقة باللون البنفسجي. غيّر أحد المستويات أدناه لضبط قيمته بالواط.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsSupportedDescription on the Experimental channel, where levels boost (Legion Go 2)</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
+    <value>قيم الواط التي يستقر عندها المعالج. على البطارية، تتجاوزها مستويات Lenovo لفترة قصيرة في أوضاع Lenovo الخاصة. ويوقف ذلك «إيقاف تعزيز الطاقة» في الإعدادات نفسها.</value>
+    <comment>FeatureSteps.Legion.cs — LegionPowerLevelsPreview on the Experimental channel, where levels boost</comment>
+  </data>
+  <data name="BoostsUpTo0" xml:space="preserve">
+    <value>يصل مؤقتًا إلى {0} W</value>
+    <comment>Beside a power limit ("7 W"), small: how high the chip may go for a short while; {0} is watts. Short: it shares a line on the Power tile</comment>
+  </data>
+  <data name="NoBoost" xml:space="preserve">
+    <value>دون تعزيز</value>
+    <comment>Beside a power limit, small: the chip stays at it (Stop boosting, Dynamic, Battery life). Short</comment>
+  </data>
+  <data name="UpdateBoostTitle" xml:space="preserve">
+    <value>مستويات الطاقة تدعم التعزيز الآن</value>
+    <comment>Update screen, title of the page about power levels that boost</comment>
+  </data>
+  <data name="UpdateBoostBody0" xml:space="preserve">
+    <value>كان Scarlett يثبت المعالج عند حدّه تمامًا. أما الآن فيمكنه تجاوزه لفترة قصيرة، استنادًا إلى ما يفعله {0}، ثم يستقر عند الحد.</value>
+    <comment>Update screen, under UpdateBoostTitle; {0} is the maker's software (Armoury Crate, Legion Space)</comment>
+  </data>
+  <data name="UpdateBoostFaster" xml:space="preserve">
+    <value>قد يكون أسرع</value>
+    <comment>Update screen, first point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostFasterDescription" xml:space="preserve">
+    <value>يحصل التحميل والقوائم والمشاهد الثقيلة المفاجئة على طاقة أكبر. أما في اللعب الطويل فيبقى حدّك كما هو.</value>
+    <comment>Update screen, under UpdateBoostFaster</comment>
+  </data>
+  <data name="UpdateBoostCost" xml:space="preserve">
+    <value>يستهلك بطارية أكثر</value>
+    <comment>Update screen, second point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostCostDescription" xml:space="preserve">
+    <value>وقد يصبح الجهاز أدفأ وصوت المروحة أعلى لدقيقة أو دقيقتين.</value>
+    <comment>Update screen, under UpdateBoostCost</comment>
+  </data>
+  <data name="UpdateBoostWatts" xml:space="preserve">
+    <value>قيم واط أعلى في التراكب</value>
+    <comment>Update screen, third point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostWattsDescription" xml:space="preserve">
+    <value>قد يعرض حدّ 7 W قيمة 20 W للحظة. ويوضح مربع الطاقة إلى أي حد يمكن أن يصل.</value>
+    <comment>Update screen, under UpdateBoostWatts</comment>
+  </data>
+  <data name="UpdateBoostKeep" xml:space="preserve">
+    <value>الإبقاء على التعزيز</value>
+    <comment>Update screen, the boost page's button that leaves boosting on</comment>
+  </data>
+  <data name="UpdateBoostHelper" xml:space="preserve">
+    <value>يبدأ هذا على هذا الجهاز بعد تحديث الأداة المساعدة من Scarlett: الإعدادات ← الأداء ← التحكم في الأداء ← Scarlett (مطالبة مسؤول واحدة).</value>
+    <comment>Update screen, quiet line on the boost page on a Legion Go whose helper is from an older Scarlett</comment>
+  </data>
+  <data name="UpdateBoostLater0" xml:space="preserve">
+    <value>يمكنك تغيير ذلك لاحقًا في {0}.</value>
+    <comment>Update screen, hint on the boost page; {0} is the path to the setting (Settings → Performance → Stop boosting)</comment>
+  </data>
   <data name="FanModeDescription" xml:space="preserve">
     <value>«تلقائي» يتبع حد الطاقة. و«صامت» أو «متوازن» أو «توربو» يبقي المراوح على ذلك الوضع عند أي حد.</value>
     <comment>ShellPage.GameMenu.cs</comment>

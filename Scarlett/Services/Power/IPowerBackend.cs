@@ -35,6 +35,9 @@ namespace Scarlett.Services.Power
         /// <summary>The maker's own limits on this device and power source, or null where they aren't known: every limit is then level.</summary>
         BoostTable? MakersLimits(PowerSource source) => null;
 
+        /// <summary>Limits can boost here, on one power source at least: whether Stop boosting is offered at all.</summary>
+        bool CanBoost => false;
+
         /// <summary>
         /// Make the device run at these limits (worked out by <see cref="PowerBoost"/>, never here). <paramref name="changed"/> is false for the periodic re-check of the same limit.
         /// <paramref name="floor"/> is the lowest limit that may be written: this model's <see cref="MinWatts"/>, lower only

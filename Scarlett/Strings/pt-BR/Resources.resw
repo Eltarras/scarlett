@@ -3478,6 +3478,82 @@ Menu · M    Exibir · V</value>
     <value>O Windows não aceitou a mudança do boost da CPU.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="StopBoosting" xml:space="preserve">
+    <value>Sem picos de potência</value>
+    <comment>The setting that holds every power limit level, without the slow and fast limits above it: Settings → Performance, a Command Center tile, the game preset editor, the update screen. Not CPU boost (CpuBoost), so the two names must stay apart</comment>
+  </data>
+  <data name="StopBoostingDescription0" xml:space="preserve">
+    <value>Um limite de energia são os watts em que o chip se estabiliza. Por pouco tempo ele pode usar mais, com base no que o {0} faz: os jogos podem carregar mais rápido, mas gasta mais bateria e a ventoinha pode ficar mais barulhenta. Ative para manter o chip no limite. O boost da CPU é uma configuração separada.</value>
+    <comment>Line under Stop boosting; {0} is the maker's software (Armoury Crate, Legion Space)</comment>
+  </data>
+  <data name="StopBoostingNotChanged" xml:space="preserve">
+    <value>Não foi possível alterar “Sem picos de potência”.</value>
+    <comment>Toast: Stop boosting couldn't be changed</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
+    <value>Experimental. O que Silencioso, Desempenho e Turbo usam. Lenovo: os watts dos modos Silencioso, Equilibrado e Desempenho da própria Lenovo. ASUS: 13, 17 e 25 W, como no ROG Ally. Na bateria, um nível sem alterações roda no modo da própria Lenovo, com os picos e a cor do botão liga/desliga dela. Todo o resto roda no modo Personalizado da Lenovo, e o botão fica roxo. Altere um nível abaixo para definir os watts dele.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
+  </data>
+  <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
+    <value>O que Silencioso, Desempenho e Turbo usam. Lenovo: os watts dos modos Silencioso, Equilibrado e Desempenho da própria Lenovo. ASUS: 13, 17 e 25 W, como no ROG Ally. Na bateria, um nível sem alterações roda no modo da própria Lenovo, com os picos e a cor do botão liga/desliga dela. Todo o resto roda no modo Personalizado da Lenovo, e o botão fica roxo. Altere um nível abaixo para definir os watts dele.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsSupportedDescription on the Experimental channel, where levels boost (Legion Go 2)</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
+    <value>Os watts em que o chip se estabiliza. Na bateria, os níveis da Lenovo passam disso por pouco tempo, nos modos da própria Lenovo. “Sem picos de potência”, nas mesmas configurações, desativa isso.</value>
+    <comment>FeatureSteps.Legion.cs — LegionPowerLevelsPreview on the Experimental channel, where levels boost</comment>
+  </data>
+  <data name="BoostsUpTo0" xml:space="preserve">
+    <value>picos de até {0} W</value>
+    <comment>Beside a power limit ("7 W"), small: how high the chip may go for a short while; {0} is watts. Short: it shares a line on the Power tile</comment>
+  </data>
+  <data name="NoBoost" xml:space="preserve">
+    <value>sem picos</value>
+    <comment>Beside a power limit, small: the chip stays at it (Stop boosting, Dynamic, Battery life). Short</comment>
+  </data>
+  <data name="UpdateBoostTitle" xml:space="preserve">
+    <value>Os níveis de energia agora têm picos</value>
+    <comment>Update screen, title of the page about power levels that boost</comment>
+  </data>
+  <data name="UpdateBoostBody0" xml:space="preserve">
+    <value>Até agora o Scarlett mantinha o chip exatamente no limite. Agora ele pode passar disso por pouco tempo, com base no que o {0} faz, e depois se estabiliza no limite.</value>
+    <comment>Update screen, under UpdateBoostTitle; {0} is the maker's software (Armoury Crate, Legion Space)</comment>
+  </data>
+  <data name="UpdateBoostFaster" xml:space="preserve">
+    <value>Pode ser mais rápido</value>
+    <comment>Update screen, first point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostFasterDescription" xml:space="preserve">
+    <value>Carregamentos, menus e cenas pesadas repentinas recebem mais energia. Em partidas longas, vale o seu limite.</value>
+    <comment>Update screen, under UpdateBoostFaster</comment>
+  </data>
+  <data name="UpdateBoostCost" xml:space="preserve">
+    <value>Gasta mais bateria</value>
+    <comment>Update screen, second point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostCostDescription" xml:space="preserve">
+    <value>Também pode esquentar mais, e a ventoinha ficar mais barulhenta, por um ou dois minutos.</value>
+    <comment>Update screen, under UpdateBoostCost</comment>
+  </data>
+  <data name="UpdateBoostWatts" xml:space="preserve">
+    <value>Mais watts na sobreposição</value>
+    <comment>Update screen, third point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostWattsDescription" xml:space="preserve">
+    <value>Um limite de 7 W pode mostrar 20 W por um momento. O bloco Energia diz até onde pode ir.</value>
+    <comment>Update screen, under UpdateBoostWatts</comment>
+  </data>
+  <data name="UpdateBoostKeep" xml:space="preserve">
+    <value>Manter os picos</value>
+    <comment>Update screen, the boost page's button that leaves boosting on</comment>
+  </data>
+  <data name="UpdateBoostHelper" xml:space="preserve">
+    <value>Neste dispositivo começa quando o auxiliar do Scarlett for atualizado: Configurações → Desempenho → Controle de desempenho → Scarlett (um pedido de administrador).</value>
+    <comment>Update screen, quiet line on the boost page on a Legion Go whose helper is from an older Scarlett</comment>
+  </data>
+  <data name="UpdateBoostLater0" xml:space="preserve">
+    <value>Você pode mudar isso depois em {0}.</value>
+    <comment>Update screen, hint on the boost page; {0} is the path to the setting (Settings → Performance → Stop boosting)</comment>
+  </data>
   <data name="FanModeDescription" xml:space="preserve">
     <value>Automático segue o limite de energia. Silencioso, Equilibrado ou Turbo mantém as ventoinhas nesse perfil em qualquer limite.</value>
     <comment>ShellPage.GameMenu.cs</comment>

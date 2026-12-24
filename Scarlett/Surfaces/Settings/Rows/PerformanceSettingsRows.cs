@@ -93,7 +93,7 @@ namespace Scarlett.Surfaces
         /// The normal settings, for Home and games without a preset (performance.power): under Scarlett's control each
         /// power source's way and its value as a game preset's editor shows them, and the frame rate limit where the
         /// driver has one; under Armoury Crate the modes, as the View-button System panel shows them. Then the power
-        /// levels, CPU boost, fan mode and charge limit. On a PC without power control, the frame rate limit alone.
+        /// levels, Stop boosting, CPU boost, fan mode and charge limit. On a PC without power control, the frame rate limit alone.
         /// </summary>
         private PadRow[] PerformancePowerRows()
         {
@@ -108,6 +108,7 @@ namespace Scarlett.Surfaces
             };
             if (frameLimit != null) rows.Add(frameLimit);
             if (Services.Devices.Handheld.Current.PowerLevels is { } levels) rows.AddRange(PowerLevelRows(levels));
+            if (PowerService.CanBoost) rows.Add(StopBoostingRow());
             rows.Add(CpuBoostRow());
             if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal) rows.Add(FanModeRow(thermal));
             if (Services.Devices.Handheld.Current.ChargeLimit is { } charge) rows.Add(ChargeLimitRow(charge));
@@ -474,6 +475,25 @@ namespace Scarlett.Surfaces
         // Like the power limits, they're Scarlett's only while it controls performance.
 
         private static string? NeedsPerformanceControl() => PowerService.ScarlettControl ? null : L10n.Get("NeedsScarlettPerformanceControl");
+
+        /// <summary>
+        /// Stop boosting: the power limits without the boost above them, for every level and for watts set by hand. Under it
+        /// what the limit in use now does. Apart from CPU boost, the row below.
+        /// </summary>
+        private PadRow StopBoostingRow() => new()
+        {
+            Label = L10n.Get("StopBoosting"), Glyph = "\uE71A",
+            Detail = L10n.Format("StopBoostingDescription0", PowerService.MakersSoftware),
+            Blocked = NeedsPerformanceControl,
+            Note = () => PowerService.BoostLine(PowerService.DefaultWatts(PowerService.Source), PowerService.Source,
+                level: DynamicPowerControl.Way(null, PowerService.Source) != PowerWay.Manual),
+            IsOn = () => SettingsStore.Data.StopBoosting,
+            Adjust = _ =>
+            {
+                if (CommandCenterBridge.Run(new JsonObject { ["t"] = "stopBoosting", ["on"] = !SettingsStore.Data.StopBoosting }) != null)
+                    Host.ShowToast(L10n.Get("StopBoostingNotChanged"), NoticeKind.Error);
+            },
+        };
 
         private PadRow CpuBoostRow() => new()
         {

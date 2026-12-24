@@ -1075,8 +1075,43 @@ namespace Scarlett.Services.Power
             catch (Exception ex) { DebugLogger.Log($"[Power] closing: {ex.Message}"); }
         }
 
-        /// <summary>No limit boosts yet: the setting that stops boosting comes together with boosting itself.</summary>
-        private static bool BoostStopped => true;
+        // ── Boost ───────────────────────────────────────────────────────
+
+        /// <summary>Power limits can boost on this device, so Stop boosting is offered. Not on one whose maker's limits aren't known, and on the Experimental channel only. Any thread.</summary>
+        internal static bool CanBoost => Backend?.CanBoost == true;
+
+        /// <summary>The maker's own software, whoever has the device now ("Armoury Crate", "Legion Space").</summary>
+        internal static string MakersSoftware => Backend?.OemSoftware ?? "Armoury Crate";
+
+        /// <summary>
+        /// Stop boosting on or off: saved, and the limit in force written again at once (UI thread). Whoever changes it for
+        /// the player keeps it in the game preset too (GamePresets.Keep). Returns an error, or null.
+        /// </summary>
+        internal static string? SetStopBoosting(bool stop)
+        {
+            if (!ScarlettControl) return "Stop boosting needs Scarlett to control performance";
+            if (!PowerBoost.Offered(ExperimentalFeatures.Channel)) return "Power limits boost on the Experimental channel only";
+            // Already chosen while a Legion Go's helper waits to be renewed: it counts from then on.
+            if (!CanBoost && !HelperNeedsRenewal) return "Power limits don't boost on this device";
+            if (SettingsStore.Data.StopBoosting == stop) return null;
+            SettingsStore.Data.StopBoosting = stop;
+            SettingsStore.Save();
+            DebugLogger.Log($"[Power] Stop boosting {(stop ? "on" : "off")}");
+            Tick();
+            return null;
+        }
+
+        /// <summary>
+        /// What a limit does, for the line beside it: "boosts up to 20 W", or "no boost" where it could. Null where nothing is
+        /// known about boosting (this power source, or no limit): nothing is said then.
+        /// </summary>
+        /// <param name="level">Dynamic or Battery life chose it: never a boost.</param>
+        internal static string? BoostLine(int watts, PowerSource source, bool level = false)
+        {
+            if (watts <= 0 || !ScarlettControl || Backend?.MakersLimits(source) is not { } makers) return null;
+            var limits = PowerBoost.For(watts, makers, stopped: level || SettingsStore.Data.StopBoosting);
+            return limits.Boosts ? L10n.Format("BoostsUpTo0", limits.Fast) : L10n.Get("NoBoost");
+        }
 
         private static void Tick()
         {
@@ -1137,7 +1172,7 @@ namespace Scarlett.Services.Power
             // Three steps, in this order: which limit (all of the above); a temporary raise of it (none yet: whatever
             // needs one goes here, hands over watts and a level, and never lowers a limit); then the chip's three limits,
             // which nothing else works out. A limit moved by a way, held over Home or set by the override never boosts.
-            var limits = PowerBoost.For(target, backend.MakersLimits(source), stopped: BoostStopped || dynamic || idle || _overrideWatts != null);
+            var limits = PowerBoost.For(target, backend.MakersLimits(source), stopped: SettingsStore.Data.StopBoosting || dynamic || idle || _overrideWatts != null);
             bool sameLimits = limits == _appliedLimits;
             // Whether to write, and how (PowerApply.Decide): a move inside a way waits for the backend's gap between such
             // writes (_applied stays, so a later tick tries again), and leaving a way goes the full way.

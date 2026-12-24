@@ -74,6 +74,7 @@ namespace Scarlett.Services.Power
         public bool LowerDarkLimit => true;
 
         public BoostTable? MakersLimits(PowerSource source) => _model.MakersLimits(source, ExperimentalFeatures.Channel);
+        public bool CanBoost => MakersLimits(PowerSource.Battery) != null || MakersLimits(PowerSource.Plugged) != null;
 
         public void Apply(BoostLimits limits, PowerSource source, bool changed, int floor, string? level)
         {

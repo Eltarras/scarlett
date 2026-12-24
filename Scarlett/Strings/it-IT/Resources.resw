@@ -2253,6 +2253,82 @@
     <value>Windows non ha applicato la modifica al boost della CPU.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>  
+  <data name="StopBoosting" xml:space="preserve">
+    <value>Senza picchi di potenza</value>
+    <comment>The setting that holds every power limit level, without the slow and fast limits above it: Settings → Performance, a Command Center tile, the game preset editor, the update screen. Not CPU boost (CpuBoost), so the two names must stay apart</comment>
+  </data>
+  <data name="StopBoostingDescription0" xml:space="preserve">
+    <value>Un limite di potenza indica i watt a cui il chip si stabilizza. Per poco tempo può usarne di più, in base a ciò che fa {0}: i giochi possono caricarsi più in fretta, ma consuma più batteria e la ventola può farsi sentire di più. Attivalo per tenere il chip al limite. CPU Boost è un'impostazione a parte.</value>
+    <comment>Line under Stop boosting; {0} is the maker's software (Armoury Crate, Legion Space)</comment>
+  </data>
+  <data name="StopBoostingNotChanged" xml:space="preserve">
+    <value>Impossibile modificare “Senza picchi di potenza”.</value>
+    <comment>Toast: Stop boosting couldn't be changed</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
+    <value>Sperimentale. Cosa usano Silenzioso, Prestazioni e Turbo. Lenovo: i watt delle modalità Silenziosa, Bilanciata e Prestazioni di Lenovo. ASUS: 13, 17 e 25 W, come sulla ROG Ally. Con la batteria, un livello non modificato usa la modalità di Lenovo, con i suoi picchi e il suo colore del tasto di accensione. Tutto il resto usa la modalità Personalizzata di Lenovo e il tasto diventa viola. Cambia un livello qui sotto per impostarne i watt.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
+  </data>
+  <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
+    <value>Cosa usano Silenzioso, Prestazioni e Turbo. Lenovo: i watt delle modalità Silenziosa, Bilanciata e Prestazioni di Lenovo. ASUS: 13, 17 e 25 W, come sulla ROG Ally. Con la batteria, un livello non modificato usa la modalità di Lenovo, con i suoi picchi e il suo colore del tasto di accensione. Tutto il resto usa la modalità Personalizzata di Lenovo e il tasto diventa viola. Cambia un livello qui sotto per impostarne i watt.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsSupportedDescription on the Experimental channel, where levels boost (Legion Go 2)</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
+    <value>I watt a cui il chip si stabilizza. Con la batteria, i livelli di Lenovo li superano per poco tempo, nelle modalità di Lenovo. “Senza picchi di potenza”, nelle stesse impostazioni, lo disattiva.</value>
+    <comment>FeatureSteps.Legion.cs — LegionPowerLevelsPreview on the Experimental channel, where levels boost</comment>
+  </data>
+  <data name="BoostsUpTo0" xml:space="preserve">
+    <value>picchi fino a {0} W</value>
+    <comment>Beside a power limit ("7 W"), small: how high the chip may go for a short while; {0} is watts. Short: it shares a line on the Power tile</comment>
+  </data>
+  <data name="NoBoost" xml:space="preserve">
+    <value>senza picchi</value>
+    <comment>Beside a power limit, small: the chip stays at it (Stop boosting, Dynamic, Battery life). Short</comment>
+  </data>
+  <data name="UpdateBoostTitle" xml:space="preserve">
+    <value>I livelli di potenza ora hanno dei picchi</value>
+    <comment>Update screen, title of the page about power levels that boost</comment>
+  </data>
+  <data name="UpdateBoostBody0" xml:space="preserve">
+    <value>Finora Scarlett teneva il chip esattamente al suo limite. Ora può superarlo per poco tempo, in base a ciò che fa {0}, e poi si stabilizza al limite.</value>
+    <comment>Update screen, under UpdateBoostTitle; {0} is the maker's software (Armoury Crate, Legion Space)</comment>
+  </data>
+  <data name="UpdateBoostFaster" xml:space="preserve">
+    <value>Può essere più veloce</value>
+    <comment>Update screen, first point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostFasterDescription" xml:space="preserve">
+    <value>Caricamenti, menu e scene pesanti improvvise ricevono più potenza. Nelle sessioni lunghe resta il tuo limite.</value>
+    <comment>Update screen, under UpdateBoostFaster</comment>
+  </data>
+  <data name="UpdateBoostCost" xml:space="preserve">
+    <value>Consuma più batteria</value>
+    <comment>Update screen, second point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostCostDescription" xml:space="preserve">
+    <value>Può anche scaldarsi di più, con la ventola più rumorosa, per un minuto o due.</value>
+    <comment>Update screen, under UpdateBoostCost</comment>
+  </data>
+  <data name="UpdateBoostWatts" xml:space="preserve">
+    <value>Più watt nell'overlay</value>
+    <comment>Update screen, third point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostWattsDescription" xml:space="preserve">
+    <value>Un limite di 7 W può mostrare 20 W per un momento. Il riquadro Alimentazione dice fin dove può arrivare.</value>
+    <comment>Update screen, under UpdateBoostWatts</comment>
+  </data>
+  <data name="UpdateBoostKeep" xml:space="preserve">
+    <value>Mantieni i picchi</value>
+    <comment>Update screen, the boost page's button that leaves boosting on</comment>
+  </data>
+  <data name="UpdateBoostHelper" xml:space="preserve">
+    <value>Su questo dispositivo inizia quando l'helper di Scarlett viene aggiornato: Impostazioni → Prestazioni → Controllo delle prestazioni → Scarlett (una richiesta di amministratore).</value>
+    <comment>Update screen, quiet line on the boost page on a Legion Go whose helper is from an older Scarlett</comment>
+  </data>
+  <data name="UpdateBoostLater0" xml:space="preserve">
+    <value>Puoi cambiarlo più tardi in {0}.</value>
+    <comment>Update screen, hint on the boost page; {0} is the path to the setting (Settings → Performance → Stop boosting)</comment>
+  </data>
 <data name="Custom" xml:space="preserve">
     <value>Personalizzato</value>
     <comment>ShellPage.GameMenu.cs</comment>

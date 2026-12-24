@@ -354,11 +354,11 @@ The Command Center tab is a board of quick tiles and nothing else, the same over
 desktop (`CommandCenterBoard`, in `CommandCenterBoard.cs`, XAML-free and tested). The board is two columns across; each
 tile is on it once, at a size: Normal (one column) or Wide (both). Tiles flow into rows in order; a Normal tile alone
 before a Wide one leaves the cell beside it empty. As it comes (`CommandCenterBoard.Default`): `power` Wide, then
-`ov`, `fps`, `hz`, `rsr`, `fsr4`, `afmf`, `profile`, `desk`. A tile shows only where it applies (its
+`stopboost` Wide (Stop boosting, where the power limits can boost), `ov`, `fps`, `hz`, `rsr`, `fsr4`, `afmf`, `profile`, `desk`. A tile shows only where it applies (its
 entry's visibility: the device has it; `profile` and `desk` beside a game or app only), and one that doesn't hides while
 the others flow up; it keeps its place on the board. A Wide slider tile (`sharp`) has its name and
 value over a track with a thumb; A holds it and Left / Right change it, as a Normal one (its value over a thin bar). The
-Wide Power tile has the mode (LT / RT step it, with its marks) over the power limit's watts and slider: held, Left /
+Wide Power tile has the mode (LT / RT step it, with its marks) over the power limit's watts (beside them how high the limit boosts, where that is known) and slider: held, Left /
 Right change the watts a watt at a time and switch the mode to Manual, as the Manual power limit row does; Normal, it is
 the mode alone, Left / Right stepping it. On either size X switches the way of control of the profile in use: Manual →
 Dynamic (with the frame counter set up) → Battery life (on battery) → Manual; in Dynamic or Battery life the tile shows

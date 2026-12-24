@@ -3153,6 +3153,82 @@
     <value>Windows tidak menerima perubahan pada CPU Boost.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="StopBoosting" xml:space="preserve">
+    <value>Tanpa lonjakan daya</value>
+    <comment>The setting that holds every power limit level, without the slow and fast limits above it: Settings → Performance, a Command Center tile, the game preset editor, the update screen. Not CPU boost (CpuBoost), so the two names must stay apart</comment>
+  </data>
+  <data name="StopBoostingDescription0" xml:space="preserve">
+    <value>Batas daya adalah watt tempat chip menetap. Untuk waktu singkat chip boleh memakai lebih banyak, berdasarkan cara kerja {0}: game bisa dimuat lebih cepat, tetapi baterai lebih boros dan kipas bisa lebih berisik. Aktifkan agar chip tetap di batasnya. CPU Boost adalah pengaturan terpisah.</value>
+    <comment>Line under Stop boosting; {0} is the maker's software (Armoury Crate, Legion Space)</comment>
+  </data>
+  <data name="StopBoostingNotChanged" xml:space="preserve">
+    <value>“Tanpa lonjakan daya” tidak dapat diubah.</value>
+    <comment>Toast: Stop boosting couldn't be changed</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
+    <value>Eksperimental. Menentukan nilai untuk mode Senyap, Performa, dan Turbo. Lenovo: watt dari mode Quiet, Balanced, dan Performance bawaan Lenovo. ASUS: 13, 17, dan 25 W, seperti pada ROG Ally. Dengan baterai, level yang tidak diubah berjalan di mode bawaan Lenovo, dengan lonjakan dan warna tombol dayanya. Selain itu semuanya berjalan di mode Custom Lenovo, dan tombol daya menyala ungu. Ubah level di bawah untuk menyesuaikan watt-nya.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
+  </data>
+  <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
+    <value>Menentukan nilai untuk mode Senyap, Performa, dan Turbo. Lenovo: watt dari mode Quiet, Balanced, dan Performance bawaan Lenovo. ASUS: 13, 17, dan 25 W, seperti pada ROG Ally. Dengan baterai, level yang tidak diubah berjalan di mode bawaan Lenovo, dengan lonjakan dan warna tombol dayanya. Selain itu semuanya berjalan di mode Custom Lenovo, dan tombol daya menyala ungu. Ubah level di bawah untuk menyesuaikan watt-nya.</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsSupportedDescription on the Experimental channel, where levels boost (Legion Go 2)</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
+    <value>Watt tempat chip menetap. Dengan baterai, level Lenovo melampauinya sebentar, di mode bawaan Lenovo. “Tanpa lonjakan daya” di pengaturan yang sama menonaktifkannya.</value>
+    <comment>FeatureSteps.Legion.cs — LegionPowerLevelsPreview on the Experimental channel, where levels boost</comment>
+  </data>
+  <data name="BoostsUpTo0" xml:space="preserve">
+    <value>lonjakan hingga {0} W</value>
+    <comment>Beside a power limit ("7 W"), small: how high the chip may go for a short while; {0} is watts. Short: it shares a line on the Power tile</comment>
+  </data>
+  <data name="NoBoost" xml:space="preserve">
+    <value>tanpa lonjakan</value>
+    <comment>Beside a power limit, small: the chip stays at it (Stop boosting, Dynamic, Battery life). Short</comment>
+  </data>
+  <data name="UpdateBoostTitle" xml:space="preserve">
+    <value>Level daya kini bisa melonjak</value>
+    <comment>Update screen, title of the page about power levels that boost</comment>
+  </data>
+  <data name="UpdateBoostBody0" xml:space="preserve">
+    <value>Selama ini Scarlett menahan chip tepat di batasnya. Kini chip boleh melampauinya sebentar, berdasarkan cara kerja {0}, lalu menetap di batas itu.</value>
+    <comment>Update screen, under UpdateBoostTitle; {0} is the maker's software (Armoury Crate, Legion Space)</comment>
+  </data>
+  <data name="UpdateBoostFaster" xml:space="preserve">
+    <value>Bisa lebih cepat</value>
+    <comment>Update screen, first point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostFasterDescription" xml:space="preserve">
+    <value>Pemuatan, menu, dan adegan berat yang tiba-tiba mendapat daya lebih. Saat bermain lama, batas Anda tetap berlaku.</value>
+    <comment>Update screen, under UpdateBoostFaster</comment>
+  </data>
+  <data name="UpdateBoostCost" xml:space="preserve">
+    <value>Lebih boros baterai</value>
+    <comment>Update screen, second point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostCostDescription" xml:space="preserve">
+    <value>Perangkat juga bisa lebih hangat dan kipas lebih berisik selama satu atau dua menit.</value>
+    <comment>Update screen, under UpdateBoostCost</comment>
+  </data>
+  <data name="UpdateBoostWatts" xml:space="preserve">
+    <value>Watt lebih tinggi di overlay</value>
+    <comment>Update screen, third point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostWattsDescription" xml:space="preserve">
+    <value>Batas 7 W bisa menampilkan 20 W sesaat. Petak Daya menunjukkan seberapa tinggi batasnya bisa naik.</value>
+    <comment>Update screen, under UpdateBoostWatts</comment>
+  </data>
+  <data name="UpdateBoostKeep" xml:space="preserve">
+    <value>Tetap pakai lonjakan</value>
+    <comment>Update screen, the boost page's button that leaves boosting on</comment>
+  </data>
+  <data name="UpdateBoostHelper" xml:space="preserve">
+    <value>Di perangkat ini, fitur ini mulai setelah helper Scarlett diperbarui: Pengaturan → Performa → Kontrol Performa → Scarlett (satu permintaan admin).</value>
+    <comment>Update screen, quiet line on the boost page on a Legion Go whose helper is from an older Scarlett</comment>
+  </data>
+  <data name="UpdateBoostLater0" xml:space="preserve">
+    <value>Anda dapat mengubahnya nanti di {0}.</value>
+    <comment>Update screen, hint on the boost page; {0} is the path to the setting (Settings → Performance → Stop boosting)</comment>
+  </data>
   <data name="FanModeDescription" xml:space="preserve">
     <value>Otomatis: kipas mengikuti batas daya. Senyap, Seimbang, atau Turbo: kipas tetap pada mode tersebut berapa pun batas dayanya.</value>
     <comment>ShellPage.GameMenu.cs</comment>
