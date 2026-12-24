@@ -5,7 +5,8 @@ namespace Scarlett.Models
     /// <see cref="ScarlettSettingsData.SecondaryFunctions"/> and <see cref="ScarlettSettingsData.GameSecondaryFunctions"/>).
     /// Exactly one of the three is set: a keyboard key or combination (a KeyCombo value: virtual-key code with modifier
     /// flags above it), a Windows action (a HoldShortcuts action id such as "taskview", run once when the button goes
-    /// down), or the mouse wheel (turned a notch when the button goes down, and on while it is held). An entry with none does nothing and is not kept, except in a game's map, where the action "none" says
+    /// down), or the mouse wheel (turned a notch when the button goes down, and on while it is held). An entry with
+    /// none does nothing and is not kept, except in a game's map, where the action "none" says
     /// the button has nothing there, whatever the Global map gives it.
     /// </summary>
     public sealed class SecondaryFunction
