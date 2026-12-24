@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Dynamic after a resume: fewer watts while the game wakes up (experimental, like Dynamic).** On a Legion Go 2, a
+  resumed game started from its own saved limit of 24 W and went up to 29 W for the stutters of waking up, although 13 W
+  held its 30 fps soon after. A game resumed from Quick Resume or sleep now starts from the last limit that held its
+  target for half a minute, and for the first ten seconds it isn't raised while the graphics chip has room. If you change
+  its limit or target, or start the game anew, it starts from the saved limit as before. Not tried on a handheld yet.
+
 - **Fixed: B didn't cancel download mode over a game.** The download screen says "B Cancel", but with a game in front
   Scarlett wasn't reading the controller at that moment, so only the power button worked. Not tried on a handheld yet.
 
