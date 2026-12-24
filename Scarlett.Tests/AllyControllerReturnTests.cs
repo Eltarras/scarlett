@@ -71,6 +71,30 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ASwitchOnThatFailedAfterASleepIsTriedAsSoonAsTheChipIsThere()
+        {
+            var state = new Rules.State();
+            Rules.Decide(state, S(0), gamepad: true, leftOff: false, heldOff: false);
+            state.Woke();
+            // Back from hibernate, the chip still isn't on the bus: no try is spent on it.
+            Assert.Equal(Kind.Nothing, Rules.Decide(state, S(12), gamepad: false, leftOff: false, heldOff: false, owed: true).Kind);
+            var step = Rules.Decide(state, S(30), gamepad: false, leftOff: true, heldOff: false, owed: true);
+            Assert.Equal(Kind.SwitchOn, step.Kind);
+            Assert.Equal(Rules.LeftOffFor, step.After);
+            // Refused again: the second try gets the usual wait, and it is the last.
+            Assert.Equal(Kind.LookAgain, Rules.Decide(state, S(32), gamepad: false, leftOff: true, heldOff: false, owed: true).Kind);
+            Assert.Equal(Kind.SwitchOn, Rules.Decide(state, S(38), gamepad: false, leftOff: true, heldOff: false, owed: true).Kind);
+            Assert.Equal(Kind.Nothing, Rules.Decide(state, S(46), gamepad: false, leftOff: true, heldOff: false, owed: true).Kind);
+        }
+
+        [Fact]
+        public void AFailedSwitchOnStaysOffBehindAnotherController()
+        {
+            var state = new Rules.State();
+            Assert.Equal(Kind.Nothing, Rules.Decide(state, S(0), gamepad: false, leftOff: true, heldOff: true, owed: true).Kind);
+        }
+
+        [Fact]
         public void AGamepadGoneAgainLaterGetsItsWholeWait()
         {
             var state = new Rules.State();

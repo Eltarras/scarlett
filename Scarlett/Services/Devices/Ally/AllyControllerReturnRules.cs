@@ -11,7 +11,8 @@ namespace Scarlett.Services.Devices
     /// at a fixed 3 s after the wake, which a chip still coming back misses.</item>
     /// <item>The chip is there but its gamepad isn't (AllyController.LeftOff), and nothing of Scarlett's holds it off: the
     /// controller was left switched off. After <see cref="LeftOffFor"/> it is switched on, as every start already does,
-    /// at most <see cref="MaxSwitchOns"/> times until the gamepad is seen again.</item>
+    /// at most <see cref="MaxSwitchOns"/> times until the gamepad is seen again. One whose switch-on after a sleep failed
+    /// (a chip slower to come back from hibernate than the switch waits) is switched on as soon as the chip is there.</item>
     /// </list>
     /// Pure: the tests check it. Times are any monotonic clock.
     /// </summary>
@@ -58,7 +59,8 @@ namespace Scarlett.Services.Devices
         /// <param name="gamepad">Windows has the built-in gamepad (AllyController.GamepadPresent).</param>
         /// <param name="leftOff">The chip is there and its gamepad isn't (AllyController.LeftOff).</param>
         /// <param name="heldOff">Scarlett has it off on purpose (its switch-off flag, the hold for another controller), or another app has the controller.</param>
-        internal static Step Decide(State state, TimeSpan now, bool gamepad, bool leftOff, bool heldOff)
+        /// <param name="owed">A switch-on of Scarlett's failed (ControlsPower.OnOwed): known to be off, so the first try doesn't wait.</param>
+        internal static Step Decide(State state, TimeSpan now, bool gamepad, bool leftOff, bool heldOff, bool owed = false)
         {
             if (gamepad)
             {
@@ -75,6 +77,12 @@ namespace Scarlett.Services.Devices
                 // Gone with its chip (standby, re-enumerating), or off on purpose: nothing to bring back.
                 state.LeftOffSince = null;
                 return new Step(Kind.Nothing);
+            }
+            if (owed && state.SwitchOns == 0)
+            {
+                state.SwitchOns++;
+                state.LeftOffSince = now;
+                return new Step(Kind.SwitchOn, LeftOffFor, "the chip is there and its switch-on after a sleep had failed");
             }
             if (state.LeftOffSince is not { } since)
             {

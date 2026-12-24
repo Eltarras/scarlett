@@ -34,7 +34,18 @@ namespace Scarlett.Services.Sleep
         /// off some other way. Does nothing if the controller wasn't switched off. <paramref name="post"/> puts the mapping's
         /// rewrite on the UI thread (<see cref="DispatcherPost.To"/>); null writes it here.
         /// </summary>
-        public static void TurnOn(Action<Action>? post) => Controller.TurnOn(post);
+        public static void TurnOn(Action<Action>? post)
+        {
+            Controller.TurnOn(post);
+            // It may be on the bus already and only have refused: then no notice of Windows' follows.
+            if (OnOwed) Devices.AllyControllerReturn.Notice();
+        }
+
+        /// <summary>The controller was to come back on and didn't (<see cref="ControllerOffSwitch.OnOwed"/>), such as a chip slow to return from hibernate.</summary>
+        public static bool OnOwed => Controller.OnOwed;
+
+        /// <summary>Try that switch-on again (<see cref="ControllerOffSwitch.TurnOnAgain"/>). Blocks.</summary>
+        public static void TurnOnAgain(bool back) => Controller.TurnOnAgain(back);
 
         /// <summary>The Ally's own switches.</summary>
         private sealed class Switches : IControllerSwitches

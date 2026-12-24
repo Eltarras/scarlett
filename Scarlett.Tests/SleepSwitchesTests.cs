@@ -277,6 +277,52 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AControllerThatDidNotComeBackIsOwedAndTriedAgainInTheSameRun()
+        {
+            var controller = Controller;
+            controller.TurnOff();
+            Assert.False(controller.OnOwed); // off on purpose
+            controller.TurnOnAgain(back: false);
+            Assert.True(controller.IsOff, "a retry switched on a controller that is meant to be off");
+            _pad.ChipStuck = true; // not back from hibernate yet
+            controller.TurnOn(null);
+            Assert.True(controller.OnOwed);
+            _pad.ChipStuck = false;
+            controller.TurnOnAgain(back: false);
+            Assert.True(_pad.Works);
+            Assert.False(controller.OnOwed);
+            Assert.False(controller.IsOff);
+        }
+
+        [Fact]
+        public void AnOwedControllerThatCameBackByItselfOnlyGetsItsMapping()
+        {
+            var controller = Controller;
+            controller.TurnOff();
+            _pad.ChipStuck = true;
+            controller.TurnOn(null);
+            _pad.Did.Clear();
+            controller.TurnOnAgain(back: true);
+            Assert.Equal(new[] { "mapping" }, _pad.Did);
+            Assert.False(controller.IsOff);
+            Assert.False(controller.OnOwed);
+        }
+
+        [Fact]
+        public void ANewSleepEndsWhatWasOwed()
+        {
+            var controller = Controller;
+            controller.TurnOff();
+            _pad.ChipStuck = true;
+            controller.TurnOn(null);
+            _pad.ChipStuck = false;
+            Assert.True(controller.TurnOff());
+            Assert.False(controller.OnOwed);
+            controller.TurnOnAgain(back: false);
+            Assert.True(controller.IsOff);
+        }
+
+        [Fact]
         public void AGamepadThatStaysOffIsBroughtBackThroughTheChip()
         {
             _pad.GamepadInstalled = true;

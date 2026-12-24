@@ -46,11 +46,16 @@ namespace Scarlett.Services.Devices
                 lock (State)
                 {
                     bool gamepad = AllyController.GamepadPresent();
-                    bool leftOff = !gamepad && AllyController.LeftOff();
+                    // A switch-on that failed isn't "off on purpose", though its flag is still there. While a sleep has the
+                    // controller it waits: the sleep ends with a switch-on of its own.
+                    bool owed = ControlsPower.OnOwed && !SleepCoordinator.HasController;
+                    bool leftOff = !gamepad && (owed ? AllyController.ChipThere() : AllyController.LeftOff());
                     // Armoury Crate having the buttons (PowerService.MakerHasButtons) doesn't count: a controller gone
                     // from Windows is brought back under it too, and switching it on writes no mapping.
-                    bool heldOff = ControlsPower.IsOff || ControllerPowerHold.Active || PowerService.ThirdPartyHasButtons;
-                    lock (Gate) step = AllyControllerReturnRules.Decide(State, TimeSpan.FromMilliseconds(Environment.TickCount64), gamepad, leftOff, heldOff);
+                    // Nor does another app having them, for a controller Scarlett itself switched off.
+                    bool heldOff = ControllerPowerHold.Active || (!owed && (ControlsPower.IsOff || PowerService.ThirdPartyHasButtons));
+                    if (owed && gamepad && !heldOff) ControlsPower.TurnOnAgain(back: true);
+                    lock (Gate) step = AllyControllerReturnRules.Decide(State, TimeSpan.FromMilliseconds(Environment.TickCount64), gamepad, leftOff, heldOff, owed);
                     if (step.Why.Length > 0 && step.Why != _lastSaid) DebugLogger.Log($"[Ally] controller: {step.Why}");
                     _lastSaid = step.Why;
                     switch (step.Kind)
@@ -61,6 +66,7 @@ namespace Scarlett.Services.Devices
                             break;
                         case AllyControllerReturnRules.Kind.SwitchOn:
                             DebugLogger.Log("[Ally] controller left off: switching it on");
+                            if (owed) { ControlsPower.TurnOnAgain(back: false); break; }
                             // Through the hold (Handheld.Current), so nothing is switched on behind another controller.
                             Handheld.Current.ControllerPower?.TurnOn(null);
                             break;

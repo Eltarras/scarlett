@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **ROG Ally: the controls are tried again when they don't come back after sleep or hibernate.** When a game was frozen
+  for sleep, or after download mode, Scarlett switches the built-in controller off and then on again. If the controller
+  took longer than 10 seconds to answer, Scarlett gave up and the controls stayed dead until Scarlett was
+  restarted. Now they are switched on as soon as the controller is there. Not tried on a handheld yet.
+
 ## 0.2.9 (2026-12-24)
 
 Highlights:

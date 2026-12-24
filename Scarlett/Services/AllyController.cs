@@ -293,6 +293,13 @@ namespace Scarlett.Services
             }
         }
 
+        /// <summary>The Ally's controller chip is on the bus, whatever its gamepad does. Takes a few milliseconds.</summary>
+        public static bool ChipThere()
+        {
+            lock (_lock)
+                return DevicePaths().Any(p => p.Contains("vid_0b05&pid_1b4c", StringComparison.OrdinalIgnoreCase) || p.Contains("vid_0b05&pid_1abe", StringComparison.OrdinalIgnoreCase));
+        }
+
         /// <summary>
         /// Windows has the built-in gamepad (its XInput HID collection, IG_ in the path) on the Ally's controller. False
         /// while it is switched off, by the chip or in Windows (<see cref="GamepadRestart"/>). Takes a few milliseconds.
