@@ -267,6 +267,9 @@ namespace Scarlett.Surfaces
                 LayoutHomeRow();
             };
             RowHost.Tapped += RowHost_Tapped;
+            // The second of two quick clicks, which Windows doesn't report as Tapped (QuickTaps): the tile has grown and moved
+            // under the pointer by now, so it is the one just selected that opens.
+            RowHost.DoubleTapped += (_, _) => { if (_rowTapSelected && _homePresenting) { _rowTapSelected = false; HomeInput(PadButton.A); } };
             RowHost.ManipulationStarted += RowHost_ManipulationStarted;
             RowHost.ManipulationDelta += RowHost_ManipulationDelta;
             PlayButton.Tapped += (_, _) => HeroInput(PadButton.A, 0); // the hero's game: with a Quick Resume card chosen that isn't the row's
@@ -742,8 +745,12 @@ namespace Scarlett.Surfaces
             return tile;
         }
 
+        /// <summary>The last tap on the row only selected a tile.</summary>
+        private bool _rowTapSelected;
+
         private void RowHost_Tapped(object sender, TappedRoutedEventArgs e)
         {
+            _rowTapSelected = false;
             if (!_homePresenting) return;
             var at = e.GetPosition(RowHost);
             int index = TileAt(at);
@@ -757,6 +764,7 @@ namespace Scarlett.Surfaces
                 // From a Quick Resume card: the cursor comes to the row, or the hero would stay on the card's game.
                 if (_model.HeroFromQuickResume) _host.MoveCursor(_regions.Main);
                 OnHomeFocusChanged();
+                _rowTapSelected = true;
             }
         }
 
@@ -1950,11 +1958,13 @@ namespace Scarlett.Surfaces
                     },
                 };
                 int index = _qrCards.Count;
-                card.Tapped += (_, _) =>
+                card.OnTaps(() =>
                 {
-                    if (StripHasCursor && _model.QuickResumeIndex == index) StripActivate();
-                    else { _model.Run(HomeViewModel.QuickResumeSelect, index); _host.MoveCursor(CardsRegion); }
-                };
+                    if (StripHasCursor && _model.QuickResumeIndex == index) { StripActivate(); return false; }
+                    _model.Run(HomeViewModel.QuickResumeSelect, index);
+                    _host.MoveCursor(CardsRegion);
+                    return true;
+                });
                 _qrCards.Add((g, card));
                 if (sheet != null && sheetBrush != null) _qrClips[card] = (thumb, sheetBrush, sheet);
                 _qrStates.Add(state);

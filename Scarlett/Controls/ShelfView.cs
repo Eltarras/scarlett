@@ -309,17 +309,15 @@ namespace Scarlett.Controls
                     tile.Glow.SetArt(tile.Artwork.Path);
                     if (!_inHeader && _row == r && _col == c) NotifyArt();
                 };
-                tile.Border.Tapped += (_, _) =>
+                tile.Border.OnTaps(() =>
                 {
-                    if (!_inHeader && ReferenceEquals(_ringed, tile)) Activated?.Invoke(item);
-                    else
-                    {
-                        _inHeader = false;
-                        _row = r; _col = c;
-                        SelectWithPointer();
-                        UpdateRing(true);
-                    }
-                };
+                    if (!_inHeader && ReferenceEquals(_ringed, tile)) { Activated?.Invoke(item); return false; }
+                    _inHeader = false;
+                    _row = r; _col = c;
+                    SelectWithPointer();
+                    UpdateRing(true);
+                    return true;
+                });
                 glows.Children.Add(tile.Glow.Element);
                 tiles.Children.Add(tile.Border);
                 row.Tiles.Add(tile);

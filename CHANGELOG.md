@@ -14,8 +14,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
     Welcome tour's Next, and a launcher that waits behind the loading screen.
   - Older chat messages load with the mouse wheel. Downloads no longer jumps back to the chosen row while you scroll.
   - Enter saves in the text pages (launch options, names, keys). A click anywhere on a search field lets you type in it.
+  - A double click opens a game's tile; the second click was lost. In Settings and Options a double click acts on the row
+    you clicked: the list moved after the first click, and the second could change another setting.
 
-  Not tried on a PC yet.
+  Tried in Windows with a mouse and a keyboard, but not the chat, Downloads, the tour, the key picker or a waiting
+  launcher.
 
 - **Fixed: a Legion Go 2's trackpad could stay off after a sleep.** Scarlett switches it off while the sleep screen is
   up. After a wake it tried only once to switch it on again, at a moment when the controller didn't take it yet. Now it
