@@ -542,7 +542,8 @@ namespace Scarlett.Surfaces
                     Label = L10n.Get(LevelWatts.NameKey(level)), Glyph = "\uE945", Indent = true, Stepper = true,
                     Blocked = NeedsPerformanceControl,
                     Value = () => levels.Watts(level) is int w ? $"{w} W" : "—",
-                    Note = () => levels.LevelNoteKey(level) is { } note ? L10n.Get(note) : null,
+                    Note = () => levels.LevelNoteKey(level) is { } note ? L10n.Get(note)
+                        : levels.Watts(level, PowerSource.Plugged) is int plugged && plugged != levels.Watts(level) ? L10n.Format("PowerLevelPluggedIn0", plugged) : null,
                     Fraction = () => levels.Watts(level) is int w
                         ? Math.Clamp((w - PowerService.MinWatts) / (double)Math.Max(1, PowerService.MaxWatts - PowerService.MinWatts), 0, 1) : 0,
                     Adjust = dir =>
@@ -579,7 +580,7 @@ namespace Scarlett.Surfaces
             Detail = PowerService.Supported ? L10n.Get("OutsideGamesAndForGamesWithoutLimit") : PowerService.UnavailableReason,
             Glyph = source == PowerSource.Battery ? "\uE859" : "\uE83E",
             Enabled = PowerService.Supported,
-            Value = () => PowerService.Describe(PowerService.DefaultWatts(source)) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""),
+            Value = () => PowerService.Describe(PowerService.DefaultWatts(source), source) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""),
             // SetDefaultWatts saves the limit; Home, whose hero shows it, follows the change (setting.changed).
             Adjust = dir =>
             {

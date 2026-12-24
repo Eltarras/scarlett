@@ -4880,7 +4880,7 @@ namespace Scarlett.Surfaces
                             foreach (var source in new[] { PowerSource.Battery, PowerSource.Plugged })
                                 Row(body, RowKind.Slider, L10n.Get(source == PowerSource.Battery ? "OnBattery" : "PluggedIn"),
                                     st => (MenuDefaultWay(st, source == PowerSource.Battery ? "battery" : "plugged") is var way && way != PowerWays.ManualId
-                                        ? MenuWayName(way) : PowerService.Describe(PowerService.DefaultWatts(source))) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""), null,
+                                        ? MenuWayName(way) : PowerService.Describe(PowerService.DefaultWatts(source), source)) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""), null,
                                     dir => { PowerService.SetDefaultWatts(source, PowerService.Step(PowerService.DefaultWatts(source), dir)); _homeSurface.UpdateHeroMeta(); RefreshMenuState(); },
                                     L10n.Get("OutsideGamesAndForGamesWithoutLimit"), extra: MenuDrawLine,
                                     fraction: narrow ? null : _ => Share(PowerService.DefaultWatts(source)));

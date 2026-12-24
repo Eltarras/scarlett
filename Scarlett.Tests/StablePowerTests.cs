@@ -1,4 +1,5 @@
 using Scarlett.Services;
+using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
@@ -50,6 +51,55 @@ namespace Scarlett.Tests
                     Assert.Equal(new BoostLimits(limit, limit, limit), Written(ally, watts, source, UpdateChannel.Stable));
                 }
             }
+        }
+
+        [Theory]
+        [InlineData("RC71LA", 10, 15, 25)]
+        [InlineData("RC72LA", 13, 17, 25)]
+        [InlineData("RC73YA", 13, 17, 20)] // its 25 W Turbo held to its range
+        [InlineData("RC73XA", 13, 17, 25)]
+        [InlineData("RC74XA", 13, 17, 25)]
+        public void OnStableThePowerLevelsKeepTheirWatts(string board, int silent, int performance, int turbo)
+        {
+            var ally = Ally(board);
+            var expected = new[] { silent, performance, turbo };
+            foreach (var source in Sources)
+            {
+                var levels = PowerLevelRules.Watts(ally.LevelsOn(source, UpdateChannel.Stable), null, ally.MinWattsOn(UpdateChannel.Stable), ally.MaxWatts);
+                Assert.Equal(expected, levels); // plugged in as on battery
+                foreach (int watts in levels) Assert.Equal(BoostLimits.Level(watts), Written(ally, watts, source, UpdateChannel.Stable));
+            }
+            Assert.Equal(Allys.Single(a => a.Board == board).Lowest, ally.MinWattsOn(UpdateChannel.Stable));
+        }
+
+        [Theory]
+        [InlineData("RC71LA", 10, 15, 25, 30)]
+        [InlineData("RC72LA", 13, 17, 25, 30)]
+        [InlineData("RC73YA", 6, 15, 20, 20)]
+        [InlineData("RC73XA", 13, 17, 25, 35)]
+        [InlineData("RC74XA", 13, 17, 25, 35)]
+        public void OnExperimentalTheyHaveArmouryCrates(string board, int silent, int performance, int turbo, int plugged)
+        {
+            var ally = Ally(board);
+            const UpdateChannel Channel = UpdateChannel.Experimental;
+            Assert.Equal(new[] { silent, performance, turbo }, ally.LevelsOn(PowerSource.Battery, Channel));
+            Assert.Equal(new[] { silent, performance, plugged }, ally.LevelsOn(PowerSource.Plugged, Channel));
+            Assert.InRange(silent, ally.MinWattsOn(Channel), ally.MaxWatts);
+            Assert.InRange(plugged, turbo, ally.MaxWatts);
+            // The same steady watts Armoury Crate's limits are kept for: a level's boost is its mode's own.
+            foreach (var source in Sources)
+                if (ally.MakersLimits(source, Channel) is { } table)
+                    Assert.Equal(table.Modes.Select(mode => mode.Steady), ally.LevelsOn(source, Channel));
+        }
+
+        [Fact]
+        public void ALevelThePlayerSetIsTheSameOnBothChannelsAndPowerSources()
+        {
+            var ally = Ally("RC73XA");
+            var set = PowerLevelRules.WithLevel(null, "turbo", 28, ally.LevelsOn(PowerSource.Battery, UpdateChannel.Experimental));
+            foreach (var channel in new[] { UpdateChannel.Stable, UpdateChannel.Experimental })
+                foreach (var source in Sources)
+                    Assert.Equal(28, PowerLevelRules.Watts(ally.LevelsOn(source, channel), set, ally.MinWattsOn(channel), ally.MaxWatts)[2]);
         }
 
         [Fact]

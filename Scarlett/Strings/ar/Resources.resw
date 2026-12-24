@@ -8347,6 +8347,10 @@ X / Y · X / Y
     <value>يعيد كل المستويات إلى قيم الواط في الإعداد المسبق</value>
     <comment>PerformanceSettingsRows.cs — line under ResetPowerLevelsTo0</comment>
   </data>
+  <data name="PowerLevelPluggedIn0" xml:space="preserve">
+    <value>على الشاحن: {0} W</value>
+    <comment>PerformanceSettingsRows.cs — quiet line under a power level whose watts are higher plugged in than on battery (a ROG Ally's Turbo); {0} is the watts</comment>
+  </data>
   <data name="PowerButtonLight" xml:space="preserve">
     <value>ضوء زر الطاقة</value>
     <comment>SystemSettingsRows.cs — Settings → System switch for the light around a Legion Go's power button</comment>

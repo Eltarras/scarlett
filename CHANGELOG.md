@@ -518,6 +518,12 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   fresh one doesn't work, your copy goes back at once. Scarlett says beforehand what the screen may do and what to do if
   the picture stays away. Not tried on a handheld yet.
 
+- **ROG Ally: Turbo uses more power when plugged in, as in Armoury Crate.** It was 25 W on battery and on the charger.
+  Plugged in it is now 30 W on the ROG Ally and ROG Ally X, and 35 W on the ROG Xbox Ally X and Xbox Ally X20. Games run
+  faster there, and the handheld gets warmer and louder. On the ROG Xbox Ally, Silent, Performance and Turbo are now 6,
+  15 and 20 W instead of 13, 17 and 20 W. A level you set yourself stays as it is. The numbers are published ones, not
+  read by us, and none of this was tried on an Ally yet.
+
 - **Mouse controls, for games made for a mouse.** Each game has a new **Controls** choice in its options (≡), below its
   controller map in Settings → Controller, and in the in-game menu's controller pages: **Game's own** or **Mouse
   controls**. With Mouse controls the controller works as mouse and keyboard in that game, with a layout to start

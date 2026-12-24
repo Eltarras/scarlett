@@ -318,7 +318,7 @@ namespace Scarlett.Services.Power
             }
             d.PowerLevelOf = levels;
             SettingsStore.Save();
-            DebugLogger.Log($"[Power] this device has power levels of its own (Silent {LevelWatts.Of("silent")} W, Performance {LevelWatts.Of("perf")} W, Turbo {LevelWatts.Of("turbo")} W): {levels.Count} profile(s) keep the level chosen before");
+            DebugLogger.Log($"[Power] this device has power levels of its own (on battery Silent {LevelWatts.Of("silent", PowerSource.Battery)} W, Performance {LevelWatts.Of("perf", PowerSource.Battery)} W, Turbo {LevelWatts.Of("turbo", PowerSource.Battery)} W): {levels.Count} profile(s) keep the level chosen before");
         }
 
         /// <summary>True when Scarlett owns power (custom watts); false when it only switches Armoury Crate's modes.</summary>
@@ -637,7 +637,7 @@ namespace Scarlett.Services.Power
             string key = ProfileKey(gameKey, s);
             var levels = SettingsStore.Data.PowerLevelOf;
             if (levels == null || SettingsStore.Data.ManualPower.Contains(key) || !levels.TryGetValue(key, out var level)) return watts;
-            return LevelWatts.Of(level) is int now and > 0 ? now : watts;
+            return LevelWatts.Of(level, s) is int now and > 0 ? now : watts;
         }
 
         /// <summary>
@@ -649,7 +649,7 @@ namespace Scarlett.Services.Power
             if (LevelWatts.Device == null) return;
             string key = ProfileKey(gameKey, s);
             var levels = SettingsStore.Data.PowerLevelOf ??= new();
-            string? level = watts > 0 && !SettingsStore.Data.ManualPower.Contains(key) ? LevelWatts.LevelAt(watts) : null;
+            string? level = watts > 0 && !SettingsStore.Data.ManualPower.Contains(key) ? LevelWatts.LevelAt(watts, s) : null;
             if (level != null) levels[key] = level;
             else levels.Remove(key);
         }
@@ -693,8 +693,8 @@ namespace Scarlett.Services.Power
             string key = ProfileKey(g != null && GameWatts(g, s) >= 0 ? g.Key : null, s);
             if (SettingsStore.Data.ManualPower.Contains(key)) return null;
             var levels = SettingsStore.Data.PowerLevelOf;
-            if (levels != null && levels.TryGetValue(key, out var level) && LevelWatts.Of(level) == watts) return level;
-            return LevelWatts.LevelAt(watts);
+            if (levels != null && levels.TryGetValue(key, out var level) && LevelWatts.Of(level, s) == watts) return level;
+            return LevelWatts.LevelAt(watts, s);
         }
 
         /// <summary>The profile is in Manual mode (watts chosen by hand, even if they match a preset).</summary>
@@ -723,12 +723,13 @@ namespace Scarlett.Services.Power
         private static string PresetName(string name) => name switch { "Silent" => L10n.Get("Silent"), "Performance" => L10n.Get("Performance"), "Turbo" => L10n.Get("Turbo"), _ => name };
 
         /// <summary>"Armoury Crate", "Silent · 13 W", "21 W"… (in Armoury Crate mode: just the mode name).</summary>
-        public static string Describe(int watts)
+        /// <param name="source">The power source the limit is for: a level can have other watts plugged in. Null: either.</param>
+        public static string Describe(int watts, PowerSource? source = null)
         {
             if (watts <= 0) return ScarlettControl ? L10n.Get("NotSet") : "Don't change";
             if (!ScarlettControl) return ModeFor(watts);
             // A device with power levels of its own names them by Scarlett's levels: its maker's modes aren't what they are.
-            if (LevelWatts.Device != null) return LevelWatts.LevelAt(watts) is { } level ? $"{L10n.Get(LevelWatts.NameKey(level))} · {watts} W" : $"{watts} W";
+            if (LevelWatts.Device != null) return (LevelWatts.LevelAt(watts, source ?? PowerSource.Battery) ?? LevelWatts.LevelAt(watts, source ?? PowerSource.Plugged)) is { } level ? $"{L10n.Get(LevelWatts.NameKey(level))} · {watts} W" : $"{watts} W";
             foreach (var (name, w) in Presets) if (w == watts) return $"{PresetName(name)} · {w} W";
             return $"{watts} W";
         }
@@ -813,8 +814,8 @@ namespace Scarlett.Services.Power
             if (!ScarlettControl) return OemSoftware;
             int b = GameWatts(g, PowerSource.Battery), p = GameWatts(g, PowerSource.Plugged);
             if (b < 0 && p < 0) return L10n.Get("Default");
-            string B(int w) => w < 0 ? L10n.Get("Default").ToLowerInvariant() : Describe(w);
-            return b == p ? Describe(b) : $"{B(b)} {L10n.Get("OnBatteryLower")} · {B(p)} {L10n.Get("PluggedInLower")}";
+            string B(int w, PowerSource s) => w < 0 ? L10n.Get("Default").ToLowerInvariant() : Describe(w, s);
+            return b == p ? Describe(b) : $"{B(b, PowerSource.Battery)} {L10n.Get("OnBatteryLower")} · {B(p, PowerSource.Plugged)} {L10n.Get("PluggedInLower")}";
         }
 
         /// <summary>
@@ -1169,7 +1170,7 @@ namespace Scarlett.Services.Power
                 // A move inside a way is DynamicPowerControl's to log, and nothing else changes for those listening.
                 if (!move)
                 {
-                    DebugLogger.Log($"[Power] {(ProfileGame?.Name ?? "default")} {SourceName(source)}: {Describe(target)}{(limits.Boosts ? $", boosting ({limits} W)" : "")}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ProfileGame, source)) + ")" : "")}");
+                    DebugLogger.Log($"[Power] {(ProfileGame?.Name ?? "default")} {SourceName(source)}: {Describe(target, source)}{(limits.Boosts ? $", boosting ({limits} W)" : "")}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ProfileGame, source)) + ")" : "")}");
                     Changed?.Invoke();
                 }
             }

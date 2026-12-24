@@ -603,7 +603,7 @@ namespace Scarlett.Surfaces
             // The Performance strip shows the power below, so the chip is only for a layout without it.
             if (c?.Game is Game pg && PowerService.Supported && !pg.IsApp && !_placesPerformance)
                 chips.Add((PowerService.ScarlettControl
-                        ? L10n.Get("Performance") + " · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source)
+                        ? L10n.Get("Performance") + " · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source), PowerService.Source) + " " + PowerService.SourceName(PowerService.Source)
                         : L10n.Get("Performance") + " · " + PowerService.OemSoftware,
                     Palette.Callout));
             // The chips' own colours are part of what they were built from, so a change of theme still rebuilds them.

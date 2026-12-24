@@ -55,12 +55,12 @@ namespace Scarlett.Services.Power
         public string DeviceName => _model.Name;
         public string OemSoftware => "Armoury Crate";
         public int MaxWatts => _model.MaxWatts;
-        public int MinWatts => _model.MinWatts;
+        public int MinWatts => _model.MinWattsOn(ExperimentalFeatures.Channel);
         /// <summary>
         /// Armoury Crate's modes at this model's own watts (the original Ally's Silent is 10 W, not the Ally X's 13 W): the
         /// plan a limit runs in is the lowest whose cap covers it (<see cref="PowerService.ModeFor(int)"/>).
         /// </summary>
-        public (string Name, int Watts)[] Presets => _model.Presets;
+        public (string Name, int Watts)[] Presets => _model.PresetsOn(ExperimentalFeatures.Channel);
         public TimeSpan Enforce => TimeSpan.FromSeconds(5);
         public bool Busy => _switchingPlan;
 
@@ -222,8 +222,20 @@ namespace Scarlett.Services.Power
             var a = AsusAcpi.Write(AsusAcpi.SustainedLimit, steady);
             var b = AsusAcpi.Write(AsusAcpi.SlowBoostLimit, slow);
             var c = AsusAcpi.Write(AsusAcpi.FastBoostLimit, fast);
-            PowerService.LimitWritten(new Sleep.LimitWrite(limits.Steady, steady, slow, fast, a, b, c));
+            var write = new Sleep.LimitWrite(limits.Steady, steady, slow, fast, a, b, c);
+            PowerService.LimitWritten(write);
+            // The lowest limits are untried on some models. One the firmware refuses would leave the last limit in force, a
+            // Turbo's for all Scarlett knows: the lowest every Ally takes instead.
+            if (write.Accepted || steady >= AllyModel.StandardMinWatts || !PowerBoost.Offered(ExperimentalFeatures.Channel)) return;
+            int lowest = AllyModel.StandardMinWatts;
+            foreach (uint limit in new[] { AsusAcpi.SustainedLimit, AsusAcpi.SlowBoostLimit, AsusAcpi.FastBoostLimit }) AsusAcpi.Write(limit, lowest);
+            if (_refused == steady) return;
+            _refused = steady;
+            DebugLogger.Log($"[Power] the firmware refused {steady} W: {lowest} W written instead");
         }
+
+        /// <summary>The limit last found refused, said once (write thread).</summary>
+        private int _refused;
 
         /// <summary>
         /// Low Armoury Crate modes cap power in firmware, so first pick the mode whose ceiling covers the target,
