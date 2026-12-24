@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Emulated games: RetroBat's games are found too.** **Library → Emulated → Add emulated games** now finds a RetroBat
+  folder on any drive, a memory card included: `RetroBat` on the drive itself or in its `Games` folder, or any folder
+  there with `retrobat.exe` in it. Its games come from its `roms` folders, with the names and box art RetroBat has
+  downloaded, and start in RetroBat's own emulators. Games you moved to another drive with a linked folder are listed
+  once. Games already in your library keep the emulator they start with. They start in the emulator directly, not
+  through RetroBat, so options set in RetroBat for one game don't apply. For the systems Scarlett knows; not tried with
+  a real RetroBat yet.
+
 - **Fixed: small movements didn't bring the hidden mouse pointer back.** Scarlett puts the pointer away in a corner of the
   screen while you use the controller, and put it back there after every small movement. Now small movements add up, in
   every direction, and the pointer comes back where it was before. Gyro aiming and a mouse's jitter still don't bring it

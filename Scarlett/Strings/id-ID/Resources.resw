@@ -6618,7 +6618,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="AddEmulatedGames2Description" xml:space="preserve">
-    <value>Game yang ditemukan di perangkat ini untuk EmuDeck, RetroArch, Dolphin, dan emulator lainnya</value>
+    <value>Game yang ditemukan di perangkat ini untuk EmuDeck, RetroBat, RetroArch, Dolphin, dan emulator lainnya</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ChooseAPlatform" xml:space="preserve">
@@ -6642,7 +6642,7 @@
     <comment>ShellPage.Emulation.cs</comment>
   </data>
   <data name="EmulatedSearchPlaces" xml:space="preserve">
-    <value>Scarlett mencari di folder ROM EmuDeck, daftar putar RetroArch, serta folder game yang diatur di Dolphin, PCSX2, DuckStation, PPSSPP, Cemu, RPCS3, Ryujinx, dan xemu.</value>
+    <value>Scarlett mencari di folder ROM EmuDeck dan RetroBat, daftar putar RetroArch, serta folder game yang diatur di Dolphin, PCSX2, DuckStation, PPSSPP, Cemu, RPCS3, Ryujinx, dan xemu.</value>
     <comment>ShellPage.Emulation.cs</comment>
   </data>
   <data name="AddAllEmulatedGames" xml:space="preserve">

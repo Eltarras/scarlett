@@ -2637,7 +2637,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="AddEmulatedGames2Description" xml:space="preserve">
-    <value>Games found on this device for EmuDeck, RetroArch, Dolphin and other emulators</value>
+    <value>Games found on this device for EmuDeck, RetroBat, RetroArch, Dolphin and other emulators</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ChooseAPlatform" xml:space="preserve">
@@ -2661,7 +2661,7 @@
     <comment>ShellPage.Emulation.cs</comment>
   </data>
   <data name="EmulatedSearchPlaces" xml:space="preserve">
-    <value>Scarlett looks in EmuDeck's ROM folders, RetroArch's playlists, and the game folders set in Dolphin, PCSX2, DuckStation, PPSSPP, Cemu, RPCS3, Ryujinx and xemu.</value>
+    <value>Scarlett looks in EmuDeck's and RetroBat's ROM folders, RetroArch's playlists, and the game folders set in Dolphin, PCSX2, DuckStation, PPSSPP, Cemu, RPCS3, Ryujinx and xemu.</value>
     <comment>ShellPage.Emulation.cs</comment>
   </data>
   <data name="AddAllEmulatedGames" xml:space="preserve">

@@ -2636,7 +2636,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="AddEmulatedGames2Description" xml:space="preserve">
-    <value>ألعاب على هذا الجهاز لـ EmuDeck وRetroArch وDolphin ومحاكيات أخرى</value>
+    <value>ألعاب على هذا الجهاز لـ EmuDeck وRetroBat وRetroArch وDolphin ومحاكيات أخرى</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ChooseAPlatform" xml:space="preserve">
@@ -2660,7 +2660,7 @@
     <comment>ShellPage.Emulation.cs</comment>
   </data>
   <data name="EmulatedSearchPlaces" xml:space="preserve">
-    <value>يبحث Scarlett في مجلدات ROM في EmuDeck، وقوائم تشغيل RetroArch، ومجلدات الألعاب المحددة في Dolphin وPCSX2 وDuckStation وPPSSPP وCemu وRPCS3 وRyujinx وxemu.</value>
+    <value>يبحث Scarlett في مجلدات ROM في EmuDeck وRetroBat، وقوائم تشغيل RetroArch، ومجلدات الألعاب المحددة في Dolphin وPCSX2 وDuckStation وPPSSPP وCemu وRPCS3 وRyujinx وxemu.</value>
     <comment>ShellPage.Emulation.cs</comment>
   </data>
   <data name="AddAllEmulatedGames" xml:space="preserve">

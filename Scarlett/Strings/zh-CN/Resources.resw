@@ -2636,7 +2636,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="AddEmulatedGames2Description" xml:space="preserve">
-    <value>此设备上找到的适用于 EmuDeck、RetroArch、Dolphin 和其他模拟器的游戏</value>
+    <value>此设备上找到的适用于 EmuDeck、RetroBat、RetroArch、Dolphin 和其他模拟器的游戏</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ChooseAPlatform" xml:space="preserve">
@@ -2660,7 +2660,7 @@
     <comment>ShellPage.Emulation.cs</comment>
   </data>
   <data name="EmulatedSearchPlaces" xml:space="preserve">
-    <value>Scarlett 会查找 EmuDeck 的 ROM 文件夹、RetroArch 的游戏列表，以及在 Dolphin、PCSX2、DuckStation、PPSSPP、Cemu、RPCS3、Ryujinx 和 xemu 中设置的游戏文件夹。</value>
+    <value>Scarlett 会查找 EmuDeck 和 RetroBat 的 ROM 文件夹、RetroArch 的游戏列表，以及在 Dolphin、PCSX2、DuckStation、PPSSPP、Cemu、RPCS3、Ryujinx 和 xemu 中设置的游戏文件夹。</value>
     <comment>ShellPage.Emulation.cs</comment>
   </data>
   <data name="AddAllEmulatedGames" xml:space="preserve">
