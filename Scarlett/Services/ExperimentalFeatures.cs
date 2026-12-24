@@ -40,6 +40,21 @@ namespace Scarlett.Services
         /// </summary>
         GraphicsDriverRepair,
         /// <summary>
+        /// Controls per game: Mouse controls with their layouts and the offer on the loading screen.
+        /// Off, a game's options have the Desktop controls switch instead, as in 0.2.8, and only that counts.
+        /// </summary>
+        MouseControls,
+        /// <summary>
+        /// Steam messages on the Friends page: Settings → Accounts → Steam chat, the page that offers it beside a Steam
+        /// friend, and its connection. Off, Steam friends stay in the list.
+        /// </summary>
+        SteamChat,
+        /// <summary>
+        /// Epic messages on the Friends page: Settings → Accounts → Epic chat, the page that offers it beside an Epic
+        /// friend, its connection and its signing key. Off, the key is deleted from this device; Epic friends stay in the list.
+        /// </summary>
+        EpicChat,
+        /// <summary>
         /// Legion Go 2: Settings → Controller → Quicker trackpad, the start of a stroke that Windows leaves out
         /// (TrackpadStart). Off, the trackpad is read by nobody and nothing is sent, whatever was chosen.
         /// </summary>

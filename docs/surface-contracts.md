@@ -224,6 +224,7 @@ Actions:
 | `launch.prompt.answer` | | Press the prompt's button picked. | Yes, with a prompt |
 | `launch.window.show` | | Show the launcher's own window. | Yes, when offered |
 | `launch.window.back` | | Back to the loading screen from that window. | Yes, while it shows |
+| `launch.mouse-controls` | | Take the offer of Mouse controls on the hint line, then go through their layouts and off. | |
 
 ## Settings (`settings`)
 

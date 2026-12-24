@@ -240,11 +240,11 @@ namespace Scarlett.Pages
         {
             if (FpsService.SetupRunning) return;
             ShowToast(L10n.Get("ApproveAdminPromptFrameCounter"), NoticeKind.Working);
-            FpsSetupResult? result;
+            FpsSetupOutcome? result;
             try { result = await FpsService.SetupAsync(); }
-            catch (Exception ex) { DebugLogger.Log("[FPS] setup crashed: " + ex.Message); result = FpsSetupResult.Failed; }
-            if (result is not FpsSetupResult r) { _notice.Hide(); return; }
-            ShowToast(CommandCenterBridge.FpsSetupMessage(r) ?? L10n.Get("FrameCounterSetUpSignOutOrRestart"), r == FpsSetupResult.Failed ? NoticeKind.Error : NoticeKind.Info);
+            catch (Exception ex) { DebugLogger.Log("[FPS] setup crashed: " + ex.Message); result = new(FpsSetupResult.Failed, FpsSetupProblem.Other); }
+            if (result is not FpsSetupOutcome r) { _notice.Hide(); return; }
+            ShowToast(CommandCenterBridge.FpsSetupMessage(r) ?? L10n.Get("FrameCounterSetUpSignOutOrRestart"), r.Result == FpsSetupResult.Failed ? NoticeKind.Error : NoticeKind.Info);
             ActiveSettings?.Rebuild();
             RefreshGameMenuPerformance();
         }
@@ -292,15 +292,29 @@ namespace Scarlett.Pages
         /// <summary>The place <see cref="GoTo"/> takes for Settings → Controller on the Desktop map.</summary>
         private const string DesktopMapPlace = "desktopControls";
 
-        /// <summary>"Change the layout" on the layout card (raised on the UI thread): Scarlett to the front on the Desktop map.</summary>
-        private void OnDesktopLayoutRequested() => App.ShowTabFromRedirect(DesktopMapPlace);
+        /// <summary>The game whose Mouse controls <see cref="DesktopMapPlace"/> opens on; null for the Desktop map. Taken once.</summary>
+        private string? _layoutGame;
+
+        /// <summary>
+        /// "Change the layout" on the layout card (raised on the UI thread): Scarlett to the front on the Desktop map, or on
+        /// the Mouse controls of the game the card was open over.
+        /// </summary>
+        private void OnDesktopLayoutRequested(string? gameKey)
+        {
+            _layoutGame = gameKey;
+            App.ShowTabFromRedirect(DesktopMapPlace);
+        }
 
         /// <summary>
         /// Settings → Controller with the Desktop map on the picture page. Called by <see cref="GoTo"/> after it closed
-        /// every panel, so Settings opens fresh (and its closing puts the map underneath back, as always).
+        /// every panel, so Settings opens fresh (and its closing puts the map underneath back, as always). For a game the
+        /// layout card was open over: its Controls page instead, as from its options.
         /// </summary>
         private void OpenDesktopMapSettings()
         {
+            var game = _layoutGame is { } key ? LibraryService.Games.FirstOrDefault(g => g.Key == key) : null;
+            _layoutGame = null;
+            if (game != null) { _controllerPages.OpenGameControls(game); return; }
             ControllerMap.EditingDesktop = true;
             OpenSettingsAt(new SettingsView.Position(SettingsViewModel.ControllerId, null, true, new Dictionary<string, string>()));
         }

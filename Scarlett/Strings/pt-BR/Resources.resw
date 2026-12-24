@@ -4260,6 +4260,10 @@ Menu · M    Exibir · V</value>
     <value>Não alterado (o aviso de administrador foi recusado ou falhou)</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="NotChangedBlockedBySecurity" xml:space="preserve">
+    <value>Não alterado (o Windows ou seu software de segurança bloqueou)</value>
+    <comment>ControlSwitchFlow.cs: antivirus or a Windows policy stopped the admin step from running, before or after its prompt</comment>
+  </data>
   <data name="EasiestTakesOverTheLaunchersSignIn" xml:space="preserve">
     <value>Mais fácil: assume o login do launcher neste dispositivo, sem digitar nada. O launcher se desconecta.</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -6724,9 +6728,25 @@ Menu · M    Exibir · V</value>
     <value>Contador de FPS não configurado: o aviso de administrador foi recusado.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FrameCounterSetupNoAccess" xml:space="preserve">
-    <value>Contador de FPS não configurado: o Windows não deu à sua conta acesso aos eventos gráficos.</value>
+  <data name="FrameCounterSetupStopped" xml:space="preserve">
+    <value>Contador de FPS não configurado: algo neste dispositivo interrompeu a configuração, provavelmente um programa de segurança ou uma restrição do PowerShell. Permita-a ali e tente de novo.</value>
+    <comment>ShellPage.OverlaySettings.cs — the approved setup command was stopped before it was done</comment>
+  </data>
+  <data name="FrameCounterSetupRefused" xml:space="preserve">
+    <value>Contador de FPS não configurado: o Windows não permitiu alterar as permissões dele, mesmo com a sua aprovação. Um programa de segurança ou uma política pode estar protegendo-as.</value>
+    <comment>ShellPage.OverlaySettings.cs — the command ran, and Windows refused the change</comment>
+  </data>
+  <data name="FrameCounterSetupStillRefused" xml:space="preserve">
+    <value>A configuração foi concluída, mas o Windows ainda não deixa o Scarlett ler os quadros. Reinicie o dispositivo e tente de novo.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupBusy" xml:space="preserve">
+    <value>Contador de FPS indisponível no momento: o Windows não consegue iniciar outra gravação dos eventos dele. Feche outras sobreposições e apps de monitoramento, ou reinicie, e tente de novo.</value>
+    <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
+  </data>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>Contador de FPS não configurado. Envie os detalhes para nós com Relatar um problema em Configurações → Atualizações e sobre.</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>Configurar Suspensão aprimorada</value>
@@ -6979,6 +6999,170 @@ Menu · M    Exibir · V</value>
   <data name="DesktopMapDescription" xml:space="preserve">
     <value>Usado em apps que não são jogos: ponteiro, rolagem e teclas.</value>
     <comment>ShellPage.ControllerPanel.cs</comment>
+  </data>
+  <data name="GameControls" xml:space="preserve">
+    <value>Controles</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsDetail" xml:space="preserve">
+    <value>Os dele ou controles de mouse</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwn" xml:space="preserve">
+    <value>Do próprio jogo</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwnDetail" xml:space="preserve">
+    <value>O jogo recebe o controle como ele é. As mudanças no mapa do controle dele continuam valendo.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControls" xml:space="preserve">
+    <value>Controles de mouse</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsDetail" xml:space="preserve">
+    <value>O controle funciona como mouse e teclado neste jogo. Para jogos feitos para mouse, como os de construir cidades, e para um navegador adicionado à aba Jogos.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsIn0" xml:space="preserve">
+    <value>Controles de mouse em {0}</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsPillOn0" xml:space="preserve">
+    <value>Layout {0} · segure Menu para ver</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsPillAntiCheat0" xml:space="preserve">
+    <value>Desligados: {0} tem anti-cheat</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsAntiCheat" xml:space="preserve">
+    <value>Este jogo tem anti-cheat, que pode interpretar como trapaça os comandos de mouse e teclado enviados por um programa.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsActTwice" xml:space="preserve">
+    <value>A Steam indica que este jogo tem suporte a controle, então um botão pode agir duas vezes: no jogo e como mouse ou teclado.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsSteamInput" xml:space="preserve">
+    <value>Se o Steam Input estiver ativado para este jogo, um botão pode agir duas vezes. Você pode desativá-lo na Steam, nas propriedades do jogo, em Controle.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsUnchecked" xml:space="preserve">
+    <value>O Scarlett não conseguiu verificar se este jogo tem anti-cheat. Deixe desligado em jogos online.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayout" xml:space="preserve">
+    <value>Layout</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilder" xml:space="preserve">
+    <value>Construir cidades</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilderDetail" xml:space="preserve">
+    <value>O analógico direito move o ponteiro e o esquerdo o mapa (W A S D). RT clica, LT é o clique direito, A é Espaço, B é Esc, LB e RB dão zoom com a roda e o direcional tem de 1 a 4.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDown" xml:space="preserve">
+    <value>Visão de cima</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDownDetail" xml:space="preserve">
+    <value>O analógico esquerdo anda (W A S D) e o direito mira em volta do personagem. RT clica, LT é o clique direito, A é Espaço, X é R, Y é F, LB e RB são Q e E. O ponteiro fica em volta do personagem: nos menus, use o trackpad ou a tela sensível ao toque, ou coloque o analógico direito em Ponteiro.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktop" xml:space="preserve">
+    <value>Igual à área de trabalho</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktopDetail" xml:space="preserve">
+    <value>O mapa da área de trabalho, como nos apps que não são jogos. Para um navegador ou player adicionado à aba Jogos.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChangeTo0" xml:space="preserve">
+    <value>Mudar para {0}? Os botões e analógicos que você mudou voltam aos do layout.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutUse" xml:space="preserve">
+    <value>Mudar</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChanges" xml:space="preserve">
+    <value>Suas mudanças</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtons" xml:space="preserve">
+    <value>Botões</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtonsDetail" xml:space="preserve">
+    <value>Defina o que cada botão faz neste jogo, na imagem do controle.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseStickAim" xml:space="preserve">
+    <value>Mirar em volta do personagem</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseAimReach" xml:space="preserve">
+    <value>Distância do personagem</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReachDetail" xml:space="preserve">
+    <value>A que distância do personagem o ponteiro fica. Em 100%, chega à borda mais próxima da tela.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterX" xml:space="preserve">
+    <value>Personagem, esquerda ou direita</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterY" xml:space="preserve">
+    <value>Personagem, acima ou abaixo</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterDetail" xml:space="preserve">
+    <value>Onde o personagem fica em relação ao meio da tela. Mude se a mira estiver deslocada para um lado.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReturns" xml:space="preserve">
+    <value>Ponteiro volta ao personagem ao soltar</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutReset" xml:space="preserve">
+    <value>Voltar ao layout</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutResetDetail" xml:space="preserve">
+    <value>Cada botão e analógico faz o que está no layout. Velocidades e mira ficam.</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseFunctionLayout0" xml:space="preserve">
+    <value>{0} (layout)</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseWheelUp" xml:space="preserve">
+    <value>Roda para cima</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseWheelDown" xml:space="preserve">
+    <value>Roda para baixo</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseControlsGames" xml:space="preserve">
+    <value>Jogos com controles de mouse</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsOffer" xml:space="preserve">
+    <value>A Steam não indica suporte a controle para este jogo  ·  pressione X para os controles de mouse</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOn0" xml:space="preserve">
+    <value>Controles de mouse ligados: {0}  ·  pressione X para mudar</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOff" xml:space="preserve">
+    <value>Controles de mouse desligados  ·  pressione X para ligar</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
   </data>
   <data name="OutsideGames" xml:space="preserve">
     <value>Fora dos jogos</value>
@@ -9113,6 +9297,259 @@ Menu · M    Exibir · V</value>
     <value>Driver gráfico</value>
     <comment>UpdatesSettingsRows.Drivers.cs: the installed graphics driver version, shown when no newer one is offered</comment>
   </data>
+  <data name="GraphicsMakersNewestMade012" xml:space="preserve">
+    <value>Você tem o driver mais recente da {0}. Ele foi criado em {1} e publicado em {2}, então executar de novo o instalador da {0} não muda nada.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a month and year, {2} a date</comment>
+  </data>
+  <data name="GraphicsMakersNewest0" xml:space="preserve">
+    <value>Você tem o driver mais recente da {0}. Executar de novo o instalador da {0} não muda nada.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="GraphicsNewerThanMakers01" xml:space="preserve">
+    <value>Mais recente que o da lista da {0}, {1}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a version</comment>
+  </data>
+  <data name="GraphicsMakerLists01" xml:space="preserve">
+    <value>Na lista da {0} está {1}, que não pode ser comparado com o seu.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a version</comment>
+  </data>
+  <data name="GraphicsMakerDidntAnswer0" xml:space="preserve">
+    <value>A lista de drivers da {0} não respondeu, então pode haver um mais recente. O Scarlett tenta de novo mais tarde.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="GraphicsNotListed0" xml:space="preserve">
+    <value>No momento, a lista da {0} não inclui nenhum driver gráfico para este portátil.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="WindowsUpdateDidntAnswer" xml:space="preserve">
+    <value>O Windows Update não respondeu.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="AmdOwnDriversNotOffered" xml:space="preserve">
+    <value>Os drivers da própria AMD não são oferecidos: a AMD não dá suporte a eles em portáteis.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="MakerListDidntAnswer0" xml:space="preserve">
+    <value>A lista da {0} não respondeu</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo; the last check follows after a dot</comment>
+  </data>
+  <data name="AmdSoftwareComesWithDriver" xml:space="preserve">
+    <value>O app da AMD. Ele vem com o driver gráfico; atualizar só o app não atualiza o driver.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under AMD Software's version</comment>
+  </data>
+  <data name="DriverPosted0" xml:space="preserve">
+    <value>publicado em {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the day the maker posted a driver, a date</comment>
+  </data>
+  <data name="DriverMade0" xml:space="preserve">
+    <value>criado em {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the day a driver was made, a date</comment>
+  </data>
+  <data name="DriverFetching" xml:space="preserve">
+    <value>baixando em segundo plano</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverReady" xml:space="preserve">
+    <value>baixado</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="GraphicsInstallWarning" xml:space="preserve">
+    <value>A tela pode ficar preta por um minuto durante a instalação. Se ela não voltar, segure o botão liga/desliga até o portátil desligar e depois ligue-o de novo.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under a graphics driver, before it is installed</comment>
+  </data>
+  <data name="DriverNowRunning0" xml:space="preserve">
+    <value>Agora usando {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverNowRunningRestart0" xml:space="preserve">
+    <value>Agora usando {0}. Reinicie para concluir.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverStillRunningUntilRestart0" xml:space="preserve">
+    <value>Ainda usando {0} até você reiniciar</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverAfterRestartMissing0" xml:space="preserve">
+    <value>{0}: o Windows não encontra o dispositivo desde a reinicialização. Veja Configurações → Atualizações e sobre → Drivers.</value>
+  </data>
+  <data name="DriverMissing" xml:space="preserve">
+    <value>O Windows não encontra este dispositivo desde a reinicialização</value>
+  </data>
+  <data name="DriverMissingPutBack0" xml:space="preserve">
+    <value>O Windows não encontra este dispositivo desde a reinicialização. Restaure o driver anterior, {0}.</value>
+  </data>
+  <data name="DriverUnchanged0" xml:space="preserve">
+    <value>O instalador terminou, mas o driver ainda é {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverInstalledWithoutEffect" xml:space="preserve">
+    <value>Já foi instalado antes, mas o driver não mudou</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverEarlierPutBack" xml:space="preserve">
+    <value>O driver novo não funcionou, então o Scarlett restaurou o anterior</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverEarlierPutBackRestart" xml:space="preserve">
+    <value>O driver novo não funcionou, então o Scarlett restaurou o anterior. Reinicie para concluir.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverLeftBroken" xml:space="preserve">
+    <value>O Windows ainda relata um problema com este dispositivo. Reinicie e depois use Restaurar abaixo, se aparecer.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverProblem" xml:space="preserve">
+    <value>O Windows relata um problema com este driver</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverProblemPutBack0" xml:space="preserve">
+    <value>O Windows relata um problema com este driver. Restaure o anterior, {0}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverAfterRestartRunning01" xml:space="preserve">
+    <value>{0}: agora usando {1}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name, {1} a version</comment>
+  </data>
+  <data name="DriverAfterRestartUnchanged01" xml:space="preserve">
+    <value>{0}: o instalador terminou, mas o driver ainda é {1}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name, {1} a version</comment>
+  </data>
+  <data name="DriverAfterRestartProblem0" xml:space="preserve">
+    <value>{0}: o Windows relata um problema com o driver novo. Restaure o anterior em Configurações → Atualizações e sobre → Drivers.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name</comment>
+  </data>
+  <data name="DriverAfterRestartProblemNoneKept0" xml:space="preserve">
+    <value>{0}: o Windows relata um problema com o driver novo.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name</comment>
+  </data>
+  <data name="RepairGraphicsDriver" xml:space="preserve">
+    <value>Reparar o driver gráfico</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the Drivers page: the row, and the title of its question</comment>
+  </data>
+  <data name="RepairGraphicsDetail0" xml:space="preserve">
+    <value>Exclui o driver gráfico e instala de novo o da {0}. Para um driver danificado ou com mau funcionamento, não para obter um mais recente.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under it. {0}: Lenovo</comment>
+  </data>
+  <data name="Repair" xml:space="preserve">
+    <value>Reparar</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: its button</comment>
+  </data>
+  <data name="RepairRestartFirst" xml:space="preserve">
+    <value>Reinicie primeiro: um driver está aguardando a reinicialização</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: why the repair can't start</comment>
+  </data>
+  <data name="RepairWhat" xml:space="preserve">
+    <value>O que faz</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairWhat012" xml:space="preserve">
+    <value>Baixa e verifica o driver {1} da {0} e guarda uma cópia do seu ({2}). Depois exclui o driver gráfico, junto com as cópias antigas armazenadas dele, e instala o da {0}. Se isso falhar, a sua cópia é restaurada.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: Lenovo, {1}: its version, {2}: the installed version</comment>
+  </data>
+  <data name="RepairScreen" xml:space="preserve">
+    <value>A tela pode ficar preta</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairScreenDetail" xml:space="preserve">
+    <value>Ela pode continuar preta, piscar ou ficar desfocada por vários minutos. Deixe o portátil no carregador e não o desligue. Pode ser preciso reiniciar no final: o Scarlett pergunta antes.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNoPicture" xml:space="preserve">
+    <value>Se a imagem não voltar</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairNoPictureDetail" xml:space="preserve">
+    <value>Espere 20 minutos. Depois segure o botão liga/desliga até o portátil desligar e ligue-o de novo. Se o driver ainda não funcionar, use Restaurar em Configurações → Atualizações e sobre → Drivers.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairAmdSoftware" xml:space="preserve">
+    <value>AMD Software</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairAmdSoftwareDetail" xml:space="preserve">
+    <value>O app continua instalado, mas pode fechar. As configurações gráficas dele, como RSR, AFMF, cores e configurações de jogos específicos, podem voltar ao padrão.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNow" xml:space="preserve">
+    <value>Reparar agora</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: starts the repair</comment>
+  </data>
+  <data name="RepairNowDetail" xml:space="preserve">
+    <value>Em seguida, o Windows pede permissão</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under Repair now</comment>
+  </data>
+  <data name="RepairDone" xml:space="preserve">
+    <value>Driver gráfico instalado de novo</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the repair worked</comment>
+  </data>
+  <data name="RepairDone0" xml:space="preserve">
+    <value>Driver gráfico instalado de novo. Agora usando {0}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: version</comment>
+  </data>
+  <data name="RepairDoneRestart" xml:space="preserve">
+    <value>Driver gráfico instalado de novo. Reinicie para concluir.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairFinishesAtRestart" xml:space="preserve">
+    <value>O driver recém-instalado está pronto, mas o Windows só começa a usá-lo depois de reiniciar. O Scarlett o verifica nesse momento e oferece Restaurar se ele não funcionar.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairEarlierPutBack" xml:space="preserve">
+    <value>O driver recém-instalado não funcionou, então o Scarlett restaurou o que você tinha</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairEarlierPutBackRestart" xml:space="preserve">
+    <value>O driver recém-instalado não funcionou, então o Scarlett restaurou o que você tinha. Reinicie para concluir.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairMakersIsNewer0" xml:space="preserve">
+    <value>O da {0} é mais recente que o seu.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairMakersIsOlder0" xml:space="preserve">
+    <value>O da {0} é mais antigo que o seu.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairLeftBroken0" xml:space="preserve">
+    <value>O driver gráfico não está funcionando agora (código de problema do Windows: {0}). Reinicie e depois use Restaurar em Configurações → Atualizações e sobre → Drivers.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairLeftBroken" xml:space="preserve">
+    <value>O driver gráfico não está funcionando agora. Reinicie e depois use Restaurar em Configurações → Atualizações e sobre → Drivers.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotUnpacked0" xml:space="preserve">
+    <value>Nada foi removido: não foi possível descompactar e verificar o pacote da {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: Lenovo</comment>
+  </data>
+  <data name="RepairNoRoom" xml:space="preserve">
+    <value>Nada foi alterado: a unidade do Windows precisa de cerca de 8 GB livres</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNoCopy" xml:space="preserve">
+    <value>Nada foi alterado: não foi possível copiar antes o driver em uso</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairSharedDriver" xml:space="preserve">
+    <value>Nada foi alterado: outra placa de vídeo usa o mesmo driver</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotRemoved" xml:space="preserve">
+    <value>O Windows não excluiu o driver. Ele continua em uso e funciona.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairHeldBack" xml:space="preserve">
+    <value>Nada foi alterado: um jogo foi iniciado, um download começou ou o carregador foi desconectado</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotStarted" xml:space="preserve">
+    <value>Nada foi alterado: não foi possível iniciar o reparo</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="NoRestorePoint" xml:space="preserve">
+    <value>Não há um novo ponto de restauração: o Windows cria no máximo um por dia, e nenhum se a Proteção do Sistema estiver desativada.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: after a repair</comment>
+  </data>
   <data name="Limit0Device1" xml:space="preserve">
     <value>Limite {0} W · dispositivo {1} W</value>
   </data>
@@ -10665,15 +11102,6 @@ Menu · M    Exibir · V</value>
   <data name="ChatBack" xml:space="preserve">
     <value>Voltar aos amigos</value>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>Chat do Steam</value>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>Responder no chat do Steam</value>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>As mensagens com {0} ficam no chat do Steam, que abre aqui no Scarlett.</value>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>O Scarlett ainda não consegue mostrar mensagens da {0}.</value>
   </data>
@@ -10771,7 +11199,7 @@ Menu · M    Exibir · V</value>
     <value>Não enviada: mensagens demais de uma vez. Espere um pouco.</value>
   </data>
   <data name="ChatStoppedRefused0" xml:space="preserve">
-    <value>{0} recusou</value>
+    <value>{0} não deixou o Scarlett acessar seu chat</value>
   </data>
   <data name="ChatStoppedTooMuch0" xml:space="preserve">
     <value>{0} diz que recebeu pedidos demais</value>
@@ -10785,8 +11213,104 @@ Menu · M    Exibir · V</value>
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>Não foi possível acessar {0}</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>O Scarlett se conectou a {0} muitas vezes. Tente novamente em uma hora</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>O Scarlett parou e não tentará de novo sozinho.</value>
+  </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>Chat do Steam (experimental)</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>Leia e responda aos amigos do Steam na página Amigos. Não é oficial e os termos do Steam não permitem.</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>Vincule sua conta do Steam primeiro</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>Conversar com amigos do Steam no Scarlett</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>Não é oficial e os termos do Steam não permitem</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>O Steam pode limitar uma conta que use isso. Não conhecemos nenhum caso. Pode parar de funcionar a qualquer momento.</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>Os amigos veem você online no Steam enquanto a página Amigos está aberta</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>Também se você tinha escolhido Invisível. Você pode desativar isso abaixo; as mensagens talvez não cheguem.</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>Também se você tinha escolhido Invisível. Você pode mudar isso em Configurações → Contas.</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>Usa o login do Steam que você já tem</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>O Scarlett não salva senhas ou chaves novas, nem mensagens: só quando você abriu cada conversa pela última vez.</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>Conectado só enquanto a página Amigos está aberta</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>Nunca enquanto você joga. Você pode desativar de novo aqui.</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>Mostrar que estou online no Steam</value>
+  </data>
+  <data name="EpicChatExperimental" xml:space="preserve">
+    <value>Chat da Epic (experimental)</value>
+  </data>
+  <data name="EpicChatDescription" xml:space="preserve">
+    <value>Leia e responda aos amigos da Epic na página Amigos. Não é oficial nem aprovado pela Epic.</value>
+  </data>
+  <data name="EpicChatNeedsAccount" xml:space="preserve">
+    <value>Entre primeiro na Epic Games</value>
+  </data>
+  <data name="EpicChatTitle" xml:space="preserve">
+    <value>Conversar com amigos da Epic no Scarlett</value>
+  </data>
+  <data name="EpicChatRisk" xml:space="preserve">
+    <value>Não é oficial nem aprovado pela Epic</value>
+  </data>
+  <data name="EpicChatRiskBody" xml:space="preserve">
+    <value>A Epic pode limitar uma conta que use isso. Não conhecemos nenhum caso. Pode parar de funcionar a qualquer momento.</value>
+  </data>
+  <data name="EpicChatKey" xml:space="preserve">
+    <value>Sua primeira mensagem adiciona uma chave à sua conta da Epic</value>
+  </data>
+  <data name="EpicChatKeyBody" xml:space="preserve">
+    <value>A Epic precisa dela para aceitar mensagens. Não dá para remover: ela expira sozinha após 60 dias. Enquanto você continuar escrevendo, outra é adicionada a cada 30 dias, mais ou menos. Ler não adiciona nada.</value>
+  </data>
+  <data name="EpicChatStored" xml:space="preserve">
+    <value>A chave fica no armazenamento seguro do Windows</value>
+  </data>
+  <data name="EpicChatStoredBody" xml:space="preserve">
+    <value>Ao desativar, ela é apagada de lá e ninguém pode usá-la. O Scarlett não salva mensagens, só quando você abriu cada conversa pela última vez.</value>
+  </data>
+  <data name="EpicChatOpenBody" xml:space="preserve">
+    <value>Nunca enquanto você joga. O filtro de palavras da Epic não é aplicado aqui. Você pode desativar de novo aqui.</value>
+  </data>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>O filtro de palavras da Epic não é aplicado aqui. Você pode desativar o chat em Configurações → Contas.</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>O Scarlett não tentará de novo sozinho. Tente mais tarde ou converse no aplicativo da {0}.</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>Entre de novo na {0} em Configurações → Contas e tente outra vez.</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>Você ou seus pais podem mudar isso na sua conta da {0}. Depois, tente outra vez.</value>
+  </data>
+  <data name="EpicChatKeyNotDeleted" xml:space="preserve">
+    <value>O chat da Epic está desativado, mas o Windows não conseguiu apagar a chave. Ative e desative para tentar de novo.</value>
+  </data>
+  <data name="ChatStoppedOff0" xml:space="preserve">
+    <value>O chat de texto está desativado nas suas configurações da {0}</value>
   </data>
   <data name="XboxChat" xml:space="preserve">
     <value>Chat do Xbox</value>

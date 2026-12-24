@@ -4261,6 +4261,10 @@ X / Y · X / Y
     <value>未更改（管理员提示被拒绝或未成功）</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="NotChangedBlockedBySecurity" xml:space="preserve">
+    <value>未更改（被 Windows 或您的安全软件阻止）</value>
+    <comment>ControlSwitchFlow.cs: antivirus or a Windows policy stopped the admin step from running, before or after its prompt</comment>
+  </data>
   <data name="EasiestTakesOverTheLaunchersSignIn" xml:space="preserve">
     <value>最省事：接管本机上启动器的登录，无需输入。启动器会退出登录。</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -6726,9 +6730,25 @@ X / Y · X / Y
     <value>帧率计数器未设置：管理员提示被拒绝。</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FrameCounterSetupNoAccess" xml:space="preserve">
-    <value>帧率计数器未设置：Windows 未授予您的账户访问图形事件的权限。</value>
+  <data name="FrameCounterSetupStopped" xml:space="preserve">
+    <value>帧率计数器未设置：此设备上的某个程序或限制中止了设置，很可能是安全软件或 PowerShell 限制。请在那里允许它，然后重试。</value>
+    <comment>ShellPage.OverlaySettings.cs — the approved setup command was stopped before it was done</comment>
+  </data>
+  <data name="FrameCounterSetupRefused" xml:space="preserve">
+    <value>帧率计数器未设置：即使您已批准，Windows 仍拒绝更改其权限。安全软件或策略可能在保护这些权限。</value>
+    <comment>ShellPage.OverlaySettings.cs — the command ran, and Windows refused the change</comment>
+  </data>
+  <data name="FrameCounterSetupStillRefused" xml:space="preserve">
+    <value>设置已完成，但 Windows 仍不允许 Scarlett 读取帧数。请重启设备，然后重试。</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupBusy" xml:space="preserve">
+    <value>帧率计数器暂时不可用：Windows 无法再启动一个事件记录。请关闭其他叠加层和监控应用，或重启设备，然后重试。</value>
+    <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
+  </data>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>帧率计数器未设置。请在设置 → 更新和关于中用报告问题把详情发送给我们。</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>设置增强睡眠</value>
@@ -6981,6 +7001,170 @@ X / Y · X / Y
   <data name="DesktopMapDescription" xml:space="preserve">
     <value>用于非游戏应用：指针、滚动和按键。</value>
     <comment>ShellPage.ControllerPanel.cs</comment>
+  </data>
+  <data name="GameControls" xml:space="preserve">
+    <value>操控方式</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsDetail" xml:space="preserve">
+    <value>游戏自带或鼠标操控</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwn" xml:space="preserve">
+    <value>游戏自带</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwnDetail" xml:space="preserve">
+    <value>游戏直接使用控制器。对其控制器映射所做的更改仍然有效。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControls" xml:space="preserve">
+    <value>鼠标操控</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsDetail" xml:space="preserve">
+    <value>控制器在此游戏中用作鼠标和键盘。适用于为鼠标设计的游戏（如城市建造类），以及添加到「游戏」标签页的浏览器。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsIn0" xml:space="preserve">
+    <value>{0} 的鼠标操控</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsPillOn0" xml:space="preserve">
+    <value>{0}布局 · 按住 菜单键 查看布局</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsPillAntiCheat0" xml:space="preserve">
+    <value>已关闭：{0} 带有反作弊</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsAntiCheat" xml:space="preserve">
+    <value>此游戏带有反作弊，可能会把程序发出的鼠标和键盘输入当作作弊。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsActTwice" xml:space="preserve">
+    <value>Steam 显示此游戏支持控制器，因此一个按键可能会生效两次：一次在游戏中，一次作为鼠标或键盘。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsSteamInput" xml:space="preserve">
+    <value>如果此游戏开启了 Steam Input，一个按键可能会生效两次。您可以在 Steam 的游戏属性中的“控制器”下将其关闭。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsUnchecked" xml:space="preserve">
+    <value>Scarlett 无法检查此游戏是否带有反作弊。在线游戏中请保持关闭。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayout" xml:space="preserve">
+    <value>布局</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilder" xml:space="preserve">
+    <value>城市建造</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilderDetail" xml:space="preserve">
+    <value>右摇杆移动指针，左摇杆移动地图（W A S D）。RT 单击，LT 右键单击，A 为空格，B 为 Esc，LB 和 RB 用滚轮缩放，十字键为 1 到 4。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDown" xml:space="preserve">
+    <value>俯视角</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDownDetail" xml:space="preserve">
+    <value>左摇杆行走（W A S D），右摇杆围绕角色瞄准。RT 单击，LT 右键单击，A 为空格，X 为 R，Y 为 F，LB 和 RB 为 Q 和 E。指针始终在角色周围：在菜单中请使用触控板或触摸屏，或将右摇杆设为“指针”。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktop" xml:space="preserve">
+    <value>与桌面相同</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktopDetail" xml:space="preserve">
+    <value>使用桌面映射，与非游戏应用相同。适用于添加到「游戏」标签页的浏览器或播放器。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChangeTo0" xml:space="preserve">
+    <value>切换到{0}？您更改过的按键和摇杆将恢复为布局的设置。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutUse" xml:space="preserve">
+    <value>切换</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChanges" xml:space="preserve">
+    <value>您的更改</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtons" xml:space="preserve">
+    <value>按键</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtonsDetail" xml:space="preserve">
+    <value>在控制器图片上设置每个按键在此游戏中的功能。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseStickAim" xml:space="preserve">
+    <value>围绕角色瞄准</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseAimReach" xml:space="preserve">
+    <value>与角色的距离</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReachDetail" xml:space="preserve">
+    <value>指针与角色的距离。100% 时到达较近的屏幕边缘。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterX" xml:space="preserve">
+    <value>角色左右位置</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterY" xml:space="preserve">
+    <value>角色上下位置</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterDetail" xml:space="preserve">
+    <value>角色相对于屏幕中央的位置。如果瞄准偏向一侧，请调整。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReturns" xml:space="preserve">
+    <value>松开后指针回到角色</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutReset" xml:space="preserve">
+    <value>恢复为布局设置</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutResetDetail" xml:space="preserve">
+    <value>所有按键和摇杆恢复为布局的设置。速度和瞄准保持不变。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseFunctionLayout0" xml:space="preserve">
+    <value>{0}（布局）</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseWheelUp" xml:space="preserve">
+    <value>滚轮向上</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseWheelDown" xml:space="preserve">
+    <value>滚轮向下</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseControlsGames" xml:space="preserve">
+    <value>使用鼠标操控的游戏</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsOffer" xml:space="preserve">
+    <value>Steam 未列出此游戏支持控制器  ·  按 X 使用鼠标操控</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOn0" xml:space="preserve">
+    <value>鼠标操控已开启：{0}  ·  按 X 切换</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOff" xml:space="preserve">
+    <value>鼠标操控已关闭  ·  按 X 开启</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
   </data>
   <data name="OutsideGames" xml:space="preserve">
     <value>游戏之外</value>
@@ -9455,6 +9639,259 @@ X / Y · X / Y
     <value>显卡驱动</value>
     <comment>UpdatesSettingsRows.Drivers.cs: the installed graphics driver version, shown when no newer one is offered</comment>
   </data>
+  <data name="GraphicsMakersNewestMade012" xml:space="preserve">
+    <value>您已安装{0}的最新驱动。它制作于 {1}，发布于 {2}，因此再次运行{0}的安装程序不会有任何变化。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a month and year, {2} a date</comment>
+  </data>
+  <data name="GraphicsMakersNewest0" xml:space="preserve">
+    <value>您已安装{0}的最新驱动。再次运行{0}的安装程序不会有任何变化。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="GraphicsNewerThanMakers01" xml:space="preserve">
+    <value>比{0}列出的版本（{1}）新。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a version</comment>
+  </data>
+  <data name="GraphicsMakerLists01" xml:space="preserve">
+    <value>{0}列出的是 {1}，无法与您的版本比较。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a version</comment>
+  </data>
+  <data name="GraphicsMakerDidntAnswer0" xml:space="preserve">
+    <value>{0}的驱动列表没有响应，因此可能有较新的驱动。Scarlett 稍后会重试。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="GraphicsNotListed0" xml:space="preserve">
+    <value>{0}目前没有列出适用于此掌机的显卡驱动。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="WindowsUpdateDidntAnswer" xml:space="preserve">
+    <value>Windows Update 没有响应。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="AmdOwnDriversNotOffered" xml:space="preserve">
+    <value>不提供 AMD 自己发布的驱动：AMD 不支持在掌机上使用它们。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="MakerListDidntAnswer0" xml:space="preserve">
+    <value>{0}的列表没有响应</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo; the last check follows after a dot</comment>
+  </data>
+  <data name="AmdSoftwareComesWithDriver" xml:space="preserve">
+    <value>AMD 的应用。它随显卡驱动一起提供；仅更新应用不会更新驱动。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under AMD Software's version</comment>
+  </data>
+  <data name="DriverPosted0" xml:space="preserve">
+    <value>发布于 {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the day the maker posted a driver, a date</comment>
+  </data>
+  <data name="DriverMade0" xml:space="preserve">
+    <value>制作于 {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the day a driver was made, a date</comment>
+  </data>
+  <data name="DriverFetching" xml:space="preserve">
+    <value>正在后台下载</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverReady" xml:space="preserve">
+    <value>已下载</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="GraphicsInstallWarning" xml:space="preserve">
+    <value>安装期间屏幕可能会黑屏一分钟。如果没有恢复，请按住电源键直到掌机关机，然后重新开机。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under a graphics driver, before it is installed</comment>
+  </data>
+  <data name="DriverNowRunning0" xml:space="preserve">
+    <value>当前运行的是 {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverNowRunningRestart0" xml:space="preserve">
+    <value>当前运行的是 {0}。重启即可完成。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverStillRunningUntilRestart0" xml:space="preserve">
+    <value>重启之前仍运行 {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverAfterRestartMissing0" xml:space="preserve">
+    <value>{0}：重启后 Windows 找不到对应的设备。请查看 设置 → 更新和关于 → 驱动程序。</value>
+  </data>
+  <data name="DriverMissing" xml:space="preserve">
+    <value>重启后 Windows 找不到此设备</value>
+  </data>
+  <data name="DriverMissingPutBack0" xml:space="preserve">
+    <value>重启后 Windows 找不到此设备。请还原之前的驱动 {0}。</value>
+  </data>
+  <data name="DriverUnchanged0" xml:space="preserve">
+    <value>安装程序已完成，但驱动仍是 {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverInstalledWithoutEffect" xml:space="preserve">
+    <value>之前安装过，但驱动没有变化</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverEarlierPutBack" xml:space="preserve">
+    <value>新驱动无法正常工作，因此 Scarlett 已还原之前的驱动</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverEarlierPutBackRestart" xml:space="preserve">
+    <value>新驱动无法正常工作，因此 Scarlett 已还原之前的驱动。重启即可完成。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverLeftBroken" xml:space="preserve">
+    <value>Windows 仍报告此设备有问题。请重启，然后使用下方的「还原」（如果有）。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverProblem" xml:space="preserve">
+    <value>Windows 报告此驱动有问题</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverProblemPutBack0" xml:space="preserve">
+    <value>Windows 报告此驱动有问题。请还原之前的驱动 {0}。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverAfterRestartRunning01" xml:space="preserve">
+    <value>{0}：当前运行的是 {1}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name, {1} a version</comment>
+  </data>
+  <data name="DriverAfterRestartUnchanged01" xml:space="preserve">
+    <value>{0}：安装程序已完成，但驱动仍是 {1}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name, {1} a version</comment>
+  </data>
+  <data name="DriverAfterRestartProblem0" xml:space="preserve">
+    <value>{0}：Windows 报告新驱动有问题。请在 设置 → 更新和关于 → 驱动程序 中还原之前的驱动。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name</comment>
+  </data>
+  <data name="DriverAfterRestartProblemNoneKept0" xml:space="preserve">
+    <value>{0}：Windows 报告新驱动有问题。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name</comment>
+  </data>
+  <data name="RepairGraphicsDriver" xml:space="preserve">
+    <value>修复显卡驱动</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the Drivers page: the row, and the title of its question</comment>
+  </data>
+  <data name="RepairGraphicsDetail0" xml:space="preserve">
+    <value>删除显卡驱动，并重新安装{0}的驱动。适用于驱动损坏或工作异常的情况，不用于获取较新的驱动。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under it. {0}: Lenovo</comment>
+  </data>
+  <data name="Repair" xml:space="preserve">
+    <value>修复</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: its button</comment>
+  </data>
+  <data name="RepairRestartFirst" xml:space="preserve">
+    <value>请先重启：有驱动正等待重启</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: why the repair can't start</comment>
+  </data>
+  <data name="RepairWhat" xml:space="preserve">
+    <value>它会做什么</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairWhat012" xml:space="preserve">
+    <value>下载并检查{0}的驱动 {1}，并保留您当前驱动（{2}）的副本。然后删除显卡驱动及其存储的旧副本，并安装{0}的驱动。如果失败，会还原您的副本。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: Lenovo, {1}: its version, {2}: the installed version</comment>
+  </data>
+  <data name="RepairScreen" xml:space="preserve">
+    <value>屏幕可能会黑屏</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairScreenDetail" xml:space="preserve">
+    <value>屏幕可能会持续黑屏、闪烁或模糊几分钟。请让掌机保持接通电源，不要关机。最后可能需要重启：Scarlett 会先询问。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNoPicture" xml:space="preserve">
+    <value>如果画面没有恢复</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairNoPictureDetail" xml:space="preserve">
+    <value>请等待 20 分钟。然后按住电源键直到掌机关机，再重新开机。如果驱动仍无法正常工作，请在 设置 → 更新和关于 → 驱动程序 中使用「还原」。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairAmdSoftware" xml:space="preserve">
+    <value>AMD Software</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairAmdSoftwareDetail" xml:space="preserve">
+    <value>应用会保留，但可能会关闭。其中的图形设置（如 RSR、AFMF、颜色和单个游戏的设置）可能会恢复为默认值。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNow" xml:space="preserve">
+    <value>立即修复</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: starts the repair</comment>
+  </data>
+  <data name="RepairNowDetail" xml:space="preserve">
+    <value>接下来 Windows 会请求许可</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under Repair now</comment>
+  </data>
+  <data name="RepairDone" xml:space="preserve">
+    <value>已重新安装显卡驱动</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the repair worked</comment>
+  </data>
+  <data name="RepairDone0" xml:space="preserve">
+    <value>已重新安装显卡驱动。当前运行的是 {0}。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: version</comment>
+  </data>
+  <data name="RepairDoneRestart" xml:space="preserve">
+    <value>已重新安装显卡驱动。重启即可完成。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairFinishesAtRestart" xml:space="preserve">
+    <value>重新安装的驱动已就位，但 Windows 要在重启后才会开始使用它。届时 Scarlett 会进行检查，如果它无法正常工作，会提供「还原」。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairEarlierPutBack" xml:space="preserve">
+    <value>重新安装的驱动无法正常工作，因此 Scarlett 已还原您原来的驱动</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairEarlierPutBackRestart" xml:space="preserve">
+    <value>重新安装的驱动无法正常工作，因此 Scarlett 已还原您原来的驱动。重启即可完成。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairMakersIsNewer0" xml:space="preserve">
+    <value>{0}的版本比您当前的版本新。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairMakersIsOlder0" xml:space="preserve">
+    <value>{0}的版本比您当前的版本旧。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairLeftBroken0" xml:space="preserve">
+    <value>显卡驱动现在无法工作（Windows 问题代码 {0}）。请重启，然后在 设置 → 更新和关于 → 驱动程序 中使用「还原」。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairLeftBroken" xml:space="preserve">
+    <value>显卡驱动现在无法工作。请重启，然后在 设置 → 更新和关于 → 驱动程序 中使用「还原」。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotUnpacked0" xml:space="preserve">
+    <value>未移除任何内容：无法解压并检查{0}的安装包</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: Lenovo</comment>
+  </data>
+  <data name="RepairNoRoom" xml:space="preserve">
+    <value>未做任何更改：Windows 所在的驱动器需要约 8 GB 可用空间</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNoCopy" xml:space="preserve">
+    <value>未做任何更改：无法先备份正在使用的驱动</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairSharedDriver" xml:space="preserve">
+    <value>未做任何更改：另一块显卡也在使用同一驱动</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotRemoved" xml:space="preserve">
+    <value>Windows 没有删除该驱动。它仍在使用中，并且工作正常。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairHeldBack" xml:space="preserve">
+    <value>未做任何更改：有游戏启动、有下载开始，或电源已断开</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotStarted" xml:space="preserve">
+    <value>未做任何更改：无法开始修复</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="NoRestorePoint" xml:space="preserve">
+    <value>没有新的还原点：Windows 每天最多创建一个，「系统保护」关闭时则不会创建。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: after a repair</comment>
+  </data>
   <data name="Limit0Device1" xml:space="preserve">
     <value>限制 {0} W · 整机 {1} W</value>
   </data>
@@ -10859,15 +11296,6 @@ X / Y · X / Y
   <data name="ChatBack" xml:space="preserve">
     <value>返回好友</value>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>Steam 聊天</value>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>在 Steam 聊天中回复</value>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>与 {0} 的消息在 Steam 自己的聊天中，可直接在 Scarlett 里打开。</value>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>Scarlett 暂时无法显示 {0} 的消息。</value>
   </data>
@@ -10965,7 +11393,7 @@ X / Y · X / Y
     <value>未发送：短时间内消息过多，请稍等。</value>
   </data>
   <data name="ChatStoppedRefused0" xml:space="preserve">
-    <value>{0} 已拒绝</value>
+    <value>{0} 不允许 Scarlett 访问您的聊天</value>
   </data>
   <data name="ChatStoppedTooMuch0" xml:space="preserve">
     <value>{0} 表示请求过于频繁</value>
@@ -10979,8 +11407,104 @@ X / Y · X / Y
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>无法连接到 {0}</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>Scarlett 连接 {0} 过于频繁。请一小时后重试</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett 已停止，不会自动重试。</value>
+  </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>Steam 聊天（实验性）</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>在“好友”页面阅读并回复 Steam 好友的消息。这是非官方功能，Steam 的条款不允许。</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>请先关联您的 Steam 账户</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>在 Scarlett 中与 Steam 好友聊天</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>非官方功能，且 Steam 的条款不允许</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>Steam 可能会限制使用此功能的账户。我们尚不知道有这样的案例。它随时可能停止工作。</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>“好友”页面打开时，好友会看到您在 Steam 上在线</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>即使您之前选择了隐身也是如此。您可以在下方关闭，但之后可能收不到消息。</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>即使您之前选择了隐身也是如此。您可以在“设置 → 账户”中更改。</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>使用您现有的 Steam 登录</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>Scarlett 不会保存新的密码或密钥，也不保存消息，只记录您上次打开对话的时间。</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>仅在“好友”页面打开时连接</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>游戏时绝不连接。您可以随时在此关闭。</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>在 Steam 上显示我为在线</value>
+  </data>
+  <data name="EpicChatExperimental" xml:space="preserve">
+    <value>Epic 聊天（实验性）</value>
+  </data>
+  <data name="EpicChatDescription" xml:space="preserve">
+    <value>在“好友”页面阅读并回复 Epic 好友的消息。这是非官方功能，未经 Epic 认可。</value>
+  </data>
+  <data name="EpicChatNeedsAccount" xml:space="preserve">
+    <value>请先登录 Epic Games</value>
+  </data>
+  <data name="EpicChatTitle" xml:space="preserve">
+    <value>在 Scarlett 中与 Epic 好友聊天</value>
+  </data>
+  <data name="EpicChatRisk" xml:space="preserve">
+    <value>非官方功能，未经 Epic 认可</value>
+  </data>
+  <data name="EpicChatRiskBody" xml:space="preserve">
+    <value>Epic 可能会限制使用此功能的账户。我们尚不知道有这样的案例。它随时可能停止工作。</value>
+  </data>
+  <data name="EpicChatKey" xml:space="preserve">
+    <value>您的第一条消息会向您的 Epic 账户添加一个密钥</value>
+  </data>
+  <data name="EpicChatKeyBody" xml:space="preserve">
+    <value>Epic 需要它才能接受消息。它无法移除：60 天后会自动失效。只要您继续发消息，大约每 30 天会添加一个新的密钥。仅阅读不会添加任何内容。</value>
+  </data>
+  <data name="EpicChatStored" xml:space="preserve">
+    <value>密钥保存在 Windows 安全存储中</value>
+  </data>
+  <data name="EpicChatStoredBody" xml:space="preserve">
+    <value>关闭此功能会将其删除，任何人都无法使用。Scarlett 不保存消息，只记录您上次打开对话的时间。</value>
+  </data>
+  <data name="EpicChatOpenBody" xml:space="preserve">
+    <value>游戏时绝不连接。此处不使用 Epic 的文字过滤。您可以随时在此关闭。</value>
+  </data>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>此处不应用 Epic 的词语过滤。您可以在“设置”→“账户”中再次关闭聊天。</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>Scarlett 不会自动重试。请稍后再试，或在 {0} 自己的应用中聊天。</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>请在“设置”→“账户”中重新登录 {0}，然后重试。</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>您或家长可以在您的 {0} 账户中更改此设置，然后重试。</value>
+  </data>
+  <data name="EpicChatKeyNotDeleted" xml:space="preserve">
+    <value>Epic 聊天已关闭，但 Windows 无法删除其密钥。请再次打开并关闭以重试。</value>
+  </data>
+  <data name="ChatStoppedOff0" xml:space="preserve">
+    <value>您的 {0} 设置中已关闭文字聊天</value>
   </data>
   <data name="XboxChat" xml:space="preserve">
     <value>Xbox 聊天</value>

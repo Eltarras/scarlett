@@ -13,6 +13,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   default on the Experimental channel; turn it off under **Settings → Controller → Adjust vibration and touchpad → Palm
   rejection by Scarlett**. Not tried on a handheld yet.
 
+- **Fixed: a Legion Go 2's trackpad could stay off after a sleep.** Scarlett switches it off while the sleep screen is
+  up. After a wake it tried only once to switch it on again, at a moment when the controller didn't take it yet. Now it
+  keeps trying for over a minute. Tried on a Legion Go 2.
+
 - **Quicker trackpad on the Legion Go 2 (experimental).** Windows leaves out the first tenth of a second of every stroke on
   the Go 2's trackpad, so most quick flicks moved nothing. With this on, Scarlett sends the movement Windows leaves out,
   and stops as soon as Windows moves the pointer itself. Taps and two-finger scrolling stay as they are. It works over
@@ -20,11 +24,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   running, and not over programs that run as administrator. It is on by default on the Experimental channel; turn it off
   under **Settings → Controller → Adjust vibration and touchpad → Quicker trackpad**. It needs Windows' "Enhance pointer
   precision" on, as it is unless you changed it, and does nothing at very slow or very different touchpad and mouse
-  speeds. Tried with made-up touches in a virtual machine, not on a real trackpad yet.
+  speeds. Tried on a Legion Go 2.
 
 - **Fixed: a button pressed in the middle of a trackpad stroke took the pointer away.** A press, LB or RB for example,
   works as before, but the pointer stays while the finger is moving. A pointer that comes back is also never at the very
-  edge of the screen any more. Not tried on a handheld yet.
+  edge of the screen any more. Tried on a Legion Go 2.
 
 - **Fixed: small movements didn't bring the hidden mouse pointer back.** Scarlett puts the pointer away in a corner of the
   screen while you use the controller, and put it back there after every small movement. Now small movements add up, in
@@ -51,12 +55,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   still doesn't cap the frame rate. Tried on a Legion Go 2 in Black Flag for about two minutes, where it felt much
   better; not tried on an Ally yet.
 
-- **Home's frame keeps its size as it moves.** From one game to the next, the frame around the selected game shrank to
-  the small tile's size and grew again with it. It now slides straight to where the next tile will be, at one size, and
-  only the tiles grow and shrink. Where the row scrolls and the selected game stays in place, the frame stands still.
-  Each press gives the graphics chip a little less to do than before, and with Reduce motion on nothing slides, as
-  before. Suggested by [kyleconrad](https://github.com/kyleconrad) in [#284](https://github.com/Eltarras/scarlett/issues/284).
-
 - **Game pages follow Game logos and Minimal UI.** With **Settings → Appearance → Game logos** off, a game's page, its
   loading screen and the Quick Resume screen show its name in plain text, as Home does. With **Minimal UI** on they leave out the labels over the name
   that say where the game is from ("Steam · Installed"); a sale and your achievements still show. Reported by
@@ -72,6 +70,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **The overlay's frame time graph is on the Stable channel too.** It came in 0.2.8 on the Experimental channel only:
   Settings → Overlay → Frame time, in the Compact and Full styles. It stays off until you choose it.
 
+- **Scarlett uses less power while nothing happens.** With games suspended it looked at the whole system once per
+  suspended process every three seconds; it now looks once for all of them, and only every half minute once nothing
+  has changed for two minutes. And an Xbox-compatible controller that lies still keeps sending the same report,
+  hundreds of times a second on a Legion Go 2: Scarlett no longer works out each one again. Once it has
+  lain still for a second, its reports are also read a few at a time, so the first press after a pause can arrive about
+  4 ms later; while it is in use nothing changes. Not tried on a handheld yet.
+
 - **Fixed: right after a restart, Scarlett could stop responding and be closed by Windows.** Windows' store for sign-ins
   and keys can take a minute or more to answer then, and Scarlett waited for it before it drew anything. Now it starts
   without waiting: friends, messages, achievements and Settings say they are checking and follow once Windows answers.
@@ -81,20 +86,36 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   front.** With Windows Settings open, for example, it looked as if Scarlett never came back. It now comes to the front,
   as it already did when it was running. Not tried on a handheld yet.
 
+- **Fixed: a game's preset dropped out while the game was still starting.** Games that go through a second launcher, like
+  Ubisoft Connect or the EA app, start twice. The preset came on up to 15 seconds late, went off when the first program
+  ended and came back with the second, so most of the wait ran on the normal settings (on a Legion Go 2, 50 of 61 seconds
+  at 7 W for a game set to 12 W). It now comes on as soon as the loading screen sees the game and stays until the game is
+  up. On a ROG Ally with a game in Quick Resume, starting another one no longer runs at the idle limit of 7 W. The log
+  also says how long each part of a launch took. Not tried on a handheld yet.
+
 - **Living-room PC: change where the sound plays from Quick settings.** The device in use is shown at the top of the
   page, and ← and → (or the arrows by touch) switch to another one. A opens Windows' sound settings. The list of devices
   never loaded before; that is fixed too. By [ibanezbass](https://github.com/ibanezbass) in
   [#393](https://github.com/Eltarras/scarlett/pull/393).
 
+- **Frame counter: the setup works where Windows restricts PowerShell, and says why when it fails.** Set up frame
+  counter could ask for administrator approval and then fail with "Windows didn't give your account access to the
+  graphics events", whatever had really gone wrong. Scarlett sent the approved command compressed. Microsoft Defender
+  can take such a command for malware and refuse it right after you approve it, and a PowerShell restriction refuses to
+  unpack it. It now goes as plain text and works under that restriction. When the setup still fails, the message gives
+  the likely reason and what to do: something on the device stopped it, Windows refused the change, a restart is needed,
+  or too many programs are recording Windows' events. In that last case Scarlett no longer asks for an approval that
+  wouldn't help. The log, and so Report a problem, now says which step failed, also when Scarlett sets the counter up
+  while taking device control, where a failure went unnoticed. Not tried on a handheld yet. Reported by Sami on Discord.
+
 - **Choosing Scarlett under Performance control is no longer blocked by Microsoft Defender.** Defender could take the
   command Scarlett asked Windows to run as administrator for malware (Trojan:Win32/ClickFix.DBU!MTB), because it was a
   hidden PowerShell unpacking a compressed script. It was refused after the admin prompt was approved (or with no prompt
   at all, where Windows is set not to ask), and Scarlett said the prompt was declined. The script now goes in a readable
-  file, and the command runs it only if the file is exactly what Scarlett wrote. The same goes for every other step that
-  asks for an admin prompt: the frame counter's and Enhanced sleep's setup, the gamepad tasks, driver installs and the
-  Xbox button setup. If the switch is still blocked, or its file is missing or changed, Scarlett now says so instead of
-  blaming the prompt. The switch to Scarlett was tried on a Legion Go 2; the other steps were not
-  ([#394](https://github.com/Eltarras/scarlett/issues/394)).
+  file, and the command runs it only if the file is exactly what Scarlett wrote. The same goes for the gamepad tasks,
+  driver installs and repairs, and the Xbox button setup. If the switch is still blocked, or its file is missing or
+  changed, Scarlett now says so instead of blaming the prompt. The switch to Scarlett was tried on a Legion Go 2; the
+  other steps were not ([#394](https://github.com/Eltarras/scarlett/issues/394)).
 
 - **Fixed: an Epic game that needed an update didn't start and nothing said why.** Epic's games don't start until they
   are up to date. For a game installed through Scarlett the loading screen ran on until it gave up. It now says the game
@@ -113,8 +134,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Friends: a new page, with messages.** Your friends are on the left, those with new messages first, and the one you
   pick is on the right under a banner of their game with the last messages between you. **X** opens the conversation:
   answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as
-  sent only once Xbox lists it: if Xbox takes one and doesn't list it, Scarlett says it isn't confirmed. Steam friends' messages open on Steam's own chat page inside Scarlett; Epic's can't
-  be shown yet. The Friends tab's icon counts the unread conversations, and a new message is announced while Scarlett
+  sent only once Xbox lists it: if Xbox takes one and doesn't list it, Scarlett says it isn't confirmed. Steam's and Epic's messages
+  are on the Experimental channel only. The Friends tab's icon counts the unread conversations, and a new Xbox message is announced while Scarlett
   is in front (Settings → Home → **Message pop-ups**). Nothing is checked while you play. Epic friends are now listed
   under Status unknown, as Epic doesn't say who is online, instead of Offline, and an empty page says what to do and has
   a button for it. A service you aren't signed in to
@@ -126,7 +147,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   connection, an open conversation is checked every 15 seconds instead. It ends when you leave the page or a game takes the
   screen. Pictures, clips and voice messages are now named, a friend whose settings don't allow messages is told apart
   from other failures, and when a service refuses, Scarlett stops asking it and says so, with a button to try again. The
-  live connection is unofficial, and hasn't been tried with a real account yet. **Settings → Accounts → Xbox chat** turns
+  live connection is unofficial. Tried on one Legion Go 2 so far: a message sent from it arrived, but a reply coming in
+  by itself isn't confirmed yet. **Settings → Accounts → Xbox chat** turns
   Xbox messages off: Scarlett then reads and sends none, and your Xbox friends stay in the list.
 
 - **Themes: the Friends tab has a title part and a messages action.** `friends.title` is the page's name and counts, and
@@ -387,6 +409,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   one on a desktop PC, and the new row has not been tried on a PC yet. Game Bar opening on the Xbox button was reported
   by heksesang and mirotaro on Discord, and in report SR-W9ALH.
 
+- **Fixed: the screen could stay dark after a power cut in download mode.** With the screen dark, Scarlett keeps your
+  brightness in a small file, and a power cut could leave that file empty. The next start then set nothing. It now sets
+  50 % when the screen is dark and its brightness is lost, and the file is safely on the disk before the screen goes
+  dark. Not tried on a handheld yet.
+
+- **Drivers and Repair the graphics driver are translated.** 65 of their texts showed in English in Arabic, Chinese,
+  Indonesian, Italian, Portuguese and Spanish. Not checked by native speakers yet: corrections are welcome.
+
 - **Fixed: a game's page at a larger Interface size.** With Settings → Appearance → Interface size at 110% or 125%, the
   Performance strip that 0.2.8 added to a game's page was drawn over the Play button. A game's page now fits the
   height it has, as Home does: the title and the buttons move up first, then the logo, and last the description and the
@@ -484,6 +514,38 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   Lenovo's package is downloaded, checked and unpacked first, and your driver copied, before anything is deleted. If the
   fresh one doesn't work, your copy goes back at once. Scarlett says beforehand what the screen may do and what to do if
   the picture stays away. Not tried on a handheld yet.
+
+- **Mouse controls, for games made for a mouse.** Each game has a new **Controls** choice in its options (≡), below its
+  controller map in Settings → Controller, and in the in-game menu's controller pages: **Game's own** or **Mouse
+  controls**. With Mouse controls the controller works as mouse and keyboard in that game, with a layout to start
+  from. **City builder**: the right stick moves the pointer, the left stick the map (W A S D), and the bumpers zoom with
+  the wheel. **Top-down**: the left stick walks and the right stick aims around the character, with the distance and the
+  character's place on screen adjustable. Every button, both sticks and the speeds can be changed per game. A mouse or
+  the trackpad takes over from the aiming stick for a moment when it moves. When a game starts from Steam that Steam
+  lists no controller support for, the loading screen offers Mouse controls once: press X. They never come on by
+  themselves, and stay off in games with anti-cheat. The Controls choice stands in for "Desktop controls in this game": games that have
+  that on show as Mouse controls with the layout **Same as desktop**. On Stable that switch stays as it was. Not tried
+  on a handheld yet.
+
+- **Friends: Steam messages in Scarlett, if you turn them on (experimental).** **X** on a Steam friend opens
+  the same conversation view as Xbox, with no web page in it. It is unofficial and Steam's terms don't allow it, so it is
+  off until you turn it on: beside the friend, where Scarlett first says what that means, or under Settings → Accounts →
+  **Steam chat**. It uses the Steam sign-in you already have, saves no messages,
+  and is connected only while the Friends page is open, never while you play. Friends see you online on Steam meanwhile,
+  unless you turn that off. If Steam refuses, Scarlett stops and says so. As Steam is
+  only connected on that page, its messages aren't announced elsewhere in Scarlett. Tried with one account so far: Steam
+  took the message, but we don't know yet that it arrived.
+
+- **Friends: Epic messages in Scarlett, if you turn them on (experimental).** **X** on an Epic friend opens the page
+  that turns it on, or use Settings → Accounts → **Epic chat**. It is unofficial and not approved by Epic, so it is off
+  until then, and the page says what it means first. Reading adds nothing to your Epic
+  account; the first message you send adds a signing key to it, which Epic needs and which runs out after 60 days. The key
+  is kept in Windows' safe storage and deleted when you turn Epic chat off or switch to Stable. Messages that aren't really signed by their
+  sender aren't shown, and if text chat is off in your Epic settings, Scarlett leaves it off. If Epic
+  doesn't let Scarlett in, the conversation says so and what you can do. As with Steam, its messages
+  aren't announced elsewhere in Scarlett. Tried with one
+  account so far: it connected and Epic took a message, but we don't know yet that it arrived, or that a reply comes in
+  by itself.
 
 ## 0.2.8 (2026-12-17)
 

@@ -34,7 +34,7 @@ namespace Scarlett.Services
         private static int _frontWatchers;
         private bool _frontWatch;
         private readonly RawReportsStandIn _rawReports = new();
-        private BackgroundGamepad.Reading _rawAloneShowed;
+        private PadReading _rawAloneShowed;
         // What the log says when presses stop arriving, once each time: still waiting for a held button to be let go,
         // a press handler that never returned, the first press after a start.
         private long _startedAt, _pollingSince;
