@@ -6,7 +6,8 @@ namespace Scarlett.Services
     /// <summary>
     /// The mouse's and trackpad's own movement, for PointerHider. Raw Input reports what the finger did, also where the
     /// pointer can't follow: parked in a corner of the screen, it can't go right or down. It
-    /// reports nothing for Scarlett's own parking (SetCursorPos) or for a window appearing under the pointer. Movement a
+    /// reports nothing for a place Scarlett puts the pointer in (SetCursorPos: parking it, and Quicker trackpad next to a
+    /// suspended game with anti-cheat, which says so itself) or for a window appearing under the pointer. Movement a
     /// program sends (SendInput: gyro aiming) does arrive and can't be told apart here; PointerRules' quiet time after gyro
     /// deals with that.
     /// Registered without RIDEV_INPUTSINK, so it arrives only while one of Scarlett's windows is in front and never runs

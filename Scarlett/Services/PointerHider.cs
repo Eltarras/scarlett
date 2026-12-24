@@ -36,7 +36,7 @@ namespace Scarlett.Services
     /// leaves the pointer alone (PointerRules.InStroke).
     /// Neither layer applies while desktop controls drive the pointer for an app (<see cref="DesktopControlsDriving"/>):
     /// Scarlett's window behind that app is then just part of the screen the pointer crosses.
-    /// UI thread, except <see cref="GyroMoved"/> and <see cref="DesktopControlsDriving"/>.
+    /// UI thread, except <see cref="GyroMoved"/>, <see cref="DesktopControlsDriving"/> and <see cref="Hidden"/>.
     /// </summary>
     internal static class PointerHider
     {
@@ -79,6 +79,9 @@ namespace Scarlett.Services
         private const int KeepBackMs = 15;
         private static DispatcherQueueTimer? _keepBack;
         private static readonly int CursorInfoSize = Marshal.SizeOf<CursorInfo>();
+
+        /// <summary>The pointer is hidden and parked in a corner: whoever would move it leaves that to <see cref="BringBack"/>. Any thread.</summary>
+        internal static bool Hidden => _hidden;
 
         /// <summary>Start with the UI thread's dispatcher (MainWindow).</summary>
         internal static void Init(DispatcherQueue dispatcher)
