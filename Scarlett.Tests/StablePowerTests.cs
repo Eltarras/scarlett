@@ -12,7 +12,7 @@ namespace Scarlett.Tests
     /// <summary>
     /// From 0.2.9 power limits boost on both update channels. What each Ally is written on Stable as on Experimental is
     /// written down here, not worked out, so a change anywhere on the way to the firmware shows; and with Stop boosting it is
-    /// what 0.2.8 wrote. Only Quick launch still asks for the channel.
+    /// what 0.2.8 wrote. Only Quick launch and Windows' own power mode ask for the channel.
     /// </summary>
     public sealed class StablePowerTests
     {
@@ -33,11 +33,11 @@ namespace Scarlett.Tests
             ally.PowerLimits(PowerBoost.For(watts, ally.MakersLimits(source), stopped: stopped), ally.LowestWatts);
 
         /// <summary>
-        /// Nothing about power asks for the update channel but Quick launch, so Stable can't differ from Experimental in
+        /// Nothing about power asks for the update channel but Quick launch and Windows' own power mode, so Stable can't differ from Experimental in
         /// anything else: the limits, the levels, Stop boosting, the helper and the update page.
         /// </summary>
         [Fact]
-        public void OnlyQuickLaunchAsksForTheChannel()
+        public void OnlyQuickLaunchAndWindowsPowerModeAskForTheChannel()
         {
             string root = Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett");
             var files = Directory.GetFiles(Path.Combine(root, "Services", "Power"), "*.cs")
@@ -48,7 +48,7 @@ namespace Scarlett.Tests
                 .Append(Path.Combine(root, "Pages", "UpdatePage.xaml.cs"));
             var asking = files.Where(file => File.ReadAllText(file) is var text
                 && (text.Contains("ExperimentalFeatures.", StringComparison.Ordinal) || text.Contains("UpdateChannel", StringComparison.Ordinal)));
-            Assert.Equal(new[] { "QuickLaunch.cs" }, asking.Select(file => Path.GetFileName(file)));
+            Assert.Equal(new[] { "QuickLaunch.cs", "WindowsPower.cs", "WindowsPowerRules.cs" }, asking.Select(file => Path.GetFileName(file)).OrderBy(name => name, StringComparer.Ordinal));
             Assert.Contains("Offered => PowerService.Supported && ExperimentalFeatures.IsOn(ExperimentalFeature.QuickLaunch);",
                 File.ReadAllText(Path.Combine(root, "Services", "Power", "QuickLaunch.cs")));
         }
