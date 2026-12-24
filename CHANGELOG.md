@@ -401,6 +401,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   one on a desktop PC, and the new row has not been tried on a PC yet. Game Bar opening on the Xbox button was reported
   by heksesang and mirotaro on Discord, and in report SR-W9ALH.
 
+- **Fixed: the screen could stay dark after a power cut in download mode.** With the screen dark, Scarlett keeps your
+  brightness in a small file, and a power cut could leave that file empty. The next start then set nothing. It now sets
+  50 % when the screen is dark and its brightness is lost, and the file is safely on the disk before the screen goes
+  dark. Not tried on a handheld yet.
+
 - **Fixed: a game's page at a larger Interface size.** With Settings → Appearance → Interface size at 110% or 125%, the
   Performance strip that 0.2.8 added to a game's page was drawn over the Play button. A game's page now fits the
   height it has, as Home does: the title and the buttons move up first, then the logo, and last the description and the
