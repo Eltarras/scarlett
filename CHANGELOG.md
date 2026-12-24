@@ -37,6 +37,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   default on the Experimental channel; turn it off under **Settings → Controller → Adjust vibration and touchpad → Palm
   rejection by Scarlett**. Not tried on a handheld yet.
 
+- **Windows' own palm rejection stays on where Scarlett has nothing to put in its place (Legion Go 2, experimental).** It is
+  now off only while desktop controls or a game's mouse controls are on, since those send key presses. On Scarlett's own
+  screens and in other games it stays as you set it in Windows. Before, it was off for as long as Scarlett ran. The palm
+  rejection log also says more: which touches a rule nearly held, and what the right stick and A, B, X, Y did before and
+  during each touch. Not tried on a handheld yet.
+
 - **Fixed: a button pressed in the middle of a trackpad stroke took the pointer away.** A press, LB or RB for example,
   works as before, but the pointer stays while the finger is moving. A pointer that comes back is also never at the very
   edge of the screen any more. Tried on a Legion Go 2.

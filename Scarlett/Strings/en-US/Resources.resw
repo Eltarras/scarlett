@@ -8082,7 +8082,7 @@
     <comment>Controller settings — switch under Quicker trackpad on a Legion Go 2, Experimental channel only</comment>
   </data>
   <data name="TrackpadPalmRejectionDescription" xml:space="preserve">
-    <value>Windows' own palm rejection is off while Scarlett runs, and comes back when it closes. Scarlett's own doesn't hold anything back yet: it only writes to its log which touches it would have ignored, and why. Never where on the trackpad.</value>
+    <value>Windows' own palm rejection is off while desktop controls or a game's mouse controls are on, and comes back afterwards. Scarlett's own doesn't hold anything back yet: it only writes to its log which touches it would have ignored, and why. Never where on the trackpad.</value>
     <comment>Controller settings — what the palm rejection switch does</comment>
   </data>
   <data name="LegionTouchpadNote" xml:space="preserve">

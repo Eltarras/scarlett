@@ -8065,7 +8065,7 @@ Menu · M    Exibir · V</value>
     <value>Rejeição da palma pelo Scarlett (experimental)</value>
   </data>
   <data name="TrackpadPalmRejectionDescription" xml:space="preserve">
-    <value>A rejeição da palma do Windows fica desativada enquanto o Scarlett está em execução e volta quando ele fecha. A do Scarlett ainda não bloqueia nada: só anota no registro quais toques teria ignorado e por quê. Nunca em que ponto do touchpad.</value>
+    <value>A rejeição da palma do Windows fica desativada enquanto os controles de área de trabalho ou os controles de mouse de um jogo estão ativos, e volta depois. A do Scarlett ainda não bloqueia nada: só anota no registro quais toques teria ignorado e por quê. Nunca em que ponto do touchpad.</value>
   </data>
   <data name="LegionTouchpadNote" xml:space="preserve">
     <value>Experimental neste dispositivo. Segue o protocolo documentado por projetos de código aberto e ainda não foi testado em um Legion Go.</value>

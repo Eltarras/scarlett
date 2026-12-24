@@ -193,32 +193,137 @@ namespace Scarlett.Tests
             Assert.InRange(pad.Ended.Single().Ms, 100, 108);
         }
 
+        [Theory]
+        [InlineData(104, true)]
+        [InlineData(400, true)]
+        [InlineData(420, false)]
+        public void AStickLetGoALittleTooEarlyForTheRuleIsNoted(double before, bool near)
+        {
+            var pad = new Pad();
+            pad.Hand = Pad.StickAt(pad.Now - before);
+            var touch = pad.Touch(4, 600);
+            Assert.Equal(near ? PalmReason.Stick : PalmReason.None, touch.Near);
+            Assert.Equal(new PalmUse(before, null, 0), touch.Stick);
+            Assert.False(touch.Ignored);
+        }
+
+        [Fact]
+        public void AUseLongAgoIsNotTold()
+        {
+            var pad = new Pad();
+            pad.Hand = Pad.StickAt(pad.Now - 1004);
+            Assert.Null(pad.Touch(4, 600).Stick.Before);
+        }
+
+        [Theory]
+        [InlineData(148, true)]
+        [InlineData(152, false)]
+        public void AStickUsedJustAfterTheFingerLandedIsNotedWithHowLong(double after, bool near)
+        {
+            var pad = new Pad();
+            var touch = pad.Touch(10, 600, each: ms => pad.Hand = ms < after ? RightHand.Free : ms < after + 100 ? Pad.StickAt(pad.Now, now: true) : Pad.StickAt(5000 + after + 100));
+            Assert.Equal(near ? PalmReason.Stick : PalmReason.None, touch.Near);
+            Assert.Equal(new PalmUse(null, after, 100), touch.Stick);
+        }
+
+        [Fact]
+        public void AButtonPressedAndLetGoBetweenTwoReportsIsNoted()
+        {
+            var pad = new Pad();
+            var touch = pad.Touch(10, 600, each: ms => pad.Hand = ms < 300 ? RightHand.Free : Pad.ButtonAt(5298));
+            Assert.Equal(new PalmUse(null, 298, 0), touch.Buttons);
+            Assert.Equal(default, touch.Stick);
+        }
+
+        [Theory]
+        [InlineData(3, 14, true)]
+        [InlineData(14, 25, true)]
+        [InlineData(5, 14, false)]
+        public void LandingJustInsideTheEdgeIsNoted(double x, double y, bool near)
+        {
+            var touch = new Pad().Touch(4, 600, x, y);
+            Assert.Equal(near ? PalmReason.Edge : PalmReason.None, touch.Near);
+            Assert.Equal(PalmReason.None, touch.Held);
+        }
+
+        [Fact]
+        public void WhatARuleHeldIsNotNearlyHeldAsWell()
+        {
+            var pad = new Pad { Hand = Pad.StickAt(5000, now: true) };
+            var touch = pad.Touch(2, 400, x: 3);
+            Assert.Equal(PalmReason.None, touch.Near);
+            Assert.Equal(new PalmUse(0, 0, 400), touch.Stick);
+            Assert.InRange(touch.EarlyMm, 0.45, 0.55); // what the way out went by
+        }
+
         private static readonly PalmTouch Fine = new(90, 21.3, PalmReason.None, null, false, false, 0);
+
+        private static readonly PalmUse Used = new(0, 0, 480), Before = new(240, null, 0), Later = new(null, 60, 320);
 
         [Fact]
         public void TheLogSaysWhichRuleHeldWhichTouch()
         {
             var log = new PalmLog();
             Assert.Null(log.Add(Fine, 0));
-            Assert.Null(log.Add(new PalmTouch(480, 0.42, PalmReason.Stick | PalmReason.Edge, null, false, false, 0), 1000));
+            Assert.Null(log.Add(new PalmTouch(480, 0.42, PalmReason.Stick | PalmReason.Edge, null, false, false, 0, Stick: Used, EarlyMm: 0.2), 1000));
             Assert.Null(log.Add(new PalmTouch(62, 14, PalmReason.Stick, 24, false, false, 1), 2000));
-            Assert.Equal("4 touches, 2 would have been ignored (stick 1, edge 1, tap 1), 1 held at first and let go for moving: "
-                + "ok 90 ms 21 mm; stick+edge 480 ms 0.4 mm; stick 62 ms 14 mm, free after 24 ms, 1 impossible places; tap 40 ms 0.0 mm, with another finger",
+            Assert.Equal("4 touches, 2 would have been ignored, 1 held at first and let go for moving, 0 nearly held, 1 with the right stick in use (used 0 times), "
+                + "0 with A, B, X or Y, ignored: stick 1, edge 1, tap 1: "
+                + "ok 90 ms 21 mm; stick+edge 480 ms 0.4 mm (0.2 in 100 ms), stick from 0 for 480 ms; stick 62 ms 14 mm, free after 24 ms, 1 impossible places; tap 40 ms 0.0 mm, with another finger",
                 log.Add(new PalmTouch(40, 0, PalmReason.Tap, null, true, false, 0), 60_000));
             Assert.Null(log.Rest());
         }
 
         [Fact]
-        public void AtMostOneLineAMinuteAndTheHeldOnesAreNeverLeftOut()
+        public void AndWhichWereNearlyHeld()
+        {
+            var log = new PalmLog();
+            log.StickUsed(3);
+            log.StickUsed(2);
+            log.Add(new PalmTouch(800, 12, PalmReason.None, null, false, false, 0, PalmReason.Stick, Before), 0);
+            log.Add(new PalmTouch(500, 9, PalmReason.None, null, false, false, 0, PalmReason.Buttons | PalmReason.Edge, Buttons: Later), 0);
+            Assert.Equal("2 touches, 0 would have been ignored, 0 held at first and let go for moving, 2 nearly held, 0 with the right stick in use (used 5 times), "
+                + "1 with A, B, X or Y, nearly: stick 1, buttons 1, edge 1: ok 800 ms 12 mm, stick 240 ms before; ok 500 ms 9.0 mm, buttons from 60 for 320 ms, near the edge", log.Rest());
+        }
+
+        [Fact]
+        public void AtMostOneLineAMinuteAndTheOnesThatTellSomethingAreNeverLeftOut()
         {
             var log = new PalmLog();
             for (int i = 0; i < 100; i++) Assert.Null(log.Add(Fine, i * 100));
             Assert.Null(log.Add(new PalmTouch(300, 0.1, PalmReason.Stick, null, false, false, 0), 11_000));
+            Assert.Null(log.Add(new PalmTouch(301, 9, PalmReason.None, null, false, false, 0, PalmReason.Edge), 11_000));
+            Assert.Null(log.Add(new PalmTouch(302, 9, PalmReason.None, null, false, false, 0, Stick: new(null, 200, 40)), 11_000));
             Assert.Null(log.Due(59_999));
             string line = log.Due(60_000)!;
             Assert.Contains("stick 300 ms 0.1 mm", line);
-            Assert.EndsWith("; and 61 more", line);
-            Assert.Equal("101 touches in all, 1 would have been ignored, 0 held at first and let go for moving", log.Total());
+            Assert.Contains("ok 301 ms", line);
+            Assert.Contains("ok 302 ms", line);
+            Assert.EndsWith("; and 63 more", line);
+        }
+
+        [Fact]
+        public void EachLineAfterTheFirstEndsWithEverythingSoFar()
+        {
+            var log = new PalmLog();
+            log.StickUsed(1);
+            log.Add(Fine, 0);
+            Assert.DoesNotContain("in all", log.Due(60_000));
+            log.StickUsed(1);
+            log.Add(new PalmTouch(300, 0.1, PalmReason.Stick, null, false, false, 0), 70_000);
+            const string All = "in all: 2 touches, 1 would have been ignored, 0 held at first and let go for moving, 0 nearly held, 0 with the right stick in use (used 2 times), 0 with A, B, X or Y";
+            Assert.EndsWith(" | " + All, log.Rest());
+            Assert.Equal(All, log.Total());
+        }
+
+        [Fact]
+        public void AStickThatWasUsedWithoutAnyTouchIsToldAtTheEnd()
+        {
+            var log = new PalmLog();
+            Assert.Null(log.Total());
+            log.StickUsed(7);
+            Assert.StartsWith("in all: 0 touches", log.Total());
+            Assert.Contains("(used 7 times)", log.Total());
         }
     }
 }

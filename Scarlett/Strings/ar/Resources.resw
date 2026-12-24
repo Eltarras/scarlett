@@ -8083,7 +8083,7 @@ X / Y · X / Y
     <value>رفض راحة اليد من Scarlett (تجريبي)</value>
   </data>
   <data name="TrackpadPalmRejectionDescription" xml:space="preserve">
-    <value>يتوقف رفض راحة اليد في Windows أثناء تشغيل Scarlett ويعود عند إغلاقه. أما رفض Scarlett فلا يمنع شيئًا بعد: يكتب في سجله فقط اللمسات التي كان سيتجاهلها والسبب، دون موضعها على لوحة اللمس أبدًا.</value>
+    <value>يتوقف رفض راحة اليد في Windows ما دام تحكم سطح المكتب أو تحكم الماوس في لعبة مفعّلًا، ثم يعود بعد ذلك. أما رفض Scarlett فلا يمنع شيئًا بعد: يكتب في سجله فقط اللمسات التي كان سيتجاهلها والسبب، دون موضعها على لوحة اللمس أبدًا.</value>
   </data>
   <data name="LegionTouchpadNote" xml:space="preserve">
     <value>تجريبي على هذا الجهاز. يتبع البروتوكول الموثق لمشاريع مفتوحة المصدر، ولم تتم تجربته على Legion Go بعد.</value>

@@ -147,7 +147,7 @@ namespace Scarlett.Services
                 if (read && !ok) DebugLogger.Log($"[Trackpad] the trackpad can't be read (error {Marshal.GetLastWin32Error()})");
             }
             send &= _registered;
-            if (!count) PalmWatch.Pause();
+            PalmWatch.Listen(count);
             if (send == _sending)
             {
                 if (_send && !send) MouseLeft?.Invoke();

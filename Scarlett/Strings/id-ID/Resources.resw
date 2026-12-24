@@ -6310,7 +6310,7 @@
     <value>Penolakan telapak tangan oleh Scarlett (eksperimental)</value>
   </data>
   <data name="TrackpadPalmRejectionDescription" xml:space="preserve">
-    <value>Penolakan telapak tangan bawaan Windows nonaktif selama Scarlett berjalan, dan kembali saat ditutup. Milik Scarlett belum menahan apa pun: hanya mencatat di log sentuhan mana yang akan diabaikan dan alasannya. Tidak pernah mencatat posisinya di touchpad.</value>
+    <value>Penolakan telapak tangan bawaan Windows nonaktif selama kontrol desktop atau kontrol mouse sebuah game aktif, dan kembali setelahnya. Milik Scarlett belum menahan apa pun: hanya mencatat di log sentuhan mana yang akan diabaikan dan alasannya. Tidak pernah mencatat posisinya di touchpad.</value>
   </data>
   <data name="LegionTouchpadNote" xml:space="preserve">
     <value>Eksperimental di perangkat ini. Mengikuti protokol yang didokumentasikan oleh proyek sumber terbuka dan belum dicoba di Legion Go.</value>
