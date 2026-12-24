@@ -3628,15 +3628,15 @@
   </data>
   <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
     <value>Experimental. What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. On battery, a level left as Lenovo has it runs in Lenovo's own mode, with its boost and its power button color. Everything else runs in Lenovo's Custom mode, and the power button shows purple. Change a level below to set its watts.</value>
-    <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
+    <comment>LegionPowerLevels.cs — under the Power levels row (original Legion Go, Go S)</comment>
   </data>
   <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
     <value>What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. On battery, a level left as Lenovo has it runs in Lenovo's own mode, with its boost and its power button color. Everything else runs in Lenovo's Custom mode, and the power button shows purple. Change a level below to set its watts.</value>
-    <comment>LegionPowerLevels.cs — LegionPowerLevelsSupportedDescription on the Experimental channel, where levels boost (Legion Go 2)</comment>
+    <comment>LegionPowerLevels.cs — under the Power levels row (Legion Go 2)</comment>
   </data>
   <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
     <value>The watts the chip settles at. On battery, Lenovo's levels boost above them for a short while, in Lenovo's own modes. Stop boosting, in the same settings, turns that off.</value>
-    <comment>FeatureSteps.Legion.cs — LegionPowerLevelsPreview on the Experimental channel, where levels boost</comment>
+    <comment>FeatureSteps.Legion.cs — what a preset runs as, update screen</comment>
   </data>
   <data name="BoostsUpTo0" xml:space="preserve">
     <value>boosts up to {0} W</value>
@@ -8680,10 +8680,6 @@
     <value>ASUS</value>
     <comment>PerformanceSettingsRows.cs — the Power levels preset that uses the ROG Ally's 13 / 17 / 25 W (brand name)</comment>
   </data>
-  <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>Experimental. What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. Each level holds exactly its watts, with no boost above them, in Lenovo's Custom mode with your fan mode. Change a level below to set its watts. The power button shows purple.</value>
-    <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go; Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
-  </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
     <value>What Silent, Performance and Turbo use: ASUS's own watts for this ROG Ally, as in Armoury Crate. Change a level below to set its watts. Every game set to a level follows it; Manual limits stay as they are.</value>
     <comment>AllyPowerLevels.cs — line under the Power levels row on a ROG Ally (any model), whose Silent, Performance and Turbo are ASUS's watts for it</comment>
@@ -8986,10 +8982,6 @@
   </data>
   <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
     <value>13, 17 and 25 W, as on the ROG Ally.</value>
-    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
-  </data>
-  <data name="LegionPowerLevelsPreview" xml:space="preserve">
-    <value>Each level holds exactly these watts, with no boost above them, in Lenovo's Custom mode with your fan mode. The power button shows purple.</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">
@@ -11055,10 +11047,6 @@
   <data name="LegionChargeLimitSupportedDescription" xml:space="preserve">
     <value>80% turns on Lenovo's battery care, which stops charging at 80%; 100% charges fully.</value>
     <comment>LegionChargeLimit.cs — Charge limit row detail on a Legion Go 2 (fully supported)</comment>
-  </data>
-  <data name="LegionPowerLevelsSupportedDescription" xml:space="preserve">
-    <value>What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. Each level holds exactly its watts, with no boost above them, in Lenovo's Custom mode with your fan mode. Change a level below to set its watts. The power button shows purple.</value>
-    <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go 2 (fully supported); Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
   </data>
   <data name="LegionControlSupportedBody" xml:space="preserve">
     <value>Legion Space still has your Legion Go. With Scarlett in control, power, the fan and the charge limit are set from Scarlett's in-game menu, Command Center and Settings.</value>

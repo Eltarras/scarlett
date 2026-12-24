@@ -212,14 +212,13 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// Lenovo's limits, once its table was read through a helper that also takes a boost off should Scarlett end
         /// (<see cref="LegionHelperProtocol.LimitsVersion"/>), and where the table says what the device does
-        /// (<see cref="LegionBoost.TableStandsOn"/>). None on the Stable channel.
+        /// (<see cref="LegionBoost.TableStandsOn"/>).
         /// </summary>
         public BoostTable? MakersLimits(PowerSource source) =>
-            CanBoost && _tables.TryGetValue(source, out var table) ? LegionBoost.Usable(table, source, ExperimentalFeatures.Channel) : null;
+            CanBoost && _tables.TryGetValue(source, out var table) ? LegionBoost.Usable(table, source) : null;
 
-        /// <summary>On the Experimental channel, through a helper that can; not only once Lenovo's table was read, which takes a moment after a start.</summary>
-        public bool CanBoost => PowerBoost.Offered(ExperimentalFeatures.Channel)
-            && LegionLink.Kind == LegionLinkKind.Helper && LegionLink.HelperAtLeast(LegionHelperProtocol.LimitsVersion);
+        /// <summary>Through a helper that can; not only once Lenovo's table was read, which takes a moment after a start.</summary>
+        public bool CanBoost => LegionLink.Kind == LegionLinkKind.Helper && LegionLink.HelperAtLeast(LegionHelperProtocol.LimitsVersion);
 
         public bool BoostsPluggedIn => LegionBoost.TableStandsOn(PowerSource.Plugged);
 

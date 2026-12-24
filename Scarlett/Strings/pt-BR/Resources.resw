@@ -3632,15 +3632,15 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
     <value>Experimental. O que Silencioso, Desempenho e Turbo usam. Lenovo: os watts dos modos Silencioso, Equilibrado e Desempenho da própria Lenovo. ASUS: 13, 17 e 25 W, como no ROG Ally. Na bateria, um nível sem alterações roda no modo da própria Lenovo, com os picos e a cor do botão liga/desliga dela. Todo o resto roda no modo Personalizado da Lenovo, e o botão fica roxo. Altere um nível abaixo para definir os watts dele.</value>
-    <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
+    <comment>LegionPowerLevels.cs — under the Power levels row (original Legion Go, Go S)</comment>
   </data>
   <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
     <value>O que Silencioso, Desempenho e Turbo usam. Lenovo: os watts dos modos Silencioso, Equilibrado e Desempenho da própria Lenovo. ASUS: 13, 17 e 25 W, como no ROG Ally. Na bateria, um nível sem alterações roda no modo da própria Lenovo, com os picos e a cor do botão liga/desliga dela. Todo o resto roda no modo Personalizado da Lenovo, e o botão fica roxo. Altere um nível abaixo para definir os watts dele.</value>
-    <comment>LegionPowerLevels.cs — LegionPowerLevelsSupportedDescription on the Experimental channel, where levels boost (Legion Go 2)</comment>
+    <comment>LegionPowerLevels.cs — under the Power levels row (Legion Go 2)</comment>
   </data>
   <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
     <value>Os watts em que o chip se estabiliza. Na bateria, os níveis da Lenovo passam disso por pouco tempo, nos modos da própria Lenovo. “Sem picos de potência”, nas mesmas configurações, desativa isso.</value>
-    <comment>FeatureSteps.Legion.cs — LegionPowerLevelsPreview on the Experimental channel, where levels boost</comment>
+    <comment>FeatureSteps.Legion.cs — what a preset runs as, update screen</comment>
   </data>
   <data name="BoostsUpTo0" xml:space="preserve">
     <value>picos de até {0} W</value>
@@ -8538,9 +8538,6 @@ Menu · M    Exibir · V</value>
   <data name="PowerLevelsAsus" xml:space="preserve">
     <value>ASUS</value>
   </data>
-  <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>Experimental. O que Silencioso, Desempenho e Turbo usam. Lenovo: os watts dos modos Silencioso, Equilibrado e Desempenho da própria Lenovo. ASUS: 13, 17 e 25 W, como no ROG Ally. Cada nível fica exatamente nos seus watts, sem picos acima deles, no modo Personalizado da Lenovo com o seu modo de ventoinha. Altere um nível abaixo para definir os watts dele. O botão liga/desliga fica roxo.</value>
-  </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
     <value>O que Silencioso, Desempenho e Turbo usam: os watts da própria ASUS para este ROG Ally, como no Armoury Crate. Altere um nível abaixo para definir os watts dele. Cada jogo definido em um nível o acompanha; limites manuais continuam como estão.</value>
     <comment>AllyPowerLevels.cs — line under the Power levels row on a ROG Ally (any model), whose Silent, Performance and Turbo are ASUS's watts for it</comment>
@@ -8816,9 +8813,6 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
     <value>13, 17 e 25 W, como no ROG Ally.</value>
-  </data>
-  <data name="LegionPowerLevelsPreview" xml:space="preserve">
-    <value>Cada nível fica exatamente nestes watts, sem picos acima deles, no modo Personalizado da Lenovo com o seu modo de ventoinha. O botão liga/desliga fica roxo.</value>
   </data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">
     <value>Você pode mudar isso depois, e definir os watts de cada nível, em {0}.</value>
@@ -10752,10 +10746,6 @@ Menu · M    Exibir · V</value>
   <data name="LegionChargeLimitSupportedDescription" xml:space="preserve">
     <value>80% ativa o cuidado com a bateria da Lenovo, que para de carregar em 80%; 100% carrega por completo.</value>
     <comment>LegionChargeLimit.cs — Charge limit row detail on a Legion Go 2 (fully supported)</comment>
-  </data>
-  <data name="LegionPowerLevelsSupportedDescription" xml:space="preserve">
-    <value>O que Silencioso, Desempenho e Turbo usam. Lenovo: os watts dos modos Silencioso, Equilibrado e Desempenho da própria Lenovo. ASUS: 13, 17 e 25 W, como no ROG Ally. Cada nível fica exatamente nos seus watts, sem picos acima deles, no modo Personalizado da Lenovo com o seu modo de ventoinha. Altere um nível abaixo para definir os watts dele. O botão liga/desliga fica roxo.</value>
-    <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go 2 (fully supported); Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
   </data>
   <data name="LegionControlSupportedBody" xml:space="preserve">
     <value>O Legion Space ainda controla seu Legion Go. Com o Scarlett no controle, energia, ventoinha e limite de carga são ajustados pelo menu no jogo do Scarlett, pelo Command Center e pelas Configurações.</value>

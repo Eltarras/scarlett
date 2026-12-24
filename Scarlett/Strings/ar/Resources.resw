@@ -3632,15 +3632,15 @@ X / Y · X / Y
   </data>
   <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
     <value>تجريبي. ما تستخدمه أوضاع صامت والأداء وتوربو. Lenovo: قيم الواط لأوضاع Lenovo الخاصة هادئ ومتوازن والأداء. ASUS: القيم 13 و17 و25 W، كما في ROG Ally. على البطارية، يعمل المستوى الذي لم يتغير في وضع Lenovo الخاص، مع تعزيزه ولون زر الطاقة فيه. وكل ما عدا ذلك يعمل في وضع «مخصص» من Lenovo، ويضيء زر الطاقة باللون البنفسجي. غيّر أحد المستويات أدناه لضبط قيمته بالواط.</value>
-    <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
+    <comment>LegionPowerLevels.cs — under the Power levels row (original Legion Go, Go S)</comment>
   </data>
   <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
     <value>ما تستخدمه أوضاع صامت والأداء وتوربو. Lenovo: قيم الواط لأوضاع Lenovo الخاصة هادئ ومتوازن والأداء. ASUS: القيم 13 و17 و25 W، كما في ROG Ally. على البطارية، يعمل المستوى الذي لم يتغير في وضع Lenovo الخاص، مع تعزيزه ولون زر الطاقة فيه. وكل ما عدا ذلك يعمل في وضع «مخصص» من Lenovo، ويضيء زر الطاقة باللون البنفسجي. غيّر أحد المستويات أدناه لضبط قيمته بالواط.</value>
-    <comment>LegionPowerLevels.cs — LegionPowerLevelsSupportedDescription on the Experimental channel, where levels boost (Legion Go 2)</comment>
+    <comment>LegionPowerLevels.cs — under the Power levels row (Legion Go 2)</comment>
   </data>
   <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
     <value>قيم الواط التي يستقر عندها المعالج. على البطارية، تتجاوزها مستويات Lenovo لفترة قصيرة في أوضاع Lenovo الخاصة. ويوقف ذلك «إيقاف تعزيز الطاقة» في الإعدادات نفسها.</value>
-    <comment>FeatureSteps.Legion.cs — LegionPowerLevelsPreview on the Experimental channel, where levels boost</comment>
+    <comment>FeatureSteps.Legion.cs — what a preset runs as, update screen</comment>
   </data>
   <data name="BoostsUpTo0" xml:space="preserve">
     <value>يصل مؤقتًا إلى {0} W</value>
@@ -8600,10 +8600,6 @@ X / Y · X / Y
     <value>ASUS</value>
     <comment>PerformanceSettingsRows.cs — the Power levels preset that uses the ROG Ally's 13 / 17 / 25 W (brand name)</comment>
   </data>
-  <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>تجريبي. ما تستخدمه أوضاع صامت والأداء وتوربو. Lenovo: قيم الواط لأوضاع Lenovo الخاصة هادئ ومتوازن والأداء. ASUS: القيم 13 و17 و25 W، كما في ROG Ally. يثبت كل مستوى على قيمته بالواط تمامًا، دون تعزيز فوقها، في وضع «مخصص» من Lenovo مع وضع المروحة الذي اخترته. غيّر أحد المستويات أدناه لضبط قيمته بالواط. يضيء زر الطاقة باللون البنفسجي.</value>
-    <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go; Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
-  </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
     <value>ما تستخدمه أوضاع صامت والأداء وتوربو: قيم الواط التي حددتها ASUS لجهاز ROG Ally هذا، كما في Armoury Crate. غيّر أحد المستويات أدناه لضبط قيمته بالواط. كل لعبة مضبوطة على مستوى تتبعه؛ وتبقى الحدود اليدوية كما هي.</value>
     <comment>AllyPowerLevels.cs — line under the Power levels row on a ROG Ally (any model), whose Silent, Performance and Turbo are ASUS's watts for it</comment>
@@ -8906,10 +8902,6 @@ X / Y · X / Y
   </data>
   <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
     <value>القيم 13 و17 و25 W، كما في ROG Ally.</value>
-    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
-  </data>
-  <data name="LegionPowerLevelsPreview" xml:space="preserve">
-    <value>يثبت كل مستوى على هذه القيم بالواط تمامًا، دون تعزيز فوقها، في وضع «مخصص» من Lenovo مع وضع المروحة الذي اخترته. يضيء زر الطاقة باللون البنفسجي.</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">
@@ -10975,10 +10967,6 @@ X / Y · X / Y
   <data name="LegionChargeLimitSupportedDescription" xml:space="preserve">
     <value>يشغّل خيار 80% ميزة العناية بالبطارية من Lenovo، التي توقف الشحن عند 80%؛ ويشحن خيار 100% البطارية بالكامل.</value>
     <comment>LegionChargeLimit.cs — Charge limit row detail on a Legion Go 2 (fully supported)</comment>
-  </data>
-  <data name="LegionPowerLevelsSupportedDescription" xml:space="preserve">
-    <value>ما تستخدمه أوضاع صامت والأداء وتوربو. Lenovo: قيم الواط لأوضاع Lenovo الخاصة هادئ ومتوازن والأداء. ASUS: القيم 13 و17 و25 W، كما في ROG Ally. يثبت كل مستوى على قيمته بالواط تمامًا، دون تعزيز فوقها، في وضع «مخصص» من Lenovo مع وضع المروحة الذي اخترته. غيّر أحد المستويات أدناه لضبط قيمته بالواط. يضيء زر الطاقة باللون البنفسجي.</value>
-    <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go 2 (fully supported); Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
   </data>
   <data name="LegionControlSupportedBody" xml:space="preserve">
     <value>لا يزال Legion Space يتحكم في Legion Go. عند تفعيل تحكم Scarlett، يتم ضبط الطاقة والمروحة وحد الشحن من قائمة اللعبة في Scarlett ومركز التحكم والإعدادات.</value>

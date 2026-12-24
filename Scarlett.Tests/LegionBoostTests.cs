@@ -56,32 +56,30 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void OnStableALegionsLimitsAreWrittenAsBefore()
+        public void WithStopBoostingALegionsLimitsAreWrittenAsBefore()
         {
             var read = Table(Go2);
             foreach (var source in new[] { PowerSource.Battery, PowerSource.Plugged })
             {
-                var table = LegionBoost.Usable(read, source, UpdateChannel.Stable);
-                Assert.Null(table);
+                var table = LegionBoost.Usable(read, source);
                 for (int watts = 5; watts <= 35; watts++)
                 {
                     // The request 0.2.8 sent, in Custom mode, for a power level as for watts set by hand.
-                    var limits = PowerBoost.For(watts, table);
+                    var limits = PowerBoost.For(watts, table, stopped: true);
                     Assert.Equal("watts " + watts, LegionBoost.Request(watts, limits, new BoostLimits(35, 37, 45)));
                     foreach (var level in new[] { null, "silent", "perf", "turbo" })
                         Assert.Null(LegionBoost.OwnMode(level, limits, table, fanAutomatic: true));
                 }
             }
-            Assert.Same(read, LegionBoost.Usable(read, PowerSource.Battery, UpdateChannel.Experimental));
         }
 
         [Fact]
-        public void OnlyTheExperimentalChannelAsksForTheNewHelper()
+        public void LenovosNumbersAreUsedOnBatteryOnly()
         {
-            // A renewal is an administrator prompt: 0.2.8's helper (6) is still enough on Stable.
-            Assert.Equal(6, LegionHelperProtocol.Needed(UpdateChannel.Stable));
-            Assert.Equal(7, LegionHelperProtocol.Needed(UpdateChannel.Experimental));
-            Assert.Equal(LegionHelperProtocol.Version, LegionHelperProtocol.Needed(UpdateChannel.Experimental));
+            var read = Table(Go2);
+            Assert.Same(read, LegionBoost.Usable(read, PowerSource.Battery));
+            Assert.Null(LegionBoost.Usable(read, PowerSource.Plugged));
+            Assert.Null(LegionBoost.Usable(null, PowerSource.Battery));
         }
 
         // ── Lenovo's own modes ──────────────────────────────────────────
