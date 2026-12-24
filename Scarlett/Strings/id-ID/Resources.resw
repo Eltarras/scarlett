@@ -9230,6 +9230,18 @@
   <data name="SecondaryOwnPressHidden" xml:space="preserve">
     <value>Saat tombol paddle ditahan, tombol yang punya fungsi sekunder tidak mengirim apa pun ke game. Hanya fungsi sekundernya yang berjalan.</value>
   </data>
+  <data name="SecondaryTriggerHidden" xml:space="preserve">
+    <value>Saat tombol paddle ditahan, Scarlett mencegah trigger ini diteruskan ke game (eksperimental). Jika keduanya ditekan bersamaan, tekanan singkat masih bisa lolos.</value>
+    <comment>Services/ControllerMap.cs — a trigger's secondary, while it is kept from the game (Experimental channel)</comment>
+  </data>
+  <data name="SecondaryHideOwnPressTriggersDescription" xml:space="preserve">
+    <value>Saat tombol paddle ditahan, tombol atau trigger yang punya fungsi sekunder tidak mengirim apa pun ke game, jadi hanya fungsi sekundernya yang berjalan. View dan Menu tetap diteruskan ke game. Sama di semua mapping.</value>
+    <comment>Services/ControllerMap.cs — SecondaryHideOwnPress where the triggers are kept back too (Experimental channel)</comment>
+  </data>
+  <data name="MouseWheelSecondaryDetail" xml:space="preserve">
+    <value>Satu langkah per tekanan. Tahan untuk terus menggulir.</value>
+    <comment>ControllerPages.cs — Wheel up and Wheel down as a button's secondary function</comment>
+  </data>
   <data name="ArmouryCrateIsOff" xml:space="preserve">
     <value>Armoury Crate dinonaktifkan</value>
     <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>

@@ -9538,6 +9538,18 @@ X / Y · X / Y
   <data name="SecondaryOwnPressHidden" xml:space="preserve">
     <value>按住背键时，设有次要功能的按键不会向游戏发送任何内容，只执行其次要功能。</value>
   </data>
+  <data name="SecondaryTriggerHidden" xml:space="preserve">
+    <value>按住背键时，Scarlett 会阻止此扳机传到游戏（实验性）。如果两者同时按下，短暂的一次扳机仍可能传到游戏。</value>
+    <comment>Services/ControllerMap.cs — a trigger's secondary, while it is kept from the game (Experimental channel)</comment>
+  </data>
+  <data name="SecondaryHideOwnPressTriggersDescription" xml:space="preserve">
+    <value>按住背键时，设有次要功能的按键或扳机不会向游戏发送任何内容，只执行其次要功能。View 和 Menu 仍会传到游戏。所有映射通用。</value>
+    <comment>Services/ControllerMap.cs — SecondaryHideOwnPress where the triggers are kept back too (Experimental channel)</comment>
+  </data>
+  <data name="MouseWheelSecondaryDetail" xml:space="preserve">
+    <value>每按一次滚动一格。按住可持续滚动。</value>
+    <comment>ControllerPages.cs — Wheel up and Wheel down as a button's secondary function</comment>
+  </data>
   <data name="NoAchievementsForThisGame" xml:space="preserve">
     <value>此游戏没有可显示的成就。</value>
     <comment>GameMenuSurface.QuickAchievementsTab.cs — the card's Achievements tab: shown when the game in front has none, or no game is in front</comment>

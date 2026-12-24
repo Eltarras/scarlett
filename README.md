@@ -359,6 +359,8 @@ From 0.2.9, the Experimental channel adds:
 - Quick launch: more power while a game starts
 - Preload game launchers: Steam and others started quietly after Scarlett
 - games that update by themselves while you charge (off until you turn it on)
+- the mouse wheel as a button's secondary function; on the ROG Allys the triggers are then also kept from the game
+  while the paddle is held
 - Enhanced sleep on other handhelds and laptops: **Sleep** in Scarlett's menus and **Sleep when idle** suspend your games
   first, and when Windows itself starts the sleep (power button, lid, its own timer) Scarlett suspends them if there is
   time. The power button stays with Windows, and download mode and Hibernate aren't offered there

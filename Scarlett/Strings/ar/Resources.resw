@@ -9528,6 +9528,18 @@ X / Y · X / Y
     <value>أثناء الضغط على الزر الخلفي، لا ترسل الأزرار التي لها وظيفة ثانوية شيئًا إلى اللعبة. تعمل وظائفها الثانوية فقط.</value>
     <comment>Services/ControllerMap.cs — the secondary layer's note while SecondaryHideOwnPress is on</comment>
   </data>
+  <data name="SecondaryTriggerHidden" xml:space="preserve">
+    <value>أثناء الضغط على الزر الخلفي، يمنع Scarlett هذا الزناد من الوصول إلى اللعبة (تجريبي). إذا ضغطت عليهما في اللحظة نفسها، فقد تصل ضغطة قصيرة إلى اللعبة.</value>
+    <comment>Services/ControllerMap.cs — a trigger's secondary, while it is kept from the game (Experimental channel)</comment>
+  </data>
+  <data name="SecondaryHideOwnPressTriggersDescription" xml:space="preserve">
+    <value>أثناء الضغط على الزر الخلفي، لا يرسل الزر أو الزناد الذي له وظيفة ثانوية شيئًا إلى اللعبة، فتعمل وظيفته الثانوية فقط. أما زرا العرض والقائمة فيظلان يصلان إلى اللعبة. ينطبق ذلك على كل تخطيطات الأزرار.</value>
+    <comment>Services/ControllerMap.cs — SecondaryHideOwnPress where the triggers are kept back too (Experimental channel)</comment>
+  </data>
+  <data name="MouseWheelSecondaryDetail" xml:space="preserve">
+    <value>درجة واحدة لكل ضغطة. استمر بالضغط لمواصلة التمرير.</value>
+    <comment>ControllerPages.cs — Wheel up and Wheel down as a button's secondary function</comment>
+  </data>
   <data name="ArmouryCrateIsOff" xml:space="preserve">
     <value>تم إيقاف Armoury Crate</value>
     <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>

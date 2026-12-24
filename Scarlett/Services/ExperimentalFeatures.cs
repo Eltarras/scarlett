@@ -85,6 +85,12 @@ namespace Scarlett.Services
         /// </summary>
         TrackpadPalmRejection,
         /// <summary>
+        /// The mouse wheel as a button's secondary function (Wheel up, Wheel down), and on the ROG Allys the triggers kept
+        /// from the game while a Secondary-function paddle is held. Off, a saved wheel does nothing and isn't shown, and the
+        /// triggers' mapping on the controller is never written, other than to put it back.
+        /// </summary>
+        MouseWheelSecondary,
+        /// <summary>
         /// Enhanced sleep on a PC whose power button Scarlett doesn't know (Sleep.SleepAbilities): Settings → Sleep, and
         /// games suspended before a sleep Scarlett starts. Off, nothing of it runs there. The Allys and the Legion Go
         /// line-up have Enhanced sleep on both channels.

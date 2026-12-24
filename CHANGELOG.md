@@ -53,6 +53,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   too; on a handheld it doesn't, since the trackpad is part of the controller there. Hints change in place, so a question
   over a game no longer closes when they do. Tried in Windows with a mouse and a keyboard, not with a real controller yet.
 
+- **The mouse wheel as a secondary function (experimental).** In a controller map, a button's secondary function can now be
+  **Wheel up** or **Wheel down**: hold the paddle set to Secondary function and press the button, a bumper or a trigger for
+  example. One notch per press, and it goes on while you hold it. It works in games and on the desktop, not in games with
+  anti-cheat. On the ROG Ally models with paddle remapping, the triggers are now also kept from the game while the paddle
+  is held, like the other buttons; if you press both at the same moment a short pull can still get through. For that
+  Scarlett changes what the triggers send, and changes it back when you let the paddle go, when it closes or crashes, and
+  after a sleep. Turn it off with **Hide the buttons' own press from the game** on a paddle's page. Neither the wheel nor
+  keeping the triggers back is tried on a handheld yet. Suggested by Online on Discord.
+
 - **Fixed: places where a mouse click or a key did nothing, or the wrong thing.**
   - The questions over the in-game menu (Close game, Restart, Shut down) can be answered with a click.
   - With a Quick Resume card chosen on Home, a click on Resume opens that game. It opened the one chosen in the row.
