@@ -166,8 +166,6 @@ namespace Scarlett.Surfaces
         private bool _showFocusTitle;
         private TextBlock? _focusTitle;
         private Rect _ringTo, _ringRest;
-        /// <summary>The row had the cursor when the ring was last placed, so the ring was on screen.</summary>
-        private bool _ringShown;
         private double _ringScroll;
         private bool _rowSnap = true, _sizingTiles, _rowWarmed;
         private HomeRowRing? _ring;
@@ -1484,19 +1482,21 @@ namespace Scarlett.Surfaces
             if (_ring != null && index < _tiles.Count)
             {
                 _ring.Scale(_scale);
-                // The ring goes straight to where the focused tile will rest and keeps its size on the way: the tile grows
-                // and slides into it. Where the row scrolls to keep the tile in one place, it doesn't move at all.
+                // The ring goes to where the focused tile will rest, and on the way trails the tile as it is now.
                 var rest = FocusBounds(index, now: false);
                 var to = new Rect(rest.X - _scrollTarget - RingPad, rest.Y - RingPad, rest.Width + RingPad * 2, rest.Height + RingPad * 2);
-                switch (HomeRowRingMoves.For(snap, _ring.Placed && _ringShown, _touchScrolling, started, rest == _ringRest, to == _ringTo))
+                if (snap || !_ring.Placed) _ring.Jump(to);
+                // A finger dragging the row carries the ring with it at once, as it does the tiles: only the scroll
+                // has changed, and a glide started afresh on every move of the finger left the ring far behind its tile.
+                else if (_touchScrolling && !started && rest == _ringRest) _ring.Carry(_scrollTarget - _ringScroll);
+                else if (started || to != _ringTo)
                 {
-                    case HomeRowRingMove.Jump: _ring.Jump(to); break;
-                    case HomeRowRingMove.Carry: _ring.Carry(_scrollTarget - _ringScroll); break;
-                    case HomeRowRingMove.Glide: _ring.Glide(motion.Glide(ringSpeed), to); break;
-                    case HomeRowRingMove.Scroll: _ring.Glide(motion.Glide(scrollSpeed), to); break;
+                    var now = FocusBounds(index, now: true);
+                    _ring.Glide(motion.Follow(tileSpeed, scrollSpeed, ringSpeed), to,
+                        new Vector4((float)(now.X - rest.X), (float)(now.Y - rest.Y), (float)(now.Width - rest.Width), (float)(now.Height - rest.Height)),
+                        _scrollTarget - _scroll.Now);
                 }
                 _ringTo = to;
-                _ringShown = rowHasCursor && _tiles[index].Cartridge == null; // a cartridge has no ring (UpdateRowRing)
                 _ringRest = rest;
                 _ringScroll = _scrollTarget;
             }

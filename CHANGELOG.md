@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: a Legion Go 2's trackpad could stay off after a sleep.** Scarlett switches it off while the sleep screen is
+  up. After a wake it tried only once to switch it on again, at a moment when the controller didn't take it yet. Now it
+  keeps trying for over a minute. Seen on a Legion Go 2; the fix is not tried on one yet.
+
 - **Fixed: small movements didn't bring the hidden mouse pointer back.** Scarlett puts the pointer away in a corner of the
   screen while you use the controller, and put it back there after every small movement. Now small movements add up, in
   every direction, and the pointer comes back where it was before. Gyro aiming and a mouse's jitter still don't bring it
@@ -29,12 +33,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   reach its target it behaves as before. The log says why each change was made and what each minute was like. Dynamic
   still doesn't cap the frame rate. Tried on a Legion Go 2 in Black Flag for about two minutes, where it felt much
   better; not tried on an Ally yet.
-
-- **Home's frame keeps its size as it moves.** From one game to the next, the frame around the selected game shrank to
-  the small tile's size and grew again with it. It now slides straight to where the next tile will be, at one size, and
-  only the tiles grow and shrink. Where the row scrolls and the selected game stays in place, the frame stands still.
-  Each press gives the graphics chip a little less to do than before, and with Reduce motion on nothing slides, as
-  before. Suggested by [kyleconrad](https://github.com/kyleconrad) in [#284](https://github.com/Eltarras/scarlett/issues/284).
 
 - **Game pages follow Game logos and Minimal UI.** With **Settings → Appearance → Game logos** off, a game's page, its
   loading screen and the Quick Resume screen show its name in plain text, as Home does. With **Minimal UI** on they leave out the labels over the name
