@@ -315,6 +315,7 @@ namespace Scarlett.Services
 
         public static IReadOnlyList<SuspendedGame> Games => SettingsStore.Data.Suspended;
         internal static bool HasSuspendedGames => Snapshot().Any(GameAlive);
+        internal static int SuspendedCount => Snapshot().Count(GameAlive);
 
         public static bool IsSuspended(string key)
         {

@@ -54,7 +54,7 @@ namespace Scarlett.Controls
         public Func<string>? Value { get => _value ?? DerivedValue(); init => _value = value; }
         /// <summary>
         /// Plain lists: the <see cref="Value"/> drawn under the label, in the description's small type, for a row whose
-        /// whole content is its label and its value (a picker heading a group, Quick settings' audio output). A picker's
+        /// whole content is its label and its value (a picker heading a group, Quick settings' audio rows). A picker's
         /// arrows are buttons beside the value — stepped by touch as with ←/→ — and the words stream when they are too
         /// long for the row. The row takes the room a description's takes.
         /// </summary>

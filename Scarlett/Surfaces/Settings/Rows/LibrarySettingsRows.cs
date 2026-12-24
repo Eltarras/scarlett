@@ -18,7 +18,10 @@ namespace Scarlett.Surfaces
     {
         private static readonly string[] LibrarySources = { "Steam", "Xbox", "Epic", "GOG" };
 
-        public LibrarySettingsRows(SettingsRowsContext context) : base(context) { }
+        private readonly LibraryFeed _libraryFeed;
+
+        public LibrarySettingsRows(SettingsRowsContext context, LibraryFeed libraryFeed) : base(context) =>
+            _libraryFeed = libraryFeed;
 
         public override void Register()
         {
@@ -311,7 +314,7 @@ namespace Scarlett.Surfaces
             [
                 PadRow.Section(L10n.Get("Maintenance")),
                 new() { Label = L10n.Get("RefreshLibraryNow"), Glyph = "", Detail = L10n.Get("ScanYourSourcesForChanges"),
-                    Invoke = () => { _ = LibraryService.ForceRefreshAsync(); Host.ShowToast(L10n.Get("RefreshingLibrary")); } },
+                    Invoke = () => { _ = _libraryFeed.RefreshLibraryAsync(); Host.ShowToast(L10n.Get("RefreshingLibrary")); } },
                 new() { Label = L10n.Get("ReDownloadAllArtwork"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("ReDownloadAllArtworkDescription"),
                     Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("DeleteAllCachedArtworkAndDownloadItAgain"), L10n.Get("ReDownload"), () => { ArtworkService.ClearAll(); HostEvents.ArtworkCleared(); Host.ShowToast(L10n.Get("DownloadingArtwork")); }) },

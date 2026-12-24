@@ -191,7 +191,7 @@ namespace Scarlett.Surfaces
         private void ShowToast(string text, NoticeKind kind = NoticeKind.Info) => _host.ShowToast(text, kind);
         private void GoTo(string where) => _host.GoTo(where);
         private void ShowResumeTransition(Game g) => _host.ShowResumeTransition(g);
-        private void HideResumeTransition(int delayMs = 0) => _host.HideResumeTransition(delayMs);
+        private void HideResumeTransition(string key, int delayMs) => _host.HideResumeTransition(key, delayMs);
         private TimeSpan ResumeTransitionTime => _host.ResumeTransitionTime;
         private void OpenSettings() => _host.OpenSettings();
         private void OpenControllerMap(Game? game, bool inGames) => _host.OpenControllerMap(game, inGames);
@@ -1397,7 +1397,7 @@ namespace Scarlett.Surfaces
             long? ms = null;
             try { ms = await QuickResume.ResumeAsync(key, minShow); }
             catch (Exception ex) { DebugLogger.Log($"[QuickResume] resuming {name ?? key} failed: {ex}"); } // the screen must not stay up
-            HideResumeTransition(delayMs: ms == null ? 0 : 600);
+            HideResumeTransition(key, ms == null ? 0 : 600);
             if (ms == null && name != null) ShowToast(L10n.Format("CouldntBring0Back", name), NoticeKind.Error);
         }
 
@@ -3684,7 +3684,7 @@ namespace Scarlett.Surfaces
                     var key = other.Key;
                     // The clip (first frame frozen, plays when highlighted); without one, the game's art.
                     string? art = game?.LocalLandscape ?? game?.LocalHero ?? game?.LocalCover;
-                    var card = SwitchCard(art, other.Name, L10n.Format("Suspended0Ago", Duration(DateTime.Now - other.At)), null, out var words);
+                    var card = SwitchCard(art, other.Name, L10n.Format("Suspended0Ago", SuspendedFor(DateTime.Now - other.At)), null, out var words);
                     if (art == null && game != null) _ = FillCardArtAsync(card, game);
                     if (SettingsStore.Data.ClipsInMenu && other.Clip != null)
                     {
@@ -4175,6 +4175,12 @@ namespace Scarlett.Surfaces
             card.CenterPoint = new System.Numerics.Vector3(118, 66.5f, 0);
             card.ScaleTransition = new Vector3Transition { Duration = Motion.Fast };
             return card;
+        }
+
+        private static string SuspendedFor(TimeSpan t)
+        {
+            var (key, values) = SuspendedTime.Length(t);
+            return L10n.Format(key, values);
         }
 
         private static string Duration(TimeSpan t) => t.TotalHours >= 1
