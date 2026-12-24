@@ -1125,6 +1125,30 @@
     <comment>Notification after Scarlett's helper was updated</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve"><value>Automático sigue el límite de potencia. Silencioso, Equilibrado o Turbo mantienen los ventiladores en ese perfil con cualquier límite.</value></data>
+  <data name="FanCurve" xml:space="preserve">
+    <value>Curva del ventilador</value>
+    <comment>Settings → Performance — row under Fan mode (ROG Ally) that opens the fan curve's page, and its title</comment>
+  </data>
+  <data name="FanCurveDescription" xml:space="preserve">
+    <value>A qué velocidad giran los ventiladores en cada temperatura. El dispositivo la sigue por sí solo, en todos los juegos.</value>
+    <comment>Settings → Performance — under FanCurve, and the page's description</comment>
+  </data>
+  <data name="FanCurveUnused" xml:space="preserve">
+    <value>Se usa cuando el modo del ventilador es Personalizado</value>
+    <comment>Settings → Performance → Fan curve — note while another fan mode is chosen. Custom is the text named Custom</comment>
+  </data>
+  <data name="FanCurveNotTaken" xml:space="preserve">
+    <value>El dispositivo no aceptó esta curva. Usa su propio control del ventilador</value>
+    <comment>Settings → Performance → Fan curve — note when the firmware refused the curve</comment>
+  </data>
+  <data name="FanCurveLowest" xml:space="preserve">
+    <value>El mínimo permitido aquí, para que el dispositivo no se caliente</value>
+    <comment>Settings → Performance → Fan curve — note on a temperature whose speed can't go lower</comment>
+  </data>
+  <data name="FanModeWithCurveDescription" xml:space="preserve">
+    <value>Automático sigue el límite de potencia. Silencioso, Equilibrado o Turbo mantienen los ventiladores en ese perfil con cualquier límite. Personalizado sigue tu curva.</value>
+    <comment>FanModeDescription where the fan modes include Custom, the player's own fan curve</comment>
+  </data>
   <data name="FanModeAutomatic" xml:space="preserve"><value>Automático</value></data>
   <data name="FrameRateLimitDescription" xml:space="preserve"><value>Con el preajuste del juego activado, este juego conserva su propio límite. Desactivado, usa el normal. Un límite más bajo ahorra batería y calor. Funciona en juegos en pantalla completa exclusiva. En otros juegos, usa el límite de fotogramas del propio juego.</value></data>
   <data name="FrameLimitNotLimiting" xml:space="preserve">

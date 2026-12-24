@@ -4024,6 +4024,30 @@ Menu · M    View · V</value>
 <data name="FanModeDescription" xml:space="preserve">
     <value>Automatico segue il limite di potenza. Silenzioso, Bilanciato o Turbo mantengono le ventole su quel profilo con qualsiasi limite.</value>
     <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="FanCurve" xml:space="preserve">
+    <value>Curva della ventola</value>
+    <comment>Settings → Performance — row under Fan mode (ROG Ally) that opens the fan curve's page, and its title</comment>
+  </data>
+  <data name="FanCurveDescription" xml:space="preserve">
+    <value>La velocità delle ventole a ogni temperatura. Il dispositivo la segue da solo, in ogni gioco.</value>
+    <comment>Settings → Performance — under FanCurve, and the page's description</comment>
+  </data>
+  <data name="FanCurveUnused" xml:space="preserve">
+    <value>Usata quando la modalità ventola è Personalizzato</value>
+    <comment>Settings → Performance → Fan curve — note while another fan mode is chosen. Custom is the text named Custom</comment>
+  </data>
+  <data name="FanCurveNotTaken" xml:space="preserve">
+    <value>Il dispositivo non ha accettato questa curva. Usa il proprio controllo delle ventole</value>
+    <comment>Settings → Performance → Fan curve — note when the firmware refused the curve</comment>
+  </data>
+  <data name="FanCurveLowest" xml:space="preserve">
+    <value>Il minimo consentito qui, per tenere fresco il dispositivo</value>
+    <comment>Settings → Performance → Fan curve — note on a temperature whose speed can't go lower</comment>
+  </data>
+  <data name="FanModeWithCurveDescription" xml:space="preserve">
+    <value>Automatico segue il limite di potenza. Silenzioso, Bilanciato o Turbo mantengono le ventole su quel profilo con qualsiasi limite. Personalizzato segue la tua curva.</value>
+    <comment>FanModeDescription where the fan modes include Custom, the player's own fan curve</comment>
   </data>  
 <data name="FanModeAutomatic" xml:space="preserve">
     <value>Automatico</value>

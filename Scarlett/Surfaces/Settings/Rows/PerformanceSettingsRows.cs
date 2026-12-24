@@ -116,7 +116,11 @@ namespace Scarlett.Surfaces
                 rows.AddRange(BoostLimitsRow());
             }
             rows.Add(CpuBoostRow());
-            if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal) rows.Add(FanModeRow(thermal));
+            if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal)
+            {
+                rows.Add(FanModeRow(thermal));
+                if (thermal.Curve is { } curve) rows.Add(FanCurveRow(curve));
+            }
             if (Services.Devices.Handheld.Current.ChargeLimit is { } charge) rows.Add(ChargeLimitRow(charge));
             if (WindowsPower.Offered) rows.AddRange(WindowsPowerRows());
             return rows.ToArray();

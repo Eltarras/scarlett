@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **ROG Ally: set your own fan curve.** **Experimental channel**, on models whose firmware has fan curves. Choose **Custom** as the
+  fan mode, in Settings → Performance, on Command Center or in a game's preset, and set the fans' speed at eight temperatures
+  in **Fan curve** under it. It starts from your device's own Balanced curve and applies to both fans; every game set to Custom
+  uses the same one. The fans can stay off while the chip is cool, but from 60 °C there is a lowest speed that rises with the
+  temperature. If the device doesn't take the curve, its own fan control stays on and the page says so. Needs Scarlett to control
+  performance. Not tried on a ROG Ally yet. Suggested by huuuman on Discord.
+
 ## 0.2.9 (2026-12-24)
 
 Highlights:

@@ -3722,6 +3722,30 @@ X / Y · X / Y
     <value>«تلقائي» يتبع حد الطاقة. و«صامت» أو «متوازن» أو «توربو» يبقي المراوح على ذلك الوضع عند أي حد.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="FanCurve" xml:space="preserve">
+    <value>منحنى المروحة</value>
+    <comment>Settings → Performance — row under Fan mode (ROG Ally) that opens the fan curve's page, and its title</comment>
+  </data>
+  <data name="FanCurveDescription" xml:space="preserve">
+    <value>سرعة المراوح عند كل درجة حرارة. يتبعه الجهاز بنفسه في كل لعبة.</value>
+    <comment>Settings → Performance — under FanCurve, and the page's description</comment>
+  </data>
+  <data name="FanCurveUnused" xml:space="preserve">
+    <value>يُستخدم عندما يكون وضع المروحة «مخصص»</value>
+    <comment>Settings → Performance → Fan curve — note while another fan mode is chosen. Custom is the text named Custom</comment>
+  </data>
+  <data name="FanCurveNotTaken" xml:space="preserve">
+    <value>لم يقبل الجهاز هذا المنحنى، ويعمل الآن بتحكمه الخاص في المراوح</value>
+    <comment>Settings → Performance → Fan curve — note when the firmware refused the curve</comment>
+  </data>
+  <data name="FanCurveLowest" xml:space="preserve">
+    <value>أدنى سرعة مسموح بها هنا، ليبقى الجهاز باردًا</value>
+    <comment>Settings → Performance → Fan curve — note on a temperature whose speed can't go lower</comment>
+  </data>
+  <data name="FanModeWithCurveDescription" xml:space="preserve">
+    <value>«تلقائي» يتبع حد الطاقة. و«صامت» أو «متوازن» أو «توربو» يبقي المراوح على ذلك الوضع عند أي حد. و«مخصص» يتبع منحنى المروحة الذي ضبطته.</value>
+    <comment>FanModeDescription where the fan modes include Custom, the player's own fan curve</comment>
+  </data>
   <data name="FanModeAutomatic" xml:space="preserve">
     <value>تلقائي</value>
     <comment>ShellPage.GameMenu.cs</comment>

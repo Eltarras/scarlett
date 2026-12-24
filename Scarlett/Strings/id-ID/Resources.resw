@@ -3369,6 +3369,30 @@
     <value>Otomatis: kipas mengikuti batas daya. Senyap, Seimbang, atau Turbo: kipas tetap pada mode tersebut berapa pun batas dayanya.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="FanCurve" xml:space="preserve">
+    <value>Kurva Kipas</value>
+    <comment>Settings → Performance — row under Fan mode (ROG Ally) that opens the fan curve's page, and its title</comment>
+  </data>
+  <data name="FanCurveDescription" xml:space="preserve">
+    <value>Seberapa cepat kipas berputar di setiap suhu. Perangkat mengikutinya sendiri, di setiap game.</value>
+    <comment>Settings → Performance — under FanCurve, and the page's description</comment>
+  </data>
+  <data name="FanCurveUnused" xml:space="preserve">
+    <value>Dipakai saat Mode Kipas adalah Kustom</value>
+    <comment>Settings → Performance → Fan curve — note while another fan mode is chosen. Custom is the text named Custom</comment>
+  </data>
+  <data name="FanCurveNotTaken" xml:space="preserve">
+    <value>Perangkat tidak menerima kurva ini. Kontrol kipas bawaannya aktif</value>
+    <comment>Settings → Performance → Fan curve — note when the firmware refused the curve</comment>
+  </data>
+  <data name="FanCurveLowest" xml:space="preserve">
+    <value>Batas terendah di sini, agar perangkat tetap dingin</value>
+    <comment>Settings → Performance → Fan curve — note on a temperature whose speed can't go lower</comment>
+  </data>
+  <data name="FanModeWithCurveDescription" xml:space="preserve">
+    <value>Otomatis: kipas mengikuti batas daya. Senyap, Seimbang, atau Turbo: kipas tetap pada mode tersebut berapa pun batas dayanya. Kustom: kipas mengikuti kurva Anda.</value>
+    <comment>FanModeDescription where the fan modes include Custom, the player's own fan curve</comment>
+  </data>
   <data name="FanModeAutomatic" xml:space="preserve">
     <value>Otomatis</value>
     <comment>ShellPage.GameMenu.cs</comment>

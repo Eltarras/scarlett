@@ -96,6 +96,11 @@ namespace Scarlett.Services
         /// written, also not as Scarlett takes control or a power plan changes. What was chosen stays in Windows.
         /// </summary>
         WindowsPower,
+        /// <summary>
+        /// ROG Allys: Custom among the fan modes and Settings → Performance → Fan curve. Off, a chosen Custom counts as
+        /// Automatic everywhere and a curve in the firmware is taken off; the curve itself is kept.
+        /// </summary>
+        FanCurve,
     }
 
     internal static partial class ExperimentalFeatures

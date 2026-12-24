@@ -216,6 +216,7 @@
     <Compile Include="../Scarlett/Services/FrameTally.cs" Link="Services/FrameTally.cs" />
     <Compile Include="../Scarlett/Services/Power/ServiceScripts.cs" Link="Power/ServiceScripts.cs" />
     <Compile Include="../Scarlett/Services/Power/UnfinishedSwitch.cs" Link="Power/UnfinishedSwitch.cs" />
+    <Compile Include="../Scarlett/Services/Power/FanCurve.cs" Link="Power/FanCurve.cs" />
     <Compile Include="../Scarlett/Services/Power/PerformanceControls.cs" Link="Power/PerformanceControls.cs" />
     <Compile Include="../Scarlett/Services/Power/WindowsPowerRules.cs" Link="Power/WindowsPowerRules.cs" />
     <Compile Include="../Scarlett/Services/Power/EppSchemes.cs" Link="Power/EppSchemes.cs" />

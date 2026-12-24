@@ -3722,6 +3722,30 @@ X / Y · X / Y
     <value>自动：风扇跟随功耗上限。静音、均衡或增强：无论功耗上限多少，风扇都保持该模式。</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="FanCurve" xml:space="preserve">
+    <value>风扇曲线</value>
+    <comment>Settings → Performance — row under Fan mode (ROG Ally) that opens the fan curve's page, and its title</comment>
+  </data>
+  <data name="FanCurveDescription" xml:space="preserve">
+    <value>风扇在每个温度下的转速。设备会自行遵循，在所有游戏中生效。</value>
+    <comment>Settings → Performance — under FanCurve, and the page's description</comment>
+  </data>
+  <data name="FanCurveUnused" xml:space="preserve">
+    <value>风扇模式为“自定义”时使用</value>
+    <comment>Settings → Performance → Fan curve — note while another fan mode is chosen. Custom is the text named Custom</comment>
+  </data>
+  <data name="FanCurveNotTaken" xml:space="preserve">
+    <value>设备未接受此曲线，正在使用自带的风扇控制</value>
+    <comment>Settings → Performance → Fan curve — note when the firmware refused the curve</comment>
+  </data>
+  <data name="FanCurveLowest" xml:space="preserve">
+    <value>此温度允许的最低转速，以免设备过热</value>
+    <comment>Settings → Performance → Fan curve — note on a temperature whose speed can't go lower</comment>
+  </data>
+  <data name="FanModeWithCurveDescription" xml:space="preserve">
+    <value>自动：风扇跟随功耗上限。静音、均衡或增强：无论功耗上限多少，风扇都保持该模式。自定义：风扇遵循你的风扇曲线。</value>
+    <comment>FanModeDescription where the fan modes include Custom, the player's own fan curve</comment>
+  </data>
   <data name="FanModeAutomatic" xml:space="preserve">
     <value>自动</value>
     <comment>ShellPage.GameMenu.cs</comment>
