@@ -319,15 +319,21 @@ namespace Scarlett.Services.Library
         /// <summary>The Xbox product id, else the GOG product id, of a copy the page knows about.</summary>
         private static (string Source, string Id)? StoreRecord(StoreGame product, LibraryEntry? entry)
         {
-            var xbox = entry?.Games.FirstOrDefault(g => g.Source == GameSource.Xbox && !string.IsNullOrWhiteSpace(g.StoreId))?.StoreId
-                       ?? entry?.Owned.FirstOrDefault(o => o.Source == GameSource.Xbox && o.Id.Length > 0)?.Id
-                       ?? product.Offers.FirstOrDefault(o => o.Source == GameSource.Xbox && o.Item is { Id.Length: > 0 })?.Item?.Id;
-            if (xbox != null) return (GameMetadata.XboxSource, xbox.Trim().ToUpperInvariant());
-            var gog = entry?.Games.FirstOrDefault(g => g.Source == GameSource.Gog && IsNumber(g.SourceId))?.SourceId
-                      ?? entry?.Owned.FirstOrDefault(o => o.Source == GameSource.Gog && IsNumber(o.Id))?.Id;
-            if (gog != null) return (GameMetadata.GogSource, gog);
+            if (XboxId(product, entry) is string xbox) return (GameMetadata.XboxSource, xbox);
+            if (GogId(entry) is string gog) return (GameMetadata.GogSource, gog);
             return null;
         }
+
+        /// <summary>The Xbox product ID of a copy the page knows about.</summary>
+        internal static string? XboxId(StoreGame? product, LibraryEntry? entry) =>
+            (entry?.Games.FirstOrDefault(g => g.Source == GameSource.Xbox && !string.IsNullOrWhiteSpace(g.StoreId))?.StoreId
+             ?? entry?.Owned.FirstOrDefault(o => o.Source == GameSource.Xbox && o.Id.Length > 0)?.Id
+             ?? product?.Offers.FirstOrDefault(o => o.Source == GameSource.Xbox && o.Item is { Id.Length: > 0 })?.Item?.Id)?.Trim().ToUpperInvariant();
+
+        /// <summary>The GOG product ID of a copy the page knows about.</summary>
+        internal static string? GogId(LibraryEntry? entry) =>
+            entry?.Games.FirstOrDefault(g => g.Source == GameSource.Gog && IsNumber(g.SourceId))?.SourceId
+            ?? entry?.Owned.FirstOrDefault(o => o.Source == GameSource.Gog && IsNumber(o.Id))?.Id;
 
         private static bool IsNumber(string s) => s.Length > 0 && s.All(char.IsAsciiDigit);
 

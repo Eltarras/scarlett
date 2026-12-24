@@ -244,6 +244,10 @@ namespace Scarlett.Services
             }
             else if (_desktop == on) return;
             _desktop = on;
+            // Beside Armoury Crate, which may have put the chip in its Desktop mode since Scarlett last wrote to it: the next
+            // write sets the gamepad mode again, or a game's mouse controls would get no buttons and the paddles would go to
+            // the wrong mode's table. Not where Armoury Crate has the buttons: Scarlett writes nothing then.
+            if (on && !PowerService.ScarlettControl && !PowerService.MakerHasButtons) AllyController.ForgetMode();
             _instance?.RefreshContext(force: true);
         }
 
