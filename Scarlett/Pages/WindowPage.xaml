@@ -62,7 +62,11 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <ListView x:Name="Sections" Padding="8,8,8,8" SelectionMode="Single" SelectionChanged="OnSection">
+            <ListView x:Name="Sections" Padding="8,8,8,8" SelectionMode="Single" SelectionChanged="OnSection" ContainerContentChanging="OnSectionRow">
+                <!-- A heading is a line that can't be picked, not one that is off: it isn't dimmed. -->
+                <ListView.Resources>
+                    <x:Double x:Key="ListViewItemDisabledThemeOpacity">1</x:Double>
+                </ListView.Resources>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="pages:WindowSection">
                         <Grid ColumnSpacing="8">
@@ -70,8 +74,10 @@
                                 <ColumnDefinition/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{x:Bind Name}" FontSize="{x:Bind t:TypeRamp.BodySmall}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="1" Text="{x:Bind Count}" FontSize="{x:Bind t:TypeRamp.Caption}"
+                            <TextBlock Text="{x:Bind Name}" Visibility="{x:Bind LineShown}" FontSize="{x:Bind t:TypeRamp.BodySmall}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Bind Name}" Visibility="{x:Bind HeadingShown}" FontSize="{x:Bind t:TypeRamp.Caption}" FontWeight="{x:Bind t:TypeRamp.SemiBold}"
+                                       Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}" TextTrimming="CharacterEllipsis" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
+                            <TextBlock Grid.Column="1" Text="{x:Bind Count, Mode=OneWay}" FontSize="{x:Bind t:TypeRamp.Caption}"
                                        Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}" VerticalAlignment="Center"/>
                         </Grid>
                     </DataTemplate>
@@ -165,6 +171,11 @@
                         </DataTemplate>
                     </GridView.ItemTemplate>
                 </GridView>
+
+                <!-- The downloads, in place of the games (WindowPage.Downloads.cs). -->
+                <ScrollViewer x:Name="DownloadsPage" Grid.Row="2" Visibility="Collapsed">
+                    <StackPanel x:Name="DownloadsList" Padding="20,4,20,12" Spacing="8"/>
+                </ScrollViewer>
 
                 <TextBlock x:Name="Nothing" Grid.Row="2" HorizontalAlignment="Center" Margin="0,60,0,0" Visibility="Collapsed"
                            FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}"/>

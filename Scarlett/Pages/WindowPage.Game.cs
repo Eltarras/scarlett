@@ -94,7 +94,7 @@ namespace Scarlett.Pages
         {
             if (_closed) return;
             var picked = GamesView.SelectedItem as WindowGame;
-            bool room = ActualWidth >= DetailsFrom && picked != null;
+            bool room = ActualWidth >= DetailsFrom && picked != null && !OnDownloads;
             Details.Visibility = room ? Visibility.Visible : Visibility.Collapsed;
             if (!room) { _detailed = null; DetailsArt.Source = null; return; }
             bool same = _detailed?.Key == picked!.Key;

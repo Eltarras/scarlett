@@ -12051,4 +12051,12 @@
     <value>tetap berjalan saat Anda memakai jendela ini</value>
     <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
   </data>
+  <data name="WindowMore" xml:space="preserve">
+    <value>Lainnya</value>
+    <comment>Scarlett's window on the desktop (WindowSections): the heading over apps, hidden games and downloads</comment>
+  </data>
+  <data name="WindowNothingDownloading" xml:space="preserve">
+    <value>Tidak ada yang sedang diunduh.</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Downloads)</comment>
+  </data>
 </root>
