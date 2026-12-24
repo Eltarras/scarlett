@@ -978,7 +978,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>  
 <data name="NothingDownloadingPickGameGamePass" xml:space="preserve">
-    <value>Non ci sono download in corso.</value>
+    <value>Non ci sono download in corso. Scegli un gioco in Game Pass o nello Store e premi [A] per installarlo qui.</value>
     <comment>ShellPage.Library.cs</comment>
   </data>  
 <data name="NothingHere" xml:space="preserve">

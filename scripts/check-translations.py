@@ -48,7 +48,7 @@ def main():
                 errors.append(f"{path}: Unknown base key {key}")
             elif Counter(PLACEHOLDER.findall(value)) != Counter(PLACEHOLDER.findall(english[key])):
                 errors.append(f"{path}: Numbered placeholders changed in {key}")
-            elif BUTTON.search(value) and Counter(BUTTON.findall(value)) != Counter(BUTTON.findall(english[key])):
+            elif Counter(BUTTON.findall(value)) != Counter(BUTTON.findall(english[key])):
                 errors.append(f"{path}: Marked buttons changed in {key}")
     for path in APP.rglob("*.cs"):
         if {"bin", "obj"}.intersection(path.relative_to(APP).parts):
