@@ -11774,4 +11774,60 @@ Menu · M    View · V</value>
     <value>Prossimo</value>
     <comment>Downloads page: mark on the waiting download that starts after the running one. Short.</comment>
   </data>
+  <data name="WindowFullScreen" xml:space="preserve">
+    <value>Schermo intero</value>
+    <comment>the button at the window's top right, and a choice of Scarlett opens in</comment>
+  </data>
+  <data name="WindowName" xml:space="preserve">
+    <value>Finestra</value>
+    <comment>a choice of Scarlett opens in: a normal window on the desktop</comment>
+  </data>
+  <data name="WindowAsLeft" xml:space="preserve">
+    <value>Come l’ho lasciato</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowOpensIn" xml:space="preserve">
+    <value>Scarlett si apre in</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowOpensInDescription" xml:space="preserve">
+    <value>Sul desktop. In modalità Xbox Scarlett è sempre a schermo intero.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowSwitch" xml:space="preserve">
+    <value>Passa alla finestra</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowSwitchDescription" xml:space="preserve">
+    <value>Per mouse e tastiera. F11 o Alt+Invio passa dall’uno all’altro.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowNotNow" xml:space="preserve">
+    <value>Scarlett non può passare alla finestra in questo momento.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowList" xml:space="preserve">
+    <value>Elenco</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowCovers" xml:space="preserve">
+    <value>Copertine</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowCloseGamesOpen" xml:space="preserve">
+    <value>Un gioco è ancora in esecuzione o sospeso.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowControllerQuestion" xml:space="preserve">
+    <value>Aprire a schermo intero?</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowControllerDetail" xml:space="preserve">
+    <value>Lo schermo intero è pensato per il controller. Premi A per aprirlo o B per restare nella finestra.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowStay" xml:space="preserve">
+    <value>Resta nella finestra</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
 </root>

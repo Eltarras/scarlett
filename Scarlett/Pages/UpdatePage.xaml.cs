@@ -92,6 +92,10 @@ namespace Scarlett.Pages
 
         private volatile bool _showing;
 
+        /// <summary>The page is up, or an update since the last start still has to be looked at (<see cref="TryShow"/>).</summary>
+        internal bool Due => IsShowing || !_handled && (DevPreview.UpdateScreenFrom != null
+            || UpdateFlow.IsUpdate(SettingsStore.Data.LastSeenVersion, UpdateCheck.Installed));
+
         /// <summary>
         /// Asked each time the launcher is about to show. True while the update screen is up: it already was, or
         /// Scarlett was updated since the screen was last finished and there are notes or steps to show. False to go

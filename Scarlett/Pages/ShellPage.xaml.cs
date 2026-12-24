@@ -762,6 +762,28 @@ namespace Scarlett.Pages
             HideWelcomeTour();
         }
 
+        /// <summary>
+        /// Scarlett goes to its window (MainWindow.WindowMode.cs): menus and panels close and the page isn't in front any
+        /// more, as behind a game. Unlike <see cref="Deactivate"/> it stays the running page: Quick access, Quick Resume
+        /// and the downloads go on with it.
+        /// </summary>
+        internal void StandAside()
+        {
+            if (HomeMenuOpen || QuickMenuOpen) _gameMenu.HideGameMenu();
+            CloseAllPanels();
+            HideWelcomeTour();
+            SetLauncherForeground(false);
+        }
+
+        /// <summary>Scarlett starts in its window: what <see cref="Activate"/> starts that isn't about this page being seen.</summary>
+        internal void StartBehindWindow()
+        {
+            _shellActive = true;
+            SetLauncherForeground(false);
+            _ = LibraryService.RefreshAsync();
+            OnShellStarted();
+        }
+
         internal void SetLauncherForeground(bool foreground)
         {
             if (foreground != _launcherForeground) DebugLogger.Log($"[Shell] in front: {foreground}");

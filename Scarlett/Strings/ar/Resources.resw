@@ -11692,4 +11692,60 @@ X / Y · X / Y
     <value>التالي</value>
     <comment>Downloads page: mark on the waiting download that starts after the running one. Short.</comment>
   </data>
+  <data name="WindowFullScreen" xml:space="preserve">
+    <value>ملء الشاشة</value>
+    <comment>the button at the window's top right, and a choice of Scarlett opens in</comment>
+  </data>
+  <data name="WindowName" xml:space="preserve">
+    <value>نافذة</value>
+    <comment>a choice of Scarlett opens in: a normal window on the desktop</comment>
+  </data>
+  <data name="WindowAsLeft" xml:space="preserve">
+    <value>كما تركته</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowOpensIn" xml:space="preserve">
+    <value>يفتح Scarlett في</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowOpensInDescription" xml:space="preserve">
+    <value>على سطح المكتب. في وضع Xbox يكون Scarlett دائمًا بملء الشاشة.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowSwitch" xml:space="preserve">
+    <value>التبديل إلى نافذة</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowSwitchDescription" xml:space="preserve">
+    <value>للماوس ولوحة المفاتيح. يبدّل F11 أو Alt+Enter في الاتجاهين.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowNotNow" xml:space="preserve">
+    <value>لا يمكن لـ Scarlett التبديل إلى نافذته الآن.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowList" xml:space="preserve">
+    <value>قائمة</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowCovers" xml:space="preserve">
+    <value>أغلفة</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowCloseGamesOpen" xml:space="preserve">
+    <value>لا تزال هناك لعبة قيد التشغيل أو معلّقة.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowControllerQuestion" xml:space="preserve">
+    <value>هل تريد فتح ملء الشاشة؟</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowControllerDetail" xml:space="preserve">
+    <value>ملء الشاشة مصمم لوحدة التحكم. اضغط على A لفتحه، أو على B للبقاء في النافذة.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowStay" xml:space="preserve">
+    <value>البقاء في النافذة</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
 </root>

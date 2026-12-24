@@ -114,6 +114,8 @@
     <Compile Include="../Scarlett/Services/GameCaptureRules.cs" Link="Services/GameCaptureRules.cs" />
     <Compile Include="../Scarlett/Services/DiscordRules.cs" Link="Services/DiscordRules.cs" />
     <Compile Include="../Scarlett/Services/DesktopModeRules.cs" Link="Services/DesktopModeRules.cs" />
+    <Compile Include="../Scarlett/Services/WindowModeRules.cs" Link="Services/WindowModeRules.cs" />
+    <Compile Include="../Scarlett/Surfaces/WindowLibrary.cs" Link="Surfaces/WindowLibrary.cs" />
     <Compile Include="../Scarlett/Services/OpenNowRules.cs" Link="Services/OpenNowRules.cs" />
     <Compile Include="../Scarlett/Services/ConnectionRules.cs" Link="Services/ConnectionRules.cs" />
     <Compile Include="../Scarlett/Services/ExternalControllerRules.cs" Link="Services/ExternalControllerRules.cs" />

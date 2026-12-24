@@ -34,6 +34,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.SteamChat,
                 ExperimentalFeature.EpicChat,
                 ExperimentalFeature.QuickerTrackpad,
+                ExperimentalFeature.Window,
             }, ExperimentalFeatures.All);
         }
 

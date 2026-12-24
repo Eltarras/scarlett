@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Scarlett in a window, for a living-room PC at a desk (experimental).** An ordinary window for mouse and keyboard, beside
+  the full screen: your games as a list you can sort by its columns, or as covers, with the Library's sections on the left
+  and a search box. **F11** or **Alt+Enter** switches between the two, as do the button at the window's top right and
+  **Settings → System → Switch to window**. **Scarlett opens in**, next to it, says which one Scarlett starts with; full
+  screen stays the default. The window never pauses a game, keeps its size and place, and asks once whether to go to full
+  screen when you pick up a controller. In Xbox mode there is no window. For now a double click opens the game's page in
+  full screen; playing from the window itself comes next. Only on the Experimental channel and with the Living-room PC
+  profile.
+
 - **Fixed: B didn't cancel download mode over a game.** The download screen says "B Cancel", but with a game in front
   Scarlett wasn't reading the controller at that moment, so only the power button worked. Not tried on a handheld yet.
 

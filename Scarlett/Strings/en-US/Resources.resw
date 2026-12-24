@@ -11779,4 +11779,60 @@
     <value>Next</value>
     <comment>Downloads page: mark on the waiting download that starts after the running one. Short.</comment>
   </data>
+  <data name="WindowFullScreen" xml:space="preserve">
+    <value>Full screen</value>
+    <comment>the button at the window's top right, and a choice of Scarlett opens in</comment>
+  </data>
+  <data name="WindowName" xml:space="preserve">
+    <value>Window</value>
+    <comment>a choice of Scarlett opens in: a normal window on the desktop</comment>
+  </data>
+  <data name="WindowAsLeft" xml:space="preserve">
+    <value>As I left it</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowOpensIn" xml:space="preserve">
+    <value>Scarlett opens in</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowOpensInDescription" xml:space="preserve">
+    <value>On the desktop. In Xbox mode Scarlett is always full screen.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowSwitch" xml:space="preserve">
+    <value>Switch to window</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowSwitchDescription" xml:space="preserve">
+    <value>For mouse and keyboard. F11 or Alt+Enter switches both ways.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowNotNow" xml:space="preserve">
+    <value>Scarlett can’t switch to its window right now.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowList" xml:space="preserve">
+    <value>List</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowCovers" xml:space="preserve">
+    <value>Covers</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowCloseGamesOpen" xml:space="preserve">
+    <value>A game is still running or suspended.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowControllerQuestion" xml:space="preserve">
+    <value>Open full screen?</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowControllerDetail" xml:space="preserve">
+    <value>Full screen is made for a controller. Press A to open it, or B to stay in the window.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowStay" xml:space="preserve">
+    <value>Stay in the window</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
 </root>

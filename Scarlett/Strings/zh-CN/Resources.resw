@@ -11714,4 +11714,60 @@ X / Y · X / Y
     <value>下一个</value>
     <comment>Downloads page: mark on the waiting download that starts after the running one. Short.</comment>
   </data>
+  <data name="WindowFullScreen" xml:space="preserve">
+    <value>全屏</value>
+    <comment>the button at the window's top right, and a choice of Scarlett opens in</comment>
+  </data>
+  <data name="WindowName" xml:space="preserve">
+    <value>窗口</value>
+    <comment>a choice of Scarlett opens in: a normal window on the desktop</comment>
+  </data>
+  <data name="WindowAsLeft" xml:space="preserve">
+    <value>上次的方式</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowOpensIn" xml:space="preserve">
+    <value>Scarlett 打开方式</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowOpensInDescription" xml:space="preserve">
+    <value>在桌面上使用时。在 Xbox 模式下，Scarlett 始终全屏。</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowSwitch" xml:space="preserve">
+    <value>切换到窗口</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowSwitchDescription" xml:space="preserve">
+    <value>适合鼠标和键盘。按 F11 或 Alt+Enter 可来回切换。</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowNotNow" xml:space="preserve">
+    <value>Scarlett 现在无法切换到窗口。</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowList" xml:space="preserve">
+    <value>列表</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowCovers" xml:space="preserve">
+    <value>封面</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowCloseGamesOpen" xml:space="preserve">
+    <value>仍有游戏正在运行或已挂起。</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowControllerQuestion" xml:space="preserve">
+    <value>打开全屏？</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowControllerDetail" xml:space="preserve">
+    <value>全屏专为手柄设计。按 A 打开，按 B 留在窗口。</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowStay" xml:space="preserve">
+    <value>留在窗口</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
 </root>
