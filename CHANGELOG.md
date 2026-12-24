@@ -11,6 +11,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   access still work on the desktop, and **Cancel** changes nothing. Closing it a second time closes it. While Scarlett
   can't ask (first-run setup, the update page, a game starting) it leaves Xbox mode and closes. Signing out, shutting
   down and updates are as before.
+- **Quick access over the desktop starts on Back to Scarlett.** With only the desktop behind it, its big button was
+  Resume, which had nothing to resume and only closed it, as B does. It is now **Back to Scarlett** (**Home** while
+  Scarlett isn't in desktop mode), and "Running" is gone from under "Desktop". Over a game or an app Resume is as before.
 
 ## 0.2.9 (2026-12-24)
 

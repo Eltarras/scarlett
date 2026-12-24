@@ -261,11 +261,11 @@ Feeds:
 
 | ID | Gives |
 | --- | --- |
-| `gamemenu.context` | Where it's open: `game` (over a game, full screen, every tab), `quick` (Quick access, the card, in a window of its own beside a game or app that keeps running, every tab, opening on the Game tab with the cursor on Resume) or `home` (the same card over Home, in Scarlett's window, every tab, opening on the Game tab with the cursor on the first row of its lists; a caller may ask for another tab, as the header's power button and the tour's System stop ask for `system`). `quick` and `home` are the card: the same look, tabs and lists. |
+| `gamemenu.context` | Where it's open: `game` (over a game, full screen, every tab), `quick` (Quick access, the card, in a window of its own beside a game or app that keeps running, every tab, opening on the Game tab with the cursor on its first button: Resume, or over the bare desktop Back to Scarlett or Home) or `home` (the same card over Home, in Scarlett's window, every tab, opening on the Game tab with the cursor on the first row of its lists; a caller may ask for another tab, as the header's power button and the tour's System stop ask for `system`). `quick` and `home` are the card: the same look, tabs and lists. |
 | `gamemenu.tabs` | Its tabs in order, in every context: `game`, `performance` (named Command Center on the card, `quick` and `home`), `controller`, `system`. |
 | `gamemenu.tab` | The tab showing. |
 | `gamemenu.cursor` | The cursor on that tab. |
-| `gamemenu.actions` | The Game tab's buttons (their IDs below): over a game all four; in Quick access beside a game or app `gamemenu.resume` and `gamemenu.home` (`gamemenu.back-to-scarlett` in its place in desktop mode), and `gamemenu.suspend` and `gamemenu.close-game` over a library game (`gamemenu.close-game` alone over a library app: Quick Resume holds games only); none over Home, where nothing is in front. |
+| `gamemenu.actions` | The Game tab's buttons (their IDs below): over a game all four; in Quick access beside a game or app `gamemenu.resume` and `gamemenu.home` (`gamemenu.back-to-scarlett` in its place in desktop mode), and `gamemenu.suspend` and `gamemenu.close-game` over a library game (`gamemenu.close-game` alone over a library app: Quick Resume holds games only); over the bare desktop no `gamemenu.resume`, as there is nothing to go back to; none over Home, where nothing is in front. The card draws the first one across its width and the others as tiles below it. |
 | `gamemenu.tiles` | The quick tiles for this device, as the tab showing them was last built: `power`, `ov`, `rsr`, `fsr4`, `afmf` beside the full menu's Game tab buttons; on the card's Command Center tab, the tiles of its board (below) that show where the card is, in the board's order. Over Home every tile acts on the defaults (the power tile on the default for the power source in use, `fps` on the default limit). |
 | `gamemenu.switch-to` | The suspended games the full menu's Switch to shelf offers, latest first, without the game in front; none over Home (the card's Resume lists them there). |
 | `gamemenu.power-mode` | The power mode LT / RT step through, when Scarlett controls power (over a game on the Game tab; on the card on Command Center, over Home the default's). Under Dynamic or Battery life it is still the level of the profile's own saved limit, the one LT / RT step from. |
@@ -319,9 +319,10 @@ Desktop mode: "Switch to desktop mode" leaves Xbox mode (Windows asks first) and
 (`Services/DesktopMode.cs`; its decisions, free of Windows calls and tested, are `DesktopModeRules`), so the device
 buttons, the Xbox button and Quick access still work on the desktop. Xbox mode turned off by any other route while
 Scarlett is up does the same; turned back on, Scarlett shows again. Quick access opens over the window in front, or
-over the desktop itself when nothing is (its header then says "Desktop"). On the card, `gamemenu.back-to-scarlett`
-takes `gamemenu.home`'s place, there is no Full menu row, and the System tab's Power card has Back to Scarlett and Close
-Scarlett (after a question) in place of Switch to desktop mode. Switching to a running game or app, or closing one,
+over the desktop itself when nothing is (its header then says "Desktop", with no status line, and there is no
+`gamemenu.resume`). On the card, `gamemenu.back-to-scarlett` takes `gamemenu.home`'s place, there is no Full menu row,
+and the System tab's Power card has Back to Scarlett and Close Scarlett (after a question) in place of Switch to desktop
+mode. Switching to a running game or app, or closing one,
 stays on the desktop; anything that needs Scarlett's window (resuming a suspended game, starting a Recent one,
 Suspend, Settings, a controller map) goes Back to Scarlett first with that action waiting, and does nothing if the
 user stays on the desktop. Menu requests open the card rather than the full in-game menu. Starting Scarlett again
