@@ -842,7 +842,10 @@ namespace Scarlett.Surfaces
             e.Handled = true;
             _rowStays = true;
             _pointedAt = null;
-            _scrollTarget = ScrollStop(_scrollTarget - e.GetCurrentPoint(RowHost).Properties.MouseWheelDelta / 120.0 * (_compactTile.Width + TileGap));
+            var turn = e.GetCurrentPoint(RowHost).Properties;
+            // A sideways wheel or swipe counts up to the right, an upright one away from you, which is back along the row.
+            double back = turn.IsHorizontalMouseWheel ? -turn.MouseWheelDelta : turn.MouseWheelDelta;
+            _scrollTarget = ScrollStop(_scrollTarget - back / 120.0 * (_compactTile.Width + TileGap));
             LayoutHomeRow();
         }
 

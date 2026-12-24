@@ -42,7 +42,7 @@ namespace Scarlett.Controls
             _look = root.DispatcherQueue.CreateTimer();
             _look.Interval = TimeSpan.FromMilliseconds(LookMs);
             _look.Tick += (_, _) => Look();
-            if (!DeviceProfile.IsLivingRoom) return;
+            // Always heard: what kind of device this is can be set or changed while the page stands (Moved asks).
             root.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler((_, e) => Moved(e, wheel: false)), true);
             root.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler((_, e) => Moved(e, wheel: true)), true);
         }
@@ -67,28 +67,40 @@ namespace Scarlett.Controls
         /// </summary>
         private static void NoTap(DependencyObject? under)
         {
-            var quiet = new List<UIElement>();
+            // A second press starts the wait anew, for what the first one quieted too.
+            bool waiting = Quiet.Count > 0;
             for (var at = under; at != null; at = VisualTreeHelper.GetParent(at))
                 if (at is UIElement { IsTapEnabled: true } element)
                 {
                     element.IsTapEnabled = false;
-                    quiet.Add(element);
+                    Quiet.Add(element);
                 }
-            if (quiet.Count == 0) return;
-            var root = quiet[^1];
-            var wait = root.DispatcherQueue.CreateTimer();
-            wait.Interval = TimeSpan.FromMilliseconds(400);
-            wait.IsRepeating = false;
-            wait.Tick += (_, _) => { foreach (var element in quiet) element.IsTapEnabled = true; };
-            wait.Start();
+            if (Quiet.Count == 0) return;
+            if (_quietWait == null)
+            {
+                _quietWait = Quiet[^1].DispatcherQueue.CreateTimer();
+                _quietWait.Interval = TimeSpan.FromMilliseconds(400);
+                _quietWait.IsRepeating = false;
+                _quietWait.Tick += (_, _) =>
+                {
+                    foreach (var element in Quiet) element.IsTapEnabled = true;
+                    Quiet.Clear();
+                };
+            }
+            if (waiting) _quietWait.Stop();
+            _quietWait.Start();
         }
+
+        /// <summary>What gives no tap until <see cref="_quietWait"/> is over. UI thread.</summary>
+        private static readonly List<UIElement> Quiet = new();
+        private static DispatcherQueueTimer? _quietWait;
 
         /// <param name="choose">Chooses what is at this point of <paramref name="area"/>, without scrolling or a sound.</param>
         internal static void On(UIElement area, Action<Point> choose) => Areas.AddOrUpdate(area, choose);
 
         private void Moved(PointerRoutedEventArgs e, bool wheel)
         {
-            if (!IsMouse(e.Pointer.PointerDeviceType)) return;
+            if (!Opens(e.Pointer.PointerDeviceType)) return;
             var point = e.GetCurrentPoint(_root);
             // Content moving under a resting pointer is told as movement too; a button held down is a drag.
             if (!wheel && (point.Position == _at || point.Properties.IsLeftButtonPressed)) return;
@@ -114,7 +126,9 @@ namespace Scarlett.Controls
         /// <summary>Chooses what is at this point of the root. False when that is nothing with a cursor.</summary>
         internal bool ChooseAt(Point at)
         {
-            var hit = VisualTreeHelper.FindElementsInHostCoordinates(at, _root).FirstOrDefault();
+            // Asked in the window's own measure: the root is scaled inside it (the interface size, a TV, a dock).
+            var inWindow = _root.TransformToVisual(null).TransformPoint(at);
+            var hit = VisualTreeHelper.FindElementsInHostCoordinates(inWindow, _root).FirstOrDefault();
             for (DependencyObject? element = hit; element != null; element = VisualTreeHelper.GetParent(element))
             {
                 if (element is not UIElement area || !Areas.TryGetValue(area, out var choose)) continue;

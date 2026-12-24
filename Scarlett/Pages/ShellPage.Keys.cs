@@ -40,7 +40,8 @@ namespace Scarlett.Pages
                 VirtualKey.End => int.MaxValue,
                 _ => 0,
             };
-            if (rows == 0 || _inputHeld || Services.Sleep.SleepCoordinator.Active || _recoveryCard?.IsOpen == true || _tour.TourActive) return false;
+            if (rows == 0 || _inputHeld || Services.Sleep.SleepCoordinator.Active || _recoveryCard?.IsOpen == true || _tour.TourActive
+                || _surfaces.Modal != null) return false;
             var settings = ActiveSettings;
             var panel = settings?.ActivePage ?? (_panels.Count > 0 ? _panels[^1] : null);
             if (panel == null)
@@ -55,7 +56,8 @@ namespace Scarlett.Pages
         /// <summary>Ctrl+F: the search box of the page that shows; from a page without one, the Library's.</summary>
         private void SearchKey()
         {
-            if (_inputHeld || _surfaces.Covered || _tour.TourActive || _recoveryCard?.IsOpen == true || SearchEditing) return;
+            if (_inputHeld || Services.Sleep.SleepCoordinator.Active || _surfaces.Covered || _surfaces.Modal != null || _tour.TourActive
+                || _recoveryCard?.IsOpen == true || SearchEditing) return;
             InputHints.Key();
             if (ShowingTab is not ISearchable) GoTo(ShellTabs.Library);
             if (ShowingTab is ISearchable) BeginSearch();

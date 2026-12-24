@@ -1257,8 +1257,8 @@ namespace Scarlett.Pages
         private void Power_Tapped(object sender, TappedRoutedEventArgs e) => OpenHomeMenu(MenuTab.System);
         private void Scrim_Tapped(object sender, TappedRoutedEventArgs e)
         {
-            // Beside a panel, a click goes back one, as B does; a tap closes them all.
-            if (MouseChoice.IsMouse(e.PointerDeviceType)) OnPad(PadButton.B);
+            // Beside a panel, a click on a living-room PC goes back one, as B does; a tap, or a handheld's trackpad, closes them all.
+            if (MouseChoice.Opens(e.PointerDeviceType)) OnPad(PadButton.B);
             else CloseAllPanels();
         }
 
@@ -1270,6 +1270,10 @@ namespace Scarlett.Pages
         {
             _mouse = new MouseChoice(Root);
             MouseChoice.OnBack(Root, () => OnPad(PadButton.B));
+            Root.AddHandler(PointerPressedEvent, new PointerEventHandler((_, e) =>
+            {
+                if (e.Pointer.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Touch) InputHints.Touch();
+            }), true);
             Root.RightTapped += OnRightClick;
         }
 

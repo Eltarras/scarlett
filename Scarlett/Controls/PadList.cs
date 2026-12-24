@@ -1126,7 +1126,7 @@ namespace Scarlett.Controls
         /// <param name="everyClick">Quick clicks all count (an arrow's steps); otherwise a double click acts once.</param>
         private void OnControlTap(UIElement control, int index, Action act, bool everyClick = false) => control.OnTaps(mouse =>
         {
-            if (index >= _items.Count || !Selectable(index) || TookForSelected(index)) return false;
+            if (TapsHeld || index >= _items.Count || !Selectable(index) || TookForSelected(index)) return false;
             Move(index, true, still: mouse && PointSelects);
             RowTapped?.Invoke();
             act();
@@ -1157,6 +1157,16 @@ namespace Scarlett.Controls
             (_pressedAt, _pressedOn) = (now, at);
         }
 
+        private long _quietUntil = long.MinValue;
+
+        /// <summary>
+        /// This list just opened with a question. The second click of a double click on what opened it must not answer it: for as
+        /// long as one can take, clicks and taps do nothing here.
+        /// </summary>
+        internal void HoldTaps() => _quietUntil = Environment.TickCount64 + QuickMs;
+
+        private bool TapsHeld => Environment.TickCount64 < _quietUntil;
+
         /// <summary>A tap that landed on this row is the second click for the row selected by the first; it acts there.</summary>
         private bool TookForSelected(int index)
         {
@@ -1169,7 +1179,7 @@ namespace Scarlett.Controls
         /// <returns>True when the tap only selected the row.</returns>
         private bool RowTap(int index, bool mouse)
         {
-            if (index >= _items.Count || !Selectable(index)) return false;
+            if (TapsHeld || index >= _items.Count || !Selectable(index)) return false;
             if (!RowHeld && TookForSelected(index)) return false;
             if (RowHeld)
             {
@@ -1207,20 +1217,23 @@ namespace Scarlett.Controls
 
         /// <summary>
         /// Plain lists draw a value that Left and Right change as "‹ 15 W ›": with the mouse, a click on its left half steps back
-        /// and on its right half on.
+        /// and on its right half on. On a handheld only in the chosen row, as its first click chooses.
         /// </summary>
         private void OnValueClick(TextBlock value, int index)
         {
-            void Click(bool mouse, Point at, Action handled)
+            void Click(Microsoft.UI.Input.PointerDeviceType device, Point at, Action handled)
             {
-                if (!mouse || RowHeld || index >= _items.Count || !Selectable(index) || _items[index].Adjust == null) return;
+                if (!ActsAt(device, index) || RowHeld || index >= _items.Count || !Selectable(index) || _items[index].Adjust == null) return;
                 handled();
                 Move(index, true, still: PointSelects);
                 Step(at.X < value.ActualWidth / 2 ? -1 : +1);
             }
-            value.Tapped += (_, e) => Click(MouseChoice.IsMouse(e.PointerDeviceType), e.GetPosition(value), () => e.Handled = true);
-            value.DoubleTapped += (_, e) => Click(MouseChoice.IsMouse(e.PointerDeviceType), e.GetPosition(value), () => e.Handled = true);
+            value.Tapped += (_, e) => Click(e.PointerDeviceType, e.GetPosition(value), () => e.Handled = true);
+            value.DoubleTapped += (_, e) => Click(e.PointerDeviceType, e.GetPosition(value), () => e.Handled = true);
         }
+
+        /// <summary>The mouse sets a value right where it is clicked: in any row where one click opens, otherwise only in the chosen one.</summary>
+        private bool ActsAt(Microsoft.UI.Input.PointerDeviceType device, int index) => MouseChoice.IsMouse(device) && (index == Index || MouseChoice.Opens(device));
 
         /// <summary>How far above and below a bar the mouse still takes hold of it.</summary>
         private const double BarReach = 8;
@@ -1237,10 +1250,13 @@ namespace Scarlett.Controls
                 if (_drag == null || index >= _items.Count || _items[index] is not { Fraction: { } fraction, Adjust: { } adjust } || _barLength <= 0) return;
                 if (_drag.To(e.GetCurrentPoint(bar).Position.X / _barLength, fraction, adjust)) RefreshValues();
             }
+            bool took = false; // the last press set the bar, so its tap isn't the row's
             bar.PointerPressed += (_, e) =>
             {
-                if (!MouseChoice.IsMouse(e.Pointer.PointerDeviceType) || !e.GetCurrentPoint(bar).Properties.IsLeftButtonPressed) return;
+                took = false;
+                if (!ActsAt(e.Pointer.PointerDeviceType, index) || !e.GetCurrentPoint(bar).Properties.IsLeftButtonPressed) return;
                 if (index >= _items.Count || !Selectable(index) || ThemePreview.Holds(PreviewGate.SaveSetting) || !bar.CapturePointer(e.Pointer)) return;
+                took = true;
                 Move(index, true, still: PointSelects);
                 RowTapped?.Invoke();
                 _drag = new SliderDrag();
@@ -1257,7 +1273,7 @@ namespace Scarlett.Controls
                 if (after is { } rows) SetRows(rows.Rows, rows.Focus);
                 redraw?.Invoke();
             };
-            bar.Tapped += (_, e) => { if (MouseChoice.IsMouse(e.PointerDeviceType)) e.Handled = true; };
+            bar.Tapped += (_, e) => { if (took) e.Handled = true; };
         }
 
         private void OpenChoices(PadRow r)

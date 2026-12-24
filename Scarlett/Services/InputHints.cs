@@ -16,7 +16,7 @@ namespace Scarlett.Services
         private static DispatcherQueueTimer? _settle;
         private static bool _realKey;
 
-        /// <summary>Someone sits at a real keyboard: a key of it was used, and no controller since.</summary>
+        /// <summary>Someone sits at a real keyboard: a key of it was used, and no controller or finger since.</summary>
         internal static bool KeysInUse => _realKey && PadFace.Keyboard;
 
         /// <summary>Start with the UI thread's dispatcher (MainWindow).</summary>
@@ -44,8 +44,13 @@ namespace Scarlett.Services
         {
             bool counts = DeviceProfile.IsLivingRoom && !PadFace.Keyboard;
             PadFace.MouseUsed(Environment.TickCount64, counts);
-            if (counts) Look();
+            if (!counts) return;
+            _realKey = false; // a controller was used since the last key, or sent it: the mouse alone doesn't mean a keyboard
+            Look();
         }
+
+        /// <summary>A finger on the screen: whoever used the keyboard before may have put it away, so the touch keyboard is offered again.</summary>
+        internal static void Touch() => _realKey = false;
 
         private static void Look()
         {
