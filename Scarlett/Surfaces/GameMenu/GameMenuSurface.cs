@@ -5124,6 +5124,8 @@ namespace Scarlett.Surfaces
                             Row(body, RowKind.Button, L10n.Get("CloseScarlett"), _ => "", () => MenuAskCloseScarlett(desktopMode: true), null, L10n.Get("CloseScarlettDescription"), icon: "\uE711");
                             break;
                         case DesktopPowerRow.CloseOnly:
+                            if (_menuHome && WindowMode.Offered)
+                                Row(body, RowKind.Button, L10n.Get("WindowSwitch"), _ => "", () => { HideGameMenu(); WindowMode.Switch?.Invoke(); }, null, L10n.Get("WindowSwitchDescription"), icon: "\uE8A7");
                             Row(body, RowKind.Button, L10n.Get("CloseScarlett"), _ => "", () => MenuAskCloseScarlett(desktopMode: false), null, L10n.Get("CloseScarlettDescription"), icon: "\uE711");
                             break;
                         default:
