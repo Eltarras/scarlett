@@ -327,6 +327,24 @@ namespace Scarlett.Controls
         public event Action<PadRow>? ChoicesRequested;
         /// <summary>A tap on a row acts at once instead of selecting it first (choice lists).</summary>
         public bool TapInvokes { get; set; }
+        /// <summary>The mouse chooses a row by pointing at it and opens it with one click (<see cref="MouseChoice"/>). Off for Settings'
+        /// categories, where the way to the page would pass over others.</summary>
+        public bool PointSelects { get; set; } = true;
+        /// <summary>The mouse chose the row: the list doesn't scroll to it.</summary>
+        private bool _pointed;
+        /// <summary>The row drawn as the chosen one (its long name and description shown whole); the mouse can have chosen another since.</summary>
+        private int _drawn = -1;
+        private SliderDrag? _drag;
+        private (IEnumerable<PadRow> Rows, int Focus)? _afterDrag;
+        private Action? _onDragEnd;
+
+        /// <summary>Runs <paramref name="redraw"/> once the mouse lets go of a bar (the last one asked for). False when none is dragged.</summary>
+        internal bool AfterDrag(Action redraw)
+        {
+            if (_drag == null) return false;
+            _onDragEnd = redraw;
+            return true;
+        }
 
         /// <summary>
         /// A list whose rows can be put in another order: A picks the focused <see cref="PadRow.Movable"/> row up (the
@@ -386,6 +404,7 @@ namespace Scarlett.Controls
             _scroll.Content = _content;
             _scroll.AddHandler(PointerPressedEvent, new PointerEventHandler(OnPressed), handledEventsToo: true);
             Children.Add(_scroll);
+            MouseChoice.On(this, PointAt);
             _rows.SizeChanged += (_, _) => PlaceHighlight(false);
             if (settingsRows) SizeChanged += (_, e) => FitValues(e.NewSize.Width);
         }
@@ -395,7 +414,7 @@ namespace Scarlett.Controls
             bool was = _lookFocused;
             _lookFocused = focused;
             _lookRail = rail;
-            if (was != focused) UpdateFocus(Index);
+            if (was != focused) UpdateFocus(_drawn);
             _highlight.Opacity = focused || rail ? 1 : 0;
             _highlight.BorderThickness = focused || RowHeld ? Shape.FocusRingThickness : new Thickness(Shape.FocusRingWidth, 0, 0, 0);
             _highlight.BorderBrush = RowHeld ? Palette.AccentBrush : focused && !_editingValue ? Palette.FocusRingBrush : Palette.AccentMutedBrush;
@@ -425,6 +444,15 @@ namespace Scarlett.Controls
 
         public void SetRows(IEnumerable<PadRow> rows, int focus = 0)
         {
+            // A page draws itself again at every step of a slider: not under the pointer that drags it (OnBarDrag).
+            if (_drag != null)
+            {
+                _afterDrag = (rows, focus);
+                return;
+            }
+            // A click that changes a setting has the page drawn again: the row that was drawn whole stays so (Move, still).
+            int whole = _pointed ? _drawn : -1;
+            string? wholeName = whole >= 0 && whole < _items.Count ? _items[whole].Label : null;
             _items.Clear();
             _values.Clear();
             _underLabels.Clear();
@@ -441,7 +469,7 @@ namespace Scarlett.Controls
             _tagsDrawn.Clear();
             _rows.Children.Clear();
             // No focus while the rows are built, so none of them draws as focused (description lines) before Move.
-            Index = -1;
+            Index = _drawn = -1;
             var list = rows as IReadOnlyList<PadRow> ?? new List<PadRow>(rows);
             _iconGeneration++;
             ShellIcon.Cancel(this);
@@ -452,7 +480,15 @@ namespace Scarlett.Controls
             foreach (var r in list) Add(r);
             int next = NextSelectable(Math.Max(0, focus) - 1, +1);
             if (next < 0) next = NextSelectable(-1, +1);
-            if (!Move(next, animate: false))
+            bool still = wholeName != null && whole < _items.Count && _items[whole].Label == wholeName && Selectable(whole);
+            if (still)
+            {
+                Index = _drawn = whole;
+                UpdateFocus(whole);
+                UpdateDetail(whole);
+                if (next == whole) Index = -1;
+            }
+            if (!Move(next, animate: false, still))
             {
                 _highlight.Visibility = Visibility.Collapsed;
                 Updated?.Invoke();
@@ -481,8 +517,8 @@ namespace Scarlett.Controls
             }
             // As SetRows: no focus while the rows are filled in, then the first row that takes it. The highlight is put
             // there without gliding from where it was left.
-            int was = Index;
-            Index = -1;
+            int was = _drawn;
+            Index = _drawn = -1;
             UpdateFocus(was);
             for (int i = 0; i < _items.Count; i++)
             {
@@ -682,7 +718,8 @@ namespace Scarlett.Controls
                     text.Children.Add(right);
                 }
                 int index = _items.Count - 1;
-                grid.OnTaps(() => RowTap(index));
+                if (value != null && r.Adjust != null) OnValueClick(value, index);
+                grid.OnTaps(mouse => RowTap(index, mouse));
                 el = grid;
             }
             if (r.Header)
@@ -758,6 +795,7 @@ namespace Scarlett.Controls
             bar.Children.Add(fill);
             bar.Children.Add(thumb);
             _bars[_items.Count - 1] = (fill, thumb, bar, value);
+            if (r.Adjust != null) OnBarDrag(bar, _items.Count - 1);
             value.MinWidth = SliderFit.Value(_barLength);
             value.TextAlignment = TextAlignment.Right;
             return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, VerticalAlignment = VerticalAlignment.Center, Children = { bar, value } };
@@ -1040,7 +1078,7 @@ namespace Scarlett.Controls
                 SetColumn(right, 2);
                 grid.Children.Add(right);
             }
-            grid.OnTaps(() => RowTap(index));
+            grid.OnTaps(mouse => RowTap(index, mouse));
 
             var card = new Border
             {
@@ -1086,10 +1124,10 @@ namespace Scarlett.Controls
 
         /// <summary>A tap on a row's own control (switch, segment, arrow, picker) selects the row and acts at once.</summary>
         /// <param name="everyClick">Quick clicks all count (an arrow's steps); otherwise a double click acts once.</param>
-        private void OnControlTap(UIElement control, int index, Action act, bool everyClick = false) => control.OnTaps(() =>
+        private void OnControlTap(UIElement control, int index, Action act, bool everyClick = false) => control.OnTaps(mouse =>
         {
-            if (index >= _items.Count || !Selectable(index) || TookForSelected(index)) return false;
-            Move(index, true);
+            if (TapsHeld || index >= _items.Count || !Selectable(index) || TookForSelected(index)) return false;
+            Move(index, true, still: mouse && PointSelects);
             RowTapped?.Invoke();
             act();
             return everyClick;
@@ -1119,6 +1157,16 @@ namespace Scarlett.Controls
             (_pressedAt, _pressedOn) = (now, at);
         }
 
+        private long _quietUntil = long.MinValue;
+
+        /// <summary>
+        /// This list just opened with a question. The second click of a double click on what opened it must not answer it: for as
+        /// long as one can take, clicks and taps do nothing here.
+        /// </summary>
+        internal void HoldTaps() => _quietUntil = Environment.TickCount64 + QuickMs;
+
+        private bool TapsHeld => Environment.TickCount64 < _quietUntil;
+
         /// <summary>A tap that landed on this row is the second click for the row selected by the first; it acts there.</summary>
         private bool TookForSelected(int index)
         {
@@ -1129,9 +1177,9 @@ namespace Scarlett.Controls
         }
 
         /// <returns>True when the tap only selected the row.</returns>
-        private bool RowTap(int index)
+        private bool RowTap(int index, bool mouse)
         {
-            if (index >= _items.Count || !Selectable(index)) return false;
+            if (TapsHeld || index >= _items.Count || !Selectable(index)) return false;
             if (!RowHeld && TookForSelected(index)) return false;
             if (RowHeld)
             {
@@ -1142,13 +1190,90 @@ namespace Scarlett.Controls
                 return false;
             }
             bool alreadySelected = Index == index;
-            Move(index, true);
+            Move(index, true, still: mouse && PointSelects);
             RowTapped?.Invoke();
-            if (!alreadySelected && !TapInvokes) return _tapSelected = true;
+            if (!alreadySelected && !TapInvokes && !mouse) return _tapSelected = true;
+            // A slider is set on its bar or with its arrows; a click beside them only chooses its row.
+            if (mouse && Current is { Fraction: not null, Adjust: not null, Invoke: null }) return false;
             // A tap on the focused row of a list that moves rows picks it up, as A does.
             if (MoveRow != null && _items[index].Movable) PickUp();
             else InvokeCurrent();
             return false;
+        }
+
+        /// <summary>Chooses the row at this point of the list, where the mouse rests.</summary>
+        private void PointAt(Point at)
+        {
+            if (!PointSelects || RowHeld || _editingValue) return;
+            for (int i = 0; i < _rowElements.Count; i++)
+            {
+                if (!MouseChoice.IsAt(_rowElements[i], this, at)) continue;
+                if (!Selectable(i) || (i == Index && _lookFocused)) return;
+                Move(i, true, still: true);
+                if (!_lookFocused) RowTapped?.Invoke(); // the cursor was elsewhere (Settings' categories): it comes to this list
+                return;
+            }
+        }
+
+        /// <summary>
+        /// Plain lists draw a value that Left and Right change as "‹ 15 W ›": with the mouse, a click on its left half steps back
+        /// and on its right half on. On a handheld only in the chosen row, as its first click chooses.
+        /// </summary>
+        private void OnValueClick(TextBlock value, int index)
+        {
+            void Click(Microsoft.UI.Input.PointerDeviceType device, Point at, Action handled)
+            {
+                if (!ActsAt(device, index) || RowHeld || index >= _items.Count || !Selectable(index) || _items[index].Adjust == null) return;
+                handled();
+                Move(index, true, still: PointSelects);
+                Step(at.X < value.ActualWidth / 2 ? -1 : +1);
+            }
+            value.Tapped += (_, e) => Click(e.PointerDeviceType, e.GetPosition(value), () => e.Handled = true);
+            value.DoubleTapped += (_, e) => Click(e.PointerDeviceType, e.GetPosition(value), () => e.Handled = true);
+        }
+
+        /// <summary>The mouse sets a value right where it is clicked: in any row where one click opens, otherwise only in the chosen one.</summary>
+        private bool ActsAt(Microsoft.UI.Input.PointerDeviceType device, int index) => MouseChoice.IsMouse(device) && (index == Index || MouseChoice.Opens(device));
+
+        /// <summary>How far above and below a bar the mouse still takes hold of it.</summary>
+        private const double BarReach = 8;
+
+        /// <summary>A bar the mouse can drag, or click where the value should go. Touch and the controller use the arrows and Left / Right.</summary>
+        private void OnBarDrag(Grid bar, int index)
+        {
+            // Between the line and the knob too, and a little above and below them, without the row getting any higher.
+            bar.Background = new SolidColorBrush(Colors.Transparent);
+            bar.Height += 2 * BarReach;
+            bar.Margin = new Thickness(0, -BarReach, 0, -BarReach);
+            void To(PointerRoutedEventArgs e)
+            {
+                if (_drag == null || index >= _items.Count || _items[index] is not { Fraction: { } fraction, Adjust: { } adjust } || _barLength <= 0) return;
+                if (_drag.To(e.GetCurrentPoint(bar).Position.X / _barLength, fraction, adjust)) RefreshValues();
+            }
+            bool took = false; // the last press set the bar, so its tap isn't the row's
+            bar.PointerPressed += (_, e) =>
+            {
+                took = false;
+                if (!ActsAt(e.Pointer.PointerDeviceType, index) || !e.GetCurrentPoint(bar).Properties.IsLeftButtonPressed) return;
+                if (index >= _items.Count || !Selectable(index) || ThemePreview.Holds(PreviewGate.SaveSetting) || !bar.CapturePointer(e.Pointer)) return;
+                took = true;
+                Move(index, true, still: PointSelects);
+                RowTapped?.Invoke();
+                _drag = new SliderDrag();
+                To(e);
+            };
+            bar.PointerMoved += (_, e) => To(e);
+            bar.PointerReleased += (_, e) => { To(e); bar.ReleasePointerCapture(e.Pointer); };
+            bar.PointerCaptureLost += (_, _) =>
+            {
+                if (_drag == null) return;
+                _drag = null;
+                var (after, redraw) = (_afterDrag, _onDragEnd);
+                (_afterDrag, _onDragEnd) = (null, null);
+                if (after is { } rows) SetRows(rows.Rows, rows.Focus);
+                redraw?.Invoke();
+            };
+            bar.Tapped += (_, e) => { if (took) e.Handled = true; };
         }
 
         private void OpenChoices(PadRow r)
@@ -1357,7 +1482,7 @@ namespace Scarlett.Controls
         private void UpdateFocus(int i)
         {
             if (i < 0 || i >= _fits.Count) return;
-            bool focused = i == Index && _lookFocused;
+            bool focused = i == _drawn && _lookFocused;
             var (label, detail, _, _) = _fits[i];
             if (label != null) label.Focused = focused;
             if (detail != null)
@@ -1375,7 +1500,7 @@ namespace Scarlett.Controls
         private bool AlignLead(int i)
         {
             if (i < 0 || i >= _fits.Count || _fits[i] is not { Lead: { } lead, Detail: not null, Row: { } row }) return false;
-            bool grown = i == Index && !FixedRowHeights && row.ActualHeight > row.MinHeight + 0.5;
+            bool grown = i == _drawn && !FixedRowHeights && row.ActualHeight > row.MinHeight + 0.5;
             int span = grown ? 1 : 2;
             if (GetRowSpan(lead) == span) return false;
             SetRowSpan(lead, span);
@@ -1388,14 +1513,14 @@ namespace Scarlett.Controls
             if (i >= 0 && i < _plainDetails.Count && _plainDetails[i] is { } plain)
             {
                 // An empty line is dropped only where the list sets its own row heights (the rail); elsewhere as before.
-                bool shown = (plain.Text.Text.Length > 0 || DetailItemHeight == null) && (!DetailOnlyWhenFocused || i == Index);
+                bool shown = (plain.Text.Text.Length > 0 || DetailItemHeight == null) && (!DetailOnlyWhenFocused || i == _drawn);
                 plain.Text.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
                 SetRowHeight(plain.Row, shown ? DetailRowHeight : ItemHeight);
                 return;
             }
             if (i < 0 || i >= _parts.Count || _parts[i]?.Detail is not { } detail) return;
             var row = _items[i];
-            bool show = row.Fact || !row.Enabled || (_showFocusedDetail && i == Index);
+            bool show = row.Fact || !row.Enabled || (_showFocusedDetail && i == _drawn);
             detail.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -1527,6 +1652,15 @@ namespace Scarlett.Controls
             RefreshValues();
         }
 
+        /// <summary>Page Up, Page Down, Home and End: the cursor this many rows on, or as far as it goes. False when it can't move.</summary>
+        internal bool Jump(int rows)
+        {
+            if (RowHeld) return true;
+            int to = -1, at = Index;
+            for (int left = Math.Abs(rows); left > 0 && (at = NextSelectable(at, Math.Sign(rows))) >= 0; left--) to = at;
+            return Move(to, true);
+        }
+
         private int NextSelectable(int from, int dir)
         {
             for (int i = from + dir; i >= 0 && i < _items.Count; i += dir)
@@ -1534,12 +1668,21 @@ namespace Scarlett.Controls
             return -1;
         }
 
-        private bool Move(int i, bool animate)
+        /// <param name="still">With the mouse: no row grows, folds or moves, so what is under the pointer stays there.</param>
+        private bool Move(int i, bool animate, bool still = false)
         {
             if (i < 0 || i == Index) return false;
-            int before = Index;
+            int before = _drawn >= 0 ? _drawn : Index;
             Index = i;
+            _pointed = still;
             _highlight.Visibility = Visibility.Visible;
+            if (still)
+            {
+                PlaceHighlight(animate);
+                Updated?.Invoke();
+                return true;
+            }
+            _drawn = i;
             if (animate) UiSound.Play(ElementSoundKind.Focus);
             UpdateFocus(before);
             UpdateFocus(i);
@@ -1572,7 +1715,7 @@ namespace Scarlett.Controls
             _highlight.Height = el.ActualHeight;
             _highlight.Margin = new Thickness(at.X, 0, 0, 0);
             _highlight.Translation = new Vector3(0, (float)at.Y, 0);
-            el.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = animate, VerticalAlignmentRatio = 0.5 });
+            if (!_pointed) el.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = animate, VerticalAlignmentRatio = 0.5 });
         }
     }
 }

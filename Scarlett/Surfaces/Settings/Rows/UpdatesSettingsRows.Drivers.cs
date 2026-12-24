@@ -255,6 +255,7 @@ namespace Scarlett.Surfaces
                 what += DriverVersion.IsNewer(theirs, yours) ? " " + L10n.Format("RepairMakersIsNewer0", MakerName())
                     : DriverVersion.IsNewer(yours, theirs) ? " " + L10n.Format("RepairMakersIsOlder0", MakerName()) : "";
             var page = new PadPanel(PanelSide.Full, L10n.Get("AreYouSure"), title, settingsRows: true);
+            page.List.HoldTaps(); // not the second click of the double click that opened it
             PadRow Fact(string label, string glyph, string detail) => new() { Label = L10n.Get(label), Glyph = glyph, Fact = true, Detail = detail };
             page.List.SetRows(new[]
             {

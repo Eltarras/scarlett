@@ -17,16 +17,19 @@ Highlights:
 * **Downloads:** "Download first" on every waiting one, download mode no longer stops in the middle of a Steam download,
   and Steam games download while another Steam game is open or suspended, if Steam's own setting allows it.
 * **Lossless Scaling:** LSFG 4 is kept, and you can choose LSFG 3 or 4 yourself.
+* **Mouse and keyboard work everywhere in Scarlett,** and the button hints show keys while you use them.
 * **ROG Ally:** give the buttons back to Armoury Crate if you prefer its controls.
 * **Dynamic answers a falling frame rate faster,** and uses fewer watts while a game wakes up (still experimental).
 * **The animations are back** if they stopped after updating to 0.2.8. There is a Reduce motion setting for those who
   want them off.
-* **Fixed:** games that stayed frozen after sleep or took button presses meant for Scarlett, presets that dropped out
-  while a game started, Steam and Epic games that went missing from the Library, and settings lost to a power cut.
+* **Fixed:** games that stayed frozen after sleep or took button presses meant for Scarlett, a power button that
+  did nothing after Scarlett was ended, presets that dropped out while a game started, Steam and Epic games that went
+  missing from the Library, and settings lost to a power cut.
 * **Less power and memory** used on Home, in the menus and beside a running game.
 * **On the Experimental channel:** power limits that boost for a short while, Quick launch, preloaded game launchers,
-  automatic game updates, mouse controls per game, Steam and Epic messages, your game on your Discord profile, Quicker
-  trackpad and graphics driver repair for the Legion Go 2, and Rest while playing.
+  automatic game updates, mouse controls per game, Steam and Epic messages, your game on your Discord profile, the mouse
+  wheel on a paddle, Enhanced sleep on other handhelds and laptops, Quicker trackpad and graphics driver repair for the
+  Legion Go 2, and Rest while playing.
 
 Much of this hasn't been tried on every handheld yet; each entry below says so where it applies. If something is off,
 use Settings → Updates and about → Troubleshooting → Report a problem.
@@ -144,6 +147,32 @@ use Settings → Updates and about → Troubleshooting → Report a problem.
 - **Living-room PC: change the microphone from Quick settings.** An audio input row sits under the audio output's and works
   the same way: Left and Right switch the device, A opens Windows' sound settings. Not tried by us on a device yet. By
   [ibanezbass](https://github.com/ibanezbass) in [#456](https://github.com/Eltarras/scarlett/pull/456).
+
+- **The mouse works everywhere in Scarlett.** Before, much of it needed a controller or the keyboard.
+  - On a living-room PC, pointing at a game, a row or a setting chooses it, and one click opens it. Nothing scrolls or
+    grows under the pointer. On a handheld a click still chooses first, since the trackpad is part of the controller.
+  - A right click opens a game's options. The button on the mouse's side goes back, in setup too.
+  - Button hints can be clicked, sliders can be dragged, and a click on the left or right half of a value steps it. On a
+    handheld sliders and values answer only in the row you have chosen.
+  - The wheel moves Home's row, and scrolls the page over a sideways shelf in Game Pass and the Store.
+
+  Touch and the controller work as before. Tried in Windows with a mouse on Home, the Library, a game's page, Options and
+  Settings; not in Game Pass, the Store, setup or the tour.
+
+- **More of Scarlett works from the keyboard.**
+  - Pages with a text box start in it when you use a keyboard, so the first letters no longer act as buttons. Esc leaves the
+    box, and the touch keyboard stays away while you use a real one.
+  - Page Up, Page Down, Home and End move through lists; Home and End also work in the Library. Ctrl+F searches.
+  - Ctrl+Shift+M opens the menu on a handheld too, as on a living-room PC. Scarlett takes that shortcut from other programs
+    while it runs, for example from one that mutes a call with it.
+  - Holding Esc skips the Welcome tour. Holding V and M for three seconds opens the recovery panel, as View and Menu do on
+    a controller.
+  - Enter confirms the SteamGridDB key and Epic's code.
+
+- **Button hints follow what you use.** Press a key and they show keys: Enter, Esc, Q and E instead of A, B, LB and RB. Use
+  the controller and its buttons are back, Xbox or PlayStation as before. On a living-room PC the mouse brings the keys
+  too; on a handheld it doesn't, since the trackpad is part of the controller there. Hints change in place, so a question
+  over a game no longer closes when they do. Tried in Windows with a mouse and a keyboard, not with a real controller yet.
 
 - **The game page says who made a game, when, and what it is.** Beside the About heading: the developer, the year and
   up to three genres, from the store the description comes from (Steam, Xbox or GOG). Games described by LaunchBox show
@@ -271,6 +300,12 @@ use Settings → Updates and about → Troubleshooting → Report a problem.
   does after an ordinary sleep. Found while looking into a report by aGentT.exe on Discord of a game that didn't
   respond after sleep; whether any of these was the cause there isn't known. Not tried on a device yet.
 
+- **Fixed: Quick Resume with a game that has no window yet.** When a game was frozen while it was still starting, for
+  example as the device went to sleep, and Windows refused to freeze or wake the game itself, its launcher or crash
+  handler was enough for Scarlett. The game could then stay frozen with nothing left in Quick Resume to wake it, or keep
+  running unseen. Such a game is now frozen and woken as a whole, or not at all. Found by reading the code, not reported
+  by anyone, and not tried on a handheld yet.
+
 - **Sleep no longer freezes Scarlett while a game is frozen.** With Enhanced sleep off, choosing Sleep with a game
   held by Quick Resume, or held behind Scarlett or its menu, could leave Scarlett stuck on screen until that game was
   closed. Scarlett no longer waits for it. Not tried on a handheld yet.
@@ -296,6 +331,21 @@ use Settings → Updates and about → Troubleshooting → Report a problem.
   brightness in a small file, and a power cut could leave that file empty. The next start then set nothing. It now sets
   50 % when the screen is dark and its brightness is lost, and the file is safely on the disk before the screen goes
   dark. Not tried on a handheld yet.
+
+- **The power button no longer stays dead when Scarlett is gone.** With Enhanced sleep on, Windows is told to leave the
+  power button to Scarlett. If Scarlett was ended completely in Task Manager, or the device lost power, the button did
+  nothing until Scarlett was started again. A small hidden Windows task now gives the button back to Windows with the
+  settings from before, right away, or at the next sign-in after a power loss. It needs no administrator approval, uses
+  about 9 MB of memory, and is only there while Scarlett handles the power button. The Hibernate setting's times go
+  back the same way. An update or uninstall can no longer leave the button with a Scarlett that is closing, and "Do
+  nothing" for the power button is kept if you chose it yourself after Enhanced sleep was last on. Not tried on a
+  handheld yet.
+
+- **Hibernate says what to expect, and when it went wrong.** While a device hibernates, its screen is black and the power
+  button does nothing for a while, which can look like a dead device. The Hibernate setting and its setup page now say
+  so, and the sleep screen says "Hibernates in about 1 min" when it is that soon. If the device couldn't come back from
+  hibernate and Windows started fresh, Scarlett tells you at the next start and turns Hibernate off. You can turn it on
+  again right there. Not tried on a handheld yet.
 
 - **A power cut in the middle of a save no longer resets Scarlett.** If the battery died or Scarlett was ended just as it
   saved, the file could be left empty or cut short. The next start then opened first-run setup, or was missing the
@@ -627,13 +677,15 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   precision" on, as it is unless you changed it, and does nothing at very slow or very different touchpad and mouse
   speeds. Tried on a Legion Go 2.
 
-- **Palm rejection on the Legion Go 2's trackpad (experimental), counting only.** Scarlett's own rejection holds nothing
-  back yet. It writes to its log, at most once a minute, which touches it would have ignored and why, or nearly: the right
-  stick or A, B, X, Y in use, the edge of the trackpad, or the trackpad itself calling it a palm. The log says how long and
-  how far a finger went, never where. Windows' own palm rejection stays as you set it, except while desktop controls or a
-  game's mouse controls are on: they send key presses, after which it can ignore the trackpad. Your setting comes back
-  afterwards, also after a crash. On by default on the Experimental channel; turn it off under **Settings → Controller →
-  Adjust vibration and touchpad → Palm rejection by Scarlett**. Not tried on a handheld yet.
+- **Palm rejection on the Legion Go 2's trackpad (experimental), counting only.** Windows' own palm rejection is off while
+  desktop controls or a game's mouse controls are on, since those send key presses and it can ignore the trackpad after
+  one. On Scarlett's own screens and in other games it stays as you set it in Windows. Your setting comes back when
+  Scarlett closes, also after a crash. Scarlett's own rejection holds nothing back yet. It writes to its log, at most once a
+  minute, which touches it would have ignored and why: the right stick or A, B, X, Y in use, the edge of the trackpad, or
+  the trackpad itself calling it a palm. It also notes which touches a rule nearly held, and what the right stick and
+  A, B, X, Y did before and during each touch. The log says how long and how far a finger went, never where. On by default
+  on the Experimental channel; turn it off under **Settings → Controller → Adjust vibration and touchpad → Palm rejection by
+  Scarlett**. Not tried on a handheld yet.
 
 - **Scarlett can rest while you play.** With Settings → In game → **Rest while playing (experimental)** on, once a
   game has been on screen for 30 seconds Scarlett lets go of the pictures on Home, game pages and Friends and gives
@@ -732,6 +784,24 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   aren't announced elsewhere in Scarlett. Tried with one
   account so far: it connected and Epic took a message, but we don't know yet that it arrived, or that a reply comes in
   by itself.
+
+- **Enhanced sleep on other handhelds and laptops.** Until now it was only there on the ROG Ally,
+  Xbox Ally and Legion Go. With **Settings → Sleep → Enhanced sleep** on, choosing Sleep in Scarlett's menus, or leaving
+  the device alone for the time you set, suspends your games before the device sleeps. After waking, the game you were
+  playing comes back with your first press. The power button, the lid and Windows' own sleep timer work as before. When
+  one of them puts the device to sleep, Scarlett suspends your games as well if there is time. Windows doesn't wait for
+  that, so a game may now and then sleep without it, as before. Download mode and Hibernate aren't offered there; while
+  Scarlett downloads something, the time you set doesn't put the device to sleep. It is off until you turn it on, not
+  offered on living-room PCs, and not tried on a real device yet. Nothing changes on the Allys and the Legion Go.
+
+- **The mouse wheel as a secondary function (experimental).** In a controller map, a button's secondary function can now be
+  **Wheel up** or **Wheel down**: hold the paddle set to Secondary function and press the button, a bumper or a trigger for
+  example. One notch per press, and it goes on while you hold it. It works in games and on the desktop, not in games with
+  anti-cheat. On the ROG Ally models with paddle remapping, the triggers are now also kept from the game while the paddle
+  is held, like the other buttons; if you press both at the same moment a short pull can still get through. For that
+  Scarlett changes what the triggers send, and changes it back when you let the paddle go, when it closes or crashes, and
+  after a sleep. Turn it off with **Hide the buttons' own press from the game** on a paddle's page. Neither the wheel nor
+  keeping the triggers back is tried on a handheld yet. Suggested by Online on Discord.
 
 ## 0.2.8 (2026-12-17)
 

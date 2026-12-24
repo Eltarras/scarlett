@@ -106,6 +106,12 @@ namespace Scarlett.Surfaces
             _grid = grid;
             _grid.LogName = "library";
             _grid.SelectedByTap += () => _host.UpdateFooter();
+            _grid.SelectedByMouse += () =>
+            {
+                if (!_host.CursorInContent || _host.RailHasCursor(this)) _host.SelectContentWithPointer();
+                if (_host.RailHasCursor(this)) _host.MoveCursor();
+                _host.UpdateFooter();
+            };
             _downloadsScroll = downloadsScroll;
             _downloadsList = downloadsList;
             // Before the collections, whose lists follow it: raised on whichever thread changed the numbers.
@@ -134,7 +140,6 @@ namespace Scarlett.Surfaces
             host.Lifetime.On(() => plugins.CollectionsChanged += Build, () => plugins.CollectionsChanged -= Build, "PluginHost.CollectionsChanged");
             // Time played and achievements, turned on or off in Settings: the tiles and the Achievements section follow.
             host.Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e => { if (e.Setting == nameof(ScarlettSettingsData.HidePlayStats)) Build(); }), "setting.changed");
-            host.Lifetime.Defer(search.Release, "the search bar");
 
             railIndicator.TranslationTransition = new Vector3Transition { Duration = Motion.Normal };
             grid.Activated += item => _model.Run(LibraryViewModel.Open, item.Tag);
@@ -349,6 +354,9 @@ namespace Scarlett.Surfaces
             _warmNext = WarmPiece.Start;
             _warmListing = null;
         }
+
+        /// <summary>Home and End: the first and the last tile.</summary>
+        internal bool JumpToEnd(bool last) => !InDownloads && _host.CursorInContent && _grid.JumpToEnd(last);
 
         public bool HandleInput(PadButton b)
         {
@@ -1138,11 +1146,9 @@ namespace Scarlett.Surfaces
             if (jobs.Count == 0)
             {
                 bar.Opacity = 0.4;
-                _downloadsList.Children.Add(new TextBlock
-                {
-                    Text = L10n.Get("NothingDownloadingPickGameGamePass"),
-                    FontSize = TypeRamp.Subtitle, Opacity = 0.75, TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(0, 30, 0, 0),
-                });
+                var none = new TextBlock { FontSize = TypeRamp.Subtitle, Opacity = 0.75, TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(0, 30, 0, 0) };
+                ButtonGlyph.Say(none, L10n.Marked("NothingDownloadingPickGameGamePass"));
+                _downloadsList.Children.Add(none);
                 UpdateDownloadRows();
                 return;
             }

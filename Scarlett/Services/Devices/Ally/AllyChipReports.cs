@@ -41,7 +41,10 @@ namespace Scarlett.Services.Devices
             [GamepadInputId.LT] = 0x0D, [GamepadInputId.RT] = 0x0E,
         };
 
-        /// <summary>Buttons whose output can be changed (triggers can't be remapped by the chip).</summary>
+        /// <summary>
+        /// Buttons whose output can be changed. Not the triggers: Scarlett writes their pair only to keep them from the game
+        /// for as long as a paddle is held (<see cref="AllyTriggerHold"/>).
+        /// </summary>
         public static readonly HashSet<GamepadInputId> Remappable = Pairs.SelectMany(p => new[] { p.First, p.Second }).ToHashSet();
 
         /// <summary>Windows virtual-key code → the chip's keyboard code (PS/2 set 2 style), for back buttons that type a key.</summary>
@@ -67,6 +70,17 @@ namespace Scarlett.Services.Devices
                 wanted.Add(new(pair, new AllyChipWrites.PairMapping(a.Type, a.Code, b.Type, b.Code)));
             }
             return wanted;
+        }
+
+        /// <summary>The triggers' pair with each trigger as itself: LT and RT, their whole travel.</summary>
+        internal static readonly AllyChipWrites.PairMapping TriggersThemselves = new(TypePad, 0x0D, TypePad, 0x0E);
+
+        /// <summary>The triggers' pair with a trigger typing a key (0, or one the chip can't type: that trigger is itself).</summary>
+        internal static AllyChipWrites.PairMapping Triggers(int leftKey, int rightKey)
+        {
+            var left = Encode((CanType(leftKey) ? GamepadInputId.Nothing : GamepadInputId.LT, leftKey));
+            var right = Encode((CanType(rightKey) ? GamepadInputId.Nothing : GamepadInputId.RT, rightKey));
+            return new(left.Type, left.Code, right.Type, right.Code);
         }
 
         /// <summary>Command 0x02: one button pair's mapping.</summary>
