@@ -702,6 +702,7 @@ namespace Scarlett.Services
                 FrozenGameTrace.Started(entry);
                 return null;
             }
+            Power.DynamicPowerControl.GameResumed(entry.Key); // before Changed, which makes it the running game again
             Remove(entry);
             HostApi.HostEvents.GameResumed(entry.Key, entry.Name);
 
