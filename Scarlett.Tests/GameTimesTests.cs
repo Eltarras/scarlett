@@ -266,6 +266,23 @@ namespace Scarlett.Tests
             Assert.Equal(2, Calls);
         }
 
+        [Fact]
+        public async Task IsNotAskedForOnAMeteredConnection()
+        {
+            Publish(GameTimesTests.Json);
+            bool metered = true;
+            var store = new GameTimesStore(_folder, _transport, () => _now, () => metered);
+            await store.RefreshAsync();
+            Assert.Equal(0, Calls);
+            Assert.False(store.Available);
+
+            // On another connection it needn't wait for hours.
+            metered = false;
+            await store.RefreshAsync();
+            Assert.Equal(1, Calls);
+            Assert.True(store.Available);
+        }
+
         [Theory]
         [InlineData(null)]
         [InlineData("<html>")]

@@ -26,16 +26,19 @@ namespace Scarlett.Services.Library
         private readonly string _folder;
         private readonly ICatalogueTransport _transport;
         private readonly Func<DateTimeOffset> _now;
+        private readonly Func<bool> _metered;
         private readonly SemaphoreSlim _asking = new(1, 1);
         private readonly object _gate = new();
         private Task? _loading;
         private volatile GameTimesFile? _file;
 
-        public GameTimesStore(string folder, ICatalogueTransport transport, Func<DateTimeOffset>? now = null)
+        /// <param name="metered">The connection is paid by use: the file, up to 8 MB, waits for another one.</param>
+        public GameTimesStore(string folder, ICatalogueTransport transport, Func<DateTimeOffset>? now = null, Func<bool>? metered = null)
         {
             _folder = folder;
             _transport = transport;
             _now = now ?? (() => DateTimeOffset.UtcNow);
+            _metered = metered ?? (() => false);
         }
 
         /// <summary>The file in use was read or replaced. Raised on a thread pool thread.</summary>
@@ -68,7 +71,7 @@ namespace Scarlett.Services.Library
 
         /// <summary>
         /// Asks for the file unless one came in the last day (<see cref="AskEvery"/>), or none came in the last hours
-        /// (<see cref="AskAgain"/>).
+        /// (<see cref="AskAgain"/>). Not on a metered connection: then the next call looks again.
         /// </summary>
         public Task RefreshAsync() => Task.Run(async () =>
         {
@@ -81,6 +84,7 @@ namespace Scarlett.Services.Library
                 // A time further off than is ever set is a clock that was wrong; without a file to show, the shorter wait holds.
                 if (File.Exists(nextFile) && DateTimeOffset.TryParse(File.ReadAllText(nextFile), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var next)
                     && now < next && next - now <= (_file == null ? AskAgain : AskEvery)) return;
+                if (_metered()) return;
                 Directory.CreateDirectory(_folder);
                 void AskIn(TimeSpan wait) => File.WriteAllText(nextFile, (now + wait).ToString("O", CultureInfo.InvariantCulture));
                 AskIn(AskAgain); // until all of it has worked

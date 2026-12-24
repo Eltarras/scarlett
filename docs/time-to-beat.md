@@ -2,7 +2,7 @@
 
 How long a game takes, on its page: the main story, with extras, and everything. The figures are IGDB's, told by its
 players. Scarlett never asks IGDB itself: a daily job in the theme catalogue's repository makes one file, and every
-Scarlett downloads that same file, at most once a day, and looks games up on the device. So nobody learns which games a
+Scarlett downloads that same file, at most once a day and not on a metered connection, and looks games up on the device. So nobody learns which games a
 player has, and no key is in the app.
 
 **The file isn't published yet.** It waits for IGDB's written permission. Until it is there Scarlett shows nothing

@@ -20,7 +20,7 @@ namespace Scarlett.Services.Library
         private static readonly Lazy<GameTimesStore> _store = new(() =>
         {
             var (folder, transport) = ActiveCatalogue.Reach();
-            return new GameTimesStore(Path.Combine(folder, "times"), transport);
+            return new GameTimesStore(Path.Combine(folder, "times"), transport, metered: Updates.Connection.KnownMetered);
         });
 
         /// <summary>There is a file with times: until then no setting, row or credit speaks of them.</summary>
