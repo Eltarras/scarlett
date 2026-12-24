@@ -13,7 +13,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   screen when you pick up a controller. In Xbox mode there is no window. For now a double click opens the game's page in
   full screen; playing from the window itself comes next. Only on the Experimental channel and with the Living-room PC
   profile.
-=======
 
 - **Experimental channel: Enhanced sleep on other handhelds and laptops.** Until now it was only there on the ROG Ally,
   Xbox Ally and Legion Go. With **Settings → Sleep → Enhanced sleep** on, choosing Sleep in Scarlett's menus, or leaving
