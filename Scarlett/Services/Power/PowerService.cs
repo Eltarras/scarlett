@@ -644,7 +644,7 @@ namespace Scarlett.Services.Power
         /// so at the power levels, and one press there renews it (the same switch as choosing Scarlett again).
         /// </summary>
         internal static bool BoostWaitsForHelper =>
-            HelperRenewal.BoostWaits(ExperimentalFeatures.Channel, HelperNeedsRenewal, SettingsStore.Data.StopBoosting);
+            HelperRenewal.BoostWaits(HelperNeedsRenewal, SettingsStore.Data.StopBoosting);
 
         /// <summary>Retaking control only makes sense while Scarlett has it, on a device it can control.</summary>
         private static bool CanRetake => Supported && ScarlettControl;
@@ -1209,7 +1209,7 @@ namespace Scarlett.Services.Power
 
         // ── Boost ───────────────────────────────────────────────────────
 
-        /// <summary>Power limits can boost on this device, so Stop boosting is offered. Not on one whose maker's limits aren't known, and on the Experimental channel only. Any thread.</summary>
+        /// <summary>Power limits can boost on this device, so Stop boosting is offered. Not on one whose maker's limits aren't known. Any thread.</summary>
         internal static bool CanBoost => Backend?.CanBoost == true;
 
         /// <summary>Limits boost while plugged in too, not on battery only.</summary>
@@ -1225,7 +1225,6 @@ namespace Scarlett.Services.Power
         internal static string? SetStopBoosting(bool stop)
         {
             if (!ScarlettControl) return "Stop boosting needs Scarlett to control performance";
-            if (!PowerBoost.Offered(ExperimentalFeatures.Channel)) return "Power limits boost on the Experimental channel only";
             // Already chosen while a Legion Go's helper waits to be renewed: it counts from then on.
             if (!CanBoost && !HelperNeedsRenewal) return "Power limits don't boost on this device";
             if (SettingsStore.Data.StopBoosting == stop) return null;
