@@ -440,7 +440,7 @@ namespace Scarlett.Pages
             _answer = null;
             var dialog = _question = new ContentDialog
             {
-                XamlRoot = XamlRoot, RequestedTheme = ElementTheme.Dark, Title = title, Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap },
+                XamlRoot = XamlRoot, RequestedTheme = ElementTheme.Dark, Title = title, Content = text.Length > 0 ? new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap } : null,
                 PrimaryButtonText = yes, CloseButtonText = no, DefaultButton = ContentDialogButton.Primary,
             };
             bool agreed = false;

@@ -136,7 +136,7 @@ namespace Scarlett.Pages
         {
             if (game.InstallDir is not { Length: > 0 } || StorageService.SizeOf(game) != null) return;
             await Task.Delay(700);
-            if (!_closed && ReferenceEquals(_detailed, picked)) StorageService.Measure([game]);
+            if (!_closed && _detailed?.Key == picked.Key) StorageService.Measure([game]);
         }
 
         private void SizeMeasured() => DispatcherQueue.TryEnqueue(() => { if (!_closed && _detailed != null) ShowDetails(); });
