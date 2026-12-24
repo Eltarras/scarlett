@@ -73,7 +73,8 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   While the device hibernates, its screen is black and the power button does nothing for up to half a minute. If it
   couldn't come back from hibernate, Scarlett says so at the next start and turns Hibernate off.
 - **Friends.** See your Steam, Epic and Xbox friends in one list: who's playing what, who's online, and the
-  last game each friend played, with that game ready to play or open. Steam needs the account linked in Scarlett,
+  last game each friend played, with that game ready to play or open. Read and answer Xbox messages there; Steam and
+  Epic messages are on the Experimental channel. Steam needs the account linked in Scarlett,
   and Xbox the Xbox sign-in under **Settings → Accounts**, which Microsoft hasn't approved and which may stop working.
 - **Achievements.** Steam, Epic and Xbox achievements on Home, on **Library → Achievements** and in an
   **Achievements** tab of the in-game menu and Quick access, with optional pop-ups over the game. Xbox achievements
@@ -300,6 +301,7 @@ device's own software. Their own setups are planned for a future update.
 - Choose **Living-room PC** in setup or under **Settings → System → Device profile**. If Scarlett opens its Xbox mode setup screen, choose **Use as living-room PC**. Scarlett then opens directly in full screen when started from the Windows desktop.
 - Enable **Settings → System → Start Scarlett at sign-in** to open Scarlett automatically.
 - Press **View + Menu** together to open the in-game menu for a recognized game or get back to Home from an external window. On a keyboard, use **Ctrl + Shift + M** for the same shortcut and **Ctrl + Shift + H** to go straight to Home.
+- A mouse works everywhere: point at a game, a row or a setting to choose it, click to open it, right-click a game for its options, and use the side button to go back. The button hints show keys while you use a mouse or a keyboard.
 - **Settings → In game → Menu button** switches that to a tap of the **Xbox button** instead. Holding the Xbox button is left to Windows.
 - While Scarlett is running it turns off the Windows shortcut on the menu button you chose, both under **Windows Settings → Gaming → Game Bar**: *Use View + Menu as Guide button in apps*, or *Allow your controller to open Game Bar* (**Win + G** still opens it). Scarlett puts the Windows setting back when it closes or when you change the menu button.
 - Scarlett sizes its screens to fit your display, including ultrawide monitors, whatever the resolution or Windows scaling. **Settings → Appearance → Interface size** makes everything larger or smaller.
@@ -317,6 +319,10 @@ device's own software. Their own setups are planned for a future update.
 | LB / RB | Q / E |
 | LT / RT | Page Up / Page Down |
 | Menu / View | M / V |
+| Search | Ctrl + F |
+
+In lists, **Page Up**, **Page Down**, **Home** and **End** move further at a time. On a handheld with a mouse or its trackpad, a first click
+chooses and a second one opens.
 
 On first launch, setup walks through device selection, power control, Quick Resume, Quick access or Game Bar, the
 Home theme and layout, optional pages, automatic updates, artwork and account sign-in (Steam, Epic and Xbox). Then a short guided tour shows you around the launcher (hold B to skip it). Installed games appear automatically. Linking Steam adds public profile activity, signing in
@@ -343,6 +349,7 @@ going back to Stable keeps your experimental build until a newer stable release 
 
 From 0.2.9, the Experimental channel adds:
 
+- Windows' own power mode with a CPU / GPU balance
 - a Steam account per game
 - Discord tiles in Quick access
 - showing the game you play on your Discord profile, if you say yes to it
