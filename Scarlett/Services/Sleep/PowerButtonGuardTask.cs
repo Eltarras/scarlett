@@ -34,6 +34,15 @@ namespace Scarlett.Services.Sleep
         /// <summary>cmd takes a command line of at most 8191 characters.</summary>
         public const int LongestCommand = 7800;
 
+        /// <summary>
+        /// Whether to try setting the task up now. Each try that fails holds up the daemon's message loop, which handles
+        /// the button, for seconds: where it failed three times in a row (Windows' task service blocked, security software
+        /// stopping the command) it is tried again every 15 minutes, not at every look at the plans.
+        /// </summary>
+        /// <param name="failures">The tries that failed since the last one that worked.</param>
+        /// <param name="sinceLastMs">Since the last of them.</param>
+        public static bool TriesNow(int failures, long sinceLastMs) => failures < 3 || sinceLastMs >= 15 * 60_000;
+
         /// <summary>One per installed Scarlett (a development build has its own), so none takes another's away.</summary>
         public static string Name(string aumid) => "Scarlett-PowerButton-" + Clean(aumid.Split('!')[0]);
 
