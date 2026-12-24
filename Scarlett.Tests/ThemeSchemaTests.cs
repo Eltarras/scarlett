@@ -141,6 +141,18 @@ namespace Scarlett.Tests
                 "{\"surface\":\"home\",\"variants\":{\"default\":{\"type\":\"carousel\",\"items\":\"home.games\",\"tileAlign\":\"" + tileAlign + "\"}}}",
                 "layouts/home.json");
 
+        [Theory]
+        [InlineData("top", true)]
+        [InlineData("bottom", true)]
+        [InlineData("hidden", true)]
+        [InlineData("sideways", false)]
+        public void TheLayoutSchemaKnowsEveryPlaceForQuickResumeLabels(string place, bool valid)
+        {
+            string json = "{\"surface\":\"home\",\"variants\":{\"default\":{\"type\":\"carousel\",\"items\":\"home.games\",\"quickResumeLabels\":\"" + place + "\"}}}";
+            if (valid) AssertValid(ThemeSchemas.LayoutSchema, json, "layouts/home.json");
+            else Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, json));
+        }
+
         // ── The fields against the parser ────────────────────────────────────
 
         [Fact]
@@ -161,6 +173,36 @@ namespace Scarlett.Tests
             Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, """
                 { "surface": "home", "variants": { "default": { "type": "carousel", "focusAnchor": 2.5, "showFocusTitle": "true" } } }
                 """));
+        }
+
+        [Fact]
+        public void HomeMediaPartSchemaAcceptsOnlyLimitsInRange()
+        {
+            const string prefix = """{"surface":"home","variants":{"default":{"type":"part","name":"home.hero.media","limit":""";
+            AssertValid(ThemeSchemas.LayoutSchema, prefix + "4}}}", "layout.json");
+            AssertValid(ThemeSchemas.LayoutSchema, prefix + "20}}}", "layout.json");
+            Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, prefix + "0}}}"));
+            Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, prefix + "21}}}"));
+            Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, prefix + "2.5}}}"));
+        }
+
+        [Theory]
+        [InlineData("true")]
+        [InlineData("false")]
+        public void HomeMediaShowLabelSchemaAcceptsBooleans(string showLabel)
+        {
+            string json = "{\"surface\":\"home\",\"variants\":{\"default\":{\"type\":\"part\",\"name\":\"home.hero.media\",\"showLabel\":" + showLabel + "}}}";
+            AssertValid(ThemeSchemas.LayoutSchema, json, "layout.json");
+        }
+
+        [Theory]
+        [InlineData("\"true\"")]
+        [InlineData("1")]
+        [InlineData("null")]
+        public void HomeMediaShowLabelSchemaRejectsNonBooleans(string showLabel)
+        {
+            string json = "{\"surface\":\"home\",\"variants\":{\"default\":{\"type\":\"part\",\"name\":\"home.hero.media\",\"showLabel\":" + showLabel + "}}}";
+            Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, json));
         }
 
         [Fact]

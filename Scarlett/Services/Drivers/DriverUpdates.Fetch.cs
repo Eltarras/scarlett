@@ -58,19 +58,7 @@ namespace Scarlett.Services.Drivers
             pluggedIn: PowerService.Source == PowerSource.Plugged,
             downloading: DownloadManager.ActiveJobs.Any(),
             busy: Installing,
-            metered: Metered());
-
-        /// <summary>Paid by use, near its limit or roaming; no connection counts too.</summary>
-        private static bool Metered()
-        {
-            try
-            {
-                var cost = Windows.Networking.Connectivity.NetworkInformation.GetInternetConnectionProfile()?.GetConnectionCost();
-                return cost == null || cost.NetworkCostType is not (Windows.Networking.Connectivity.NetworkCostType.Unrestricted or Windows.Networking.Connectivity.NetworkCostType.Unknown)
-                    || cost.Roaming || cost.OverDataLimit;
-            }
-            catch { return true; }
-        }
+            metered: Updates.Connection.Metered());
 
         private static async Task FetchAsync(CancellationTokenSource stop)
         {

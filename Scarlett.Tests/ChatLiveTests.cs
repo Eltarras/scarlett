@@ -227,7 +227,7 @@ namespace Scarlett.Tests
             var friend = new Person(FriendService.Xbox, Kai, "Kai", null, true, null, null, null);
             var model = new ChatViewModel(friend, () => Me, new[] { "GG" }, _ => { reads.Add(new()); return reads[^1].Task; },
                 t => { sent.Add(t); return Task.FromResult(answer); }, () => { }, () => { }, () => Noon.AddMinutes(5),
-                retry: () => pressed.Add("retry"), openStopped: () => pressed.Add("open"));
+                retry: () => pressed.Add("retry"));
             return (model, reads, sent, pressed);
         }
 
@@ -278,13 +278,12 @@ namespace Scarlett.Tests
             await first;
             model.Run(ChatViewModel.SetDraft, "hello");
             model.SetStopped(ChatStop.Refused);
-            Assert.Equal(new[] { ChatRowKind.Retry, ChatRowKind.Open }, model.Row.Select(r => r.Kind));
+            Assert.Equal(ChatRowKind.Retry, Assert.Single(model.Row).Kind);
             Assert.False(model.Run(ChatViewModel.Send));
             Assert.False(model.Run(ChatViewModel.Type));
             Assert.True(model.Run(ChatViewModel.Press));
-            model.Run(ChatViewModel.FocusNext);
-            Assert.True(model.Run(ChatViewModel.Press));
-            Assert.Equal(new[] { "retry", "open" }, pressed);
+            Assert.False(model.Run(ChatViewModel.FocusNext));
+            Assert.Equal(new[] { "retry" }, pressed);
             Assert.Empty(sent);
             model.SetStopped(ChatStop.None);
             Assert.Equal("hello", model.Draft);

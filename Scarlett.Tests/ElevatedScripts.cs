@@ -54,8 +54,8 @@ namespace Scarlett.Tests
 
             foreach (bool grant in new[] { false, true })
             {
-                yield return new("PowerButtonAccess.cs", $"the set-up, power button {(grant ? "too" : "left")}", PowerButtonAccess.SetupScript(Sid, grant));
-                yield return new("PowerButtonAccess.cs", $"the handoff's part, power button {(grant ? "too" : "left")}", PowerButtonAccess.HandoffScript(Sid, grant));
+                yield return new("PowerButtonAccess.cs", $"the set-up, power button {(grant ? "too" : "left")}", PowerButtonAccess.SetupScript(Sid, grant, run: "a1b2c3d4"));
+                yield return new("PowerButtonAccess.cs", $"the handoff's part, power button {(grant ? "too" : "left")}", PowerButtonAccess.HandoffScript(Sid, grant, run: "a1b2c3d4"));
             }
             yield return new("PowerButtonAccess.cs", "the permission", PowerButtonAccess.GrantScript());
             yield return new("PowerButtonAccess.cs", "the permission taken back", PowerButtonAccess.RevokeScript());

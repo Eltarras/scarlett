@@ -49,6 +49,9 @@ namespace Scarlett.Services
         /// <summary>The keyboard showing now was opened with the toggle, not by InputPane.</summary>
         private static bool _toggledOpen;
 
+        /// <summary>For the log: how the last request to open the keyboard was made; Windows by itself when there was none.</summary>
+        internal static string Opener { get; private set; } = "Windows";
+
         private static InputPane? _pane;
         private static IntPtr _paneWindow;
         /// <summary>The request during which the input pane last said the keyboard was coming up.</summary>
@@ -72,6 +75,7 @@ namespace Scarlett.Services
         public static void Show()
         {
             int request = ++_request;
+            Opener = "Windows, asked by Scarlett";
             var pane = Pane();
             bool asked = false;
             try { asked = pane != null && (pane.Visible || pane.TryShow()); }
@@ -125,6 +129,7 @@ namespace Scarlett.Services
         public static void Hide()
         {
             int request = ++_request;
+            Opener = "Windows";
             bool toggledOpen = _toggledOpen;
             _toggledOpen = false;
             var pane = Pane();
@@ -136,6 +141,7 @@ namespace Scarlett.Services
                 if (request != _request || !Showing(pane, request, out string how)) return;
                 DebugLogger.Log($"[Keyboard] still up after hiding it ({how}); closing it with its toggle");
                 Toggle();
+                Opener = "Windows";
             });
         }
 
@@ -143,6 +149,7 @@ namespace Scarlett.Services
         public static void Toggle()
         {
             _toggledOpen = false;
+            Opener = "the keyboard button or shortcut";
             try
             {
                 var type = Type.GetTypeFromCLSID(new Guid("4ce576fa-83dc-4F88-951c-9d0782b4e376"));
@@ -152,6 +159,10 @@ namespace Scarlett.Services
             try { Process.Start(new ProcessStartInfo(@"C:\Program Files\Common Files\microsoft shared\ink\TabTip.exe") { UseShellExecute = true }); }
             catch (Exception ex) { DebugLogger.Log($"[Keyboard] toggle failed: {ex.Message}"); }
         }
+
+        /// <summary>For the log: what decides whether the keyboard gets the controller. UI thread.</summary>
+        private static string WhoHasTheController() =>
+            $"in front: {ForegroundMonitor.Describe()}, Windows' controller keys {GamepadKeyMute.State}, desktop controls {DesktopControlsService.State}";
 
         /// <summary>How often a waiting shortcut looks whether the keys are up.</summary>
         private const int KeysUpPollMs = 30;
@@ -178,8 +189,9 @@ namespace Scarlett.Services
             switch (ShortcutWait.Press(showing, held, Environment.TickCount64))
             {
                 case KeyboardShortcutWait.PressResult.Toggle:
-                    DebugLogger.Log($"[Keyboard] shortcut: {(showing ? "closing" : "opening")} ({how})");
+                    DebugLogger.Log($"[Keyboard] shortcut: {(showing ? "closing" : "opening")} ({how}; {WhoHasTheController()})");
                     Toggle();
+                    if (showing) Opener = "Windows";
                     return;
                 case KeyboardShortcutWait.PressResult.StillWaiting:
                     DebugLogger.Log("[Keyboard] shortcut pressed again while waiting for the paddle: still opening once it is let go");
@@ -220,7 +232,7 @@ namespace Scarlett.Services
                         t.Stop();
                         // Something else may have opened it meanwhile: the toggle would close that.
                         if (WindowShowing(out string then)) { DebugLogger.Log($"[Keyboard] already up after the paddle was let go ({then})"); return; }
-                        DebugLogger.Log("[Keyboard] paddle let go: opening");
+                        DebugLogger.Log($"[Keyboard] paddle let go: opening ({WhoHasTheController()})");
                         Toggle();
                         return;
                 }
@@ -235,6 +247,7 @@ namespace Scarlett.Services
             DebugLogger.Log($"[Keyboard] {why}; opening it with its toggle");
             Toggle();
             _toggledOpen = true;
+            Opener = "Scarlett's toggle";
         }
 
         /// <summary>Whether anything says the keyboard is up: the input pane (now, or by its Showing event since the request) or its window.</summary>

@@ -418,7 +418,8 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// This version's screen is done, and every step in the catalogue counts as offered, including the ones that
-        /// don't apply to this device, so none comes up after a later update. Three exceptions, each for a page whose
+        /// don't apply to this device, so none comes up after a later update. Not one of a feature the player's
+        /// channel doesn't have (power levels that boost). Three more exceptions, each for a page whose
         /// state is read in the background, so this screen can be done before the answer is there: the screen-off page
         /// while nothing is known yet of where its set-up stands, the Legion Go's Gamepad only page while its tasks
         /// haven't been looked for yet (or the device is docked as a console, where the page never shows), and the
@@ -434,7 +435,8 @@ namespace Scarlett.Pages
             try { systemButtonSettled = _features.SystemButtonSettled; } catch { }
             var seen = StepIds.Where(id => (panelOffKnown || id != FeatureSteps.PanelOffId)
                                         && (reconnectSettled || id != FeatureSteps.LegionControllerReconnectId)
-                                        && (systemButtonSettled || id != FeatureSteps.SystemButtonId));
+                                        && (systemButtonSettled || id != FeatureSteps.SystemButtonId)
+                                        && (ExperimentalFeatures.IsOn(ExperimentalFeature.PowerBoost) || id != FeatureSteps.PowerBoostId));
             settings.SeenUpdateSteps = (settings.SeenUpdateSteps ?? new List<string>()).Union(seen).ToList();
         }
 

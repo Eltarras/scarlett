@@ -62,6 +62,9 @@ namespace Scarlett.Surfaces
 
         // ── Owned games ─────────────────────────────────────────────────
 
+        /// <summary>Only an explicit refresh bypasses the store caches; routine installation scans stay local.</summary>
+        public Task RefreshLibraryAsync() => LibraryRefresh.ManualAsync(LibraryService.ForceRefreshAsync, LoadOwnedAsync);
+
         /// <summary>Owned-but-not-installed games (for Library → All games), loaded in the background at startup.</summary>
         public async Task LoadOwnedAsync(bool force = false)
         {
