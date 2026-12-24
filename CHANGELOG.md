@@ -33,7 +33,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   - Pages with a text box start in it when you use a keyboard, so the first letters no longer act as buttons. Esc leaves the
     box, and the touch keyboard stays away while you use a real one.
   - Page Up, Page Down, Home and End move through lists; Home and End also work in the Library. Ctrl+F searches.
-  - Ctrl+Shift+M opens the menu on a handheld too, as on a living-room PC.
+  - Ctrl+Shift+M opens the menu on a handheld too, as on a living-room PC. Scarlett takes that shortcut from other programs
+    while it runs, for example from one that mutes a call with it.
   - Holding Esc skips the Welcome tour. Holding V and M for three seconds opens the recovery panel, as View and Menu do on
     a controller.
   - Enter confirms the SteamGridDB key and Epic's code.
@@ -42,7 +43,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   - On a living-room PC, pointing at a game, a row or a setting chooses it, and one click opens it. Nothing scrolls or
     grows under the pointer. On a handheld a click still chooses first, since the trackpad is part of the controller.
   - A right click opens a game's options. The button on the mouse's side goes back, in setup too.
-  - Button hints can be clicked, sliders can be dragged, and a click on the left or right half of a value steps it.
+  - Button hints can be clicked, sliders can be dragged, and a click on the left or right half of a value steps it. On a
+    handheld sliders and values answer only in the row you have chosen.
   - The wheel moves Home's row, and scrolls the page over a sideways shelf in Game Pass and the Store.
 
   Touch and the controller work as before. Tried in Windows with a mouse on Home, the Library, a game's page, Options and
@@ -658,18 +660,14 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   speeds. Tried on a Legion Go 2.
 
 - **Palm rejection on the Legion Go 2's trackpad (experimental), counting only.** Windows' own palm rejection is off while
-  Scarlett runs, since it can ignore the trackpad after key presses, which desktop controls send. Your setting comes back
-  when Scarlett closes, also after a crash. Scarlett's own rejection holds nothing back yet. It writes to its log, at most
-  once a minute, which touches it would have ignored and why: the right stick or A, B, X, Y in use, the edge of the
-  trackpad, or the trackpad itself calling it a palm. The log says how long and how far a finger went, never where. On by
-  default on the Experimental channel; turn it off under **Settings → Controller → Adjust vibration and touchpad → Palm
-  rejection by Scarlett**. Not tried on a handheld yet.
-
-- **Windows' own palm rejection stays on where Scarlett has nothing to put in its place (Legion Go 2, experimental).** It is
-  now off only while desktop controls or a game's mouse controls are on, since those send key presses. On Scarlett's own
-  screens and in other games it stays as you set it in Windows. Before, it was off for as long as Scarlett ran. The palm
-  rejection log also says more: which touches a rule nearly held, and what the right stick and A, B, X, Y did before and
-  during each touch. Not tried on a handheld yet.
+  desktop controls or a game's mouse controls are on, since those send key presses and it can ignore the trackpad after
+  one. On Scarlett's own screens and in other games it stays as you set it in Windows. Your setting comes back when
+  Scarlett closes, also after a crash. Scarlett's own rejection holds nothing back yet. It writes to its log, at most once a
+  minute, which touches it would have ignored and why: the right stick or A, B, X, Y in use, the edge of the trackpad, or
+  the trackpad itself calling it a palm. It also notes which touches a rule nearly held, and what the right stick and
+  A, B, X, Y did before and during each touch. The log says how long and how far a finger went, never where. On by default
+  on the Experimental channel; turn it off under **Settings → Controller → Adjust vibration and touchpad → Palm rejection by
+  Scarlett**. Not tried on a handheld yet.
 
 - **Scarlett can rest while you play.** With Settings → In game → **Rest while playing (experimental)** on, once a
   game has been on screen for 30 seconds Scarlett lets go of the pictures on Home, game pages and Friends and gives
