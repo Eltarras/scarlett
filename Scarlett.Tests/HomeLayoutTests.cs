@@ -97,6 +97,7 @@ namespace Scarlett.Tests
             Assert.Equal(new PlanPlacement { Height = 232 }, row.Placement);
             Assert.Null(row.FocusAnchor);
             Assert.False(row.ShowFocusTitle);
+            Assert.Equal(PlanRowLabels.Top, row.QuickResumeLabels);
 
             // The empty text, centred.
             Assert.Equal(new PlanPlacement { AlignX = PlanAlignX.Center, AlignY = PlanAlignY.Center }, Part(root, 3, "home.empty").Placement);

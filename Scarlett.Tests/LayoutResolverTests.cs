@@ -107,6 +107,19 @@ namespace Scarlett.Tests
             Assert.True(plan.Root.ShowFocusTitle);
         }
 
+        [Theory]
+        [InlineData("", "Top")]
+        [InlineData(", \"quickResumeLabels\": \"top\"", "Top")]
+        [InlineData(", \"quickResumeLabels\": \"bottom\"", "Bottom")]
+        [InlineData(", \"quickResumeLabels\": \"hidden\"", "Hidden")]
+        public void HomeRowResolvesWhereItsLabelsGo(string option, string expected)
+        {
+            var (plan, problems) = Resolve("{ \"type\": \"carousel\", \"items\": \"home.games\"" + option + " }");
+
+            Assert.Empty(problems);
+            Assert.Equal(expected, plan!.Root.QuickResumeLabels.ToString());
+        }
+
         [Fact]
         public void HomeRowScalingIsResolvedAndClamped()
         {

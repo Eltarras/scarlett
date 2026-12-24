@@ -364,6 +364,9 @@ namespace Scarlett.Layout
         /// <summary>The Home row's tile alignment; bottom keeps the row's existing baseline.</summary>
         public const string TileAlignBottom = "bottom", TileAlignTop = "top";
 
+        /// <summary>Where the Home row's own labels, "Quick Resume" and "Jump back in", go (<c>quickResumeLabels</c>); top is as they always were.</summary>
+        public const string LabelsTop = "top", LabelsBottom = "bottom", LabelsHidden = "hidden";
+
         /// <summary>
         /// Whether a node is a region the renderer draws itself and whose bound actions only run when something presses
         /// them through the layout: a <c>button</c>, a <c>list</c>, or a <c>carousel</c> drawn from its tile (not Home's
@@ -504,7 +507,8 @@ namespace Scarlett.Layout
             Node("carousel", NodeKind.Smart, false, true,
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template),
                     P("tileScale", PropertyKind.Scale), P("focusScale", PropertyKind.Scale), W("tileAlign", TileAlignBottom, TileAlignTop),
-                    P("focusAnchor", PropertyKind.Integer), P("showFocusTitle", PropertyKind.Boolean), P("spacing", PropertyKind.Number)),
+                    P("focusAnchor", PropertyKind.Integer), P("showFocusTitle", PropertyKind.Boolean),
+                    W("quickResumeLabels", LabelsTop, LabelsBottom, LabelsHidden), P("spacing", PropertyKind.Number)),
                 Steps, Buttons) with
             {
                 Availability = new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal)
@@ -514,7 +518,7 @@ namespace Scarlett.Layout
                         ["items"] = "home.games", ["selected"] = "home.selected", ["previous"] = "home.previous", ["next"] = "home.next",
                         ["activate"] = "home.open", ["x"] = "home.close", ["y"] = "home.suspend", ["tile"] = "home-tile",
                         ["tileScale"] = null, ["focusScale"] = null, ["tileAlign"] = null,
-                        ["focusAnchor"] = null, ["showFocusTitle"] = null,
+                        ["focusAnchor"] = null, ["showFocusTitle"] = null, ["quickResumeLabels"] = null,
                     },
                 },
             },

@@ -141,6 +141,18 @@ namespace Scarlett.Tests
                 "{\"surface\":\"home\",\"variants\":{\"default\":{\"type\":\"carousel\",\"items\":\"home.games\",\"tileAlign\":\"" + tileAlign + "\"}}}",
                 "layouts/home.json");
 
+        [Theory]
+        [InlineData("top", true)]
+        [InlineData("bottom", true)]
+        [InlineData("hidden", true)]
+        [InlineData("sideways", false)]
+        public void TheLayoutSchemaKnowsEveryPlaceForQuickResumeLabels(string place, bool valid)
+        {
+            string json = "{\"surface\":\"home\",\"variants\":{\"default\":{\"type\":\"carousel\",\"items\":\"home.games\",\"quickResumeLabels\":\"" + place + "\"}}}";
+            if (valid) AssertValid(ThemeSchemas.LayoutSchema, json, "layouts/home.json");
+            else Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, json));
+        }
+
         // ── The fields against the parser ────────────────────────────────────
 
         [Fact]

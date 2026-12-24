@@ -612,8 +612,8 @@ of two things, told apart by where it is and what it draws.
 
 **Home's own row**: a carousel on Home whose `items` is `home.games` or left out. It is drawn by Home's own code, with
 its motion, its built-in tile and its Quick Resume group. In addition to the bindings below, it accepts `tileScale`,
-`focusScale`, `tileAlign`, `focusAnchor` and `showFocusTitle`. Scale values are clamped to `0.5`–`1.5`; values outside
-that range produce a warning.
+`focusScale`, `tileAlign`, `focusAnchor`, `showFocusTitle` and `quickResumeLabels`. Scale values are clamped to
+`0.5`–`1.5`; values outside that range produce a warning.
 
 | Property | Kind | Value / default |
 | --- | --- | --- |
@@ -629,6 +629,7 @@ that range produce a warning.
 | `tileAlign` | `bottom`, `top` | `bottom`; `bottom` anchors the lower edge so growth goes up, `top` anchors the upper edge so growth goes down |
 | `focusAnchor` | integer from `0` to `10` | unset: keep the current edge-aware scroll; `0` is the first column from the left |
 | `showFocusTitle` | boolean | `false`; show the selected game's title to the right of its tile, below the resting tiles |
+| `quickResumeLabels` | `top`, `bottom`, `hidden` | `top`; where the row's labels "Quick Resume" and "Jump back in" go: above the tiles, below them, or nowhere |
 
 Each property may be left out and the row is drawn the same, but the reachability check (section 7) counts only the
 actions a region names: leave out `previous`, `next`, `activate` or `x` and Home's Required actions must be carried by
@@ -660,6 +661,20 @@ For example, set both on Home's native carousel in `layouts/home.json`:
 ```
 
 With both properties omitted, Home keeps its existing scroll, tile placement and row clipping.
+
+`quickResumeLabels` places the labels the row shows while Quick Resume's games lead it (Settings → Quick Resume →
+Position → Row). `bottom` puts them under the focused tile's lower edge, and always lines the tiles up at the top, as
+`tileAlign: "top"` does: a `tileAlign: "bottom"` beside it has no effect. The row grows by the labels' height underneath,
+so a row placed at the bottom of the screen moves up while they show. `bottom` works together with `showFocusTitle`: the
+title keeps its place beside the focused tile, and the labels go under both. `hidden` leaves the two labels out, together
+with the room above the tiles for them; the gap between the groups and the "Suspended" and "Running" badges on the tiles
+stay. A plugin's shelf in the row has a label of its own, which follows `top` and `bottom` and is never hidden. The
+separate heading above an ungrouped row is a part, `home.jumpLabel`: leave that out of the layout to drop it.
+
+```json
+{ "type": "carousel", "id": "row", "items": "home.games", "tile": "home-tile",
+  "quickResumeLabels": "bottom", "showFocusTitle": true }
+```
 
 **A drawn carousel**: any other carousel, on any surface. Scarlett draws it from your template on a feed of items.
 
@@ -1486,7 +1501,7 @@ The sentences below are the messages as Scarlett writes them, with the names it 
 | error | "selected" is the place picked in the carousel, and "…" gives …. |
 | error | A carousel draws each game with a template. Name it with "tile". |
 | error | "…" is drawn by Scarlett's own control, so a carousel can't draw its tiles with it. Define a template of your own in theme.json's "templates". |
-| error | Only Home's own row supports "tileScale", "focusScale" and "tileAlign". |
+| error | Only Home's own row supports "tileScale", "focusScale" and "tileAlign". / … "quickResumeLabels". |
 | error (when drawn) | The template "…" gives its root no "width". A carousel's tiles are all as wide as their template's root says, so it can tell which are in view without building the rest. |
 | error | "…" takes …, and a list (a carousel) steps with an action that takes nothing. Bind one that moves the pick itself, or leave "…" out. |
 | error | "…" takes …, and a list (a carousel) runs its buttons with nothing (the action acts on what the screen has picked) or with its picked item, one of the … of "…". Bind an action that takes one of those. |

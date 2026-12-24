@@ -158,6 +158,9 @@ namespace Scarlett.Surfaces
         private double _tileScale = 1, _focusScale = 1, _rowBaseHeight = RowBaseHeight;
         private int? _focusAnchor;
         private bool _showFocusTitle;
+        /// <summary>Where the row's labels go, and their top edge in the row (0 above the tiles).</summary>
+        private PlanRowLabels _quickResumeLabels;
+        private double _rowLabelsTop;
         private TextBlock? _focusTitle;
         private Rect _ringTo, _ringRest;
         /// <summary>The row had the cursor when the ring was last placed, so the ring was on screen.</summary>
@@ -1376,7 +1379,7 @@ namespace Scarlett.Surfaces
 
         private void UpdateRowHostHeight()
         {
-            if (!_showFocusTitle && _tileScale <= 1 && _tileScale * _focusScale <= 1)
+            if (!LabelsBelow && !_showFocusTitle && _tileScale <= 1 && _tileScale * _focusScale <= 1)
             {
                 RowHost.Height = _rowBaseHeight;
                 return;
@@ -1384,7 +1387,26 @@ namespace Scarlett.Surfaces
 
             double required = Math.Max(_compactTile.Height, _expandedTile.Height) + 2 * RingPad + CartridgeLift;
             if (_showFocusTitle) required += FocusTitleGap + FocusTitleHeight + RingPad;
+            if (LabelsBelow)
+            {
+                if (_model.Grouped) required += GroupedRowExtraHeight;
+                PlaceRowLabels(HomeRowLabels.TopBelow(RowTopAnchor, _compactTile.Height, _expandedTile.Height, CartridgeLift,
+                    _showFocusTitle ? FocusTitleGap + FocusTitleHeight : 0, RingPad));
+            }
             RowHost.Height = Math.Max(_rowBaseHeight, required);
+        }
+
+        /// <summary>The layout puts the row's labels below the tiles, which then hang from the row's top edge.</summary>
+        private bool LabelsBelow => _quickResumeLabels == PlanRowLabels.Bottom;
+
+        /// <summary>Puts every label of the row at <paramref name="top"/>; ones made later start there.</summary>
+        private void PlaceRowLabels(double top)
+        {
+            if (_rowLabelsTop == top) return;
+            _rowLabelsTop = top;
+            if (_qrLabel != null) Canvas.SetTop(_qrLabel, top);
+            if (_jumpLabel != null) Canvas.SetTop(_jumpLabel, top);
+            foreach (var label in _shelfLabels) Canvas.SetTop(label, top);
         }
 
         private HomeRowMotion RowMotion => _rowMotion ??= new HomeRowMotion(RowCanvas);
@@ -1524,7 +1546,8 @@ namespace Scarlett.Surfaces
         /// <summary>The common top anchor for resting and focused tiles in top-aligned mode.</summary>
         // Group labels add height above the bottom-placed row host. Offset by that same amount so the top
         // anchor remains at the same screen position when Quick Resume games or shelf groups appear.
-        private double RowTopAnchor => RingPad + Math.Max(0, RowHost.Height - RowBaseHeight);
+        // Labels below the tiles add their height underneath, so there the tiles stay at the row's top edge.
+        private double RowTopAnchor => LabelsBelow ? RingPad : RingPad + Math.Max(0, RowHost.Height - RowBaseHeight);
 
         private void UpdateFocusTitle(HomeRowMotion motion, bool rowHasCursor, int index, double focusLeft, double focusWidth)
         {
@@ -1744,6 +1767,8 @@ namespace Scarlett.Surfaces
                     },
                 };
                 _jumpLabel = new TextBlock { Text = L10n.Get("JumpBackIn"), FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, Foreground = heading, IsHitTestVisible = false };
+                Canvas.SetTop(_qrLabel, _rowLabelsTop);
+                Canvas.SetTop(_jumpLabel, _rowLabelsTop);
                 RowLabels.Children.Add(_qrLabel);
                 _qrLabel.SizeChanged += (_, _) => LayoutHomeRow();
                 RowLabels.Children.Add(_jumpLabel);
@@ -1753,6 +1778,12 @@ namespace Scarlett.Surfaces
             var vis = on ? Visibility.Visible : Visibility.Collapsed;
             _qrLabel.Visibility = _jumpLabel!.Visibility = vis;
             PlaceShelfGroups();
+            if (_quickResumeLabels == PlanRowLabels.Hidden)
+            {
+                // The groups and their gaps stay; only a plugin's shelf still has a label, and needs room for it.
+                _qrLabel.Visibility = _jumpLabel.Visibility = Visibility.Collapsed;
+                on = _model.ShelfGroups.Count > 0;
+            }
             UpdateJumpLabel();
             _rowBaseHeight = on ? RowBaseHeight + GroupedRowExtraHeight : RowBaseHeight;
             UpdateRowHostHeight();
@@ -1793,6 +1824,7 @@ namespace Scarlett.Surfaces
                         IsHitTestVisible = false, MaxWidth = 320, TextTrimming = TextTrimming.CharacterEllipsis,
                     };
                     made.SizeChanged += (_, _) => LayoutHomeRow();
+                    Canvas.SetTop(made, _rowLabelsTop);
                     RowLabels.Children.Add(made);
                     _shelfLabels.Add(made);
                 }
@@ -2356,7 +2388,9 @@ namespace Scarlett.Surfaces
             var row = HomeRow(arranged.Layout?.Plan);
             _tileScale = row?.TileScale ?? 1;
             _focusScale = row?.FocusScale ?? 1;
-            _tileAlignTop = row?.TileAlignTop == true;
+            _quickResumeLabels = row?.QuickResumeLabels ?? PlanRowLabels.Top;
+            if (!LabelsBelow) PlaceRowLabels(0);
+            _tileAlignTop = row?.TileAlignTop == true || LabelsBelow;
             _focusAnchor = row?.FocusAnchor;
             _showFocusTitle = row?.ShowFocusTitle == true;
             UseRegions(arranged.Layout);
