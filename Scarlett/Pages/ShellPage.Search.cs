@@ -223,6 +223,7 @@ namespace Scarlett.Pages
             _storeFeed.RefreshPrices();
             if (_gamePage.Product != null) _gamePage.Refresh();
             _librarySurface.DownloadsChanged();
+            _homeSurface.UpdatePlayButton(); // a paused update changes what A does with its game
 
             var active = DownloadManager.ActiveJobs.ToList();
             bool wasShowing = DownloadIndicator.Visibility == Visibility.Visible;

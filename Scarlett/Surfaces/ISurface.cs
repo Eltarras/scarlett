@@ -172,6 +172,18 @@ namespace Scarlett.Surfaces
         /// <summary>Adding emulated games.</summary>
         void OpenAddEmulated();
 
+        /// <summary>Updates an installed game (asking first when it has to be closed), or asks to stop the update that is going.</summary>
+        void UpdateGame(Game game);
+
+        /// <summary>Skips this version of the game's update.</summary>
+        void SkipUpdate(Game game);
+
+        /// <summary>Asks whether to go on with the game's paused update, which has to finish before the game can be played.</summary>
+        void AskToContinueUpdate(Game game);
+
+        /// <summary>Stops an update in the downloads, asking first when it has begun.</summary>
+        void StopUpdate(Services.Downloads.DownloadJob job);
+
         /// <summary>A panel over the screen (B closes it).</summary>
         void OpenPanel(PadPanel panel);
 
@@ -298,8 +310,8 @@ namespace Scarlett.Surfaces
         /// <summary>The Quick Resume screen, while a suspended game wakes up behind it.</summary>
         void ShowResumeTransition(Game game);
 
-        /// <summary>The Quick Resume screen fades, after <paramref name="delayMs"/>.</summary>
-        void HideResumeTransition(int delayMs);
+        /// <summary>The resume of the game with <paramref name="key"/> is over: its Quick Resume screen fades, after <paramref name="delayMs"/>.</summary>
+        void HideResumeTransition(string key, int delayMs);
 
         /// <summary>How long the Quick Resume screen shows before the game comes to the front.</summary>
         TimeSpan ResumeTransitionTime { get; }
@@ -336,7 +348,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         void OpenControllerMap(Game? game, bool inGames = false);
 
-        /// <summary>A game's Controls page: its own controls, Mouse controls or a Steam layout.</summary>
+        /// <summary>A game's Controls page: its own controls or Mouse controls.</summary>
         void OpenGameControls(Game game);
 
         /// <summary>Scarlett's menu is open, over a game or over Home.</summary>
@@ -353,6 +365,12 @@ namespace Scarlett.Surfaces
 
         /// <summary>The frame counter's one-time setup.</summary>
         void RunFpsSetup();
+
+        /// <summary>
+        /// Update Scarlett's helper so that power limits can boost: the switch to Scarlett under Performance control, run
+        /// again (one admin prompt). Only ever on a press.
+        /// </summary>
+        void UpdatePowerHelper();
 
         /// <summary>The shell's page is shown (not first-run setup, the update screen or Xbox mode setup in its place).</summary>
         bool ShellVisible { get; }

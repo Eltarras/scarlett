@@ -66,6 +66,9 @@ namespace Scarlett.Controls
         private int _flow;
         private readonly SleepAnimation _animation;
 
+        /// <summary>When, after it was shown, the whole screen is black (with room for its first frame): the solid black window goes behind it then.</summary>
+        public TimeSpan SolidAfter => TimeSpan.FromMilliseconds(_animation.SolidMs() + 120);
+
         public SleepScreen() : this(SleepAnimations.FromId(SettingsStore.Data.SleepAnimation)) { }
 
         public SleepScreen(SleepAnimation animation)
@@ -530,7 +533,7 @@ namespace Scarlett.Controls
             Reset();
             var motion = new Motion();
             if (covered) _veil.Opacity = 1;
-            else if (!CoversTheGame) motion.Add(_veil, "Opacity", 0, 1, 0, 240);
+            else if (!CoversTheGame) motion.Add(_veil, "Opacity", 0, 1, 0, _animation.SolidMs());
             _covered = true;
             return motion;
         }

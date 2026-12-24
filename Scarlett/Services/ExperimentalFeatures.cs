@@ -24,6 +24,8 @@ namespace Scarlett.Services
         SteamAccountPerGame,
         /// <summary>Quick access's Discord tiles and Settings → In game → Discord keys.</summary>
         DiscordTiles,
+        /// <summary>The running game on the player's Discord profile: Settings → In game → Show what you play on Discord, and its question.</summary>
+        DiscordPresence,
         /// <summary>Living-room PC: the controller's Xbox button opens Quick access when it replaces Game Bar.</summary>
         PcXboxButtonQuickAccess,
         /// <summary>
@@ -40,10 +42,48 @@ namespace Scarlett.Services
         /// </summary>
         GraphicsDriverRepair,
         /// <summary>
-        /// Controls per game: Mouse controls with their layouts, the Steam layout choice and the offer on the loading screen.
+        /// Controls per game: Mouse controls with their layouts and the offer on the loading screen.
         /// Off, a game's options have the Desktop controls switch instead, as in 0.2.8, and only that counts.
         /// </summary>
         MouseControls,
+        /// <summary>
+        /// Steam messages on the Friends page: Settings → Accounts → Steam chat, the page that offers it beside a Steam
+        /// friend, and its connection. Off, Steam friends stay in the list.
+        /// </summary>
+        SteamChat,
+        /// <summary>
+        /// Epic messages on the Friends page: Settings → Accounts → Epic chat, the page that offers it beside an Epic
+        /// friend, its connection and its signing key. Off, the key is deleted from this device; Epic friends stay in the list.
+        /// </summary>
+        EpicChat,
+        /// <summary>
+        /// Legion Go 2: Settings → Controller → Quicker trackpad, the start of a stroke that Windows leaves out
+        /// (TrackpadStart). Off, the trackpad is read by nobody and nothing is sent, whatever was chosen.
+        /// </summary>
+        QuickerTrackpad,
+        /// <summary>
+        /// Power limits that go higher for a short while, based on the maker's own software, and all that comes with it: Stop
+        /// boosting, the makers' own watts for the power levels, Lenovo's own modes for a Legion Go's. Off, every limit is
+        /// level and every level has the watts it had in 0.2.8 (docs of <see cref="Power.PowerBoost"/>).
+        /// </summary>
+        PowerBoost,
+        /// <summary>
+        /// Settings → Performance → Quick launch: the Turbo level and CPU boost while a game starts. Putting CPU boost back
+        /// after a crash is not held back (CpuBoost.TakeBackAfterCrash).
+        /// </summary>
+        QuickLaunch,
+        /// <summary>Settings → Library → Preload game launchers: Steam and others started quietly after Scarlett.</summary>
+        PreloadLaunchers,
+        /// <summary>
+        /// Games' updates that start by themselves on the charger (Settings → Library → Update games automatically, and a
+        /// game's own choice in its Options). Updating by hand isn't part of it.
+        /// </summary>
+        AutomaticGameUpdates,
+        /// <summary>
+        /// Legion Go 2: Settings → Controller → Palm rejection: Windows' own off while Scarlett runs, and Scarlett's own
+        /// counting in the log what it would ignore (PalmWatch). Off, Windows' setting is given back and nothing is counted.
+        /// </summary>
+        TrackpadPalmRejection,
     }
 
     internal static partial class ExperimentalFeatures

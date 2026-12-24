@@ -10,7 +10,7 @@ namespace Scarlett.Surfaces
     /// <summary>
     /// Settings → In game: the in-game menu, whether it pauses the game, and on a living-room PC the button that opens it;
     /// then Quick access in place of Game Bar, the page that arranges the tabs (InGameSettingsRows.Tabs.cs), and while
-    /// Discord is installed the keys its Quick access tiles press.
+    /// Discord is installed the keys its Quick access tiles press and whether the profile shows the running game.
     /// </summary>
     internal sealed partial class InGameSettingsRows : SettingsRowsBase
     {
@@ -108,6 +108,12 @@ namespace Scarlett.Surfaces
                     Detail = L10n.Format("DiscordKeysDescription", DiscordRules.KeyName(DiscordRules.MuteKey),
                         DiscordRules.KeyName(DiscordRules.DeafenKey), DiscordRules.KeyName(DiscordRules.OverlayKey)),
                     Invoke = DiscordClient.Show });
+            // The running game on the player's Discord profile (Experimental channel only, once Scarlett has its application).
+            if (DiscordPresence.Available)
+                rows.Add(new() { Label = L10n.Get("DiscordShowsGame"), Glyph = "\uE77B",
+                    Detail = L10n.Get("DiscordShowsGameDescription"),
+                    IsOn = () => d.DiscordShowsGame == true,
+                    Adjust = _ => { d.DiscordShowsGame = d.DiscordShowsGame != true; Saved(nameof(d.DiscordShowsGame)); } });
             return rows.ToArray();
         }
 

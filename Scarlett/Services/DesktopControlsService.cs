@@ -142,6 +142,9 @@ namespace Scarlett.Services
         /// <summary>The loading screen went, or a launcher's window is shown in its place or no longer: a game's Mouse controls wait for it. UI thread.</summary>
         internal static void LoadingScreenChanged() => _instance?.Refresh();
 
+        /// <summary>The last decision, as logged ("off (Scarlett is in front)").</summary>
+        internal static string State => _instance?._state is { Length: > 0 } state ? state : "not started";
+
         private void OnSettingsChanged()
         {
             if (_dispatcher.HasThreadAccess) Refresh();
@@ -290,6 +293,7 @@ namespace Scarlett.Services
             GameControllerMapping.SetDesktop(true, settings);
             // The pointer shows over Scarlett's own window too, behind a file picker or a windowed game in Xbox mode.
             PointerHider.DesktopControlsDriving(true);
+            TrackpadStart.Refresh();
             StartOutput();
             long now = Environment.TickCount64;
             if (!quiet && !settings.IntroShown)
@@ -322,6 +326,7 @@ namespace Scarlett.Services
             BackgroundGamepad.SetDesktopActive(false);
             GameControllerMapping.SetDesktop(false);
             PointerHider.DesktopControlsDriving(false);
+            if (wasOn) TrackpadStart.Refresh();
             if (_cardOpen) CloseCard();
             if (wasOn) _offSince = Environment.TickCount64;
             Announce($"off ({why})");
@@ -531,7 +536,7 @@ namespace Scarlett.Services
             {
                 Row(GamepadInputId.A, "A"), Row(GamepadInputId.B, "B"), Row(GamepadInputId.X, "X"), Row(GamepadInputId.Y, "Y"),
             };
-            if (GameControllerMapping.HardwareRemappingAvailable)
+            if (GameControllerMapping.HardwareRemappingAvailable && !PowerService.MakerHasButtons)
             {
                 string Paddle(GamepadInputId id) => GameControllerMapping.IsSecondaryPaddle(id) ? L10n.Get("SecondaryFunction") : DesktopMapNames.Function(settings, id);
                 right.Add(new(L10n.Get("DesktopCardPaddles"), Paddle(GamepadInputId.BackLeft) + " · " + Paddle(GamepadInputId.BackRight)));
@@ -753,7 +758,7 @@ namespace Scarlett.Services
         private static Snapshot BuildSnapshot(DesktopControlsSettings source, IntPtr window, int foregroundPid, string app, bool pointerOnly, bool taskView, string? gameKey)
         {
             var settings = taskView ? DesktopControls.TaskViewSettings() : pointerOnly ? DesktopControls.PointerOnlySettings(source) : source.Copy();
-            bool paddles = GameControllerMapping.HardwareRemappingAvailable && !PowerService.ThirdPartyHasButtons;
+            bool paddles = GameControllerMapping.HardwareRemappingAvailable && !PowerService.AppHasMapping;
             var s = new Snapshot
             {
                 Source = source, Settings = settings, Window = window, ForegroundPid = foregroundPid, App = app, PointerOnly = pointerOnly, TaskView = taskView, GameKey = gameKey,

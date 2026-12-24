@@ -214,6 +214,26 @@ namespace Scarlett.Services
 
         public TimeSpan Elapsed => DateTime.UtcNow - _started;
 
+        /// <summary>The game's own processes in the last look (a new set at each look, so it can be read from any thread).</summary>
+        internal IReadOnlyCollection<uint> GameProcesses => _gamePids;
+
+        /// <summary>The launchers this launch started that ran in the last look, by the names the loading screen gives them.</summary>
+        internal IReadOnlyList<string> StartedLaunchers { get; private set; } = Array.Empty<string>();
+
+        /// <summary>When the game's own window came (UTC), while it is up.</summary>
+        internal DateTime? WindowSince => _windowSeenAt;
+
+        /// <summary>
+        /// The launchers that run now, by name, for the log at Play. From the process list alone, so no process is opened;
+        /// the ones known only by their folder (Rockstar's) are left out.
+        /// </summary>
+        internal static List<string> LaunchersRunning()
+        {
+            var names = RunningProcesses().Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return Launchers.Where(l => l.PathHint == null && !BackgroundHelpers.Contains(l.Process) && names.Contains(l.Process))
+                .Select(l => l.Name).Distinct().ToList();
+        }
+
         /// <summary>
         /// The program whose window was handed over as the game: for a title added by hand, what it really runs as. Null
         /// until the game's window is ready, or when Windows wouldn't say.
@@ -229,6 +249,7 @@ namespace Scarlett.Services
             // Launchers started by this launch (not ones that were already running), minus background helpers.
             var running = all.Where(p => p.Launcher != null && !_baseline.Contains(p.Pid) && !BackgroundHelpers.Contains(p.Name))
                              .Select(p => p.Launcher!).Distinct().ToList();
+            StartedLaunchers = _folderLauncherName is string own ? running.Append(own).ToList() : running;
 
             var (gameWindow, prompt) = ScanWindows(gamePids, launcherPids);
             if (gameWindow != IntPtr.Zero)

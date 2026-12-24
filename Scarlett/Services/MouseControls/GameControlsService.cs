@@ -11,8 +11,8 @@ using System.Threading.Tasks;
 namespace Scarlett.Services.MouseControls
 {
     /// <summary>
-    /// Who has the controller in each game of the library, as saved: the game itself, Scarlett's Mouse controls or a layout
-    /// picked in Steam (one <see cref="GameControls"/> per game). Also what a game's Mouse controls are, and whether a game
+    /// Who has the controller in each game of the library, as saved: the game itself or Scarlett's Mouse
+    /// controls (one <see cref="GameControls"/> per game). Also what a game's Mouse controls are, and whether a game
     /// may have them at all (<see cref="Check"/>, worked out off the UI thread and kept for the run). The rules are in
     /// <see cref="GameControlsRules"/>, the layouts in <see cref="MouseLayouts"/>; DesktopControlsService runs them.
     /// All of it is on the Experimental channel only (<see cref="Available"/>). On Stable a game has its own controls or
@@ -43,7 +43,7 @@ namespace Scarlett.Services.MouseControls
         {
             var data = SettingsStore.Data;
             return GameControlsRules.Chosen(Available, Saved(gameKey)?.On == true,
-                DesktopControls.OnInGame(data.DesktopControls ?? new DesktopControlsSettings(), gameKey), data.SteamLayoutGames?.Contains(gameKey) == true);
+                DesktopControls.OnInGame(data.DesktopControls ?? new DesktopControlsSettings(), gameKey));
         }
 
         /// <summary>The games with Mouse controls, or with desktop controls turned on from before (by Game.Key).</summary>
@@ -52,7 +52,7 @@ namespace Scarlett.Services.MouseControls
 
         /// <summary>The choice as it works now: Mouse controls in a game found to have anti-cheat leave it its own controls.</summary>
         public static GameControls InUse(Game game) =>
-            !Available ? Chosen(game.Key) : GameControlsRules.InUse(Chosen(game.Key), Known(game.Key)?.Allowed ?? MouseControlsAllowed.Yes, StartedBySteam(game));
+            !Available ? Chosen(game.Key) : GameControlsRules.InUse(Chosen(game.Key), Known(game.Key)?.Allowed ?? MouseControlsAllowed.Yes);
 
         public static void Choose(Game game, GameControls choice)
         {
@@ -82,15 +82,7 @@ namespace Scarlett.Services.MouseControls
             }
             // Turned on with the switch from before: anything else chosen here ends that too.
             if (!mouse) data.DesktopControls = DesktopMap.WithGame(data.DesktopControls ?? new DesktopControlsSettings(), gameKey, on: false);
-            data.SteamLayoutGames = With(data.SteamLayoutGames, gameKey, choice == GameControls.SteamLayout);
             SettingsStore.Save();
-        }
-
-        private static List<string> With(List<string>? list, string key, bool on)
-        {
-            var copy = (list ?? new()).Where(k => k != key).ToList();
-            if (on) copy.Add(key);
-            return copy;
         }
 
         /// <summary>Esc is no pause in this game (GameControlsRules.KeepsEscBack): the in-game menu and Quick Resume don't press it. Any thread.</summary>
@@ -241,7 +233,7 @@ namespace Scarlett.Services.MouseControls
         /// <summary>The offer was on screen: not again for this game.</summary>
         public static void Offered(Game game)
         {
-            SettingsStore.Data.MouseControlsOffered = With(SettingsStore.Data.MouseControlsOffered, game.Key, on: true);
+            SettingsStore.Data.MouseControlsOffered = (SettingsStore.Data.MouseControlsOffered ?? new()).Append(game.Key).Distinct().ToList();
             SettingsStore.Save();
         }
     }

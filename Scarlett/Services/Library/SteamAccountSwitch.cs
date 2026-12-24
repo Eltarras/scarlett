@@ -144,7 +144,7 @@ namespace Scarlett.Services.Library
             }
             for (int i = 0; i < 20 && SteamWait.GameInTheWay(SteamInstaller.RunningAppId(), SteamRunning()) != 0; i++)
                 await Task.Delay(250);
-            DebugLogger.Log($"[SteamAccount] closed {game.Name} to switch accounts");
+            DebugLogger.Log($"[SteamAccount] closed {game.Name}");
             return true;
         }
 

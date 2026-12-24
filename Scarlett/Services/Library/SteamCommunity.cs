@@ -176,6 +176,27 @@ namespace Scarlett.Services.Library
             return null;
         }
 
+        /// <summary>
+        /// What Steam's chat logs on with, for this account: asked with the sign-in cookies, and once more after renewing the
+        /// sign-in when Steam says nobody is signed in. Null when there is no sign-in to use. Never logged, kept or reused.
+        /// </summary>
+        internal static async Task<SteamLogon?> ChatLogonAsync(string userId, CancellationToken ct)
+        {
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                if (attempt > 0) await RenewAsync().WaitAsync(ct);
+                else if (!HasSession) continue;
+                using var response = await Http.GetAsync("https://steamcommunity.com/chat/clientjstoken", ct);
+                int status = (int)response.StatusCode;
+                if (status is 401 or 403 or 429) throw new Scarlett.Surfaces.ChatRefusedException(status == 429 ? Scarlett.Surfaces.ChatStop.TooMuch : Scarlett.Surfaces.ChatStop.Refused, $"Steam chat sign-in: {status}");
+                if (!response.IsSuccessStatusCode) throw new HttpRequestException($"Steam chat sign-in: {status}", null, response.StatusCode);
+                var logon = SteamChatData.ParseLogon(await response.Content.ReadAsStringAsync(ct));
+                DebugLogger.Log($"[Steam] chat sign-in: {(logon == null ? "none given" : logon.SteamId == userId ? "given" : "for another account, not used")}");
+                if (logon != null) return logon.SteamId == userId ? logon : null;
+            }
+            return null;
+        }
+
         private static async Task<WebApiResult> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             using (request)

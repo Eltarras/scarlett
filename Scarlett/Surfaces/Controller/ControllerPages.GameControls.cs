@@ -9,23 +9,21 @@ using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Windows.System;
 
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Controls, per game: who has the controller there (the game, Scarlett's Mouse controls, or a layout picked in Steam),
+    /// Controls, per game: who has the controller there (the game or Scarlett's Mouse controls),
     /// and the pages of its Mouse controls. The buttons are the Desktop map's pages on this game's map
     /// (<see cref="ControllerMap.EditingMouseGame"/>). Opened from the game's options (≡), from below its map's picture in
     /// Settings and in Scarlett's menu, and from Settings → Desktop controls.
     /// </summary>
     internal sealed partial class ControllerPages
     {
-        /// <summary>"Game's own", "Mouse controls  ·  City builder", "Steam layout": the choice as it works now.</summary>
+        /// <summary>"Game's own", "Mouse controls  ·  City builder": the choice as it works now.</summary>
         internal static string GameControlsSummary(Game game) => GameControlsService.InUse(game) switch
         {
             GameControls.Mouse => L10n.Get("MouseControls") + "  ·  " + DesktopMapNames.Layout(MouseLayouts.Get(GameControlsService.Saved(game.Key)?.Layout).Id),
-            GameControls.SteamLayout => L10n.Get("SteamLayout"),
             _ => L10n.Get("GameControlsOwn"),
         };
 
@@ -101,8 +99,7 @@ namespace Scarlett.Surfaces
         private List<PadRow> GameControlsRows(Game game)
         {
             GameControlsService.GameCheck? Known() => GameControlsService.Known(game.Key);
-            string? AntiCheat() => Known()?.Allowed != MouseControlsAllowed.AntiCheat ? null
-                : L10n.Get(GameControlsService.StartedBySteam(game) ? "MouseControlsAntiCheatSteam" : "MouseControlsAntiCheat");
+            string? AntiCheat() => Known()?.Allowed == MouseControlsAllowed.AntiCheat ? L10n.Get("MouseControlsAntiCheat") : null;
             static string? Notes(params string?[] notes) => string.Join("\n", notes.Where(note => note != null)) is { Length: > 0 } text ? text : null;
             string Tick(GameControls choice) => GameControlsService.InUse(game) == choice ? "✓" : "";
 
@@ -130,19 +127,6 @@ namespace Scarlett.Surfaces
                     Invoke = () => { if (GameControlsService.InUse(game) != GameControls.Mouse) GameControlsService.Choose(game, GameControls.Mouse); },
                 },
             };
-            if (GameControlsService.SteamApp(game) is { } app)
-                rows.Add(new PadRow
-                {
-                    Label = L10n.Get("SteamLayout"),
-                    Detail = L10n.Get("SteamLayoutDetail"),
-                    Value = () => Tick(GameControls.SteamLayout),
-                    Invoke = () =>
-                    {
-                        if (ThemePreview.Holds(PreviewGate.LeaveScarlett)) return;
-                        GameControlsService.Choose(game, GameControls.SteamLayout);
-                        OpenSteamLayouts(app);
-                    },
-                });
             if (GameControlsService.InUse(game) != GameControls.Mouse) return rows;
 
             GameMouseControls Saved() => GameControlsService.Saved(game.Key) ?? new GameMouseControls();
@@ -187,23 +171,6 @@ namespace Scarlett.Surfaces
                 Invoke = () => OpenMousePointer(game, fromPicture: false),
             });
             return rows;
-        }
-
-        /// <summary>Steam's own window for the game's controller layouts: community layouts, the player's own, and its editor.</summary>
-        private async void OpenSteamLayouts(string app)
-        {
-            // async void: an error escaping here would end the app.
-            try
-            {
-                bool opened = await Launcher.LaunchUriAsync(new Uri("steam://controllerconfig/" + app));
-                DebugLogger.Log($"[Controls] Steam's layouts for {app} {(opened ? "asked for" : "didn't open")}");
-                if (!opened) _host.ShowToast(L10n.Format("CouldnTOpen0", "Steam"), NoticeKind.Error);
-            }
-            catch (Exception ex)
-            {
-                DebugLogger.Log($"[Controls] Steam's layouts for {app} failed: {ex.Message}");
-                _host.ShowToast(L10n.Format("CouldnTOpen0", "Steam"), NoticeKind.Error);
-            }
         }
 
         /// <summary>The controller picture on a game's Mouse controls.</summary>

@@ -117,6 +117,10 @@ namespace Scarlett.Tests
             Assert.False(hold.Held(At(50), true, true, true, 1000)); // it went on
             Assert.False(hold.Held(At(94), true, true, true, 1000));
             Assert.True(hold.Held(At(95), true, true, true, 1000));
+            hold.Rest(); // Steam was asked to go on
+            Assert.False(hold.Held(At(96), true, true, true, 1000));
+            Assert.False(hold.Held(At(140), true, true, true, 1000));
+            Assert.True(hold.Held(At(141), true, true, true, 1000));
         }
 
         [Fact]
@@ -129,6 +133,129 @@ namespace Scarlett.Tests
                 Assert.False(hold.Held(At(60), game, online, waiting, 0));
                 Assert.False(hold.Held(At(61), true, true, true, 0)); // starts over
             }
+        }
+    }
+
+    public sealed class SteamSilenceTests
+    {
+        private static readonly DateTime Start = new(2026, 12, 23, 23, 41, 24, DateTimeKind.Utc);
+        private static DateTime At(double seconds) => Start.AddSeconds(seconds);
+
+        [Fact]
+        public void TwoMissedAnswersMinutesApartAreNotSteamHoldingADownload()
+        {
+            // A Legion Go 2 in download mode, 23 December: Steam downloaded all along with three games suspended, and two
+            // of its answers didn't come, four minutes apart. The second put the device to sleep at 48 %.
+            var silence = new SteamSilence();
+            silence.Heard();
+            Assert.True(silence.Brief(At(0)));
+            Assert.False(silence.Held(At(0), true, true, false, 0));
+            silence.Heard();
+            Assert.True(silence.Brief(At(246)));
+            Assert.False(silence.Held(At(246), true, true, false, 0));
+        }
+
+        [Fact]
+        public void ADownloadSteamNeverGaveFiguresForWaitsAfterAWhile()
+        {
+            var silence = new SteamSilence();
+            Assert.False(silence.Brief(At(0)));
+            Assert.False(silence.Held(At(0), true, true, false, 0));
+            Assert.False(silence.Held(At(44), true, true, false, 0));
+            Assert.True(silence.Held(At(45), true, true, false, 0));
+        }
+
+        [Fact]
+        public void ALongSilenceOnlyCountsWhileSteamWritesNextToNothing()
+        {
+            var busy = new SteamSilence();
+            var idle = new SteamSilence();
+            busy.Heard();
+            idle.Heard();
+            for (int minute = 0; minute < 10; minute++)
+            {
+                Assert.False(busy.Held(At(minute * 60), true, true, false, minute * 30_000_000L));
+                Assert.False(idle.Held(At(minute * 60), true, true, false, minute * 100_000L));
+            }
+            Assert.False(busy.Held(At(600), true, true, false, 300_000_000));
+            Assert.True(idle.Held(At(600), true, true, false, 1_000_000));
+            Assert.True(idle.Brief(At(0)));
+            Assert.False(idle.Brief(At(60)));
+        }
+
+        [Fact]
+        public void AnswersThatStopForGoodDontKeepTheDeviceUpOnceTheDownloadBegan()
+        {
+            var silence = new SteamSilence();
+            silence.Heard();
+            Assert.False(silence.Held(At(0), true, true, true, 0));
+            Assert.False(silence.Held(At(599), true, true, true, 0));
+            Assert.True(silence.Held(At(600), true, true, true, 0));
+        }
+
+        [Fact]
+        public void NoGameNoNetworkOrADownloadThatBeganIsNotSteamHoldingIt()
+        {
+            foreach (var (game, online, begun) in new[] { (false, true, false), (true, false, false), (true, true, true) })
+            {
+                var silence = new SteamSilence();
+                silence.Held(At(0), true, true, false, 0);
+                Assert.False(silence.Held(At(60), game, online, begun, 0));
+                Assert.False(silence.Held(At(61), true, true, false, 0)); // starts over
+            }
+        }
+    }
+
+    public sealed class SteamNudgeTests
+    {
+        private static readonly DateTime Start = new(2026, 12, 23, 23, 0, 0, DateTimeKind.Utc);
+        private const ulong MB = 1_000_000;
+
+        [Fact]
+        public void AQuestionThatDidntReachSteamIsAskedAgainAFewTimes()
+        {
+            var nudge = new SteamNudge();
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.True(nudge.Due(1, 100, downloadMode: true));
+                nudge.Asked(reached: false);
+            }
+            Assert.False(nudge.Due(1, 100, downloadMode: true));
+        }
+
+        [Fact]
+        public void SteamIsAskedOnceForAGameWhileThePlayerIsThere()
+        {
+            var nudge = new SteamNudge();
+            Assert.True(nudge.Due(1, 100, downloadMode: false));
+            nudge.Asked(reached: true);
+            Assert.False(nudge.Due(1, 100, downloadMode: false));
+            Assert.False(nudge.Due(1, 900 * MB, downloadMode: false)); // it went on and stopped again: the player may have paused it
+            Assert.True(nudge.Due(2, 900 * MB, downloadMode: false));
+        }
+
+        [Fact]
+        public void InDownloadModeItIsAskedAgainOnlyOnceAGoodPartCameIn()
+        {
+            var nudge = new SteamNudge();
+            Assert.True(nudge.Due(1, 100 * MB, downloadMode: true));
+            nudge.Asked(reached: true);
+            Assert.False(nudge.Due(1, 100 * MB, downloadMode: true)); // asking didn't help: the device may sleep
+            Assert.False(nudge.Due(1, 101 * MB, downloadMode: true)); // nor does a trickle
+            Assert.True(nudge.Due(1, 120 * MB, downloadMode: true));
+        }
+
+        [Fact]
+        public void AfterASleepItIsAskedAgain()
+        {
+            var nudge = new SteamNudge();
+            nudge.Look(Start);
+            Assert.True(nudge.Due(1, 100, downloadMode: false));
+            nudge.Asked(reached: true);
+            nudge.Look(Start.AddSeconds(20));
+            Assert.False(nudge.Due(1, 100, downloadMode: false));
+            nudge.Look(Start.AddHours(9));
+            Assert.True(nudge.Due(1, 100, downloadMode: false));
         }
     }
 

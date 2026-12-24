@@ -8,6 +8,8 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.MouseControls;
+using Scarlett.Services.Power;
+using Scarlett.Services.Updates;
 using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
@@ -60,6 +62,12 @@ namespace Scarlett.Surfaces
             _model = new LaunchViewModel(
                 () => _relayed is { } p ? new LaunchPromptInfo(p.Native, p.Owner, p.Title, p.Text, p.Buttons.Select(b => b.Label).ToList()) : null,
                 () => _surfaced != IntPtr.Zero, () => _pendingWindow != null, () => Offering, Press);
+            // "… is open and may need you. Press Y to show it": a click on the line shows it too.
+            GpHint.Tapped += (_, e) =>
+            {
+                e.Handled = true;
+                if (_pendingWindow != null && _surfaced == IntPtr.Zero && GpHint.Text != _offerText) HandleInput(PadButton.Y);
+            };
         }
 
         // ShellPage.xaml's elements, by their names there.
@@ -129,6 +137,8 @@ namespace Scarlett.Surfaces
                 if (_homeFeed.TryReturnToRunning(g)) { _gamePage.Close(); return; }
                 DebugLogger.Log($"[Launch] {g.Name} has no window left: starting it");
             }
+            // Not while its update is at its files. One that was cut off has some new files and some old ones: finish it first.
+            if (KeptByItsUpdate(g, refused: false)) return;
             // Steam must switch to this game's own account (its Options → Steam account), and another Steam game would end
             // with Steam: ask first, and start this one once that has closed.
             if (SteamAccountSwitch.SwitchForOrNull(g) is { } account && SteamAccountSwitch.GameInTheWay(g) is { } inTheWay)
@@ -168,6 +178,8 @@ namespace Scarlett.Surfaces
             bool saidMinimized = false;
             bool steppedAside = false;
             LaunchMonitor? monitor = null;
+            var sincePlay = System.Diagnostics.Stopwatch.StartNew();
+            var timing = g.IsApp ? null : new LaunchTiming(PowerService.AppliedWatts);
             // Apps have no launchers or anti-cheat to hide, so their loading screen never holds the front: it steps aside
             // for whatever the player (or the app) brings up, and gives up soon if nothing shows.
             bool app = g.IsApp;
@@ -176,6 +188,8 @@ namespace Scarlett.Surfaces
             try
             {
                 UiSound.Play(ElementSoundKind.Invoke);
+                if (timing != null) NotePlay(g);
+                PowerService.LaunchStarted(g);
                 // Keep enough memory free for this game. Old games closed for it get time to save, so this can take a
                 // while: don't start the game if the player backed out meanwhile.
                 await QuickResume.MakeRoomAsync();
@@ -197,6 +211,9 @@ namespace Scarlett.Surfaces
                     await Task.Delay(350);
                     var stage = await Task.Run(monitor.Poll);
                     if (!Still()) break;
+                    // Its preset and power limit come on now, not at PowerService's next scan.
+                    PowerService.LaunchSaw(monitor.GameProcesses);
+                    timing?.Look(sincePlay.Elapsed.TotalSeconds, monitor.GameProcesses.Count > 0, monitor.StartedLaunchers, PowerService.AppliedWatts);
                     if (Volatile.Read(ref refusedAs) is int reason and >= 0)
                     {
                         refusal = (LegendaryRefusal)reason;
@@ -351,6 +368,15 @@ namespace Scarlett.Surfaces
             {
                 if (launchId == _launchId)
                 {
+                    PowerService.LaunchOver(handedOver);
+                    if (timing != null)
+                    {
+                        var end = handedOver ? LaunchEnd.Up : failure != null || refusal != null ? LaunchEnd.Failed
+                            : _launching && _gamePage.IsOpen ? LaunchEnd.NoWindow : LaunchEnd.Left;
+                        double at = sincePlay.Elapsed.TotalSeconds;
+                        double? window = monitor?.WindowSince is DateTime since ? at - (DateTime.UtcNow - since).TotalSeconds : null;
+                        DebugLogger.Log($"[LaunchTime] {g.Name}: {timing.Summary(at, end, window)}");
+                    }
                     var ending = _model.Note();
                     ReleaseSurfaced();
                     ReleaseLoadingWindow();
@@ -380,6 +406,27 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
+        /// Play, to the log: what the launch starts from (power, and the launchers that were there already). Read on the
+        /// pool, so it holds nothing up.
+        /// </summary>
+        private static void NotePlay(Game g)
+        {
+            int watts = PowerService.AppliedWatts;
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    var launchers = LaunchMonitor.LaunchersRunning();
+                    string power = PowerService.Source == PowerSource.Battery ? $"battery {Windows.System.Power.PowerManager.RemainingChargePercent} %" : "plugged in";
+                    string boost = CpuBoost.Get() switch { true => "on", false => "off", _ => "unknown" };
+                    DebugLogger.Log($"[LaunchTime] {g.Name}: play, {power}, {(watts > 0 ? $"{watts} W" : "no power limit set")}, CPU boost {boost}{(QuickLaunch.Offered ? $", Quick launch {(QuickLaunch.On ? "on" : "off")}" : "")}; "
+                        + $"already running: {(launchers.Count > 0 ? string.Join(", ", launchers) : "no launcher")}");
+                }
+                catch (Exception ex) { DebugLogger.Log($"[LaunchTime] {g.Name}: play; what it started from can't be read: {ex.Message}"); }
+            });
+        }
+
+        /// <summary>
         /// Legendary didn't start the game: say why. One that is out of date can be updated from here, in its own folder,
         /// through the same downloads as an install; it isn't started by itself afterwards.
         /// </summary>
@@ -391,13 +438,34 @@ namespace Scarlett.Surfaces
                     ? L10n.Format("EpicSignInKept0FromStarting", g.Name) : L10n.Format("EpicCouldntStart0", g.Name), NoticeKind.Error);
                 return;
             }
-            var item = new StoreItem { Id = g.SourceId, Title = g.Name, Source = g.Source, CoverUrl = g.LocalCover, HeroUrl = g.LocalHero };
-            if (DownloadManager.Find(item) is { Active: true })
+            GameUpdates.EpicRefused(g);
+            KeptByItsUpdate(g, refused: true);
+        }
+
+        /// <summary>
+        /// The game can't start for its update: says that it is still updating, or asks to start it, finish it or go on with
+        /// it. False when nothing keeps the game from starting.
+        /// </summary>
+        /// <param name="refused">Its store has just refused to start it, as it is out of date.</param>
+        private bool KeptByItsUpdate(Game g, bool refused)
+        {
+            switch (GameUpdates.WhenPlayed(g, refused))
             {
-                _host.ShowToast(L10n.Format("0IsStillUpdating", g.Name), NoticeKind.Error);
-                return;
+                case PlayAnswer.StillUpdating:
+                    _host.ShowToast(L10n.Format("0IsStillUpdating", g.Name), NoticeKind.Error);
+                    return true;
+                case PlayAnswer.AskToContinue:
+                    _host.AskToContinueUpdate(g);
+                    return true;
+                case PlayAnswer.AskToFinish when !refused:
+                    _host.Confirm(PanelSide.Full, L10n.Format("TheUpdateOf0WasCutOff", g.Name), L10n.Get("ContinueUpdate"), () => _host.UpdateGame(g));
+                    return true;
+                case PlayAnswer.AskToFinish:
+                    _host.Confirm(PanelSide.Full, L10n.Format("0NeedsAnUpdateBeforeItStarts", g.Name), L10n.Get("UpdateNow"), () => _host.UpdateGame(g));
+                    return true;
+                default:
+                    return false;
             }
-            _host.Confirm(PanelSide.Full, L10n.Format("0NeedsAnUpdateBeforeItStarts", g.Name), L10n.Get("UpdateNow"), () => DownloadManager.Start(item));
         }
 
         /// <summary>
@@ -597,6 +665,7 @@ namespace Scarlett.Surfaces
                 case LaunchViewModel.MouseControls: NextMouseLayout(); break;
                 case LaunchViewModel.Cancel:
                     // Stop covering the screen and go back to the game page (the game may still start).
+                    UpdateInstaller.LaunchCancelled();
                     _launching = false;
                     ReleaseSurfaced();
                     ReleaseLoadingWindow();

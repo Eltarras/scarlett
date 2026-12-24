@@ -34,7 +34,7 @@ namespace Scarlett.Services
         private static int _frontWatchers;
         private bool _frontWatch;
         private readonly RawReportsStandIn _rawReports = new();
-        private BackgroundGamepad.Reading _rawAloneShowed;
+        private PadReading _rawAloneShowed;
         // What the log says when presses stop arriving, once each time: still waiting for a held button to be let go,
         // a press handler that never returned, the first press after a start.
         private long _startedAt, _pollingSince;
@@ -299,14 +299,14 @@ namespace Scarlett.Services
                 {
                     _held[btn] = t + RepeatDelay;
                     _heldSince[btn] = t;
-                    PointerHider.ControllerUsed(); // controller first: no mouse pointer over Scarlett
+                    PointerHider.ControllerUsed(btn); // controller first: no mouse pointer over Scarlett
                     Deliver(btn);
                 }
                 else if (IsDirection(btn) && _held.TryGetValue(btn, out var next) && t >= next)
                 {
                     bool fast = btn is PadButton.Left or PadButton.Right && _heldSince.TryGetValue(btn, out var since) && t - since > FastAfter;
                     _held[btn] = t + (fast ? RepeatRateFast : RepeatRate);
-                    PointerHider.ControllerUsed();
+                    PointerHider.ControllerUsed(btn);
                     Deliver(btn);
                 }
             }
@@ -329,7 +329,7 @@ namespace Scarlett.Services
         }
 
         /// <summary>A button down, a trigger pulled past the press, or the left stick past where it moves the focus.</summary>
-        private static bool Pressing(GamepadButtons b, double x, double y, double lt, double rt) =>
+        internal static bool Pressing(GamepadButtons b, double x, double y, double lt, double rt) =>
             b != GamepadButtons.None || lt > TriggerThreshold || rt > TriggerThreshold || Math.Abs(x) > StickThreshold || Math.Abs(y) > StickThreshold;
 
         /// <summary>Past these a stick or trigger is being used, not resting (a stick's drift stays under them).</summary>
