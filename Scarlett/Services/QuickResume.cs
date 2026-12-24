@@ -19,18 +19,15 @@ namespace Scarlett.Services
     /// free for the game you play next. Resuming unfreezes it; Windows reads the memory back as the game
     /// touches it. Survives sleep (and hibernate), not a restart.
     /// How many fit depends on memory, not a count: a frozen game still holds its memory commitment
-    /// (RAM + page file). Scarlett keeps <see cref="ReserveBytes"/> of that free for the game you play next;
+    /// (RAM + page file). Scarlett keeps <see cref="QuickResumeRules.ReserveBytes"/> of that free for the game you play next;
     /// when it would drop below, the oldest suspended games are unfrozen and asked to quit (they save).
     /// </summary>
     /// <remarks>
     /// The list of suspended games is changed on the UI thread, under <see cref="_gate"/>; anything that reads it from
-    /// another thread takes the lock too.
+    /// another thread takes the lock too. What it decides is in <see cref="QuickResumeRules"/>, where the tests check it.
     /// </remarks>
     public static class QuickResume
     {
-        /// <summary>Commit kept free for the next game (big games commit 8–10 GB).</summary>
-        public const long ReserveBytes = 10L << 30;
-
         /// <summary>
         /// How long a game closed to make room gets to save and end. It first reads its memory back from the page file,
         /// which for a big game takes a while on its own.
@@ -39,18 +36,6 @@ namespace Scarlett.Services
 
         /// <summary>How long a resumed game gets to answer again (its memory comes back from the page file first).</summary>
         private static readonly TimeSpan RespondTimeout = TimeSpan.FromSeconds(10);
-
-        /// <summary>
-        /// How long a resumed game runs, from answering again, before the built-in controller is reconnected for it
-        /// (see <see cref="ReconnectController"/>): time to handle the device changes it missed while frozen.
-        /// </summary>
-        private static readonly TimeSpan ReconnectSettle = TimeSpan.FromSeconds(2);
-
-        /// <summary>
-        /// How often the controller is reconnected for a resumed Steam game at most: once, and once more only when Steam
-        /// clearly gave it to another app. Every reconnect shows as the controller connecting again.
-        /// </summary>
-        private const int ReconnectAttempts = 2;
 
         /// <summary>How long the controller must stay open in Steam, with no activation for the game, to count as settled.</summary>
         private static readonly TimeSpan SteamQuiet = TimeSpan.FromSeconds(4);
@@ -72,7 +57,6 @@ namespace Scarlett.Services
         private static (IntPtr Window, long At) _lastBuiltInArrival;
         // When the built-in controller last arrived, whatever was in front (Stopwatch timestamp; 0: never). UI thread.
         private static long _lastBuiltInReturn;
-        private static readonly TimeSpan WakeDeviceWindow = TimeSpan.FromSeconds(3);
 
         private static Microsoft.UI.Dispatching.DispatcherQueueTimer? _watch;
 
@@ -103,9 +87,7 @@ namespace Scarlett.Services
         {
             _ui?.TryEnqueue(() =>
             {
-                // Modern Standby can deliver device notifications on either side of display wake.
-                bool waking = _displayOff || (_wakeAt is long wake && Stopwatch.GetElapsedTime(wake) < WakeDeviceWindow);
-                MarkMissedDevices(reconnect: waking);
+                MarkMissedDevices(reconnect: QuickResumeRules.Waking(_displayOff, _wakeAt is long wake ? Stopwatch.GetElapsedTime(wake) : null));
             });
         }
 
@@ -161,14 +143,8 @@ namespace Scarlett.Services
             catch { return true; }
         }
 
-        private static void MarkMissedDevices(bool reconnect)
-        {
-            foreach (var key in Snapshot().Select(s => s.Key))
-            {
-                if (reconnect) _missedDevices[key] = true;
-                else _missedDevices.TryAdd(key, false);
-            }
-        }
+        private static void MarkMissedDevices(bool reconnect) =>
+            QuickResumeRules.MarkMissed(_missedDevices, Snapshot().Select(s => s.Key), reconnect);
 
         /// <summary>
         /// The Steam game was frozen while the controller disconnected and came back (sleep). Steam Input, which runs
@@ -201,20 +177,20 @@ namespace Scarlett.Services
                 var result = await log.WaitForActivationAsync(steamApp, SteamQuiet, SteamSettleLimit);
                 switch (result.Outcome)
                 {
-                    case SteamInputLog.Outcome.Took:
+                    case SteamActivation.Outcome.Took:
                         DebugLogger.Log($"[QuickResume] Steam Input took the controller for {entry.Name} {waited.ElapsedMilliseconds} ms after reconnect {attempt}");
                         return;
-                    case SteamInputLog.Outcome.OtherApp:
+                    case SteamActivation.Outcome.OtherApp:
                         DebugLogger.Log($"[QuickResume] Steam Input took the controller for app {result.App}, not {entry.Name} ({steamApp}), after reconnect {attempt}");
                         break;
-                    case SteamInputLog.Outcome.Settled:
+                    case SteamActivation.Outcome.Settled:
                         DebugLogger.Log($"[QuickResume] the controller settled in Steam {waited.ElapsedMilliseconds} ms after reconnect {attempt}, with no activation for {entry.Name} ({steamApp}) yet; not reconnecting again");
                         return;
                     default:
                         DebugLogger.Log($"[QuickResume] no activation for {entry.Name} ({steamApp}) in Steam's log {SteamSettleLimit.TotalSeconds:0} s after reconnect {attempt}; not reconnecting again");
                         return;
                 }
-                if (attempt == ReconnectAttempts)
+                if (!QuickResumeRules.ReconnectAgain(result.Outcome, attempt))
                 {
                     DebugLogger.Log($"[QuickResume] gave up reconnecting the controller for {entry.Name} after {attempt} tries");
                     return;
@@ -331,17 +307,7 @@ namespace Scarlett.Services
         /// Processes Quick Resume holds frozen (still running ones), except those of <paramref name="exceptKey"/>. Games
         /// that run as the same program, like two games on one emulator, must not freeze, find or close each other's.
         /// </summary>
-        internal static HashSet<int> HeldPids(string? exceptKey = null)
-        {
-            var held = new HashSet<int>();
-            foreach (var s in Snapshot())
-            {
-                if (s.Key == exceptKey) continue;
-                for (int i = 0; i < s.Pids.Count; i++)
-                    if (SameProcess(s.Pids[i], s.Starts.ElementAtOrDefault(i))) held.Add(s.Pids[i]);
-            }
-            return held;
-        }
+        internal static HashSet<int> HeldPids(string? exceptKey = null) => QuickResumeRules.Held(Snapshot(), exceptKey, SameProcess);
 
         /// <summary>
         /// Drop entries whose game is gone (Scarlett restarted after a reboot, game killed…): every process gone, or the one
@@ -353,24 +319,17 @@ namespace Scarlett.Services
         {
             if (DevPreview.FrozenHome) return; // demo recording: the suspended games aren't running on this PC
             int removed;
-            var gone = new List<SuspendedGame>();
+            List<SuspendedGame> gone;
             lock (_gate)
             {
                 var list = SettingsStore.Data.Suspended;
                 int before = list.Count;
-                var seen = new HashSet<string>();
-                list.RemoveAll(s => !seen.Add(s.Key)); // one entry per game (older builds could add a game twice)
-                list.RemoveAll(s =>
-                {
-                    if (GameAlive(s)) return false;
-                    gone.Add(s);
-                    return true;
-                });
+                gone = QuickResumeRules.TakeGone(list, GameAlive);
                 removed = before - list.Count;
             }
             foreach (var s in gone)
             {
-                int helpers = s.Pids.Where((p, i) => SameProcess(p, s.Starts.ElementAtOrDefault(i))).Count();
+                int helpers = StillThere(s).Count();
                 if (helpers > 0)
                 {
                     Unfreeze(s); // a crash handler or launcher stub of the game, frozen with it: it ends once let go
@@ -482,8 +441,7 @@ namespace Scarlett.Services
                 }
                 finally { CloseHandle(h); }
             }
-            bool windowFrozen = windowPid == 0 || entry.Pids.Contains((int)windowPid);
-            if (entry.Pids.Count == 0 || !windowFrozen)
+            if (!QuickResumeRules.FreezeHolds(windowPid, entry.Pids))
             {
                 if (entry.Pids.Count > 0)
                 {
@@ -551,31 +509,22 @@ namespace Scarlett.Services
             return done.Task;
         }
 
-        /// <summary>
-        /// Memory Windows can still promise (bytes): RAM + the page file at the size it can grow to, minus what
-        /// everything holds. A Windows-managed page file grows on its own up to 3× RAM (and 1/8 of the drive),
-        /// as long as there's free space on the drive, so its current size isn't the limit.
-        /// </summary>
+        /// <summary>Memory Windows can still promise, in bytes (<see cref="QuickResumeRules.FreeCommit"/>).</summary>
         public static long FreeCommit()
         {
             var m = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
             if (!GlobalMemoryStatusEx(ref m)) return long.MaxValue;
-            long used = (long)(m.ullTotalPageFile - m.ullAvailPageFile);
-            long limit = (long)m.ullTotalPageFile;
+            (long Size, long Free)? growsOn = null;
             if (AutoPageFile.Value)
             {
                 try
                 {
                     var drive = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\");
-                    long ram = (long)m.ullTotalPhys;
-                    long pfNow = Math.Max(0, (long)m.ullTotalPageFile - ram);
-                    long pfMax = Math.Min(3 * ram, drive.TotalSize / 8);
-                    pfMax = Math.Min(pfMax, pfNow + Math.Max(0, drive.AvailableFreeSpace - (2L << 30))); // keep 2 GB of disk free
-                    limit = ram + Math.Max(pfNow, pfMax);
+                    growsOn = (drive.TotalSize, drive.AvailableFreeSpace);
                 }
                 catch { }
             }
-            return limit - used;
+            return QuickResumeRules.FreeCommit((long)m.ullTotalPageFile, (long)m.ullAvailPageFile, (long)m.ullTotalPhys, growsOn);
         }
 
         private static readonly Lazy<bool> AutoPageFile = new(() =>
@@ -597,16 +546,7 @@ namespace Scarlett.Services
         public static async Task MakeRoomAsync()
         {
             Prune();
-            var oldestFirst = Snapshot().OrderBy(s => s.At).ToList();
-            if (oldestFirst.Count == 0) return;
-            long free = await Task.Run(FreeCommit);
-            DebugLogger.Log($"[QuickResume] before launch: {free / 1048576} MB can still be promised ({oldestFirst.Count} suspended)");
-            foreach (var oldest in oldestFirst)
-            {
-                if (free >= ReserveBytes) break;
-                DebugLogger.Log($"[QuickResume] only {free / 1048576} MB of memory left; closing {oldest.Name} ({oldest.CommitBytes / 1048576} MB)");
-                if (await CloseSuspendedAsync(oldest)) free = await Task.Run(FreeCommit);
-            }
+            await QuickResumeRules.MakeRoomAsync(Snapshot(), () => Task.Run(FreeCommit), CloseSuspendedAsync, DebugLogger.Log);
         }
 
         /// <summary>
@@ -647,7 +587,7 @@ namespace Scarlett.Services
         private static int AskToQuit(SuspendedGame entry, TimeSpan timeout)
         {
             var sw = Stopwatch.StartNew();
-            var pids = new HashSet<int>(entry.Pids.Where((p, i) => SameProcess(p, entry.Starts.ElementAtOrDefault(i))));
+            var pids = new HashSet<int>(StillThere(entry));
             if (pids.Count == 0) return 0;
             var any = GameSession.MainWindow(pids, includeHidden: true);
             // No SMTO_ABORTIFHUNG: right after unfreezing, the window still counts as hung until it reads its messages.
@@ -708,14 +648,12 @@ namespace Scarlett.Services
             HostApi.HostEvents.GameResumed(entry.Key, entry.Name);
 
             var game = LibraryService.Games.FirstOrDefault(x => x.Key == key);
-            // Only Steam Input needs the reconnect. Other games (Xbox, Epic…) find the controller through Windows on their
-            // own; their windows are only told again that devices changed.
             string? steamApp = game == null ? null : game.Source == GameSource.Steam ? game.SourceId : LaunchIdentity.SteamAppId(game);
             if (reconnect && steamApp == null) DebugLogger.Log($"[QuickResume] {entry.Name} isn't a Steam game: no controller reconnect for it");
             long? responsive = null;
             IntPtr hwnd = IntPtr.Zero;
             // A game that left the library while it was frozen is found by the processes that were.
-            var pids = new HashSet<int>(entry.Pids.Where((p, i) => SameProcess(p, entry.Starts.ElementAtOrDefault(i))));
+            var pids = new HashSet<int>(StillThere(entry));
             IntPtr Window(bool includeHidden = false) =>
                 game != null ? GameSession.MainWindow(game, includeHidden) : GameSession.MainWindow(pids, includeHidden);
             // A game frozen for more than a few seconds has its window hidden by Windows behind a
@@ -762,7 +700,9 @@ namespace Scarlett.Services
                     await Task.Delay(400);
                     if (!GameSession.IsForeground(hwnd)) LaunchMonitor.BringToFront(hwnd);
                 }
-                if (controllerOff && (hwnd != IntPtr.Zero || AnyAlive(entry)))
+                var step = QuickResumeRules.AfterResume(switchedOff: controllerOff, missed: missedDevices, reconnect: reconnect,
+                    steamInput: steamApp != null, stillThere: () => hwnd != IntPtr.Zero || AnyAlive(entry));
+                if (step == QuickResumeRules.ControllerStep.SwitchOn)
                 {
                     // The game took the controller going away while it ran, before sleep; now it gets it back, running.
                     await Settle("switching the controller on");
@@ -770,7 +710,7 @@ namespace Scarlett.Services
                     await Task.Run(() => Handheld.Current.ControllerPower?.TurnOn(DispatcherPost.To(_ui)));
                     DebugLogger.Log($"[QuickResume] switched the controller on for {entry.Name} in {on.ElapsedMilliseconds} ms (off since before sleep)");
                 }
-                else if (reconnect && steamApp is { } app && (hwnd != IntPtr.Zero || AnyAlive(entry)))
+                else if (step == QuickResumeRules.ControllerStep.Reconnect && steamApp is { } app)
                 {
                     // Let the game handle the device changes it missed while frozen before the controller is reconnected.
                     // Unity games (Silksong, Haste) crashed inside Windows.Gaming.Input when the reset came about half a
@@ -799,7 +739,7 @@ namespace Scarlett.Services
                             break;
                     }
                 }
-                else if (missedDevices) NudgeDevices(entry);
+                else if (step == QuickResumeRules.ControllerStep.TellWindows) NudgeDevices(entry);
 
                 bool SawArrival() => hwnd != IntPtr.Zero && _lastBuiltInArrival.Window == hwnd && _lastBuiltInArrival.At >= focusAttempt;
                 await Release();
@@ -808,10 +748,10 @@ namespace Scarlett.Services
             DebugLogger.Log($"[QuickResume] resumed {entry.Name}: responding after {responsive?.ToString() ?? "?"} ms, window 0x{hwnd.ToInt64():X} in front={GameSession.IsForeground(hwnd)} after {sw.ElapsedMilliseconds} ms (suspended {(DateTime.Now - entry.At).TotalMinutes:0} min)");
             return hwnd != IntPtr.Zero ? responsive ?? sw.ElapsedMilliseconds : null;
 
-            // Let the game run ReconnectSettle from answering again.
+            // Let the game run a moment from answering again (QuickResumeRules.SettleLeft).
             async Task Settle(string before)
             {
-                var settle = ReconnectSettle - (sw.Elapsed - TimeSpan.FromMilliseconds(responsive ?? 0));
+                var settle = QuickResumeRules.SettleLeft(sw.Elapsed, responsive);
                 if (settle <= TimeSpan.Zero) return;
                 DebugLogger.Log($"[QuickResume] {entry.Name}: letting it settle {settle.TotalMilliseconds:0} ms before {before}");
                 await Task.Delay(settle);
@@ -880,20 +820,13 @@ namespace Scarlett.Services
         /// </summary>
         private static bool Unfreeze(SuspendedGame entry)
         {
-            int resumed = 0;
-            // The window's process first: with it stuck, the others are better left frozen beside it.
-            int window = entry.WindowPid == 0 ? -1 : entry.Pids.IndexOf(entry.WindowPid);
-            if (window >= 0 && !Thaw(window)) return false;
-            int stuck = 0;
-            for (int i = 0; i < entry.Pids.Count; i++)
-                if (i != window && !Thaw(i)) stuck++;
-            return entry.WindowPid != 0 || stuck == 0 || resumed > 0;
+            return QuickResumeRules.LetGo(entry, Thaw);
 
-            bool Thaw(int i)
+            QuickResumeRules.Thaw Thaw(int i)
             {
                 int pid = entry.Pids[i];
                 long start = entry.Starts.ElementAtOrDefault(i);
-                if (!SameProcess(pid, start)) return true;
+                if (!SameProcess(pid, start)) return QuickResumeRules.Thaw.Gone;
                 string why;
                 var h = OpenProcess(PROCESS_SUSPEND_RESUME, false, (uint)pid);
                 if (h == IntPtr.Zero) why = $"error {Marshal.GetLastWin32Error()}";
@@ -902,30 +835,26 @@ namespace Scarlett.Services
                     try
                     {
                         int status = NtResumeProcess(h);
-                        if (status >= 0) { resumed++; return true; }
+                        if (status >= 0) return QuickResumeRules.Thaw.Running;
                         why = $"0x{status:X8}";
                     }
                     finally { CloseHandle(h); }
                 }
-                if (!SameProcess(pid, start)) return true; // it ended meanwhile
+                if (!SameProcess(pid, start)) return QuickResumeRules.Thaw.Gone; // it ended meanwhile
                 DebugLogger.Log($"[QuickResume] couldn't unfreeze {entry.Name}'s process {pid} ({why})");
-                return false;
+                return QuickResumeRules.Thaw.Stuck;
             }
         }
 
-        private static bool AnyAlive(SuspendedGame s) => s.Pids.Where((p, i) => SameProcess(p, s.Starts.ElementAtOrDefault(i))).Any();
+        private static IEnumerable<int> StillThere(SuspendedGame s) => QuickResumeRules.StillThere(s, SameProcess);
+
+        private static bool AnyAlive(SuspendedGame s) => StillThere(s).Any();
 
         /// <summary>The game is still there: the process with its window, when known, or else any of its processes (OpenNowRules.SuspendedAlive).</summary>
         private static bool GameAlive(SuspendedGame s) =>
             OpenNowRules.SuspendedAlive(s.WindowPid != 0, s.WindowPid != 0 && SameProcess(s.WindowPid, s.WindowStart), AnyAlive(s));
 
-        private static bool SameProcess(int pid, long startTicks)
-        {
-            long now = StartTicks(pid);
-            if (now == 0) return false;                 // gone (or not readable at all)
-            if (startTicks == 0) return true;           // recorded by an older build that couldn't read it
-            return Math.Abs(now - startTicks) < TimeSpan.TicksPerSecond; // same process, not a reused id
-        }
+        private static bool SameProcess(int pid, long startTicks) => QuickResumeRules.SameProcess(StartTicks(pid), startTicks);
 
         /// <summary>
         /// When the process started (UTC ticks), read with the limited query right so it also works for Store
