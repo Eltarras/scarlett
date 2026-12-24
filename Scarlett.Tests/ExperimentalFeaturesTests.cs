@@ -33,6 +33,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.MouseControls,
                 ExperimentalFeature.SteamChat,
                 ExperimentalFeature.EpicChat,
+                ExperimentalFeature.QuickerTrackpad,
             }, ExperimentalFeatures.All);
         }
 

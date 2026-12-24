@@ -174,6 +174,7 @@ namespace Scarlett
             _gyroAim = new GyroAimService(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
             _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen, () => ShellPageControl.LoadingScreenShown);
             DesktopControlsService.ActionRequested += OnDesktopAction;
+            TrackpadStart.Start(DispatcherQueue);
             ClipRecorder.Start();
             Services.Library.PlayStats.Start(DispatcherQueue);
             // Unlocks seen while a game runs: Scarlett's pop-up over the game, where the setting and the store call for one.
@@ -908,6 +909,7 @@ namespace Scarlett
             BackgroundGamepad.SetShortcutActive(false);
             DualSenseInput.Stop(); // its listener window and the pads' descriptions go with it
             TouchScreenInput.Stop();
+            TrackpadStart.Stop();
             ApplyWindowsLeftEdge(takeOver: false);
             ApplyWindowsShortcuts(livingRoomMenu: false);
             // Before the page goes: their tabs leave the menu, and their threads end at their next statement.
