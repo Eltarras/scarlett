@@ -21,6 +21,15 @@ namespace Scarlett.Tests
             Assert.Equal("[Games],installed,suspended,[WindowMore],apps,downloads", Lines(true, "installed", "apps"));
         }
 
+        [Theory]
+        [InlineData(true, true, "[WindowDiscover],store,game-pass,")]
+        [InlineData(true, false, "[WindowDiscover],store,")]
+        [InlineData(false, true, "[WindowDiscover],game-pass,")]
+        [InlineData(false, false, "")]
+        public void TheStoreAndGamePassHaveTheirOwnHeadingUnlessBothAreOff(bool store, bool gamePass, string between) =>
+            Assert.Equal($"[Games],installed,{between}[WindowMore],apps,downloads",
+                string.Join(",", WindowSections.Lines(["installed", "apps"], false, store, gamePass).Select(l => l.Heading is { } heading ? $"[{heading}]" : l.Id)));
+
         [Fact]
         public void APluginsCollectionIsOneOfGamesWhereverItStands() =>
             Assert.Equal("[Games],installed,maker.plugin/backlog,[WindowMore],apps,downloads", Lines(false, "installed", "apps", "maker.plugin/backlog"));

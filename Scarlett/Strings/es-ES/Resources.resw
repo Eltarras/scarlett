@@ -6481,4 +6481,20 @@
     <value>PC de escritorio o de salón</value>
     <comment>Settings → System → Device profile: a PC at a desk or a TV, not a handheld</comment>
   </data>
+  <data name="WindowDiscover" xml:space="preserve">
+    <value>Descubrir</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
+  <data name="WindowSearchStores" xml:space="preserve">
+    <value>Buscar en todas las tiendas</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
+  <data name="WindowBuyNote" xml:space="preserve">
+    <value>Comprar abre la página de pago de la propia tienda.</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
+  <data name="WindowInstallNote" xml:space="preserve">
+    <value>La descarga aparece en Descargas.</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
 </root>

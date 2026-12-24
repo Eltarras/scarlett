@@ -12507,4 +12507,20 @@ X / Y · X / Y
     <value>台式机或客厅 PC</value>
     <comment>Settings → System → Device profile: a PC at a desk or a TV, not a handheld</comment>
   </data>
+  <data name="WindowDiscover" xml:space="preserve">
+    <value>发现</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
+  <data name="WindowSearchStores" xml:space="preserve">
+    <value>搜索所有商店</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
+  <data name="WindowBuyNote" xml:space="preserve">
+    <value>点击“购买”会打开商店自己的结账页面。</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
+  <data name="WindowInstallNote" xml:space="preserve">
+    <value>下载会显示在“下载”中。</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
 </root>

@@ -14,8 +14,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   click opens its options, and the picked game's details show on the right when the window is wide enough. While a game
   runs, a bar at the bottom goes back to it, suspends it or closes it. **Downloads** has the same queue and buttons as full
   screen. **Settings** opens in a window of its own, with every category, ordinary switches and lists, and a box to find a
-  setting; Ctrl+, opens it too. Settings pages with a drawing of their own (button maps, themes, presets, signing in) open
-  in full screen, as do the Store, Game Pass, Friends and a game's own page. Only on the Experimental channel and with the
+  setting; Ctrl+, opens it too. The **Store** and **Game Pass** have full screen's shelves, one at a time, with every
+  store's price for the picked game on the right, and Buy opens the store's own checkout. Settings pages with a drawing of
+  their own (button maps, themes, presets, signing in) open in full screen, as do Friends and a game's own page. Only on the Experimental channel and with the
   Desktop or living-room PC profile.
 - The Living-room PC device profile is now called **Desktop or living-room PC**.
 

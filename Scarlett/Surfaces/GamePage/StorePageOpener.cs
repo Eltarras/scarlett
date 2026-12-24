@@ -23,14 +23,17 @@ namespace Scarlett.Surfaces
         public static string Label(StorePageInfo info) => L10n.Format("ViewOn0", UnifiedStore.StoreName(info.Source));
 
         /// <summary>Opens the page: a notice first, then the first link that opens; an error notice when none does.</summary>
-        public static async void Open(IShellHost host, StorePageInfo info)
+        public static void Open(IShellHost host, StorePageInfo info) => Open((text, kind) => host.ShowToast(text, kind), info);
+
+        /// <summary>The same, with its notices said by <paramref name="say"/>: the window has its own.</summary>
+        public static async void Open(Action<string, NoticeKind> say, StorePageInfo info)
         {
             // async void: an error escaping here would end the app. Log it and stay up.
             try
             {
                 if (ThemePreview.Holds(PreviewGate.LeaveScarlett)) return;
                 string store = UnifiedStore.StoreName(info.Source);
-                host.ShowToast(L10n.Format("Opening0On1", info.Title, store));
+                say(L10n.Format("Opening0On1", info.Title, store), NoticeKind.Info);
                 using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(6));
                 var full = await StorePage.CompleteAsync(info, Http, cancel.Token);
                 foreach (var link in StorePage.Links(full))
@@ -42,7 +45,7 @@ namespace Scarlett.Surfaces
                     DebugLogger.Log($"[StorePage] {info.Source} {(opened ? "opened" : "didn't open")} {uri.Scheme}:{(uri.Scheme == "https" ? uri.Host : "")}");
                     if (opened) return;
                 }
-                host.ShowToast(L10n.Format("CouldnTOpen0", store), NoticeKind.Error);
+                say(L10n.Format("CouldnTOpen0", store), NoticeKind.Error);
             }
             catch (Exception ex) { DebugLogger.Log($"[CRASH] store page: {ex}"); }
         }

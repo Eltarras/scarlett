@@ -143,6 +143,7 @@ namespace Scarlett
             NoteLeftIn(window: false);
             _displayApplied = null; // the window may be on another display than full screen's
             ShowShell(tab);
+            ShellPageControl.CatchUpAfterWindow();
             App.ForceForeground();
             DebugLogger.Log("[Window] full screen");
             _ = TidyAfterWindow();

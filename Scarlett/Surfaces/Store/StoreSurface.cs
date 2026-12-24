@@ -75,6 +75,8 @@ namespace Scarlett.Surfaces
             _model.StatusChanged += UpdateInfo;
             Action changed = () =>
             {
+                // Behind Scarlett's window nobody sees the tab, and the window asks the stores itself: it catches up when it is shown.
+                if (WindowMode.Active) { _catchUp = true; return; }
                 _model.ShelvesChanged();
                 // Loading: the header steps aside and the shelves say so. Loaded: the front and shelves fill in, then their prices.
                 if (!_feed.Loading) PickFront();

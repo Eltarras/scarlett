@@ -790,6 +790,12 @@ namespace Scarlett.Pages
             SetLauncherForeground(false);
         }
 
+        /// <summary>Back from Scarlett's window: a tab that left a catalog's news for later, and is the one that shows, takes them in.</summary>
+        internal void CatchUpAfterWindow()
+        {
+            if (ShowingTab == _storeSurface || ShowingTab == _gamePassSurface) ShowingTab.Activate();
+        }
+
         /// <summary>Scarlett starts in its window: what <see cref="Activate"/> starts that isn't about this page being seen.</summary>
         internal void StartBehindWindow()
         {
