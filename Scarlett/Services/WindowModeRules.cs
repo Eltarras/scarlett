@@ -37,6 +37,9 @@ namespace Scarlett.Services
         /// <summary>The window's smallest and first size, in Windows' scaled units.</summary>
         internal const int MinWidth = 900, MinHeight = 600, FirstWidth = 1180, FirstHeight = 760;
 
+        /// <summary>The first size leaves some of the desktop to see, also where 200 % leaves little room: this much of the display at most.</summary>
+        private const double FirstShare = 0.85;
+
         /// <summary>This much of the title bar stays on a display, so the window can always be taken hold of.</summary>
         private const int GripWidth = 120, GripHeight = 32;
 
@@ -81,9 +84,12 @@ namespace Scarlett.Services
                     return new ScreenBox(saved.X, Math.Max(saved.Y, on.Y), width, height);
                 }
             }
-            int w = Math.Min((int)(FirstWidth * scale), main.Width), h = Math.Min((int)(FirstHeight * scale), main.Height);
+            int w = First(FirstWidth, scale, minWidth, main.Width), h = First(FirstHeight, scale, minHeight, main.Height);
             return new ScreenBox(main.X + (main.Width - w) / 2, main.Y + (main.Height - h) / 2, w, h);
         }
+
+        private static int First(int size, double scale, int smallest, int display) =>
+            Math.Min(Math.Max(Math.Min((int)(size * scale), (int)(display * FirstShare)), smallest), display);
 
         /// <summary>How much of the window's title bar is on the display, in square pixels.</summary>
         private static long GripOn(WindowPlace at, ScreenBox display)
