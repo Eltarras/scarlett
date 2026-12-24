@@ -6,11 +6,11 @@ using System.Runtime.InteropServices;
 namespace Scarlett.Services
 {
     /// <summary>
-    /// Windows' own palm rejection (Settings → Touchpad → Taps → Touchpad sensitivity) off while Scarlett runs, on a Legion
-    /// Go 2: Windows ignores the trackpad for a while after key presses, which desktop controls send all the time. What to
-    /// write is <see cref="WindowsPalmRules"/>'s.
-    /// The player's value always comes back. It is written to a file before anything is changed, and put back when Scarlett
-    /// closes or the switch goes off. Should Scarlett end in any other way, a watcher does it: this program again, without a
+    /// Windows' own palm rejection (Settings → Touchpad → Taps → Touchpad sensitivity) off while desktop controls are on, on
+    /// a Legion Go 2: Windows ignores the trackpad for a while after key presses, which desktop controls send all the time.
+    /// When, and what to write, is <see cref="WindowsPalmRules"/>'s.
+    /// The player's value always comes back. It is written to a file before anything is changed, and put back when desktop
+    /// controls or the switch go off and when Scarlett closes. Should Scarlett end in any other way, a watcher does it: this program again, without a
     /// window, which waits for Scarlett to end and does nothing else. Scarlett's next start looks at the file too. And
     /// the change is never saved to the profile, so signing out undoes it whatever happens.
     /// </summary>

@@ -627,13 +627,13 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   precision" on, as it is unless you changed it, and does nothing at very slow or very different touchpad and mouse
   speeds. Tried on a Legion Go 2.
 
-- **Palm rejection on the Legion Go 2's trackpad (experimental), counting only.** Windows' own palm rejection is off while
-  Scarlett runs, since it can ignore the trackpad after key presses, which desktop controls send. Your setting comes back
-  when Scarlett closes, also after a crash. Scarlett's own rejection holds nothing back yet. It writes to its log, at most
-  once a minute, which touches it would have ignored and why: the right stick or A, B, X, Y in use, the edge of the
-  trackpad, or the trackpad itself calling it a palm. The log says how long and how far a finger went, never where. On by
-  default on the Experimental channel; turn it off under **Settings → Controller → Adjust vibration and touchpad → Palm
-  rejection by Scarlett**. Not tried on a handheld yet.
+- **Palm rejection on the Legion Go 2's trackpad (experimental), counting only.** Scarlett's own rejection holds nothing
+  back yet. It writes to its log, at most once a minute, which touches it would have ignored and why, or nearly: the right
+  stick or A, B, X, Y in use, the edge of the trackpad, or the trackpad itself calling it a palm. The log says how long and
+  how far a finger went, never where. Windows' own palm rejection stays as you set it, except while desktop controls or a
+  game's mouse controls are on: they send key presses, after which it can ignore the trackpad. Your setting comes back
+  afterwards, also after a crash. On by default on the Experimental channel; turn it off under **Settings → Controller →
+  Adjust vibration and touchpad → Palm rejection by Scarlett**. Not tried on a handheld yet.
 
 - **Scarlett can rest while you play.** With Settings → In game → **Rest while playing (experimental)** on, once a
   game has been on screen for 30 seconds Scarlett lets go of the pictures on Home, game pages and Friends and gives
