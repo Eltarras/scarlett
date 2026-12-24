@@ -15,8 +15,11 @@ namespace Scarlett.Tests
                 Lines(false, "installed", "allGames", "emulated", "apps", "hidden"));
 
         [Fact]
-        public void SuspendedIsTheLastOfTheGamesWhileThereAreAny() =>
+        public void SuspendedFollowsAllGamesWhileThereAreAny()
+        {
+            Assert.Equal("[Games],installed,allGames,suspended,emulated,[WindowMore],apps,downloads", Lines(true, "installed", "allGames", "emulated", "apps"));
             Assert.Equal("[Games],installed,suspended,[WindowMore],apps,downloads", Lines(true, "installed", "apps"));
+        }
 
         [Fact]
         public void APluginsCollectionIsOneOfGamesWhereverItStands() =>

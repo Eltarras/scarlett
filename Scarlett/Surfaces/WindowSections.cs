@@ -13,7 +13,7 @@ namespace Scarlett.Surfaces
         internal const string Suspended = "suspended";
 
         /// <summary>
-        /// "Games" with the Library's collections of games (a plugin's too) and Suspended, then "More" with apps, hidden
+        /// "Games" with the Library's collections of games (a plugin's too) and Suspended after All games, then "More" with apps, hidden
         /// games and the downloads. The collections keep the Library's order.
         /// </summary>
         internal static List<WindowSectionLine> Lines(IEnumerable<string> collections, bool suspended)
@@ -21,7 +21,11 @@ namespace Scarlett.Surfaces
             var ids = collections.ToList();
             var lines = new List<WindowSectionLine> { new("", "Games") };
             lines.AddRange(ids.Where(id => !UnderMore(id)).Select(id => new WindowSectionLine(id, null)));
-            if (suspended) lines.Add(new(Suspended, null));
+            if (suspended)
+            {
+                int all = lines.FindIndex(line => line.Id == LibraryViewModel.AllGames);
+                lines.Insert(all < 0 ? lines.Count : all + 1, new(Suspended, null));
+            }
             lines.Add(new("", "WindowMore"));
             lines.AddRange(ids.Where(UnderMore).Select(id => new WindowSectionLine(id, null)));
             lines.Add(new(LibraryViewModel.Downloads, null));

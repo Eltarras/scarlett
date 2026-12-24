@@ -76,7 +76,7 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="{x:Bind Name}" Visibility="{x:Bind LineShown}" FontSize="{x:Bind t:TypeRamp.BodySmall}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                             <TextBlock Text="{x:Bind Name}" Visibility="{x:Bind HeadingShown}" FontSize="{x:Bind t:TypeRamp.Caption}" FontWeight="{x:Bind t:TypeRamp.SemiBold}"
-                                       Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}" TextTrimming="CharacterEllipsis" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
+                                       Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,16,0,0"/>
                             <TextBlock Grid.Column="1" Text="{x:Bind Count, Mode=OneWay}" FontSize="{x:Bind t:TypeRamp.Caption}"
                                        Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}" VerticalAlignment="Center"/>
                         </Grid>
@@ -94,7 +94,7 @@
                     <RowDefinition/>
                 </Grid.RowDefinitions>
 
-                <Grid Padding="20,14,20,10" ColumnSpacing="8">
+                <Grid Padding="20,14,20,10" MinHeight="56" ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition/>
                         <ColumnDefinition Width="Auto"/>
@@ -137,10 +137,11 @@
                                 <Border Width="29" Height="44" CornerRadius="{x:Bind t:Shape.CornerSmall}" Background="{x:Bind t:Palette.Paint(t:Palette.ArtPlaceholder)}">
                                     <Image x:Name="Art" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
-                                <TextBlock Grid.Column="1" FontSize="{x:Bind t:TypeRamp.BodySmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}"
-                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
-                                    <Run Text="{x:Bind Name}"/> <Run Text="{x:Bind State}" Foreground="{x:Bind t:Palette.Paint(t:Palette.Accent)}"/>
-                                </TextBlock>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Bind Name}" FontSize="{x:Bind t:TypeRamp.BodySmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{x:Bind State}" Visibility="{x:Bind Marked}" FontSize="{x:Bind t:TypeRamp.Caption}"
+                                               Foreground="{x:Bind t:Palette.Paint(t:Palette.Accent)}" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
                                 <TextBlock Grid.Column="2" Text="{x:Bind Store}" FontSize="{x:Bind t:TypeRamp.Caption}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextSecondary)}"
                                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Column="3" Text="{x:Bind Played}" FontSize="{x:Bind t:TypeRamp.Caption}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextSecondary)}"
