@@ -56,6 +56,20 @@ namespace Scarlett.Tests
             Assert.True(problems.Count == 0, string.Join("\n", problems));
         }
 
+        /// <summary>Languages every English text is in. One somebody has started can join when it is complete.</summary>
+        private static readonly string[] Complete = { "ar", "es-ES", "id-ID", "it-IT", "pt-BR", "zh-CN" };
+
+        /// <summary>A text missing in a language shows in English there, in the middle of a translated page, and nothing else says so.</summary>
+        [Fact]
+        public void No_text_is_missing_in_a_language_that_was_complete()
+        {
+            var english = EnglishTexts();
+            var problems = Complete.Select(language => (language, missing: english.Keys.Except(Texts(language).Select(t => t.Name), StringComparer.Ordinal).ToList()))
+                .Where(l => l.missing.Count > 0)
+                .Select(l => $"{l.language}: {l.missing.Count} missing: {string.Join(", ", l.missing.Take(20))}{(l.missing.Count > 20 ? ", …" : "")}").ToList();
+            Assert.True(problems.Count == 0, "These texts show in English in another language. Translate them in Scarlett/Strings/<language>/Resources.resw:\n" + string.Join("\n", problems));
+        }
+
         [Fact]
         public void No_text_has_markup_or_starts_or_ends_with_a_line_end()
         {

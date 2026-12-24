@@ -18,13 +18,18 @@ namespace Scarlett.Surfaces
     {
         private static readonly string[] LibrarySources = { "Steam", "Xbox", "Epic", "GOG" };
 
-        public LibrarySettingsRows(SettingsRowsContext context) : base(context) { }
+        private readonly LibraryFeed _libraryFeed;
+
+        public LibrarySettingsRows(SettingsRowsContext context, LibraryFeed libraryFeed) : base(context) =>
+            _libraryFeed = libraryFeed;
 
         public override void Register()
         {
             AddCategory(SettingsViewModel.LibraryId, rail: 500, hub: 800, () => new(L10n.Get("Library"), "\uE8F1", LibrarySummary));
             AddRows("library.add", SettingsViewModel.LibraryId, 0, AddingRows);
             AddRows("library.sources", SettingsViewModel.LibraryId, 100, SourceRows);
+            AddRows("library.launchers", SettingsViewModel.LibraryId, 150, LauncherRows);
+            AddRows("library.updates", SettingsViewModel.LibraryId, 160, UpdateRows);
             AddRows("library.display", SettingsViewModel.LibraryId, 200, DisplayRows);
             AddRows("library.metadata", SettingsViewModel.LibraryId, 250, MetadataRows);
             AddRows("library.maintenance", SettingsViewModel.LibraryId, 300, MaintenanceRows);
@@ -58,6 +63,66 @@ namespace Scarlett.Surfaces
                 // Steam's: the account it is signed in to, when it remembers two or more (SteamAccountSwitch).
                 if (name == "Steam" && SteamAccountRow() is { } account) rows.Add(account);
             }
+            return [.. rows];
+        }
+
+        /// <summary>Whether games are updated without asking (library.updates). Experimental channel only.</summary>
+        private PadRow[] UpdateRows()
+        {
+            if (!ExperimentalFeatures.IsOn(ExperimentalFeature.AutomaticGameUpdates)) return [];
+            var d = SettingsStore.Data;
+            return
+            [
+                PadRow.Section(L10n.Get("Updates")),
+                new()
+                {
+                    Label = L10n.Get("UpdateGamesAutomatically"), Glyph = "\uE896",
+                    Detail = L10n.Get("UpdateGamesAutomaticallyDescription"),
+                    IsOn = () => d.AutomaticGameUpdates,
+                    Adjust = _ => { d.AutomaticGameUpdates = !d.AutomaticGameUpdates; Saved(nameof(d.AutomaticGameUpdates)); },
+                },
+            ];
+        }
+
+        /// <summary>
+        /// Preload game launchers and, while it is on, a switch for each installed launcher (library.launchers): on the
+        /// Experimental channel, where one of them is installed.
+        /// </summary>
+        private PadRow[] LauncherRows()
+        {
+            if (!PreloadLaunchers.Offered || PreloadLaunchers.Installed() is not { Count: > 0 } installed) return [];
+            var d = SettingsStore.Data;
+            var rows = new List<PadRow>
+            {
+                PadRow.Section(L10n.Get("LaunchersSection")),
+                new()
+                {
+                    Label = L10n.Get("PreloadLaunchers"), Glyph = "\uE896",
+                    Detail = L10n.Get("PreloadLaunchersDescription"),
+                    IsOn = () => d.PreloadLaunchers,
+                    Adjust = _ =>
+                    {
+                        d.PreloadLaunchers = !d.PreloadLaunchers;
+                        Saved(nameof(d.PreloadLaunchers));
+                        PreloadLaunchers.Changed();
+                        Settings.Rebuild(); // its launchers' rows come and go with it
+                    },
+                },
+            };
+            if (d.PreloadLaunchers)
+                foreach (var (id, name) in installed)
+                    rows.Add(new()
+                    {
+                        Label = name, Glyph = "\uE7FC", Indent = true,
+                        Note = () => PreloadLaunchers.NeedsYou(id) ? L10n.Get("PreloadOpenedWindow") : null,
+                        IsOn = () => PreloadLaunchers.IsOn(id),
+                        Adjust = _ =>
+                        {
+                            PreloadLaunchers.Choose(id, !PreloadLaunchers.IsOn(id));
+                            Saved(nameof(d.PreloadLeftOut));
+                            PreloadLaunchers.Changed();
+                        },
+                    });
             return [.. rows];
         }
 
@@ -249,7 +314,7 @@ namespace Scarlett.Surfaces
             [
                 PadRow.Section(L10n.Get("Maintenance")),
                 new() { Label = L10n.Get("RefreshLibraryNow"), Glyph = "", Detail = L10n.Get("ScanYourSourcesForChanges"),
-                    Invoke = () => { _ = LibraryService.ForceRefreshAsync(); Host.ShowToast(L10n.Get("RefreshingLibrary")); } },
+                    Invoke = () => { _ = _libraryFeed.RefreshLibraryAsync(); Host.ShowToast(L10n.Get("RefreshingLibrary")); } },
                 new() { Label = L10n.Get("ReDownloadAllArtwork"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("ReDownloadAllArtworkDescription"),
                     Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("DeleteAllCachedArtworkAndDownloadItAgain"), L10n.Get("ReDownload"), () => { ArtworkService.ClearAll(); HostEvents.ArtworkCleared(); Host.ShowToast(L10n.Get("DownloadingArtwork")); }) },

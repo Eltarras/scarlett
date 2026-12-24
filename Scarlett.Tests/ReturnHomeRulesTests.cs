@@ -110,5 +110,14 @@ namespace Scarlett.Tests
             Assert.False(ResumeScreenRules.PressCloses(30_000)); // as long as the game's window is waited for
             Assert.True(ResumeScreenRules.PressCloses(ResumeScreenRules.StuckAfterMs));
         }
+
+        [Fact]
+        public void AResumeThatEndsTakesAwayItsOwnScreenOnly()
+        {
+            Assert.True(ResumeScreenRules.EndTakesScreen("steam:1", "steam:1"));
+            // The first game's resume was stuck, its screen was closed by a press, and the second one is waking now.
+            Assert.False(ResumeScreenRules.EndTakesScreen("steam:2", "steam:1"));
+            Assert.False(ResumeScreenRules.EndTakesScreen(null, "steam:1"));
+        }
     }
 }

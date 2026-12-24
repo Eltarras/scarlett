@@ -1156,6 +1156,7 @@ PressCtrlShiftHOr0ToReturn,Press Ctrl + Shift + H or {0} to return.,اضغط Ctr
 Checkout,Checkout,إتمام الشراء,ShellPage.LivingRoom.cs,
 CouldnTCreateAPhoneLink,Couldn’t create a phone link.,تعذّر إنشاء رابط للهاتف.,ShellPage.LivingRoom.cs,
 AudioOutput,Audio output,إخراج الصوت,ShellPage.LivingRoom.cs,
+AudioInput,Audio input,إدخال الصوت,ShellPage.LivingRoom.cs,
 SwitchBetweenTheTvSpeakersAndHeadphones,"Switch between the TV, speakers, and headphones.",التبديل بين التلفاز ومكبرات الصوت وسماعات الرأس.,ShellPage.LivingRoom.cs,
 LauncherDisplay,Launcher display,شاشة المشغّل,ShellPage.LivingRoom.cs,
 ChooseWhichDisplayScarlettOpensOn,Choose which display Scarlett opens on.,اختر الشاشة التي يُفتح عليها Scarlett.,ShellPage.LivingRoom.cs,
