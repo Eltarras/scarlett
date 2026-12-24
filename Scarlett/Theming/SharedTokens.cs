@@ -143,7 +143,10 @@ namespace Scarlett.Theming
         /// <summary>A choreographed step that keeps its own timing (tab indicator, sleep screen, resume transition).</summary>
         // Never zero: composition animations refuse a zero duration, so reduced motion becomes 1 ms.
         public static TimeSpan Scaled(double milliseconds) => TimeSpan.FromMilliseconds(Math.Max(1, milliseconds * Scale));
-        private static double Speed(double perSecond) => Scale <= 0 ? 1000 : perSecond / Scale;
+        // A theme may set a speed to 0: no animation, like a motionScale of 0. Never slower than the floor either: a
+        // duration is worked out from the speed, and the compositor refuses one of zero, of weeks or without an end.
+        private static double Speed(double perSecond) => Scale <= 0 || perSecond <= 0 ? 1000 : Math.Max(SlowestSpeed, perSecond / Scale);
+        internal const double SlowestSpeed = 0.01;
     }
 
     public static partial class Metrics

@@ -5,6 +5,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: a theme with an animation speed of 0 no longer breaks moving along Home.** `tileSpeed`, `ringSpeed` and
+  `scrollSpeed` may be 0, but Scarlett worked out an endless animation from it. 0 now means no animation.
+
 ## 0.2.9 (2026-12-24)
 
 Highlights:
