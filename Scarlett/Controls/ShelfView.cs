@@ -347,10 +347,10 @@ namespace Scarlett.Controls
             _data.Add(row);
         }
 
-        /// <param name="keepArtwork">Inactive but likely back soon: keep the decoded art (see CoverGrid.SetActive).</param>
         /// <summary>The spinner turns only while it can be seen: behind another tab it would keep the screen busy.</summary>
         private void SpinWhileShowing() => _loadingRing.IsActive = _active && _loading.Visibility == Visibility.Visible;
 
+        /// <param name="keepArtwork">Inactive but likely back soon: keep the decoded art (see CoverGrid.SetActive).</param>
         internal void SetActive(bool active, bool keepArtwork = false)
         {
             if (_active == active)
