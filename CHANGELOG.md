@@ -14,6 +14,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
     a controller.
   - Enter confirms the SteamGridDB key and Epic's code.
 
+- **The mouse works everywhere in Scarlett.** Before, much of it needed a controller or the keyboard.
+  - On a living-room PC, pointing at a game, a row or a setting chooses it, and one click opens it. Nothing scrolls or
+    grows under the pointer. On a handheld a click still chooses first, since the trackpad is part of the controller.
+  - A right click opens a game's options. The button on the mouse's side goes back, in setup too.
+  - Button hints can be clicked, sliders can be dragged, and a click on the left or right half of a value steps it.
+  - The wheel moves Home's row, and scrolls the page over a sideways shelf in Game Pass and the Store.
+
+  Touch and the controller work as before. Tried in Windows with a mouse on Home, the Library, a game's page, Options and
+  Settings; not in Game Pass, the Store, setup or the tour.
+
 - **Button hints follow what you use.** Press a key and they show keys: Enter, Esc, Q and E instead of A, B, LB and RB. Use
   the controller and its buttons are back, Xbox or PlayStation as before. On a living-room PC the mouse brings the keys
   too; on a handheld it doesn't, since the trackpad is part of the controller there. Hints change in place, so a question
@@ -25,10 +35,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Fixed: Lights out could leave a thin grey line across the sleep screen, out to the right edge.** It came now and then,
   mostly the first time after Scarlett started, and stayed until the screen went off.
 
-- **The sleep screen should no longer let a strip of the game show at the right edge.** Seen now and then on an Ally and a
-  Legion Go 2, although the sleep screen itself was exactly as large as the display. Once the animation has covered the
-  game, solid black now goes behind it, so nothing of the game is left to show. The log also records what is at the right
-  edge. Not tried on a handheld yet.
 - **Fixed: places where a mouse click or a key did nothing, or the wrong thing.**
   - The questions over the in-game menu (Close game, Restart, Shut down) can be answered with a click.
   - With a Quick Resume card chosen on Home, a click on Resume opens that game. It opened the one chosen in the row.
@@ -43,12 +49,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
   Tried in Windows with a mouse and a keyboard, but not the chat, Downloads, the tour, the key picker or a waiting
   launcher.
-
-- **Fixed: B didn't cancel download mode over a game.** The download screen says "B Cancel", but with a game in front
-  Scarlett wasn't reading the controller at that moment, so only the power button worked. Not tried on a handheld yet.
-
-- **Fixed: Lights out could leave a thin grey line across the sleep screen, out to the right edge.** It came now and then,
-  mostly the first time after Scarlett started, and stayed until the screen went off.
 
 - **The sleep screen should no longer let a strip of the game show at the right edge.** Seen now and then on an Ally and a
   Legion Go 2, although the sleep screen itself was exactly as large as the display. Once the animation has covered the

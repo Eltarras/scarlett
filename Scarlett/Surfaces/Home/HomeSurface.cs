@@ -271,6 +271,8 @@ namespace Scarlett.Surfaces
             // under the pointer by now, so it is the one just selected that opens.
             RowHost.DoubleTapped += (_, _) => { if (_rowTapSelected && _homePresenting) { _rowTapSelected = false; HomeInput(PadButton.A); } };
             RowHost.ManipulationStarted += RowHost_ManipulationStarted;
+            MouseChoice.On(RowHost, at => { if (_homePresenting && TileWithMouse(at) is >= 0 and int i) PointTile(i); });
+            RowHost.PointerWheelChanged += RowHost_PointerWheelChanged;
             RowHost.ManipulationDelta += RowHost_ManipulationDelta;
             PlayButton.Tapped += (_, _) => HeroInput(PadButton.A, 0); // the hero's game: with a Quick Resume card chosen that isn't the row's
             PresetButton.Tapped += (_, _) => OpenHeroPreset();
@@ -405,6 +407,14 @@ namespace Scarlett.Surfaces
 
         /// <summary>The cursor is on Quick Resume's cards (the strip or the panel).</summary>
         private bool StripHasCursor => _regions.IsQuickResume(_host.Cursor(this).Region);
+
+        /// <summary>The mouse chose a Quick Resume card.</summary>
+        private void PointCard(int index)
+        {
+            if (StripHasCursor && _model.QuickResumeIndex == index) return;
+            _model.Run(HomeViewModel.QuickResumeSelect, index);
+            _host.MoveCursor(CardsRegion);
+        }
 
         /// <summary>The region the cards are in now: the panel or the strip, by Home's setting.</summary>
         private string? CardsRegion => DockLayout ? _regions.Dock : _regions.Strip;
@@ -753,8 +763,15 @@ namespace Scarlett.Surfaces
             _rowTapSelected = false;
             if (!_homePresenting) return;
             var at = e.GetPosition(RowHost);
-            int index = TileAt(at);
+            bool mouse = MouseChoice.Opens(e.PointerDeviceType);
+            int index = mouse ? TileWithMouse(at) : TileAt(at);
             if (index < 0) return;
+            if (mouse)
+            {
+                PointTile(index);
+                HomeInput(PadButton.A);
+                return;
+            }
             // The library tile opens right away; game tiles select first, then launch on a second tap.
             if (_tiles[index].Game == null) { _model.Run(HomeViewModel.Select, index); _model.Run(HomeViewModel.OpenLibrary); }
             else if (_model.Index == index && !_model.HeroFromQuickResume) HomeInput(PadButton.A);
@@ -766,6 +783,38 @@ namespace Scarlett.Surfaces
                 OnHomeFocusChanged();
                 _rowTapSelected = true;
             }
+        }
+
+        /// <summary>
+        /// The mouse chose a tile: the row stays where it is. The tile grows and its neighbours make room, so the place it was
+        /// pointed at stays that tile's until the row changes: a click there never opens the neighbour that slid under it.
+        /// </summary>
+        private void PointTile(int index)
+        {
+            if (_model.Index == index && !_model.HeroFromQuickResume && _host.HasFocus(this) && _host.Cursor(this).Region == _regions.Main) return;
+            var bounds = FocusBounds(index, now: true);
+            if (!_host.HasFocus(this) || _host.Cursor(this).Region != _regions.Main) _host.MoveCursor(_regions.Main);
+            _model.Run(HomeViewModel.Select, index);
+            OnHomeFocusChanged(pointed: true);
+            _pointedAt = (index, new Rect(bounds.X - _scroll.Now, bounds.Y, bounds.Width, bounds.Height));
+        }
+
+        private int TileWithMouse(Point at) =>
+            _pointedAt is { } p && p.Index == _model.Index && p.At.Contains(at) ? p.Index : TileAt(at);
+
+        /// <summary>The tile the mouse chose and where on screen it was then.</summary>
+        private (int Index, Rect At)? _pointedAt;
+        /// <summary>The mouse moves the row (the wheel), the chosen tile doesn't.</summary>
+        private bool _rowStays;
+
+        private void RowHost_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
+        {
+            if (!_homePresenting) return;
+            e.Handled = true;
+            _rowStays = true;
+            _pointedAt = null;
+            _scrollTarget = ScrollStop(_scrollTarget - e.GetCurrentPoint(RowHost).Properties.MouseWheelDelta / 120.0 * (_compactTile.Width + TileGap));
+            LayoutHomeRow();
         }
 
         private static void CloseTile(HomeTile tile)
@@ -939,11 +988,13 @@ namespace Scarlett.Surfaces
             catch (Exception ex) { DebugLogger.Log($"[Shell] square art failed for {g.Key}: {ex.Message}"); }
         }
 
-        private void OnHomeFocusChanged()
+        private void OnHomeFocusChanged(bool pointed = false)
         {
             _touchScrolling = false;
+            _rowStays = pointed;
+            _pointedAt = null;
             FrameProbe.Mark();
-            UiSound.Play(ElementSoundKind.Focus);
+            if (!pointed) UiSound.Play(ElementSoundKind.Focus);
             long t = FrameProbe.Stamp();
             // The footer is updated just below: the hero's Game preset button coming or going leaves it to that.
             _footerFollows = true;
@@ -1359,7 +1410,7 @@ namespace Scarlett.Surfaces
                 var anchored = HomeRowScroll.Anchored(rowWidth, viewport, focusAnchor * (_compactTile.Width + TileGap), focusWidth);
                 _rowMinScroll = anchored.Minimum;
                 _rowMaxScroll = anchored.Maximum;
-                if (!_touchScrolling)
+                if (!_touchScrolling && !_rowStays)
                     _scrollTarget = rowHasCursor
                         ? anchored.For(focusLeft)
                         : Math.Max(Math.Min(_scrollTarget, focusLeft), focusLeft + focusWidth - viewport);
@@ -1368,7 +1419,7 @@ namespace Scarlett.Surfaces
             {
                 _rowMinScroll = 0;
                 _rowMaxScroll = Math.Max(0, rowWidth - viewport);
-                if (!_touchScrolling)
+                if (!_touchScrolling && !_rowStays)
                     _scrollTarget = Math.Max(Math.Min(_scrollTarget, focusLeft), focusLeft + focusWidth - viewport);
             }
             _scrollTarget = ScrollStop(_scrollTarget);
@@ -1958,8 +2009,10 @@ namespace Scarlett.Surfaces
                     },
                 };
                 int index = _qrCards.Count;
-                card.OnTaps(() =>
+                MouseChoice.On(card, _ => PointCard(index));
+                card.OnTaps(mouse =>
                 {
+                    if (mouse) PointCard(index);
                     if (StripHasCursor && _model.QuickResumeIndex == index) { StripActivate(); return false; }
                     _model.Run(HomeViewModel.QuickResumeSelect, index);
                     _host.MoveCursor(CardsRegion);

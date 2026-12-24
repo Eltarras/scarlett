@@ -80,6 +80,9 @@ namespace Scarlett.Services
         private static DispatcherQueueTimer? _keepBack;
         private static readonly int CursorInfoSize = Marshal.SizeOf<CursorInfo>();
 
+        /// <summary>The pointer is put away while the controller is used. UI thread.</summary>
+        internal static bool Hidden => Rules.Hidden;
+
         /// <summary>Start with the UI thread's dispatcher (MainWindow).</summary>
         internal static void Init(DispatcherQueue dispatcher)
         {
