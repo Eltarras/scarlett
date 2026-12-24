@@ -406,6 +406,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   50 % when the screen is dark and its brightness is lost, and the file is safely on the disk before the screen goes
   dark. Not tried on a handheld yet.
 
+- **Drivers and Repair the graphics driver are translated.** 65 of their texts showed in English in Arabic, Chinese,
+  Indonesian, Italian, Portuguese and Spanish. Not checked by native speakers yet: corrections are welcome.
+
 - **Fixed: a game's page at a larger Interface size.** With Settings → Appearance → Interface size at 110% or 125%, the
   Performance strip that 0.2.8 added to a game's page was drawn over the Play button. A game's page now fits the
   height it has, as Home does: the title and the buttons move up first, then the logo, and last the description and the

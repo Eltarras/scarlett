@@ -4251,6 +4251,10 @@
     <value>Tidak berubah (izin administrator ditolak atau gagal)</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="NotChangedBlockedBySecurity" xml:space="preserve">
+    <value>Tidak berubah (diblokir oleh Windows atau perangkat lunak keamanan Anda)</value>
+    <comment>ControlSwitchFlow.cs: antivirus or a Windows policy stopped the admin step from running, before or after its prompt</comment>
+  </data>
   <data name="EasiestTakesOverTheLaunchersSignIn" xml:space="preserve">
     <value>Paling mudah: mengambil alih sesi masuk peluncur di perangkat ini tanpa perlu mengetik. Peluncur akan keluar.</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -9315,6 +9319,259 @@
   <data name="GraphicsDriver" xml:space="preserve">
     <value>Driver grafis</value>
     <comment>UpdatesSettingsRows.Drivers.cs: the installed graphics driver version, shown when no newer one is offered</comment>
+  </data>
+  <data name="GraphicsMakersNewestMade012" xml:space="preserve">
+    <value>Anda memiliki driver terbaru dari {0}. Driver ini dibuat pada {1} dan dipublikasikan pada {2}, jadi menjalankan penginstal {0} lagi tidak mengubah apa pun.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a month and year, {2} a date</comment>
+  </data>
+  <data name="GraphicsMakersNewest0" xml:space="preserve">
+    <value>Anda memiliki driver terbaru dari {0}. Menjalankan penginstal {0} lagi tidak mengubah apa pun.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="GraphicsNewerThanMakers01" xml:space="preserve">
+    <value>Lebih baru daripada yang dicantumkan {0}, {1}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a version</comment>
+  </data>
+  <data name="GraphicsMakerLists01" xml:space="preserve">
+    <value>{0} mencantumkan {1}, yang tidak dapat dibandingkan dengan milik Anda.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a version</comment>
+  </data>
+  <data name="GraphicsMakerDidntAnswer0" xml:space="preserve">
+    <value>Daftar driver {0} tidak merespons, jadi mungkin ada yang lebih baru. Scarlett akan mencoba lagi nanti.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="GraphicsNotListed0" xml:space="preserve">
+    <value>Saat ini {0} tidak mencantumkan driver grafis untuk handheld ini.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="WindowsUpdateDidntAnswer" xml:space="preserve">
+    <value>Windows Update tidak merespons.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="AmdOwnDriversNotOffered" xml:space="preserve">
+    <value>Driver langsung dari AMD tidak ditawarkan: AMD tidak mendukungnya di handheld.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="MakerListDidntAnswer0" xml:space="preserve">
+    <value>Daftar {0} tidak merespons</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo; the last check follows after a dot</comment>
+  </data>
+  <data name="AmdSoftwareComesWithDriver" xml:space="preserve">
+    <value>Aplikasi AMD. Disertakan bersama driver grafis; memperbarui aplikasinya saja tidak memperbarui driver.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under AMD Software's version</comment>
+  </data>
+  <data name="DriverPosted0" xml:space="preserve">
+    <value>dipublikasikan {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the day the maker posted a driver, a date</comment>
+  </data>
+  <data name="DriverMade0" xml:space="preserve">
+    <value>dibuat {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the day a driver was made, a date</comment>
+  </data>
+  <data name="DriverFetching" xml:space="preserve">
+    <value>sedang diunduh di latar belakang</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverReady" xml:space="preserve">
+    <value>sudah diunduh</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="GraphicsInstallWarning" xml:space="preserve">
+    <value>Layar mungkin tetap hitam selama satu menit saat penginstalan. Jika tidak kembali, tahan tombol daya sampai handheld mati, lalu nyalakan lagi.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under a graphics driver, before it is installed</comment>
+  </data>
+  <data name="DriverNowRunning0" xml:space="preserve">
+    <value>Sekarang menggunakan {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverNowRunningRestart0" xml:space="preserve">
+    <value>Sekarang menggunakan {0}. Mulai ulang untuk menyelesaikan.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverStillRunningUntilRestart0" xml:space="preserve">
+    <value>Masih menggunakan {0} sampai Anda memulai ulang</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverAfterRestartMissing0" xml:space="preserve">
+    <value>{0}: Windows tidak menemukan perangkat ini sejak mulai ulang. Lihat Pengaturan → Pembaruan dan Tentang → Driver.</value>
+  </data>
+  <data name="DriverMissing" xml:space="preserve">
+    <value>Windows tidak menemukan perangkat ini sejak mulai ulang</value>
+  </data>
+  <data name="DriverMissingPutBack0" xml:space="preserve">
+    <value>Windows tidak menemukan perangkat ini sejak mulai ulang. Kembalikan driver sebelumnya, {0}.</value>
+  </data>
+  <data name="DriverUnchanged0" xml:space="preserve">
+    <value>Penginstal sudah selesai, tetapi driver masih {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverInstalledWithoutEffect" xml:space="preserve">
+    <value>Pernah diinstal, tetapi driver tidak berubah</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverEarlierPutBack" xml:space="preserve">
+    <value>Driver baru tidak berfungsi, jadi Scarlett mengembalikan driver sebelumnya</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverEarlierPutBackRestart" xml:space="preserve">
+    <value>Driver baru tidak berfungsi, jadi Scarlett mengembalikan driver sebelumnya. Mulai ulang untuk menyelesaikan.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverLeftBroken" xml:space="preserve">
+    <value>Windows masih melaporkan masalah pada perangkat ini. Mulai ulang, lalu gunakan “Kembalikan” di bawah jika ada.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverProblem" xml:space="preserve">
+    <value>Windows melaporkan masalah pada driver ini</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverProblemPutBack0" xml:space="preserve">
+    <value>Windows melaporkan masalah pada driver ini. Kembalikan driver sebelumnya, {0}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverAfterRestartRunning01" xml:space="preserve">
+    <value>{0}: sekarang menggunakan {1}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name, {1} a version</comment>
+  </data>
+  <data name="DriverAfterRestartUnchanged01" xml:space="preserve">
+    <value>{0}: penginstal sudah selesai, tetapi driver masih {1}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name, {1} a version</comment>
+  </data>
+  <data name="DriverAfterRestartProblem0" xml:space="preserve">
+    <value>{0}: Windows melaporkan masalah pada driver baru. Kembalikan driver sebelumnya di Pengaturan → Pembaruan dan Tentang → Driver.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name</comment>
+  </data>
+  <data name="DriverAfterRestartProblemNoneKept0" xml:space="preserve">
+    <value>{0}: Windows melaporkan masalah pada driver baru.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name</comment>
+  </data>
+  <data name="RepairGraphicsDriver" xml:space="preserve">
+    <value>Perbaiki driver grafis</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the Drivers page: the row, and the title of its question</comment>
+  </data>
+  <data name="RepairGraphicsDetail0" xml:space="preserve">
+    <value>Menghapus driver grafis dan menginstal ulang driver dari {0}. Untuk driver yang rusak atau bermasalah, bukan untuk mendapatkan yang lebih baru.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under it. {0}: Lenovo</comment>
+  </data>
+  <data name="Repair" xml:space="preserve">
+    <value>Perbaiki</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: its button</comment>
+  </data>
+  <data name="RepairRestartFirst" xml:space="preserve">
+    <value>Mulai ulang terlebih dahulu: ada driver yang menunggunya</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: why the repair can't start</comment>
+  </data>
+  <data name="RepairWhat" xml:space="preserve">
+    <value>Yang dilakukan</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairWhat012" xml:space="preserve">
+    <value>Mengunduh dan memeriksa driver {1} dari {0} serta menyimpan salinan driver Anda ({2}). Lalu menghapus driver grafis, beserta salinan lama yang tersimpan, dan menginstal driver dari {0}. Jika gagal, salinan Anda dikembalikan.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: Lenovo, {1}: its version, {2}: the installed version</comment>
+  </data>
+  <data name="RepairScreen" xml:space="preserve">
+    <value>Layar mungkin menjadi hitam</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairScreenDetail" xml:space="preserve">
+    <value>Layar bisa tetap hitam, berkedip, atau tampak buram selama beberapa menit. Biarkan handheld terhubung ke pengisi daya dan jangan matikan. Mungkin perlu mulai ulang di akhir: Scarlett akan bertanya terlebih dahulu.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNoPicture" xml:space="preserve">
+    <value>Jika gambar tidak kembali</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairNoPictureDetail" xml:space="preserve">
+    <value>Tunggu 20 menit. Lalu tahan tombol daya sampai handheld mati, dan nyalakan lagi. Jika driver tetap tidak berfungsi, gunakan “Kembalikan” di Pengaturan → Pembaruan dan Tentang → Driver.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairAmdSoftware" xml:space="preserve">
+    <value>AMD Software</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairAmdSoftwareDetail" xml:space="preserve">
+    <value>Aplikasi tetap ada, tetapi mungkin tertutup. Pengaturan grafisnya, seperti RSR, AFMF, warna, dan pengaturan untuk masing-masing game, mungkin kembali ke default.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNow" xml:space="preserve">
+    <value>Perbaiki Sekarang</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: starts the repair</comment>
+  </data>
+  <data name="RepairNowDetail" xml:space="preserve">
+    <value>Setelah ini Windows akan meminta izin</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under Repair now</comment>
+  </data>
+  <data name="RepairDone" xml:space="preserve">
+    <value>Driver grafis telah diinstal ulang</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the repair worked</comment>
+  </data>
+  <data name="RepairDone0" xml:space="preserve">
+    <value>Driver grafis telah diinstal ulang. Sekarang menggunakan {0}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: version</comment>
+  </data>
+  <data name="RepairDoneRestart" xml:space="preserve">
+    <value>Driver grafis telah diinstal ulang. Mulai ulang untuk menyelesaikan.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairFinishesAtRestart" xml:space="preserve">
+    <value>Driver yang diinstal ulang sudah siap, tetapi Windows baru menggunakannya setelah mulai ulang. Saat itu Scarlett memeriksanya, dan menawarkan “Kembalikan” jika tidak berfungsi.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairEarlierPutBack" xml:space="preserve">
+    <value>Driver yang diinstal ulang tidak berfungsi, jadi Scarlett mengembalikan driver Anda sebelumnya</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairEarlierPutBackRestart" xml:space="preserve">
+    <value>Driver yang diinstal ulang tidak berfungsi, jadi Scarlett mengembalikan driver Anda sebelumnya. Mulai ulang untuk menyelesaikan.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairMakersIsNewer0" xml:space="preserve">
+    <value>Driver dari {0} lebih baru daripada milik Anda.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairMakersIsOlder0" xml:space="preserve">
+    <value>Driver dari {0} lebih lama daripada milik Anda.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairLeftBroken0" xml:space="preserve">
+    <value>Driver grafis sekarang tidak berfungsi (kode masalah Windows: {0}). Mulai ulang, lalu gunakan “Kembalikan” di Pengaturan → Pembaruan dan Tentang → Driver.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairLeftBroken" xml:space="preserve">
+    <value>Driver grafis sekarang tidak berfungsi. Mulai ulang, lalu gunakan “Kembalikan” di Pengaturan → Pembaruan dan Tentang → Driver.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotUnpacked0" xml:space="preserve">
+    <value>Tidak ada yang dihapus: paket dari {0} tidak dapat diekstrak dan diperiksa</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: Lenovo</comment>
+  </data>
+  <data name="RepairNoRoom" xml:space="preserve">
+    <value>Tidak ada yang diubah: drive Windows memerlukan sekitar 8 GB ruang kosong</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNoCopy" xml:space="preserve">
+    <value>Tidak ada yang diubah: driver yang sedang digunakan tidak dapat disalin terlebih dahulu</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairSharedDriver" xml:space="preserve">
+    <value>Tidak ada yang diubah: kartu grafis lain menggunakan driver yang sama</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotRemoved" xml:space="preserve">
+    <value>Windows tidak menghapus driver. Driver masih digunakan dan berfungsi.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairHeldBack" xml:space="preserve">
+    <value>Tidak ada yang diubah: game dimulai, unduhan dimulai, atau pengisi daya terlepas</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotStarted" xml:space="preserve">
+    <value>Tidak ada yang diubah: perbaikan tidak dapat dimulai</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="NoRestorePoint" xml:space="preserve">
+    <value>Tidak ada titik pemulihan baru: Windows membuat paling banyak satu per hari, dan tidak sama sekali jika Perlindungan Sistem nonaktif.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: after a repair</comment>
   </data>
   <data name="Limit0Device1" xml:space="preserve">
     <value>Batas {0} W · perangkat {1} W</value>
