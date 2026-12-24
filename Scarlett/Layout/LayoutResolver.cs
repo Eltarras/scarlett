@@ -87,6 +87,10 @@ namespace Scarlett.Layout
         public double? TileScale { get; init; }
         /// <summary>Home's extra focused-tile multiplier, clamped to its supported range.</summary>
         public double? FocusScale { get; init; }
+        /// <summary>Home's zero-based focused tile column, when anchored.</summary>
+        public int? FocusAnchor { get; init; }
+        /// <summary>Whether Home shows the focused game's title beside its tile.</summary>
+        public bool ShowFocusTitle { get; init; }
         public IReadOnlyList<PlanLength>? Rows { get; init; }
         public IReadOnlyList<PlanLength>? Columns { get; init; }
         public double? RowSpacing { get; init; }
@@ -429,6 +433,8 @@ namespace Scarlett.Layout
                             NativeTemplate = nativeTile != null && _builtInTemplates?.Contains(nativeTile) == true ? nativeTile : null,
                             TileScale = Scale(node, "tileScale"),
                             FocusScale = Scale(node, "focusScale"),
+                            FocusAnchor = Integer(node, "focusAnchor"),
+                            ShowFocusTitle = Boolean(node, "showFocusTitle"),
                         };
                         if (nativeTile != null && _builtInTemplates?.Contains(nativeTile) == true)
                             result = result with { NativeTemplate = nativeTile };
@@ -496,6 +502,15 @@ namespace Scarlett.Layout
             node.Properties.TryGetValue(property, out var value) && value.IsNumber
                 ? Math.Clamp(value.Number, 0.5, 1.5)
                 : null;
+
+        private static int? Integer(LayoutNode node, string property) =>
+            node.Properties.TryGetValue(property, out var value) && value.IsNumber &&
+            value.Number >= int.MinValue && value.Number <= int.MaxValue && value.Number == Math.Truncate(value.Number)
+                ? (int)value.Number
+                : null;
+
+        private static bool Boolean(LayoutNode node, string property) =>
+            node.Properties.TryGetValue(property, out var value) && value.Kind == ValueKind.Bool && value.Bool;
 
         /// <summary>A generic node's value kept as written: a number, a color literal or a token, a word, or text.</summary>
         internal static PlanValue? StyleValue(LayoutValue value, PropertyKind kind)

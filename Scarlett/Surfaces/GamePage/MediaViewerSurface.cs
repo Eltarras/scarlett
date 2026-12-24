@@ -163,6 +163,7 @@ namespace Scarlett.Surfaces
             IsOpen = false;
             StopVideo();
             _viewer.Opacity = 0;
+            _image.Source = null; // hidden at once (no fade), so the screenshot needn't stay decoded until the next one
             _viewer.IsHitTestVisible = false;
             _homeMedia = null;
             _homeMediaChanged = _homeMediaClosed = null;

@@ -7,9 +7,10 @@ namespace Scarlett.Services.Power
     /// <summary>
     /// Fan mode on the ROG Ally: which of the firmware's own fan profiles the fans follow. The firmware ties each
     /// profile to one of its operating modes (ASUS's "throttle thermal policy", <see cref="AsusAcpi.PerformanceMode"/>):
-    /// 0 is the balanced mode Armoury Crate calls Performance (shown as Balanced), 1 is Turbo, 2 is Silent. Automatic writes nothing and
-    /// leaves the mode to follow the power limit, as before; a chosen profile is written before the power limits,
-    /// because writing the mode can make the firmware load that mode's own limits.
+    /// 0 is the balanced mode Armoury Crate calls Performance (shown as Balanced), 1 is Turbo, 2 is Silent. Automatic holds the
+    /// mode the power limit stands for, so the fans follow the limit: with Armoury Crate's services off nothing else sets
+    /// it, and the firmware would keep the mode it started in. The mode is written before the power limits, because
+    /// writing it can make the firmware load that mode's own limits.
     /// </summary>
     internal static class FanProfiles
     {
@@ -47,16 +48,15 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// What to write when Scarlett applies a power limit whose mode is <paramref name="limitMode"/>, given the value this
-        /// session last wrote (<paramref name="written"/>, null when nothing was or Automatic is back in force). A chosen
-        /// profile is written once, then only again when something else may have changed it (<paramref name="stale"/>:
-        /// power was handed back or control changed hands since). Automatic writes nothing, except after a chosen profile:
-        /// then the mode the limit stands for, so the fans follow the limit again. That holds across a hand-back too, so
-        /// <paramref name="written"/> is kept then, not forgotten: otherwise a Silent profile would outlive going back to Automatic.
+        /// session last wrote (<paramref name="written"/>, null when nothing was): the chosen profile's, or under Automatic
+        /// the limit's own mode. Null when it is in force already. The first limit of a session always writes, as nothing is
+        /// known of the mode the firmware started in, and so does the first after something else may have changed it
+        /// (<paramref name="stale"/>: power was handed back, control changed hands or the device slept since).
         /// </summary>
         public static int? ToWrite(string? choice, string limitMode, int? written, bool stale = false)
         {
-            if (PolicyFor(choice) is int chosen) return chosen == written && !stale ? null : chosen;
-            return written != null ? PolicyForMode(limitMode) : null;
+            int? wanted = PolicyFor(choice) ?? PolicyForMode(limitMode);
+            return wanted == written && !stale ? null : wanted;
         }
     }
 

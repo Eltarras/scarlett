@@ -50,6 +50,8 @@ namespace Scarlett.Surfaces
             public FrameworkElement? Drawn { get; set; }
             public ProblemReport? DrawnFor { get; set; }
             public bool Sending { get; set; }
+            /// <summary>The report's ID once it went, for a page still open under the one the player was on then.</summary>
+            public string? SentId { get; set; }
             public PadPanel? CategoryPage { get; set; }
         }
 
@@ -92,7 +94,8 @@ namespace Scarlett.Surfaces
                     d.Report = ProblemReport.Build(category, null, facts, log, scrubber, DateTime.UtcNow);
                     return d;
                 });
-                OpenReportPreview(draft);
+                // Left meanwhile, or a second press while the first one's preview came up: not another one.
+                if (Settings.Active?.ActivePage == categories) OpenReportPreview(draft);
             }
             catch (Exception ex)
             {
@@ -198,6 +201,7 @@ namespace Scarlett.Surfaces
         private async Task SendReportAsync(ReportDraft draft, PadPanel preview)
         {
             if (draft.Sending || draft.Report == null) return;
+            if (draft.SentId is string sentId) { OpenReportSent(draft, preview, sentId); return; } // not a second time
 #if DEBUG
             if (DevPreview.ReportAnswer is { } fake)
             {
@@ -235,17 +239,22 @@ namespace Scarlett.Surfaces
             draft.Sending = false;
             preview.List.RefreshValues();
 
+            // Left while it was going: the answer is said where the player is now, not opened as a page over it.
+            bool left = Settings.Active?.ActivePage != preview;
             if (answer.Sent)
             {
                 d.ProblemReportsSent = ReportLimit.Record(d.ProblemReportsSent, DateTime.UtcNow);
                 SettingsStore.Save();
                 DebugLogger.Log($"[Report] sent as {answer.Id} ({ProblemReport.WireId(draft.Category)}, {draft.Report.LogLines} log lines)");
-                OpenReportSent(draft, preview, answer.Id!);
+                draft.SentId = answer.Id;
+                if (left) Host.ShowToast($"{L10n.Get("ReportSentTitle")}  ·  {answer.Id}");
+                else OpenReportSent(draft, preview, answer.Id!);
             }
             else
             {
                 DebugLogger.Log($"[Report] not sent: {answer.Refusal}");
-                OpenReportNotSent(draft, preview, answer.Refusal);
+                if (left) Host.ShowToast(L10n.Get("ReportNotSentTitle"), NoticeKind.Error);
+                else OpenReportNotSent(draft, preview, answer.Refusal);
             }
         }
 

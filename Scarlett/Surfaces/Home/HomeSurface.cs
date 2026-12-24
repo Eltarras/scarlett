@@ -100,6 +100,8 @@ namespace Scarlett.Surfaces
         private static double RingSpeed => Motion.RingSpeed;
         private static double ScrollSpeed => Motion.ScrollSpeed;
 
+        private const double FocusTitleGap = 8, FocusTitleHeight = 28;
+
         private readonly IShellHost _host;
         private readonly HomeFeed _feed;
         private readonly FriendsFeed _friends;
@@ -153,13 +155,18 @@ namespace Scarlett.Surfaces
         }
         private readonly List<HomeTile> _tiles = new();
         private HomeTheme _homeTheme = HomeTheme.All[0];
-        private double _scrollTarget, _rowMaxScroll;
+        private double _scrollTarget, _rowMinScroll, _rowMaxScroll;
         /// <summary>Where the row has scrolled to. The compositor eases it; this follows along.</summary>
         private HomeRowGlide _scroll;
         private readonly RectangleGeometry _rowLabelsClip = new();
         private (double Width, double Height) _compactTile, _expandedTile;
         private double _tileScale = 1, _focusScale = 1, _rowBaseHeight = RowBaseHeight;
+        private int? _focusAnchor;
+        private bool _showFocusTitle;
+        private TextBlock? _focusTitle;
         private Rect _ringTo, _ringRest;
+        /// <summary>The row had the cursor when the ring was last placed, so the ring was on screen.</summary>
+        private bool _ringShown;
         private double _ringScroll;
         private bool _rowSnap = true, _sizingTiles, _rowWarmed;
         private HomeRowRing? _ring;
@@ -300,6 +307,9 @@ namespace Scarlett.Surfaces
                     UpdateJumpLabel();
                     UpdateHero();
                     break;
+                case nameof(ScarlettSettingsData.StartGamesWithA):
+                    UpdatePlayButton();
+                    break;
                 case nameof(ScarlettSettingsData.HidePlayStats):
                     ForgetHero();
                     UpdateHeroMeta();
@@ -414,7 +424,7 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// Takes its regions from the layout drawn now: which are the games, the buttons and the cards, and the graph the
         /// shell's cursor moves on. A region shows while its element and everything around it does; a move's <c>when</c>
-        /// reads Home's feeds; the buttons have a place each (Play, Options on a game, Game preset while it shows); a
+        /// reads Home's feeds; a list or carousel the layout draws itself takes no move while it has no items; the buttons have a place each (Play, Options on a game, Game preset while it shows); a
         /// region's place on screen is its
         /// element's, asked only when a layout that says "spatial" makes a move a region doesn't name.
         /// </summary>
@@ -427,7 +437,8 @@ namespace Scarlett.Surfaces
                 showing: id => _drawn?.Region(id) is not { } region || region.IsShowing,
                 holds: when => when.Feed != null && LayoutValues.Shows(when.Is, when.Not, _model.Read(when.Feed)),
                 places: id => id == _regions.Buttons ? HeroButtonCount : id == _regions.Media ? _homeMedia.Items.Count : 1,
-                bounds: id => _drawn?.Region(id) is { } region ? LayoutBounds.Of(region.Element) : null);
+                bounds: id => _drawn?.Region(id) is { } region ? LayoutBounds.Of(region.Element) : null,
+                empty: id => _drawn?.Region(id) is { IsEmpty: true });
         }
 
         public void AddHints(List<(string Glyph, string Label)> hints)
@@ -445,7 +456,7 @@ namespace Scarlett.Surfaces
             }
             else
             {
-                hints.Add(("A", HeroPlace == 2 ? L10n.Get("GamePreset") : _model.OnGame ? PlayLabel.Text : "Open"));
+                hints.Add(("A", HeroPlace == 2 ? L10n.Get("GamePreset") : _model.OnGame ? PlayLabel.Text : L10n.Get("Open")));
                 game = _model.Selected;
             }
             if (game == null) return;
@@ -553,6 +564,31 @@ namespace Scarlett.Surfaces
         {
             _heroKey = null;
             _heroPath = null;
+        }
+
+        /// <summary>
+        /// Rest while playing (ShellPage.Rest.cs), with Home off screen: the row's tiles and the hero's pictures go, so
+        /// their memory can be given back. The next <see cref="Present"/> builds the row again (its covers fade in) and
+        /// loads the hero again. Quick Resume's cards and clips stay: Quick access draws the same ones.
+        /// </summary>
+        internal void ReleaseArt()
+        {
+            if (_homePresenting) return;
+            foreach (var t in _tiles)
+            {
+                RowCanvas.Children.Remove(t.Root);
+                if (t.GlowHost != null) RowCanvas.Children.Remove(t.GlowHost);
+                CloseTile(t);
+            }
+            _tiles.Clear();
+            _homeDirty = true;
+            HomeArtSurfaces.DropIdle();
+            ForgetHeroArt();
+            ((ImageBrush)HeroA.Background).ImageSource = null;
+            ((ImageBrush)HeroB.Background).ImageSource = null;
+            HeroLogo.Source = null;
+            foreach (var slide in new[] { _framedFront, _framedBack })
+                if (slide != null) { HideAtOnce(slide); slide.Path = null; slide.Card.Background = null; }
         }
 
         /// <summary>The cards and the row are built again with Quick Resume's games as they are now (its settings changed).</summary>
@@ -951,7 +987,10 @@ namespace Scarlett.Surfaces
                 HeroMeta.Text = L10n.Format("Text0Games1Apps2Sources", LibraryService.Games.Count, LibraryService.Apps.Count, stores);
                 _heroFriendLine = false;
                 HeroFriendActivity.Visibility = Visibility.Collapsed;
+                // The last game's time played and achievements go too, and an answer still on its way for it is dropped.
+                _statsRequest++;
                 UpdatePresetButton();
+                HeroStats.Visibility = Visibility.Collapsed;
                 SetHero(null);
                 return;
             }
@@ -1323,12 +1362,26 @@ namespace Scarlett.Surfaces
                 right += width + TileGap;
             }
             double rowWidth = right - TileGap;
-            _rowMaxScroll = Math.Max(0, rowWidth - viewport);
-            if (!_touchScrolling)
-                _scrollTarget = Math.Max(Math.Min(_scrollTarget, focusLeft), focusLeft + focusWidth - viewport);
+            if (_focusAnchor is int focusAnchor)
+            {
+                var anchored = HomeRowScroll.Anchored(rowWidth, viewport, focusAnchor * (_compactTile.Width + TileGap), focusWidth);
+                _rowMinScroll = anchored.Minimum;
+                _rowMaxScroll = anchored.Maximum;
+                if (!_touchScrolling)
+                    _scrollTarget = rowHasCursor
+                        ? anchored.For(focusLeft)
+                        : Math.Max(Math.Min(_scrollTarget, focusLeft), focusLeft + focusWidth - viewport);
+            }
+            else
+            {
+                _rowMinScroll = 0;
+                _rowMaxScroll = Math.Max(0, rowWidth - viewport);
+                if (!_touchScrolling)
+                    _scrollTarget = Math.Max(Math.Min(_scrollTarget, focusLeft), focusLeft + focusWidth - viewport);
+            }
             _scrollTarget = ScrollStop(_scrollTarget);
 
-            MoveHomeRow(rowHasCursor);
+            MoveHomeRow(rowHasCursor, focusLeft, focusWidth);
         }
 
         private void UpdateRowClip(double width, double height)
@@ -1343,13 +1396,14 @@ namespace Scarlett.Surfaces
 
         private void UpdateRowHostHeight()
         {
-            if (_tileScale <= 1 && _tileScale * _focusScale <= 1)
+            if (!_showFocusTitle && _tileScale <= 1 && _tileScale * _focusScale <= 1)
             {
                 RowHost.Height = _rowBaseHeight;
                 return;
             }
 
             double required = Math.Max(_compactTile.Height, _expandedTile.Height) + 2 * RingPad + CartridgeLift;
+            if (_showFocusTitle) required += FocusTitleGap + FocusTitleHeight + RingPad;
             RowHost.Height = Math.Max(_rowBaseHeight, required);
         }
 
@@ -1367,14 +1421,14 @@ namespace Scarlett.Surfaces
         /// Where the row scrolls to, on a whole screen pixel. XAML kept art and text sharp even where a move left the row
         /// between two pixels; the compositor draws where it is told, so the row is only ever sent to rest on a whole one.
         /// </summary>
-        private double ScrollStop(double value) => Snap(Math.Clamp(value, 0, _rowMaxScroll));
+        private double ScrollStop(double value) => Snap(Math.Clamp(value, _rowMinScroll, _rowMaxScroll));
 
         /// <summary>
         /// Sends the row to where the selection and the scroll now put it. The compositor does the moving: this starts
         /// an ease for each tile whose focus changed, for the scroll and for the ring, and is done. Only the library
         /// tile and a tile still waiting for its art are sized from here, frame by frame while they change.
         /// </summary>
-        private void MoveHomeRow(bool rowHasCursor)
+        private void MoveHomeRow(bool rowHasCursor, double focusLeft, double focusWidth)
         {
             var motion = RowMotion;
             double tileSpeed = TileSpeed, scrollSpeed = ScrollSpeed, ringSpeed = RingSpeed;
@@ -1421,24 +1475,24 @@ namespace Scarlett.Surfaces
                 started = true;
             }
 
+            UpdateFocusTitle(motion, rowHasCursor, index, focusLeft, focusWidth);
+
             if (_ring != null && index < _tiles.Count)
             {
                 _ring.Scale(_scale);
-                // The ring goes to where the focused tile will rest, and on the way trails the tile as it is now.
+                // The ring goes straight to where the focused tile will rest and keeps its size on the way: the tile grows
+                // and slides into it. Where the row scrolls to keep the tile in one place, it doesn't move at all.
                 var rest = FocusBounds(index, now: false);
                 var to = new Rect(rest.X - _scrollTarget - RingPad, rest.Y - RingPad, rest.Width + RingPad * 2, rest.Height + RingPad * 2);
-                if (snap || !_ring.Placed) _ring.Jump(to);
-                // A finger dragging the row carries the ring with it at once, as it does the tiles: only the scroll
-                // has changed, and a glide started afresh on every move of the finger left the ring far behind its tile.
-                else if (_touchScrolling && !started && rest == _ringRest) _ring.Carry(_scrollTarget - _ringScroll);
-                else if (started || to != _ringTo)
+                switch (HomeRowRingMoves.For(snap, _ring.Placed && _ringShown, _touchScrolling, started, rest == _ringRest, to == _ringTo))
                 {
-                    var now = FocusBounds(index, now: true);
-                    _ring.Glide(motion.Follow(tileSpeed, scrollSpeed, ringSpeed), to,
-                        new Vector4((float)(now.X - rest.X), (float)(now.Y - rest.Y), (float)(now.Width - rest.Width), (float)(now.Height - rest.Height)),
-                        _scrollTarget - _scroll.Now);
+                    case HomeRowRingMove.Jump: _ring.Jump(to); break;
+                    case HomeRowRingMove.Carry: _ring.Carry(_scrollTarget - _ringScroll); break;
+                    case HomeRowRingMove.Glide: _ring.Glide(motion.Glide(ringSpeed), to); break;
+                    case HomeRowRingMove.Scroll: _ring.Glide(motion.Glide(scrollSpeed), to); break;
                 }
                 _ringTo = to;
+                _ringShown = rowHasCursor && _tiles[index].Cartridge == null; // a cartridge has no ring (UpdateRowRing)
                 _ringRest = rest;
                 _ringScroll = _scrollTarget;
             }
@@ -1485,11 +1539,55 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>The common bottom anchor for resting and focused tiles in bottom-aligned mode.</summary>
-        private double RowBottomAnchor => RowHost.Height - RingPad;
+        private double FocusTitleSpace => _showFocusTitle ? FocusTitleGap + FocusTitleHeight + RingPad : 0;
+        private double RowBottomAnchor => RowHost.Height - RingPad - FocusTitleSpace;
         /// <summary>The common top anchor for resting and focused tiles in top-aligned mode.</summary>
         // Group labels add height above the bottom-placed row host. Offset by that same amount so the top
         // anchor remains at the same screen position when Quick Resume games or shelf groups appear.
         private double RowTopAnchor => RingPad + Math.Max(0, RowHost.Height - RowBaseHeight);
+
+        private void UpdateFocusTitle(HomeRowMotion motion, bool rowHasCursor, int index, double focusLeft, double focusWidth)
+        {
+            if (!_showFocusTitle || !rowHasCursor || index < 0 || index >= _tiles.Count)
+            {
+                if (_focusTitle != null) _focusTitle.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            var tile = _tiles[index];
+            string text = tile.Game?.Name ?? L10n.Get("AllYourGames");
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                if (_focusTitle != null) _focusTitle.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            if (_focusTitle == null)
+            {
+                _focusTitle = new TextBlock
+                {
+                    FontSize = TypeRamp.Body,
+                    FontWeight = TypeRamp.SemiBold,
+                    Foreground = new SolidColorBrush(Palette.Text),
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    TextWrapping = TextWrapping.NoWrap,
+                    Height = FocusTitleHeight,
+                    IsHitTestVisible = false,
+                };
+                Canvas.SetZIndex(_focusTitle, 11);
+                RowLabels.Children.Add(_focusTitle);
+            }
+
+            double top = (_tileAlignTop ? RowTopAnchor + _compactTile.Height : RowBottomAnchor) + FocusTitleGap;
+            double titleLeft = RowLeft + focusLeft - _scrollTarget + focusWidth + TileGap;
+            double available = Math.Max(0, RowHost.ActualWidth - RowLeft - titleLeft);
+            _focusTitle.Text = text;
+            _focusTitle.MaxWidth = available;
+            _focusTitle.Visibility = available >= TypeRamp.Body && top + FocusTitleHeight <= RowHost.Height
+                ? Visibility.Visible : Visibility.Collapsed;
+            if (_focusTitle.Visibility == Visibility.Visible)
+                motion.FocusTitle(_focusTitle, tile.Part, TileGap, top);
+        }
 
         /// <summary>
         /// The outline of tile <paramref name="index"/> in the row's own coordinates (before scrolling): where it is
@@ -1779,6 +1877,8 @@ namespace Scarlett.Surfaces
             }
             UpdatePlayButton();
             UpdateHeroMeta();
+            // Suspended or resumed in place: the same games, so nothing above drew the hints again.
+            if (_homePresenting) _host.UpdateFooter();
         }
 
         private void BuildStrip(List<Game> games)
@@ -2156,7 +2256,7 @@ namespace Scarlett.Surfaces
             RefreshQuickResumeUi();
             var freed = QuickResume.Games.FirstOrDefault(x => x.Key == g.Key)?.FreedBytes ?? 0;
             _host.ShowToast(freed > 0
-                ? L10n.Format("0Suspended1GBOfMemoryFreed", g.Name, freed / 1073741824.0)
+                ? L10n.Format("0Suspended1GBOfMemoryFreed", g.Name, (freed / 1073741824.0).ToString("0.0"))
                 : L10n.Format("0Suspended", g.Name));
         }
 
@@ -2170,13 +2270,13 @@ namespace Scarlett.Surfaces
                 {
                     if (!await QuickResume.ForceCloseSuspendedAsync(entry)) { _host.ShowToast(L10n.Format("WindowsDidntLetScarlettClose0", g.Name), NoticeKind.Error); return; }
                 }
-                else GameSession.ForceClose(g);
+                else if (!await GameSession.ForceClose(g)) { _host.ShowToast(L10n.Format("WindowsDidntLetScarlettClose0", g.Name), NoticeKind.Error); return; }
                 _host.ShowToast(L10n.Format("0Closed", g.Name));
                 _ = Task.Delay(800).ContinueWith(_ => DispatcherQueue.TryEnqueue(RefreshQuickResumeUi));
             });
         }
 
-        /// <summary>The main action for a game, by its state: return to it, resume it, or start it.</summary>
+        /// <summary>The main action for a game, by its state: return to it, resume it, or open its page (or start it: GamePress).</summary>
         private async Task PlayByStateAsync(Game g)
         {
             HomeFeed.ConfirmOpen(); // ended since Home showed it: started as usual below
@@ -2194,7 +2294,8 @@ namespace Scarlett.Surfaces
                     await _host.ResumeSuspendedAsync(g); // suspends the game running behind Home first, when Settings say so
                     break;
                 default:
-                    _host.OpenGame(g);
+                    if (GamePress.Starts(GameRunState.Closed, SettingsStore.Data)) _host.StartGame(g);
+                    else _host.OpenGame(g);
                     break;
             }
         }
@@ -2204,8 +2305,7 @@ namespace Scarlett.Surfaces
         {
             if (HeroGame is not Game g) return;
             var state = HomeFeed.RunState(g);
-            ShowPlay(state switch { GameRunState.Running => L10n.Get("ReturnToGame"), GameRunState.Suspended => L10n.Get("Resume"), _ => L10n.Get("Play") },
-                running: state == GameRunState.Running);
+            ShowPlay(L10n.Get(GamePress.Label(g, state, SettingsStore.Data)), running: state == GameRunState.Running);
         }
 
         /// <summary>
@@ -2277,6 +2377,8 @@ namespace Scarlett.Surfaces
             _tileScale = row?.TileScale ?? 1;
             _focusScale = row?.FocusScale ?? 1;
             _tileAlignTop = row?.TileAlignTop == true;
+            _focusAnchor = row?.FocusAnchor;
+            _showFocusTitle = row?.ShowFocusTitle == true;
             UseRegions(arranged.Layout);
             _main = other && _regions.Main != null ? _layout!.Region(_regions.Main) : null;
             // Parent can stay null until Home is attached to the visual tree; the resolved plan says whether the row exists.

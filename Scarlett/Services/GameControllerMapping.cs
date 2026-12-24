@@ -183,12 +183,25 @@ namespace Scarlett.Services
         /// is then written as outside games, not with the game's map (see <see cref="RefreshContext(bool)"/>). Off puts
         /// everything back as it was. UI thread.
         /// </summary>
-        internal static void SetDesktop(bool on)
+        /// <param name="settings">The map they run on: the Desktop map, or a game's Mouse controls.</param>
+        internal static void SetDesktop(bool on, DesktopControlsSettings? settings = null)
         {
-            if (_desktop == on) return;
+            if (on && settings != null)
+            {
+                // The paddles are written again when another map runs that uses them differently.
+                bool same = _desktopSettings is { } before && PaddleDoes(before, GamepadInputId.BackLeft) == PaddleDoes(settings, GamepadInputId.BackLeft)
+                    && PaddleDoes(before, GamepadInputId.BackRight) == PaddleDoes(settings, GamepadInputId.BackRight);
+                _desktopSettings = settings;
+                if (_desktop && same) return;
+            }
+            else if (_desktop == on) return;
             _desktop = on;
             _instance?.RefreshContext(force: true);
         }
+
+        private static DesktopControlsSettings? _desktopSettings;
+
+        private static bool PaddleDoes(DesktopControlsSettings settings, GamepadInputId id) => DesktopMap.KindOf(DesktopMap.Get(settings, id)) != DesktopFunctionKind.Nothing;
 
         /// <summary>
         /// What the chip sends for a back paddle while desktop controls are on: its stand-in key when its Desktop map
@@ -196,7 +209,7 @@ namespace Scarlett.Services
         /// Secondary-function paddles are left out by the caller: they keep their stand-in key everywhere.
         /// </summary>
         private static AllyController.Output DesktopPaddle(GamepadInputId id) =>
-            DesktopMap.KindOf(DesktopMap.Get(SettingsStore.Data.DesktopControls ?? new DesktopControlsSettings(), id)) != DesktopFunctionKind.Nothing
+            PaddleDoes(_desktopSettings ?? SettingsStore.Data.DesktopControls ?? new DesktopControlsSettings(), id)
                 ? new AllyController.Output(GamepadInputId.Nothing, SentinelOf(id))
                 : new AllyController.Output(GamepadInputId.Nothing, 0);
         private DateTime _chipAt, _lastTick;
@@ -386,6 +399,9 @@ namespace Scarlett.Services
             : o.Key == 0x7C ? "F13 stand-in" : o.Key == 0x7D ? "F14 stand-in"
             : o.Key != 0 ? $"key 0x{o.Key:X2}" : "nothing";
 
+        /// <summary>Everything this class types and what for: equal means a held key is still wanted by the same button.</summary>
+        private string BoundKeys => SecondaryLayer.Signature(_bindings, _sentinels, _chords);
+
         private static string KeysText(IReadOnlyList<ushort> keys) => string.Join("+", keys.Select(k => $"0x{k:X2}"));
 
         /// <summary>A change in the paddles held or in the mapped buttons pressed (others don't matter here).</summary>
@@ -420,6 +436,8 @@ namespace Scarlett.Services
         /// <summary>XInput masks whose secondary Windows action already ran during this press.</summary>
         private uint _actionsFired;
         private int _pid;
+        /// <summary>Desktop controls were on when the bindings were last made.</summary>
+        private bool _boundDesktop;
         private bool _ready, _exited;
 
         /// <summary>
@@ -472,7 +490,8 @@ namespace Scarlett.Services
             var now = DateTime.UtcNow;
             // A gap in the upkeep is a wake: the chip may have come up again in its own mode (AllyChipWrites).
             if (HardwareRemappingAvailable && now - _lastTick > TimeSpan.FromSeconds(5)) AllyController.ForgetMode();
-            if (TriggerRangesAvailable && (now - _lastTick > TimeSpan.FromSeconds(5) || now - _chipAt > TimeSpan.FromMinutes(2)))
+            // The rewrite every two minutes waits while a mapped key or a paddle is held: writing the chip ends a paddle's hold.
+            if (TriggerRangesAvailable && (now - _lastTick > TimeSpan.FromSeconds(5) || (now - _chipAt > TimeSpan.FromMinutes(2) && _held.Count == 0 && !BackButtons.Any(BackDown))))
                 RefreshContext(force: true);
             else if (_chipGame == null && _pid > 4 && _pid != Environment.ProcessId)
                 RefreshContext(); // the foreground game may have appeared in the library since the last lookup
@@ -493,8 +512,12 @@ namespace Scarlett.Services
             // and other apps keeps the back buttons' keys held rather than cutting a combination short.
             if (!force && game == null && _chipGame == null && !_chipInGame && _pid != 0) { _pid = pid; return; }
 
-            Release();
+            // The same place as before: with the same keys too, whatever is held stays held (a setting was saved, or the chip
+            // is only written again). Letting go would stop a sprint until every mapped button was pressed again.
+            bool samePlace = pid == _pid && game?.Key == _chipGame?.Key && (game != null) == _chipInGame && _desktop == _boundDesktop;
+            var before = samePlace ? BoundKeys : null;
             _pid = pid;
+            _boundDesktop = _desktop;
             if (pid != Environment.ProcessId) { _rawTriggers = 0; _feelPreview = 0; }
             ApplyChip(game, game != null, force);
             _bindings.Clear();
@@ -531,6 +554,7 @@ namespace Scarlett.Services
             if (SecondaryLayerActive)
                 _chords.AddRange(SecondaryLayer.Build(SecondariesOf(game),
                     other => Buttons.FirstOrDefault(b => b.Id == (game != null ? OutputOf(game, other) : other)).Mask));
+            if (before == null || before != BoundKeys) Release();
             // The buttons to keep back while the paddle is held (only where Scarlett writes the chip), and the hook that
             // takes their stand-in keys, set while there are any.
             _silencePlan = HardwareRemappingAvailable && !PowerService.ThirdPartyHasButtons && SettingsStore.Data.SecondaryHidesOwnPress

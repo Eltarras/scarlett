@@ -32,9 +32,10 @@ namespace Scarlett.Tests
             public readonly Dictionary<Game, long> Played = new();
             public readonly List<string> Opened = new();
             public readonly ContributionRegistry Registry = new();
+            public readonly List<LibrarySort> Picked = new();
             public readonly LibraryViewModel Model;
 
-            public Harness()
+            public Harness(LibrarySort sort = LibrarySort.Recent)
             {
                 // The built-ins as the app registers them; a collection's name is its resource key here.
                 LibraryCollections.Register(Registry, LibraryCollections.Point, () => LibraryCatalog.Build(Games, Hidden, Owned), () => Apps,
@@ -42,7 +43,7 @@ namespace Scarlett.Tests
                 Model = new LibraryViewModel(Registry, LibraryCollections.Point, () => LibraryCatalog.Build(Games, Hidden, Owned), () => Hidden,
                     () => Achievements, () => Downloads, entry => Opened.Add("entry:" + entry.Name), game => Opened.Add("game:" + game.Name),
                     game => Opened.Add("achievements:" + game.Name), () => Opened.Add("recent"),
-                    isApp => Opened.Add(isApp ? "add app" : "add game"), () => Opened.Add("add emulated"));
+                    isApp => Opened.Add(isApp ? "add app" : "add game"), () => Opened.Add("add emulated"), sort, picked => Picked.Add(picked));
             }
 
             /// <summary>Lays the rail out and picks an entry by its ID.</summary>
@@ -331,7 +332,7 @@ namespace Scarlett.Tests
             Assert.Null(listing.Tiles[0].Achievements);
             Assert.Equal(3, listing.Tiles[1].Achievements!.Unlocked);
 
-            h.Model.Run(LibraryViewModel.Search, "alp");
+            h.Model.Run(LibraryViewModel.Search, "alph");
             Assert.Equal(new[] { "★ Alpha" }, h.Tiles());
         }
 
@@ -365,6 +366,31 @@ namespace Scarlett.Tests
             Assert.Equal(1, h.Model.Count(LibraryViewModel.Achievements));
             h.Model.LayOut();
             Assert.Equal(2, h.Model.Count(LibraryViewModel.Achievements));
+        }
+
+        [Fact]
+        public void TheSortIsKeptForTheNextStart()
+        {
+            var h = Library();
+            h.Model.Run(LibraryViewModel.SortBy, LibrarySort.Alphabetical);
+            h.Model.Run(LibraryViewModel.SortBy, LibrarySort.Alphabetical); // no change, nothing to save
+            Assert.Equal(new[] { LibrarySort.Alphabetical }, h.Picked);
+
+            // As the settings keep it, and as the next Library starts.
+            var next = new Harness(LibraryViewModel.SortNamed(h.Picked[0].ToString()));
+            next.Games.Add(Game("Zelda", lastPlayed: 30));
+            next.Games.Add(Game("Abzu", lastPlayed: 10));
+            next.Show(LibraryViewModel.Installed);
+            Assert.Equal(new[] { "Abzu", "Zelda", "add:game" }, next.Tiles());
+            Assert.Empty(next.Picked);
+        }
+
+        [Fact]
+        public void EverySortIsReadBackByItsNameAndAnythingElseIsRecentlyPlayed()
+        {
+            foreach (var sort in LibraryViewModel.Sorts) Assert.Equal(sort, LibraryViewModel.SortNamed(sort.ToString()));
+            Assert.Equal(LibrarySort.MostPlayed, LibraryViewModel.SortNamed("mostplayed"));
+            foreach (var name in new[] { null, "", "Rating", "7" }) Assert.Equal(LibrarySort.Recent, LibraryViewModel.SortNamed(name));
         }
 
         [Fact]
@@ -477,6 +503,20 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { "Bravo" }, h.Tiles());
             Assert.Equal(new LibraryQuery("bra", LibrarySort.MostPlayed, GameSource.Epic), asked);
             Assert.False(h.Model.HasSort); // it didn't say Sort and filter applies to it
+        }
+
+        [Fact]
+        public void ACollectionThatCantCountShowsZeroAndTheRestOfTheRailKeepsItsCounts()
+        {
+            var h = Library();
+            h.Registry.Add(LibraryCollections.Point, "broken", new LibraryCollection(() => "Broken",
+                _ => new LibraryListing(Array.Empty<LibraryTile>(), 0), () => throw new InvalidOperationException("the plugin's own trouble")),
+                order: 250, owner: "plugin.broken");
+            h.Model.LayOut();
+            var counts = (Dictionary<string, int>)h.Model.Read(LibraryViewModel.CountsFeed)!;
+            Assert.Equal(0, counts["broken"]);
+            Assert.Equal(3, counts[LibraryViewModel.Installed]);
+            Assert.Equal(2, counts[LibraryViewModel.Apps]);
         }
 
         [Fact]

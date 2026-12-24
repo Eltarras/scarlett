@@ -5,12 +5,15 @@ using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
+using Scarlett.Services.MouseControls;
 using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
@@ -56,7 +59,7 @@ namespace Scarlett.Surfaces
             _ui = ui;
             _model = new LaunchViewModel(
                 () => _relayed is { } p ? new LaunchPromptInfo(p.Native, p.Owner, p.Title, p.Text, p.Buttons.Select(b => b.Label).ToList()) : null,
-                () => _surfaced != IntPtr.Zero, () => _pendingWindow != null, Press);
+                () => _surfaced != IntPtr.Zero, () => _pendingWindow != null, () => Offering, Press);
         }
 
         // ShellPage.xaml's elements, by their names there.
@@ -78,11 +81,13 @@ namespace Scarlett.Surfaces
         private readonly List<Border> _promptButtons = new();
         private IntPtr _surfaced;
         private DateTime _surfacedAt;
+        /// <summary>The shown launcher's other windows raised above it (a question it asked meanwhile), let down again with it.</summary>
+        private readonly HashSet<IntPtr> _raised = new();
         /// <summary>
-        /// The shown window the player has been back from (Y to the loading screen, or Scarlett came to the front): not
+        /// The shown windows the player has been back from (Y to the loading screen, or Scarlett came to the front): not
         /// surfaced by itself again — they may want to cancel instead. Reset with each launch.
         /// </summary>
-        private IntPtr _leftSurfaced;
+        private readonly HashSet<IntPtr> _leftSurfaced = new();
         /// <summary>The shown window's program has had the foreground since it was shown (see <see cref="KeepSurfacedInFront"/>).</summary>
         private bool _surfacedInFront;
         private LaunchPrompt? _pendingWindow;   // a launcher window the player can choose to show (Y)
@@ -95,6 +100,9 @@ namespace Scarlett.Surfaces
 
         /// <summary>The loading screen is kept on top while a game starts.</summary>
         public bool GameStarting => _loadingWindow != IntPtr.Zero;
+
+        /// <summary>The loading screen can be seen: no launcher's window is shown in its place.</summary>
+        public bool LoadingScreenShown => GameStarting && _surfaced == IntPtr.Zero;
 
         /// <summary>
         /// The loading screen is up in its own window while something else (the game, Xbox's launch screen, a launcher) has
@@ -133,8 +141,9 @@ namespace Scarlett.Surfaces
             _launching = true;
             _relayed = null;
             _surfaced = IntPtr.Zero;
-            _leftSurfaced = IntPtr.Zero;
+            _leftSurfaced.Clear();
             _pendingWindow = null;
+            _offer = null;
             _gamePage.ShowLoadingScreen();
             GpPromptCard.Visibility = Visibility.Collapsed;
             GpHint.Visibility = Visibility.Collapsed;
@@ -147,11 +156,15 @@ namespace Scarlett.Surfaces
             KeepLoadingWindowOnTop(hwnd);
             if (g.IsApp) LaunchMonitor.LockForeground(false); // the app must be free to come to the front
             int launchId = ++_launchId;
+            OfferMouseControls(g, launchId);
             bool handedOver = false;
             string? failure = null;
+            LegendaryRefusal? refusal = null;
             bool showSteam = false; // Steam needs its sign-in for the game's account: its window comes up once the page is back
+            int refusedAs = -1;     // a LegendaryRefusal once Epic's downloader said it won't start the game (from its own thread)
             string lastStep = "";
             var coveredBy = new HashSet<IntPtr>();
+            var switched = new LauncherSwitch();
             bool saidMinimized = false;
             bool steppedAside = false;
             LaunchMonitor? monitor = null;
@@ -174,7 +187,7 @@ namespace Scarlett.Surfaces
                 {
                     _model.Advance(step, _model.Progress);
                     GpStageText.Text = _model.Stage;
-                });
+                }, reason => Volatile.Write(ref refusedAs, (int)reason));
                 monitor = new LaunchMonitor(g, started, launchedAt);
                 // Compare by key: the library refreshes while a game starts (last played changes), which
                 // replaces the Game objects; that must not end the loading screen.
@@ -184,6 +197,11 @@ namespace Scarlett.Surfaces
                     await Task.Delay(350);
                     var stage = await Task.Run(monitor.Poll);
                     if (!Still()) break;
+                    if (Volatile.Read(ref refusedAs) is int reason and >= 0)
+                    {
+                        refusal = (LegendaryRefusal)reason;
+                        break;
+                    }
                     if (stage.Failure != null)
                     {
                         failure = stage.Failure;
@@ -234,13 +252,25 @@ namespace Scarlett.Surfaces
                         if (_surfaced != IntPtr.Zero) KeepSurfacedInFront(g, hwnd);
 
                         HandlePrompt(stage.Prompt);
+                        RefreshOffer();
 
                         // The game's own launcher in its folder (REDprelauncher, and its like) waits for the player's
                         // Play: bring it to the front by itself, instead of keeping it behind the loading screen. Not
                         // one the player has already been back from — they may want to cancel instead.
                         if (_pendingWindow is { FolderLauncher: true } pending && _surfaced == IntPtr.Zero
-                            && pending.Hwnd != _leftSurfaced && LaunchMonitor.IsAlive(pending.Hwnd))
+                            && !_leftSurfaced.Contains(pending.Hwnd) && LaunchMonitor.IsAlive(pending.Hwnd))
                             ShowPendingWindow();
+
+                        // The player went to the launcher themselves (Task View, Alt+Tab): it stays in front, as if they had
+                        // pressed Y, instead of the loading screen covering it again.
+                        var front = LaunchMonitor.Foreground;
+                        var there = monitor.ShownLaunchers.FirstOrDefault(w => w.Hwnd == front)
+                            ?? (_pendingWindow?.Hwnd == front ? _pendingWindow : null);
+                        if (switched.Went(LaunchMonitor.FrontFor(front, there != null)) && _surfaced == IntPtr.Zero)
+                        {
+                            DebugLogger.Log($"[Launch] {g.Name}: the player went to {there!.Owner}; leaving it in front");
+                            ShowPendingWindow(there);
+                        }
                     }
                     finally { _model.Tell(prompting); }
 
@@ -333,8 +363,12 @@ namespace Scarlett.Surfaces
                     {
                         // Gave up or cancelled: return to the game page.
                         _gamePage.ShowPageAgain();
-                        if (failure != null) _host.ShowToast(failure, NoticeKind.Error);
-                        if (showSteam) SteamAccountSwitch.ShowSteam();
+                        if (refusal is { } why) TellRefusal(g, why);
+                        else if (failure != null)
+                        {
+                            _host.ShowToast(failure, NoticeKind.Error);
+                            if (showSteam) SteamAccountSwitch.ShowSteam();
+                        }
                         else if (wasLaunching)
                         {
                             DebugLogger.Log($"[Launch] {g.Name}: no game window after {monitor?.Elapsed.TotalSeconds:0} s; back to the game page");
@@ -343,6 +377,27 @@ namespace Scarlett.Surfaces
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Legendary didn't start the game: say why. One that is out of date can be updated from here, in its own folder,
+        /// through the same downloads as an install; it isn't started by itself afterwards.
+        /// </summary>
+        private void TellRefusal(Game g, LegendaryRefusal why)
+        {
+            if (why != LegendaryRefusal.OutOfDate)
+            {
+                _host.ShowToast(why == LegendaryRefusal.SignIn
+                    ? L10n.Format("EpicSignInKept0FromStarting", g.Name) : L10n.Format("EpicCouldntStart0", g.Name), NoticeKind.Error);
+                return;
+            }
+            var item = new StoreItem { Id = g.SourceId, Title = g.Name, Source = g.Source, CoverUrl = g.LocalCover, HeroUrl = g.LocalHero };
+            if (DownloadManager.Find(item) is { Active: true })
+            {
+                _host.ShowToast(L10n.Format("0IsStillUpdating", g.Name), NoticeKind.Error);
+                return;
+            }
+            _host.Confirm(PanelSide.Full, L10n.Format("0NeedsAnUpdateBeforeItStarts", g.Name), L10n.Get("UpdateNow"), () => DownloadManager.Start(item));
         }
 
         /// <summary>
@@ -420,6 +475,7 @@ namespace Scarlett.Surfaces
                 App.KeepOnTop = false;
             }
             _loadingWindow = IntPtr.Zero;
+            DesktopControlsService.LoadingScreenChanged();
         }
 
         /// <summary>The loading screen's own window goes for good (Scarlett is closing).</summary>
@@ -432,22 +488,78 @@ namespace Scarlett.Surfaces
 
         private int _launchId;
 
-        /// <summary>When the game closes, come back to the Home screen (not the page you launched from).</summary>
-        private async void ReturnHomeWhenClosed(LaunchMonitor monitor, Game g, int launchId)
+        /// <summary>The titles <see cref="ReturnHomeWhenClosed"/> watches, with the launch each watch belongs to: it ends with the next one.</summary>
+        private readonly Dictionary<string, int> _watched = new();
+
+        /// <summary>
+        /// A game woken from Quick Resume has the screen: it is watched as one started here is, unless its watch from then
+        /// still runs. The watch on another game goes on beside it: only the one the player is in returns to Home.
+        /// </summary>
+        public async void WatchResumed(Game g, Func<bool> alive)
         {
+            int launchId = _launchId;
+            if (_watched.TryGetValue(g.Key, out int watching) && watching == launchId) return;
+            _watched[g.Key] = launchId;
+            try
+            {
+                var monitor = await Task.Run(() => new LaunchMonitor(g));
+                ReturnHomeWhenClosed(monitor, g, launchId, alive);
+            }
+            catch (Exception ex)
+            {
+                _watched.Remove(g.Key);
+                DebugLogger.Log($"[Launch] {g.Name} can't be watched after its resume: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// When the game closes, come back to the Home screen (not the page you launched from), if it is what the player
+        /// was in (<see cref="ReturnHomeRules"/>): another game may be played by then, or Scarlett used with it behind.
+        /// </summary>
+        /// <param name="alive">For a game woken from Quick Resume: the process it was frozen with is still running.</param>
+        private async void ReturnHomeWhenClosed(LaunchMonitor monitor, Game g, int launchId, Func<bool>? alive = null)
+        {
+            _watched[g.Key] = launchId;
+            bool playerIn = true;
+            long lastInFront = Environment.TickCount64;
             await Task.Delay(TimeSpan.FromSeconds(10));
             int notRunning = 0;
             while (launchId == _launchId)
             {
                 await Task.Delay(TimeSpan.FromSeconds(2));
-                bool running;
-                try { running = await Task.Run(monitor.GameRunning); }
+                bool running, held = false, menuOverGame = _host.MenuOverGame;
+                var front = TitleFront.Unclear;
+                try
+                {
+                    (running, front, held) = await Task.Run(() =>
+                    {
+                        bool still = alive?.Invoke() == true || monitor.GameRunning();
+                        try
+                        {
+                            var (inFront, there) = monitor.InFront(menuOverGame);
+                            return (still, inFront, there);
+                        }
+                        catch (Exception ex)
+                        {
+                            DebugLogger.Log($"[Launch] {g.Name}: what is in front can't be read: {ex.Message}");
+                            return (still, TitleFront.Unclear, false);
+                        }
+                    });
+                }
                 catch { running = true; }
+                playerIn = ReturnHomeRules.StillIn(playerIn, front, held);
+                if (front == TitleFront.Title) lastInFront = Environment.TickCount64;
                 // The window handed over may have been a launcher's; the game it starts is noted once it's in front.
                 if (running && launchId == _launchId) NoteProgram(g, monitor.ForegroundProgram());
                 notRunning = running ? 0 : notRunning + 1;
                 if (notRunning < 2) continue; // gone for ~4 s (not just restarting into another process)
                 if (launchId != _launchId) return;
+                _watched.Remove(g.Key);
+                if (!ReturnHomeRules.GoHome(playerIn, front, _host.UsedSince(lastInFront)))
+                {
+                    DebugLogger.Log($"[Launch] {g.Name} closed; the player wasn't in it (in front: {front}): staying there");
+                    return;
+                }
                 DebugLogger.Log($"[Launch] {g.Name} closed; returning to Home");
                 _host.GoTo("home");
                 App.ForceForeground();
@@ -456,13 +568,13 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// A game added by hand is often not the program that was added: that one is a launcher, a batch file or a shortcut,
-        /// and the game is what it starts. Keep the program the game really runs as, so the in-game menu, time played and
-        /// closing the game recognise it from now on.
+        /// A game is often not the program that was started: that one is a launcher, a batch file or a shortcut, or a
+        /// store client's link, and the game is what it starts. Keep the program the game really runs as, so the
+        /// in-game menu, time played and closing the game recognise it from now on.
         /// </summary>
         private static void NoteProgram(Game g, string? program)
         {
-            if (g.Source != GameSource.Manual || g.IsApp || program == null || !GameIdentity.CanRunAs(program)) return;
+            if (g.IsApp || program == null || !GameIdentity.CanRunAs(program)) return;
             if (GameIdentity.Programs(g).Contains(program, StringComparer.OrdinalIgnoreCase)) return;
             LibraryService.RememberProgram(g, program);
         }
@@ -482,6 +594,7 @@ namespace Scarlett.Surfaces
                     ReleaseSurfaced();
                     ReturnToLoadingSurface(restoreFocus: true);
                     break;
+                case LaunchViewModel.MouseControls: NextMouseLayout(); break;
                 case LaunchViewModel.Cancel:
                     // Stop covering the screen and go back to the game page (the game may still start).
                     _launching = false;
@@ -494,10 +607,70 @@ namespace Scarlett.Surfaces
             return true;
         }
 
-        /// <summary>Put the window that may need the player above the loading screen (Y returns).</summary>
-        private void ShowPendingWindow()
+        // ── Mouse controls, offered once for a game Steam lists no controller support for ──
+
+        private Game? _offer;
+        private DateTime _offerShownAt;
+        private string _offerText = "";
+
+        /// <summary>The hint is free for the offer: nothing a launcher shows needs the player.</summary>
+        private bool Offering => _launching && _offer != null && _relayed == null && _pendingWindow == null && _surfaced == IntPtr.Zero;
+
+        private async void OfferMouseControls(Game g, int launchId)
         {
-            if (_pendingWindow is not LaunchPrompt w || !LaunchMonitor.IsAlive(w.Hwnd)) return;
+            // async void: an error escaping here would end the app.
+            try
+            {
+                if (!await GameControlsService.ShouldOffer(g) || launchId != _launchId || !_launching) return;
+                _offer = g;
+                _offerShownAt = default;
+                _offerText = L10n.Get("MouseControlsOffer");
+                DebugLogger.Log($"[Launch] {g.Name}: offering Mouse controls");
+                RefreshOffer();
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Launch] {g.Name}: no offer of Mouse controls: {ex.Message}"); }
+        }
+
+        /// <summary>The offer on the hint line, or off it while a launcher needs the line. Once it could be read it is not made again.</summary>
+        private void RefreshOffer()
+        {
+            if (_offer == null) return;
+            if (!Offering)
+            {
+                if (GpHint.Text == _offerText) GpHint.Visibility = Visibility.Collapsed;
+                return;
+            }
+            GpHint.Text = _offerText;
+            GpHint.Visibility = Visibility.Visible;
+            if (_offerShownAt == default) _offerShownAt = DateTime.UtcNow;
+            else if (_offerShownAt != DateTime.MaxValue && DateTime.UtcNow - _offerShownAt > TimeSpan.FromSeconds(2)) NoteOffered();
+        }
+
+        private void NoteOffered()
+        {
+            GameControlsService.Offered(_offer!);
+            _offerShownAt = DateTime.MaxValue;
+        }
+
+        /// <summary>X on the offer: Mouse controls on with the first layout, then the next one, then off again.</summary>
+        private void NextMouseLayout()
+        {
+            var g = _offer!;
+            if (_offerShownAt != DateTime.MaxValue) NoteOffered();
+            string? next = GameControlsService.Chosen(g.Key) != GameControls.Mouse ? MouseLayouts.CityBuilder
+                : MouseLayouts.Get(GameControlsService.Saved(g.Key)?.Layout).Id == MouseLayouts.CityBuilder ? MouseLayouts.TopDown : null;
+            if (next != null) GameControlsService.Change(g.Key, controls => MouseLayouts.WithLayout(controls, next));
+            GameControlsService.Choose(g, next != null ? GameControls.Mouse : GameControls.Own);
+            _offerText = next != null ? L10n.Format("MouseControlsOfferOn0", DesktopMapNames.Layout(next)) : L10n.Get("MouseControlsOfferOff");
+            UiSound.Play(ElementSoundKind.Invoke);
+            RefreshOffer();
+        }
+
+        /// <summary>Put the window that may need the player above the loading screen (Y returns).</summary>
+        /// <param name="picked">The launcher's window the player went to themselves, shown in place of the one offered.</param>
+        private void ShowPendingWindow(LaunchPrompt? picked = null)
+        {
+            if ((picked ?? _pendingWindow) is not LaunchPrompt w || !LaunchMonitor.IsAlive(w.Hwnd)) return;
             _surfaced = w.Hwnd;
             _surfacedAt = DateTime.UtcNow;
             if (_relayed is { Native: false }) { _relayed = null; GpPromptCard.Visibility = Visibility.Collapsed; }
@@ -506,6 +679,7 @@ namespace Scarlett.Surfaces
             _surfacedInFront = LaunchMonitor.Surface(w.Hwnd);
             GpHint.Text = L10n.Format("Message0UseTouchControllerYReturns", w.Owner);
             GpHint.Visibility = Visibility.Visible;
+            DesktopControlsService.LoadingScreenChanged(); // a launcher in the game's folder counts as the game, and may need the pointer
             DebugLogger.Log($"[Launch] showing {w.Owner} window \"{w.Title}\" (in front: {_surfacedInFront})");
         }
 
@@ -526,6 +700,9 @@ namespace Scarlett.Surfaces
                 if (_surfacedInFront) DebugLogger.Log($"[Launch] {g.Name}: the shown window has the foreground now");
                 return;
             }
+            // A question the launcher asks while its window is shown opens in a window of its own: the shown one is topmost
+            // and would cover it.
+            if (front != _surfaced && LaunchMonitor.SameProcess(front, _surfaced) && _raised.Add(front)) LaunchMonitor.SetTopmost(front, true);
             if (DateTime.UtcNow - _surfacedAt <= TimeSpan.FromSeconds(1)) return;
             if (front == hwnd || (_loadingSurface != null && front == _loadingSurface.Handle))
             {
@@ -650,10 +827,14 @@ namespace Scarlett.Surfaces
         {
             if (_surfaced == IntPtr.Zero) return;
             LaunchMonitor.Unsurface(_surfaced);
-            _leftSurfaced = _surfaced;
+            _leftSurfaced.Add(_surfaced);
+            foreach (var window in _raised) LaunchMonitor.Unsurface(window);
+            _leftSurfaced.UnionWith(_raised);
+            _raised.Clear();
             _surfaced = IntPtr.Zero;
             _surfacedInFront = false;
             GpHint.Visibility = Visibility.Collapsed;
+            DesktopControlsService.LoadingScreenChanged();
         }
     }
 }

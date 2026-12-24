@@ -35,9 +35,12 @@ namespace Scarlett.Services
 
         // Settings the hardware can't report back, remembered here
         private static int _chargeLimit = 100;
+        private static Devices.ChargeLimitAnswers _chargeAnswers = new(null);
         private static int? _brightness;
         private static DateTime _brightnessRead;
-        private static int _brightnessSet; // counts the widget's changes, so a slow read doesn't put back the value from before one
+        private static int _brightnessSet; // counts the changes, so a slow read doesn't put back the value from before one
+        private static int _brightnessSent; // the change last sent to the screen (SendBrightness)
+        private static readonly object BrightnessGate = new();
 
         private static volatile WidgetTheme? _theme;
 
@@ -51,6 +54,9 @@ namespace Scarlett.Services
             get => _theme;
             set => _theme = value;
         }
+
+        /// <summary>A charge limit shown as set was refused after all (a Legion Go answers later) and is put back. Raised on the UI thread.</summary>
+        internal static event Action? ChargeLimitRefused;
 
         /// <summary>Raised by the "menu" command: acts like a Command Center button press.</summary>
         public static event Action? MenuRequested;
@@ -80,6 +86,7 @@ namespace Scarlett.Services
             }
             _ui = ui;
             _chargeLimit = SettingsStore.Data.ChargeLimit is int c and > 0 ? c : 100;
+            _chargeAnswers = new(SettingsStore.Data.ChargeLimit);
 
             _watcher = new FileSystemWatcher(_dir, "cmd-*.json") { NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite, EnableRaisingEvents = true };
             _watcher.Created += (_, _) => ui.TryEnqueue(ProcessCommands);
@@ -169,6 +176,17 @@ namespace Scarlett.Services
             _ = Task.Run(WriteState);
         }
 
+        /// <summary>The device answered a charge limit written earlier: one it refused goes back to the last it took.</summary>
+        private static void ChargeLimitAnswered(int number, int percent, bool took)
+        {
+            if (!_chargeAnswers.GoesBack(number, percent, took)) return;
+            _chargeLimit = _chargeAnswers.Taken is int c and > 0 ? c : 100;
+            SettingsStore.Data.ChargeLimit = _chargeAnswers.Taken;
+            SettingsStore.Save();
+            _ = Task.Run(WriteState);
+            ChargeLimitRefused?.Invoke();
+        }
+
         private static void Execute(JsonObject c)
         {
             string type = (string?)c["t"] ?? "";
@@ -178,6 +196,7 @@ namespace Scarlett.Services
             {
                 _widgetRunning = true;
                 _widgetLookedAt = Environment.TickCount64;
+                BrightnessMayHaveMoved();
                 GameBarShown?.Invoke();
                 return;
             }
@@ -256,9 +275,8 @@ namespace Scarlett.Services
                     break;
                 case "brightness":
                     if (DeviceProfile.IsLivingRoom || _brightness == null) break;
-                    _brightness = Math.Clamp((int?)c["v"] ?? 50, 0, 100);
-                    Interlocked.Increment(ref _brightnessSet);
-                    _ = Task.Run(() => ScreenBrightness.Set(_brightness.Value));
+                    ChooseBrightness((int?)c["v"] ?? 50);
+                    _ = Task.Run(SendBrightness);
                     break;
                 case "volume":
                     Audio.SetVolume(Math.Clamp((int?)c["v"] ?? 50, 0, 100) / 100f);
@@ -273,7 +291,8 @@ namespace Scarlett.Services
                 {
                     if (!PowerService.Supported) break;
                     int v = (int?)c["v"] ?? 100;
-                    if (Handheld.Current.ChargeLimit?.Set(v) == true) { _chargeLimit = v; SettingsStore.Data.ChargeLimit = v; SettingsStore.Save(); }
+                    int number = 0; // set below, before an answer can come: it is handled on this thread
+                    if (Handheld.Current.ChargeLimit?.Set(v, took => _ui?.TryEnqueue(() => ChargeLimitAnswered(number, v, took))) == true) { number = _chargeAnswers.Send(); _chargeLimit = v; SettingsStore.Data.ChargeLimit = v; SettingsStore.Save(); }
                     else _lastError = "Couldn't set the charge limit";
                     break;
                 }
@@ -312,7 +331,7 @@ namespace Scarlett.Services
                     {
                         var result = await FpsService.SetupAsync();
                         // Working now shows as the setup row going away, not in the widget's error line.
-                        if (result is FpsSetupResult r && r != FpsSetupResult.Ready && FpsSetupMessage(r) is { } message) _lastError = message;
+                        if (result is FpsSetupOutcome r && r.Result != FpsSetupResult.Ready && FpsSetupMessage(r) is { } message) _lastError = message;
                         WriteState();
                     });
                     break;
@@ -382,18 +401,25 @@ namespace Scarlett.Services
         }
 
         /// <summary>What the player is told after the frame counter's setup (null when it waits for a sign-out: the caller says that its own way).</summary>
-        internal static string? FpsSetupMessage(FpsSetupResult result) => result switch
+        internal static string? FpsSetupMessage(FpsSetupOutcome outcome) => outcome.Result switch
         {
             FpsSetupResult.Ready => L10n.Get("FrameCounterOn"),
             FpsSetupResult.Declined => L10n.Get("FrameCounterSetupDeclined"),
-            FpsSetupResult.Failed => L10n.Get("FrameCounterSetupNoAccess"),
+            FpsSetupResult.Failed => outcome.Problem switch
+            {
+                FpsSetupProblem.Stopped => L10n.Get("FrameCounterSetupStopped"),
+                FpsSetupProblem.Refused => L10n.Get("FrameCounterSetupRefused"),
+                FpsSetupProblem.StillRefused => L10n.Get("FrameCounterSetupStillRefused"),
+                FpsSetupProblem.Busy => L10n.Get("FrameCounterSetupBusy"),
+                _ => L10n.Get("FrameCounterSetupOther"),
+            },
             _ => null,
         };
 
         private static JsonObject Gfx()
         {
             var g = AmdGraphics.Read();
-            static JsonObject F(AmdGraphics.Feature f) => new() { ["sup"] = f.Supported, ["on"] = f.On, ["sharp"] = f.Sharpness, ["min"] = f.Min, ["max"] = f.Max };
+            static JsonObject F(AmdGraphics.Feature f) => new() { ["sup"] = f.Supported || f.Waiting, ["on"] = f.Wanted, ["sharp"] = f.Sharpness, ["min"] = f.Min, ["max"] = f.Max };
             var l = g.FrameLimit;
             // While Scarlett's own limiter paces the game in front the driver's limit is off: the limit shown is the library's.
             var limiter = FrameLimiter.GameLimiter.Front;
@@ -595,6 +621,47 @@ namespace Scarlett.Services
 
         private static readonly object WriteGate = new();
 
+        private static void ChooseBrightness(int percent)
+        {
+            _brightness = Math.Clamp(percent, 0, 100);
+            Interlocked.Increment(ref _brightnessSet);
+        }
+
+        /// <summary>
+        /// The brightness chosen last, to the screen: one write at a time, so an older one never lands after it. Nothing to
+        /// do when an earlier write took it already.
+        /// </summary>
+        private static void SendBrightness()
+        {
+            lock (BrightnessGate)
+            {
+                int change = Volatile.Read(ref _brightnessSet); // before the value: that is at least as new
+                if (change == _brightnessSent || _brightness is not int percent) return;
+                _brightnessSent = change;
+                ScreenBrightness.Set(percent);
+            }
+        }
+
+        /// <summary>
+        /// A level from the menu's sliders, on their own worker (LevelSends): returns once it is at the screen or Windows.
+        /// Apart from <see cref="Run"/>, whose error is that of the command on the UI thread.
+        /// </summary>
+        internal static void SetLevel(bool brightness, int level)
+        {
+            DebugLogger.Log($"[Widget] slider: {(brightness ? "brightness" : "volume")} {level}");
+            try
+            {
+                if (!brightness) Audio.SetVolume(Math.Clamp(level, 0, 100) / 100f);
+                else if (!DeviceProfile.IsLivingRoom && _brightness != null)
+                {
+                    ChooseBrightness(level);
+                    SendBrightness();
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Widget] slider failed: {ex.Message}"); }
+            _ = Task.Run(WriteState);
+        }
+
         /// <summary>Run a Command Center command from inside Scarlett (the in-game menu uses the same commands as the widget).</summary>
         public static string? Run(JsonObject cmd)
         {
@@ -640,6 +707,34 @@ namespace Scarlett.Services
             // Round-trip through text: values built in memory (JsonValue<int>) can't be read back as double,
             // parsed ones can be read as any number type (the widget always got parsed JSON).
             lock (WriteGate) return (JsonObject)JsonNode.Parse(BuildState(displayWindow, microphone).ToJsonString())!;
+        }
+
+        /// <summary>
+        /// A menu or the widget opens: the brightness is read again now, as Windows' own slider, a key or another app may
+        /// have changed it since (it is otherwise read every 30 s). A press would step from the value shown, so a stale one
+        /// would make the screen jump. <paramref name="changed"/> runs, on a pool thread, only when it had moved.
+        /// </summary>
+        internal static void BrightnessMayHaveMoved(Action? changed = null)
+        {
+            if (DeviceProfile.IsLivingRoom || _brightness == null) return; // not shown, or read by the first state
+            ReadBrightnessSoon(changed);
+        }
+
+        /// <summary>
+        /// Reads the brightness on a pool thread: a WMI query (tens to hundreds of ms), so the state a menu or the widget
+        /// waits for on opening isn't held up. A change made here meanwhile wins.
+        /// </summary>
+        private static void ReadBrightnessSoon(Action? changed = null)
+        {
+            _brightnessRead = DateTime.UtcNow;
+            int seen = Volatile.Read(ref _brightnessSet);
+            _ = Task.Run(() =>
+            {
+                var now = ScreenBrightness.Get();
+                if (now == null || now == _brightness || seen != Volatile.Read(ref _brightnessSet)) return;
+                _brightness = now;
+                changed?.Invoke();
+            });
         }
 
         /// <summary>Whether the default recording device is muted, read now; null while there is none (as sys.micMute says it).</summary>
@@ -703,17 +798,7 @@ namespace Scarlett.Services
                     {
                         _brightnessRead = DateTime.UtcNow;
                         if (_brightness == null) _brightness = ScreenBrightness.Get(); // the first time: the widget's brightness row depends on it
-                        else
-                        {
-                            // A WMI query (tens to hundreds of ms): off this write, so the state the widget waits for on
-                            // opening isn't held up. This write keeps the last value; the next one has the new.
-                            int seen = _brightnessSet;
-                            _ = Task.Run(() =>
-                            {
-                                var now = ScreenBrightness.Get();
-                                if (now != null && seen == Volatile.Read(ref _brightnessSet)) _brightness = now;
-                            });
-                        }
+                        else ReadBrightnessSoon(); // this write keeps the last value; the next one has the new
                     }
                     var control = PowerService.ControlStatus;
                     var state = new JsonObject
@@ -838,10 +923,12 @@ namespace Scarlett.Services
             internal static Draw? LastDraw => _lastDraw;
 
             private static long _idle, _kernel, _user;
-            private static PerformanceCounter? _apu;
-            private static List<PerformanceCounter> _gpu = new();
-            private static DateTime _gpuRefreshed;
-            private static bool _gpuRefreshing;
+            private static readonly ApuPowerMeter ApuMeter = new();
+            private static PdhReading? _gpu;
+            private static DateTime _gpuTried;
+            private static bool _gpuOpening;
+            /// <summary>The last reading, kept for one that fails: a whole sample can be refused when an engine came or went.</summary>
+            private static int? _gpuLast;
 
             private static JsonObject Read()
             {
@@ -894,57 +981,53 @@ namespace Scarlett.Services
                 return first || total <= 0 ? null : (int)Math.Round(100.0 * (total - di) / total);
             }
 
-            private static double? ApuWatts()
-            {
-                try
-                {
-                    _apu ??= new PerformanceCounter("Energy Meter", "Power", "apu power", readOnly: true);
-                    return Math.Round(_apu.NextValue() / 1000.0, 1);
-                }
-                catch { _apu = null; return null; }
-            }
+            private static double? ApuWatts() => ApuMeter.Watts() is double watts ? Math.Round(watts, 1) : null;
 
-            /// <summary>Under <see cref="Gate"/>. Until the first list of counters is ready: null.</summary>
+            /// <summary>
+            /// The load of all 3D engines together, under <see cref="Gate"/>. One query reads every process's engines, new
+            /// ones too. Until it is open: null. A reading that fails after a good one gives the good one, once.
+            /// </summary>
             private static int? GpuPercent()
             {
                 try
                 {
-                    // The list of 3D engines is renewed every 10 s (processes come and go) in the background: listing
-                    // them walks every process's engines and can take a few hundred ms, which held up the state the
-                    // widget waits for on opening. Meanwhile the current counters keep reading.
-                    if (DateTime.UtcNow - _gpuRefreshed > TimeSpan.FromSeconds(10) && !_gpuRefreshing)
+                    if (_gpu == null)
                     {
-                        _gpuRefreshing = true;
-                        _ = Task.Run(RefreshGpuCounters);
+                        // Opened in the background: finding the engines can take a few hundred ms, which held up the state
+                        // the widget waits for on opening. Refused, or broken since: tried again after 10 s.
+                        if (DateTime.UtcNow - _gpuTried > TimeSpan.FromSeconds(10) && !_gpuOpening)
+                        {
+                            _gpuOpening = true;
+                            _ = Task.Run(OpenGpuCounter);
+                        }
+                        return null;
                     }
-                    if (_gpu.Count == 0) return null;
-                    float sum = 0;
-                    foreach (var c in _gpu) { try { sum += c.NextValue(); } catch { } }
-                    return (int)Math.Round(Math.Min(100, sum));
+                    if (_gpu.Collect())
+                    {
+                        // Only the 3D engines, whatever PDH made of the wildcard.
+                        int? now = _gpu.Sum(0, "engtype_3D") is double sum ? (int)Math.Round(Math.Min(100, sum)) : null;
+                        (int? shown, _gpuLast) = (now ?? _gpuLast, now);
+                        return shown;
+                    }
+                    _gpu.Dispose();
+                    _gpu = null;
+                    _gpuLast = null;
+                    _gpuTried = DateTime.UtcNow;
+                    return null;
                 }
                 catch { return null; }
             }
 
-            private static void RefreshGpuCounters()
+            private static void OpenGpuCounter()
             {
-                List<PerformanceCounter>? fresh = null;
-                try
-                {
-                    var cat = new PerformanceCounterCategory("GPU Engine");
-                    fresh = cat.GetInstanceNames().Where(n => n.EndsWith("engtype_3D", StringComparison.OrdinalIgnoreCase))
-                               .Select(n => new PerformanceCounter("GPU Engine", "Utilization Percentage", n, readOnly: true)).ToList();
-                    foreach (var c in fresh) c.NextValue(); // a counter's first reading is always 0: the next one is real
-                }
+                PdhReading? fresh = null;
+                try { fresh = PdhReading.Open(@"\GPU Engine(*engtype_3D)\Utilization Percentage"); }
                 catch { }
                 lock (Gate)
                 {
-                    if (fresh != null)
-                    {
-                        foreach (var c in _gpu) c.Dispose();
-                        _gpu = fresh;
-                    }
-                    _gpuRefreshed = DateTime.UtcNow;
-                    _gpuRefreshing = false;
+                    _gpu = fresh;
+                    _gpuTried = DateTime.UtcNow;
+                    _gpuOpening = false;
                 }
             }
 
@@ -1162,7 +1245,11 @@ namespace Scarlett.Services
 
         private static class Audio
         {
-            [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] private class MMDeviceEnumerator { }
+            // No coclass declaration of its own: the runtime allows one ComImport class per coclass per process
+            // (keyed by namespace and simple name), and a second MMDeviceEnumerator here made whichever activated
+            // second throw at `new` — which took the output-device picker down with it, since the bridge reads the
+            // volume on every state write and usually activates first. AudioOutput.MMDeviceEnumerator is the app's
+            // one copy. The interfaces below may repeat and are reached by IID, so keeping them local is fine.
 
             [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
             private interface IMMDeviceEnumerator
@@ -1204,7 +1291,7 @@ namespace Scarlett.Services
             {
                 try
                 {
-                    var e = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+                    var e = (IMMDeviceEnumerator)new AudioOutput.MMDeviceEnumerator();
                     if (e.GetDefaultAudioEndpoint(capture ? 1 /* capture */ : 0 /* render */, 1 /* multimedia */, out var dev) != 0) return null;
                     var iid = typeof(IAudioEndpointVolume).GUID;
                     return dev.Activate(ref iid, 23 /* CLSCTX_ALL */, IntPtr.Zero, out var o) == 0 ? o as IAudioEndpointVolume : null;

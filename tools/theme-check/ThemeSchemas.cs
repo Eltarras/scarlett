@@ -445,6 +445,8 @@ namespace Scarlett.Authoring
             PropertyKind.Integer => new JsonObject { ["type"] = "integer", ["minimum"] = 1 },
             PropertyKind.Bool => new JsonObject { ["type"] = "boolean" },
             PropertyKind.Scale => Ref("scale"),
+            PropertyKind.Integer => new JsonObject { ["type"] = "integer", ["minimum"] = 0, ["maximum"] = 10 },
+            PropertyKind.Boolean => new JsonObject { ["type"] = "boolean" },
             PropertyKind.Length => Ref("length"),
             PropertyKind.Lengths => Ref("lengths"),
             PropertyKind.Thickness => Ref("thickness"),

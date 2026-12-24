@@ -78,31 +78,33 @@ namespace Scarlett.Theming
     {
         /// <summary>
         /// Multiplies every duration (and divides speeds). 0 = no motion: the theme's <see cref="ThemeScale"/>, or 0 while
-        /// Windows' "Animation effects" is off (<see cref="WindowsAnimations"/>).
+        /// the player's Reduce motion is on (<see cref="Reduced"/>).
         /// </summary>
-        public static double Scale => WindowsAnimations ? ThemeScale : 0;
+        public static double Scale => Reduced ? 0 : ThemeScale;
 
         /// <summary>The theme's <c>motionScale</c> token.</summary>
         public static double ThemeScale { get; internal set; } = 1.0;
 
         /// <summary>
-        /// Windows' Settings → Accessibility → Visual effects → Animation effects (Appearance follows it). Off makes
-        /// <see cref="Scale"/> 0. Motion set up before a change keeps its timing until it is set up again; what reads
-        /// <see cref="Scale"/> as it plays (a <see cref="Controls.FitText"/>) follows <see cref="Changed"/>.
+        /// Settings → Appearance → Reduce motion (Appearance sets it from the saved setting). On makes <see cref="Scale"/>
+        /// 0. Scarlett's own setting, not Windows' "Animation effects": that one is off on many devices whose owners
+        /// still want Scarlett to move. Motion set up before a change keeps its timing until it is set up again (the row
+        /// builds the shell again); what reads <see cref="Scale"/> as it plays (a <see cref="Controls.FitText"/>) follows
+        /// <see cref="Changed"/>.
         /// </summary>
-        public static bool WindowsAnimations
+        public static bool Reduced
         {
-            get => _windowsAnimations;
+            get => _reduced;
             internal set
             {
-                if (_windowsAnimations == value) return;
-                _windowsAnimations = value;
+                if (_reduced == value) return;
+                _reduced = value;
                 Changed?.Invoke();
             }
         }
-        private static bool _windowsAnimations = true;
+        private static bool _reduced;
 
-        /// <summary>Raised on the UI thread when <see cref="Scale"/> changes while Scarlett runs (Windows' setting).</summary>
+        /// <summary>Raised on the UI thread when <see cref="Scale"/> changes while Scarlett runs (Reduce motion).</summary>
         public static event Action? Changed;
 
         // The durations' and speeds' values before Scale: what a theme sets (durationQuick … durationSlow in
@@ -177,6 +179,10 @@ namespace Scarlett.Theming
             public static double QuickSliderKnobSize { get; internal set; } = 14;
             /// <summary>A Wide slider tile's bar, under its thumb.</summary>
             public static double QuickSliderBarHeight { get; internal set; } = 6;
+            /// <summary>The column with the brightness and volume sliders, down the left of Quick access and of the in-game menu.</summary>
+            public static double LevelColumnWidth { get; internal set; } = 52;
+            /// <summary>How wide each of its sliders' tracks is.</summary>
+            public static double LevelTrackWidth { get; internal set; } = 14;
             public static double BoardMinColumn { get; internal set; } = 340;
             public static double BoardMaxColumn { get; internal set; } = 520;
             public static double BoardColumnGap { get; internal set; } = 20;

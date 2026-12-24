@@ -94,6 +94,20 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void HomeRowFocusOptionsResolveAndDefaultToOff()
+        {
+            var (defaultPlan, defaultProblems) = Resolve("""{ "type": "carousel", "items": "home.games" }""");
+            Assert.Empty(defaultProblems);
+            Assert.Null(defaultPlan!.Root.FocusAnchor);
+            Assert.False(defaultPlan.Root.ShowFocusTitle);
+
+            var (plan, problems) = Resolve("""{ "type": "carousel", "items": "home.games", "focusAnchor": 2, "showFocusTitle": true }""");
+            Assert.Empty(problems);
+            Assert.Equal(2, plan!.Root.FocusAnchor);
+            Assert.True(plan.Root.ShowFocusTitle);
+        }
+
+        [Fact]
         public void HomeRowScalingIsResolvedAndClamped()
         {
             var (plan, problems) = Resolve("""

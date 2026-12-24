@@ -22,7 +22,7 @@ namespace Scarlett.Services.Library
 
         private static List<Game> _games = new();
         private static Dictionary<string, long> _played = new(); // our own launch times, key → unix seconds
-        private static readonly SemaphoreSlim _scanLock = new(1, 1);
+        private static readonly ScanTurns _scans = new();
         private static readonly List<FileSystemWatcher> _watchers = new();
         private static Timer? _debounce;
 
@@ -38,6 +38,9 @@ namespace Scarlett.Services.Library
 
         /// <summary>Apps (Library → Apps): software installed through Steam, plus apps added by hand.</summary>
         public static IReadOnlyList<Game> Apps => Current().Apps;
+
+        /// <summary>What the last scan (or the cache) found in the stores.</summary>
+        internal static IReadOnlyList<Game> Scanned => _games;
 
         public static bool IsHidden(Game g) => SettingsStore.Data.HiddenGames.Contains(g.Key);
 
@@ -83,6 +86,7 @@ namespace Scarlett.Services.Library
                 var scanned = _games;
                 var all = scanned.Concat(ManualLibrary.Entries).Concat(EmulatedLibrary.Entries).ToList();
                 GameNames.Apply(all);
+                ApplyLearnedPrograms(all);
                 var games = scanned.Where(g => !g.IsApp).Concat(ManualLibrary.Entries.Where(e => !e.IsApp)).Concat(EmulatedLibrary.Entries).ToList();
                 var apps = scanned.Where(g => g.IsApp).Concat(ManualLibrary.Entries.Where(e => e.IsApp)).ToList();
                 var hidden = all.Where(IsHidden).OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -160,7 +164,7 @@ namespace Scarlett.Services.Library
         {
             ManualLibrary.Remove(g.Key);
             EmulatedLibrary.Remove(g.Key);
-            if (SettingsStore.Data.GameLaunchOptions.Remove(g.Key)) SettingsStore.Save();
+            if (SettingsStore.Data.GameLaunchOptions.Remove(g.Key) | SettingsStore.Data.GameBehindScarlett.Remove(g.Key)) SettingsStore.Save();
             Notify();
         }
 
@@ -175,11 +179,10 @@ namespace Scarlett.Services.Library
         {
             try
             {
-                if (File.Exists(PlayedPath))
-                    _played = JsonSerializer.Deserialize(File.ReadAllText(PlayedPath), ScarlettJsonContext.Default.DictionaryStringInt64) ?? new();
-                if (File.Exists(CachePath))
-                    _games = JsonSerializer.Deserialize(File.ReadAllText(CachePath), ScarlettJsonContext.Default.ListGame) ?? new();
+                _played = SafeFile.Read(PlayedPath, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.DictionaryStringInt64)) ?? new();
+                _games = SafeFile.Read(CachePath, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.ListGame)) ?? new();
                 GameNames.Apply(_games);
+                ApplyLearnedPrograms(_games);
                 foreach (var m in ManualLibrary.Entries.Concat(EmulatedLibrary.Entries))
                     if (_played.TryGetValue(m.Key, out var t)) m.LastPlayed = t;
                 Interlocked.Increment(ref _generation);
@@ -191,20 +194,25 @@ namespace Scarlett.Services.Library
             }
         }
 
-        public static async Task RefreshAsync()
+        /// <summary>Re-scan the stores. While a scan runs, another follows it (<see cref="ScanTurns"/>): it may have passed what changed.</summary>
+        public static Task RefreshAsync() =>
+            DevPreview.FrozenHome ? Task.CompletedTask // demo recording: keep the copied library
+            : _scans.Ask(ScanAsync);
+
+        private static async Task ScanAsync()
         {
-            if (DevPreview.FrozenHome) return; // demo recording: keep the copied library
-            if (!await _scanLock.WaitAsync(0)) return; // a scan is already running
+            await _scans.WaitAsync();
             try
             {
                 var sw = Stopwatch.StartNew();
-                var scanned = await Task.Run(GameSources.ScanAll);
+                var scanned = await Task.Run(() => GameSources.ScanAll(_games));
                 GameDisplayName.Recheck(); // name the scan from Steam's file as it is now
                 GameNames.Apply(scanned);
+                ApplyLearnedPrograms(scanned);
                 foreach (var g in scanned)
                     if (_played.TryGetValue(g.Key, out var ours) && ours > g.LastPlayed) g.LastPlayed = ours;
 
-                bool changed = !SameLibrary(_games, scanned);
+                bool changed = !LibraryCatalog.SameScan(_games, scanned);
                 _games = scanned;
                 Interlocked.Increment(ref _generation); // new objects even when nothing changed: the lists hand these out
                 DebugLogger.Log($"[Library] scan done in {sw.ElapsedMilliseconds} ms: {scanned.Count} games, changed={changed}");
@@ -217,7 +225,7 @@ namespace Scarlett.Services.Library
             }
             finally
             {
-                _scanLock.Release();
+                _scans.Done();
             }
         }
 
@@ -226,7 +234,11 @@ namespace Scarlett.Services.Library
         /// shortcut started directly), so the loading screen can follow what that process starts.
         /// </summary>
         /// <param name="say">Tells the loading screen a step before the game starts (signing Steam in to the game's account).</param>
-        public static async Task<int?> LaunchAsync(Game game, Action<string>? say = null)
+        /// <param name="refused">
+        /// Legendary didn't start the game, and why. It signs in and looks for an update first, so this can come seconds
+        /// after this returns, on another thread. Not called for a game the Epic launcher can start instead: that is tried.
+        /// </param>
+        internal static async Task<int?> LaunchAsync(Game game, Action<string>? say = null, Action<Downloads.LegendaryRefusal>? refused = null)
         {
             var options = GameLaunchOptions.Get(game);
             if (options != null && !GameLaunchOptions.Supports(game))
@@ -245,11 +257,13 @@ namespace Scarlett.Services.Library
             }
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             _played[game.Key] = now;
-            game.LastPlayed = now;
-            foreach (var m in ManualLibrary.Entries.Concat(EmulatedLibrary.Entries)) if (m.Key == game.Key) m.LastPlayed = now;
+            LibraryCatalog.MarkPlayed(game, _games.Concat(ManualLibrary.Entries).Concat(EmulatedLibrary.Entries), now);
             Save();
             DebugLogger.Log($"[Library] launch {game.Key} via {game.LaunchKind}: {game.LaunchTarget}");
             PlayStats.Started(game, viaLegendary: game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled);
+            // Record who started whom from the moment of the launch: a launcher that hands over and exits between two
+            // polls is otherwise gone before anything can follow it (ProcessLineage).
+            ProcessLineage.EnsureRecording();
 
             if (game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled)
             {
@@ -257,18 +271,27 @@ namespace Scarlett.Services.Library
                 if (options != null)
                 {
                     var result = await Downloads.Legendary.RunAsync(GameLaunchOptions.LegendaryCommand(game, options));
-                    if (result.Code != 0) throw new InvalidOperationException(L10n.Get("LegendaryLaunchOptionsFailed"));
+                    if (Downloads.LegendaryLaunchCheck.Read(result.Code, result.Output) is { } reason)
+                    {
+                        DebugLogger.Log($"[Library] Legendary didn't start {game.Key}: {reason}");
+                        // Only the reasons that have nothing to do with the options have a message of their own.
+                        if (reason == Downloads.LegendaryRefusal.Other || game.LaunchKind == LaunchKind.Uri)
+                            throw new InvalidOperationException(L10n.Get("LegendaryLaunchOptionsFailed"));
+                        refused?.Invoke(reason);
+                        return null;
+                    }
                     Notify();
                     return null;
                 }
                 _ = Downloads.Legendary.RunAsync($"launch {game.SourceId}").ContinueWith(t =>
                 {
-                    if (t.IsFaulted || t.Result.Code != 0)
-                    {
-                        DebugLogger.Log("[Library] Legendary launch failed");
-                        if (game.LaunchKind == LaunchKind.Uri)
-                            _ = Windows.System.Launcher.LaunchUriAsync(new Uri(game.LaunchTarget));
-                    }
+                    var reason = t.IsCompletedSuccessfully
+                        ? Downloads.LegendaryLaunchCheck.Read(t.Result.Code, t.Result.Output) : Downloads.LegendaryRefusal.Other;
+                    if (reason == null) return;
+                    DebugLogger.Log($"[Library] Legendary didn't start {game.Key}: {reason}");
+                    if (game.LaunchKind == LaunchKind.Uri)
+                        _ = Windows.System.Launcher.LaunchUriAsync(new Uri(game.LaunchTarget));
+                    else refused?.Invoke(reason.Value);
                 });
                 Notify();
                 return null;
@@ -326,14 +349,69 @@ namespace Scarlett.Services.Library
         }
 
         /// <summary>
-        /// Note the program a game or app added by hand turned out to run as (see <see cref="Game.RunsAs"/>), so it's
-        /// recognised from now on: for the in-game menu, time played, and closing it.
+        /// The program a store game turned out to run as (see <see cref="Game.RunsAs"/>), applied to every scan, so a
+        /// library refresh doesn't undo it. Manual entries carry their own (ManualLibrary); this is for the rest. A
+        /// stored program whose file is gone, or learned under a folder the game has since moved from, is dropped and
+        /// the entry with it: the game is recognised by its folder again, wherever it is installed now.
+        /// </summary>
+        private static void ApplyLearnedPrograms(IEnumerable<Game> games)
+        {
+            foreach (var g in games)
+            {
+                if (g.Source == GameSource.Manual) continue;
+                if (g.RunsAs is string learned && !RunsAsStillHolds(g, learned))
+                {
+                    g.RunsAs = null; // moved or reinstalled: the old program says nothing about the game now
+                    DebugLogger.Log($"[Library] {g.Key}: {learned} is gone or from another install; forgetting what it ran as");
+                }
+                if (g.RunsAs != null || !SettingsStore.Data.GameRunsAs.TryGetValue(g.Key, out var saved)) continue;
+                bool holds = SplitRunsAs(saved, out var folder, out var program) && RunsAsStillHolds(g, program, folder);
+                if (holds) g.RunsAs = program;
+                else { SettingsStore.Data.GameRunsAs.Remove(g.Key); SettingsStore.Save(); }
+            }
+        }
+
+        /// <summary>
+        /// Whether a stored RunsAs still says something about the game: the file it names is there, and it was learned
+        /// under the folder the game is installed in now (an entry from before folders were kept has none to compare).
+        /// </summary>
+        private static bool RunsAsStillHolds(Game g, string program, string? learnedFolder = null)
+        {
+            if (!File.Exists(program)) return false;
+            if (string.IsNullOrEmpty(learnedFolder)) return true;
+            return string.Equals(learnedFolder, GameIdentity.Folder(g) ?? "", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Splits a stored RunsAs — the folder it was learned under and the program, "|" apart ("|" cannot appear in a
+        /// Windows path) — or a bare program from before folders were kept. False when nothing is left of the program.
+        /// </summary>
+        private static bool SplitRunsAs(string saved, out string? folder, out string program)
+        {
+            int bar = saved.IndexOf('|');
+            if (bar < 0) { folder = null; program = saved; }
+            else { folder = saved[..bar]; program = saved[(bar + 1)..]; }
+            return program.Length > 0;
+        }
+
+        /// <summary>
+        /// Note the program a game turned out to run as (see <see cref="Game.RunsAs"/>), so it's recognised from now
+        /// on: for the in-game menu, time played, and closing it. A store game a launcher installed outside its
+        /// store's folder is known by this alone; it is kept in settings, applied to every scan.
         /// </summary>
         public static void RememberProgram(Game game, string program)
         {
-            if (game.Source != GameSource.Manual || string.Equals(game.RunsAs, program, StringComparison.OrdinalIgnoreCase)) return;
+            if (string.Equals(game.RunsAs, program, StringComparison.OrdinalIgnoreCase)) return;
             game.RunsAs = program;
-            ManualLibrary.SetRunsAs(game.Key, program);
+            foreach (var g in _games) if (g.Key == game.Key) g.RunsAs = program; // the library's copy too (see MarkPlayed)
+            if (game.Source == GameSource.Manual) ManualLibrary.SetRunsAs(game.Key, program);
+            else
+            {
+                // Kept with the game's folder when it was learned: a game moved or reinstalled elsewhere isn't
+                // recognised by the old copy's program any more (see ApplyLearnedPrograms).
+                SettingsStore.Data.GameRunsAs[game.Key] = (GameIdentity.Folder(game) ?? "") + "|" + program;
+                SettingsStore.Save();
+            }
             DebugLogger.Log($"[Library] {game.Key} runs as {program}");
             Notify();
         }
@@ -343,19 +421,14 @@ namespace Scarlett.Services.Library
         {
             try
             {
-                File.WriteAllText(CachePath, JsonSerializer.Serialize(_games, ScarlettJsonContext.Default.ListGame));
-                File.WriteAllText(PlayedPath, JsonSerializer.Serialize(_played, ScarlettJsonContext.Default.DictionaryStringInt64));
+                SafeFile.Write(CachePath, JsonSerializer.Serialize(_games, ScarlettJsonContext.Default.ListGame));
+                SafeFile.Write(PlayedPath, JsonSerializer.Serialize(_played, ScarlettJsonContext.Default.DictionaryStringInt64));
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Library] save failed: {ex.Message}");
             }
         }
-
-        private static bool SameLibrary(List<Game> a, List<Game> b) =>
-            a.Count == b.Count &&
-            a.Select(g => g.Key + "|" + g.Name + "|" + g.StoreName + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s)
-             .SequenceEqual(b.Select(g => g.Key + "|" + g.Name + "|" + g.StoreName + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s));
 
         /// <summary>Watch store folders so installs/uninstalls show up without a restart.</summary>
         private static void EnsureWatchers()

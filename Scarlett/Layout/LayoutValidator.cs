@@ -475,6 +475,10 @@ namespace Scarlett.Layout
             }
             if (node.Properties.ContainsKey("tileAlign"))
                 context.Error(node.Path + ".tileAlign", "Only Home's own row supports \"tileAlign\".");
+            if (node.Properties.ContainsKey("focusAnchor"))
+                context.Error(node.Path + ".focusAnchor", "Only Home's own row supports \"focusAnchor\".");
+            if (node.Properties.ContainsKey("showFocusTitle"))
+                context.Error(node.Path + ".showFocusTitle", "Only Home's own row supports \"showFocusTitle\".");
             if (drawable)
             {
                 CheckTemplateFields(node, "tile", tile, items!, context);
@@ -763,6 +767,13 @@ namespace Scarlett.Layout
                     return;
                 case PropertyKind.Scale:
                     if (!value.IsNumber) context.Error(path, "This scale must be a number.");
+                    return;
+                case PropertyKind.Integer:
+                    if (!value.IsNumber || value.Number < 0 || value.Number > 10 || value.Number != Math.Truncate(value.Number))
+                        context.Error(path, "This must be a whole number from 0 to 10.");
+                    return;
+                case PropertyKind.Boolean:
+                    if (value.Kind != ValueKind.Bool) context.Error(path, $"This must be true or false, not {value.Describe()}.");
                     return;
                 case PropertyKind.TypeSize:
                     NumberOrToken(value, TokenKind.TypeSize, path, context);

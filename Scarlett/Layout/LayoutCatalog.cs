@@ -24,6 +24,10 @@ namespace Scarlett.Layout
         Bool,
         /// <summary>A scale multiplier; the Home row clamps it to its safe range.</summary>
         Scale,
+        /// <summary>A whole number within a property's declared range.</summary>
+        Integer,
+        /// <summary>A JSON true/false value.</summary>
+        Boolean,
         /// <summary>A grid length: <c>auto</c>, <c>*</c>, <c>2*</c>, a number, or a measure token.</summary>
         Length,
         /// <summary>A list of grid lengths.</summary>
@@ -504,7 +508,7 @@ namespace Scarlett.Layout
             Node("carousel", NodeKind.Smart, false, true,
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template),
                     P("tileScale", PropertyKind.Scale), P("focusScale", PropertyKind.Scale), W("tileAlign", TileAlignBottom, TileAlignTop),
-                    P("spacing", PropertyKind.Number)),
+                    P("focusAnchor", PropertyKind.Integer), P("showFocusTitle", PropertyKind.Boolean), P("spacing", PropertyKind.Number)),
                 Steps, Buttons) with
             {
                 Availability = new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal)
@@ -514,6 +518,7 @@ namespace Scarlett.Layout
                         ["items"] = "home.games", ["selected"] = "home.selected", ["previous"] = "home.previous", ["next"] = "home.next",
                         ["activate"] = "home.open", ["x"] = "home.close", ["y"] = "home.suspend", ["tile"] = "home-tile",
                         ["tileScale"] = null, ["focusScale"] = null, ["tileAlign"] = null,
+                        ["focusAnchor"] = null, ["showFocusTitle"] = null,
                     },
                 },
             },
@@ -747,14 +752,16 @@ namespace Scarlett.Layout
                 new[]
                 {
                     Required("friends.select.previous"), Required("friends.select.next"), Place("friends.select"), Required("friends.play"),
-                    Optional("friends.profile"), Optional("friends.filter.previous"), Optional("friends.filter.next"), Other("friends.filter.set"),
+                    Optional("friends.profile"), Optional("friends.chat"), Optional("friends.filter.previous"), Optional("friends.filter.next"), Other("friends.filter.set"),
                 },
-                // The service chips above the list, the list (its own sections, rows and scrolling), and the panel beside it
+                // The page's name and counts (a layout may leave it out), the service chips, the list (its own sections, rows and scrolling), and the panel beside it
                 // with the friend's game and who they are, or the message while nobody is picked. The list is where the
-                // cursor is: Up and Down step the friends, A opens the game, Y the profile, LT and RT the filter.
+                // cursor is: Up and Down step the friends, A opens the game, X the conversation (in the
+                // panel), Y the profile, LT and RT the filter.
+                Part("friends.title"),
                 Part("friends.filters"),
                 Part("friends.list", true, "friends.select.previous", "friends.select.next", "friends.select", "friends.play", "friends.profile",
-                    "friends.filter.previous", "friends.filter.next"),
+                    "friends.chat", "friends.filter.previous", "friends.filter.next"),
                 Part("friends.spotlight")),
 
             // The game page. Its rows take the cursor: the buttons (Play and the gamepage.action buttons, or Pause and
@@ -787,10 +794,12 @@ namespace Scarlett.Layout
                     // "With a prompt", "when offered" and "while it shows" depend on the launch, not on the layout.
                     Required("launch.cancel"), Required("launch.prompt.previous"), Required("launch.prompt.next"),
                     Required("launch.prompt.answer"), Required("launch.window.show"), Required("launch.window.back"),
+                    // Offered on the hint line for a game without controller support; the game's options have it too.
+                    Optional("launch.mouse-controls"),
                 },
                 Part("launch.stage"), Part("launch.progress"),
                 Part("launch.prompt", true, "launch.prompt.previous", "launch.prompt.next", "launch.prompt.answer", "launch.cancel",
-                    "launch.window.show", "launch.window.back"),
+                    "launch.window.show", "launch.window.back", "launch.mouse-controls"),
                 Part("launch.hint")),
 
             // Settings' frame below its head: the categories in a column (the rail layout) or as tiles (the hub layout), each
@@ -833,7 +842,7 @@ namespace Scarlett.Layout
                 new[] { "livingroom.quick-settings", "livingroom.running-games", "livingroom.running-game.actions", "livingroom.display" },
                 new[]
                 {
-                    "livingroom.quick-settings.open", "livingroom.running-games.open", "livingroom.running-game.open", "livingroom.audio-output",
+                    "livingroom.quick-settings.open", "livingroom.running-games.open", "livingroom.running-game.open",
                     "livingroom.launcher-display", "livingroom.wifi", "livingroom.bluetooth", "livingroom.controllers", "livingroom.game.return",
                     "livingroom.game.ask-close", "livingroom.game.force-close", "livingroom.display.select", "livingroom.checkout.open",
                 }.Select(Optional).ToArray()),
@@ -963,6 +972,7 @@ namespace Scarlett.Layout
             "gameMenu.boardColumnGap", "gameMenu.boardCardGap", "gameMenu.cardPadX", "gameMenu.cardPadY", "gameMenu.settingsDetailHeight",
             "gameMenu.settingsTopPad", "gameMenu.quickAppIconSize", "gameMenu.quickAppTileWidth", "gameMenu.quickPowerTileHeight",
             "gameMenu.quickSliderKnobSize", "gameMenu.quickSliderBarHeight",
+            "gameMenu.levelColumnWidth", "gameMenu.levelTrackWidth",
             "achievementPopup.edge", "achievementPopup.side",
             "keyPicker.keySize", "keyPicker.gap",
             "shell.contentTop", "shell.contentBottom", "shell.bladeWidth", "shell.bladeCurve",

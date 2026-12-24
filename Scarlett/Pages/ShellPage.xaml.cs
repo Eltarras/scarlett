@@ -106,6 +106,7 @@ namespace Scarlett.Pages
             _storeFeed = session.StoreFeed;
             _gamePassFeed = session.GamePassFeed;
             _friendsFeed = session.FriendsFeed;
+            InitChat(session.ChatFeed);
             _contributions = session.Contributions;
             InitializeComponent();
             PlaceTabViews();
@@ -229,12 +230,12 @@ namespace Scarlett.Pages
             _gamePage = new GamePageSurface(this, _contributions, _libraryFeed, _storeFeed, new GamePageParts
             {
                 GamePageOverlay = GamePageOverlay, GpArtHost = GpArtHost, GpArt = GpArt, GpLogo = GpLogo, GpBack = GpBack, GpBackText = GpBackText,
-                GpTitle = GpTitle, GpStatus = GpStatus, GpChips = GpChips, GpActions = GpActions, GpPrimary = GpPrimary,
+                GpTitleBlock = GpTitleBlock, GpTitle = GpTitle, GpStatus = GpStatus, GpChips = GpChips, GpActions = GpActions, GpPrimary = GpPrimary,
                 GpPrimaryGlyph = GpPrimaryGlyph, GpPrimaryGlyphText = GpPrimaryGlyphText, GpPrimaryText = GpPrimaryText,
                 GpStore = GpStore, GpStoreIcon = GpStoreIcon, GpStoreText = GpStoreText, GpMore = GpMore, GpDownload = GpDownload,
                 GpDlTitle = GpDlTitle, GpDlDetail = GpDlDetail, GpDlBar = GpDlBar, GpDlPause = GpDlPause, GpDlPauseText = GpDlPauseText,
                 GpDlCancel = GpDlCancel, GpLaunch = GpLaunch, GpPerformance = GpPerformance, GpAbout = GpAbout, GpMediaBlock = GpMediaBlock, GpDescFrame = GpDescFrame,
-                GpDescScroll = GpDescScroll, GpDesc = GpDesc, GpMediaLabel = GpMediaLabel, GpMedia = GpMedia, GpHints = GpHints,
+                GpDescScroll = GpDescScroll, GpDesc = GpDesc, GpFacts = GpFacts, GpMediaLabel = GpMediaLabel, GpMedia = GpMedia, GpHints = GpHints,
                 MediaViewer = MediaViewer, MediaImage = MediaImage, MediaVideoHost = MediaVideoHost,
             }, gamePage?.Plan ?? GamePageLayout.LastResort());
             // The loading screen's parts go where its layout puts them, inside the game page's place for it.
@@ -255,6 +256,7 @@ namespace Scarlett.Pages
                 GpPromptText = GpPromptText, GpPromptButtons = GpPromptButtons, GpHint = GpHint,
             });
             _resume = new ResumeTransition(this, _gamePage, _homeFeed, Root);
+            Lifetime.On(() => QuickResume.HandedOver += OnResumedGameInFront, () => QuickResume.HandedOver -= OnResumedGameInFront, "QuickResume.HandedOver");
             Action ownedChanged = () => _gamePage.Refresh();
             Lifetime.On(() => _libraryFeed.OwnedChanged += ownedChanged, () => _libraryFeed.OwnedChanged -= ownedChanged, "LibraryFeed.OwnedChanged");
             _livingRoom = new LivingRoomPanels(this, _homeFeed, _libraryFeed);
@@ -338,7 +340,7 @@ namespace Scarlett.Pages
             // Icons, as the in-game menu's tabs: the current one at full strength, the others dimmed.
             foreach (var tab in _tabs)
             {
-                var icon = TabIcon(tab.Value);
+                var icon = TabIconWithBadge(tab.Value);
                 icon.Opacity = 0.55;
                 icon.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
                 var button = new Border { Background = Palette.Paint(Palette.Clear), Padding = new Thickness(8, 6, 8, 6), Child = icon };
@@ -388,6 +390,8 @@ namespace Scarlett.Pages
             _clock.Tick += (_, _) => { UpdateStatus(); _gameOptions.OfferArtworkRefresh(); };
             Lifetime.Defer(_clock.Stop, "the clock");
             KeyDown += OnKeyDown;
+            // A click or a touch where nothing takes the keyboard moves it off the page, and every key was lost after it.
+            AddHandler(PointerReleasedEvent, new PointerEventHandler((_, _) => DispatcherQueue.TryEnqueue(KeepKeyboardFocus)), handledEventsToo: true);
             // The theme this start draws, when it isn't Scarlett Default, draws the frame and Home; in a Debug build a
             // dev-theme file can switch them (ShellPage.DevTheme.cs).
             StartDevTheme();
@@ -411,9 +415,9 @@ namespace Scarlett.Pages
                 OverlayService.Start();
                 QuickResume.Prune();
             }
-            Action quickResumeChanged = () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); _homeSurface.RefreshQuickResume(); _gamePage.Refresh(); });
+            Action quickResumeChanged = () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); _homeSurface.RefreshQuickResume(); _gamePage.Refresh(); LibraryPromptFollows(); });
             Lifetime.On(() => QuickResume.Changed += quickResumeChanged, () => QuickResume.Changed -= quickResumeChanged, "QuickResume.Changed");
-            Action powerChanged = () => DispatcherQueue.TryEnqueue(_homeSurface.RefreshQuickResume);
+            Action powerChanged = () => DispatcherQueue.TryEnqueue(() => { _homeSurface.RefreshQuickResume(); LibraryPromptFollows(); });
             Lifetime.On(() => PowerService.Changed += powerChanged, () => PowerService.Changed -= powerChanged, "PowerService.Changed");
             // The firmware doesn't take the power limit (a Legion Go after a resume from hibernate), said once per episode,
             // or holds it at the edge of a range it narrowed by itself, said once per held value.
@@ -424,13 +428,22 @@ namespace Scarlett.Pages
                 DispatcherQueue.TryEnqueue(() => ShowToast(text, kind));
             };
             Lifetime.On(() => PowerService.LimitRefused += limitRefused, () => PowerService.LimitRefused -= limitRefused, "PowerService.LimitRefused");
+            // A Legion Go's firmware answers a charge limit later: refused, it is put back, and Settings shows that.
+            Action chargeRefused = () => { ShowToast(L10n.Get("ChargeLimitNotChanged"), NoticeKind.Error); _settings.Refresh(); };
+            Lifetime.On(() => CommandCenterBridge.ChargeLimitRefused += chargeRefused, () => CommandCenterBridge.ChargeLimitRefused -= chargeRefused, "CommandCenterBridge.ChargeLimitRefused");
             if (first) Services.Downloads.DownloadManager.Init(DispatcherQueue);
             SteamCommunity.RenewSession = _signIn.RenewSteamSessionAsync;
             Lifetime.Defer(() => SteamCommunity.RenewSession = null, "SteamCommunity.RenewSession");
+            Services.Downloads.SteamInstaller.GameLaunching = () => LaunchUnderWay;
+            Lifetime.Defer(() => Services.Downloads.SteamInstaller.GameLaunching = null, "SteamInstaller.GameLaunching");
+            if (first) Services.Downloads.DownloadManager.RestoreSteamWaits();
             Lifetime.On(() => Services.Downloads.DownloadManager.Changed += OnDownloadsChanged,
                 () => Services.Downloads.DownloadManager.Changed -= OnDownloadsChanged, "DownloadManager.Changed");
             Lifetime.On(() => Services.Downloads.DownloadManager.Finished += OnDownloadFinished,
                 () => Services.Downloads.DownloadManager.Finished -= OnDownloadFinished, "DownloadManager.Finished");
+            // Windows answered after a page was told that it hadn't yet: what stood in for the answer follows.
+            Action<string> secretAnswered = name => DispatcherQueue.TryEnqueue(() => OnSecretAnswered(name));
+            Lifetime.On(() => SecretStore.Answered += secretAnswered, () => SecretStore.Answered -= secretAnswered, "SecretStore.Answered");
             ApplySettings();
             Action libraryChanged = () => DispatcherQueue.TryEnqueue(Rebuild);
             Lifetime.On(() => LibraryService.Changed += libraryChanged, () => LibraryService.Changed -= libraryChanged, "LibraryService.Changed");
@@ -467,6 +480,40 @@ namespace Scarlett.Pages
 
         // ── Lifecycle ───────────────────────────────────────────────────
 
+        /// <summary>
+        /// The keyboard to the page. At start-up it is made visible just before this and isn't loaded yet: XAML refuses the
+        /// focus then, and every key was lost until Tab or a click gave it to something.
+        /// </summary>
+        private void TakeKeyboardFocus()
+        {
+            if (Focus(FocusState.Programmatic)) return;
+            DebugLogger.Log($"[Shell] keyboard focus not taken yet (loaded: {IsLoaded}); again once the page is up");
+            void Again()
+            {
+                // Something that took it meanwhile (a search box, a panel's text field) keeps it.
+                if (_shellActive && XamlRoot is { } root && Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(root) is not (TextBox or PasswordBox))
+                    Focus(FocusState.Programmatic);
+            }
+            if (IsLoaded) { DispatcherQueue.TryEnqueue(Again); return; }
+            void OnLoaded(object sender, RoutedEventArgs e)
+            {
+                Loaded -= OnLoaded;
+                Again();
+            }
+            Loaded += OnLoaded;
+        }
+
+        /// <summary>The keyboard back to the page when it is on nothing in it. A text box, a panel or an open list keeps it.</summary>
+        private void KeepKeyboardFocus()
+        {
+            if (!_shellActive || !IsLoaded || XamlRoot is not { } root) return;
+            var at = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(root) as DependencyObject;
+            for (var e = at; e != null; e = VisualTreeHelper.GetParent(e))
+                if (ReferenceEquals(e, this)) return;
+            if (VisualTreeHelper.GetOpenPopupsForXamlRoot(root).Count > 0) return;
+            Focus(FocusState.Programmatic);
+        }
+
         /// <summary>Called whenever the shell comes to the front (startup, Home button, redirects).</summary>
         public void Activate()
         {
@@ -474,7 +521,7 @@ namespace Scarlett.Pages
             SetLauncherForeground(GameSession.IsForeground(App.MainHwnd));
             UpdateStatus();
             _homeSurface.FocusLastQuickResume(); // back on Home: your last game first, Resume selected
-            Focus(FocusState.Programmatic);
+            TakeKeyboardFocus();
             _ = LibraryService.RefreshAsync(); // pick up anything installed or played meanwhile
             _ = AnnounceUpdateAsync();
             ShowWelcomeTourIfNeeded();
@@ -541,9 +588,11 @@ namespace Scarlett.Pages
         {
             // Not while a game runs: the Windows Update scan is heavy. The next hourly tick checks instead.
             if (!Services.Drivers.DriverUpdates.Supported || PowerService.ForegroundGame != null) return;
+            SayDriversAfterRestart(await Services.Drivers.DriverUpdates.AfterRestartAsync());
             await Services.Drivers.DriverUpdates.CheckAsync();
             UpdateUpdateDot();
             ActiveSettings?.Refresh();
+            Services.Drivers.DriverUpdates.FetchSoon(); // so installing is one press
             var d = SettingsStore.Data;
             var fresh = Services.Drivers.DriverUpdates.Offers.Where(o => !d.DriversAnnounced.Contains(o.Key)).ToList();
             if (fresh.Count == 0) return;
@@ -553,6 +602,23 @@ namespace Scarlett.Pages
             ShowToast(fresh.Count == 1
                 ? L10n.Format("DriverUpdateAvailable0", fresh[0].Package.Title)
                 : L10n.Format("DriverUpdatesAvailable0", fresh.Count));
+        }
+
+        /// <summary>
+        /// The first time after the restart a driver asked for: what the handheld really runs now, a driver that doesn't
+        /// work first. Says so even with update messages off: it is the end of something the player started.
+        /// </summary>
+        private void SayDriversAfterRestart(IReadOnlyList<Services.Drivers.DriverAfterRestart> drivers)
+        {
+            if (drivers.Count == 0) return;
+            var said = drivers.OrderByDescending(a => a.Verdict).Select(a => a.Verdict switch
+            {
+                Services.Drivers.DriverVerdict.Problem => L10n.Format(a.Kept != null ? "DriverAfterRestartProblem0" : "DriverAfterRestartProblemNoneKept0", a.Title),
+                Services.Drivers.DriverVerdict.Missing => L10n.Format("DriverAfterRestartMissing0", a.Title),
+                Services.Drivers.DriverVerdict.Unchanged => L10n.Format("DriverAfterRestartUnchanged01", a.Title, a.Now),
+                _ => L10n.Format("DriverAfterRestartRunning01", a.Title, a.Now),
+            });
+            ShowToast(string.Join(" ", said), drivers.All(a => a.Verdict == Services.Drivers.DriverVerdict.Running) ? NoticeKind.Info : NoticeKind.Error);
         }
 
         /// <summary>
@@ -570,11 +636,19 @@ namespace Scarlett.Pages
             var kind = NoticeKind.Info;
             if (o.Results.Count > 0 && o.Results.All(r => r.Result == Services.Drivers.DriverScriptResult.Declined))
                 parts.Add(L10n.Get("DriverDeclined"));
+            else if (o.Repair)
+            {
+                if (failed.Count > 0 && failed[0].Result != Services.Drivers.DriverScriptResult.FinishesAtRestart) kind = NoticeKind.Error;
+                parts.Add(UpdatesSettingsRows.RepairText(o.Results[0].Result, o.Results[0].Now, o.Problem));
+                if (!o.RestorePoint) parts.Add(L10n.Get("NoRestorePoint"));
+            }
             else if (failed.Count > 0)
             {
                 kind = NoticeKind.Error;
-                parts.Add(o.Results.Count == 1 ? UpdatesSettingsRows.DriverResultText(failed[0].Result) : L10n.Format("DriversPartlyInstalled01", ok, o.Results.Count));
+                parts.Add(o.Results.Count == 1 ? UpdatesSettingsRows.DriverResultText(failed[0].Result, failed[0].Now) : L10n.Format("DriversPartlyInstalled01", ok, o.Results.Count));
             }
+            else if (ok == 1 && !o.PutBack && !o.RestartNeeded && o.Results.First(r => Ok(r.Result)) is { Now: { } now } one)
+                parts.Add(L10n.Format("DriverAfterRestartRunning01", one.Name, now));
             else if (ok == 1) parts.Add(L10n.Format(o.PutBack ? "DriverPutBack0" : "DriverInstalled0", o.Results.First(r => Ok(r.Result)).Name));
             else if (ok > 1) parts.Add(L10n.Format("DriversInstalled0", ok));
             if (o.Held > 0)
@@ -697,7 +771,12 @@ namespace Scarlett.Pages
             NoteStartInFront();
         }
 
-        private void RefreshPresentation() => RefreshPresentation(null, null);
+        private void RefreshPresentation()
+        {
+            RefreshPresentation(null, null);
+            HomeGameHold.Look(); // a menu over the game or a launch may just have ended, with a game left behind Scarlett
+            LookToRest(); // Rest while playing (ShellPage.Rest.cs)
+        }
 
         /// <param name="from">With <paramref name="to"/>: a tab switch, from this tab. Only the two tabs are told; every other
         /// tab was hidden before it and is after it, with Scarlett in front or not as before, so it would be told the same again
@@ -711,6 +790,7 @@ namespace Scarlett.Pages
             else if (!launcher) _clock.Stop();
             if (launcher) ResumeWarmingTabs(); // stopped itself while Scarlett wasn't in front
             _tour.Present(launcher);
+            _chatFeed.SetInFront(launcher); // friends' messages are read only while Scarlett is in front
 
             // The loading screen is up while something else (the game, Xbox's launch screen, a launcher) has the focus:
             // only the controller's raw reports reach Scarlett then, so B (cancel) and Y (show the window) still work.
@@ -748,10 +828,17 @@ namespace Scarlett.Pages
 
         // ── Input ───────────────────────────────────────────────────────
 
+        /// <summary>A game woken from Quick Resume has the screen; its controller may still be reconnecting.</summary>
+        private void OnResumedGameInFront(Game game, Func<bool> alive)
+        {
+            _resume.Hide(delayMs: 600);
+            _launch.WatchResumed(game, alive);
+        }
+
         private void OnPad(PadButton b)
         {
             if (_inputHeld) return; // a rebuild is taking this page's place
-            _lastInput = Environment.TickCount64;
+            NoteInput();
             if (Services.Sleep.SleepCoordinator.Active) { Services.Sleep.SleepCoordinator.OnPadButton(b); return; }
             // The press that keeps the device awake (Sleep when idle's notice) does nothing else.
             if (Services.Sleep.IdleSleep.TakesPadPress()) return;
@@ -761,10 +848,13 @@ namespace Scarlett.Pages
             // driven. Otherwise the welcome tour, while it runs, is the stack's guide: it has each press first and holds back
             // what it doesn't allow.
             if (_surfaces.Intercept(b)) return;
+            // The page under the Quick Resume screen can't be seen. A menu over the game, already in front, still works.
+            if (!GameMenuOverGame && !QuickMenuOpen && _resume.TakesPress()) return;
             // The panels, the game page, its media viewer and the game menu are on the surface stack, over the tab: the panels
             // have the controller while one is open, otherwise the screen on top (the menu, while it is open: nothing opens
             // over it but panels).
             if (_surfaces.Covered) { _surfaces.Route(b); return; }
+            if (TypingInput(b)) return;
             if (CatalogSearchInput(b)) return;
             if (LayoutRegionInput(b)) return;
             switch (b)
@@ -778,8 +868,21 @@ namespace Scarlett.Pages
             _surfaces.Route(b);
         }
 
+        /// <summary>A press waiting for its key's character to go by (<see cref="PadKeyboard.TypesIntoWhatItOpens"/>).</summary>
+        private PadButton? _heldPress;
+
+        private void RunHeldPress()
+        {
+            if (_heldPress is not { } button) return;
+            _heldPress = null;
+            // On its own turn of the UI thread an exception would end Scarlett; from a key it is logged and survived.
+            try { OnPad(button); }
+            catch (Exception ex) { DebugLogger.Log($"[Shell] {button} from the keyboard failed: {ex}"); }
+        }
+
         private void OnKeyDown(object sender, KeyRoutedEventArgs e)
         {
+            RunHeldPress(); // before the next key, so quick presses keep their order
             if (e.Key == VirtualKey.F9 && DevPreview.ThemeSwitching)
             {
                 // Development only, with a dev-theme file: F9 switches Home's theme.
@@ -802,12 +905,36 @@ namespace Scarlett.Pages
                 e.Handled = true;
                 return;
             }
+            if (e.Key == VirtualKey.Tab)
+            {
+                // Scarlett has a cursor of its own: Tab would only move the keyboard off the page, and every key was lost
+                // after it. No screen has two text fields, and the tabs behind keep theirs: from one, back to the page.
+                e.Handled = true;
+                if (e.OriginalSource is TextBox or PasswordBox)
+                {
+                    if (SearchEditing) LeaveSearch(false);
+                    else
+                    {
+                        OnScreenKeyboard.Hide();
+                        Focus(FocusState.Programmatic);
+                    }
+                }
+                // A store's own sign-in page takes the keyboard with it: nothing else gives it the keys.
+                else if ((ActiveSettings?.ActivePage ?? (_panels.Count > 0 ? _panels[^1] : null))?.Extra is WebView2 web) web.Focus(FocusState.Keyboard);
+                return;
+            }
             if (e.OriginalSource is TextBox or PasswordBox) return; // typing in a text field
             if (e.Handled) return;
             var b = PadKeyboard.ButtonFor(e.Key);
             if (b != null)
             {
-                OnPad(b.Value);
+                // The key's character is already waiting behind it and goes to whatever has the keyboard by then.
+                if (PadKeyboard.TypesIntoWhatItOpens(e.Key))
+                {
+                    _heldPress = b;
+                    if (!DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, RunHeldPress)) RunHeldPress();
+                }
+                else OnPad(b.Value);
                 e.Handled = true;
             }
         }
@@ -838,6 +965,23 @@ namespace Scarlett.Pages
             // The blades of the tabs shown, and the panel as wide as they leave it.
             _blades?.Show(VisibleTabs(), TabPlace(ShowingTab), animate: false);
             if (!IsTabVisible(ShowingTab)) ShowTab(_homeSurface);
+        }
+
+        /// <summary>Whether Windows keeps this secret is known now, and wasn't when it was asked for (<see cref="SecretStore.Answered"/>).</summary>
+        private void OnSecretAnswered(string name)
+        {
+            if (name == Services.Library.XboxFriends.SignInSecret)
+            {
+                _friendsFeed.XboxSignInAnswered();
+                _chatFeed.SignInAnswered();
+                PlayStats.XboxSignInAnswered();
+            }
+            else if (name == SecretStore.SteamGridDb && ArtworkService.ApiKey != null)
+            {
+                ArtworkService.KeyAnswered();
+                Rebuild();
+            }
+            ActiveSettings?.Refresh();
         }
 
         internal void ApplyOnboardingPreferences(bool epicLinked)
@@ -970,6 +1114,15 @@ namespace Scarlett.Pages
 
         /// <summary>One footer hint's elements: the panel in FooterHints, and its words.</summary>
         private sealed record FooterHint(StackPanel View, TextBlock Label);
+
+        /// <summary>
+        /// A game started, ended or was suspended: the Library's A prompt depends on that where A starts games (GamePress).
+        /// Home writes its own prompt again.
+        /// </summary>
+        private void LibraryPromptFollows()
+        {
+            if (SettingsStore.Data.StartGamesWithA && ShowingTab == _librarySurface) UpdateFooter();
+        }
 
         private void UpdateFooter()
         {

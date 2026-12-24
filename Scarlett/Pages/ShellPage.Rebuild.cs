@@ -21,7 +21,7 @@ namespace Scarlett.Pages
         /// <summary>What the rule for a rebuild reads (<see cref="ShellRebuildRules"/>), as this page sees it.</summary>
         internal ShellRebuildFacts RebuildFacts() => new(
             LauncherInFront: LauncherIsActive && Visibility == Visibility.Visible,
-            GameStarting: GameStarting || _launch.Launching || _launch.LoadingOverGame,
+            GameStarting: LaunchUnderWay,
             ControlSwitchRunning: _controlSwitch.Window != null,
             SignInOpen: _signIn.Busy,
             MenuOverGame: GameMenuOverGame || QuickMenuOpen,
@@ -178,7 +178,7 @@ namespace Scarlett.Pages
             _shellActive = true;
             SetLauncherForeground(GameSession.IsForeground(App.MainHwnd));
             UpdateStatus();
-            Focus(FocusState.Programmatic);
+            TakeKeyboardFocus();
         }
 
         /// <summary>

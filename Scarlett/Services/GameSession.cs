@@ -3,7 +3,9 @@ using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
 
 namespace Scarlett.Services
@@ -19,7 +21,11 @@ namespace Scarlett.Services
         /// The game's biggest top-level window. Normally only visible ones count; includeHidden also finds a
         /// window Windows has hidden behind a "Not responding" placeholder (a game frozen for a while).
         /// </summary>
-        public static IntPtr MainWindow(Game g, bool includeHidden = false) => MainWindow(OwnProcessIds(g), includeHidden);
+        public static IntPtr MainWindow(Game g, bool includeHidden = false)
+        {
+            var window = MainWindow(OwnProcessIds(g), includeHidden);
+            return window != IntPtr.Zero ? window : HomeGameHold.WindowOf(g.Key); // held behind Scarlett: its window may be hidden the same way
+        }
 
         /// <summary>
         /// The game's processes, less any that Quick Resume holds frozen for another game: games that run as the same
@@ -94,7 +100,7 @@ namespace Scarlett.Services
             return null;
         }
 
-        public static bool IsRunning(Game g) => PowerService.GameProcessIds(g).Count > 0;
+        public static bool IsRunning(Game g) => PowerService.IsGameRunning(g);
 
         /// <summary>When the game's oldest process started (for "playing for 1 h 12 min").</summary>
         public static DateTime? StartedAt(Game g)
@@ -192,6 +198,16 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// Press or release a key by its place on the keyboard (a set 1 scan code) instead of its letter, as a game's W A S D
+        /// are meant. False when Windows refused it.
+        /// </summary>
+        internal static bool SetScanKey(ushort scan, bool down)
+        {
+            var input = new INPUT { type = 1, ki = new KEYBDINPUT { wScan = scan, dwFlags = 8u /*SCANCODE*/ | (down ? 0u : 2u) } };
+            return SendOneInput(1, ref input, InputSize) == 1;
+        }
+
+        /// <summary>
         /// Move the mouse by a relative amount (gyro aiming), injected the same way as the mapped keys. Games that read
         /// raw mouse input get these counts as they are; the desktop cursor follows Windows' pointer speed. False when
         /// Windows refused it (a game running as administrator doesn't take input from Scarlett). Called a few hundred
@@ -262,6 +278,7 @@ namespace Scarlett.Services
         public static void RequestClose(Game g)
         {
             var pids = OwnProcessIds(g, exactManual: true);
+            HomeGameHold.LeaveClosing(pids); // held behind Scarlett, it would never read the request
             RequestClose(pids);
             DebugLogger.Log($"[GameMenu] asked {g.Name} to close ({pids.Count} processes)");
         }
@@ -279,14 +296,47 @@ namespace Scarlett.Services
             return asked;
         }
 
-        public static void ForceClose(Game g)
+        /// <summary>How long a killed game may take to go before it counts as refused: a big one takes a moment to be torn down.</summary>
+        private const int ForceCloseWaitMs = 5000;
+
+        /// <summary>
+        /// End the game right away (no save). Its processes are killed before this returns; the answer, awaited off the UI
+        /// thread, is false when the game is still there after a few seconds: Windows refuses for one running as
+        /// administrator, or protected by its anti-cheat.
+        /// </summary>
+        public static Task<bool> ForceClose(Game g)
         {
-            foreach (var pid in OwnProcessIds(g, exactManual: true))
+            var pids = OwnProcessIds(g, exactManual: true);
+            var window = MainWindow(pids);
+            if (window == IntPtr.Zero) window = HomeGameHold.WindowOf(g.Key); // held behind Scarlett: its window may be hidden
+            int windowPid = 0;
+            if (window != IntPtr.Zero && GetWindowThreadProcessId(window, out uint owner) != 0 && pids.Contains((int)owner)) windowPid = (int)owner;
+            HomeGameHold.LeaveClosing(pids);
+            foreach (var pid in pids)
             {
                 try { using var p = Process.GetProcessById(pid); p.Kill(entireProcessTree: true); }
-                catch { }
+                catch (ArgumentException) { } // gone already
+                catch (Exception ex) { DebugLogger.Log($"[GameMenu] couldn't end {g.Name}'s process {pid}: {ex.Message}"); }
             }
-            DebugLogger.Log($"[GameMenu] force closed {g.Name}");
+            return Task.Run(async () =>
+            {
+                // As for a suspended game: the process that had its window decides, not a helper left behind.
+                bool There() => pids.Count == 0 ? IsRunning(g)
+                    : OpenNowRules.SuspendedAlive(windowPid != 0, windowPid != 0 && ProcessThere(windowPid), pids.Any(ProcessThere));
+                long until = Environment.TickCount64 + ForceCloseWaitMs;
+                bool there;
+                while ((there = There()) && pids.Count > 0 && Environment.TickCount64 < until) await Task.Delay(50);
+                DebugLogger.Log(there ? $"[GameMenu] couldn't force close {g.Name}: it is still running" : $"[GameMenu] force closed {g.Name}");
+                return !there;
+            });
+        }
+
+        /// <summary>The process hasn't ended. One Scarlett may not ask about (running as administrator) is there.</summary>
+        private static bool ProcessThere(int pid)
+        {
+            try { using var p = Process.GetProcessById(pid); return !p.HasExited; }
+            catch (ArgumentException) { return false; } // no such process
+            catch { return true; }
         }
 
         // ── Win32 ───────────────────────────────────────────────────────

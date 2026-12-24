@@ -193,6 +193,12 @@ namespace Scarlett.Services.Power
 
         private static DispatcherQueueTimer? _timer;
         private static int _applied = -1;
+        /// <summary>
+        /// The backend was handed a limit since Scarlett started, and it hasn't been given back. Apart from
+        /// <see cref="_applied"/>, which is also set to -1 only so that the next tick applies everything again
+        /// (<see cref="Reapply"/>, another power source): the last limit is still in the firmware then.
+        /// </summary>
+        private static bool _limitGiven;
         /// <summary>The power level the limit applied stands for (LevelFor), or null.</summary>
         private static string? _appliedLevel;
         private static PowerSource _appliedSource;
@@ -412,7 +418,8 @@ namespace Scarlett.Services.Power
             // Taking the device also gives the access the frame counter and Enhanced sleep need (the player into
             // Performance Log Users, and on the Allys without an Xbox button the power button permission), so whoever
             // takes device control is never asked again for those. It can't fail the handoff (see HandoffScript).
-            string access = scarlett ? Sleep.PowerButtonAccessService.HandoffScript() : "";
+            string accessRun = FpsSetup.NewRun();
+            string access = scarlett ? Sleep.PowerButtonAccessService.HandoffScript(accessRun) : "";
             string script = access.Length == 0 ? others : others.Length == 0 ? access : others + "\n" + access;
             bool makerOn = !scarlett && into.Maker;
             DebugLogger.Log($"[Power] handing control from {(ScarlettControl ? "Scarlett" : owner.Name)} to {(scarlett ? "Scarlett" : into.Name)}");
@@ -420,7 +427,11 @@ namespace Scarlett.Services.Power
             void OnStep(string marker) { if (ControlSoftware.StepFor(marker) is { } step) steps.Reach(step); }
             // Handing back works without a backend too: only Armoury Crate was ever switched off on such a device.
             if (!await (Backend?.SetOemSoftwareEnabledAsync(makerOn, scarlett, script, OnStep)
-                ?? ArmouryCrateServices.SetEnabledAsync(makerOn, scarlettWidget: !makerOn, script, OnStep))) return false;
+                ?? ArmouryCrateServices.SetEnabledAsync(makerOn, scarlettWidget: !makerOn, script, OnStep)))
+            {
+                if (access.Length > 0) FpsService.HandoffEnded(accessRun, finished: false);
+                return false;
+            }
             if (target == ControlSoftware.GHelper)
             {
                 // Still G-Helper's step: the handoff only asked its task to start it.
@@ -438,7 +449,11 @@ namespace Scarlett.Services.Power
             SettingsStore.Data.DeviceControlApp = scarlett ? owner.Id : target;
             SettingsStore.Save();
             Backend?.ControlChanged();
-            if (access.Length > 0) Sleep.PowerButtonAccessService.AccessChanged("Scarlett took device control");
+            if (access.Length > 0)
+            {
+                Sleep.PowerButtonAccessService.AccessChanged("Scarlett took device control");
+                FpsService.HandoffEnded(accessRun, finished: true);
+            }
             // CPU boost is Scarlett's only while it controls performance: the power plans get their own values back.
             if (!scarlett) CpuBoost.Release();
             await ControlApps.RefreshAsync();
@@ -841,6 +856,12 @@ namespace Scarlett.Services.Power
             }
         }
 
+        /// <summary>The system resumed from sleep or hibernate (OverlayService's power notifications, any thread).</summary>
+        internal static void OnSystemWake()
+        {
+            if (Supported) Backend?.Woke();
+        }
+
         public static void Reapply()
         {
             if (SentToUi(Reapply)) return;
@@ -871,6 +892,12 @@ namespace Scarlett.Services.Power
         internal static bool DynamicLimitStands(int chosen, DateTime at) =>
             LimitInForce
             && PowerWays.MayDecide(chosen, _applied, at - _limitSince, DynamicSettle);
+
+        /// <summary>
+        /// Whether <paramref name="chosen"/> is the limit in force, however short: the next write may follow, but a frame
+        /// rate read now may still be the limit's before (<see cref="DynamicLimitStands"/>). UI thread.
+        /// </summary>
+        internal static bool DynamicLimitInForce(int chosen) => LimitInForce && chosen == _applied;
 
         /// <summary>The limit asked for is the chip's now: no plan switch under way, no write on its way, and read back where the backend reads back.</summary>
         internal static bool LimitInForce => Backend is { Busy: false, WritePending: false, LimitConfirmed: true };
@@ -1043,7 +1070,8 @@ namespace Scarlett.Services.Power
             if (!Supported)
             {
                 // The living-room profile on a device with power control: give back what was applied and stay out.
-                if (_applied > 0) backend.Restore();
+                if (_limitGiven) backend.Restore();
+                _limitGiven = false;
                 _applied = -1;
                 _appliedDynamic = false;
                 if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(WayReason.NoControl); }
@@ -1055,6 +1083,9 @@ namespace Scarlett.Services.Power
                 // Armoury Crate is in charge. It can't be switched from outside (it ignores power-plan changes and
                 // its settings), so Scarlett doesn't touch power at all here; per-game limits need Scarlett control.
                 if (_applied > 0) { DebugLogger.Log($"[Power] {backend.OemSoftware} in charge"); backend.Restore(); }
+                // Whoever has the device now sets the power: a limit from before is no longer Scarlett's to give back,
+                // also after Scarlett takes the device again.
+                _limitGiven = false;
                 _applied = -1;
                 _appliedDynamic = false;
                 if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(WayReason.NoControl); }
@@ -1095,12 +1126,14 @@ namespace Scarlett.Services.Power
 
             if (target > 0)
             {
+                _limitGiven = true;
                 if (dynamic) backend.ApplyDynamic(target, source, step.Entering, changed, floor);
                 else backend.Apply(target, source, changed, floor, level);
             }
-            else if (_applied > 0)
+            else if (PowerApply.GivesBack(target, _limitGiven))
             {
                 DebugLogger.Log($"[Power] back to {backend.OemSoftware}");
+                _limitGiven = false;
                 backend.Restore();
             }
             _applied = target;
@@ -1130,8 +1163,8 @@ namespace Scarlett.Services.Power
         private static DateTime _limitSince = DateTime.UtcNow;
         private static readonly LimitHold Hold = new();
         private static int _holdSampling;
-        private static PerformanceCounter? _apuCounter;
-        private static bool _apuCounterMissing;
+        /// <summary>The limit check's own (one sample at a time, off the UI thread). Without a reading the check uses the whole device's draw.</summary>
+        private static readonly ApuPowerMeter ApuMeter = new();
 
         /// <summary>
         /// The limit Scarlett writes was found not to hold (LimitHold): what was drawn instead, for the Performance card
@@ -1202,10 +1235,10 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// Every 2 s (UI thread): whether the limit written is held, on the Allys and the Legion Go line-up while Scarlett
         /// controls power and a game is in front, on battery or plugged in. Both write all three limits equal (AllyPower,
-        /// LegionPower in Lenovo's Custom mode), so the APU stays near the limit when it holds; Windows' "Apu Power" energy
-        /// meter reads on a Go 2 as on an Ally. Plugged in only the APU meter counts: the battery then gives only what the
-        /// charger doesn't, so without the meter there is nothing to check. The readings are taken off the UI thread (the
-        /// energy meter's first read can be slow).
+        /// LegionPower in Lenovo's Custom mode), so the APU stays near the limit when it holds; which of Windows'
+        /// energy meters gives the APU's power differs by device (ApuMeterRules). Plugged in only the APU meter counts: the
+        /// battery then gives only what the charger doesn't, so without the meter there is nothing to check. The readings
+        /// are taken off the UI thread (the energy meter's first read can be slow).
         /// </summary>
         private static void WatchLimit()
         {
@@ -1228,7 +1261,7 @@ namespace Scarlett.Services.Power
             {
                 try
                 {
-                    var sample = new DrawSample(now, limit, since, true, ApuWatts(), onBattery ? SystemDrawWatts : null);
+                    var sample = new DrawSample(now, limit, since, true, ApuMeter.Watts(), onBattery ? SystemDrawWatts : null);
                     LimitVerdict? verdict;
                     lock (Hold) verdict = Hold.Add(sample);
                     if (verdict is { } v) ui?.TryEnqueue(() => OnLimitVerdict(v));
@@ -1243,24 +1276,6 @@ namespace Scarlett.Services.Power
         /// model, or the frozen-games 7 W, is never below this model's floor here, but the top end differs by model too).
         /// </summary>
         private static int WrittenLimit(int watts) => PowerLimitRules.Written(watts, MinWatts, MaxWatts);
-
-        /// <summary>The APU's power from Windows' energy meter (W), or null where it has none. Off the UI thread.</summary>
-        private static double? ApuWatts()
-        {
-            if (_apuCounterMissing) return null;
-            try
-            {
-                _apuCounter ??= new PerformanceCounter("Energy Meter", "Power", "apu power", readOnly: true);
-                return _apuCounter.NextValue() / 1000.0;
-            }
-            catch (Exception ex)
-            {
-                _apuCounterMissing = true;
-                _apuCounter = null;
-                DebugLogger.Log($"[Power] no APU power reading ({ex.Message}): the limit check uses the whole device's draw");
-                return null;
-            }
-        }
 
         private static void OnLimitVerdict(LimitVerdict verdict)
         {
@@ -1538,8 +1553,10 @@ namespace Scarlett.Services.Power
         private static Game[] MatchGames(string? path, string? family, (Game Game, string? Directory, IReadOnlyList<string> Programs)[] catalog)
         {
             if (path == null && family == null) return Array.Empty<Game>();
+            // The game running as itself (see LaunchIdentity.IsRunning), not a launcher of its that belongs to the
+            // title: a client's launcher left in the game's folder must not keep the title on Home's running list.
             // Emulated games share their emulator: of those, only the one started last is the one running.
-            return Emulators.RunningOnly(catalog.Where(entry => LaunchIdentity.Matches(entry.Game, entry.Directory, entry.Programs, path, family, exactManual: true))
+            return Emulators.RunningOnly(catalog.Where(entry => LaunchIdentity.IsRunning(entry.Game, entry.Directory, entry.Programs, path, family, exactManual: true))
                 .Select(entry => entry.Game)).ToArray();
         }
 
@@ -1596,6 +1613,9 @@ namespace Scarlett.Services.Power
             Running[pid] = entry;
         }
 
+        /// <summary>The process belongs to a library game Scarlett watches. The UI thread; a lookup, no process is opened.</summary>
+        internal static bool IsRunningGameProcess(int pid) => Running.ContainsKey(pid);
+
         private static void RemoveRunning(int pid)
         {
             if (Running.Remove(pid, out var entry)) entry.Dispose();
@@ -1633,6 +1653,33 @@ namespace Scarlett.Services.Power
                 }
             }
             return ids;
+        }
+
+        /// <summary>
+        /// Whether the game is running as the game itself — not merely by a launcher or helper that belongs to it (a
+        /// client's launcher left in its folder): play time and "has the player finished?" ask this (see
+        /// <see cref="LaunchIdentity.IsRunning"/>). What closing, freezing and the clip recorder take is
+        /// <see cref="GameProcessIds"/>, the wider set.
+        /// </summary>
+        public static bool IsGameRunning(Game g) => RunningAmong(new[] { g }).Count > 0;
+
+        /// <summary>The keys of these games that are running (<see cref="IsGameRunning"/>), from one list of processes. Any thread.</summary>
+        internal static HashSet<string> RunningAmong(IReadOnlyList<Game> games)
+        {
+            var left = games.Select(g => (Game: g, Dir: GameIdentity.Folder(g), Programs: GameIdentity.Programs(g))).ToList();
+            var running = new HashSet<string>();
+            foreach (var proc in Process.GetProcesses())
+            {
+                using (proc)
+                {
+                    int pid = proc.Id;
+                    if (pid <= 4 || pid == Environment.ProcessId) continue;
+                    var (path, family) = DescribeCached(proc);
+                    left.RemoveAll(g => LaunchIdentity.IsRunning(g.Game, g.Dir, g.Programs, path, family) && running.Add(g.Game.Key));
+                    if (left.Count == 0) break;
+                }
+            }
+            return running;
         }
 
         internal static Game? GameForForegroundProcess(int pid) => LibraryEntryForProcess(pid, LibraryService.Games);

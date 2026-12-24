@@ -43,6 +43,9 @@ namespace Scarlett
             // GPU counters for a process that just exited throw several times a second and are handled where they're read.
             // (Told by the message: at this point the exception has no Source yet.)
             if (ex.Message.Contains("does not exist in the specified Category", StringComparison.Ordinal)) return;
+            // Force-closing a game kills its process tree, and a process exiting mid-kill throws this; it's
+            // caught there — the race is the way it is, so it isn't worth a stack in the log.
+            if (ex.Message.Contains("Cannot process request because the process", StringComparison.Ordinal)) return;
             _noting = true;
             try
             {
@@ -74,6 +77,9 @@ namespace Scarlett
 
         protected override async void OnLaunched(LaunchActivatedEventArgs args)
         {
+            // Asked for first, in the background: right after Windows starts, its Credential Locker can take over a minute.
+            Services.Library.XboxFriends.PreloadSignIn();
+            SecretStore.Preload(SecretStore.SteamGridDb, SecretStore.IsThereAnyDeal);
             // The theme this start draws, decided once (Extensions.ActiveTheme): safe mode's Scarlett Default, a Debug
             // build's development theme, or the one selected in the theme store. Then its token values (nothing happens
             // for Scarlett Default), so the resources below and every window are built with them.
@@ -124,9 +130,11 @@ namespace Scarlett
                 return;
             }
 
+            // Read before ShowShell, which uses it up.
+            bool toFront = DesktopModeRules.StartsInFront(_openedFromLink, StartTab, livingRoom);
             var window = CreateWindow();
             window.ShowShell();
-            if (_openedFromLink || livingRoom) TakeForeground(window);
+            if (toFront) TakeForeground(window);
             SignalSetupShown();
         }
 
@@ -177,7 +185,7 @@ namespace Scarlett
             {
                 case DesktopRedirect.Return: _ = DesktopMode.ReturnAsync(null); break;
                 case DesktopRedirect.Ignore: break;
-                default: w.ShowShell(); TakeForeground(w); break;
+                default: w.ShowShell(); TakeForeground(w); HomeGameHold.WatchFocus(); break;
             }
         });
 
@@ -216,8 +224,10 @@ namespace Scarlett
                 {
                     case DesktopRedirect.Return: _ = DesktopMode.ReturnAsync(tab); break;
                     case DesktopRedirect.Ignore: break;
-                    case DesktopRedirect.FrontOnly: TakeForeground(w); break;
-                    default: w.Reactivate(tab); TakeForeground(w); break;
+                    // Game Bar is still closing when its Home button brings Scarlett up, and can hand the focus back to the
+                    // game under it: WatchFocus asks for it again.
+                    case DesktopRedirect.FrontOnly: TakeForeground(w); HomeGameHold.WatchFocus(); break;
+                    default: w.Reactivate(tab); TakeForeground(w); HomeGameHold.WatchFocus(); break;
                 }
             });
         }
@@ -227,6 +237,12 @@ namespace Scarlett
 
         /// <summary>Something that can take a window out of full screen happened (screen on, wake): check Scarlett's window soon. Any thread.</summary>
         public static void CheckMainWindowFullScreen(string why) => OnUi(w => w.CheckFullScreenSoon(why));
+
+        /// <summary>
+        /// A sleep begins: the in-game menu, if it is open over a game, closes. Returns that game and its window, or null.
+        /// UI thread.
+        /// </summary>
+        internal static (Game Game, IntPtr Window)? CloseGameMenuForSleep() => _window?.CloseGameMenuForSleep();
 
         public static void ForceForeground()
         {
@@ -270,6 +286,9 @@ namespace Scarlett
             SafeStart.EndRun(arguments.Length > 0 ? "restarting with " + arguments : "restarting");
             try { _window?.ShutDown(); } catch { }
             XboxMode.StopWatching();
+            // The restart ends this process without the usual clean-up: the last saves first.
+            SafeFile.Flush();
+            SecretStore.Flush();
             // Only returns if Windows couldn't restart Scarlett; quit then, as switching to desktop does.
             var failure = Microsoft.Windows.AppLifecycle.AppInstance.Restart(arguments);
             DebugLogger.Log($"[App] restart failed: {failure}");
