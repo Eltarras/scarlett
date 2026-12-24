@@ -58,6 +58,21 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ALevelWithSomethingOfThePlayersIsNotAsMade()
+        {
+            foreach (var source in new[] { Battery, Plugged })
+            {
+                Assert.Equal("perf", BoostSettings.LevelAsMade("perf", null, source, stopped: false));
+                Assert.Null(BoostSettings.LevelAsMade("perf", null, source, stopped: true));
+                Assert.Null(BoostSettings.LevelAsMade(null, null, source, stopped: false));
+            }
+            var saved = Saved("perf|plugged", 20, 30);
+            Assert.Null(BoostSettings.LevelAsMade("perf", saved, Plugged, stopped: false));
+            Assert.Equal("perf", BoostSettings.LevelAsMade("perf", saved, Battery, stopped: false)); // its own power source only
+            Assert.Equal("turbo", BoostSettings.LevelAsMade("turbo", saved, Plugged, stopped: false));
+        }
+
+        [Fact]
         public void TheLevelsAreThePowerLevels() => Assert.Equal(Scarlett.Services.Devices.PowerLevelRules.Levels, BoostSettings.Levels);
     }
 }

@@ -534,7 +534,7 @@ namespace Scarlett.Services.Power
             }
             if (renews)
                 DebugLogger.Log("[Power] " + (HelperNeedsRenewal ? "the helper is still an older one after the handoff"
-                    : CanBoost ? $"the helper is renewed: power limits can boost now{(BoostsPluggedIn ? "" : ", on battery")}{(SettingsStore.Data.StopBoosting ? " (Stop boosting is on)" : "")}"
+                    : CanBoost ? $"the helper is renewed: power limits can boost now{(SettingsStore.Data.StopBoosting ? " (Stop boosting is on)" : "")}"
                     : "the helper is renewed"));
             // Its services have started: from here nothing may be written over their mapping, whatever OnStep saw.
             if (givesButtons)
@@ -1212,9 +1212,6 @@ namespace Scarlett.Services.Power
         /// <summary>Power limits can boost on this device, so Stop boosting is offered. Not on one whose maker's limits aren't known. Any thread.</summary>
         internal static bool CanBoost => Backend?.CanBoost == true;
 
-        /// <summary>Limits boost while plugged in too, not on battery only.</summary>
-        internal static bool BoostsPluggedIn => Backend?.BoostsPluggedIn != false;
-
         /// <summary>The maker's own software, whoever has the device now ("Armoury Crate", "Legion Space").</summary>
         internal static string MakersSoftware => Backend?.OemSoftware ?? "Armoury Crate";
 
@@ -1278,13 +1275,16 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
-        /// What a limit does, for the line beside it: "boosts up to 20 W", or "no boost" where it could. Null where nothing is
+        /// What a limit does, for the line beside it: "boosts up to 20 W", or "no boost" where it could. "Lenovo's own mode"
+        /// where the level in force runs in one and what that uses isn't known (a plugged-in Legion Go). Null where nothing is
         /// known about boosting (this power source, or no limit): nothing is said then.
         /// </summary>
         /// <param name="level">Dynamic or Battery life chose it: never a boost.</param>
         internal static string? BoostLine(int watts, PowerSource source, bool level = false)
         {
-            if (watts <= 0 || !ScarlettControl || MakersLimits(source) == null) return null;
+            if (watts <= 0 || !ScarlettControl) return null;
+            if (MakersLimits(source) == null)
+                return !level && source == Source && source == _appliedSource && watts == _applied && Backend?.InUnmeasuredMode == true ? L10n.Get("LenovosOwnMode") : null;
             var limits = LimitsFor(watts, source, stopped: level || SettingsStore.Data.StopBoosting);
             return limits.Boosts ? L10n.Format("BoostsUpTo0", limits.Fast) : L10n.Get("NoBoost");
         }
@@ -1361,6 +1361,9 @@ namespace Scarlett.Services.Power
                 target = higher;
                 level = LevelWatts.Device != null ? "turbo" : null;
             }
+            // Only a level left as the maker has it may run in the maker's own mode. A change of this alone is a change too, and
+            // is written at once: Stop boosting on a plugged-in Legion Go, where the three limits are level either way.
+            level = BoostSettings.LevelAsMade(level, SettingsStore.Data.BoostLimits, source, SettingsStore.Data.StopBoosting);
             bool sameLimits = limits == _appliedLimits;
             // Whether to write, and how (PowerApply.Decide): a move inside a way waits for the backend's gap between such
             // writes (_applied stays, so a later tick tries again), and leaving a way goes the full way.
@@ -1484,7 +1487,8 @@ namespace Scarlett.Services.Power
         /// controls power and a game is in front, on battery or plugged in. A limit that
         /// doesn't boost keeps the APU near it when it holds, one that boosts near its slow limit at most; which of Windows'
         /// energy meters gives the APU's power differs by device (ApuMeterRules). Plugged in only the APU meter counts: the
-        /// battery then gives only what the charger doesn't, so without the meter there is nothing to check. The readings
+        /// battery then gives only what the charger doesn't, so without the meter there is nothing to check. Nor is there in a
+        /// maker's own mode that isn't known to hold the level's watts (IPowerBackend.InUnmeasuredMode): more is no fault. The readings
         /// are taken off the UI thread (the energy meter's first read can be slow).
         /// </summary>
         private static void WatchLimit()
@@ -1493,6 +1497,16 @@ namespace Scarlett.Services.Power
             var now = DateTime.UtcNow;
             bool eligible = Supported && ScarlettControl && !backend.Busy && _applied > 0 && _overrideWatts == null
                 && ForegroundGame != null && !GameSession.IsForeground(App.MainHwnd);
+            if (backend.InUnmeasuredMode)
+            {
+                eligible = false;
+                // Found in Custom mode, with the same watts: it says nothing about this mode.
+                if (LimitNotHolding != null)
+                {
+                    LimitNotHolding = null;
+                    Changed?.Invoke();
+                }
+            }
             if (!eligible)
             {
                 lock (Hold) Hold.Reset();
@@ -1528,7 +1542,7 @@ namespace Scarlett.Services.Power
         private static void OnLimitVerdict(LimitVerdict verdict)
         {
             // A verdict about a limit no longer applied says nothing.
-            if (verdict.Limit != WrittenLimit(_applied)) return;
+            if (verdict.Limit != WrittenLimit(_applied) || Backend?.InUnmeasuredMode == true) return;
             string what = verdict.Kind == DrawKind.Apu ? "the APU" : "the whole device";
             if (!verdict.Holding)
             {

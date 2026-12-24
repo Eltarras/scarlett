@@ -993,20 +993,24 @@
     <comment>Line under Fast boost</comment>
   </data>
   <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
-    <value>Experimental. Lo que usan Silencioso, Rendimiento y Turbo. Lenovo: los vatios de los modos propios de Lenovo Silencioso, Equilibrado y Rendimiento. ASUS: 13, 17 y 25 W, como en la ROG Ally. Con batería, un nivel sin cambiar funciona en el modo propio de Lenovo, con sus picos y su color en el botón de encendido. Todo lo demás funciona en el modo Personalizado de Lenovo, y el botón se ilumina en morado. Cambia un nivel abajo para elegir sus vatios.</value>
+    <value>Experimental. Lo que usan Silencioso, Rendimiento y Turbo. Lenovo: los vatios de los modos propios de Lenovo Silencioso, Equilibrado y Rendimiento. ASUS: 13, 17 y 25 W, como en la ROG Ally. Un nivel sin cambiar funciona en el modo propio de Lenovo, con sus picos y su color en el botón de encendido. Enchufado, ese modo puede usar más vatios de los que se muestran. Todo lo demás funciona en el modo Personalizado de Lenovo, y el botón se ilumina en morado. Cambia un nivel abajo para elegir sus vatios.</value>
     <comment>LegionPowerLevels.cs — under the Power levels row (original Legion Go, Go S)</comment>
   </data>
   <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
-    <value>Lo que usan Silencioso, Rendimiento y Turbo. Lenovo: los vatios de los modos propios de Lenovo Silencioso, Equilibrado y Rendimiento. ASUS: 13, 17 y 25 W, como en la ROG Ally. Con batería, un nivel sin cambiar funciona en el modo propio de Lenovo, con sus picos y su color en el botón de encendido. Todo lo demás funciona en el modo Personalizado de Lenovo, y el botón se ilumina en morado. Cambia un nivel abajo para elegir sus vatios.</value>
+    <value>Lo que usan Silencioso, Rendimiento y Turbo. Lenovo: los vatios de los modos propios de Lenovo Silencioso, Equilibrado y Rendimiento. ASUS: 13, 17 y 25 W, como en la ROG Ally. Un nivel sin cambiar funciona en el modo propio de Lenovo, con sus picos y su color en el botón de encendido. Enchufado, ese modo puede usar más vatios de los que se muestran. Todo lo demás funciona en el modo Personalizado de Lenovo, y el botón se ilumina en morado. Cambia un nivel abajo para elegir sus vatios.</value>
     <comment>LegionPowerLevels.cs — under the Power levels row (Legion Go 2)</comment>
   </data>
   <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
-    <value>Los vatios en los que se estabiliza el chip. Con batería, los niveles de Lenovo los superan un momento, en los modos propios de Lenovo. «Sin picos de potencia», en los mismos ajustes, lo desactiva.</value>
+    <value>Los vatios en los que se estabiliza el chip con batería. Los niveles de Lenovo funcionan en los modos propios de Lenovo, que los superan un momento y pueden usar más con el dispositivo enchufado. «Sin picos de potencia», en los mismos ajustes, lo desactiva.</value>
     <comment>FeatureSteps.Legion.cs — what a preset runs as, update screen</comment>
   </data>
   <data name="BoostsUpTo0" xml:space="preserve">
     <value>picos de hasta {0} W</value>
     <comment>Beside a power limit ("7 W"), small: how high the chip may go for a short while; {0} is watts. Short: it shares a line on the Power tile</comment>
+  </data>
+  <data name="LenovosOwnMode" xml:space="preserve">
+    <value>modo propio de Lenovo</value>
+    <comment>Beside a power limit ("20 W"), small, on a plugged-in Legion Go: the level runs in Lenovo's own mode, and how high that goes isn't known. Short: it shares a line on the Power tile</comment>
   </data>
   <data name="NoBoost" xml:space="preserve">
     <value>sin picos</value>
@@ -1048,6 +1052,10 @@
     <value>Mantener los picos</value>
     <comment>Update screen, the boost page's button that leaves boosting on</comment>
   </data>
+  <data name="UpdateBoostPluggedIn" xml:space="preserve">
+    <value>Con el dispositivo enchufado, un nivel sin cambiar funciona en el modo propio de Lenovo, que puede usar más vatios de los suyos durante más tiempo.</value>
+    <comment>Update screen, quiet line on the boost page on a Legion Go</comment>
+  </data>
   <data name="UpdateBoostHelper" xml:space="preserve">
     <value>En este dispositivo empieza cuando se actualice el asistente de Scarlett: Ajustes → Rendimiento → Control del rendimiento → Scarlett (una solicitud de administrador).</value>
     <comment>Update screen, quiet line on the boost page on a Legion Go whose helper is from an older Scarlett</comment>
@@ -1071,10 +1079,6 @@
   <data name="LimitsBoostNow" xml:space="preserve">
     <value>Los límites de energía ya tienen picos</value>
     <comment>Notification after Scarlett's helper was updated</comment>
-  </data>
-  <data name="LimitsBoostNowOnBattery" xml:space="preserve">
-    <value>Los límites de energía ya tienen picos, solo con batería</value>
-    <comment>Notification after Scarlett's helper was updated, on a device whose limits boost on battery only</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve"><value>Automático sigue el límite de potencia. Silencioso, Equilibrado o Turbo mantienen los ventiladores en ese perfil con cualquier límite.</value></data>
   <data name="FanModeAutomatic" xml:space="preserve"><value>Automático</value></data>

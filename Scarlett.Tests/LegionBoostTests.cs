@@ -2,6 +2,7 @@ using Scarlett.Services;
 using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
 using System.Collections.Generic;
+using System.IO;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -49,10 +50,13 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void PluggedInStaysWithoutBoostUntilItIsRead()
+        public void ALimitWrittenPluggedInStaysWithoutBoostUntilOneIsRead()
         {
             Assert.True(LegionBoost.TableStandsOn(PowerSource.Battery));
             Assert.False(LegionBoost.TableStandsOn(PowerSource.Plugged));
+            var table = LegionBoost.Usable(Table(Go2), PowerSource.Plugged);
+            for (int watts = 5; watts <= 35; watts++)
+                Assert.Equal("watts " + watts, LegionBoost.Request(watts, PowerBoost.For(watts, table), new BoostLimits(35, 37, 45)));
         }
 
         [Fact]
@@ -68,7 +72,7 @@ namespace Scarlett.Tests
                     var limits = PowerBoost.For(watts, table, stopped: true);
                     Assert.Equal("watts " + watts, LegionBoost.Request(watts, limits, new BoostLimits(35, 37, 45)));
                     foreach (var level in new[] { null, "silent", "perf", "turbo" })
-                        Assert.Null(LegionBoost.OwnMode(level, limits, table, fanAutomatic: true));
+                        Assert.Null(ModeFor(level, watts, source, stopped: true));
                 }
             }
         }
@@ -84,27 +88,115 @@ namespace Scarlett.Tests
 
         // ── Lenovo's own modes ──────────────────────────────────────────
 
+        private static readonly PowerSource[] Sources = { PowerSource.Battery, PowerSource.Plugged };
+        private static readonly int[] Lenovos = { 7, 15, 20 };
+
+        /// <summary>
+        /// The mode a Go 2 runs a limit in, by the steps PowerService.Tick and LegionPower take: the three limits, the level if
+        /// it is as Lenovo made it, then the mode. Null: Custom mode.
+        /// </summary>
+        private static uint? ModeFor(string? level, int watts, PowerSource source, bool stopped = false, bool fanAutomatic = true,
+            Dictionary<string, List<int>>? own = null, int[]? levels = null)
+        {
+            var read = Table(Go2);
+            var limits = PowerBoost.For(watts, LegionBoost.Usable(read, source), BoostSettings.Own(own, levels ?? Lenovos, source), stopped);
+            return LegionBoost.OwnMode(BoostSettings.LevelAsMade(level, own, source, stopped), limits, read, source, fanAutomatic);
+        }
+
         [Theory]
         [InlineData("silent", 7, 1u)]
         [InlineData("perf", 15, 2u)]
         [InlineData("turbo", 20, 3u)]
         public void AnUnchangedLevelRunsInLenovosOwnMode(string level, int watts, uint mode)
         {
-            var table = Table(Go2)!;
-            Assert.Equal(mode, LegionBoost.OwnMode(level, PowerBoost.For(watts, table), table, fanAutomatic: true));
+            foreach (var source in Sources)
+                Assert.Equal(mode, ModeFor(level, watts, source));
         }
 
         [Fact]
-        public void EverythingElseRunsInCustomMode()
+        public void WhatThePlayerSetRunsInCustomModeOnBothPowerSources()
         {
-            var table = Table(Go2)!;
-            var quiet = PowerBoost.For(7, table);
-            Assert.Null(LegionBoost.OwnMode(null, quiet, table, fanAutomatic: true));                              // 7 W set by hand
-            Assert.Null(LegionBoost.OwnMode("silent", PowerBoost.For(13, table), table, fanAutomatic: true));      // the level moved, or ASUS's watts
-            Assert.Null(LegionBoost.OwnMode("silent", BoostLimits.Level(7), table, fanAutomatic: true));           // Stop boosting
-            Assert.Null(LegionBoost.OwnMode("silent", new BoostLimits(7, 12, 20), table, fanAutomatic: true));     // the player's own boost
-            Assert.Null(LegionBoost.OwnMode("silent", quiet, table, fanAutomatic: false));                         // a fan choice
-            Assert.Null(LegionBoost.OwnMode("silent", quiet, null, fanAutomatic: true));                           // plugged in, or not read
+            foreach (var source in Sources)
+                for (int i = 0; i < Lenovos.Length; i++)
+                {
+                    string level = BoostSettings.Levels[i];
+                    int watts = Lenovos[i];
+                    // The same watts set by hand; Dynamic, Battery life, download mode and the idle limit are no level either.
+                    Assert.Null(ModeFor(null, watts, source));
+                    Assert.Null(ModeFor(level, watts, source, stopped: true));
+                    Assert.Null(ModeFor(level, watts, source, fanAutomatic: false));
+                    // The level's watts changed by one, or ASUS's.
+                    Assert.Null(ModeFor(level, watts + 1, source));
+                    Assert.Null(ModeFor(level, watts - 1, source));
+                    Assert.Null(ModeFor(level, new[] { 13, 17, 25 }[i], source, levels: new[] { 13, 17, 25 }));
+                    // Boost limits of the player's own.
+                    var own = new Dictionary<string, List<int>> { [BoostSettings.Key(level, source)] = new() { watts + 1, watts + 2 } };
+                    Assert.Null(ModeFor(level, watts, source, own: own));
+                    // Set for the other power source, they change nothing here.
+                    var other = source == PowerSource.Battery ? PowerSource.Plugged : PowerSource.Battery;
+                    Assert.NotNull(ModeFor(level, watts, other, own: own));
+                }
+        }
+
+        [Fact]
+        public void ALevelAtAnotherLevelsWattsIsNotThatLevelsMode()
+        {
+            foreach (var source in Sources)
+            {
+                Assert.Null(ModeFor("silent", 15, source));
+                Assert.Null(ModeFor("turbo", 15, source));
+            }
+        }
+
+        [Fact]
+        public void WithoutLenovosTableEveryLimitIsInCustomMode()
+        {
+            // An older helper, or a moment after a start: as 0.2.8 ran it.
+            foreach (var source in Sources)
+                Assert.Null(LegionBoost.OwnMode("turbo", PowerBoost.For(20, null), null, source, fanAutomatic: true));
+        }
+
+        [Fact]
+        public void PluggedInOnlyALevelsWattsAreCompared()
+        {
+            // Lenovo's boosts as numbers aren't used there, so a limit that has them is not what a level is there.
+            var read = Table(Go2)!;
+            Assert.Null(LegionBoost.OwnMode("turbo", read.Turbo, read, PowerSource.Plugged, fanAutomatic: true));
+            Assert.Null(LegionBoost.OwnMode("turbo", BoostLimits.Level(20), read, PowerSource.Battery, fanAutomatic: true));
+        }
+
+        [Fact]
+        public void QuickLaunchRaisesALevelToPerformanceModeAndBack()
+        {
+            var read = Table(Go2);
+            foreach (var source in Sources)
+            {
+                var table = LegionBoost.Usable(read, source);
+                foreach (var (level, watts, mode) in new[] { ("silent", 7, 1u), ("perf", 15, 2u) })
+                {
+                    var own = PowerBoost.For(watts, table);
+                    int raised = QuickLaunchRules.Raised(watts, 20, 35)!.Value;
+                    var limits = QuickLaunchRules.Higher(own, PowerBoost.For(raised, table));
+                    Assert.Equal(3u, LegionBoost.OwnMode("turbo", limits, read, source, fanAutomatic: true));
+                    Assert.Equal(mode, LegionBoost.OwnMode(level, own, read, source, fanAutomatic: true));
+                }
+                Assert.Null(QuickLaunchRules.Raised(20, 20, 35)); // on Turbo already
+            }
+        }
+
+        /// <summary>
+        /// A plugged-in mode of Lenovo's may draw more than the level's watts, which is no fault: the check that says a limit
+        /// isn't holding leaves it alone (PowerService and LegionPower need Windows, so their source is read).
+        /// </summary>
+        [Fact]
+        public void ThePluggedInModeIsNotCalledALimitThatDoesNotHold()
+        {
+            string Source(string name) => File.ReadAllText(Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett", "Services", "Power", name));
+            string service = Source("PowerService.cs");
+            Assert.Contains("if (backend.InUnmeasuredMode)", service);
+            Assert.Contains("verdict.Limit != WrittenLimit(_applied) || Backend?.InUnmeasuredMode == true) return;", service);
+            Assert.Contains("level = BoostSettings.LevelAsMade(level, SettingsStore.Data.BoostLimits, source, SettingsStore.Data.StopBoosting);", service);
+            Assert.Contains("InUnmeasuredMode => _last is { } last && !LegionBoost.TableStandsOn(last.Source) && OwnModeFor(last) != null;", Source("LegionPower.cs"));
         }
 
         [Fact]

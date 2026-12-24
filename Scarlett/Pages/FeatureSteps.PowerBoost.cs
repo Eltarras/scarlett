@@ -28,6 +28,8 @@ namespace Scarlett.Pages
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("UpdateBoostFaster"), L10n.Get("UpdateBoostFasterDescription")));
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("UpdateBoostCost"), L10n.Get("UpdateBoostCostDescription")));
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("UpdateBoostWatts"), L10n.Get("UpdateBoostWattsDescription")));
+            if (IsLegion)
+                page.Children.Add(OnboardingPage.Text(L10n.Get("UpdateBoostPluggedIn"), TypeRamp.Body, OnboardingPage.Muted));
             if (PowerService.HelperNeedsRenewal)
                 page.Children.Add(OnboardingPage.Text(L10n.Get("UpdateBoostHelper"), TypeRamp.Body, OnboardingPage.Muted));
             bool stopped = _stopBoosting ?? SettingsStore.Data.StopBoosting;
