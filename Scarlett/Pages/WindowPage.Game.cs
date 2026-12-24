@@ -98,7 +98,7 @@ namespace Scarlett.Pages
         {
             if (_closed) return;
             var picked = GamesView.SelectedItem as WindowGame;
-            bool room = ActualWidth >= DetailsFrom && picked != null && !OnDownloads && !OnStores;
+            bool room = ActualWidth >= DetailsFrom && picked != null && !OnDownloads && !OnStores && !OnFriends;
             Details.Visibility = room ? Visibility.Visible : Visibility.Collapsed;
             if (!room) { _detailed = null; DetailsArt.Source = null; return; }
             bool same = _detailed?.Key == picked!.Key;
@@ -256,9 +256,19 @@ namespace Scarlett.Pages
 
         // ── Notices ─────────────────────────────────────────────────────
 
-        private void Say(string text, NoticeKind kind) => DispatcherQueue.TryEnqueue(() =>
+        private void Say(string text, NoticeKind kind) => Say(text, kind, null, null);
+
+        /// <param name="action">A button on it, and what it does; null for none.</param>
+        private void Say(string text, NoticeKind kind, string? action, Action? then) => DispatcherQueue.TryEnqueue(() =>
         {
             if (_closed) return;
+            Notice.ActionButton = null;
+            if (action != null)
+            {
+                var button = new Button { Content = action };
+                button.Click += (_, _) => { Notice.IsOpen = false; then?.Invoke(); };
+                Notice.ActionButton = button;
+            }
             Notice.Severity = kind == NoticeKind.Error ? InfoBarSeverity.Error : InfoBarSeverity.Informational;
             Notice.Message = text;
             Notice.IsOpen = true;

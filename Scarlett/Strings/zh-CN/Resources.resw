@@ -12523,4 +12523,16 @@ X / Y · X / Y
     <value>下载会显示在“下载”中。</value>
     <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
   </data>
+  <data name="WindowPickFriend" xml:space="preserve">
+    <value>选择一位好友，查看消息和正在玩的游戏。</value>
+    <comment>Friends in Scarlett's window on the desktop (WindowPage.Friends)</comment>
+  </data>
+  <data name="WindowSearchFriends" xml:space="preserve">
+    <value>搜索好友</value>
+    <comment>Friends in Scarlett's window on the desktop (WindowPage.Friends)</comment>
+  </data>
+  <data name="WindowOlderMessages" xml:space="preserve">
+    <value>更早的消息</value>
+    <comment>Friends in Scarlett's window on the desktop (WindowPage.Friends)</comment>
+  </data>
 </root>

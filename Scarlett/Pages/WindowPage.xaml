@@ -84,7 +84,7 @@
                             <TextBlock Text="{x:Bind Name}" Visibility="{x:Bind HeadingShown}" FontSize="{x:Bind t:TypeRamp.Caption}" FontWeight="{x:Bind t:TypeRamp.SemiBold}"
                                        Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,16,0,0"/>
                             <TextBlock Grid.Column="1" Text="{x:Bind Count, Mode=OneWay}" FontSize="{x:Bind t:TypeRamp.Caption}"
-                                       Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}" VerticalAlignment="Center"/>
+                                       Foreground="{x:Bind CountInk}" VerticalAlignment="Center"/>
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>
@@ -229,10 +229,126 @@
                     <StackPanel x:Name="DownloadsList" Padding="20,4,20,12" Spacing="8"/>
                 </ScrollViewer>
 
+                <!-- Friends: everyone on the left, the picked one with the messages between you on the right (WindowPage.Friends.cs). -->
+                <controls:WrapRow x:Name="FriendFilters" Grid.Row="1" Margin="20,0,20,8" Visibility="Collapsed" XYFocusKeyboardNavigation="Enabled" TabFocusNavigation="Once"/>
+                <Grid x:Name="FriendsPage" Grid.Row="2" Padding="8,0,20,12" ColumnSpacing="8" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" MinWidth="250" MaxWidth="340"/>
+                        <ColumnDefinition Width="3*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Border x:Name="FriendsNotice" Visibility="Collapsed" Margin="12,0,4,4" Padding="12,8" CornerRadius="{x:Bind t:Shape.CornerSmall}" Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceRaised)}">
+                        <StackPanel Spacing="6">
+                            <TextBlock x:Name="FriendsNoticeText" FontSize="{x:Bind t:TypeRamp.Caption}" TextWrapping="Wrap" Foreground="{x:Bind t:Palette.Paint(t:Palette.Text)}"/>
+                            <Button x:Name="FriendsNoticeButton" Padding="10,3" FontSize="{x:Bind t:TypeRamp.Caption}" Click="OnFriendsNotice"/>
+                        </StackPanel>
+                    </Border>
+                    <ListView x:Name="FriendsList" Grid.Row="1" SelectionMode="Single" ItemContainerStyle="{StaticResource WindowLine}" ContainerContentChanging="OnFriendRow"
+                              SelectionChanged="OnFriend" KeyDown="OnFriendKey" ContextRequested="OnFriendContext">
+                        <ListView.Resources>
+                            <x:Double x:Key="ListViewItemDisabledThemeOpacity">1</x:Double>
+                        </ListView.Resources>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="pages:WindowFriend">
+                                <Grid>
+                                    <TextBlock Text="{x:Bind Name, Mode=OneWay}" Visibility="{x:Bind HeadingShown}" FontSize="{x:Bind t:TypeRamp.Caption}" FontWeight="{x:Bind t:TypeRamp.SemiBold}"
+                                               Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                                    <Grid Height="50" ColumnSpacing="10" Visibility="{x:Bind LineShown}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border x:Name="Face" Width="34" Height="34" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{x:Bind Name, Mode=OneWay}" FontSize="{x:Bind t:TypeRamp.BodySmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{x:Bind Line, Mode=OneWay}" FontSize="{x:Bind t:TypeRamp.Caption}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextSecondary)}" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <TextBlock Text="{x:Bind End, Mode=OneWay}" FontSize="{x:Bind t:TypeRamp.Caption}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}" VerticalAlignment="Center"/>
+                                            <Ellipse Width="8" Height="8" Fill="{x:Bind t:Palette.Paint(t:Palette.Accent)}" Visibility="{x:Bind NewShown, Mode=OneWay}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBlock x:Name="FriendsNone" Grid.Row="1" Margin="16,20,8,0" TextWrapping="Wrap" FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}"/>
+                    <HyperlinkButton x:Name="FriendsMore" Grid.Row="2" Margin="4,4,0,0" FontSize="{x:Bind t:TypeRamp.Caption}" Visibility="Collapsed" Click="OnFriendsMore"/>
+
+                    <Grid Grid.Column="1" Grid.RowSpan="3" CornerRadius="{x:Bind t:Shape.CornerMedium}" Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceSunken)}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid x:Name="FriendHead" Padding="16,12" ColumnSpacing="12" Visibility="Collapsed" SizeChanged="OnFriendRoom" Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceRaised)}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Border x:Name="FriendFace" Width="44" Height="44" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="FriendName" FontSize="{x:Bind t:TypeRamp.TitleSmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" TextTrimming="CharacterEllipsis" Foreground="{x:Bind t:Palette.Paint(t:Palette.Text)}"/>
+                                <TextBlock x:Name="FriendDoing" FontSize="{x:Bind t:TypeRamp.Caption}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                            <StackPanel x:Name="FriendButtons" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Button x:Name="FriendGame" Click="OnFriendGame"/>
+                                <Button x:Name="FriendProfile" Click="OnFriendProfile"/>
+                            </StackPanel>
+                        </Grid>
+                        <Border x:Name="ChatStopped" Grid.Row="1" Visibility="Collapsed" Padding="16,12">
+                            <StackPanel Spacing="4">
+                                <TextBlock x:Name="ChatStoppedTitle" FontSize="{x:Bind t:TypeRamp.BodySmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" TextWrapping="Wrap" Foreground="{x:Bind t:Palette.Paint(t:Palette.DangerText)}"/>
+                                <TextBlock x:Name="ChatStoppedBody" FontSize="{x:Bind t:TypeRamp.Caption}" TextWrapping="Wrap" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextSecondary)}"/>
+                                <Button x:Name="ChatAgain" Margin="0,4,0,0" Click="OnChatAgain"/>
+                            </StackPanel>
+                        </Border>
+                        <ScrollViewer x:Name="ChatScroll" Grid.Row="2" Visibility="Collapsed">
+                            <StackPanel Padding="16,12,16,6" Spacing="4" VerticalAlignment="Bottom">
+                                <HyperlinkButton x:Name="ChatOlder" HorizontalAlignment="Center" FontSize="{x:Bind t:TypeRamp.Caption}" Visibility="Collapsed" Click="OnChatOlder"/>
+                                <StackPanel x:Name="ChatLines" Spacing="4"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <TextBlock x:Name="ChatNote" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,12" TextWrapping="Wrap" TextAlignment="Center"
+                                   FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}"/>
+                        <ScrollViewer x:Name="ChatOfferPage" Grid.Row="2" Grid.RowSpan="2" Visibility="Collapsed">
+                            <StackPanel Padding="16,14" Spacing="12" MaxWidth="560" HorizontalAlignment="Left">
+                                <TextBlock x:Name="ChatOfferTitle" FontSize="{x:Bind t:TypeRamp.TitleSmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" TextWrapping="Wrap" Foreground="{x:Bind t:Palette.Paint(t:Palette.Text)}"/>
+                                <StackPanel x:Name="ChatOfferPoints" Spacing="10"/>
+                                <Button x:Name="ChatTurnOn" Click="OnChatTurnOn"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <Grid x:Name="ChatWrite" Grid.Row="3" Padding="16,6,16,14" ColumnSpacing="8" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="ChatBox" IsSpellCheckEnabled="True" TextChanged="OnChatText" KeyDown="OnChatKey"/>
+                            <Button x:Name="ChatSendButton" Grid.Column="1" Style="{StaticResource AccentButtonStyle}" Click="OnChatSend"/>
+                        </Grid>
+                    </Grid>
+                </Grid>
+                <StackPanel x:Name="FriendsNobodyPage" Grid.Row="2" MaxWidth="440" Margin="24,60,24,0" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Top" Visibility="Collapsed">
+                    <TextBlock x:Name="FriendsNobodyTitle" FontSize="{x:Bind t:TypeRamp.TitleSmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" TextWrapping="Wrap" TextAlignment="Center" Foreground="{x:Bind t:Palette.Paint(t:Palette.Text)}"/>
+                    <TextBlock x:Name="FriendsNobodyText" FontSize="{x:Bind t:TypeRamp.BodySmall}" TextWrapping="Wrap" TextAlignment="Center" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextSecondary)}"/>
+                    <Button x:Name="FriendsNobodyButton" HorizontalAlignment="Center" Margin="0,6,0,0" Click="OnFriendsNobody"/>
+                </StackPanel>
+
                 <TextBlock x:Name="Nothing" Grid.Row="2" HorizontalAlignment="Center" Margin="0,60,0,0" Visibility="Collapsed"
                            FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}"/>
                 <!-- Windows' own colours for it are see-through: something solid goes under them. -->
-                <Border Grid.Row="2" VerticalAlignment="Bottom" Margin="20,0,20,12" CornerRadius="{x:Bind t:Shape.CornerSmall}" Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceRaised)}">
+                <Border x:Name="NoticePlace" Grid.Row="2" VerticalAlignment="Bottom" Margin="20,0,20,12" CornerRadius="{x:Bind t:Shape.CornerSmall}" Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceRaised)}">
                     <InfoBar x:Name="Notice" IsOpen="False"/>
                 </Border>
             </Grid>

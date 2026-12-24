@@ -41,6 +41,8 @@ namespace Scarlett.Pages
         public bool IsHeading => Id.Length == 0;
         public Visibility HeadingShown => IsHeading ? Visibility.Visible : Visibility.Collapsed;
         public Visibility LineShown => IsHeading ? Visibility.Collapsed : Visibility.Visible;
+        /// <summary>New messages are something to look at; every other number only says how many there are.</summary>
+        public Brush CountInk => Theming.Palette.Paint(Id == WindowSections.Friends ? Theming.Palette.Accent : Theming.Palette.TextTertiary);
         public event PropertyChangedEventHandler? PropertyChanged;
     }
 
@@ -65,7 +67,7 @@ namespace Scarlett.Pages
 
     /// <summary>
     /// Scarlett in a window: the Library's collections on the left and the games of the picked one, as a list sorted by its
-    /// columns or as covers (or the Store and Game Pass, WindowPage.Store.cs, or the downloads, WindowPage.Downloads.cs), on the same feeds and collections as full screen's Library. A double click or Enter plays a game.
+    /// columns or as covers (or the Store and Game Pass, WindowPage.Store.cs, the downloads, WindowPage.Downloads.cs, or friends, WindowPage.Friends.cs), on the same feeds and collections as full screen's Library. A double click or Enter plays a game.
     /// Made when the window is first shown and closed for good (<see cref="Close"/>) on the way back to full screen, so
     /// someone who never uses it pays nothing.
     /// </summary>
@@ -121,6 +123,7 @@ namespace Scarlett.Pages
             StartGameParts();
             StartDownloads();
             StartStore();
+            StartFriends();
             Fill();
         }
 
@@ -137,6 +140,7 @@ namespace Scarlett.Pages
             StopGameParts();
             StopDownloads();
             StopStore();
+            StopFriends();
             LibraryService.Changed -= LibraryChanged;
             PlayStats.Changed -= LibraryChanged;
             _session.LibraryFeed.OwnedChanged -= LibraryChanged;
@@ -172,12 +176,13 @@ namespace Scarlett.Pages
             {
                 var collections = Collections();
                 int suspended = SuspendedGames().Count;
-                _sections = WindowSections.Lines(collections.Select(c => c.Id), suspended > 0, !SettingsStore.Data.HideStore, !SettingsStore.Data.HideGamePass).Select(line => line switch
+                _sections = WindowSections.Lines(collections.Select(c => c.Id), suspended > 0, !SettingsStore.Data.HideStore, !SettingsStore.Data.HideGamePass, !SettingsStore.Data.HideFriends).Select(line => line switch
                 {
                     { Heading: { } heading } => new WindowSection { Id = "", Name = L10n.Get(heading) },
                     { Id: WindowSections.Suspended } => new WindowSection { Id = line.Id, Name = L10n.Get("Suspended"), Count = suspended.ToString() },
                     { Id: WindowSections.Store } => new WindowSection { Id = line.Id, Name = L10n.Get("Store") },
                     { Id: WindowSections.GamePass } => new WindowSection { Id = line.Id, Name = L10n.Get("GamePass") },
+                    { Id: WindowSections.Friends } => new WindowSection { Id = line.Id, Name = L10n.Get("Friends"), Count = NewMessages() },
                     { Id: LibraryViewModel.Downloads } => new WindowSection { Id = line.Id, Name = L10n.Get("Downloads"), Count = ActiveDownloads() },
                     _ => Section(collections.First(c => c.Id == line.Id)),
                 }).ToList();
@@ -220,7 +225,9 @@ namespace Scarlett.Pages
             if (_closed) return;
             // The page that is left first puts back what it took the place of.
             if (!OnDownloads) ShowDownloads();
-            if (ShowStorePage() || ShowDownloads()) return;
+            if (!OnStores) ShowStorePage();
+            if (!OnFriends) ShowFriends();
+            if (ShowStorePage() || ShowDownloads() || ShowFriends()) return;
             var collection = Collections().FirstOrDefault(c => c.Id == _section);
             if (collection == null && _section != WindowSections.Suspended) return;
             _lastSection = _section;
@@ -372,6 +379,12 @@ namespace Scarlett.Pages
             if (e.Key is not (VirtualKey.Escape or VirtualKey.Down or VirtualKey.Enter)) return;
             e.Handled = true;
             if (e.Key == VirtualKey.Escape) SearchBox.Text = "";
+            if (OnFriends)
+            {
+                FriendsList.SelectedItem ??= FirstFriend();
+                (FriendsList.ContainerFromItem(FriendsList.SelectedItem) as Control ?? FriendsList).Focus(FocusState.Keyboard);
+                return;
+            }
             ListViewBase games = OnStores ? StoreGames : GamesView;
             if (games.SelectedItem == null && games.Items.Count > 0) games.SelectedIndex = 0;
             games.Focus(FocusState.Keyboard);

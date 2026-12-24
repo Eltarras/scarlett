@@ -12331,4 +12331,16 @@ Menu · M    Exibir · V</value>
     <value>O download aparece em Downloads.</value>
     <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
   </data>
+  <data name="WindowPickFriend" xml:space="preserve">
+    <value>Escolha um amigo para ver as mensagens dele e o que ele joga.</value>
+    <comment>Friends in Scarlett's window on the desktop (WindowPage.Friends)</comment>
+  </data>
+  <data name="WindowSearchFriends" xml:space="preserve">
+    <value>Pesquisar amigos</value>
+    <comment>Friends in Scarlett's window on the desktop (WindowPage.Friends)</comment>
+  </data>
+  <data name="WindowOlderMessages" xml:space="preserve">
+    <value>Mensagens anteriores</value>
+    <comment>Friends in Scarlett's window on the desktop (WindowPage.Friends)</comment>
+  </data>
 </root>

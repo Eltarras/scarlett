@@ -166,7 +166,7 @@ namespace Scarlett.Pages
         private void SearchFor(string? page)
         {
             SearchBox.Text = "";
-            SearchBox.PlaceholderText = L10n.Get(page switch { WindowSections.Store => "WindowSearchStores", WindowSections.GamePass => "SearchPCGamePass", _ => "SearchLibrary" });
+            SearchBox.PlaceholderText = L10n.Get(page switch { WindowSections.Store => "WindowSearchStores", WindowSections.GamePass => "SearchPCGamePass", WindowSections.Friends => "WindowSearchFriends", _ => "SearchLibrary" });
             if (_storeModel is { SearchState.Status: not StoreSearchStatus.None }) _ = _storeModel.SearchAsync("", 0);
         }
 

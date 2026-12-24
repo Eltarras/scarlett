@@ -31,6 +31,11 @@ namespace Scarlett.Tests
                 string.Join(",", WindowSections.Lines(["installed", "apps"], false, store, gamePass).Select(l => l.Heading is { } heading ? $"[{heading}]" : l.Id)));
 
         [Fact]
+        public void FriendsAreTheFirstUnderMoreUnlessTheyAreOff() =>
+            Assert.Equal("[Games],installed,[WindowMore],friends,apps,downloads",
+                string.Join(",", WindowSections.Lines(["installed", "apps"], false, friends: true).Select(l => l.Heading is { } heading ? $"[{heading}]" : l.Id)));
+
+        [Fact]
         public void APluginsCollectionIsOneOfGamesWhereverItStands() =>
             Assert.Equal("[Games],installed,maker.plugin/backlog,[WindowMore],apps,downloads", Lines(false, "installed", "apps", "maker.plugin/backlog"));
     }
