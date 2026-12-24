@@ -37,7 +37,7 @@ namespace Scarlett.Pages
         /// <summary>The Store's game, or null for one of Game Pass's until it is picked.</summary>
         internal StoreGame? Game { get; init; }
         internal StoreItem? Item { get; init; }
-        internal required Func<Task<string?>> Art { get; init; }
+        internal Func<Task<string?>>? Art { get; init; }
         public event PropertyChangedEventHandler? PropertyChanged;
 
         internal void Say(string mark, string before, string line)
@@ -411,7 +411,7 @@ namespace Scarlett.Pages
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(under); i++)
             {
                 var child = VisualTreeHelper.GetChild(under, i);
-                if (child as ScrollViewer ?? FindScroll(child) is { } found) return found;
+                if ((child as ScrollViewer ?? FindScroll(child)) is { } found) return found;
             }
             return null;
         }
