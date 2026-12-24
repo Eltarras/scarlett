@@ -456,6 +456,11 @@ namespace Scarlett.Models
         /// </summary>
         public bool RestWhilePlaying { get; set; }
         /// <summary>
+        /// Settings → Controller → Quicker trackpad (experimental, Legion Go 2): Scarlett sends the start of a stroke that
+        /// Windows leaves out (TrackpadStart). On by default. Does nothing on Stable (ExperimentalFeature.QuickerTrackpad).
+        /// </summary>
+        public bool QuickerTrackpad { get; set; } = true;
+        /// <summary>
         /// The order of the menu's tabs as the player arranged it (Settings → In game → Arrange tabs), by key: a built-in
         /// tab's entry ID ("game", "system") or a plugin tab's ("pluginid/tabid"). A plugin tab's key stays while its
         /// plugin is off or removed, so it comes back in its place. Null: Scarlett's own order, plugin tabs after

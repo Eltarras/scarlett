@@ -11,8 +11,9 @@ namespace Scarlett.Services
     /// deals with that.
     /// Registered without RIDEV_INPUTSINK, so it arrives only while one of Scarlett's windows is in front and never runs
     /// next to a game, and only while <see cref="Listen"/> is on. Raw Input hands a device class to one window per process,
-    /// so if something else in Scarlett's process has the mouse already it is left alone. UI thread: its message loop also
-    /// serves this message-only window.
+    /// so if something else in Scarlett's process has the mouse already it is left alone. The one that shares it is Quicker
+    /// trackpad (TrackpadStartInput): while that has the mouse (<see cref="Lent"/>), it passes on what it hears over
+    /// Scarlett (<see cref="Heard"/>). UI thread: its message loop also serves this message-only window.
     /// </summary>
     internal static class RawMouse
     {
@@ -28,6 +29,7 @@ namespace Scarlett.Services
         private static IntPtr _window;
         private static bool _failed;
         private static int _errors;
+        private static bool _lent;
 
         /// <summary>Movement in the device's own steps (right and down positive). UI thread.</summary>
         internal static Action<int, int>? Moved;
@@ -45,6 +47,7 @@ namespace Scarlett.Services
         internal static void Listen(bool on)
         {
             if (on == Listening || (on && _failed)) return;
+            if (_lent) { Listening = on; return; }
             if (!on)
             {
                 Listening = false;
@@ -61,6 +64,32 @@ namespace Scarlett.Services
             }
             Listening = true;
         }
+
+        /// <summary>
+        /// Quicker trackpad takes the mouse, or has given it back: listening goes on either way. Lend before it registers;
+        /// say it is back once it no longer is registered. UI thread.
+        /// </summary>
+        internal static void Lent(bool lent)
+        {
+            if (_lent == lent) return;
+            _lent = lent;
+            if (lent || !Listening) return;
+            Listening = false;
+            Listen(true);
+        }
+
+        /// <summary>What Quicker trackpad heard over Scarlett since it last said: steps, or that it was a place. UI thread.</summary>
+        internal static void Heard(int dx, int dy, bool place)
+        {
+            if (!_lent || !Listening) return;
+            if (place) Absolute = true;
+            if (dx == 0 && dy == 0) return;
+            Absolute = false;
+            Moved?.Invoke(dx, dy);
+        }
+
+        /// <summary>Movement Windows made from a touch screen or a pen, by its extra information.</summary>
+        internal static bool FromTouch(uint extra) => (extra & 0xFFFFFF00) == TouchMark;
 
         private static bool Ready()
         {
@@ -111,7 +140,7 @@ namespace Scarlett.Services
             uint size = InputSize;
             uint got = GetRawInputData(handle, RidInput, out var input, ref size, (uint)Marshal.SizeOf<RAWINPUTHEADER>());
             if (got == uint.MaxValue || got == 0 || input.Header.dwType != 0 /* RIM_TYPEMOUSE */) return;
-            if ((input.Mouse.ulExtraInformation & 0xFFFFFF00) == TouchMark) return;
+            if (FromTouch(input.Mouse.ulExtraInformation)) return;
             if ((input.Mouse.usFlags & MoveAbsolute) != 0) { Absolute = true; return; }
             if (input.Mouse.lLastX == 0 && input.Mouse.lLastY == 0) return; // a button or the wheel
             Absolute = false;
