@@ -254,6 +254,8 @@ namespace Scarlett.Pages
             FriendsNobodyPage.Visibility = nobody ? Visibility.Visible : Visibility.Collapsed;
             Nothing.Visibility = Visibility.Collapsed;
             FriendsNone.Text = lines.Count == 0 && !nobody ? L10n.Format("NothingFoundFor0", search) : "";
+            // Empty it would still lie over the list and take the clicks.
+            FriendsNone.Visibility = FriendsNone.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             if (nobody) ShowNobody(FriendsWords.Nobody(FriendsFeed, model.SignInTo));
 
             var notice = FriendsWords.Notice(FriendsFeed.States);
