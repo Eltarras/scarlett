@@ -615,7 +615,7 @@ namespace Scarlett.Surfaces
         /// store client's link, and the game is what it starts. Keep the program the game really runs as, so the
         /// in-game menu, time played and closing the game recognise it from now on.
         /// </summary>
-        private static void NoteProgram(Game g, string? program)
+        internal static void NoteProgram(Game g, string? program)
         {
             if (g.IsApp || program == null || !GameIdentity.CanRunAs(program)) return;
             if (GameIdentity.Programs(g).Contains(program, StringComparer.OrdinalIgnoreCase)) return;

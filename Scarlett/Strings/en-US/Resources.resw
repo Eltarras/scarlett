@@ -11835,4 +11835,16 @@
     <value>Stay in the window</value>
     <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
   </data>
+  <data name="WindowInstalledOn0" xml:space="preserve">
+    <value>Installed on {0}</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="Window0IsRunning" xml:space="preserve">
+    <value>{0} is running</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="WindowKeepsRunning" xml:space="preserve">
+    <value>keeps running while you use this window</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
 </root>

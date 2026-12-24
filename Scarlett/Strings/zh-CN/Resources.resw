@@ -11770,4 +11770,16 @@ X / Y · X / Y
     <value>留在窗口</value>
     <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
   </data>
+  <data name="WindowInstalledOn0" xml:space="preserve">
+    <value>安装在 {0}</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="Window0IsRunning" xml:space="preserve">
+    <value>{0} 正在运行</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="WindowKeepsRunning" xml:space="preserve">
+    <value>使用此窗口时会继续运行</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
 </root>

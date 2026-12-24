@@ -11830,4 +11830,16 @@ Menu · M    View · V</value>
     <value>Resta nella finestra</value>
     <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
   </data>
+  <data name="WindowInstalledOn0" xml:space="preserve">
+    <value>Installato su {0}</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="Window0IsRunning" xml:space="preserve">
+    <value>{0} è in esecuzione</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="WindowKeepsRunning" xml:space="preserve">
+    <value>resta in esecuzione mentre usi questa finestra</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
 </root>

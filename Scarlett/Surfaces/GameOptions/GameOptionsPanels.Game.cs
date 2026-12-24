@@ -168,7 +168,7 @@ namespace Scarlett.Surfaces
             _host.OpenPanel(p);
         }
 
-        private static string BehindScarlettName(BehindScarlettChoice choice) => choice switch
+        internal static string BehindScarlettName(BehindScarlettChoice choice) => choice switch
         {
             BehindScarlettChoice.Freeze => L10n.Get("BehindScarlettFreeze"),
             BehindScarlettChoice.PressEsc => L10n.Get("BehindScarlettEsc"),

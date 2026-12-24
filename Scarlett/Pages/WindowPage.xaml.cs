@@ -35,6 +35,8 @@ namespace Scarlett.Pages
         public required string Store { get; init; }
         public required string Played { get; init; }
         public required string Last { get; init; }
+        /// <summary>Running or suspended, beside its name; empty otherwise.</summary>
+        public string State { get; init; } = "";
         public required double Opacity { get; init; }
         /// <summary>The library's title or game it stands for.</summary>
         internal required object Tag { get; init; }
@@ -44,7 +46,7 @@ namespace Scarlett.Pages
 
     /// <summary>
     /// Scarlett in a window: the Library's collections on the left and the games of the picked one, as a list sorted by its
-    /// columns or as covers, on the same feeds and collections as full screen's Library. A double click or Enter opens a game.
+    /// columns or as covers, on the same feeds and collections as full screen's Library. A double click or Enter plays a game.
     /// Made when the window is first shown and closed for good (<see cref="Close"/>) on the way back to full screen, so
     /// someone who never uses it pays nothing.
     /// </summary>
@@ -91,9 +93,10 @@ namespace Scarlett.Pages
             _session.LibraryFeed.OwnedChanged += LibraryChanged;
             _session.Plugins.CollectionsChanged += LibraryChanged;
             Loaded += (_, _) => GamesView.Focus(FocusState.Programmatic);
-            SizeChanged += (_, _) => LayOutTitleBar();
+            SizeChanged += (_, _) => { LayOutTitleBar(); ShowDetails(); };
             _section = _lastSection;
             ShowCovers(SettingsStore.Data.WindowCovers);
+            StartGameParts();
             Fill();
         }
 
@@ -103,6 +106,7 @@ namespace Scarlett.Pages
             if (_closed) return;
             _closed = true;
             _searchSoon.Stop();
+            StopGameParts();
             LibraryService.Changed -= LibraryChanged;
             PlayStats.Changed -= LibraryChanged;
             _session.LibraryFeed.OwnedChanged -= LibraryChanged;
@@ -182,6 +186,7 @@ namespace Scarlett.Pages
             (ReferenceEquals(view, GamesList) ? (ListViewBase)GamesCovers : GamesList).ItemsSource = null;
             view.ItemsSource = games;
             if (games.FirstOrDefault(g => g.Key == picked) is { } again) view.SelectedItem = again;
+            ShowDetails();
             Heading.Text = collection.Value.Label();
             Stores.Visibility = collection.Value.Sorted ? Visibility.Visible : Visibility.Collapsed;
             Nothing.Visibility = games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -201,6 +206,7 @@ namespace Scarlett.Pages
                 return new WindowGame
                 {
                     Key = LibraryViewModel.TileKey(tag) ?? game.Key, Name = entry?.Name ?? game.Name, Store = store, Opacity = 1, Tag = tag,
+                    State = HomeFeed.RunState(game) switch { GameRunState.Running => "● " + L10n.Get("Running"), GameRunState.Suspended => "● " + L10n.Get("Suspended"), _ => "" },
                     Played = stats ? PlayStats.Describe(game) ?? "" : "", Last = game.LastPlayed > 0 ? RelativeTime.Ago(game.LastPlayed) : "",
                     Art = () => LibraryFeed.TileArtAsync(game),
                     Line = new WindowLine(entry?.Name ?? game.Name, store, stats ? PlayStats.SecondsPlayed(game) ?? 0 : 0, game.LastPlayed, true),
@@ -322,12 +328,12 @@ namespace Scarlett.Pages
         {
             if (e.Key != VirtualKey.Enter || e.KeyStatus.WasKeyDown || GamesView.SelectedItem is not WindowGame game) return;
             e.Handled = true;
-            Open(game);
+            PlayOrOpen(game);
         }
 
         private void OnOpen(object sender, DoubleTappedRoutedEventArgs e)
         {
-            if ((e.OriginalSource as FrameworkElement)?.DataContext is WindowGame game) Open(game);
+            if ((e.OriginalSource as FrameworkElement)?.DataContext is WindowGame game) PlayOrOpen(game);
         }
 
         /// <summary>The game's page, which full screen has.</summary>

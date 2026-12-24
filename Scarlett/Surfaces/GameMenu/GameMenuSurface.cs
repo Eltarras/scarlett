@@ -4191,7 +4191,7 @@ namespace Scarlett.Surfaces
             return card;
         }
 
-        private static string Duration(TimeSpan t) => t.TotalHours >= 1
+        internal static string Duration(TimeSpan t) => t.TotalHours >= 1
             ? L10n.Format("DurationHoursMinutes", (int)t.TotalHours, t.Minutes)
             : L10n.Format("DurationMinutes", Math.Max(1, t.Minutes));
 

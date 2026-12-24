@@ -11477,4 +11477,16 @@
     <value>Tetap di jendela</value>
     <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
   </data>
+  <data name="WindowInstalledOn0" xml:space="preserve">
+    <value>Terpasang di {0}</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="Window0IsRunning" xml:space="preserve">
+    <value>{0} sedang berjalan</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="WindowKeepsRunning" xml:space="preserve">
+    <value>tetap berjalan saat Anda memakai jendela ini</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
 </root>

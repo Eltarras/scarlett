@@ -5775,4 +5775,16 @@
     <value>Seguir en la ventana</value>
     <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
   </data>
+  <data name="WindowInstalledOn0" xml:space="preserve">
+    <value>Instalado en {0}</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="Window0IsRunning" xml:space="preserve">
+    <value>{0} se está ejecutando</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="WindowKeepsRunning" xml:space="preserve">
+    <value>sigue en marcha mientras usas esta ventana</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
 </root>
