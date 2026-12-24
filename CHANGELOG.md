@@ -559,6 +559,14 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   fresh one doesn't work, your copy goes back at once. Scarlett says beforehand what the screen may do and what to do if
   the picture stays away. Not tried on a handheld yet.
 
+- **Show what you play on Discord.** Your Discord profile can show the game you play from Scarlett, also when Discord
+  doesn't know it by itself, such as an emulated game: its name, where it comes from and how long you have played. It is
+  off until you say yes. Scarlett asks once, on Home, after you have played a game with Discord installed; Settings →
+  In game → Show what you play on Discord changes it at any time. Games Discord recognises by itself are left to
+  Discord, by its own public list, which Scarlett downloads at most once a week. It is taken back when the game closes
+  or goes into Quick Resume. Scarlett tells the Discord app on your device and doesn't sign in to Discord. Not tried
+  with Discord yet.
+
 - **Games can update by themselves while you charge (experimental, off until you turn it on).** On the charger, with nobody playing, on a connection that isn't paid
   by use and with room on the drive, Scarlett installs updates of Steam games and of Epic games installed through it.
   Starting a game or pulling the charger sets them aside. Steam's need Steam to be running. The power button lets them

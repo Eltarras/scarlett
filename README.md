@@ -339,6 +339,7 @@ From 0.2.9, the Experimental channel adds:
 
 - a Steam account per game
 - Discord tiles in Quick access
+- showing the game you play on your Discord profile, if you say yes to it
 - the Xbox button opening Quick access on a living-room PC
 - the set-up that lets Scarlett use the Xbox button on the Xbox Allys
 - Rest while playing

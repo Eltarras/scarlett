@@ -475,6 +475,12 @@ namespace Scarlett.Models
         /// </summary>
         public bool DiscordKeysExplained { get; set; }
         /// <summary>
+        /// The running game is shown on the player's Discord profile (DiscordPresence). Null: not asked yet, which counts as
+        /// off; the player is asked once (DiscordPresenceQuestion).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? DiscordShowsGame { get; set; }
+        /// <summary>
         /// Settings → In game → Rest while playing (experimental): 30 s into a game, Scarlett lets go of Home's, the game
         /// page's and Friends' pictures and gives back the memory it isn't using (ShellPage.Rest.cs). Off by default.
         /// Does nothing on Stable (ExperimentalFeature.RestWhilePlaying).

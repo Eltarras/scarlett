@@ -26,7 +26,7 @@ namespace Scarlett.Tests
             // The features held back from Stable in 0.2.9. A feature graduates by leaving this list (and the enum).
             Assert.Equal(new[]
             {
-                ExperimentalFeature.SteamAccountPerGame, ExperimentalFeature.DiscordTiles,
+                ExperimentalFeature.SteamAccountPerGame, ExperimentalFeature.DiscordTiles, ExperimentalFeature.DiscordPresence,
                 ExperimentalFeature.PcXboxButtonQuickAccess, ExperimentalFeature.XboxButtonSetup,
                 ExperimentalFeature.RestWhilePlaying,
                 ExperimentalFeature.GraphicsDriverRepair,

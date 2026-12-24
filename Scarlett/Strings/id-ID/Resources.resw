@@ -10387,6 +10387,30 @@
   <data name="DiscordKeysDescription" xml:space="preserve">
     <value>Petak bisukan, tulikan, dan overlay Discord di akses cepat menekan tombol untuk pintasan Discord. Atur sekali di Discord: Pengaturan → Pintasan Keyboard, tambahkan Toggle Mute di {0}, Toggle Deafen di {1}, dan Toggle Overlay di {2}. Untuk mengatur tombol tanpa keyboard, pilih Rekam Pintasan di Discord, buka akses cepat, lalu tekan petak yang sesuai: Scarlett menekan tombolnya agar direkam Discord. Scarlett tidak bisa melihat apakah kamu sedang dibisukan atau ditulikan. A membuka Discord.</value>
   </data>
+  <data name="DiscordShowsGame" xml:space="preserve">
+    <value>Tampilkan yang kamu mainkan di Discord</value>
+  </data>
+  <data name="DiscordShowsGameDescription" xml:space="preserve">
+    <value>Menampilkan game yang sedang kamu mainkan di profil Discord, juga saat Discord tidak mengenalinya sendiri, misalnya game emulasi. Scarlett memberi tahu aplikasi Discord di perangkat ini nama game, asalnya, dan kapan dimulai. Pengaturan Discord kamu menentukan siapa yang melihatnya. Agar game yang sudah ditampilkan Discord tidak ikut, Scarlett mengunduh daftar game publik Discord, paling sering seminggu sekali.</value>
+  </data>
+  <data name="DiscordShowsGameQuestion" xml:space="preserve">
+    <value>Tampilkan game yang kamu mainkan di Discord?</value>
+  </data>
+  <data name="DiscordShowsGameQuestionBody" xml:space="preserve">
+    <value>Profil Discord kamu bisa menampilkan game yang sedang kamu mainkan, juga saat Discord tidak mengenalinya sendiri, misalnya game emulasi. Scarlett akan memberi tahu aplikasi Discord di perangkat ini nama game, asalnya, dan kapan dimulai, serta mengunduh daftar game publik Discord agar yang sudah ditampilkannya tidak ikut. Pengaturan Discord kamu menentukan siapa yang melihatnya.</value>
+  </data>
+  <data name="DiscordShowsGameYes" xml:space="preserve">
+    <value>Tampilkan game saya</value>
+  </data>
+  <data name="DiscordShowsGameNo" xml:space="preserve">
+    <value>Jangan tampilkan</value>
+  </data>
+  <data name="DiscordShowsGameOn" xml:space="preserve">
+    <value>Game kamu kini tampil di Discord. Untuk berhenti: Pengaturan → Dalam Game.</value>
+  </data>
+  <data name="DiscordShowsGameOff" xml:space="preserve">
+    <value>Game kamu tidak tampil di Discord. Untuk mengubahnya: Pengaturan → Dalam Game.</value>
+  </data>
   <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
     <value>Tidak tersedia: batas frame rate Scarlett adalah milik AMD Software, dan driver grafis ini tidak memilikinya. Pengaturan frame rate milik game tetap berfungsi.</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>

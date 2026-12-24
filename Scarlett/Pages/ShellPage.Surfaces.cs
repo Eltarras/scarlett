@@ -76,6 +76,9 @@ namespace Scarlett.Pages
         /// <summary>≡ Options and what its rows open, which the header, the game page, Library → Achievements and Settings → Storage reach.</summary>
         private readonly GameOptionsPanels _gameOptions;
 
+        /// <summary>"Show the games you play on Discord?", asked once over Home.</summary>
+        private readonly DiscordPresenceQuestion _discordQuestion;
+
         /// <summary>The welcome tour, the surface stack's guide while it runs; the shell reaches it through the members below.</summary>
         private readonly WelcomeTourSurface _tour;
 

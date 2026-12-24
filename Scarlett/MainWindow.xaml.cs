@@ -193,6 +193,7 @@ namespace Scarlett
             // Where the graphics driver needs it (the Legion Go 2), AMD Software's background is up before it's asked for.
             AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay);
             StartPreloading();
+            DiscordPresence.Start(DispatcherQueue);
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;
             AppWindow.Closing += (_, args) =>
@@ -936,6 +937,7 @@ namespace Scarlett
             _desktopControls.Dispose();
             PointerHider.Stop();
             HomeGameHold.Stop(); // a game held behind Scarlett goes on
+            DiscordPresence.Stop();
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
             _behindRecheck?.Stop();
             _recordWaitTimer?.Stop();

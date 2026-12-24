@@ -307,6 +307,8 @@ namespace Scarlett.Pages
             // ≡ Options and what its rows open; Settings → Storage uninstalls through it. Its rows are registered below.
             _gameOptions = new GameOptionsPanels(this, _contributions, _settings, _gamePage, _homeSurface, _libraryFeed, _launch, _tour,
                 _textEntry, _addGame, _controlSwitchFlow);
+            _discordQuestion = new DiscordPresenceQuestion(this, _homeSurface, () => _tour.TourActive || LaunchUnderWay, DispatcherQueue);
+            Lifetime.Defer(_discordQuestion.Stop, "DiscordPresenceQuestion");
             // After the screens are made, so what the shell lays out again comes after what they did themselves.
             FollowChangedSettings();
             RegisterTabs();
@@ -779,6 +781,7 @@ namespace Scarlett.Pages
             _launcherForeground = foreground;
             RefreshPresentation();
             NoteStartInFront();
+            if (foreground) _discordQuestion.OfferSoon();
         }
 
         private void RefreshPresentation()

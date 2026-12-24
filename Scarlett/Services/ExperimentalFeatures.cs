@@ -24,6 +24,8 @@ namespace Scarlett.Services
         SteamAccountPerGame,
         /// <summary>Quick access's Discord tiles and Settings → In game → Discord keys.</summary>
         DiscordTiles,
+        /// <summary>The running game on the player's Discord profile: Settings → In game → Show what you play on Discord, and its question.</summary>
+        DiscordPresence,
         /// <summary>Living-room PC: the controller's Xbox button opens Quick access when it replaces Game Bar.</summary>
         PcXboxButtonQuickAccess,
         /// <summary>
