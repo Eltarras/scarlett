@@ -72,9 +72,9 @@ use Settings → Updates and about → Troubleshooting → Report a problem.
   Discord.
 
 - **Choose what each game does while Scarlett is open.** ≡ Options on a game has a new row, **When Scarlett is open**.
-  *Use normal* follows Settings → In game → Pause in the menu and in Scarlett, as before. *Freeze* stops the game even
-  with that setting off (a game with anti-cheat still can't be frozen, and the row says so). *Press Esc* presses Esc as
-  the menu opens and again when you resume. *Keep running* leaves the game alone: it is not paused in the menu or
+  Use normal follows Settings → In game → Pause in the menu and in Scarlett, as before. Freeze stops the game even
+  with that setting off (a game with anti-cheat still can't be frozen, and the row says so). Press Esc presses Esc as
+  the menu opens and again when you resume. Keep running leaves the game alone: it is not paused in the menu or
   behind Scarlett, and not suspended when you start another game, for online and idle games and for streams, which
   drop when they are frozen. Suspend still works, and sleep still freezes the game if you have that on. Moonlight,
   chiaki-ng and PXPlay added to the Games tab keep running unless you choose otherwise. Resuming a game that ran on
