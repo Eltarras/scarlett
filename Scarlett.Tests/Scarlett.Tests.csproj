@@ -33,6 +33,8 @@
     <Compile Include="../Scarlett/Services/FrozenLookPace.cs" Link="Services/FrozenLookPace.cs" />
     <Compile Include="../Scarlett/Services/DualSense.cs" Link="Services/DualSense.cs" />
     <Compile Include="../Scarlett/Services/PadFace.cs" Link="Services/PadFace.cs" />
+    <Compile Include="../Scarlett/Services/HintPress.cs" Link="Services/HintPress.cs" />
+    <Compile Include="../Scarlett/Services/SliderDrag.cs" Link="Services/SliderDrag.cs" />
     <Compile Include="../Scarlett/Services/WindowsControllerShortcuts.cs" Link="Services/WindowsControllerShortcuts.cs" />
     <Compile Include="../Scarlett/Services/LivingRoomXboxButton.cs" Link="Services/LivingRoomXboxButton.cs" />
     <Compile Include="../Scarlett/Services/InterfaceScale.cs" Link="Services/InterfaceScale.cs" />
@@ -47,6 +49,7 @@
     <Compile Include="../Scarlett/Models/DriverInstallRecord.cs" Link="Models/DriverInstallRecord.cs" />
     <Compile Include="../Scarlett/Models/SuspendedGame.cs" Link="Models/SuspendedGame.cs" />
     <Compile Include="../Scarlett/Services/QuickResumeSwitch.cs" Link="Services/QuickResumeSwitch.cs" />
+    <Compile Include="../Scarlett/Services/QuickResumeRules.cs" Link="Services/QuickResumeRules.cs" />
     <Compile Include="../Scarlett/Services/ReturnHomeRules.cs" Link="Services/ReturnHomeRules.cs" />
     <Compile Include="../Scarlett/Services/SuspendedTime.cs" Link="Services/SuspendedTime.cs" />
     <Compile Include="../Scarlett/Surfaces/Resume/ResumeScreenRules.cs" Link="Surfaces/ResumeScreenRules.cs" />
@@ -144,6 +147,7 @@
     <Compile Include="../Scarlett/Services/Power/WayRun.cs" Link="Power/WayRun.cs" />
     <Compile Include="../Scarlett/Services/Power/ReachNotice.cs" Link="Power/ReachNotice.cs" />
     <Compile Include="../Scarlett/Services/SecondarySilence.cs" Link="Services/SecondarySilence.cs" />
+    <Compile Include="../Scarlett/Services/SecondaryWheel.cs" Link="Services/SecondaryWheel.cs" />
     <Compile Include="../Scarlett/Services/KeyboardShortcutWait.cs" Link="Services/KeyboardShortcutWait.cs" />
     <Compile Include="../Scarlett/Services/StickLightingReports.cs" Link="Services/StickLightingReports.cs" />
     <Compile Include="../Scarlett/Services/StickLightingLamps.cs" Link="Services/StickLightingLamps.cs" />
@@ -173,6 +177,7 @@
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionTouchpadRetry.cs" Link="Devices/Legion/LegionTouchpadRetry.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionModeSwitchRules.cs" Link="Devices/Legion/LegionModeSwitchRules.cs" />
     <Compile Include="../Scarlett/Services/SteamInputLogLines.cs" Link="Services/SteamInputLogLines.cs" />
+    <Compile Include="../Scarlett/Services/SteamActivation.cs" Link="Services/SteamActivation.cs" />
     <Compile Include="../Scarlett/Services/ControllerReturnRules.cs" Link="Services/ControllerReturnRules.cs" />
     <Compile Include="../Scarlett/Services/ControllerReconnectSetupRules.cs" Link="Services/ControllerReconnectSetupRules.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionPowerButton.cs" Link="Devices/Legion/LegionPowerButton.cs" />
@@ -186,6 +191,7 @@
     <Compile Include="../Scarlett/Services/TypingWatch.cs" Link="Services/TypingWatch.cs" />
     <Compile Include="../Scarlett/Services/PadArrivals.cs" Link="Services/PadArrivals.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyChipWrites.cs" Link="Devices/Ally/AllyChipWrites.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Ally/AllyTriggerHold.cs" Link="Devices/Ally/AllyTriggerHold.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyFactoryLayout.cs" Link="Devices/Ally/AllyFactoryLayout.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionControllerReports.cs" Link="Devices/Legion/LegionControllerReports.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionGyroReports.cs" Link="Devices/Legion/LegionGyroReports.cs" />
@@ -238,6 +244,7 @@
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonPipe.cs" Link="Sleep/PowerButtonPipe.cs" />
     <Compile Include="../Scarlett/Services/Sleep/LivenessWatch.cs" Link="Sleep/LivenessWatch.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonPlans.cs" Link="Sleep/PowerButtonPlans.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/PowerButtonGuardTask.cs" Link="Sleep/PowerButtonGuardTask.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonProtocol.cs" Link="Sleep/PowerButtonProtocol.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonReport.cs" Link="Sleep/PowerButtonReport.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonOwnership.cs" Link="Sleep/PowerButtonOwnership.cs" />
@@ -246,10 +253,14 @@
     <Compile Include="../Scarlett/Services/Sleep/RestartBudget.cs" Link="Sleep/RestartBudget.cs" />
     <Compile Include="../Scarlett/Services/Sleep/SleepModeDecision.cs" Link="Sleep/SleepModeDecision.cs" />
     <Compile Include="../Scarlett/Services/Sleep/SleepWays.cs" Link="Sleep/SleepWays.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/SleepAbilities.cs" Link="Sleep/SleepAbilities.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/SuspendCatchRules.cs" Link="Sleep/SuspendCatchRules.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/SuspendCatchNote.cs" Link="Sleep/SuspendCatchNote.cs" />
     <Compile Include="../Scarlett/Services/Sleep/HibernatePlanner.cs" Link="Sleep/HibernatePlanner.cs" />
     <Compile Include="../Scarlett/Services/Sleep/IdleSleepRules.cs" Link="Sleep/IdleSleepRules.cs" />
     <Compile Include="../Scarlett/Services/NoticeRules.cs" Link="Services/NoticeRules.cs" />
     <Compile Include="../Scarlett/Services/Sleep/HibernateTimeoutPlans.cs" Link="Sleep/HibernateTimeoutPlans.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/HibernateWatch.cs" Link="Sleep/HibernateWatch.cs" />
     <Compile Include="../Scarlett/Services/Sleep/SleepHistoryFile.cs" Link="Sleep/SleepHistoryFile.cs" />
     <Compile Include="../Scarlett/Services/Sleep/SleepAnimation.cs" Link="Sleep/SleepAnimation.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PanelOffRules.cs" Link="Sleep/PanelOffRules.cs" />

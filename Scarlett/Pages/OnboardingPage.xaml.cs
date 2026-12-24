@@ -86,6 +86,12 @@ namespace Scarlett.Pages
                 if (!e.KeyStatus.WasKeyDown || button is PadButton.Left or PadButton.Right or PadButton.Up or PadButton.Down)
                     OnPad(button);
             };
+            // Pages of choices have no Back button; their line says "B Back", and with the mouse that is one.
+            MouseChoice.OnBack(this, () => OnPad(PadButton.B));
+            Hint.Tapped += (_, e) =>
+            {
+                if (MouseChoice.IsMouse(e.PointerDeviceType) && Hint.Text.StartsWith(L10n.Get("AConfirmBBack"), StringComparison.Ordinal)) OnPad(PadButton.B);
+            };
             Surface.SizeChanged += (_, e) => Surface.Padding = e.NewSize.Width < 840
                 ? new Thickness(24, 20, 24, 20) : new Thickness(56, 28, 56, 28);
             Loaded += (_, _) =>
@@ -694,6 +700,7 @@ namespace Scarlett.Pages
                 }
                 Next();
             }, primary: true);
+            EnterPresses(keyBox, _actions.Values.Last());
             AddAction(L10n.Get("SkipForNow"), Next);
             AddBack();
             page.Children.Add(Text(L10n.Get("ScarlettCanFetchArtworkFromStores"), TypeRamp.BodyLarge, Muted));
@@ -765,7 +772,7 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// Judged by the device chosen here, which isn't saved until Finish, so not by DeviceProfile.IsLivingRoom (nor
-        /// PowerButtonService.CanRun or ShellPage.HoldShortcutSlots(), which go by it).
+        /// PowerButtonService.CanOwnButton or ShellPage.HoldShortcutSlots(), which go by it).
         /// </summary>
         private SetupFlow.Facts FactsFor(bool livingRoom) => new(
             LivingRoom: livingRoom,
@@ -823,6 +830,14 @@ namespace Scarlett.Pages
         }
 
         private void AddBack() => AddAction(L10n.Get("Back"), Back);
+
+        /// <summary>Enter in a text box does what the page's own button does.</summary>
+        private void EnterPresses(PasswordBox box, Action action) => box.KeyDown += (_, e) =>
+        {
+            if (e.Key != Windows.System.VirtualKey.Enter || e.KeyStatus.WasKeyDown || _busy || box.Password.Length == 0) return;
+            e.Handled = true;
+            action();
+        };
 
         private Button AddAction(string label, Action action, bool primary = false)
         {

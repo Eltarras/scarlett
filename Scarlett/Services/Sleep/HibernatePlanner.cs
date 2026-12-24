@@ -117,6 +117,18 @@ namespace Scarlett.Services.Sleep
         private static readonly int[] Steps = { 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240 };
 
         /// <summary>
+        /// The minutes until a sleep Scarlett starts now hibernates, when that is <see cref="LongAwayMinutes"/> or fewer: worth
+        /// saying on the sleep screen, since a device writing its memory to the drive is black and doesn't answer.
+        /// Null when it comes later, or not at all on this power source.
+        /// </summary>
+        public static int? SoonMinutes(HibernatePlan plan, bool onBattery)
+        {
+            if (!onBattery && !plan.OwnSleepPluggedIn) return null;
+            int minutes = Math.Max(1, (int)Math.Ceiling(plan.OwnSleepSeconds / 60.0));
+            return minutes <= LongAwayMinutes ? minutes : null;
+        }
+
+        /// <summary>
         /// The plan for a sleep starting now, or null when the setting is off. <paramref name="budgetPercent"/>:
         /// Adaptive's budget as saved (see <see cref="BudgetFor"/>).
         /// </summary>

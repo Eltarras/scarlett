@@ -200,7 +200,8 @@ namespace Scarlett.Controls
                 {
                     var position = new FrontPosition(c, i);
                     if (targets[i].Card.Item.Id == selectedId) _position = position;
-                    targets[i].Ring.OnTaps(() => Tap(position), take: true);
+                    targets[i].Ring.OnTaps(mouse => Tap(position, mouse), take: true);
+                    MouseChoice.On(targets[i].Ring, _ => { if (_ringed == null || position != _position) Choose(position); });
                 }
             }
             // Glows go first so every glow sits behind every card; otherwise a neighbour's glow would tint a card's art.
@@ -231,13 +232,24 @@ namespace Scarlett.Controls
         }
 
         /// <returns>True when the tap only selected the card.</returns>
-        private bool Tap(FrontPosition position)
+        private bool Tap(FrontPosition position, bool mouse)
         {
+            if (mouse)
+            {
+                Choose(position);
+                Activated?.Invoke(Selected.Card.Item);
+                return false;
+            }
             if (_ringed != null && position == _position) { Activated?.Invoke(Selected.Card.Item); return false; }
+            Choose(position);
+            return true;
+        }
+
+        private void Choose(FrontPosition position)
+        {
             _position = position;
             SelectedWithPointer?.Invoke();
             SetRingVisible(_visibleRing);
-            return true;
         }
 
         /// <summary>The centre of the selected card across <paramref name="relativeTo"/>, for lining the shelves up with it.</summary>

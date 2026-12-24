@@ -50,8 +50,12 @@ namespace Scarlett.Services
         Availability WindowsAction, Availability SecondaryFunction, Availability UseDefault,
         IReadOnlyList<GamepadInputId> Outputs, string? NoteKey)
     {
+        /// <summary>The mouse wheel, up or down: secondary slots only, with <see cref="ControllerMap.WheelAvailable"/>.</summary>
+        public Availability MouseWheel { get; init; } = Availability.No("SecondaryFunctionIsForPaddles");
+
         public Availability For(FunctionKind kind) => kind switch
         {
+            FunctionKind.MouseWheel => MouseWheel,
             FunctionKind.Default => Default,
             FunctionKind.Nothing => Nothing,
             FunctionKind.ControllerButton => ControllerButton,
@@ -262,9 +266,19 @@ namespace Scarlett.Services
         public static string SecondaryLimitKey => !ChipRemapping ? "SecondaryBackButtonNote"
             : SecondaryHidesOwnPress ? "SecondaryOwnPressHidden" : "SecondaryOwnPressStillReachesGame";
 
-        /// <summary>The same for one button: the triggers can't be kept back (the chip doesn't remap them), so their own press still reaches the game.</summary>
+        /// <summary>The same for one button: a trigger is kept back only with <see cref="TriggersKeptBack"/>, else its own press still reaches the game.</summary>
         public static string SecondaryLimitKeyFor(GamepadInputId id) =>
-            ChipRemapping && SecondaryHidesOwnPress && !AllyController.Remappable.Contains(id) ? "SecondaryOwnPressStillReachesGame" : SecondaryLimitKey;
+            !ChipRemapping || !SecondaryHidesOwnPress || AllyController.Remappable.Contains(id) ? SecondaryLimitKey
+            : TriggersKeptBack && SecondarySilence.IsTrigger(id) ? "SecondaryTriggerHidden" : "SecondaryOwnPressStillReachesGame";
+
+        /// <summary>The mouse wheel can be a secondary function (Experimental channel). Off, a saved one shows and does nothing.</summary>
+        public static bool WheelAvailable => ExperimentalFeatures.IsOn(ExperimentalFeature.MouseWheelSecondary);
+
+        /// <summary>On the chip's Allys, the triggers are kept from the game with the other buttons (Devices.AllyTriggerHold; Experimental channel).</summary>
+        public static bool TriggersKeptBack => ChipRemapping && WheelAvailable;
+
+        /// <summary>What <see cref="SecondaryHidesOwnPress"/> does here, in words.</summary>
+        public static string SecondaryHidesOwnPressDetailKey => TriggersKeptBack ? "SecondaryHideOwnPressTriggersDescription" : "SecondaryHideOwnPressDescription";
 
         /// <summary>
         /// On the chip's Allys: while a Secondary-function paddle is held, the buttons with a secondary send nothing to the
@@ -299,19 +313,21 @@ namespace Scarlett.Services
 
         /// <summary>
         /// A button's secondary function in a map (map = null: the Global map; a game's map falls back to it per button):
-        /// Default (none), Nothing (the game's own nothing, over a secondary the Global map has), Keyboard or
-        /// WindowsAction. Kept while the layer is off.
+        /// Default (none), Nothing (the game's own nothing, over a secondary the Global map has), Keyboard, WindowsAction or
+        /// MouseWheel. Kept while the layer is off.
         /// </summary>
         public static ButtonFunction GetSecondary(Game? map, GamepadInputId id)
         {
             var (f, own) = SecondaryLayer.Of(SettingsStore.Data.SecondaryFunctions, map == null ? null : OwnSecondaries(map), id);
             if (f == null) return ButtonFunction.Default;
             if (SecondaryLayer.IsNothingHere(f)) return own ? ButtonFunction.None : ButtonFunction.Default;
-            return KeyCombo.Key(f.Key) != 0 ? ButtonFunction.Keyboard(f.Key) : ButtonFunction.Windows(f.Action!);
+            return KeyCombo.Key(f.Key) != 0 ? ButtonFunction.Keyboard(f.Key)
+                : SecondaryLayer.IsKnownAction(f.Action) ? ButtonFunction.Windows(f.Action!)
+                : WheelAvailable && MouseLayouts.IsWheel(f.Mouse) ? ButtonFunction.Wheel(f.Mouse!) : ButtonFunction.Default;
         }
 
         /// <summary>The button has a secondary that does something in this map (its own, or the Global map's it follows).</summary>
-        public static bool HasSecondary(Game? map, GamepadInputId id) => GetSecondary(map, id).Kind is FunctionKind.Keyboard or FunctionKind.WindowsAction;
+        public static bool HasSecondary(Game? map, GamepadInputId id) => GetSecondary(map, id).Kind is FunctionKind.Keyboard or FunctionKind.WindowsAction or FunctionKind.MouseWheel;
 
         /// <summary>A game's map: it follows the Global map's secondary for this button (no own setting).</summary>
         public static bool SecondaryInherited(Game? map, GamepadInputId id) => map != null && OwnSecondary(map, id) == null;
@@ -323,7 +339,7 @@ namespace Scarlett.Services
         public static bool SecondaryIsOwn(Game? map, GamepadInputId id) => map == null ? HasSecondary(null, id) : !SecondaryInherited(map, id);
 
         /// <summary>
-        /// Set a button's secondary in a map: Keyboard or WindowsAction; Default / Nothing for none. In the Global map
+        /// Set a button's secondary in a map: Keyboard, WindowsAction or MouseWheel; Default / Nothing for none. In the Global map
         /// none removes it. In a game's map a function becomes the game's own, over the Global map's; none becomes the
         /// game's own nothing where the Global map has a secondary for the button (so the game doesn't get it), and
         /// otherwise drops the game's own setting, as a primary set to default does. Use <see cref="UseSecondaryDefault"/>
@@ -338,10 +354,11 @@ namespace Scarlett.Services
             {
                 FunctionKind.Keyboard when KeyCombo.Key(function.Key) != 0 => new SecondaryFunction { Key = function.Key },
                 FunctionKind.WindowsAction when SecondaryLayer.IsKnownAction(function.Action) => new SecondaryFunction { Action = function.Action },
+                FunctionKind.MouseWheel when MouseLayouts.IsWheel(function.Action) => new SecondaryFunction { Mouse = function.Action },
                 FunctionKind.Default or FunctionKind.Nothing => null,
                 _ => new SecondaryFunction(),
             };
-            if (value is { Key: 0, Action: null }) return false;
+            if (value is { Key: 0, Action: null, Mouse: null }) return false;
             var data = SettingsStore.Data;
             if (map == null) SecondaryLayer.Set(data.SecondaryFunctions, id, value);
             else
@@ -391,7 +408,8 @@ namespace Scarlett.Services
                     Availability.Yes, Availability.Yes, Availability.No(SecondaryControllerButtonReasonKey), Availability.Yes,
                     Availability.Yes, Availability.No("SecondaryFunctionIsForPaddles"),
                     map != null ? Availability.Yes : Availability.No("UseDefaultIsForGameMaps"),
-                    Array.Empty<GamepadInputId>(), note);
+                    Array.Empty<GamepadInputId>(), note)
+                { MouseWheel = WheelAvailable ? Availability.Yes : Availability.No("ButtonNotOnThisDevice") };
             }
 
             // In the In games map the buttons follow the Global map, and in apps they are themselves: only the map being
@@ -492,6 +510,7 @@ namespace Scarlett.Services
             FunctionKind.ControllerButton => function.Button == id ? ButtonLabel(id) + L10n.Get("ItselfSuffix") : ButtonLabel(function.Button),
             FunctionKind.Keyboard => KeyName(function.Key),
             FunctionKind.WindowsAction => ActionName(function.Action ?? ""),
+            FunctionKind.MouseWheel => DesktopMapNames.Mouse(function.Action ?? ""),
             _ => L10n.Get("SecondaryFunction"),
         };
 

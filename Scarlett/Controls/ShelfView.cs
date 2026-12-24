@@ -3,6 +3,7 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Models;
 using Scarlett.Services;
@@ -153,6 +154,8 @@ namespace Scarlett.Controls
             _loading.Children.Add(_loadingRing);
             _loading.Children.Add(_loadingText);
             Children.Add(_loading);
+            MouseChoice.On(this, PointAt);
+            _scroll.ViewChanged += (_, e) => { if (!e.IsIntermediate) _wheeling = false; };
         }
 
         internal void SetHeader(FrontBlock header)
@@ -183,6 +186,46 @@ namespace Scarlett.Controls
             UpdateRing(false, scroll: false);
             QueueArtwork();
         }
+
+        /// <summary>The mouse chose this tile: without a sound, and nothing scrolls.</summary>
+        private void SelectWithMouse(int row, int col)
+        {
+            _inHeader = false;
+            (_row, _col) = (row, col);
+            SelectedWithPointer?.Invoke();
+            UpdateRing(true, scroll: false);
+        }
+
+        /// <summary>Chooses the tile at this point of the shelves, where the mouse rests.</summary>
+        private void PointAt(Windows.Foundation.Point at)
+        {
+            for (int r = 0; r < _data.Count; r++)
+            {
+                if (!MouseChoice.IsAt(_data[r].Scroll, this, at)) continue;
+                for (int c = 0; c < _data[r].Tiles.Count; c++)
+                {
+                    var tile = _data[r].Tiles[c];
+                    if (!MouseChoice.IsAt(tile.Border, this, at)) continue;
+                    if (!ReferenceEquals(_ringed, tile)) SelectWithMouse(r, c);
+                    return;
+                }
+            }
+        }
+
+        /// <summary>The wheel over a row scrolls the page: a row that can only go sideways took it for itself. A sideways wheel, or Shift, moves the row.</summary>
+        private void OnRowWheel(object sender, PointerRoutedEventArgs e)
+        {
+            var turn = e.GetCurrentPoint(this).Properties;
+            if (turn.IsHorizontalMouseWheel || (e.KeyModifiers & Windows.System.VirtualKeyModifiers.Shift) != 0) return;
+            _wheelTo = Math.Clamp((_wheeling ? _wheelTo : _scroll.VerticalOffset) - turn.MouseWheelDelta, 0, _scroll.ScrollableHeight);
+            _wheeling = true;
+            _scroll.ChangeView(null, _wheelTo, null);
+            e.Handled = true;
+        }
+
+        /// <summary>Where quick turns of the wheel add up to, until the scroll has got there.</summary>
+        private double _wheelTo;
+        private bool _wheeling;
 
         private void SelectWithPointer()
         {
@@ -304,9 +347,11 @@ namespace Scarlett.Controls
             var padding = new Thickness(RowInset, 4 + GlowTop, RowInset, 4 + GlowBottom);
             var tiles = new StackPanel { Orientation = Orientation.Horizontal, Spacing = TileGap, Padding = padding };
             var glows = new StackPanel { Orientation = Orientation.Horizontal, Spacing = TileGap, Padding = padding };
+            var both = new Grid { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), Children = { glows, tiles } };
+            both.PointerWheelChanged += OnRowWheel;
             var hs = new ScrollViewer
             {
-                Content = new Grid { Children = { glows, tiles } }, Margin = new Thickness(0, -GlowTop, 0, -GlowBottom),
+                Content = both, Margin = new Thickness(0, -GlowTop, 0, -GlowBottom),
                 HorizontalScrollMode = ScrollMode.Enabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
                 VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
             };
@@ -326,9 +371,10 @@ namespace Scarlett.Controls
                     tile.Glow.SetArt(tile.Artwork.Path);
                     if (!_inHeader && _row == r && _col == c) NotifyArt();
                 };
-                tile.Border.OnTaps(() =>
+                tile.Border.OnTaps(mouse =>
                 {
-                    if (!_inHeader && ReferenceEquals(_ringed, tile)) { Activated?.Invoke(item); return false; }
+                    if (mouse && !ReferenceEquals(_ringed, tile)) SelectWithMouse(r, c);
+                    if (mouse || (!_inHeader && ReferenceEquals(_ringed, tile))) { Activated?.Invoke(item); return false; }
                     _inHeader = false;
                     _row = r; _col = c;
                     SelectWithPointer();

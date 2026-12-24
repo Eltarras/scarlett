@@ -666,11 +666,11 @@
     <comment>Settings → Home, section heading</comment>
   </data>
   <data name="PressAOnAGame" xml:space="preserve">
-    <value>When you press A on a game</value>
+    <value>When you press [A] on a game</value>
     <comment>Settings → Home; A is the controller button</comment>
   </data>
   <data name="PressAOnAGameDescription" xml:space="preserve">
-    <value>On Home and in the Library, for games and apps that are closed. The other choice is always under ≡ Options.</value>
+    <value>On Home and in the Library, for games and apps that are closed. The other choice is always under [≡] Options.</value>
     <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
   </data>
   <data name="PressAOpensPage" xml:space="preserve">
@@ -1134,7 +1134,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="NothingDownloadingPickGameGamePass" xml:space="preserve">
-    <value>Nothing downloading. Pick a game in Game Pass or the Store and press A to install it here.</value>
+    <value>Nothing downloading. Pick a game in Game Pass or the Store and press [A] to install it here.</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="NothingHere" xml:space="preserve">
@@ -2070,7 +2070,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="TurnOptionalPagesHomeDetailsOn" xml:space="preserve">
-    <value>Turn optional pages and Home details on or off. Use LB and RB to move between the pages you keep.</value>
+    <value>Turn optional pages and Home details on or off. Use [LB] and [RB] to move between the pages you keep.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="Type" xml:space="preserve">
@@ -2564,6 +2564,34 @@
     <value>Hibernation is switched off in Windows on this device</value>
     <comment>ShellPage.Sleep.cs — why the Hibernate setting can't be used</comment>
   </data>
+  <data name="HibernateBlackScreen" xml:space="preserve">
+    <value>While your device hibernates, the screen is black and the power button does nothing for up to half a minute. Wait, then press it once.</value>
+    <comment>SleepSettingsRows.cs: under what Standard and Adaptive hibernate do, in Settings, setup and the update screen</comment>
+  </data>
+  <data name="HibernatesInMinutes0" xml:space="preserve">
+    <value>Hibernates in about {0} min</value>
+    <comment>SleepScreen.Styles.cs: under "Going to sleep" when the device hibernates soon; {0} is a number of minutes, 1 to 5</comment>
+  </data>
+  <data name="HibernateFailedTitle" xml:space="preserve">
+    <value>Hibernate is off now</value>
+    <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume; Scarlett has turned Hibernate off</comment>
+  </data>
+  <data name="HibernateFailedDescription" xml:space="preserve">
+    <value>Your device couldn't come back from hibernate, so Windows started fresh. Games that were suspended were closed.</value>
+    <comment>ShellPage.Hibernate.cs: what happened</comment>
+  </data>
+  <data name="HibernateFailedKeepOff" xml:space="preserve">
+    <value>Keep it off</value>
+    <comment>ShellPage.Hibernate.cs: choice, Hibernate stays off</comment>
+  </data>
+  <data name="HibernateFailedTurnOn" xml:space="preserve">
+    <value>Turn it on again</value>
+    <comment>ShellPage.Hibernate.cs: choice, Hibernate as it was set before</comment>
+  </data>
+  <data name="HibernateFailedTurnOnDescription" xml:space="preserve">
+    <value>It may happen again. Save your games before the device sleeps.</value>
+    <comment>ShellPage.Hibernate.cs: under that choice</comment>
+  </data>
   <data name="HibernateStandard" xml:space="preserve">
     <value>Standard hibernate</value>
     <comment>ShellPage.Sleep.cs — Hibernate choice: every sleep hibernates about a minute after standby begins</comment>
@@ -2835,7 +2863,7 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourCloseSystemBody" xml:space="preserve">
-    <value>System has the power options and Settings. LB and RB switch tabs; move up and down to look around, then close the menu when you’re ready.</value>
+    <value>System has the power options and Settings. [LB] and [RB] switch tabs; move up and down to look around, then close the menu when you’re ready.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryTitle" xml:space="preserve">
@@ -2843,11 +2871,11 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryBodyAllPages" xml:space="preserve">
-    <value>LB and RB move between Home, Library and the other pages along the top.</value>
+    <value>[LB] and [RB] move between Home, Library and the other pages along the top.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryBodyHomeAndLibrary" xml:space="preserve">
-    <value>LB and RB move between Home and Library along the top.</value>
+    <value>[LB] and [RB] move between Home and Library along the top.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourBackHomeTitle" xml:space="preserve">
@@ -3822,7 +3850,7 @@
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessFrameGenerationDescription" xml:space="preserve">
-    <value>‹ › chooses Off, 2×, 3× or 4× and A applies it. Lossless Scaling restarts to change it, which takes a few seconds; its own frame counter is turned off.</value>
+    <value>‹ › chooses Off, 2×, 3× or 4× and [A] applies it. Lossless Scaling restarts to change it, which takes a few seconds; its own frame counter is turned off.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessLsfgVersion" xml:space="preserve">
@@ -3830,7 +3858,7 @@
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessLsfgVersionDescription" xml:space="preserve">
-    <value>‹ › chooses LSFG 3 or 4 and A applies it. If Scarlett has frame generation on, Lossless Scaling restarts, which takes a few seconds; if not, it is used the next time you turn it on here.</value>
+    <value>‹ › chooses LSFG 3 or 4 and [A] applies it. If Scarlett has frame generation on, Lossless Scaling restarts, which takes a few seconds; if not, it is used the next time you turn it on here.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessOpenOnce" xml:space="preserve">
@@ -4756,7 +4784,7 @@
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="ShowInLibraryHint" xml:space="preserve">
-    <value>  ·  ≡ Options → Show in library</value>
+    <value>  ·  [≡] Options → Show in library</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="NoMatchesFor0" xml:space="preserve">
@@ -5172,7 +5200,7 @@
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0IsOpenAndMayNeedYouPressY" xml:space="preserve">
-    <value>{0} is open and may need you  ·  press Y to show it</value>
+    <value>{0} is open and may need you  ·  press [Y] to show it</value>
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0RelayedByScarlett" xml:space="preserve">
@@ -5731,11 +5759,11 @@
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="XboxIsGettingTheGameReadyPressYToSeeItsScreen" xml:space="preserve">
-    <value>Xbox is getting the game ready  ·  press Y to see its screen</value>
+    <value>Xbox is getting the game ready  ·  press [Y] to see its screen</value>
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="0IsWorkingPressYToSeeIt" xml:space="preserve">
-    <value>{0} is working  ·  press Y to see it</value>
+    <value>{0} is working  ·  press [Y] to see it</value>
     <comment>LaunchMonitor.cs — {0} is a launcher’s name</comment>
   </data>
   <data name="WaitingToStart" xml:space="preserve">
@@ -8379,6 +8407,15 @@
     <value>Experimental on this device: it hasn't been tested on one yet. If sleep or waking misbehaves, turn Enhanced sleep off.</value>
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
   </data>
+  <data name="EnhancedSleepOtherPcDescription" xml:space="preserve">
+    <value>Sleep in Scarlett's menus and Sleep when idle suspend your games first. When Windows itself puts the device to sleep, with the power button, the lid or its own timer, Scarlett suspends them as well if there is time. After waking, the game you were playing comes back with your first press.</value>
+  </data>
+  <data name="EnhancedSleepOtherPcNote" xml:space="preserve">
+    <value>Experimental: not tried on this device yet. If sleep or waking misbehaves, turn Enhanced sleep off.</value>
+  </data>
+  <data name="SleepWhenIdleOtherPcDescription" xml:space="preserve">
+    <value>After this long without a button press, a touch or a key, the device goes to sleep through Enhanced sleep: games are suspended first. A video or anything else keeping the screen on holds it off, except while a game is running. A notice gives you 30 seconds to stay awake first. Windows' own screen and sleep timers are left as they are.</value>
+  </data>
   <data name="ControllerReconnectLegionNote" xml:space="preserve">
     <value>Experimental on this device. Only Gamepad only reconnects the controller here. With Whole controller nothing is switched, so a game that was frozen through a sleep may not respond to the controller.</value>
     <comment>SleepSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>
@@ -9571,6 +9608,18 @@
     <value>While the paddle is held, buttons with a secondary function send nothing to the game. Only their secondary functions run.</value>
     <comment>Services/ControllerMap.cs — the secondary layer's note while SecondaryHideOwnPress is on</comment>
   </data>
+  <data name="SecondaryTriggerHidden" xml:space="preserve">
+    <value>While the paddle is held, Scarlett keeps this trigger from the game (experimental). If you press both at the same moment, a short pull can still get through.</value>
+    <comment>Services/ControllerMap.cs — a trigger's secondary, while it is kept from the game (Experimental channel)</comment>
+  </data>
+  <data name="SecondaryHideOwnPressTriggersDescription" xml:space="preserve">
+    <value>While the paddle is held, a button or trigger with a secondary function sends nothing to the game, so only its secondary function runs. View and Menu still reach the game. The same in every map.</value>
+    <comment>Services/ControllerMap.cs — SecondaryHideOwnPress where the triggers are kept back too (Experimental channel)</comment>
+  </data>
+  <data name="MouseWheelSecondaryDetail" xml:space="preserve">
+    <value>One notch per press. Hold it to keep scrolling.</value>
+    <comment>ControllerPages.cs — Wheel up and Wheel down as a button's secondary function</comment>
+  </data>
   <data name="ArmouryCrateIsOff" xml:space="preserve">
     <value>Armoury Crate is switched off</value>
     <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
@@ -10457,7 +10506,7 @@
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue lists no theme</comment>
   </data>
   <data name="CatalogueOffline" xml:space="preserve">
-    <value>Couldn't reach the catalogue. Press Y to try again</value>
+    <value>Couldn't reach the catalogue. Press [Y] to try again</value>
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue couldn't be reached and nothing is saved; Y is the controller button</comment>
   </data>
   <data name="CatalogueTryAgain" xml:space="preserve">
@@ -10792,7 +10841,7 @@
     <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>
   </data>
   <data name="DiscordKeysDescription" xml:space="preserve">
-    <value>Quick access's Discord mute, deafen and overlay tiles press keys for Discord's keybinds. Set them once in Discord: Settings → Keybinds, add Toggle Mute on {0}, Toggle Deafen on {1} and Toggle Overlay on {2}. To set a key without a keyboard, choose Record Keybind in Discord, open Quick access and press the matching tile: Scarlett presses its key for Discord to record. Scarlett can't see whether you're muted or deafened. A opens Discord.</value>
+    <value>Quick access's Discord mute, deafen and overlay tiles press keys for Discord's keybinds. Set them once in Discord: Settings → Keybinds, add Toggle Mute on {0}, Toggle Deafen on {1} and Toggle Overlay on {2}. To set a key without a keyboard, choose Record Keybind in Discord, open Quick access and press the matching tile: Scarlett presses its key for Discord to record. Scarlett can't see whether you're muted or deafened. [A] opens Discord.</value>
     <comment>Settings → In game, Discord keys row: {0} {1} {2} are key names such as F18</comment>
   </data>
   <data name="DiscordShowsGame" xml:space="preserve">
@@ -11160,7 +11209,7 @@
     <comment>PerformanceSettingsRows.Presets.cs: side pane of a game whose preset is off; {0} = game name</comment>
   </data>
   <data name="GamePresetsPaneHint" xml:space="preserve">
-    <value>A opens the preset. X turns it on or off; turning it off keeps its settings.</value>
+    <value>[A] opens the preset. [X] turns it on or off; turning it off keeps its settings.</value>
     <comment>PerformanceSettingsRows.Presets.cs: side pane, what A and X do on a game's row</comment>
   </data>
   <data name="GamePagePerformanceHeading" xml:space="preserve">

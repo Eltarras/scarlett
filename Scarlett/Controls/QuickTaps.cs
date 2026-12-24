@@ -15,18 +15,21 @@ namespace Scarlett.Controls
         /// something, so a double click by habit doesn't do it twice.
         /// </param>
         /// <param name="take">The click is this element's alone: what it is in doesn't get it.</param>
-        internal static void OnTaps(this UIElement element, Func<bool> tap, bool take = false)
+        internal static void OnTaps(this UIElement element, Func<bool> tap, bool take = false) => element.OnTaps(_ => tap(), take);
+
+        /// <param name="tap">As above; told whether one click opens (<see cref="MouseChoice.Opens"/>).</param>
+        internal static void OnTaps(this UIElement element, Func<bool, bool> tap, bool take = false)
         {
             bool again = false;
             element.Tapped += (_, e) =>
             {
                 if (take) e.Handled = true;
-                again = tap();
+                again = tap(MouseChoice.Opens(e.PointerDeviceType));
             };
             element.DoubleTapped += (_, e) =>
             {
                 if (take) e.Handled = true;
-                if (again) again = tap();
+                if (again) again = tap(MouseChoice.Opens(e.PointerDeviceType));
             };
         }
     }
