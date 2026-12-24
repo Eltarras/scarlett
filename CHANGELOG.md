@@ -26,10 +26,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Fixed: Lights out could leave a thin grey line across the sleep screen, out to the right edge.** It came now and then,
   mostly the first time after Scarlett started, and stayed until the screen went off.
 
-- **The sleep screen should no longer let a strip of the game show at the right edge.** Seen now and then on an Ally and a
-  Legion Go 2, although the sleep screen itself was exactly as large as the display. Once the animation has covered the
-  game, solid black now goes behind it, so nothing of the game is left to show. The log also records what is at the right
-  edge. Not tried on a handheld yet.
 - **Fixed: places where a mouse click or a key did nothing, or the wrong thing.**
   - The questions over the in-game menu (Close game, Restart, Shut down) can be answered with a click.
   - With a Quick Resume card chosen on Home, a click on Resume opens that game. It opened the one chosen in the row.
