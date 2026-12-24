@@ -37,9 +37,9 @@ namespace Scarlett.Pages
         public required string Last { get; init; }
         public required double Opacity { get; init; }
         /// <summary>The library's title or game it stands for.</summary>
-        internal required object Tag { get; init; }
-        internal required Func<Task<string?>>? Art { get; init; }
-        internal required WindowLine Line { get; init; }
+        internal object Tag { get; init; } = null!;
+        internal Func<Task<string?>>? Art { get; init; }
+        internal WindowLine Line { get; init; }
     }
 
     /// <summary>
