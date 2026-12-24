@@ -323,7 +323,7 @@
                         </ScrollViewer>
                         <TextBlock x:Name="ChatNote" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,12" TextWrapping="Wrap" TextAlignment="Center"
                                    FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}"/>
-                        <ScrollViewer x:Name="ChatOfferPage" Grid.Row="2" Grid.RowSpan="2" Visibility="Collapsed">
+                        <ScrollViewer x:Name="ChatOfferPage" IsTabStop="True" UseSystemFocusVisuals="False" Grid.Row="2" Grid.RowSpan="2" Visibility="Collapsed">
                             <StackPanel Padding="16,14" Spacing="12" MaxWidth="560" HorizontalAlignment="Left">
                                 <TextBlock x:Name="ChatOfferTitle" FontSize="{x:Bind t:TypeRamp.TitleSmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" TextWrapping="Wrap" Foreground="{x:Bind t:Palette.Paint(t:Palette.Text)}"/>
                                 <StackPanel x:Name="ChatOfferPoints" Spacing="10"/>

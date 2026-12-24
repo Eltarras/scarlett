@@ -77,7 +77,7 @@ namespace Scarlett.Pages
         private FriendsViewModel? _friendsModel;
         private WindowChat? _chat;
         private string? _friendKey, _friendFace, _chatShown, _chatFirst, _offerShown;
-        private bool _friendsShown, _fillingFriends, _olderAsked;
+        private bool _friendsShown, _fillingFriends, _olderAsked, _writeNext;
         /// <summary>Where the messages go once laid out: to the end, or as far from it as before.</summary>
         private (bool ToEnd, double FromBottom)? _chatScroll;
         private DispatcherQueueTimer? _friendSoon, _friendsClock;
@@ -572,6 +572,12 @@ namespace Scarlett.Pages
             bool stopped = model != null && model.Stopped != ChatStop.None;
             ChatScroll.Visibility = model != null ? Visibility.Visible : Visibility.Collapsed;
             ChatWrite.Visibility = model != null && !stopped ? Visibility.Visible : Visibility.Collapsed;
+            if (_writeNext && ChatWrite.Visibility == Visibility.Visible)
+            {
+                // The button pressed is gone: on to writing, once the box is laid out.
+                _writeNext = false;
+                DispatcherQueue.TryEnqueue(() => { if (!_closed) ChatBox.Focus(FocusState.Programmatic); });
+            }
             ChatStopped.Visibility = stopped ? Visibility.Visible : Visibility.Collapsed;
             ChatOfferPage.Visibility = offered ? Visibility.Visible : Visibility.Collapsed;
             if (offered) ShowChatOffer(person!);
@@ -725,7 +731,7 @@ namespace Scarlett.Pages
         private void OnChatTurnOn(object sender, RoutedEventArgs e)
         {
             // The setting's own event brings the conversation up (ChatTurned).
-            if (PickedFriend() is { } person) ChatOffer.TurnOn(person.Service, Say);
+            _writeNext = PickedFriend() is { } person && ChatOffer.TurnOn(person.Service, Say);
         }
     }
 }
