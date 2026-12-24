@@ -155,6 +155,18 @@ namespace Scarlett.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? XboxButtonLight { get; set; }
         /// <summary>
+        /// Settings → System → Lights → Different lights on battery: <see cref="StickLighting"/> and <see cref="XboxButtonLight"/>
+        /// are then the lights for plugged in, and the two below battery's (LightsBySource).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool SeparateBatteryLights { get; set; }
+        /// <summary>The stick lighting on battery. Kept while <see cref="SeparateBatteryLights"/> is off. Null: never set.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public StickLighting? StickLightingBattery { get; set; }
+        /// <summary>The Xbox button's light on battery, as <see cref="StickLightingBattery"/>.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? XboxButtonLightBattery { get; set; }
+        /// <summary>
         /// Scarlett last sent the Ally's stick lights lit only while awake (dark asleep, at boot, shut down), for rings set
         /// to off (AllyAuraLights.SendLitStates). The chip can't be read, so this is how Scarlett knows to undo it once
         /// they are on again, and leaves the chip's own setting alone otherwise.
@@ -509,6 +521,9 @@ namespace Scarlett.Models
         /// <summary>The tabs the player hid, by key as <see cref="QuickTabOrder"/> has them (never Game or System). Null: none.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<string>? QuickTabsHidden { get; set; }
+        /// <summary>Settings → In game → Open on the last tab: Quick access opens on the tab used last rather than the Game tab.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool QuickAccessOpensLastTab { get; set; }
         /// <summary>
         /// What the device buttons do (the Ally's Command Center / Armoury Crate / Library, the Legion Go's Legion L and
         /// R): press, hold and secondary function per map (see <see cref="Scarlett.Services.DeviceButtons"/>).

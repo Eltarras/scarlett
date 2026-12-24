@@ -4265,6 +4265,22 @@
     <value>Lampu di dalam tombol Xbox. Scarlett mengaktifkannya kembali setelah perangkat dinyalakan atau bangun dari tidur.</value>
     <comment>Settings → System — under the Xbox button light switch</comment>
   </data>
+  <data name="DifferentLightsOnBattery" xml:space="preserve">
+    <value>Lampu berbeda saat memakai baterai</value>
+    <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>
+  </data>
+  <data name="DifferentLightsOnBatteryDescription" xml:space="preserve">
+    <value>Beri baterai lampunya sendiri. Scarlett beralih saat pengisi daya dipasang atau dicabut.</value>
+    <comment>Settings → System → Lights — under DifferentLightsOnBattery</comment>
+  </data>
+  <data name="LightsFor" xml:space="preserve">
+    <value>Lampu untuk</value>
+    <comment>Settings → System → Lights — row with the choices PluggedIn and OnBattery: which set the rows below change</comment>
+  </data>
+  <data name="LightsForDescription" xml:space="preserve">
+    <value>Lampu di bawah ini untuk sumber daya ini. Lampu menyala seperti ini selama perangkat memakainya.</value>
+    <comment>Settings → System → Lights — under LightsFor</comment>
+  </data>
   <data name="StickLightingNotSetYet" xml:space="preserve">
     <value>Tetap seperti semula hingga Anda mengubah pengaturannya di sini</value>
     <comment>Settings → System — note under Stick lighting before Scarlett has ever set the lights</comment>
@@ -9948,6 +9964,14 @@
   <data name="ArrangeTabsDescription" xml:space="preserve">
     <value>Susun tab Quick access sesuai urutan yang anda suka, dan sembunyikan yang tidak anda pakai. Menu penuh mengikuti urutan yang sama.</value>
     <comment>Settings → In game — under ArrangeTabs, and the page's description</comment>
+  </data>
+  <data name="OpenOnLastTab" xml:space="preserve">
+    <value>Buka di tab terakhir</value>
+    <comment>Settings → In game — switch: Quick access opens on the tab used last</comment>
+  </data>
+  <data name="OpenOnLastTabDescription" xml:space="preserve">
+    <value>Quick access terbuka di tab yang terakhir Anda pakai, bukan di tab Game.</value>
+    <comment>Settings → In game — under OpenOnLastTab. The Game tab is the one named by Game</comment>
   </data>
   <data name="TabAlwaysShown" xml:space="preserve">
     <value>Selalu ditampilkan.</value>

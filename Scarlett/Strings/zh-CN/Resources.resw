@@ -6114,6 +6114,22 @@ X / Y · X / Y
     <value>Xbox 键内的灯光。掌机启动或唤醒后，Scarlett 会重新点亮它。</value>
     <comment>Settings → System — under the Xbox button light switch</comment>
   </data>
+  <data name="DifferentLightsOnBattery" xml:space="preserve">
+    <value>使用电池时用不同灯光</value>
+    <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>
+  </data>
+  <data name="DifferentLightsOnBatteryDescription" xml:space="preserve">
+    <value>为电池供电单独设置灯光。插上或拔下充电器时，Scarlett 会自动切换。</value>
+    <comment>Settings → System → Lights — under DifferentLightsOnBattery</comment>
+  </data>
+  <data name="LightsFor" xml:space="preserve">
+    <value>灯光适用于</value>
+    <comment>Settings → System → Lights — row with the choices PluggedIn and OnBattery: which set the rows below change</comment>
+  </data>
+  <data name="LightsForDescription" xml:space="preserve">
+    <value>下面的灯光用于此电源，设备使用该电源时显示。</value>
+    <comment>Settings → System → Lights — under LightsFor</comment>
+  </data>
   <data name="StickLightingNotSetYet" xml:space="preserve">
     <value>在您更改这里的设置之前保持原样</value>
     <comment>Settings → System — note under Stick lighting before Scarlett has ever set the lights</comment>
@@ -10246,6 +10262,14 @@ X / Y · X / Y
   <data name="ArrangeTabsDescription" xml:space="preserve">
     <value>按你喜欢的顺序排列 Quick access 的标签页，并隐藏不用的标签页。完整菜单使用同样的顺序。</value>
     <comment>Settings → In game — under ArrangeTabs, and the page's description</comment>
+  </data>
+  <data name="OpenOnLastTab" xml:space="preserve">
+    <value>打开上次的标签页</value>
+    <comment>Settings → In game — switch: Quick access opens on the tab used last</comment>
+  </data>
+  <data name="OpenOnLastTabDescription" xml:space="preserve">
+    <value>Quick access 会打开你上次使用的标签页，而不是“游戏”标签页。</value>
+    <comment>Settings → In game — under OpenOnLastTab. The Game tab is the one named by Game</comment>
   </data>
   <data name="TabAlwaysShown" xml:space="preserve">
     <value>始终显示。</value>
