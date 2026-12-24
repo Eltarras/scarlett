@@ -21,13 +21,24 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void ListsTheZeroPointTwoPointEightSplit()
+        public void ListsTheZeroPointTwoPointNineSplit()
         {
-            // The features held back from Stable in 0.2.8. A feature graduates by leaving this list (and the enum).
+            // The features held back from Stable in 0.2.9. A feature graduates by leaving this list (and the enum).
             Assert.Equal(new[]
             {
-                ExperimentalFeature.SteamAccountPerGame, ExperimentalFeature.DiscordTiles, ExperimentalFeature.FrameTimeOverlay,
+                ExperimentalFeature.SteamAccountPerGame, ExperimentalFeature.DiscordTiles, ExperimentalFeature.DiscordPresence,
                 ExperimentalFeature.PcXboxButtonQuickAccess, ExperimentalFeature.XboxButtonSetup,
+                ExperimentalFeature.RestWhilePlaying,
+                ExperimentalFeature.GraphicsDriverRepair,
+                ExperimentalFeature.MouseControls,
+                ExperimentalFeature.SteamChat,
+                ExperimentalFeature.EpicChat,
+                ExperimentalFeature.QuickerTrackpad,
+                ExperimentalFeature.PowerBoost,
+                ExperimentalFeature.QuickLaunch,
+                ExperimentalFeature.PreloadLaunchers,
+                ExperimentalFeature.AutomaticGameUpdates,
+                ExperimentalFeature.TrackpadPalmRejection,
             }, ExperimentalFeatures.All);
         }
 

@@ -68,6 +68,8 @@ Actions:
 | `home.quick-resume.open` | | Resume the card's game. | Yes, with the strip or panel |
 | `home.quick-resume.close` | | Close the card's game. | Yes, with the strip or panel |
 | `home.quick-resume.suspend` | | Suspend the card's game while it runs in the background; nothing once it is suspended. | No |
+| `home.media.previous`, `home.media.next` | | Move along the optional Home media strip without wrapping. | Yes, with the media strip |
+| `home.media.open` | | Open the picked screenshot or trailer in the media viewer. | Yes, with the media strip |
 
 Focus IDs: a game's key, or `home:library` for the Full library tile.
 
@@ -77,10 +79,10 @@ Feeds:
 
 | ID | Gives |
 | --- | --- |
-| `library.sections` | The rail's entries' IDs in order: the `library.collection` collections that show, with the fixed pages `achievements` (while time played shows) and `downloads` among them by their order. Built in: `installed`, `allGames`, `emulated`, `achievements`, `apps`, `downloads`, `hidden` (when something is hidden). |
+| `library.sections` | The rail's entries' IDs in order: the `library.collection` collections that show, with the fixed pages `achievements` (while time played shows), `updates` and `downloads` among them by their order. Built in: `installed`, `allGames`, `emulated`, `achievements`, `apps`, `updates`, `downloads`, `hidden` (when something is hidden). |
 | `library.section` | The ID of the entry picked. |
 | `library.counts` | How many games or apps each entry lists, by ID. |
-| `library.tiles` | What the picked section lists, in order, with the Recent unlocks and Add tiles where they go, and the shape its tiles are drawn in: `cover` (art in a cover's shape; the game lists, Hidden, Achievements) or `icon` (each one's own icon alone with its name under it; Apps). The shape is the collection's (`library.collection`, covers unless it says icons). Downloads lists the downloads instead (the view's). Games: each tile is a game, app or title (Recent unlocks and the Add tiles have only a title). |
+| `library.tiles` | What the picked section lists, in order, with the Recent unlocks and Add tiles where they go, and the shape its tiles are drawn in: `cover` (art in a cover's shape; the game lists, Hidden, Achievements) or `icon` (each one's own icon alone with its name under it; Apps). The shape is the collection's (`library.collection`, covers unless it says icons). Updates and Downloads list the updates and the downloads instead (the view's). Games: each tile is a game, app or title (Recent unlocks and the Add tiles have only a title). |
 | `library.sort` | The sort: Recent, Alphabetical or Most played. |
 | `library.store` | The store the list is filtered to, or none. |
 | `library.stores` | The stores the filter offers. |
@@ -175,7 +177,7 @@ Feeds:
 | `gamepage.copies` | Every way to have it: installed, owned, Game Pass, then for sale, cheapest first. |
 | `gamepage.copy` | The copy picked. |
 | `gamepage.main-button` | What the main button does for that copy: Play, Open, Resume, Install, Install with Game Pass, Buy, Get for free, or not available. |
-| `gamepage.actions` | The buttons in order (their IDs below): the main button unless the copy picked downloads, then the buttons registered on the `gamepage.action` contribution point that show for the copy picked and whether it downloads, in the registry's order. Built in: the store picker (when there's a copy) and Options; Pause and Cancel instead while it downloads. |
+| `gamepage.actions` | The buttons in order (their IDs below): the main button unless the copy picked downloads, then the buttons registered on the `gamepage.action` contribution point that show for the copy picked and whether it downloads, in the registry's order. Built in: Update (when the game has one it starts without), the store picker (when there's a copy) and Options; Pause and Cancel instead while it downloads. |
 | `gamepage.zone` | The row the cursor is on: the buttons, the Performance strip, the media, the description. |
 | `gamepage.action` | The button the cursor is on. |
 | `gamepage.performance` | The Performance strip's tiles in order, by their IDs: those registered on the `gamepage.performance.tile` contribution point that show for the game, its preset and what the device can set. None for a store game, an app, while it downloads or launches, where presets aren't in force, or with a layout that doesn't place `gamepage.performance`. |
@@ -187,7 +189,8 @@ Actions:
 
 | ID | Argument | Does | Required |
 | --- | --- | --- | --- |
-| `gamepage.primary` | | The main button: launch, resume, install or buy. | Yes |
+| `gamepage.primary` | | The main button: launch, resume, update (when the game needs it to start), install or buy. | Yes |
+| `gamepage.update` | | Update the game, when it starts without it (≡ Options has it too). | No |
 | `gamepage.options` | | Open ≡ Options for the game. | Yes |
 | `gamepage.store` | | Choose another copy. | Yes, with more than one copy |
 | `gamepage.download.pause`, `gamepage.download.cancel` | | Pause or cancel its download. | Yes, while it downloads |
@@ -224,6 +227,7 @@ Actions:
 | `launch.prompt.answer` | | Press the prompt's button picked. | Yes, with a prompt |
 | `launch.window.show` | | Show the launcher's own window. | Yes, when offered |
 | `launch.window.back` | | Back to the loading screen from that window. | Yes, while it shows |
+| `launch.mouse-controls` | | Take the offer of Mouse controls on the hint line, then go through their layouts and off. | |
 
 ## Settings (`settings`)
 
@@ -353,11 +357,11 @@ The Command Center tab is a board of quick tiles and nothing else, the same over
 desktop (`CommandCenterBoard`, in `CommandCenterBoard.cs`, XAML-free and tested). The board is two columns across; each
 tile is on it once, at a size: Normal (one column) or Wide (both). Tiles flow into rows in order; a Normal tile alone
 before a Wide one leaves the cell beside it empty. As it comes (`CommandCenterBoard.Default`): `power` Wide, then
-`ov`, `fps`, `hz`, `rsr`, `fsr4`, `afmf`, `profile`, `desk`. A tile shows only where it applies (its
+`stopboost` Wide (Stop boosting, where the power limits can boost), `ov`, `fps`, `hz`, `rsr`, `fsr4`, `afmf`, `profile`, `desk`. A tile shows only where it applies (its
 entry's visibility: the device has it; `profile` and `desk` beside a game or app only), and one that doesn't hides while
 the others flow up; it keeps its place on the board. A Wide slider tile (`sharp`) has its name and
 value over a track with a thumb; A holds it and Left / Right change it, as a Normal one (its value over a thin bar). The
-Wide Power tile has the mode (LT / RT step it, with its marks) over the power limit's watts and slider: held, Left /
+Wide Power tile has the mode (LT / RT step it, with its marks) over the power limit's watts (beside them how high the limit boosts, where that is known) and slider: held, Left /
 Right change the watts a watt at a time and switch the mode to Manual, as the Manual power limit row does; Normal, it is
 the mode alone, Left / Right stepping it. On either size X switches the way of control of the profile in use: Manual →
 Dynamic (with the frame counter set up) → Battery life (on battery) → Manual; in Dynamic or Battery life the tile shows
@@ -418,7 +422,7 @@ Feeds: `livingroom.quick-settings` (Quick settings' pages in order), `livingroom
 opens on).
 
 Actions: `livingroom.quick-settings.open`, `livingroom.running-games.open`, `livingroom.running-game.open` (a game),
-the Quick settings pages `livingroom.audio-output`, `livingroom.launcher-display`, `livingroom.wifi`,
+the Quick settings pages `livingroom.launcher-display`, `livingroom.wifi`,
 `livingroom.bluetooth`, `livingroom.controllers`, the running game's `livingroom.game.return`,
 `livingroom.game.ask-close`, `livingroom.game.force-close` (a game), `livingroom.display.select` (a display) and
 `livingroom.checkout.open` (a checkout link, shown as a code for the phone).
@@ -438,12 +442,12 @@ What Scarlett registers on the contribution registry at startup (`Scarlett/HostA
 | --- | --- | --- |
 | `nav.tab` | The settings | `home` (0), `library` (100), `game-pass` (200, unless Hide Game Pass), `store` (300, unless Hide Store), `friends` (400, unless Hide Friends) |
 | `settings.category` | The layout | Rail by order hint: `home` (0), `appearance` (25), `connections` (50), `performance` (100), `inGame` (200), `overlay` (300), `quickResume` (400), `sleep` (450), `library` (500), `storage` (600), `accounts` (700), `controller` (800), `desktopControlsSettings` (900), `system` (1000), `plugins` (1050), `updates` (1100). Hub by its own order: `home` (0), `appearance` (25), `connections` (50), `quickResume` (100), `sleep` (200), `inGame` (300), `overlay` (400), `performance` (500), `controller` (600), `desktopControlsSettings` (700), `library` (800), `storage` (900), `accounts` (1000), `system` (1100), `plugins` (1150), `updates` (1200). |
-| `settings.rows` | The layout | A group of rows of one category, by the category's ID, in order within it: `home.achievements` (0), `home.tabs` (100), `home.jumpBackIn` (200) in `home`; `appearance.theme` (0), `appearance.colors` (100), `appearance.home` (200), `appearance.layout` (300), `appearance.motion` (400) in `appearance`; `performance.control` (0), `performance.power` (100), `performance.presets` (150, Game presets), `performance.videoMemory` (200), `performance.graphics` (300), `performance.losslessScaling` (400) in `performance`; `inGame` (0), `inGame.quickAccess` (100) in `inGame`; `overlay` (0), `overlay.frameCounter` (100), `overlay.whatEachStyleShows` (200) in `overlay`; `quickResume` (0), `quickResume.onHome` (100), `quickResume.clips` (200) in `quickResume`; `sleep` (0), `sleep.controllerReconnect` (100) in `sleep`; `library.add` (0), `library.sources` (100), `library.display` (200), `library.metadata` (250, Game details and art), `library.maintenance` (300) in `library`; `storage.drives` (0), `storage.installedGames` (100) in `storage`; `accounts` (0), `accounts.apiKeys` (100) in `accounts`; `desktopControls` (0) in `desktopControlsSettings`; `system.device` (100), `system.languageAndSound` (200), `system.startUp` (300), `system.stickLighting` (400, under the Lights heading), `system.powerLight` (450), `system.windows` (500), `system.end` (600) in `system`; `plugins.list` (0) in `plugins`; `updates` (0), `updates.troubleshooting` (50), `updates.about` (100) in `updates`. `controller` has none: its page is its own. |
+| `settings.rows` | The layout | A group of rows of one category, by the category's ID, in order within it: `home.achievements` (0), `home.open` (50, what A does on a game), `home.tabs` (100), `home.jumpBackIn` (200) in `home`; `appearance.theme` (0), `appearance.colors` (100), `appearance.home` (200), `appearance.layout` (300), `appearance.motion` (400) in `appearance`; `performance.control` (0), `performance.power` (100), `performance.presets` (150, Game presets), `performance.videoMemory` (200), `performance.graphics` (300), `performance.losslessScaling` (400) in `performance`; `inGame` (0), `inGame.quickAccess` (100) in `inGame`; `overlay` (0), `overlay.frameCounter` (100), `overlay.whatEachStyleShows` (200) in `overlay`; `quickResume` (0), `quickResume.onHome` (100), `quickResume.clips` (200) in `quickResume`; `sleep` (0), `sleep.controllerReconnect` (100) in `sleep`; `library.add` (0), `library.sources` (100), `library.updates` (150, Experimental channel), `library.display` (200), `library.metadata` (250, Game details and art), `library.maintenance` (300) in `library`; `storage.drives` (0), `storage.installedGames` (100) in `storage`; `accounts` (0), `accounts.apiKeys` (100) in `accounts`; `desktopControls` (0) in `desktopControlsSettings`; `system.device` (100), `system.languageAndSound` (200), `system.startUp` (300), `system.stickLighting` (400, under the Lights heading), `system.powerLight` (450), `system.windows` (500), `system.end` (600) in `system`; `plugins.list` (0) in `plugins`; `updates` (0), `updates.troubleshooting` (50), `updates.about` (100) in `updates`. `controller` has none: its page is its own. |
 | `home.shelf` | Where Quick Resume goes and how many games are in it | `quickResumeDock` (0, the panel, with the panel placement), `quickResumeStrip` (100, the strip, with the strip placement), `quickResumeRow` (200, Quick Resume's group at the start of the row, with the row placement), each only with games in Quick Resume; `recent` (300, the games played last in the row, always). Each names the piece of Home's layout that draws it. No plugin can add one yet (where its shelf goes in a layout is phase 6). |
-| `library.collection` | The rail (how many games and apps are hidden) | `installed` (0), `allGames` (100), `emulated` (200), `apps` (400, its tiles shaped `icon`), `hidden` (600, while something is hidden). The fixed pages aren't contributions and go among them by their own places: `achievements` (300, while time played shows) and `downloads` (500); a collection with the same hint comes before a fixed page. |
-| `gamepage.action` | The copy picked and whether it downloads | The game page's buttons after the main one (which isn't a contribution): `gamepage.store` (100, when there's a copy and it isn't downloading), `gamepage.options` (200, unless it downloads), `gamepage.download.pause` (300) and `gamepage.download.cancel` (400, both while it downloads). The point shares its ID with the feed of the button the cursor is on; the two don't meet. |
+| `library.collection` | The rail (how many games and apps are hidden) | `installed` (0), `allGames` (100), `emulated` (200), `apps` (400, its tiles shaped `icon`), `hidden` (600, while something is hidden). The fixed pages aren't contributions and go among them by their own places: `achievements` (300, while time played shows), `updates` and `downloads` (both 500, in that order); a collection with the same hint comes before a fixed page. |
+| `gamepage.action` | The copy picked, whether it downloads and whether it has an update of its own button | The game page's buttons after the main one (which isn't a contribution): `gamepage.update` (50, while the game has an update it starts without), `gamepage.store` (100, when there's a copy and it isn't downloading), `gamepage.options` (200, unless it downloads), `gamepage.download.pause` (300) and `gamepage.download.cancel` (400, both while it downloads). The point shares its ID with the feed of the button the cursor is on; the two don't meet. |
 | `gamepage.performance.tile` | The game the page shows, whether presets are in force here, its preset (on; saved at all) and what the device can set | The game page's Performance strip, left to right: `preset` (100, Game preset: on or off, or "Make one" for a game without one), `battery` (200) and `plugged` (300, with Scarlett's power control), `frameLimit` (400, where the graphics driver has a frame rate limit), `display` (500, where its modes can be read), `graphics` (600, with RSR, FSR 4 or AFMF), `fanCpu` (700, with CPU boost or the fan mode). None without a game of the library that isn't an app, or where presets aren't in force. A opens the Game preset editor at the tile's row; X switches a power tile's way. |
-| `game.action` | What ≡ Options is open for | A library game: `play` (0), `power` (100, the Game preset), `desktopControls` (200), `whenScarlettOpen` (250, games only), `artwork` (300), `details` (350), `launchOptions` (400), `rename` (500), `changeProgram` (550, added by hand), `hide` (600), `achievements` (700), `refreshArtwork` (800), `installFolder` (900), `remove` (1000), `uninstall` (1100). A store game: `playInstalled` (0), `downloadStatus` (100), `pauseDownload` (200), `cancelDownload` (300), `install` (400). The details under them aren't contributions. |
+| `game.action` | What ≡ Options is open for | A library game: `play` (0), `update` (20, while it has one), `playWithoutUpdate` (40, an Epic game with one), `skipUpdate` (45, while it has one), `page` (50, not on the game page), `power` (100, the Game preset), `desktopControls` (200), `whenScarlettOpen` (250, games only), `artwork` (300), `details` (350), `launchOptions` (400), `automaticUpdates` (425, Steam and Epic games, Experimental channel), `rename` (500), `changeProgram` (550, added by hand), `hide` (600), `achievements` (700), `refreshArtwork` (800), `installFolder` (900), `remove` (1000), `uninstall` (1100). A store game: `playInstalled` (0), `downloadStatus` (100), `pauseDownload` (200), `cancelDownload` (300), `install` (400). The details under them aren't contributions. |
 
 A Settings category without rows or a page of its own is left out, so Sleep shows (in both layouts) only where its rows
 apply. A group builds its rows afresh on every build of Settings and returns none where they don't apply (stick lighting

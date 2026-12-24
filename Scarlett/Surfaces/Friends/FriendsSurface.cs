@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
 using Scarlett.Controls;
+using Scarlett.HostApi;
 using Scarlett.Layout;
 using Scarlett.Layout.Rendering;
 using Scarlett.Models;
@@ -95,6 +96,7 @@ namespace Scarlett.Surfaces
             Focus = DrawnRegions.HasGeneric(plan) ? DrawnRegions.Focus(plan, _model, () => _drawn) : FriendsLayout.Focus(plan);
             Action changed = () =>
             {
+                _chat?.ShowStop();
                 if (_host.IsShowing(this)) Show();
                 else
                 {
@@ -113,7 +115,27 @@ namespace Scarlett.Surfaces
                 foreach (var aside in _kept.Values.Where(k => k.Friend.Service == service && k.HasUnconfirmed).ToList()) aside.InboxRead();
             };
             host.Lifetime.On(() => chatFeed.Read += read, () => chatFeed.Read -= read, "ChatFeed.Read (friends)");
-            host.Lifetime.Defer(() => { _settle?.Stop(); EndChat(); }, "the Friends page's conversation");
+            Action<string, ChatEvent> arrived = (key, e) =>
+            {
+                if (_chat is { } chat && chat.Friend.Key == key) chat.Arrived(e);
+                else if (_kept.TryGetValue(key, out var aside)) aside.Arrived(e);
+            };
+            host.Lifetime.On(() => chatFeed.Arrived += arrived, () => chatFeed.Arrived -= arrived, "ChatFeed.Arrived (friends)");
+            host.Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e =>
+            {
+                if (e.Setting == nameof(ScarlettSettingsData.SteamChatAccount)) ChatTurned(FriendService.Steam);
+                else if (e.Setting == nameof(ScarlettSettingsData.EpicChatAccount)) ChatTurned(FriendService.Epic);
+                else if (e.Setting == nameof(ScarlettSettingsData.XboxChatOff)) ChatTurned(FriendService.Xbox);
+                else if (e.Setting == nameof(ScarlettSettingsData.SteamChatKeepStatus)) _chatFeed.SettingChanged(FriendService.Steam);
+                // Steam's and Epic's messages are on the Experimental channel only: on Stable an open connection ends now.
+                else if (e.Setting == nameof(ScarlettSettingsData.UpdateChannel))
+                {
+                    ChatTurned(FriendService.Steam, channel: true);
+                    ChatTurned(FriendService.Epic, channel: true);
+                    _ = EpicChat.TidyAsync(); // and Epic's signing key goes
+                }
+            }), "setting.changed (friends)");
+            host.Lifetime.Defer(() => { _settle?.Stop(); EndChat(); chatFeed.SetShowing(false); }, "the Friends page's conversation");
         }
 
         public string Id => "friends";
@@ -126,6 +148,7 @@ namespace Scarlett.Surfaces
             if (!_feed.Loaded) _feed.RefreshSoon();
             Show();
             _ = _feed.RefreshAsync();
+            _chatFeed.SetShowing(true);
             _chatFeed.Nudge();
             FrameProbe.AddWorkSince("friends:activate", t);
         }
@@ -133,6 +156,7 @@ namespace Scarlett.Surfaces
         public void Deactivate()
         {
             EndChat();
+            _chatFeed.SetShowing(false);
             if (_model.Held == null) return;
             _model.Held = null; // read: back in their own group the next time the page shows
             _changes++;
@@ -327,6 +351,7 @@ namespace Scarlett.Surfaces
         public bool HandleInput(PadButton button)
         {
             if (_chat is { Active: true } chat) return chat.HandleInput(button);
+            if (_offer is { Active: true } offer) return offer.HandleInput(button);
             if (_nobodyButton is { } nobody && button == PadButton.A) { nobody.Press(); return true; }
             if (_drawn != null && _drawn.Input(_host, this, button)) return true;
             switch (button)
@@ -361,6 +386,7 @@ namespace Scarlett.Surfaces
         public void AddHints(List<(string Glyph, string Label)> hints)
         {
             if (_chat is { Active: true } chat) { chat.AddHints(hints, _shortHints); return; }
+            if (_offer is { Active: true } offer) { offer.AddHints(hints, _shortHints); return; }
             if (_nobodyButton != null) hints.Add(("A", L10n.Get("Select")));
             else if (_onMore) hints.Add(("A", L10n.Get("FriendsOpenAccounts")));
             else if (_onNotice) hints.Add(("A", NoticeWords().Button));
@@ -392,7 +418,7 @@ namespace Scarlett.Surfaces
             bool focused = _host.HasFocus(this);
             int index = OnFriend ? _model.Index : -1;
             // While the conversation has the controller the row keeps its fill and the ring is in there.
-            int ring = focused && _chat is not { Active: true } ? index : -1;
+            int ring = focused && !Chatting ? index : -1;
             var fillColor = Palette.LightAt(Theming.Opacity.Fill);
             bool newFill = _fill == null || fillColor != _fillColor;
             if (newFill)
@@ -424,6 +450,7 @@ namespace Scarlett.Surfaces
             }
             if (_nobodyButton is { } nobody) nobody.Button.BorderBrush = focused ? Palette.FocusRingBrush : NoRing;
             _chat?.RefreshFocus();
+            _offer?.RefreshFocus();
             if (showing && _rows.Count > 0 && _scroll is { } scroll)
             {
                 if (scroll.ViewportHeight > 0) Follow(scroll);

@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
@@ -12,6 +11,8 @@ namespace Scarlett.Services.Power
     /// Scarlett moves between power plans as the power limit changes (<see cref="AllyPower"/>), so boost turned off
     /// is written to each plan before it becomes active (<see cref="Follow"/>), and each plan's own values are kept
     /// in settings to be put back when boost is turned on again or control is handed back (<see cref="Release"/>).
+    /// While a game starts with Quick launch on, boost is lent to it over the player's choice (<see cref="LendToLaunch"/>).
+    /// What is written and remembered is <see cref="CpuBoostPlans"/>'.
     /// Read and written through powrprof rather than powercfg: no process per read, and no parsing of its output,
     /// which Windows translates.
     /// </summary>
@@ -21,12 +22,12 @@ namespace Scarlett.Services.Power
         private static Guid _setting = new("be337238-0d82-4146-a960-4f3749d470c7");  // processor performance boost mode
         private static readonly object Gate = new();
 
-        /// <summary>Whether the active plan lets the processor boost on the current power source, or null when it can't be read.</summary>
+        /// <summary>Whether the active plan lets the processor boost on the current power source, or null when it can't be read. The player's choice, also while a launch has boost.</summary>
         public static bool? Get()
         {
             try
             {
-                if (ActivePlan() is not Guid plan || Read(plan) is not { } v) return null;
+                if (ActivePlan() is not Guid plan || Plans.Chosen(plan) is not { } v) return null;
                 return BoostIndex.IsOn(PowerService.Source == PowerSource.Plugged ? v.Ac : v.Dc);
             }
             catch (Exception ex)
@@ -44,25 +45,7 @@ namespace Scarlett.Services.Power
                 lock (Gate)
                 {
                     if (ActivePlan() is not Guid plan) return "Windows didn't say which power plan is active";
-                    var d = SettingsStore.Data;
-                    if (on)
-                    {
-                        d.CpuBoostOff = false;
-                        var before = d.CpuBoostBefore.TryGetValue(Key(plan), out var text) ? BoostIndex.Decode(text) : null;
-                        PutBack(asked: true);
-                        // A plan Scarlett never changed, with boost off in Windows already: on means on.
-                        if (before == null && Read(plan) is { } now && (!BoostIndex.IsOn(now.Ac) || !BoostIndex.IsOn(now.Dc)))
-                        {
-                            var (ac, dc) = BoostIndex.Restored(now);
-                            Write(plan, ac, dc);
-                        }
-                    }
-                    else
-                    {
-                        d.CpuBoostOff = true;
-                        HoldOff(plan);
-                    }
-                    SettingsStore.Save();
+                    Plans.Choose(plan, on, _lent);
                 }
                 ReapplySoon();
                 DebugLogger.Log($"[Boost] {(on ? "on" : "off")}");
@@ -75,16 +58,14 @@ namespace Scarlett.Services.Power
             }
         }
 
-        /// <summary>A plan is about to become active: with boost turned off, it gets boost off too (activating it applies that).</summary>
+        /// <summary>A plan is about to become active: with boost turned off, it gets boost off too (activating it applies that); on, while a launch has boost.</summary>
         public static void Follow(Guid plan)
         {
             try
             {
                 lock (Gate)
                 {
-                    if (!SettingsStore.Data.CpuBoostOff) return;
-                    HoldOff(plan);
-                    SettingsStore.Save();
+                    Plans.Follow(plan, _lent);
                 }
             }
             catch (Exception ex) { DebugLogger.Log($"[Boost] following the plan change failed: {ex.Message}"); }
@@ -113,11 +94,8 @@ namespace Scarlett.Services.Power
             {
                 lock (Gate)
                 {
-                    var d = SettingsStore.Data;
-                    if (!d.CpuBoostOff && d.CpuBoostBefore.Count == 0) return;
-                    d.CpuBoostOff = false;
-                    PutBack(asked: false);
-                    SettingsStore.Save();
+                    _lent = false;
+                    if (!Plans.Release()) return;
                 }
                 ReapplySoon();
                 DebugLogger.Log("[Boost] handed back: plans' own boost values restored");
@@ -125,36 +103,49 @@ namespace Scarlett.Services.Power
             catch (Exception ex) { DebugLogger.Log($"[Boost] restoring the plans failed: {ex.Message}"); }
         }
 
-        /// <summary>Remember a plan's values (the first time only), then write boost off for both power sources.</summary>
-        private static void HoldOff(Guid plan)
+        /// <summary>A launch has boost now: under <see cref="Gate"/>.</summary>
+        private static bool _lent;
+
+        /// <summary>
+        /// Boost on for as long as a game starts, whatever the player chose, and back again (<see cref="QuickLaunch"/>).
+        /// <see cref="Get"/> still says their choice, <see cref="Set"/> changes it meanwhile, and a plan that becomes active
+        /// meanwhile gets boost too. Any thread; writes the power plans.
+        /// </summary>
+        internal static void LendToLaunch(bool on)
         {
-            var before = SettingsStore.Data.CpuBoostBefore;
-            if (!before.ContainsKey(Key(plan)) && Read(plan) is { } v)
-                before[Key(plan)] = BoostIndex.Encode(v.Ac, v.Dc);
-            Write(plan, BoostIndex.Disabled, BoostIndex.Disabled);
+            try
+            {
+                lock (Gate)
+                {
+                    if (_lent == on) return;
+                    _lent = on;
+                    if (!(on ? ActivePlan() is Guid plan && Plans.Lend(plan) : Plans.TakeBack())) return;
+                }
+                ReapplySoon();
+                DebugLogger.Log(on ? "[Boost] on for the launch" : "[Boost] the launch's boost is taken back");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Boost] {(on ? "boost for the launch" : "taking the launch's boost back")} failed: {ex.Message}"); }
         }
 
         /// <summary>
-        /// Write back each remembered plan's values. <paramref name="asked"/>: the user turned boost on, so a plan that
-        /// had it off before gets it on (Aggressive); otherwise exactly what was there.
+        /// Scarlett starts: a launch's boost still in the power plans is from a Scarlett that ended in the middle of one.
+        /// Taken back before anything reads the plans, on both update channels: otherwise boost would stay on, and the next
+        /// game preset would take it for the player's own setting.
         /// </summary>
-        private static void PutBack(bool asked)
+        internal static void TakeBackAfterCrash()
         {
-            var before = SettingsStore.Data.CpuBoostBefore;
-            foreach (var (key, text) in before.ToList())
+            if (SettingsStore.Data.CpuBoostLaunch.Count == 0) return;
+            try
             {
-                var saved = BoostIndex.Decode(text);
-                if (Guid.TryParse(key, out var plan))
-                {
-                    var (ac, dc) = asked ? BoostIndex.Restored(saved) : saved ?? BoostIndex.Restored(null);
-                    // A plan removed since (Armoury Crate reinstalled) can't be written: forget it all the same.
-                    Write(plan, ac, dc);
-                }
-                before.Remove(key);
+                lock (Gate) Plans.TakeBack();
+                ReapplySoon();
+                DebugLogger.Log("[Boost] Scarlett ended during a launch last time: the power plans' boost is put back");
             }
+            catch (Exception ex) { DebugLogger.Log($"[Boost] putting the plans back failed: {ex.Message}"); }
         }
 
-        private static string Key(Guid plan) => plan.ToString("D");
+        /// <summary>What to write and to remember: under <see cref="Gate"/>.</summary>
+        private static CpuBoostPlans Plans => new(SettingsStore.Data, Read, Write, SettingsStore.Save);
 
         private static (uint Ac, uint Dc)? Read(Guid plan)
         {

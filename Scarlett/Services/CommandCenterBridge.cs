@@ -243,6 +243,7 @@ namespace Scarlett.Services
                     if (!PowerService.Supported) break;
                     var src = (string?)c["src"] == "plugged" ? PowerSource.Plugged : PowerSource.Battery;
                     var profile = ProfileGame(c);
+                    QuickLaunch.End(QuickLaunch.ByPlayer);
                     if (DynamicPowerControl.SetWay(profile, src, PowerWays.Parse((string?)c["way"])) is string why)
                         _lastError = PowerService.Oem(L10n.Get(why));
                     else PowerChosen(profile, src);
@@ -298,10 +299,16 @@ namespace Scarlett.Services
                 }
                 case "boost":
                     // Like the power limits, only Scarlett's while it controls performance.
+                    QuickLaunch.PlayerChanged();
                     if (PowerService.Supported) _lastError = PowerService.ScarlettControl ? CpuBoost.Set((bool?)c["on"] ?? true) : "CPU boost needs Scarlett to control performance";
                     if (PowerService.Supported && _lastError == null) Keep(PresetPart.CpuBoost, c);
                     break;
+                case "stopBoosting": // the power limits without their boost; not CPU boost ("boost")
+                    if (PowerService.Supported) _lastError = PowerService.SetStopBoosting((bool?)c["on"] ?? false);
+                    if (PowerService.Supported && _lastError == null) Keep(PresetPart.StopBoosting, c);
+                    break;
                 case "fanMode":
+                    QuickLaunch.PlayerChanged();
                     if (PowerService.Supported) _lastError = Handheld.Current.Thermal is { } thermal ? thermal.Set((string?)c["v"]) : "This device doesn't offer fan profiles";
                     if (PowerService.Supported && _lastError == null) Keep(PresetPart.FanMode, c);
                     break;
@@ -331,7 +338,7 @@ namespace Scarlett.Services
                     {
                         var result = await FpsService.SetupAsync();
                         // Working now shows as the setup row going away, not in the widget's error line.
-                        if (result is FpsSetupResult r && r != FpsSetupResult.Ready && FpsSetupMessage(r) is { } message) _lastError = message;
+                        if (result is FpsSetupOutcome r && r.Result != FpsSetupResult.Ready && FpsSetupMessage(r) is { } message) _lastError = message;
                         WriteState();
                     });
                     break;
@@ -401,11 +408,18 @@ namespace Scarlett.Services
         }
 
         /// <summary>What the player is told after the frame counter's setup (null when it waits for a sign-out: the caller says that its own way).</summary>
-        internal static string? FpsSetupMessage(FpsSetupResult result) => result switch
+        internal static string? FpsSetupMessage(FpsSetupOutcome outcome) => outcome.Result switch
         {
             FpsSetupResult.Ready => L10n.Get("FrameCounterOn"),
             FpsSetupResult.Declined => L10n.Get("FrameCounterSetupDeclined"),
-            FpsSetupResult.Failed => L10n.Get("FrameCounterSetupNoAccess"),
+            FpsSetupResult.Failed => outcome.Problem switch
+            {
+                FpsSetupProblem.Stopped => L10n.Get("FrameCounterSetupStopped"),
+                FpsSetupProblem.Refused => L10n.Get("FrameCounterSetupRefused"),
+                FpsSetupProblem.StillRefused => L10n.Get("FrameCounterSetupStillRefused"),
+                FpsSetupProblem.Busy => L10n.Get("FrameCounterSetupBusy"),
+                _ => L10n.Get("FrameCounterSetupOther"),
+            },
             _ => null,
         };
 
@@ -831,6 +845,7 @@ namespace Scarlett.Services
                         {
                             ["vol"] = (int)Math.Round((Audio.GetVolume() ?? 0) * 100), ["mute"] = Audio.GetMute() ?? false,
                             ["charge"] = PowerService.Supported ? _chargeLimit : null, ["boost"] = PowerService.Supported ? CpuBoost.Get() : null,
+                            ["stopBoosting"] = PowerService.Supported && PowerService.CanBoost ? SettingsStore.Data.StopBoosting : null,
                             ["fanMode"] = PowerService.Supported && Handheld.Current.Thermal is { Available: true } thermal ? thermal.Normalize(SettingsStore.Data.FanMode) : null,
                             // The device's own choices for the widget, where they aren't the Ally's it knows (a Legion Go's).
                             ["fanChoices"] = PowerService.Supported && Handheld.Current.Thermal is { Available: true } fans && fans.Choices != FanProfiles.Choices
@@ -1238,7 +1253,11 @@ namespace Scarlett.Services
 
         private static class Audio
         {
-            [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] private class MMDeviceEnumerator { }
+            // No coclass declaration of its own: the runtime allows one ComImport class per coclass per process
+            // (keyed by namespace and simple name), and a second MMDeviceEnumerator here made whichever activated
+            // second throw at `new` — which took the output-device picker down with it, since the bridge reads the
+            // volume on every state write and usually activates first. AudioOutput.MMDeviceEnumerator is the app's
+            // one copy. The interfaces below may repeat and are reached by IID, so keeping them local is fine.
 
             [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
             private interface IMMDeviceEnumerator
@@ -1280,7 +1299,7 @@ namespace Scarlett.Services
             {
                 try
                 {
-                    var e = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+                    var e = (IMMDeviceEnumerator)new AudioOutput.MMDeviceEnumerator();
                     if (e.GetDefaultAudioEndpoint(capture ? 1 /* capture */ : 0 /* render */, 1 /* multimedia */, out var dev) != 0) return null;
                     var iid = typeof(IAudioEndpointVolume).GUID;
                     return dev.Activate(ref iid, 23 /* CLSCTX_ALL */, IntPtr.Zero, out var o) == 0 ? o as IAudioEndpointVolume : null;

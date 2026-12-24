@@ -89,12 +89,13 @@ namespace Scarlett.Services.Library
         public static SteamAccount? SwitchFor(Game g)
         {
             if (g.Source != GameSource.Steam || ChosenFor(g) is not string chosen) return null;
-            var accounts = Accounts();
-            var account = accounts.FirstOrDefault(a => a.SteamId == chosen)
-                ?? throw new InvalidOperationException(L10n.Format("SteamAccountGone0", g.Name));
-            if (!SteamAccounts.NeedsSwitch(SteamRunning(), Registry.ActiveUser, account)) return null;
-            if (!account.Remembered) throw new InvalidOperationException(L10n.Format("SteamAccountNeedsRememberMe0", account.Shown));
-            return account;
+            var (answer, account) = SteamAccounts.ForLaunch(Accounts(), chosen, SteamRunning(), Registry.ActiveUser);
+            return answer switch
+            {
+                SteamAccounts.LaunchAccount.Gone => throw new InvalidOperationException(L10n.Format("SteamAccountGone0", g.Name)),
+                SteamAccounts.LaunchAccount.NeedsRememberMe => throw new InvalidOperationException(L10n.Format("SteamAccountNeedsRememberMe0", account!.Shown)),
+                _ => account,
+            };
         }
 
         /// <summary>Like <see cref="SwitchFor"/>, but null where it would throw (the launch says why).</summary>
@@ -143,7 +144,7 @@ namespace Scarlett.Services.Library
             }
             for (int i = 0; i < 20 && SteamWait.GameInTheWay(SteamInstaller.RunningAppId(), SteamRunning()) != 0; i++)
                 await Task.Delay(250);
-            DebugLogger.Log($"[SteamAccount] closed {game.Name} to switch accounts");
+            DebugLogger.Log($"[SteamAccount] closed {game.Name}");
             return true;
         }
 

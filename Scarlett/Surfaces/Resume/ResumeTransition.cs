@@ -28,6 +28,7 @@ namespace Scarlett.Surfaces
         private readonly HomeFeed _homeFeed;
         private readonly Grid _root;
         private Grid? _resumeTransition;
+        private string? _shownFor; // the game on it
         private List<Image> _pictures = new(); // on that screen
 
         /// <param name="homeFeed">Suspends the game running behind Scarlett before another wakes (Suspend when switching games).</param>
@@ -60,7 +61,9 @@ namespace Scarlett.Surfaces
             {
                 try
                 {
-                    var image = new Image { Source = new BitmapImage(new Uri(art)), Stretch = Stretch.UniformToFill };
+                    // XAML's own cache would give the game's last frame for its new one, which has the same name.
+                    var picture = new BitmapImage { CreateOptions = art == g.LocalHero ? BitmapCreateOptions.None : BitmapCreateOptions.IgnoreImageCache, UriSource = new Uri(art) };
+                    var image = new Image { Source = picture, Stretch = Stretch.UniformToFill };
                     _pictures.Add(image);
                     if (art == g.LocalHero) grid.Children.Add(Banner(image, grid));
                     else grid.Children.Add(image); // a frame of the game has the screen's own shape: it fills it
@@ -84,9 +87,9 @@ namespace Scarlett.Surfaces
                 },
             });
 
-            // Logo where Home's hero puts it (or the name in Home's title style).
+            // Logo where Home's hero puts it (or the name in Home's title style, always with Game logos off).
             var hero = new StackPanel { Margin = new Thickness(64, 124, 0, 0), Width = 700, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-            if (g.LocalLogo != null)
+            if (g.LocalLogo != null && GamePageLook.ShowsLogo(SettingsStore.Data))
             {
                 try
                 {
@@ -121,6 +124,7 @@ namespace Scarlett.Surfaces
 
             Root.Children.Add(grid);
             _resumeTransition = grid;
+            _shownFor = g.Key;
             _shownAt = Environment.TickCount64;
             grid.Opacity = 1;
         }
@@ -140,12 +144,19 @@ namespace Scarlett.Surfaces
             return band;
         }
 
+        /// <summary>A game's resume is over: its screen fades, after <paramref name="delayMs"/>. Another game's screen stays.</summary>
+        public void Ended(string key, int delayMs)
+        {
+            if (ResumeScreenRules.EndTakesScreen(_shownFor, key)) Hide(delayMs);
+        }
+
         /// <summary>The screen fades, after <paramref name="delayMs"/>, and goes.</summary>
-        public async void Hide(int delayMs = 0)
+        private async void Hide(int delayMs = 0)
         {
             var (grid, pictures) = (_resumeTransition, _pictures);
             if (grid == null) return;
             _resumeTransition = null;
+            _shownFor = null;
             if (delayMs > 0) await Task.Delay(delayMs);
             grid.Opacity = 0;
             await Task.Delay(250);
@@ -194,7 +205,7 @@ namespace Scarlett.Surfaces
             long? ms = null;
             try { ms = await QuickResume.ResumeAsync(g.Key, Time); }
             catch (Exception ex) { DebugLogger.Log($"[QuickResume] resuming {g.Name} failed: {ex}"); } // the screen must not stay up
-            Hide(delayMs: ms == null ? 0 : 600);
+            Ended(g.Key, ms == null ? 0 : 600);
             if (ms == null) _host.ShowToast(L10n.Format("CouldntBring0Back", g.Name), NoticeKind.Error);
         }
     }

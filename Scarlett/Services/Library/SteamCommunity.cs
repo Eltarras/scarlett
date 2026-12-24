@@ -10,13 +10,8 @@ using System.Threading.Tasks;
 
 namespace Scarlett.Services.Library
 {
-    internal static class SteamCommunity
+    internal static partial class SteamCommunity
     {
-        internal sealed record Friend(string Id, string Name, string Status, string? Game, string? Avatar = null)
-        {
-            public bool Online => Status != "Offline";
-        }
-
         // Holds the steamcommunity.com sign-in from Scarlett's Steam link, when there is one (see UseSession).
         private static readonly CookieContainer Cookies = new();
         private static readonly HttpClient Http = new(new HttpClientHandler { CookieContainer = Cookies, UseCookies = true }) { Timeout = TimeSpan.FromSeconds(15) };
@@ -97,16 +92,8 @@ namespace Scarlett.Services.Library
                         : $"[Steam] owned games failed: {result.Detail}");
                     return null;
                 }
-                using var doc = System.Text.Json.JsonDocument.Parse(result.Body!);
-                if (!doc.RootElement.TryGetProperty("response", out var response) || !response.TryGetProperty("games", out var games))
-                {
-                    DebugLogger.Log("[Steam] owned games: the Web API returned no games");
-                    return null;
-                }
-                var list = new List<(string, string)>();
-                foreach (var g in games.EnumerateArray())
-                    if (g.TryGetProperty("appid", out var id) && g.TryGetProperty("name", out var name) && name.GetString() is { Length: > 0 } n)
-                        list.Add((id.GetInt64().ToString(), n));
+                var list = ParseOwnedGames(result.Body!);
+                if (list == null) DebugLogger.Log("[Steam] owned games: the Web API returned no games");
                 return list;
             }
             catch (Exception ex)
@@ -186,6 +173,27 @@ namespace Scarlett.Services.Library
             if (_good is { } good && good.UserId == userId && SteamWebToken.Usable(good.Token, now)) return good.Token;
             foreach (Cookie c in Cookies.GetCookies(new Uri("https://steamcommunity.com/")))
                 if (c.Name == "steamLoginSecure" && SteamWebToken.FromCookie(c.Value, userId) is string jwt && SteamWebToken.Usable(jwt, now)) return jwt;
+            return null;
+        }
+
+        /// <summary>
+        /// What Steam's chat logs on with, for this account: asked with the sign-in cookies, and once more after renewing the
+        /// sign-in when Steam says nobody is signed in. Null when there is no sign-in to use. Never logged, kept or reused.
+        /// </summary>
+        internal static async Task<SteamLogon?> ChatLogonAsync(string userId, CancellationToken ct)
+        {
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                if (attempt > 0) await RenewAsync().WaitAsync(ct);
+                else if (!HasSession) continue;
+                using var response = await Http.GetAsync("https://steamcommunity.com/chat/clientjstoken", ct);
+                int status = (int)response.StatusCode;
+                if (status is 401 or 403 or 429) throw new Scarlett.Surfaces.ChatRefusedException(status == 429 ? Scarlett.Surfaces.ChatStop.TooMuch : Scarlett.Surfaces.ChatStop.Refused, $"Steam chat sign-in: {status}");
+                if (!response.IsSuccessStatusCode) throw new HttpRequestException($"Steam chat sign-in: {status}", null, response.StatusCode);
+                var logon = SteamChatData.ParseLogon(await response.Content.ReadAsStringAsync(ct));
+                DebugLogger.Log($"[Steam] chat sign-in: {(logon == null ? "none given" : logon.SteamId == userId ? "given" : "for another account, not used")}");
+                if (logon != null) return logon.SteamId == userId ? logon : null;
+            }
             return null;
         }
 
@@ -336,10 +344,6 @@ namespace Scarlett.Services.Library
             }
             return (game, when);
         }
-        private static readonly Regex Cards = new(@"class=""selectable friend_block_v2 persona (?<status>[^""]*)""[^>]*\bdata-steamid=""(?<id>\d{17})""[^>]*>", RegexOptions.Compiled);
-        private static readonly Regex Name = new(@"class=""friend_block_content""\s*>(?<text>[^<]+)", RegexOptions.Compiled);
-        private static readonly Regex Avatar = new(@"class=""player_avatar[^""]*""\s*>\s*<img src=""(?<text>https://[^""]+)""", RegexOptions.Compiled);
-        private static readonly Regex Game = new(@"class=""friend_game_link""\s*>(?<text>[^<]+)", RegexOptions.Compiled);
 
         /// <summary>The account last read, for a moment the file can't be: Steam writes it anew at each sign-in.</summary>
         private static volatile string? _localUser;
@@ -352,10 +356,8 @@ namespace Scarlett.Services.Library
             if (!File.Exists(file)) return null;
             try
             {
-                var users = VdfNode.Parse(File.ReadAllText(file)).Child("users");
-                var accounts = users?.Children.Where(pair => pair.Key.Length == 17 && pair.Key.All(char.IsAsciiDigit)).ToArray();
-                if (accounts == null) return _localUser; // caught half written
-                return _localUser = accounts.Length == 1 ? accounts[0].Key : accounts.FirstOrDefault(pair => pair.Value.Get("MostRecent") == "1").Key;
+                if (!TryLocalUser(File.ReadAllText(file), out string? user)) return _localUser; // caught half written
+                return _localUser = user;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return _localUser; }
         }
@@ -364,36 +366,7 @@ namespace Scarlett.Services.Library
         public static async Task<IReadOnlyList<Friend>?> FriendsAsync(string userId)
         {
             var html = await Http.GetStringAsync($"https://steamcommunity.com/profiles/{userId}/friends/");
-            var cards = Cards.Matches(html);
-            if (cards.Count == 0) return html.Contains("id=\"search_results\"", StringComparison.Ordinal) ? Array.Empty<Friend>() : null;
-            var friends = new List<Friend>();
-            for (int i = 0; i < cards.Count; i++)
-            {
-                var card = cards[i];
-                int start = card.Index + card.Length;
-                int end = i + 1 < cards.Count ? cards[i + 1].Index : html.Length;
-                var details = html[start..end];
-                string? name = Text(Name, details);
-                if (name == null) continue;
-                string? game = Text(Game, details);
-                string status = card.Groups["status"].Value.Trim() switch
-                {
-                    "in-game" => game == null ? "In game" : "Playing " + game,
-                    "online" => "Online",
-                    "offline" => "Offline",
-                    _ => "Status unavailable",
-                };
-                // The page links the 64 px picture; Steam serves the same image at 184 px as _full.
-                string? avatar = Text(Avatar, details)?.Replace("_medium.jpg", "_full.jpg", StringComparison.Ordinal);
-                friends.Add(new Friend(card.Groups["id"].Value, name, status, game, avatar));
-            }
-            return friends;
-        }
-
-        private static string? Text(Regex pattern, string content)
-        {
-            var value = WebUtility.HtmlDecode(pattern.Match(content).Groups["text"].Value).Trim();
-            return value.Length > 0 ? value : null;
+            return ParseFriends(html);
         }
     }
 }

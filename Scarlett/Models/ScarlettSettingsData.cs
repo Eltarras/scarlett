@@ -93,6 +93,26 @@ namespace Scarlett.Models
         /// </summary>
         public string? AchievementPopups { get; set; } = "auto";
         /// <summary>
+        /// The Steam account (its id) the player turned Steam messages in Scarlett on for (SteamChat), which Steam's terms
+        /// don't allow: null until then, after reading that (ChatConsentPanel). Another account linked later is asked for itself.
+        /// </summary>
+        public string? SteamChatAccount { get; set; }
+        /// <summary>With Steam chat: the player's status on Steam isn't set to online while it is connected.</summary>
+        public bool SteamChatKeepStatus { get; set; }
+        /// <summary>
+        /// The Epic account (its id) the player turned Epic messages in Scarlett on for (EpicChat), after reading that it is
+        /// unofficial and that the first message adds a key to the account. Null until then.
+        /// </summary>
+        public string? EpicChatAccount { get; set; }
+
+        /// <summary>Epic chat was turned off and Windows hasn't confirmed yet that the signing key is deleted; the next start tries again.</summary>
+        public bool EpicChatKeyLeft { get; set; }
+        /// <summary>
+        /// Xbox messages in Scarlett are turned off (XboxChat). On otherwise for anyone signed in to Xbox here: they use the
+        /// sign-in the player already made.
+        /// </summary>
+        public bool XboxChatOff { get; set; }
+        /// <summary>
         /// The notice for a friend's new message: "off", or "outside-games" (while Scarlett is in front). Anything else counts
         /// as "outside-games" (MessagePopupRule.ModeFor).
         /// </summary>
@@ -101,8 +121,8 @@ namespace Scarlett.Models
         public string? AchievementPopupStyle { get; set; } = "capsule";
         /// <summary>Where it shows over the game: "top-left", "top", "top-right", "bottom-left", "bottom" or "bottom-right".</summary>
         public string? AchievementPopupPosition { get; set; } = "bottom";
-        /// <summary>Kept in the Credential Locker, not in the settings file. Saved with SecretStore.Set, which says when Windows refuses it.</summary>
-        [JsonIgnore] public string? SteamGridDbApiKey => Scarlett.Services.SecretStore.Get("SteamGridDB");
+        /// <summary>Kept in the Credential Locker, not in the settings file. Saved with SecretStore.SetAsync, which says when Windows refuses it. Null too while Windows hasn't said (SecretStore.Unreadable).</summary>
+        [JsonIgnore] public string? SteamGridDbApiKey => Scarlett.Services.SecretStore.Get("SteamGridDB") ?? LegacySteamGridDbApiKey;
         public string? LinkedSteamId { get; set; }
         public Dictionary<GamepadInputId, int> DefaultControllerMap { get; set; } = new();
         public Dictionary<string, Dictionary<GamepadInputId, int>> GameControllerMaps { get; set; } = new();
@@ -122,6 +142,12 @@ namespace Scarlett.Models
         public Dictionary<string, int> GameVibration { get; set; } = new();
         /// <summary>The back buttons start as D-pad left / right, as Armoury Crate had them.</summary>
         public bool BackButtonsSeeded { get; set; }
+        /// <summary>
+        /// On an Ally: Armoury Crate controls the buttons whenever it has performance control, so Scarlett writes nothing
+        /// to the controller chip then (PowerService.MakerHasButtons). Off by default: Scarlett's maps apply.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool ArmouryCrateHasButtons { get; set; }
         /// <summary>The Ally's stick lighting (AllyLighting). Null until the user changes it: Scarlett leaves the lights alone till then.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public StickLighting? StickLighting { get; set; }
@@ -200,8 +226,15 @@ namespace Scarlett.Models
         /// that isn't a game is in front. Replaced, never changed in place: the output thread reads it.
         /// </summary>
         public DesktopControlsSettings DesktopControls { get; set; } = new();
+        /// <summary>
+        /// Mouse controls per game (by Game.Key): whether they are on, the layout and what was changed in it. Only used while
+        /// ExperimentalFeature.MouseControls is on. Entries are replaced, never changed in place.
+        /// </summary>
+        public Dictionary<string, GameMouseControls> GameMouseControls { get; set; } = new();
+        /// <summary>Games (by Game.Key) Mouse controls were offered for as they started: once each.</summary>
+        public List<string> MouseControlsOffered { get; set; } = new();
         /// <summary>Optional: local-currency prices for Epic / GOG in the unified store. Kept and saved as the SteamGridDB key.</summary>
-        [JsonIgnore] public string? IsThereAnyDealKey => Scarlett.Services.SecretStore.Get("IsThereAnyDeal");
+        [JsonIgnore] public string? IsThereAnyDealKey => Scarlett.Services.SecretStore.Get("IsThereAnyDeal") ?? LegacyIsThereAnyDealKey;
         /// <summary>Keys saved in plain text by older versions; moved to the Credential Locker on load.</summary>
         [JsonPropertyName("SteamGridDbApiKey"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? LegacySteamGridDbApiKey { get; set; }
@@ -246,6 +279,19 @@ namespace Scarlett.Models
         public string? ProblemReportKey { get; set; }
         /// <summary>When today's problem reports were sent (UTC), for the limit of one a minute and ten a day (ReportLimit).</summary>
         public List<System.DateTime> ProblemReportsSent { get; set; } = new();
+        /// <summary>
+        /// Opt-in: install games' updates without asking, on the charger and with nobody playing (GameUpdates.Automatic). Not
+        /// "AutoGameUpdates": test builds had that on by default and saved it as if the player had chosen it.
+        /// </summary>
+        public bool AutomaticGameUpdates { get; set; }
+        /// <summary>A game's own choice in place of <see cref="AutomaticGameUpdates"/>, by game key: always (true), also with that off, or never.</summary>
+        public Dictionary<string, bool> GameAutoUpdate { get; set; } = new();
+        /// <summary>When Epic was last asked for games' updates (Unix seconds; 0 for never): once a day at most by itself.</summary>
+        public long GameUpdatesCheckedAt { get; set; }
+        /// <summary>What that check found, by Epic's app name.</summary>
+        public Dictionary<string, Scarlett.Services.Updates.KeptUpdate> EpicUpdatesFound { get; set; } = new();
+        /// <summary>Updates the player skipped, by game key: out of the list until a newer version comes.</summary>
+        public Dictionary<string, Scarlett.Services.Updates.KeptUpdate> UpdatesSkipped { get; set; } = new();
         /// <summary>When Settings → Updates and about → Drivers last checked the maker's catalog and Windows Update (UTC); once a day.</summary>
         public System.DateTime? DriversCheckedAt { get; set; }
         /// <summary>Drivers already announced with a toast (DriverPackage.Key), so each is mentioned once.</summary>
@@ -278,6 +324,12 @@ namespace Scarlett.Models
         /// Galaxy installed; without it games start directly either way (GogGalaxy).
         /// </summary>
         public bool LaunchGogViaGalaxy { get; set; }
+        /// <summary>Preload game launchers: start them quietly a while after Scarlett (PreloadLaunchers). Every installed one, less <see cref="PreloadLeftOut"/>.</summary>
+        public bool PreloadLaunchers { get; set; }
+        /// <summary>The launchers the player took out of preloading, by id ("steam", "ubisoft", "ea", "epic", "gog", "battlenet").</summary>
+        public List<string> PreloadLeftOut { get; set; } = new();
+        /// <summary>Launchers that opened a window when they were preloaded: left alone until the player opened them, by id.</summary>
+        public List<string> PreloadNeedsYou { get; set; } = new();
         /// <summary>Battery charge limit (%) set from the Command Center widget.</summary>
         public int? ChargeLimit { get; set; }
         /// <summary>
@@ -425,10 +477,27 @@ namespace Scarlett.Models
         /// </summary>
         public bool DiscordKeysExplained { get; set; }
         /// <summary>
+        /// The running game is shown on the player's Discord profile (DiscordPresence). Null: not asked yet, which counts as
+        /// off; the player is asked once (DiscordPresenceQuestion).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? DiscordShowsGame { get; set; }
+        /// <summary>
         /// Settings → In game → Rest while playing (experimental): 30 s into a game, Scarlett lets go of Home's, the game
         /// page's and Friends' pictures and gives back the memory it isn't using (ShellPage.Rest.cs). Off by default.
+        /// Does nothing on Stable (ExperimentalFeature.RestWhilePlaying).
         /// </summary>
         public bool RestWhilePlaying { get; set; }
+        /// <summary>
+        /// Settings → Controller → Quicker trackpad (experimental, Legion Go 2): Scarlett sends the start of a stroke that
+        /// Windows leaves out (TrackpadStart). On by default. Does nothing on Stable (ExperimentalFeature.QuickerTrackpad).
+        /// </summary>
+        public bool QuickerTrackpad { get; set; } = true;
+        /// <summary>
+        /// Settings → Controller → Palm rejection (experimental, Legion Go 2): Windows' own off while Scarlett runs, and
+        /// Scarlett's own counting (PalmWatch). On by default. Does nothing on Stable (ExperimentalFeature.TrackpadPalmRejection).
+        /// </summary>
+        public bool TrackpadPalmRejection { get; set; } = true;
         /// <summary>
         /// The order of the menu's tabs as the player arranged it (Settings → In game → Arrange tabs), by key: a built-in
         /// tab's entry ID ("game", "system") or a plugin tab's ("pluginid/tabid"). A plugin tab's key stays while its
@@ -479,6 +548,11 @@ namespace Scarlett.Models
         public List<string> LosslessScalingGames { get; set; } = new();
         /// <summary>Lossless Scaling frame generation Scarlett last applied per game (by key): 0 off, 2-4 the multiplier; absent: never chosen in Scarlett.</summary>
         public Dictionary<string, int> LosslessFrameGen { get; set; } = new();
+        /// <summary>
+        /// The LSFG version (3 or 4) kept for each of Lossless Scaling's profiles (by its title and path), as its settings can't
+        /// say it while frame generation is off. Replaced as a whole, never changed in place (LosslessScaling.KeepLsfg).
+        /// </summary>
+        public Dictionary<string, LosslessLsfgChoice> LosslessLsfg { get; set; } = new();
         /// <summary>Profiles set to Manual mode ("default|battery", "&lt;game key&gt;|plugged"…), so 13 W manual stays Manual.</summary>
         public List<string> ManualPower { get; set; } = new();
         /// <summary>The last Manual watts per profile (same keys as ManualPower): choosing Manual again goes back to it.</summary>
@@ -495,10 +569,26 @@ namespace Scarlett.Models
         public string? PowerLevelPreset { get; set; }
         /// <summary>The device's power levels set apart from their preset (level id → watts; a Legion Go's, an Ally's); a level missing follows the preset.</summary>
         public Dictionary<string, int> PowerLevelWatts { get; set; } = new();
+        /// <summary>Stop boosting: every power limit is held level, with no slow or fast limit above it (Services.Power.PowerBoost). Not CPU boost.</summary>
+        public bool StopBoosting { get; set; }
+        /// <summary>
+        /// The slow and fast limits (W) the player set for a power level on a power source ("silent|battery" → slow, fast); one
+        /// missing has the maker's (Services.Power.BoostSettings).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, List<int>>? BoostLimits { get; set; }
         /// <summary>CPU boost turned off from Scarlett: the power plans Scarlett switches to get boost off too, until it's turned on or control is handed back.</summary>
         public bool CpuBoostOff { get; set; }
         /// <summary>Each power plan's boost values ("ac,dc", by plan GUID) from before Scarlett turned boost off, put back afterwards.</summary>
         public Dictionary<string, string> CpuBoostBefore { get; set; } = new();
+        /// <summary>Quick launch: more power and CPU boost while a game starts. Null until the player chose (QuickLaunchRules.OnByDefault).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? QuickLaunch { get; set; }
+        /// <summary>
+        /// Each power plan's boost values ("ac,dc", by plan GUID) from before Quick launch turned boost on for a launch. Empty
+        /// outside a launch: anything here at start is put back first (CpuBoost.TakeBackAfterCrash).
+        /// </summary>
+        public Dictionary<string, string> CpuBoostLaunch { get; set; } = new();
         /// <summary>Fan mode under Scarlett control: "auto" (or missing) leaves the fans to the power limit's mode; "silent", "performance" or "turbo" holds that profile.</summary>
         public string? FanMode { get; set; }
         /// <summary>
@@ -513,6 +603,8 @@ namespace Scarlett.Models
         /// <summary>The Home tile theme ID (see <see cref="HomeTheme"/>).</summary>
         public string HomeTileStyle { get; set; } = "square";
         public bool HideHomeGameLogos { get; set; }
+        /// <summary>A on a closed game, on Home and in the Library, starts it; off, it opens the game's page (GamePress).</summary>
+        public bool StartGamesWithA { get; set; }
         /// <summary>How the Library sorts its games (a LibrarySort by name: "Recent", "Alphabetical", "MostPlayed").</summary>
         public string LibrarySort { get; set; } = "Recent";
         /// <summary>Show emulated games as ordinary covers instead of their platform's cartridge or case.</summary>

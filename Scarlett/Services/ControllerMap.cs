@@ -2,6 +2,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services.Devices;
 using Scarlett.Services.Library;
+using Scarlett.Services.MouseControls;
 using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
@@ -90,6 +91,8 @@ namespace Scarlett.Services
         static ControllerMap()
         {
             SettingsStore.Changed += () => Changed?.Invoke();
+            // Who controls the device decides who has the buttons (LeftToMaker), and that changes without a save too.
+            PowerService.ControlStatusChanged += () => Changed?.Invoke();
         }
 
         /// <summary>Something in the mappings changed (any settings save, or the map being edited). Refresh what is shown.</summary>
@@ -99,6 +102,13 @@ namespace Scarlett.Services
 
         /// <summary>Scarlett writes the controller chip here (ROG Ally, ROG Ally X, ROG Xbox Ally, ROG Xbox Ally X).</summary>
         public static bool ChipRemapping => GameControllerMapping.HardwareRemappingAvailable;
+
+        /// <summary>
+        /// Armoury Crate has the buttons (Settings → Controller, Button control): Scarlett's maps are kept but none of them
+        /// apply, so the panel says so instead of offering changes that would do nothing. The device buttons (Command
+        /// Center, Library…) and the Desktop map's other buttons aren't on the chip and stay Scarlett's.
+        /// </summary>
+        public static bool LeftToMaker => PowerService.MakerHasButtons;
 
         /// <summary>The 16 buttons in panel order (face, bumpers and triggers, stick clicks, D-pad, back paddles), with what the device has.</summary>
         public static IReadOnlyList<MapButton> Buttons() =>
@@ -599,11 +609,39 @@ namespace Scarlett.Services
             get => _desktop;
             set
             {
-                if (value == _desktop) return;
+                if (value == _desktop && _mouseGame == null) return;
                 _desktop = value;
+                _mouseGame = null;
                 Changed?.Invoke();
             }
         }
+
+        private static Game? _mouseGame;
+        /// <summary>The Desktop map was being edited before the game's: it is again afterwards.</summary>
+        private static bool _desktopBefore;
+
+        /// <summary>
+        /// The game whose Mouse controls the picture page edits, or null. They are a map of the same kind as the Desktop map
+        /// (<see cref="EditingDesktop"/> is true too), so its pages serve both; what differs is where a change goes, what
+        /// "default" is (the game's layout) and the functions offered.
+        /// </summary>
+        public static Game? EditingMouseGame
+        {
+            get => _mouseGame;
+            set
+            {
+                if (value?.Key == _mouseGame?.Key) return;
+                if (_mouseGame == null) _desktopBefore = _desktop;
+                _mouseGame = value;
+                _desktop = value != null || _desktopBefore;
+                Changed?.Invoke();
+            }
+        }
+
+        private static GameMouseControls MouseGame => GameControlsService.Saved(_mouseGame!.Key) ?? new GameMouseControls();
+
+        /// <summary>The mouse functions the map being edited offers: a game's has the wheel too.</summary>
+        public static IReadOnlyList<string> DesktopMouseFunctions => _mouseGame != null ? MouseLayouts.MouseFunctions : DesktopMap.MouseFunctions;
 
         /// <summary>The desktop controls settings in use. Never change it in place (the output thread reads it): see <see cref="ChangeDesktop"/>.</summary>
         public static DesktopControlsSettings Desktop => SettingsStore.Data.DesktopControls ?? new DesktopControlsSettings();
@@ -635,16 +673,22 @@ namespace Scarlett.Services
 
         /// <summary>
         /// A button's Desktop map function can be changed here: the buttons the map covers, with the back paddles only
-        /// where Scarlett writes the controller chip (elsewhere the device's own software decides what they send).
+        /// where Scarlett writes the controller chip (elsewhere, and while Armoury Crate has the buttons, the device's own
+        /// software decides what they send).
         /// </summary>
         public static bool DesktopChangeable(GamepadInputId id) =>
-            Array.IndexOf(DesktopMap.Buttons, id) >= 0 && Exists(id) && (!SecondaryLayer.IsPaddle(id) || ChipRemapping);
+            Array.IndexOf(DesktopMap.Buttons, id) >= 0 && Exists(id) && (!SecondaryLayer.IsPaddle(id) || (ChipRemapping && !LeftToMaker));
 
         /// <summary>A button's function in the Desktop map: its own, or the default layout's.</summary>
-        public static DesktopFunction GetDesktop(GamepadInputId id) => DesktopMap.Get(Desktop, id);
+        public static DesktopFunction GetDesktop(GamepadInputId id) => _mouseGame != null ? MouseLayouts.Get(MouseGame, Desktop, id) : DesktopMap.Get(Desktop, id);
+
+        /// <summary>What the button does before it is changed: the default layout's function, or the one of the game's layout.</summary>
+        public static DesktopFunction DesktopDefault(GamepadInputId id) =>
+            _mouseGame != null ? MouseLayouts.LayoutFunction(MouseLayouts.Get(MouseGame.Layout), Desktop, id) : DesktopMap.Default(id);
 
         /// <summary>The button does what the default layout says in the Desktop map.</summary>
-        public static bool DesktopIsDefault(GamepadInputId id) => DesktopMap.IsDefault(Desktop, id);
+        public static bool DesktopIsDefault(GamepadInputId id) =>
+            _mouseGame != null ? MouseLayouts.Same(GetDesktop(id), DesktopDefault(id)) : DesktopMap.IsDefault(Desktop, id);
 
         /// <summary>
         /// A button's line in the Desktop map: its function there, or "Secondary function" for a back paddle in that role
@@ -664,7 +708,8 @@ namespace Scarlett.Services
         {
             if (!DesktopChangeable(id)) return false;
             if (IsSecondaryPaddle(id)) SecondaryLayer.SetPaddle(SettingsStore.Data.SecondaryPaddles, id, false);
-            ChangeDesktop(settings => DesktopMap.With(settings, id, function));
+            if (_mouseGame is { } game) GameControlsService.Change(game.Key, controls => MouseLayouts.With(controls, Desktop, id, function));
+            else ChangeDesktop(settings => DesktopMap.With(settings, id, function));
             return true;
         }
 
@@ -676,6 +721,15 @@ namespace Scarlett.Services
             // A paddle set to Secondary function is back to its own function, as X does in the other maps.
             foreach (var id in changed.Where(IsSecondaryPaddle).ToList())
                 SecondaryLayer.SetPaddle(SettingsStore.Data.SecondaryPaddles, id, false);
+            if (_mouseGame is { } game)
+            {
+                GameControlsService.Change(game.Key, controls =>
+                {
+                    foreach (var id in changed) controls = MouseLayouts.With(controls, Desktop, id, null);
+                    return controls;
+                });
+                return;
+            }
             ChangeDesktop(settings =>
             {
                 foreach (var id in changed) settings = DesktopMap.With(settings, id, null);
@@ -683,17 +737,27 @@ namespace Scarlett.Services
             });
         }
 
-        /// <summary>"Clear this map" on the Desktop map: every button back to the default layout. Speeds, sticks and the app lists stay.</summary>
-        public static void ClearDesktopMap() => ChangeDesktop(DesktopMap.Reset);
+        /// <summary>
+        /// "Clear this map" on the Desktop map: every button back to the default layout. Speeds, sticks and the app lists stay.
+        /// A game's Mouse controls: every button and stick back to its layout.
+        /// </summary>
+        public static void ClearDesktopMap()
+        {
+            if (_mouseGame is { } game) GameControlsService.Change(game.Key, MouseLayouts.Reset);
+            else ChangeDesktop(DesktopMap.Reset);
+        }
 
         /// <summary>Buttons the Desktop map changes from the default layout.</summary>
-        public static int DesktopChangeCount() => DesktopMap.ChangeCount(Desktop);
+        public static int DesktopChangeCount() => _mouseGame != null ? MouseLayouts.ChangeCount(MouseGame, Desktop) : DesktopMap.ChangeCount(Desktop);
+
+        /// <summary>The map's name: "Desktop map", or "Mouse controls in Hades".</summary>
+        public static string DesktopMapName => _mouseGame is { } game ? L10n.Format("MouseControlsIn0", game.Name) : L10n.Get("DesktopMap");
 
         /// <summary>"Desktop map", "Desktop map  ·  2 changed".</summary>
         public static string DesktopMapTitle()
         {
             int n = DesktopChangeCount();
-            return n > 0 ? L10n.Format("0DotNChanged", L10n.Get("DesktopMap"), n) : L10n.Get("DesktopMap");
+            return n > 0 ? L10n.Format("0DotNChanged", DesktopMapName, n) : DesktopMapName;
         }
 
         // ------------------------------------------------------------------ storage

@@ -112,7 +112,7 @@ namespace Scarlett.Services.Power
 
         /// <summary>The running game whose preset the limit belongs to, or null: the default applies.</summary>
         private static Game? ProfileGame() =>
-            GamePresets.InForceHere && PowerService.ForegroundGame is Game g && PowerService.HasProfile(g) ? g : null;
+            GamePresets.InForceHere && PowerService.ProfileGame is Game g && PowerService.HasProfile(g) ? g : null;
 
         private static int? GameLimit(Game? g) => g != null ? GamePresets.FrameLimit(g) : null;
 

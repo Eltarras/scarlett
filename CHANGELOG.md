@@ -14,6 +14,171 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   beat** turns it all off, the download too. Everyone downloads the same list, so nobody learns what you play. Themes:
   a new optional part, `gamepage.times`; without it the page says one time in a chip. Suggested by Sami on Discord.
 
+- **Fixed: places where a mouse click or a key did nothing, or the wrong thing.**
+  - The questions over the in-game menu (Close game, Restart, Shut down) can be answered with a click.
+  - With a Quick Resume card chosen on Home, a click on Resume opens that game. It opened the one chosen in the row.
+  - A key held down no longer presses again and again, except the arrows. A held Enter could open a page and then press
+    what was on it.
+  - The screenshot viewer can be left and moved through with a click, and so can the key picker's two pages, the
+    Welcome tour's Next, and a launcher that waits behind the loading screen.
+  - Older chat messages load with the mouse wheel. Downloads no longer jumps back to the chosen row while you scroll.
+  - Enter saves in the text pages (launch options, names, keys). A click anywhere on a search field lets you type in it.
+  - A double click opens a game's tile; the second click was lost. In Settings and Options a double click acts on the row
+    you clicked: the list moved after the first click, and the second could change another setting.
+
+  Tried in Windows with a mouse and a keyboard, but not the chat, Downloads, the tour, the key picker or a waiting
+  launcher.
+
+- **ROG Ally: give the buttons back to Armoury Crate.** With Armoury Crate in control of performance, Scarlett still
+  wrote its own button mapping to the controller, so the back paddles and buttons did what Scarlett has for them
+  rather than what was set in Armoury Crate. That stays the default, and Settings → Controller now has **Button
+  control**, where you can choose Armoury Crate instead. Scarlett then no longer sets the controller up: no buttons,
+  paddles, triggers, stick dead zones or vibration. Its controller maps, per-game maps, paddle keys and secondary
+  functions do nothing meanwhile, the pages say so, and everything is kept for when you switch back. Choosing Armoury
+  Crate puts the controller's own mapping back once. If your Armoury Crate layout isn't there straight away, start a
+  game or switch Control mode in its Command Center, or restart the device. While Scarlett has performance control,
+  Armoury Crate is off and the buttons are Scarlett's. First-run setup asks this too when you keep Armoury Crate in
+  control. Also, Scarlett no longer changes the buttons before first-run setup is finished, and saving a setting no
+  longer sends it everything again. Not tried on a handheld yet.
+
+- **Lossless Scaling: LSFG 4.** With Lossless Scaling 3.3 or later, Scarlett keeps the LSFG version you chose there:
+  changing frame generation no longer puts LSFG 4 back to 3. The in-game menu's Lossless Scaling card has a new row,
+  **LSFG version**, and the Command Center tile shows the version ("LSFG 4 · 2×") and goes on to the other one after 4×.
+  LSFG 3 stays the default. The version is kept while frame generation is off. With an older Lossless Scaling the
+  choice isn't shown, and where it has never been opened the card says to open it once. A game with its own Lossless
+  Scaling profile now has that profile changed, not the Default one, and only when you choose something for that game:
+  when it starts, its profile stays as you set it, adaptive too. Not tried on a handheld yet.
+
+- **Games: see which ones have an update, and update them from Scarlett.** Library has a new **Updates** row with the
+  games Steam, Epic and Windows have an update for: update one, all of them, or skip a version. Covers with an update
+  carry a mark, and where a game can't start without it, Play on its page says **Update**, and A opens that page even
+  when it is set to start games. Updates run in Library →
+  Downloads, never while the game is open or suspended; Scarlett offers to close it first, and says when it is ready
+  rather than starting it. Epic is asked once a day on the charger, or with **Check now**, and never while you play.
+  Steam can take days to notice an update. Games from GOG, Ubisoft, EA and Battle.net are still updated by their own
+  launchers. Not tried with real updates or on a handheld yet.
+
+- **Fixed: download mode could stop in the middle of a Steam download.** With a Steam game suspended, two questions
+  Steam didn't answer, even minutes apart on slow Wi-Fi, made Scarlett think Steam was holding the download back. The
+  device went to sleep with the download half done. A missed answer no longer counts. When Steam really holds a download
+  back for a suspended game, Scarlett asks it to go on before it lets the device sleep, and asks again after a sleep.
+  Seen on a Legion Go 2; the fix is not tried on a handheld yet.
+
+- **Dynamic after a resume: fewer watts while the game wakes up (experimental, like Dynamic).** On a Legion Go 2, a
+  resumed game started from its own saved limit of 24 W and went up to 29 W for the stutters of waking up, although 13 W
+  held its 30 fps soon after. A game resumed from Quick Resume or sleep now starts from the last limit that held its
+  target for half a minute, and for the first ten seconds it isn't raised while the graphics chip has room. If you change
+  its limit or target, or start the game anew, it starts from the saved limit as before. Not tried on a handheld yet.
+
+- **Fixed: B didn't cancel download mode over a game.** The download screen says "B Cancel", but with a game in front
+  Scarlett wasn't reading the controller at that moment, so only the power button worked. Not tried on a handheld yet.
+
+- **Fixed: Lights out could leave a thin grey line across the sleep screen, out to the right edge.** It came now and then,
+  mostly the first time after Scarlett started, and stayed until the screen went off.
+
+- **The sleep screen should no longer let a strip of the game show at the right edge.** Seen now and then on an Ally and a
+  Legion Go 2, although the sleep screen itself was exactly as large as the display. Once the animation has covered the
+  game, solid black now goes behind it, so nothing of the game is left to show. The log also records what is at the right
+  edge. Not tried on a handheld yet.
+
+- **Fixed: a Legion Go 2's trackpad could stay off after a sleep.** Scarlett switches it off while the sleep screen is
+  up. After a wake it tried only once to switch it on again, at a moment when the controller didn't take it yet. Now it
+  keeps trying for over a minute. Tried on a Legion Go 2.
+
+- **Fixed: a button pressed in the middle of a trackpad stroke took the pointer away.** A press, LB or RB for example,
+  works as before, but the pointer stays while the finger is moving. A pointer that comes back is also never at the very
+  edge of the screen any more. Tried on a Legion Go 2.
+
+- **Fixed: small movements didn't bring the hidden mouse pointer back.** Scarlett puts the pointer away in a corner of the
+  screen while you use the controller, and put it back there after every small movement. Now small movements add up, in
+  every direction, and the pointer comes back where it was before. Gyro aiming and a mouse's jitter still don't bring it
+  back. Tried on a Legion Go 2: the pointer comes back, but quick flicks on its trackpad can still be missed.
+
+- **Library → Downloads: "Download first" on every waiting download.** It goes before the others and starts once the
+  running one is through; the running one isn't interrupted ("Download now" does that). A mark shows which download is
+  next. It is a button now, by touch, mouse, keyboard and controller, and Y does the same: it was called "Move up"
+  before and had no button. It also works for downloads that wait their turn after Resume all, which "Move up" passed
+  over. A download Steam or Windows already has can't be moved. Not tried on a handheld yet.
+
+- **Fixed: Resume on a paused download could make two run at once.** The one that was running now waits its turn and
+  goes on afterwards. If it can't be paused (Steam's, or one that is installing), the resumed one goes next instead.
+  Not tried on a handheld yet.
+
+- **Dynamic answers a falling frame rate faster (experimental, like Dynamic).** On a Legion Go 2, a game held at 30
+  fps kept dipping to 25–27 fps, and once to 18. Dynamic tried a lower limit too often, waited three and a half
+  seconds after each change before it looked again, and could take a raise back while the scene was still getting
+  heavier. Now it goes back up at the first reading that shows a fall after a step down, and raises in one bigger step
+  when a steady scene gets heavier. A limit that failed is left alone for a minute, then two, then up to five, unless
+  the scene gets clearly lighter, and it steps down less often when the GPU has no room left. In a game that can't
+  reach its target it behaves as before. The log says why each change was made and what each minute was like. Dynamic
+  still doesn't cap the frame rate. Tried on a Legion Go 2 in Black Flag for about two minutes, where it felt much
+  better; not tried on an Ally yet.
+
+- **Game pages follow Game logos and Minimal UI.** With **Settings → Appearance → Game logos** off, a game's page, its
+  loading screen and the Quick Resume screen show its name in plain text, as Home does. With **Minimal UI** on they leave out the labels over the name
+  that say where the game is from ("Steam · Installed"); a sale and your achievements still show. Reported by
+  [kyleconrad](https://github.com/kyleconrad) in [#336](https://github.com/Eltarras/scarlett/issues/336).
+
+- **Choose what A does on a game.** New in **Settings → Home**: **When you press A on a game**, on Home and in the
+  Library, **Open its page** (as before) or **Start it** straight away. It also covers apps, and only what is closed:
+  Home still returns to a running game and resumes a suspended one, and the Library opens their page. The prompt, and
+  Home's main button, now say what A does with a game: Open where it opens the page, Play where it starts it. ≡ Options has both: **Play** there now starts
+  the game, where it opened its page first, and **Game page** opens the page. Reported by
+  [kyleconrad](https://github.com/kyleconrad) in [#386](https://github.com/Eltarras/scarlett/issues/386).
+
+- **The overlay's frame time graph is on the Stable channel too.** It came in 0.2.8 on the Experimental channel only:
+  Settings → Overlay → Frame time, in the Compact and Full styles. It stays off until you choose it.
+
+- **Scarlett uses less power while nothing happens.** With games suspended it looked at the whole system once per
+  suspended process every three seconds; it now looks once for all of them, and only every half minute once nothing
+  has changed for two minutes. And an Xbox-compatible controller that lies still keeps sending the same report,
+  hundreds of times a second on a Legion Go 2: Scarlett no longer works out each one again. Once it has
+  lain still for a second, its reports are also read a few at a time, so the first press after a pause can arrive about
+  4 ms later; while it is in use nothing changes. Not tried on a handheld yet.
+
+- **Fixed: right after a restart, Scarlett could stop responding and be closed by Windows.** Windows' store for sign-ins
+  and keys can take a minute or more to answer then, and Scarlett waited for it before it drew anything. Now it starts
+  without waiting: friends, messages, achievements and Settings say they are checking and follow once Windows answers.
+  Until then nobody counts as signed out and no key as missing. Not tried on a handheld yet.
+
+- **Fixed: opened with Game Bar's Home or Library button after it was closed, Scarlett could stay behind the window in
+  front.** With Windows Settings open, for example, it looked as if Scarlett never came back. It now comes to the front,
+  as it already did when it was running. Not tried on a handheld yet.
+
+- **Fixed: a game's preset dropped out while the game was still starting.** Games that go through a second launcher, like
+  Ubisoft Connect or the EA app, start twice. The preset came on up to 15 seconds late, went off when the first program
+  ended and came back with the second, so most of the wait ran on the normal settings (on a Legion Go 2, 50 of 61 seconds
+  at 7 W for a game set to 12 W). It now comes on as soon as the loading screen sees the game and stays until the game is
+  up. On a ROG Ally with a game in Quick Resume, starting another one no longer runs at the idle limit of 7 W. The log
+  also says how long each part of a launch took. Not tried on a handheld yet.
+
+- **Living-room PC: change where the sound plays from Quick settings.** The device in use is shown at the top of the
+  page, and ← and → (or the arrows by touch) switch to another one. A opens Windows' sound settings. The list of devices
+  never loaded before; that is fixed too. By [ibanezbass](https://github.com/ibanezbass) in
+  [#393](https://github.com/Eltarras/scarlett/pull/393).
+
+- **Living-room PC: change the microphone from Quick settings.** An audio input row sits under the audio output's and works
+  the same way: Left and Right switch the device, A opens Windows' sound settings. Not tried by us on a device yet. By
+  [ibanezbass](https://github.com/ibanezbass) in [#456](https://github.com/Eltarras/scarlett/pull/456).
+- **Frame counter: the setup works where Windows restricts PowerShell, and says why when it fails.** Set up frame
+  counter could ask for administrator approval and then fail with "Windows didn't give your account access to the
+  graphics events", whatever had really gone wrong. Scarlett sent the approved command compressed. Microsoft Defender
+  can take such a command for malware and refuse it right after you approve it, and a PowerShell restriction refuses to
+  unpack it. It now goes as plain text and works under that restriction. When the setup still fails, the message gives
+  the likely reason and what to do: something on the device stopped it, Windows refused the change, a restart is needed,
+  or too many programs are recording Windows' events. In that last case Scarlett no longer asks for an approval that
+  wouldn't help. The log, and so Report a problem, now says which step failed, also when Scarlett sets the counter up
+  while taking device control, where a failure went unnoticed. Not tried on a handheld yet. Reported by Sami on Discord.
+
+- **Choosing Scarlett under Performance control is no longer blocked by Microsoft Defender.** Defender could take the
+  command Scarlett asked Windows to run as administrator for malware (Trojan:Win32/ClickFix.DBU!MTB), because it was a
+  hidden PowerShell unpacking a compressed script. It was refused after the admin prompt was approved (or with no prompt
+  at all, where Windows is set not to ask), and Scarlett said the prompt was declined. The script now goes in a readable
+  file, and the command runs it only if the file is exactly what Scarlett wrote. The same goes for the gamepad tasks,
+  driver installs and repairs, and the Xbox button setup. If the switch is still blocked, or its file is missing or
+  changed, Scarlett now says so instead of blaming the prompt. The switch to Scarlett was tried on a Legion Go 2; the
+  other steps were not ([#394](https://github.com/Eltarras/scarlett/issues/394)).
+
 - **Fixed: an Epic game that needed an update didn't start and nothing said why.** Epic's games don't start until they
   are up to date. For a game installed through Scarlett the loading screen ran on until it gave up. It now says the game
   needs an update and offers it, and says so when it couldn't sign in to Epic. The update runs in Library → Downloads and
@@ -27,16 +192,26 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the year. What the store doesn't have is left out: Xbox has its genres only in English, and GOG in English, Spanish
   and Chinese, so in other languages the line goes without them. The year is the one the store gives, so a re-release
   can show its own. Suggested by Sami on Discord.
+
 - **Friends: a new page, with messages.** Your friends are on the left, those with new messages first, and the one you
   pick is on the right under a banner of their game with the last messages between you. **X** opens the conversation:
-  answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as not
-  sent unless Xbox really lists it. Steam friends' messages open on Steam's own chat page inside Scarlett; Epic's can't
-  be shown yet. The Friends tab's icon counts the unread conversations, and a new message is announced while Scarlett
+  answer an Xbox friend with a quick reply or your own words, and **B** goes back to the list. A message shows as
+  sent only once Xbox lists it: if Xbox takes one and doesn't list it, Scarlett says it isn't confirmed. Steam's and Epic's messages
+  are on the Experimental channel only. The Friends tab's icon counts the unread conversations, and a new Xbox message is announced while Scarlett
   is in front (Settings → Home → **Message pop-ups**). Nothing is checked while you play. Epic friends are now listed
   under Status unknown, as Epic doesn't say who is online, instead of Offline, and an empty page says what to do and has
   a button for it. A service you aren't signed in to
   has its own filter ("Xbox: sign in"), which takes you to its account. When a service's sign-in has ended, or its friends couldn't be loaded, a line over the list says so and
   what to do, instead of those friends just missing. The Xbox sign-in this uses isn't approved by Microsoft. Not tried on a handheld yet.
+
+- **Friends: Xbox messages arrive by themselves while the page is open.** While you are on Friends, Scarlett connects to
+  Xbox's live messages, so a reply shows as it comes instead of up to 30 seconds later. If Xbox doesn't give Scarlett that
+  connection, an open conversation is checked every 15 seconds instead. It ends when you leave the page or a game takes the
+  screen. Pictures, clips and voice messages are now named, a friend whose settings don't allow messages is told apart
+  from other failures, and when a service refuses, Scarlett stops asking it and says so, with a button to try again. The
+  live connection is unofficial. Tried on one Legion Go 2 so far: a message sent from it arrived, but a reply coming in
+  by itself isn't confirmed yet. **Settings → Accounts → Xbox chat** turns
+  Xbox messages off: Scarlett then reads and sends none, and your Xbox friends stay in the list.
 
 - **Themes: the Friends tab has a title part and a messages action.** `friends.title` is the page's name and counts, and
   `friends.chat` opens the messages with the friend picked. Layouts without them keep working.
@@ -192,12 +367,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   put back, in the menu and in Settings, on a Legion Go too. A menu opened from ≡ Options no longer shows the text of
   the one under it. Not tried on a handheld yet.
 
-- **Repair the graphics driver on a Legion Go 2.** Settings → Updates and about → Drivers can now delete the graphics
-  driver, with its old stored copies, and install Lenovo's again: for a damaged or misbehaving one, not for a newer one.
-  Lenovo's package is downloaded, checked and unpacked first, and your driver copied, before anything is deleted. If the
-  fresh one doesn't work, your copy goes back at once. Scarlett says beforehand what the screen may do and what to do if
-  the picture stays away. Not tried on a handheld yet.
-
 - **Drivers: Scarlett says what is really running, and has updates ready.** In Settings → Updates and about → Drivers on
   a ROG Ally or Legion Go, the maker's newer drivers now download by themselves while the handheld is on the charger, on
   a connection that isn't paid by use, with no game running and nothing else downloading. Installing is still your press.
@@ -228,12 +397,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   highlight of every tab, also of those that weren't on screen. Now only the tab you see (and one still sliding in or
   out) is redrawn; a tab gets its highlight when it shows again, as it already did on a tab switch. Nothing looks
   different. Not tried on a handheld yet.
-
-- **Experimental: Scarlett can rest while you play.** With Settings → In game → **Rest while playing (experimental)**
-  on, once a game has been on screen for 30 seconds Scarlett lets go of the pictures on Home, game pages and Friends
-  and gives back memory it isn't using, leaving more for the game. Everything keeps running: buttons, power, sleep,
-  the overlay and Quick Resume work as before, and Quick access and the in-game menu keep what they show. Home's
-  covers fade back in when you return. Off by default. Not tried on a handheld yet.
 
 - **The memory a suspended game frees is shown rounded.** The note after suspending a game read like "2.0974502563476562
   GB of memory freed"; it now reads "2.1 GB".
@@ -308,6 +471,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   one on a desktop PC, and the new row has not been tried on a PC yet. Game Bar opening on the Xbox button was reported
   by heksesang and mirotaro on Discord, and in report SR-W9ALH.
 
+- **Fixed: the screen could stay dark after a power cut in download mode.** With the screen dark, Scarlett keeps your
+  brightness in a small file, and a power cut could leave that file empty. The next start then set nothing. It now sets
+  50 % when the screen is dark and its brightness is lost, and the file is safely on the disk before the screen goes
+  dark. Not tried on a handheld yet.
+
+- **Drivers and Repair the graphics driver are translated.** 65 of their texts showed in English in Arabic, Chinese,
+  Indonesian, Italian, Portuguese and Spanish. Not checked by native speakers yet: corrections are welcome.
+
 - **Fixed: a game's page at a larger Interface size.** With Settings → Appearance → Interface size at 110% or 125%, the
   Performance strip that 0.2.8 added to a game's page was drawn over the Play button. A game's page now fits the
   height it has, as Home does: the title and the buttons move up first, then the logo, and last the description and the
@@ -377,6 +548,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   started. Reported by [kyleconrad](https://github.com/kyleconrad) in
   [#337](https://github.com/Eltarras/scarlett/issues/337).
 
+- **Themes: Home's Quick Resume labels can go below the tiles, or away.** `"quickResumeLabels"` on the Home carousel
+  puts "Quick Resume" and "Jump back in" above the tiles (`"top"`, as before), below them (`"bottom"`), or leaves them
+  out (`"hidden"`); the badge on a suspended or running game stays. Below the tiles, the row hangs from its top edge,
+  and the labels also stay clear of the focused game's title. The theme checker knows the option. Not yet tried on a
+  device. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
+  ([#332](https://github.com/Eltarras/scarlett/pull/332)).
+
 - **Themes: Home's carousel can keep the focused tile in one place and show its title.** A layout can set
   `"focusAnchor"` on the Home carousel (a column from 0 to 10, counted from the left) so the row scrolls under a
   focused tile that stays put, and `"showFocusTitle": true` to show the focused game's name beside its tile, as on a
@@ -384,11 +562,152 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   options. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
   ([#331](https://github.com/Eltarras/scarlett/pull/331)).
 
+- **Themes: Home can show the selected game's screenshots and trailers.** A layout can place `home.hero.media`, a
+  strip that shows them a moment after you stop on a game: Left and Right move along it, A opens one full screen.
+  `"limit"` sets how many it shows (1 to 20, 8 without it) and `"showLabel": false` hides its heading. It only shows
+  what Scarlett already has, so for some games it stays hidden until you have opened their page once. The theme
+  checker knows it. Themes without it look and work as before. Not yet tried on a device. Contributed by
+  [trubus155-bit](https://github.com/trubus155-bit) ([#333](https://github.com/Eltarras/scarlett/pull/333)).
+
 - **The on-screen keyboard still opens when its shortcut is pressed twice with a back paddle held.** With the keyboard
   set as a button's secondary function, it opens once the paddle is let go. Nothing shows until then, and pressing the
   button again while still holding the paddle quietly took the request back, so no keyboard came. Now a second press
   keeps it. This came up while looking into a report by Don_Mystery on Discord that secondary functions often don't
   work in games; whether it is what happened there isn't known yet. Not tried on a device yet.
+
+- **Fixed: Refresh library now shows games you just got on Steam or Epic.** It looked only for installed games, so a new
+  game you hadn't installed could stay missing from All games for a while. Not tried on a device yet. By
+  [EddyArellanes](https://github.com/EddyArellanes) in [#457](https://github.com/Eltarras/scarlett/pull/457).
+- **Small improvements to Home, the Store and Quick Resume.** Not tried on a handheld yet.
+  - A game that has been suspended for two days or more shows it in days ("Suspended 17 days ago"), not in hours.
+  - Options says Resume for a suspended game, as Home does. It said Play.
+  - The Store shows a spinner while it loads, like Game Pass. It showed only a line of text.
+  - The icons, clock and battery at the top of Home are easier to read over light art: it is slightly darker behind them.
+- **Fixed: a game's resume could take away the next one's Quick Resume screen.** It happened when the first game took
+  very long, its screen was closed with a press, and another game was resumed meanwhile. Not tried on a handheld yet.
+- **Fixed: Home and the Quick Resume screen could show a suspended game's picture from an earlier time.** The new
+  picture has the old one's name, and the old one was still in memory. Not tried on a handheld yet.
+- **Report a problem: the line you add is always the line that is sent.** A line added right before Send could be left
+  out, and one added while the report was being sent showed as if it had gone along.
+
+### Experimental channel
+
+Only on with Settings → Updates and about → Update channel set to Experimental.
+
+- **Quicker trackpad on the Legion Go 2 (experimental).** Windows leaves out the first tenth of a second of every stroke on
+  the Go 2's trackpad, so most quick flicks moved nothing. With this on, Scarlett sends the movement Windows leaves out,
+  and stops as soon as Windows moves the pointer itself. Taps and two-finger scrolling stay as they are. It works over
+  Scarlett's own screens and while desktop controls are on, never in other games, never while a game with anti-cheat is
+  running, and not over programs that run as administrator. It is on by default on the Experimental channel; turn it off
+  under **Settings → Controller → Adjust vibration and touchpad → Quicker trackpad**. It needs Windows' "Enhance pointer
+  precision" on, as it is unless you changed it, and does nothing at very slow or very different touchpad and mouse
+  speeds. Tried on a Legion Go 2.
+
+- **Palm rejection on the Legion Go 2's trackpad (experimental), counting only.** Windows' own palm rejection is off while
+  Scarlett runs, since it can ignore the trackpad after key presses, which desktop controls send. Your setting comes back
+  when Scarlett closes, also after a crash. Scarlett's own rejection holds nothing back yet. It writes to its log, at most
+  once a minute, which touches it would have ignored and why: the right stick or A, B, X, Y in use, the edge of the
+  trackpad, or the trackpad itself calling it a palm. The log says how long and how far a finger went, never where. On by
+  default on the Experimental channel; turn it off under **Settings → Controller → Adjust vibration and touchpad → Palm
+  rejection by Scarlett**. Not tried on a handheld yet.
+
+- **Scarlett can rest while you play.** With Settings → In game → **Rest while playing (experimental)** on, once a
+  game has been on screen for 30 seconds Scarlett lets go of the pictures on Home, game pages and Friends and gives
+  back memory it isn't using, leaving more for the game. Everything keeps running: buttons, power, sleep, the overlay
+  and Quick Resume work as before, and Quick access and the in-game menu keep what they show. Home's covers fade back
+  in when you return. Off by default. Not tried on a handheld yet.
+
+- **Repair the graphics driver on a Legion Go 2.** Settings → Updates and about → Drivers can now delete the graphics
+  driver, with its old stored copies, and install Lenovo's again: for a damaged or misbehaving one, not for a newer one.
+  Lenovo's package is downloaded, checked and unpacked first, and your driver copied, before anything is deleted. If the
+  fresh one doesn't work, your copy goes back at once. Scarlett says beforehand what the screen may do and what to do if
+  the picture stays away. Not tried on a handheld yet.
+
+- **Show what you play on Discord.** Your Discord profile can show the game you play from Scarlett, also when Discord
+  doesn't know it by itself, such as an emulated game: its name, where it comes from and how long you have played. It is
+  off until you say yes. Scarlett asks once, on Home, after you have played a game with Discord installed; Settings →
+  In game → Show what you play on Discord changes it at any time. Games Discord recognises by itself are left to
+  Discord, by its own public list, which Scarlett downloads at most once a week. It is taken back when the game closes
+  or goes into Quick Resume. Scarlett tells the Discord app on your device and doesn't sign in to Discord. Not tried
+  with Discord yet.
+
+- **Games can update by themselves while you charge (experimental, off until you turn it on).** On the charger, with nobody playing, on a connection that isn't paid
+  by use and with room on the drive, Scarlett installs updates of Steam games and of Epic games installed through it.
+  Starting a game or pulling the charger sets them aside. Steam's need Steam to be running. The power button lets them
+  finish with the screen off, as it does downloads. Turn it on in Settings → Library → **Update games automatically**,
+  or for one game in Options → **Automatic updates** → Always. A game that Steam is set to update only when you launch it is left
+  alone, unless you choose Always for it. Not tried with real updates or on a handheld yet.
+
+- **Play asks whether to continue a paused update.** An Epic update that is paused half-way, because the charger was
+  pulled, another game was started or you paused it, keeps its game from starting. Play now offers **Continue now** and
+  shows how much is left; the update then goes on, on battery too. The game isn't started by itself afterwards. Not tried
+  with real updates or on a handheld yet.
+
+- **Preload game launchers: the first game doesn't wait for them.** With Settings → Library → **Preload game launchers**
+  on, Scarlett starts Steam, Ubisoft Connect, the EA app and Battle.net quietly a while after it starts itself, one at
+  a time, once nobody presses anything; the Epic launcher and GOG Galaxy too where games start through them. Each can
+  be left out. It waits while a game runs or starts, while Scarlett downloads and when memory
+  is short, and for now it only does it on the charger. Launchers use memory while they run: Steam took 1.3 GB on a
+  Legion Go 2. One that opens a window goes behind Scarlett, and isn't started ahead again until you opened it yourself.
+  Scarlett never presses anything in a launcher and never closes one. Off by default. Not tried on a handheld yet.
+
+- **Power limits boost for a short while, based on the maker's own software, with Stop boosting to turn that off.** Until
+  now Scarlett held the chip exactly at its limit. Now it may use more for up to about two minutes and then settles at the
+  limit, so games can load faster. It also uses more battery, and the handheld can get warmer and louder meanwhile; the
+  overlay can show 20 W on a 7 W limit. The Power tile says how high a limit boosts. **Stop boosting** is in Settings →
+  Performance, on Command Center and in each game's preset, and holds the chip at the limit as before. **Boost limits**,
+  under it in Settings, sets how far each level may go. Dynamic and Battery life never boost. On a Legion Go it works
+  on battery only for now, and starts once Scarlett's helper is updated (one administrator prompt). Until then a line
+  says **Power limits don't boost yet**, above the power levels in Settings → Performance and on Command Center: press
+  it to update. Scarlett tells you when limits boost. **CPU boost** is a different setting, and its description now
+  says that it doesn't change your power limits. A level left as Lenovo has it then runs in Lenovo's own mode, so the
+  power button shows that mode's color. On the ROG Ally models the numbers are published ones, not read by us; the ROG
+  Xbox Ally doesn't boost until someone reads them. Not tried on a handheld yet.
+
+- **ROG Ally: Turbo uses more power when plugged in, as in Armoury Crate.** It was 25 W on battery and on the charger.
+  Plugged in it is now 30 W on the ROG Ally and ROG Ally X, and 35 W on the ROG Xbox Ally X and Xbox Ally X20. Games run
+  faster there, and the handheld gets warmer and louder. On the ROG Xbox Ally, Silent, Performance and Turbo are now 6,
+  15 and 20 W instead of 13, 17 and 20 W. A level you set yourself stays as it is. The numbers are published ones, not
+  read by us, and none of this was tried on an Ally yet.
+
+- **Quick launch: more power while a game starts.** With Settings → Performance → **Quick launch** on, a ROG Ally or
+  Legion Go runs at its Turbo level with CPU boost on from Play until the game is up, for two minutes at most. Then the
+  game's preset or your own settings are back. It never lowers a limit, and does nothing below 20 % battery, with
+  Battery life, or while Armoury Crate or Legion Space controls performance. A change you make meanwhile wins at once.
+  The fan can get louder during a launch, and a Legion Go's power button can change colour. Off by default. Not tried on
+  a handheld yet.
+
+- **Mouse controls, for games made for a mouse.** Each game has a new **Controls** choice in its options (≡), below its
+  controller map in Settings → Controller, and in the in-game menu's controller pages: **Game's own** or **Mouse
+  controls**. With Mouse controls the controller works as mouse and keyboard in that game, with a layout to start
+  from. **City builder**: the right stick moves the pointer, the left stick the map (W A S D), and the bumpers zoom with
+  the wheel. **Top-down**: the left stick walks and the right stick aims around the character, with the distance and the
+  character's place on screen adjustable. Every button, both sticks and the speeds can be changed per game. A mouse or
+  the trackpad takes over from the aiming stick for a moment when it moves. When a game starts from Steam that Steam
+  lists no controller support for, the loading screen offers Mouse controls once: press X. They never come on by
+  themselves, and stay off in games with anti-cheat. The Controls choice stands in for "Desktop controls in this game": games that have
+  that on show as Mouse controls with the layout **Same as desktop**. On Stable that switch stays as it was. Not tried
+  on a handheld yet.
+
+- **Friends: Steam messages in Scarlett, if you turn them on (experimental).** **X** on a Steam friend opens
+  the same conversation view as Xbox, with no web page in it. It is unofficial and Steam's terms don't allow it, so it is
+  off until you turn it on: beside the friend, where Scarlett first says what that means, or under Settings → Accounts →
+  **Steam chat**. It uses the Steam sign-in you already have, saves no messages,
+  and is connected only while the Friends page is open, never while you play. Friends see you online on Steam meanwhile,
+  unless you turn that off. If Steam refuses, Scarlett stops and says so. As Steam is
+  only connected on that page, its messages aren't announced elsewhere in Scarlett. Tried with one account so far: Steam
+  took the message, but we don't know yet that it arrived.
+
+- **Friends: Epic messages in Scarlett, if you turn them on (experimental).** **X** on an Epic friend opens the page
+  that turns it on, or use Settings → Accounts → **Epic chat**. It is unofficial and not approved by Epic, so it is off
+  until then, and the page says what it means first. Reading adds nothing to your Epic
+  account; the first message you send adds a signing key to it, which Epic needs and which runs out after 60 days. The key
+  is kept in Windows' safe storage and deleted when you turn Epic chat off or switch to Stable. Messages that aren't really signed by their
+  sender aren't shown, and if text chat is off in your Epic settings, Scarlett leaves it off. If Epic
+  doesn't let Scarlett in, the conversation says so and what you can do. As with Steam, its messages
+  aren't announced elsewhere in Scarlett. Tried with one
+  account so far: it connected and Epic took a message, but we don't know yet that it arrived, or that a reply comes in
+  by itself.
 
 ## 0.2.8 (2026-12-17)
 
