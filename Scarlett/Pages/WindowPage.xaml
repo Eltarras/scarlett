@@ -152,7 +152,13 @@
                         <DataTemplate x:DataType="pages:WindowGame">
                             <StackPanel Width="132" Spacing="6" Padding="4" Opacity="{x:Bind Opacity}">
                                 <Border Width="124" Height="186" CornerRadius="{x:Bind t:Shape.CornerSmall}" Background="{x:Bind t:Palette.Paint(t:Palette.ArtPlaceholder)}">
-                                    <Image x:Name="Art" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Grid>
+                                        <Image x:Name="Art" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <Border Visibility="{x:Bind Marked}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6" Padding="6,2"
+                                                CornerRadius="{x:Bind t:Shape.CornerSmall}" Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceSunken)}">
+                                            <TextBlock Text="{x:Bind State}" FontSize="{x:Bind t:TypeRamp.Caption}" Foreground="{x:Bind t:Palette.Paint(t:Palette.Accent)}"/>
+                                        </Border>
+                                    </Grid>
                                 </Border>
                                 <TextBlock Text="{x:Bind Name}" FontSize="{x:Bind t:TypeRamp.Caption}" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>

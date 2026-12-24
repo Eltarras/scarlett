@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
 using Scarlett.Surfaces;
@@ -12,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Scarlett.Pages
 {
@@ -44,6 +46,7 @@ namespace Scarlett.Pages
             _session.ShowToast = Say;
             PowerService.Changed += RunningChanged;
             QuickResume.Changed += RunningChanged;
+            StorageService.SizeMeasured += SizeMeasured;
             _barClock = DispatcherQueue.CreateTimer();
             _barClock.Interval = TimeSpan.FromSeconds(30);
             _barClock.Tick += (_, _) => ShowBar(null);
@@ -60,6 +63,7 @@ namespace Scarlett.Pages
             _session.ShowToast = _toastBefore;
             PowerService.Changed -= RunningChanged;
             QuickResume.Changed -= RunningChanged;
+            StorageService.SizeMeasured -= SizeMeasured;
             _barClock?.Stop();
             _noticeOver?.Stop();
         }
@@ -103,9 +107,10 @@ namespace Scarlett.Pages
             if (game != null)
             {
                 if (!SettingsStore.Data.HidePlayStats && PlayStats.AchievementSummary(game) is { } earned)
-                    facts.Add(L10n.Format("AchievementsSummary", earned.Unlocked, earned.Total));
+                    facts.Add($"{L10n.Get("Achievements")}: {L10n.Format("AchievementsSummary", earned.Unlocked, earned.Total)}");
                 if (game.InstallDir is { Length: > 0 } folder && Path.GetPathRoot(folder) is { Length: > 0 } drive)
-                    facts.Add(L10n.Format("WindowInstalledOn0", drive.TrimEnd('\\')));
+                    facts.Add(L10n.Format("WindowInstalledOn0", drive.TrimEnd('\\').ToUpperInvariant())
+                        + (StorageService.SizeOf(game) is long bytes ? " · " + DownloadJob.Size(bytes) : ""));
                 if (!game.IsApp)
                 {
                     facts.Add($"{L10n.Get("GamePreset")}: {GamePresetText.RowValue(game)}");
@@ -113,6 +118,7 @@ namespace Scarlett.Pages
                 }
             }
             DetailsFacts.Text = string.Join("\n", facts);
+            if (game != null && !same) MeasureSoon(picked, game);
             if (same && DetailsArt.Source != null) return;
             DetailsArt.Source = null;
             try
@@ -124,6 +130,16 @@ namespace Scarlett.Pages
             }
             catch (Exception ex) { DebugLogger.Log($"[Window] a game's picture failed: {ex.Message}"); }
         }
+
+        /// <summary>The picked game's size, where it isn't known yet: once it stays picked, so going down the list doesn't read every folder.</summary>
+        private async void MeasureSoon(WindowGame picked, Game game)
+        {
+            if (game.InstallDir is not { Length: > 0 } || StorageService.SizeOf(game) != null) return;
+            await Task.Delay(700);
+            if (!_closed && ReferenceEquals(_detailed, picked)) StorageService.Measure([game]);
+        }
+
+        private void SizeMeasured() => DispatcherQueue.TryEnqueue(() => { if (!_closed && _detailed != null) ShowDetails(); });
 
         private static string PlayLabel(WindowGame picked)
         {

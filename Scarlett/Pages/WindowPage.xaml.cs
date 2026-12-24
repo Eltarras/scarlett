@@ -37,6 +37,8 @@ namespace Scarlett.Pages
         public required string Last { get; init; }
         /// <summary>Running or suspended, beside its name; empty otherwise.</summary>
         public string State { get; init; } = "";
+        /// <summary>The mark on its cover: only while it has something to say.</summary>
+        public Visibility Marked => State.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         public required double Opacity { get; init; }
         /// <summary>The library's title or game it stands for.</summary>
         internal object Tag { get; init; } = null!;
