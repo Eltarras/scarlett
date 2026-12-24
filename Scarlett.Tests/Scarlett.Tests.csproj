@@ -183,6 +183,8 @@
     <Compile Include="../Scarlett/Services/ButtonMaps.cs" Link="Services/ButtonMaps.cs" />
     <Compile Include="../Scarlett/Services/PadButtonNumbers.cs" Link="Services/PadButtonNumbers.cs" />
     <Compile Include="../Scarlett/Services/RawReportsStandIn.cs" Link="Services/RawReportsStandIn.cs" />
+    <Compile Include="../Scarlett/Services/TypingWatch.cs" Link="Services/TypingWatch.cs" />
+    <Compile Include="../Scarlett/Services/PadArrivals.cs" Link="Services/PadArrivals.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyChipWrites.cs" Link="Devices/Ally/AllyChipWrites.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyFactoryLayout.cs" Link="Devices/Ally/AllyFactoryLayout.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionControllerReports.cs" Link="Devices/Legion/LegionControllerReports.cs" />
