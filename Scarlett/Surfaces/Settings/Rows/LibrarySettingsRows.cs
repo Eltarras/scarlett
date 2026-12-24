@@ -25,6 +25,7 @@ namespace Scarlett.Surfaces
             AddCategory(SettingsViewModel.LibraryId, rail: 500, hub: 800, () => new(L10n.Get("Library"), "\uE8F1", LibrarySummary));
             AddRows("library.add", SettingsViewModel.LibraryId, 0, AddingRows);
             AddRows("library.sources", SettingsViewModel.LibraryId, 100, SourceRows);
+            AddRows("library.launchers", SettingsViewModel.LibraryId, 150, LauncherRows);
             AddRows("library.display", SettingsViewModel.LibraryId, 200, DisplayRows);
             AddRows("library.metadata", SettingsViewModel.LibraryId, 250, MetadataRows);
             AddRows("library.maintenance", SettingsViewModel.LibraryId, 300, MaintenanceRows);
@@ -58,6 +59,48 @@ namespace Scarlett.Surfaces
                 // Steam's: the account it is signed in to, when it remembers two or more (SteamAccountSwitch).
                 if (name == "Steam" && SteamAccountRow() is { } account) rows.Add(account);
             }
+            return [.. rows];
+        }
+
+        /// <summary>
+        /// Preload game launchers and, while it is on, a switch for each installed launcher (library.launchers): on the
+        /// Experimental channel, where one of them is installed.
+        /// </summary>
+        private PadRow[] LauncherRows()
+        {
+            if (!PreloadLaunchers.Offered || PreloadLaunchers.Installed() is not { Count: > 0 } installed) return [];
+            var d = SettingsStore.Data;
+            var rows = new List<PadRow>
+            {
+                PadRow.Section(L10n.Get("LaunchersSection")),
+                new()
+                {
+                    Label = L10n.Get("PreloadLaunchers"), Glyph = "\uE896",
+                    Detail = L10n.Get("PreloadLaunchersDescription"),
+                    IsOn = () => d.PreloadLaunchers,
+                    Adjust = _ =>
+                    {
+                        d.PreloadLaunchers = !d.PreloadLaunchers;
+                        Saved(nameof(d.PreloadLaunchers));
+                        PreloadLaunchers.Changed();
+                        Settings.Rebuild(); // its launchers' rows come and go with it
+                    },
+                },
+            };
+            if (d.PreloadLaunchers)
+                foreach (var (id, name) in installed)
+                    rows.Add(new()
+                    {
+                        Label = name, Glyph = "\uE7FC", Indent = true,
+                        Note = () => PreloadLaunchers.NeedsYou(id) ? L10n.Get("PreloadOpenedWindow") : null,
+                        IsOn = () => PreloadLaunchers.IsOn(id),
+                        Adjust = _ =>
+                        {
+                            PreloadLaunchers.Choose(id, !PreloadLaunchers.IsOn(id));
+                            Saved(nameof(d.PreloadLeftOut));
+                            PreloadLaunchers.Changed();
+                        },
+                    });
             return [.. rows];
         }
 

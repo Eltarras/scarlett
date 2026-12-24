@@ -36,6 +36,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.QuickerTrackpad,
                 ExperimentalFeature.PowerBoost,
                 ExperimentalFeature.QuickLaunch,
+                ExperimentalFeature.PreloadLaunchers,
             }, ExperimentalFeatures.All);
         }
 

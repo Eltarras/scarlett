@@ -2340,6 +2340,22 @@
     <value>通过 GOG Galaxy 启动 GOG 游戏，以便同步云存档并先检查更新。未安装 Galaxy 时，游戏通过自己的程序启动。游戏通过 Galaxy 启动时，游戏选项中设置的选项不会生效。</value>
     <comment>LibrarySettingsRows.cs</comment>
   </data>
+  <data name="LaunchersSection" xml:space="preserve">
+    <value>启动器</value>
+    <comment>LibrarySettingsRows.cs — section over Preload game launchers</comment>
+  </data>
+  <data name="PreloadLaunchers" xml:space="preserve">
+    <value>预加载游戏启动器</value>
+    <comment>LibrarySettingsRows.cs — setting: starts Steam, Ubisoft Connect and others ahead</comment>
+  </data>
+  <data name="PreloadLaunchersDescription" xml:space="preserve">
+    <value>在 Scarlett 启动片刻后于后台启动它们，让第一个游戏更快打开。会占用更多内存。仅在接通电源时。</value>
+    <comment>LibrarySettingsRows.cs — under Preload game launchers</comment>
+  </data>
+  <data name="PreloadOpenedWindow" xml:space="preserve">
+    <value>上次它打开了窗口。请自己打开一次，之后 Scarlett 会再次提前启动它。</value>
+    <comment>LibrarySettingsRows.cs — note on a launcher that showed a window when it was started ahead</comment>
+  </data>
   <data name="LegendaryLaunchOptionsFailed" xml:space="preserve">
     <value>Legendary 无法使用已保存的选项启动此游戏。</value>
     <comment>LibraryService.cs</comment>

@@ -350,6 +350,7 @@ From 0.2.9, the Experimental channel adds:
   The power levels then also use the maker's own watts: on the ROG Ally models Turbo is higher plugged in (30 or 35 W),
   and the ROG Xbox Ally's levels are 6, 15 and 20 W
 - Quick launch: more power while a game starts
+- Preload game launchers: Steam and others started quietly after Scarlett
 
 The overlay's frame time graph, experimental in 0.2.8, is on both channels from 0.2.9.
 

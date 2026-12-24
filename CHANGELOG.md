@@ -518,6 +518,13 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   fresh one doesn't work, your copy goes back at once. Scarlett says beforehand what the screen may do and what to do if
   the picture stays away. Not tried on a handheld yet.
 
+- **Preload game launchers: the first game doesn't wait for them.** With Settings → Library → **Preload game launchers**
+  on, Scarlett starts Steam and Ubisoft Connect quietly a while after it starts itself, one at a time, once nobody
+  presses anything. Each can be left out. It waits while a game runs or starts, while Scarlett downloads and when memory
+  is short, and for now it only does it on the charger. Launchers use memory while they run: Steam took 1.3 GB on a
+  Legion Go 2. One that opens a window goes behind Scarlett, and isn't started ahead again until you opened it yourself.
+  Scarlett never presses anything in a launcher and never closes one. Off by default. Not tried on a handheld yet.
+
 - **Power limits boost for a short while, based on the maker's own software, with Stop boosting to turn that off.** Until
   now Scarlett held the chip exactly at its limit. Now it may use more for up to about two minutes and then settles at the
   limit, so games can load faster. It also uses more battery, and the handheld can get warmer and louder meanwhile; the

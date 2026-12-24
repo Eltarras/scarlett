@@ -303,6 +303,12 @@ namespace Scarlett.Models
         /// Galaxy installed; without it games start directly either way (GogGalaxy).
         /// </summary>
         public bool LaunchGogViaGalaxy { get; set; }
+        /// <summary>Preload game launchers: start them quietly a while after Scarlett (PreloadLaunchers). Every installed one, less <see cref="PreloadLeftOut"/>.</summary>
+        public bool PreloadLaunchers { get; set; }
+        /// <summary>The launchers the player took out of preloading, by id ("steam", "ubisoft").</summary>
+        public List<string> PreloadLeftOut { get; set; } = new();
+        /// <summary>Launchers that opened a window when they were preloaded: left alone until the player opened them, by id.</summary>
+        public List<string> PreloadNeedsYou { get; set; } = new();
         /// <summary>Battery charge limit (%) set from the Command Center widget.</summary>
         public int? ChargeLimit { get; set; }
         /// <summary>

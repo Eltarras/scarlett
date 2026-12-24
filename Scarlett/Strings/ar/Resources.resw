@@ -2340,6 +2340,22 @@
     <value>بدء ألعاب GOG عبر GOG Galaxy، لمزامنة الحفظ السحابي والتحقق من التحديثات أولًا. تبدأ الألعاب عبر برنامجها الخاص إذا لم يكن Galaxy مثبتًا. لا تنطبق الخيارات المعيّنة في خيارات اللعبة عند بدء اللعبة عبر Galaxy.</value>
     <comment>LibrarySettingsRows.cs</comment>
   </data>
+  <data name="LaunchersSection" xml:space="preserve">
+    <value>مشغّلات الألعاب</value>
+    <comment>LibrarySettingsRows.cs — section over Preload game launchers</comment>
+  </data>
+  <data name="PreloadLaunchers" xml:space="preserve">
+    <value>تحميل مشغّلات الألعاب مسبقًا</value>
+    <comment>LibrarySettingsRows.cs — setting: starts Steam, Ubisoft Connect and others ahead</comment>
+  </data>
+  <data name="PreloadLaunchersDescription" xml:space="preserve">
+    <value>يبدأها في الخلفية بعد Scarlett بقليل، لتفتح اللعبة الأولى أسرع. يستخدم ذاكرة أكبر. عند توصيل الشاحن فقط.</value>
+    <comment>LibrarySettingsRows.cs — under Preload game launchers</comment>
+  </data>
+  <data name="PreloadOpenedWindow" xml:space="preserve">
+    <value>فتح نافذة في المرة الماضية. افتحه بنفسك مرة واحدة، وسيبدأه Scarlett مسبقًا من جديد.</value>
+    <comment>LibrarySettingsRows.cs — note on a launcher that showed a window when it was started ahead</comment>
+  </data>
   <data name="LegendaryLaunchOptionsFailed" xml:space="preserve">
     <value>تعذّر على Legendary تشغيل هذه اللعبة بخياراتها المحفوظة.</value>
     <comment>LibraryService.cs</comment>

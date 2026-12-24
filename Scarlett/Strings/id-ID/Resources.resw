@@ -2286,6 +2286,22 @@
     <value>Mulai game GOG melalui GOG Galaxy, agar penyimpanan cloud tersinkronisasi dan pembaruannya diperiksa terlebih dahulu. Game dimulai melalui programnya sendiri jika Galaxy tidak terinstal. Opsi yang diatur di bawah Opsi game tidak berlaku saat game dimulai melalui Galaxy.</value>
     <comment>LibrarySettingsRows.cs</comment>
   </data>
+  <data name="LaunchersSection" xml:space="preserve">
+    <value>Peluncur</value>
+    <comment>LibrarySettingsRows.cs — section over Preload game launchers</comment>
+  </data>
+  <data name="PreloadLaunchers" xml:space="preserve">
+    <value>Muat peluncur game lebih awal</value>
+    <comment>LibrarySettingsRows.cs — setting: starts Steam, Ubisoft Connect and others ahead</comment>
+  </data>
+  <data name="PreloadLaunchersDescription" xml:space="preserve">
+    <value>Memulainya diam-diam beberapa saat setelah Scarlett, agar game pertama terbuka lebih cepat. Memakai lebih banyak memori. Hanya saat mengisi daya.</value>
+    <comment>LibrarySettingsRows.cs — under Preload game launchers</comment>
+  </data>
+  <data name="PreloadOpenedWindow" xml:space="preserve">
+    <value>Terakhir kali membuka jendela. Buka sendiri sekali, lalu Scarlett akan memulainya lebih awal lagi.</value>
+    <comment>LibrarySettingsRows.cs — note on a launcher that showed a window when it was started ahead</comment>
+  </data>
   <data name="LegendaryLaunchOptionsFailed" xml:space="preserve">
     <value>Legendary tidak dapat meluncurkan game ini menggunakan opsi yang tersimpan.</value>
     <comment>LibraryService.cs</comment>

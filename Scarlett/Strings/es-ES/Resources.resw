@@ -618,6 +618,22 @@
   <data name="LaunchOptionsUnavailable" xml:space="preserve"><value>El launcher actual no puede pasar estas opciones. Bórralas en Opciones del juego para usar su inicio predeterminado.</value></data>
   <data name="LaunchViaGOG" xml:space="preserve"><value>Iniciar mediante GOG</value></data>
   <data name="LaunchViaGOGDescription" xml:space="preserve"><value>Inicia los juegos de GOG a través de GOG Galaxy, para que se sincronicen sus partidas en la nube y se busquen antes sus actualizaciones. Si Galaxy no está instalado, los juegos se inician con su propio programa. Las opciones de Opciones del juego no se aplican cuando un juego se inicia a través de Galaxy.</value></data>
+  <data name="LaunchersSection" xml:space="preserve">
+    <value>Lanzadores</value>
+    <comment>LibrarySettingsRows.cs — section over Preload game launchers</comment>
+  </data>
+  <data name="PreloadLaunchers" xml:space="preserve">
+    <value>Precargar lanzadores de juegos</value>
+    <comment>LibrarySettingsRows.cs — setting: starts Steam, Ubisoft Connect and others ahead</comment>
+  </data>
+  <data name="PreloadLaunchersDescription" xml:space="preserve">
+    <value>Los inicia en segundo plano un poco después de Scarlett, para que el primer juego se abra antes. Usa más memoria. Solo con el cargador.</value>
+    <comment>LibrarySettingsRows.cs — under Preload game launchers</comment>
+  </data>
+  <data name="PreloadOpenedWindow" xml:space="preserve">
+    <value>La última vez abrió una ventana. Ábrelo tú una vez y Scarlett volverá a iniciarlo por adelantado.</value>
+    <comment>LibrarySettingsRows.cs — note on a launcher that showed a window when it was started ahead</comment>
+  </data>
   <data name="LegendaryLaunchOptionsFailed" xml:space="preserve"><value>Legendary no pudo iniciar este juego con sus opciones guardadas.</value></data>
   <data name="MinimalUi" xml:space="preserve"><value>Interfaz mínima</value></data>
   <data name="MinimalUiDescription" xml:space="preserve"><value>Oculta el encabezado independiente Sigue jugando en Inicio y las etiquetas sobre el nombre del juego que indican de dónde es, en Inicio y en las páginas de los juegos.</value></data>

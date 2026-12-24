@@ -78,6 +78,7 @@
     <Compile Include="../Scarlett/Services/SidekickAdoption.cs" Link="Services/SidekickAdoption.cs" />
     <Compile Include="../Scarlett/Services/ProcessFamily.cs" Link="Services/ProcessFamily.cs" />
     <Compile Include="../Scarlett/Services/Library/Emulation/*.cs" LinkBase="Library/Emulation" />
+    <Compile Include="../Scarlett/Services/PreloadRules.cs" Link="Services/PreloadRules.cs" />
     <Compile Include="../Scarlett/Services/AmdSoftwareRules.cs" Link="Services/AmdSoftwareRules.cs" />
     <Compile Include="../Scarlett/Services/SafeFile.cs" Link="Services/SafeFile.cs" />
     <Compile Include="../Scarlett/Services/SecretCache.cs" Link="Services/SecretCache.cs" />

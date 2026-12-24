@@ -70,6 +70,8 @@ namespace Scarlett.Services
         /// after a crash is not held back (CpuBoost.TakeBackAfterCrash).
         /// </summary>
         QuickLaunch,
+        /// <summary>Settings → Library → Preload game launchers: Steam and others started quietly after Scarlett.</summary>
+        PreloadLaunchers,
     }
 
     internal static partial class ExperimentalFeatures
