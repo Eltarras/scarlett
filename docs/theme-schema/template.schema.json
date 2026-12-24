@@ -1071,6 +1071,9 @@
         "home.quick-resume.open",
         "home.quick-resume.close",
         "home.quick-resume.suspend",
+        "home.media.previous",
+        "home.media.next",
+        "home.media.open",
         "library.section.previous",
         "library.section.next",
         "library.section.select",
@@ -1151,6 +1154,9 @@
         "tour.skip"
       ],
       "enumDescriptions": [
+        "On home.",
+        "On home.",
+        "On home.",
         "On home.",
         "On home.",
         "On home.",

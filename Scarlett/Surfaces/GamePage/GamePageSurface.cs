@@ -399,6 +399,10 @@ namespace Scarlett.Surfaces
             return (fresh, false);
         }
 
+        /// <summary>Shows Home's media in the viewer; the game page itself stays closed.</summary>
+        internal void OpenHomeMedia(IReadOnlyList<GamePageMedia> media, int index, Action<int> changed, Action<int> closed) =>
+            Viewer.OpenHome(media, index, changed, closed);
+
         /// <summary>The About text: the player's own description always wins over the store's.</summary>
         private string PageDescription(string fallbackKey) =>
             GameMetadataService.Choices.Description(_model.Entry?.Games.Select(g => g.Key) ?? Enumerable.Empty<string>())
@@ -871,32 +875,9 @@ namespace Scarlett.Surfaces
             if (thumb.Length > 0) _ = LoadThumbAsync(img, thumb);
         }
 
-        /// <summary>
-        /// A thumbnail's picture: fetched (or found on disk) and its pixel size read off the UI thread, then decoded at the
-        /// size it is drawn at (it fills its slot, so <see cref="ArtDecode.Fill"/>; at twice the slot's width, as before,
-        /// when the size can't be read) or taken from the pictures the page kept.
-        /// </summary>
-        private async Task LoadThumbAsync(Image img, string thumb)
-        {
-            try
-            {
-                var path = await ArtworkService.GetUrlAsync(thumb, ArtCacheNames.ForUrl(thumb)).ConfigureAwait(false);
-                if (path == null) return;
-                if (!ArtPixelSizes.TryGet(path, out _)) await ArtPixelSizes.LoadAsync(path).ConfigureAwait(false);
-                DispatcherQueue.TryEnqueue(() =>
-                {
-                    long t = FrameProbe.Stamp();
-                    // The slot is the frame's picture area, as drawn; before it is laid out, twice its width as before.
-                    var slot = img.Parent is FrameworkElement area ? CardArtwork.Slot(area) : null;
-                    var exact = slot is (double slotWidth, double slotHeight, double scale) && ArtPixelSizes.TryGet(path, out var size)
-                        && size is (int width, int height) ? ArtDecode.Fill(slotWidth, slotHeight, scale, width, height) : null;
-                    var (w, h) = exact ?? ((int)(ThumbWidth * 2), 0);
-                    img.Source = Picture(path, w, h);
-                    FrameProbe.AddWorkSince("page:thumb", t);
-                });
-            }
-            catch (Exception ex) { DebugLogger.Log($"[GamePage] thumbnail failed: {ex.Message}"); }
-        }
+        /// <summary>A thumbnail's picture, decoded for its slot or taken from the pictures the page kept.</summary>
+        private Task LoadThumbAsync(Image img, string thumb) =>
+            GameMediaSource.LoadThumbnailAsync(img, thumb, ThumbWidth, (path, width, height) => Picture(path, width, height));
 
         /// <summary>
         /// A picture decoded at <paramref name="width"/> (or, when 0, <paramref name="height"/>) screen pixels: the one the

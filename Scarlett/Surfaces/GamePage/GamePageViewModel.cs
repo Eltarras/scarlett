@@ -363,17 +363,23 @@ namespace Scarlett.Surfaces
         public void BuildMedia(bool empty = false)
         {
             var before = Note();
-            var media = new List<GamePageMedia>();
-            if (Product is StoreGame p && !empty)
-            {
-                // Copies: a details load running on another thread may be refilling the lists.
-                foreach (var video in p.Videos.ToArray()) media.Add(new GamePageMedia(true, video.Thumb, video.Url));
-                foreach (var shot in p.Screenshots.ToArray()) media.Add(new GamePageMedia(false, shot.Thumb, shot.Url));
-            }
-            _media = media;
-            MediaIndex = Math.Min(MediaIndex, Math.Max(0, media.Count - 1));
+            _media = empty ? Array.Empty<GamePageMedia>() : MediaFor(Product);
+            MediaIndex = Math.Min(MediaIndex, Math.Max(0, _media.Count - 1));
             if (empty && Zone == GamePageZone.Media) Zone = GamePageZone.Actions;
             Tell(before);
+        }
+
+        /// <summary>A record's media as the page, its viewer and Home's strip show them: trailers, then screenshots.</summary>
+        internal static IReadOnlyList<GamePageMedia> MediaFor(StoreGame? product) =>
+            product == null ? Array.Empty<GamePageMedia>() : MediaFor(product.Videos, product.Screenshots);
+
+        internal static IReadOnlyList<GamePageMedia> MediaFor(List<MetadataVideo> videos, List<MetadataMedia> screenshots)
+        {
+            var media = new List<GamePageMedia>();
+            // Copies: a details load running on another thread may be refilling the lists.
+            foreach (var video in videos.ToArray()) media.Add(new GamePageMedia(true, video.Thumb, video.Url));
+            foreach (var shot in screenshots.ToArray()) media.Add(new GamePageMedia(false, shot.Thumb, shot.Url));
+            return media;
         }
 
         /// <summary>

@@ -176,6 +176,36 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void HomeMediaPartSchemaAcceptsOnlyLimitsInRange()
+        {
+            const string prefix = """{"surface":"home","variants":{"default":{"type":"part","name":"home.hero.media","limit":""";
+            AssertValid(ThemeSchemas.LayoutSchema, prefix + "4}}}", "layout.json");
+            AssertValid(ThemeSchemas.LayoutSchema, prefix + "20}}}", "layout.json");
+            Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, prefix + "0}}}"));
+            Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, prefix + "21}}}"));
+            Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, prefix + "2.5}}}"));
+        }
+
+        [Theory]
+        [InlineData("true")]
+        [InlineData("false")]
+        public void HomeMediaShowLabelSchemaAcceptsBooleans(string showLabel)
+        {
+            string json = "{\"surface\":\"home\",\"variants\":{\"default\":{\"type\":\"part\",\"name\":\"home.hero.media\",\"showLabel\":" + showLabel + "}}}";
+            AssertValid(ThemeSchemas.LayoutSchema, json, "layout.json");
+        }
+
+        [Theory]
+        [InlineData("\"true\"")]
+        [InlineData("1")]
+        [InlineData("null")]
+        public void HomeMediaShowLabelSchemaRejectsNonBooleans(string showLabel)
+        {
+            string json = "{\"surface\":\"home\",\"variants\":{\"default\":{\"type\":\"part\",\"name\":\"home.hero.media\",\"showLabel\":" + showLabel + "}}}";
+            Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, json));
+        }
+
+        [Fact]
         public void EveryFileFieldTheSchemasGiveIsOneTheParserReads()
         {
             var problems = new List<LayoutProblem>();

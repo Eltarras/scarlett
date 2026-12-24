@@ -68,6 +68,8 @@ Actions:
 | `home.quick-resume.open` | | Resume the card's game. | Yes, with the strip or panel |
 | `home.quick-resume.close` | | Close the card's game. | Yes, with the strip or panel |
 | `home.quick-resume.suspend` | | Suspend the card's game while it runs in the background; nothing once it is suspended. | No |
+| `home.media.previous`, `home.media.next` | | Move along the optional Home media strip without wrapping. | Yes, with the media strip |
+| `home.media.open` | | Open the picked screenshot or trailer in the media viewer. | Yes, with the media strip |
 
 Focus IDs: a game's key, or `home:library` for the Full library tile.
 

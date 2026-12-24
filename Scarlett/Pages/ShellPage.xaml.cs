@@ -265,17 +265,19 @@ namespace Scarlett.Pages
             {
                 [HomeLayout.Dock] = QrDock, [HomeLayout.Source] = HeroSourcePill, [HomeLayout.Title] = HeroLogoBox, [HomeLayout.Meta] = HeroMeta,
                 [HomeLayout.Friends] = HeroFriendActivity, [HomeLayout.Buttons] = HeroButtons, [HomeLayout.Stats] = HeroStats,
-                [HomeLayout.Strip] = QrStripRow, [HomeLayout.JumpLabel] = JumpLabel, [HomeLayout.Empty] = EmptyText,
+                [HomeLayout.Strip] = QrStripRow, [HomeLayout.Media] = HomeMediaPart, [HomeLayout.JumpLabel] = JumpLabel, [HomeLayout.Empty] = EmptyText,
             };
             _homeArranged = HomeArrangement.Arrange(HomeView, _homeParts, RowHost, shell.ScarlettDefault);
             var heroPanel = _homeArranged.Hero;
-            _homeSurface = new HomeSurface(this, _homeFeed, _friendsFeed, _contributions, new HomeParts
+            _homeSurface = new HomeSurface(this, _homeFeed, _friendsFeed, _contributions,
+                new GameMediaSource(_libraryFeed, _storeFeed), _gamePage.OpenHomeMedia, new HomeParts
             {
                 Root = Root, HomeView = HomeView, HeroHost = HeroHost, HeroA = HeroA, HeroB = HeroB, DockScrim = DockScrim,
                 HeroPanel = heroPanel, HeroSourcePill = HeroSourcePill, HeroSource = HeroSource, HeroLogoBox = HeroLogoBox,
                 HeroLogo = HeroLogo, HeroTitle = HeroTitle, HeroMeta = HeroMeta, HeroFriendActivity = HeroFriendActivity,
                 PlayButton = PlayButton, PlayLabel = PlayLabel, OptionsButton = OptionsButton,
                 PresetButton = PresetButton, PresetButtonText = PresetButtonText, HeroStats = HeroStats, QrDock = QrDock,
+                HomeMediaPart = HomeMediaPart, HomeMediaLabel = HomeMediaLabel, HomeMediaScroll = HomeMediaScroll, HomeMediaItems = HomeMediaItems,
                 QrDockInfo = QrDockInfo, QrDockScroll = QrDockScroll, QrDockList = QrDockList, QrDockFade = QrDockFade,
                 QrStripRow = QrStripRow, QrStrip = QrStrip, JumpLabel = JumpLabel, RowHost = RowHost, RowClip = RowClip,
                 RowCanvas = RowCanvas, RowLabels = RowLabels, RowRing = RowRing, EmptyText = EmptyText,

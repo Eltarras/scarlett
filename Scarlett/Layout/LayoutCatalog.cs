@@ -76,7 +76,12 @@ namespace Scarlett.Layout
     internal enum ActionArgument { None, Place, Item, Other }
 
     /// <summary>A property a node type knows, with the kind of value it takes and, for a word, the words.</summary>
-    internal sealed record PropertySpec(string Name, PropertyKind Kind, IReadOnlyList<string>? Words = null);
+    internal sealed record PropertySpec(string Name, PropertyKind Kind, IReadOnlyList<string>? Words = null)
+    {
+        /// <summary>The range a <see cref="PropertyKind.Integer"/> takes, both ends included.</summary>
+        public int Minimum { get; init; }
+        public int Maximum { get; init; } = 10;
+    }
 
     /// <summary>
     /// A node type: its kind, whether it can hold children, whether it takes the cursor (is a focus region) and the
@@ -620,6 +625,9 @@ namespace Scarlett.Layout
         /// <summary>Quick Resume's two parts: the strip above the row and the panel beside the hero. Each shows itself only when the player's setting picks it.</summary>
         public const string QuickResumeStrip = "home.quickResume.strip", QuickResumeDock = "home.quickResume.dock";
 
+        /// <summary>The optional Home strip of screenshots and trailers for the selected game.</summary>
+        public const string HomeMedia = "home.hero.media";
+
         private static readonly string[] QuickResumeParts = { QuickResumeStrip, QuickResumeDock };
 
         private static readonly string[] QuickResumeActions =
@@ -690,6 +698,9 @@ namespace Scarlett.Layout
                     new ActionSpec("home.quick-resume.open", true, QuickResumeParts),
                     new ActionSpec("home.quick-resume.close", true, QuickResumeParts),
                     Optional("home.quick-resume.suspend"),
+                    new ActionSpec("home.media.previous", true, new[] { HomeMedia }),
+                    new ActionSpec("home.media.next", true, new[] { HomeMedia }),
+                    new ActionSpec("home.media.open", true, new[] { HomeMedia }),
                 },
                 Part(QuickResumeDock, true, QuickResumeActions),
                 Part("home.hero.source"), Part("home.hero.title"), Part("home.hero.meta"), Part("home.hero.friends"),
@@ -697,6 +708,14 @@ namespace Scarlett.Layout
                 // Y suspends it while it runs.
                 Part("home.hero.buttons", true, "home.open", "home.close", "home.suspend", "home.library"),
                 Part("home.hero.stats"),
+                Part(HomeMedia, true, "home.media.previous", "home.media.next", "home.media.open") with
+                {
+                    Parameters = new Dictionary<string, PropertySpec>(StringComparer.Ordinal)
+                    {
+                        ["limit"] = P("limit", PropertyKind.Integer) with { Minimum = 1, Maximum = 20 },
+                        ["showLabel"] = P("showLabel", PropertyKind.Boolean),
+                    },
+                },
                 Part(QuickResumeStrip, true, QuickResumeActions),
                 Part("home.jumpLabel"), Part("home.empty")),
 

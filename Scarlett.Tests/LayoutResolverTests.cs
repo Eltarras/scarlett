@@ -107,6 +107,18 @@ namespace Scarlett.Tests
             Assert.True(plan.Root.ShowFocusTitle);
         }
 
+        [Theory]
+        [InlineData("", null, true)]
+        [InlineData(", \"limit\": 12, \"showLabel\": true", 12, true)]
+        [InlineData(", \"limit\": 3, \"showLabel\": false", 3, false)]
+        public void HomesMediaPartResolvesItsOptions(string options, int? limit, bool label)
+        {
+            var (plan, problems) = Resolve("{ \"type\": \"part\", \"name\": \"home.hero.media\", \"id\": \"media\"" + options + " }");
+
+            Assert.Empty(problems);
+            Assert.Equal((limit, label), (plan!.Root.MediaLimit, plan.Root.ShowLabel));
+        }
+
         [Fact]
         public void HomeRowScalingIsResolvedAndClamped()
         {

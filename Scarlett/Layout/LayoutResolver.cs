@@ -92,6 +92,10 @@ namespace Scarlett.Layout
         public int? FocusAnchor { get; init; }
         /// <summary>Whether Home shows the focused game's title beside its tile.</summary>
         public bool ShowFocusTitle { get; init; }
+        /// <summary>How many items Home's media strip shows at most (<c>limit</c>); null when it wasn't given.</summary>
+        public int? MediaLimit { get; init; }
+        /// <summary>Whether Home's media strip shows its heading (<c>showLabel</c>).</summary>
+        public bool ShowLabel { get; init; } = true;
         public IReadOnlyList<PlanLength>? Rows { get; init; }
         public IReadOnlyList<PlanLength>? Columns { get; init; }
         public double? RowSpacing { get; init; }
@@ -385,6 +389,13 @@ namespace Scarlett.Layout
                         break;
                     case "scroll":
                         result = result with { Orientation = Orientation(node) };
+                        break;
+                    case "part" when node.Name == LayoutCatalog.HomeMedia:
+                        result = result with
+                        {
+                            MediaLimit = Integer(node, "limit"),
+                            ShowLabel = !node.Properties.ContainsKey("showLabel") || Boolean(node, "showLabel"),
+                        };
                         break;
                     case "template":
                         if (node.Name != null) Template(node.Name, node.File, node.Path + ".name");
