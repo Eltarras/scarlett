@@ -3467,7 +3467,7 @@ Menu · M    Exibir · V</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="CpuBoostDescription" xml:space="preserve">
-    <value>Permite que o processador passe do clock base. Desativado esquenta menos, faz menos barulho e economiza bateria.</value>
+    <value>Permite que o processador passe do clock base. Desativado esquenta menos, faz menos barulho e economiza bateria. Não muda seus limites de energia.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="ChargeLimitNotChanged" xml:space="preserve">
@@ -3589,6 +3589,26 @@ Menu · M    Exibir · V</value>
   <data name="UpdateBoostLater0" xml:space="preserve">
     <value>Você pode mudar isso depois em {0}.</value>
     <comment>Update screen, hint on the boost page; {0} is the path to the setting (Settings → Performance → Stop boosting)</comment>
+  </data>
+  <data name="LimitsDontBoostYet" xml:space="preserve">
+    <value>Os limites de energia ainda não têm picos</value>
+    <comment>Performance settings, above the power levels, and Scarlett's menu, by the Power tile: a row that starts the update of Scarlett's helper on a Legion Go. Short. Boost as in BoostsUpTo0, not CPU boost</comment>
+  </data>
+  <data name="LimitsDontBoostYetAction" xml:space="preserve">
+    <value>Atualizar agora (um pedido de administrador)</value>
+    <comment>Scarlett's menu, under LimitsDontBoostYet: what a press does. Short</comment>
+  </data>
+  <data name="LimitsDontBoostYetDescription" xml:space="preserve">
+    <value>O auxiliar do Scarlett neste dispositivo é de uma versão anterior. Atualize-o (um pedido de administrador) e o chip poderá passar do limite por pouco tempo. Não é o boost da CPU.</value>
+    <comment>Description of the LimitsDontBoostYet row, in Performance settings and Scarlett's menu. CPU boost as in CpuBoost</comment>
+  </data>
+  <data name="LimitsBoostNow" xml:space="preserve">
+    <value>Os limites de energia agora têm picos</value>
+    <comment>Notification after Scarlett's helper was updated</comment>
+  </data>
+  <data name="LimitsBoostNowOnBattery" xml:space="preserve">
+    <value>Os limites de energia agora têm picos, só na bateria</value>
+    <comment>Notification after Scarlett's helper was updated, on a device whose limits boost on battery only</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve">
     <value>Automático segue o limite de energia. Silencioso, Equilibrado ou Turbo mantém as ventoinhas nesse perfil em qualquer limite.</value>

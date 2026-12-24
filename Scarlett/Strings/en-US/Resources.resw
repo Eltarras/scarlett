@@ -3463,7 +3463,7 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="CpuBoostDescription" xml:space="preserve">
-    <value>Lets the processor run above its base clock. Off runs cooler and quieter, and saves battery.</value>
+    <value>Lets the processor run above its base clock. Off runs cooler and quieter, and saves battery. It doesn't change your power limits.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="ChargeLimitNotChanged" xml:space="preserve">
@@ -3585,6 +3585,26 @@
   <data name="UpdateBoostLater0" xml:space="preserve">
     <value>You can change this later in {0}.</value>
     <comment>Update screen, hint on the boost page; {0} is the path to the setting (Settings → Performance → Stop boosting)</comment>
+  </data>
+  <data name="LimitsDontBoostYet" xml:space="preserve">
+    <value>Power limits don't boost yet</value>
+    <comment>Performance settings, above the power levels, and Scarlett's menu, by the Power tile: a row that starts the update of Scarlett's helper on a Legion Go. Short. Boost as in BoostsUpTo0, not CPU boost</comment>
+  </data>
+  <data name="LimitsDontBoostYetAction" xml:space="preserve">
+    <value>Update now (one admin prompt)</value>
+    <comment>Scarlett's menu, under LimitsDontBoostYet: what a press does. Short</comment>
+  </data>
+  <data name="LimitsDontBoostYetDescription" xml:space="preserve">
+    <value>Scarlett's helper on this device is from an older version. Update it (one admin prompt), and the chip may go above its limit for a short while. This is not CPU boost.</value>
+    <comment>Description of the LimitsDontBoostYet row, in Performance settings and Scarlett's menu. CPU boost as in CpuBoost</comment>
+  </data>
+  <data name="LimitsBoostNow" xml:space="preserve">
+    <value>Power limits boost now</value>
+    <comment>Notification after Scarlett's helper was updated</comment>
+  </data>
+  <data name="LimitsBoostNowOnBattery" xml:space="preserve">
+    <value>Power limits boost now, on battery only</value>
+    <comment>Notification after Scarlett's helper was updated, on a device whose limits boost on battery only</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve">
     <value>Automatic follows the power limit. Silent, Balanced or Turbo keeps the fans on that profile at any limit.</value>

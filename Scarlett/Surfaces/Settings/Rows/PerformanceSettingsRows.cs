@@ -107,6 +107,7 @@ namespace Scarlett.Surfaces
                 ways ? NormalPowerRow(PowerSource.Plugged) : DefaultPowerRow(PowerSource.Plugged, stepper: true),
             };
             if (frameLimit != null) rows.Add(frameLimit);
+            if (PowerService.BoostWaitsForHelper) rows.Add(BoostWaitsRow());
             if (Services.Devices.Handheld.Current.PowerLevels is { } levels) rows.AddRange(PowerLevelRows(levels));
             if (PowerService.CanBoost)
             {
@@ -118,6 +119,18 @@ namespace Scarlett.Surfaces
             if (Services.Devices.Handheld.Current.ChargeLimit is { } charge) rows.Add(ChargeLimitRow(charge));
             return rows.ToArray();
         }
+
+        /// <summary>
+        /// Right above the power levels while Scarlett's helper is too old to let limits boost: A starts its update at once,
+        /// the same switch as choosing Scarlett again under Performance control. The page is built again after it.
+        /// </summary>
+        private PadRow BoostWaitsRow() => new()
+        {
+            Label = L10n.Get("LimitsDontBoostYet"), Glyph = "\uE895",
+            Detail = L10n.Get("LimitsDontBoostYetDescription"),
+            Value = () => L10n.Get("UpdateNow"),
+            Invoke = () => _controlSwitch.SwitchControl(null),
+        };
 
         /// <summary>
         /// Video memory, where the device has it, in a section of its own (performance.videoMemory): it is the firmware's
@@ -186,7 +199,7 @@ namespace Scarlett.Surfaces
                 Note = () => PowerService.HelperNeedsRenewal ? L10n.Get("LegionHelperRenewNote") : ControlSwitchFlow.AlsoRunningNote(PowerService.ControlStatus),
                 // SwitchControl rebuilds Settings once the change is through.
                 Choose = i => _controlSwitch.SwitchControl(i == 0 ? null : choices[i - 1].Id),
-                ChooseAgain = i => ToTurnOff(i).Count > 0 || (i == 0 && PowerService.HelperNeedsRenewal),
+                ChooseAgain = i => HelperRenewal.ChooseAgain(i, ToTurnOff(i).Count > 0, PowerService.HelperNeedsRenewal),
                 PreviewOption = OptionPreview,
             };
         }

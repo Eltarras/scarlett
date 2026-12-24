@@ -73,7 +73,7 @@ namespace Scarlett.Services.Devices
         /// The helper in use serves the pipe but is an older one than this player needs (<see cref="LegionHelperProtocol.Needed"/>, which follows the update channel):
         /// everything works through it, and the handoff should run again to put the current one in its place.
         /// </summary>
-        internal static bool HelperBehind => Kind == LegionLinkKind.Helper && _helperVersion < LegionHelperProtocol.Needed(ExperimentalFeatures.Channel);
+        internal static bool HelperBehind => Kind == LegionLinkKind.Helper && Power.HelperRenewal.Behind(_helperVersion, ExperimentalFeatures.Channel);
 
         /// <summary>
         /// The helper answers again: it connected, or it caught up with requests that had timed out (any thread). A write

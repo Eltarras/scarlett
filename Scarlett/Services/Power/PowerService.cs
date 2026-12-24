@@ -387,7 +387,7 @@ namespace Scarlett.Services.Power
             // helper the handoff installs (HelperNeedsRenewal).
             bool othersToTurnOff = again && !scarlett && apps.Any(app => app.Id != target && app.Running && app.Scripted && !ControlSoftware.IsKept(app, Kept));
             bool renew = scarlett && HelperNeedsRenewal;
-            if (!force && scarlett == ScarlettControl && (scarlett || owner.Id == target) && !othersToTurnOff && !renew) return (null, true, null);
+            if (HelperRenewal.NothingToDo(force, scarlett, ScarlettControl, owner.Id == target, othersToTurnOff, renew)) return (null, true, null);
             // Taking over would switch the other software off with nothing in its place. Handing back is always allowed.
             if (scarlett && !Supported) return (null, false, $"[Power] not taking control: {UnavailableReason}");
             ControlAppState into = default;
@@ -428,16 +428,22 @@ namespace Scarlett.Services.Power
             string access = scarlett ? Sleep.PowerButtonAccessService.HandoffScript(accessRun) : "";
             string script = access.Length == 0 ? others : others.Length == 0 ? access : others + "\n" + access;
             bool makerOn = !scarlett && into.Maker;
-            DebugLogger.Log($"[Power] handing control from {(ScarlettControl ? "Scarlett" : owner.Name)} to {(scarlett ? "Scarlett" : into.Name)}");
+            bool renews = scarlett && HelperNeedsRenewal;
+            DebugLogger.Log($"[Power] handing control from {(ScarlettControl ? "Scarlett" : owner.Name)} to {(scarlett ? "Scarlett" : into.Name)}{(renews ? ", which renews its helper" : "")}");
             steps.Reach(ControlSwitchStep.Approve);
             void OnStep(string marker) { if (ControlSoftware.StepFor(marker) is { } step) steps.Reach(step); }
             // Handing back works without a backend too: only Armoury Crate was ever switched off on such a device.
             if (!await (Backend?.SetOemSoftwareEnabledAsync(makerOn, scarlett, script, OnStep)
                 ?? ArmouryCrateServices.SetEnabledAsync(makerOn, scarlettWidget: !makerOn, script, OnStep)))
             {
+                if (renews) DebugLogger.Log("[Power] the helper was not renewed (the admin prompt was declined, or the handoff failed)");
                 if (access.Length > 0) FpsService.HandoffEnded(accessRun, finished: false);
                 return false;
             }
+            if (renews)
+                DebugLogger.Log("[Power] " + (HelperNeedsRenewal ? "the helper is still an older one after the handoff"
+                    : CanBoost ? $"the helper is renewed: power limits can boost now{(BoostsPluggedIn ? "" : ", on battery")}{(SettingsStore.Data.StopBoosting ? " (Stop boosting is on)" : "")}"
+                    : "the helper is renewed"));
             if (target == ControlSoftware.GHelper)
             {
                 // Still G-Helper's step: the handoff only asked its task to start it.
@@ -531,6 +537,13 @@ namespace Scarlett.Services.Power
         /// from Scarlett 0.2.4): choosing Scarlett again under Performance control runs the handoff again to renew it.
         /// </summary>
         internal static bool HelperNeedsRenewal => Supported && ScarlettControl && Backend?.HelperOutdated == true;
+
+        /// <summary>
+        /// Power limits don't boost yet, only because the helper is an older one: Settings → Performance and Scarlett's menu say
+        /// so at the power levels, and one press there renews it (the same switch as choosing Scarlett again).
+        /// </summary>
+        internal static bool BoostWaitsForHelper =>
+            HelperRenewal.BoostWaits(ExperimentalFeatures.Channel, HelperNeedsRenewal, SettingsStore.Data.StopBoosting);
 
         /// <summary>Retaking control only makes sense while Scarlett has it, on a device it can control.</summary>
         private static bool CanRetake => Supported && ScarlettControl;
@@ -1079,6 +1092,9 @@ namespace Scarlett.Services.Power
 
         /// <summary>Power limits can boost on this device, so Stop boosting is offered. Not on one whose maker's limits aren't known, and on the Experimental channel only. Any thread.</summary>
         internal static bool CanBoost => Backend?.CanBoost == true;
+
+        /// <summary>Limits boost while plugged in too, not on battery only.</summary>
+        internal static bool BoostsPluggedIn => Backend?.BoostsPluggedIn != false;
 
         /// <summary>The maker's own software, whoever has the device now ("Armoury Crate", "Legion Space").</summary>
         internal static string MakersSoftware => Backend?.OemSoftware ?? "Armoury Crate";

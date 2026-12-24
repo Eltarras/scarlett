@@ -221,6 +221,8 @@ namespace Scarlett.Services.Power
         public bool CanBoost => PowerBoost.Offered(ExperimentalFeatures.Channel)
             && LegionLink.Kind == LegionLinkKind.Helper && LegionLink.HelperAtLeast(LegionHelperProtocol.LimitsVersion);
 
+        public bool BoostsPluggedIn => LegionBoost.TableStandsOn(PowerSource.Plugged);
+
         /// <summary>Lenovo's own mode for a limit, or null for Custom mode (<see cref="LegionBoost.OwnMode"/>).</summary>
         private uint? OwnModeFor(Target target) =>
             LegionBoost.OwnMode(target.Level, target.Limits, MakersLimits(target.Source), LegionFirmware.FanChoice == LegionFanChoices.Automatic);

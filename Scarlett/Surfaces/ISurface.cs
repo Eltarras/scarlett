@@ -354,6 +354,12 @@ namespace Scarlett.Surfaces
         /// <summary>The frame counter's one-time setup.</summary>
         void RunFpsSetup();
 
+        /// <summary>
+        /// Update Scarlett's helper so that power limits can boost: the switch to Scarlett under Performance control, run
+        /// again (one admin prompt). Only ever on a press.
+        /// </summary>
+        void UpdatePowerHelper();
+
         /// <summary>The shell's page is shown (not first-run setup, the update screen or Xbox mode setup in its place).</summary>
         bool ShellVisible { get; }
 
