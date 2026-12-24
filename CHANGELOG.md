@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: download mode could stop in the middle of a Steam download.** With a Steam game suspended, two questions
+  Steam didn't answer, even minutes apart on slow Wi-Fi, made Scarlett think Steam was holding the download back. The
+  device went to sleep with the download half done. A missed answer no longer counts. When Steam really holds a download
+  back for a suspended game, Scarlett asks it to go on before it lets the device sleep, and asks again after a sleep.
+  Seen on a Legion Go 2; the fix is not tried on a handheld yet.
+
 - **Fixed: small movements didn't bring the hidden mouse pointer back.** Scarlett puts the pointer away in a corner of the
   screen while you use the controller, and put it back there after every small movement. Now small movements add up, in
   every direction, and the pointer comes back where it was before. Gyro aiming and a mouse's jitter still don't bring it
