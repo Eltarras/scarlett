@@ -48,6 +48,12 @@ namespace Scarlett.Services
             return seen;
         }
 
+        /// <summary>Every controller's latest state.</summary>
+        public IReadOnlyCollection<PadReading> Values => _readings.Values;
+
+        /// <summary>What a controller last showed. False before its first report.</summary>
+        public bool Last(IntPtr device, out PadReading reading) => _readings.TryGetValue(device, out reading);
+
         /// <summary>A controller is gone: nothing it last showed stays down.</summary>
         public void Forget(IntPtr device) => _readings.Remove(device);
 

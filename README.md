@@ -264,7 +264,8 @@ What is missing:
 - **Detached controllers** on the Legion Go and Legion Go 2. Nothing is known yet about how Legion L and
   Legion R behave when the controllers are off the tablet.
 - **Lenovo's thermal modes.** Scarlett's power levels are watt limits in Lenovo's Custom mode, not Lenovo's own
-  Quiet, Balanced and Performance modes with their boosts, so the power button shows purple.
+  Quiet, Balanced and Performance modes with their boosts, so the power button shows purple. On the Experimental
+  channel an unchanged level runs in Lenovo's own mode on battery.
 - **Fan curves on the Legion Go and Legion Go 2**, and a fan speed reading on the original Legion Go.
 - **The Legion Go S's higher limits.** It is capped at 30 W until its real ceiling is confirmed.
 - **The Command Center widget in Game Bar** still shows the Ally's power mode names.
@@ -338,6 +339,7 @@ From 0.2.9, the Experimental channel adds:
 
 - a Steam account per game
 - Discord tiles in Quick access
+- showing the game you play on your Discord profile, if you say yes to it
 - the Xbox button opening Quick access on a living-room PC
 - the set-up that lets Scarlett use the Xbox button on the Xbox Allys
 - Rest while playing
@@ -346,6 +348,13 @@ From 0.2.9, the Experimental channel adds:
 - Steam messages on the Friends page
 - Epic messages on the Friends page
 - Quicker trackpad on the Legion Go 2
+- palm rejection on the Legion Go 2's trackpad, which only counts for now
+- power limits that boost for a short while, based on Armoury Crate and Legion Space, with Stop boosting to hold them.
+  The power levels then also use the maker's own watts: on the ROG Ally models Turbo is higher plugged in (30 or 35 W),
+  and the ROG Xbox Ally's levels are 6, 15 and 20 W
+- Quick launch: more power while a game starts
+- Preload game launchers: Steam and others started quietly after Scarlett
+- games that update by themselves while you charge (off until you turn it on)
 
 The overlay's frame time graph, experimental in 0.2.8, is on both channels from 0.2.9.
 

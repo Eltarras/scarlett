@@ -62,8 +62,8 @@ namespace Scarlett.Tests
         private static TimeSpan S(double seconds) => TimeSpan.FromSeconds(seconds);
 
         private static ApplyStep Decide(int target, bool dynamic, int applied, bool appliedDynamic, double sinceApply = 1,
-            bool sameSource = true, bool sameLevel = true) =>
-            PowerApply.Decide(target, sameSource, sameLevel, dynamic, applied, appliedDynamic, S(sinceApply), Enforce);
+            bool sameSource = true, bool sameLevel = true, bool sameLimits = true) =>
+            PowerApply.Decide(target, sameSource, sameLevel, sameLimits, dynamic, applied, appliedDynamic, S(sinceApply), Enforce);
 
         [Fact]
         public void LeavingAWayIsAFullApplyEvenAtTheSameWatts()
@@ -110,6 +110,13 @@ namespace Scarlett.Tests
             Assert.Equal(new ApplyStep(true, true, false, false), Decide(17, false, 13, false));
             Assert.Equal(new ApplyStep(true, true, false, false), Decide(13, false, 13, false, sameLevel: false));
             Assert.Equal(new ApplyStep(true, true, false, false), Decide(0, false, 13, false)); // back to the maker's software
+        }
+
+        [Fact]
+        public void StoppingTheBoostIsWrittenAtOnceAtTheSameWatts()
+        {
+            // 13/19/23 becomes 13/13/13: the watts are the same, and waiting for the next routine write would leave the boost on.
+            Assert.Equal(new ApplyStep(true, true, false, false), Decide(13, false, 13, false, sinceApply: 0, sameLimits: false));
         }
 
         [Fact]
