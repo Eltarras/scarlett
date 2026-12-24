@@ -123,16 +123,98 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal static bool ThirdPartyHasButtons => _thirdPartyButtons;
 
+        /// <summary>The last status seen once the control apps had been looked for; null before that.</summary>
+        private static volatile ControlStatus? _seenStatus;
+        /// <summary>A switch of control to Armoury Crate is under way and it gets the buttons: from before its services start until the switch ends.</summary>
+        private static volatile bool _handingButtons;
+        private static bool _makerButtonsLogged;
+
+        /// <summary>
+        /// Armoury Crate has the buttons, because the player chose that and it is in control: Scarlett writes nothing to
+        /// the controller chip (<see cref="ControlSoftware.MakerHasButtons"/>). Read on any thread.
+        /// </summary>
+        internal static bool MakerHasButtons => GameControllerMapping.HardwareRemappingAvailable && (_handingButtons
+            || ControlSoftware.MakerHasButtons(SettingsStore.Data.ArmouryCrateHasButtons, ScarlettControl, _seenStatus));
+
+        /// <summary>Another app has the controller's button mapping: a third-party one in control, or Armoury Crate by choice.</summary>
+        internal static bool AppHasMapping => ThirdPartyHasButtons || MakerHasButtons;
+
+        /// <summary>Who controls the buttons, for Settings → Controller (<see cref="ControlSoftware.ButtonsOwner"/>).</summary>
+        internal static (string? App, bool CanChoose) ButtonsOwner =>
+            ControlSoftware.ButtonsOwner(ControlStatus, SettingsStore.Data.ArmouryCrateHasButtons);
+
+        /// <summary>There is a choice to show: an Ally whose chip Scarlett writes, with Armoury Crate on it.</summary>
+        internal static bool ButtonsOwnerShown => GameControllerMapping.HardwareRemappingAvailable
+            && ControlApps.Current.Any(app => app.Maker && (app.Installed || app.Running));
+
+        /// <summary>
+        /// The player chose who controls the buttons. The save has the controller mapping look again (GameControllerMapping):
+        /// it takes Scarlett's mapping off the chip once, or writes it again.
+        /// </summary>
+        internal static void SetArmouryCrateHasButtons(bool on)
+        {
+            if (SettingsStore.Data.ArmouryCrateHasButtons == on) return;
+            SettingsStore.Data.ArmouryCrateHasButtons = on;
+            GameControllerMapping.GiveBackOwed = on;
+            DebugLogger.Log($"[Power] the buttons are to be controlled by {(on ? "Armoury Crate while it is in control" : "Scarlett")}");
+            SettingsStore.Save();
+            LogMakerButtons();
+        }
+
+        private static void LogMakerButtons()
+        {
+            bool now = MakerHasButtons;
+            if (now == _makerButtonsLogged) return;
+            _makerButtonsLogged = now;
+            DebugLogger.Log(now ? "[Power] Armoury Crate has the buttons: nothing is written to the controller"
+                : "[Power] the button mapping is no longer left to Armoury Crate");
+        }
+
         private static void UpdateButtonRule(ControlStatus status)
         {
+            bool had = AppHasMapping;
+            if (ControlApps.Looked) _seenStatus = status;
             bool now = ControlSoftware.ThirdPartyHasButtons(status);
-            if (now == _thirdPartyButtons) return;
-            _thirdPartyButtons = now;
-            DebugLogger.Log(now
-                ? $"[Power] {status.Owner.Name} is in control: the Library button and the button mapping are left to it"
-                : "[Power] the Library button and the button mapping are Scarlett's again");
-            // Scarlett's mapping goes back on the controller; while the app had it, nothing was written.
-            if (!now) GameControllerMapping.Rewrite();
+            if (now != _thirdPartyButtons)
+            {
+                _thirdPartyButtons = now;
+                DebugLogger.Log(now
+                    ? $"[Power] {status.Owner.Name} is in control: the Library button and the button mapping are left to it"
+                    : "[Power] the Library button is Scarlett's again" + (MakerHasButtons ? "" : ", and so is the button mapping"));
+            }
+            LogMakerButtons();
+            // Armoury Crate got the buttons or lost them: the chip, and the keys Scarlett types with it, follow. After a
+            // third-party app only the chip has to be written: Scarlett's keys stayed as they were.
+            if (!GameControllerMapping.FollowMaker() && had && !AppHasMapping) GameControllerMapping.Rewrite();
+        }
+
+        /// <summary>
+        /// A switch to Armoury Crate, which gets the buttons: take Scarlett's mapping off the controller now, before its
+        /// services start and write their own, and write nothing after it. <see cref="EndHandingButtons"/> ends it.
+        /// </summary>
+        private static void BeginHandingButtons()
+        {
+            if (_handingButtons) return;
+            _handingButtons = true;
+            GameControllerMapping.GiveBack(handover: true);
+        }
+
+        /// <summary>The switch ended: from here the status says who has the buttons. After one that failed Scarlett's mapping is written again.</summary>
+        private static void EndHandingButtons()
+        {
+            if (!_handingButtons) return;
+            void End()
+            {
+                // In this order: this look still counts the buttons as handed over, so FollowMaker below sees them come
+                // back after a switch that failed.
+                CheckControlStatus();
+                _handingButtons = false;
+                LogMakerButtons();
+                GameControllerMapping.FollowMaker();
+                // After a switch that failed the status reads as before, but the pages were told Armoury Crate has the buttons.
+                ControlStatusChanged?.Invoke();
+            }
+            if (_gameDispatcher?.TryEnqueue(End) != true) _handingButtons = false;
         }
 
         private static bool _launcherInFront;
@@ -350,7 +432,11 @@ namespace Scarlett.Services.Power
         {
             await ControlChange.WaitAsync();
             try { return await SwitchAsync(target, force: false, progress, again); }
-            finally { ControlChange.Release(); }
+            finally
+            {
+                EndHandingButtons();
+                ControlChange.Release();
+            }
         }
 
         /// <summary>
@@ -432,7 +518,12 @@ namespace Scarlett.Services.Power
             bool renews = scarlett && HelperNeedsRenewal;
             DebugLogger.Log($"[Power] handing control from {(ScarlettControl ? "Scarlett" : owner.Name)} to {(scarlett ? "Scarlett" : into.Name)}{(renews ? ", which renews its helper" : "")}");
             steps.Reach(ControlSwitchStep.Approve);
-            void OnStep(string marker) { if (ControlSoftware.StepFor(marker) is { } step) steps.Reach(step); }
+            bool givesButtons = makerOn && SettingsStore.Data.ArmouryCrateHasButtons && GameControllerMapping.HardwareRemappingAvailable;
+            void OnStep(string marker)
+            {
+                if (givesButtons && ControlSoftware.BeforeMakerStarts(marker)) BeginHandingButtons();
+                if (ControlSoftware.StepFor(marker) is { } step) steps.Reach(step);
+            }
             // Handing back works without a backend too: only Armoury Crate was ever switched off on such a device.
             if (!await (Backend?.SetOemSoftwareEnabledAsync(makerOn, scarlett, script, OnStep)
                 ?? ArmouryCrateServices.SetEnabledAsync(makerOn, scarlettWidget: !makerOn, script, OnStep)))
@@ -445,6 +536,12 @@ namespace Scarlett.Services.Power
                 DebugLogger.Log("[Power] " + (HelperNeedsRenewal ? "the helper is still an older one after the handoff"
                     : CanBoost ? $"the helper is renewed: power limits can boost now{(BoostsPluggedIn ? "" : ", on battery")}{(SettingsStore.Data.StopBoosting ? " (Stop boosting is on)" : "")}"
                     : "the helper is renewed"));
+            // Its services have started: from here nothing may be written over their mapping, whatever OnStep saw.
+            if (givesButtons)
+            {
+                AllyController.LeftToMaker = true;
+                _handingButtons = true;
+            }
             if (target == ControlSoftware.GHelper)
             {
                 // Still G-Helper's step: the handoff only asked its task to start it.
@@ -454,7 +551,8 @@ namespace Scarlett.Services.Power
             if (endsGHelper && AllyModel.Current != null)
             {
                 steps.Reach(ControlSwitchStep.Controls);
-                await ResetAllyControlsAsync("G-Helper was ended");
+                // Armoury Crate is running by now and sets the controls itself when it has the buttons.
+                if (!givesButtons) await ResetAllyControlsAsync("G-Helper was ended");
             }
             steps.Reach(ControlSwitchStep.Finish);
             SettingsStore.Data.ScarlettPowerControl = scarlett;
@@ -509,6 +607,8 @@ namespace Scarlett.Services.Power
         private static async Task ResetAllyControlsAsync(string why)
         {
             if (AllyModel.Current == null) return;
+            // Nothing is written to the controller before first-run setup is finished; finishing it sets the mode and the mapping.
+            if (!SettingsStore.Data.OnboardingCompleted) { DebugLogger.Log($"[Power] {why}: the controls are left as they are until setup is finished"); return; }
             await Task.Run(() =>
             {
                 try
@@ -619,10 +719,20 @@ namespace Scarlett.Services.Power
             try
             {
                 if (ScarlettControl) return false;
-                bool ok = await (Backend?.SetOemSoftwareEnabledAsync(true, scarlett: false, others: "")
-                    ?? ArmouryCrateServices.SetEnabledAsync(true, scarlettWidget: false));
+                bool givesButtons = SettingsStore.Data.ArmouryCrateHasButtons && GameControllerMapping.HardwareRemappingAvailable;
+                void OnStep(string marker)
+                {
+                    if (givesButtons && ControlSoftware.BeforeMakerStarts(marker)) BeginHandingButtons();
+                }
+                bool ok = await (Backend?.SetOemSoftwareEnabledAsync(true, scarlett: false, others: "", OnStep)
+                    ?? ArmouryCrateServices.SetEnabledAsync(true, scarlettWidget: false, onStep: OnStep));
                 DebugLogger.Log($"[Power] turning {OemSoftware} back on after an unfinished switch: {(ok ? "done" : "failed")}");
                 if (!ok) return false;
+                if (givesButtons)
+                {
+                    AllyController.LeftToMaker = true;
+                    _handingButtons = true;
+                }
                 Backend?.ControlChanged();
                 await ControlApps.RefreshAsync();
                 Reapply();
@@ -630,7 +740,11 @@ namespace Scarlett.Services.Power
                 _gameDispatcher?.TryEnqueue(() => CheckControlStatus(switched: true));
                 return true;
             }
-            finally { ControlChange.Release(); }
+            finally
+            {
+                EndHandingButtons();
+                ControlChange.Release();
+            }
         }
 
         private static string ManualKey(Game? g, PowerSource s) => ProfileKey(g?.Key, s);

@@ -140,6 +140,12 @@ namespace Scarlett.Models
         public Dictionary<string, int> GameVibration { get; set; } = new();
         /// <summary>The back buttons start as D-pad left / right, as Armoury Crate had them.</summary>
         public bool BackButtonsSeeded { get; set; }
+        /// <summary>
+        /// On an Ally: Armoury Crate controls the buttons whenever it has performance control, so Scarlett writes nothing
+        /// to the controller chip then (PowerService.MakerHasButtons). Off by default: Scarlett's maps apply.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool ArmouryCrateHasButtons { get; set; }
         /// <summary>The Ally's stick lighting (AllyLighting). Null until the user changes it: Scarlett leaves the lights alone till then.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public StickLighting? StickLighting { get; set; }

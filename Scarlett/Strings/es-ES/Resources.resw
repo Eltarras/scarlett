@@ -6135,4 +6135,64 @@
     <value>La actualización está en pausa. Reanúdala y podrás jugar cuando termine.</value>
     <comment>Under the game's title on its page while its update is paused half-way. The Resume button is below.</comment>
   </data>
+  <data name="ButtonControl" xml:space="preserve">
+    <value>Control de los botones</value>
+    <comment>ControllerPages.Owner.cs — the entry under the controller picture and its page: whether Scarlett or Armoury Crate controls the controller's buttons</comment>
+  </data>
+  <data name="WhoControlsTheButtons" xml:space="preserve">
+    <value>Quién controla los botones</value>
+    <comment>ControllerPages.Owner.cs — heading over the choice between Scarlett and Armoury Crate</comment>
+  </data>
+  <data name="ScarlettControlsButtonsDescription" xml:space="preserve">
+    <value>Se aplican los mapas del mando, los botones traseros, los gatillos y la vibración de Scarlett, también mientras Armoury Crate tiene el control del rendimiento.</value>
+    <comment>ControllerPages.Owner.cs — under the choice Scarlett (the default)</comment>
+  </data>
+  <data name="ArmouryCrateControlsButtonsDescription" xml:space="preserve">
+    <value>Mientras Armoury Crate tiene el control del rendimiento, Scarlett le deja los botones, los botones traseros, los gatillos, las zonas muertas de los sticks y la vibración. Los mapas del mando de Scarlett, los mapas por juego, las teclas de los botones traseros y las funciones secundarias no hacen nada entonces. Se conservan para cuando vuelvas a Scarlett.</value>
+    <comment>ControllerPages.Owner.cs — under the choice Armoury Crate</comment>
+  </data>
+  <data name="ArmouryCrateButtonsNotBack" xml:space="preserve">
+    <value>Si los botones no están como los configuraste en Armoury Crate, inicia un juego o cambia el modo de control en su Command Center. Si no sirve, reinicia el dispositivo.</value>
+    <comment>ControllerPages.Owner.cs — under Armoury Crate while it is chosen. Control mode is the name Armoury Crate uses in its own Command Center</comment>
+  </data>
+  <data name="ButtonsNeedArmouryCrateInControl" xml:space="preserve">
+    <value>Armoury Crate no tiene el control del rendimiento, así que los botones son de Scarlett. Para elegir Armoury Crate aquí, cédeselo antes en Ajustes → Rendimiento.</value>
+    <comment>ControllerPages.Owner.cs — why Armoury Crate can't be chosen while it doesn't have performance control</comment>
+  </data>
+  <data name="ButtonsHeldByApp0" xml:space="preserve">
+    <value>{0} tiene los botones mientras controla este dispositivo.</value>
+    <comment>ControllerPages.Owner.cs — {0} is G-Helper or Handheld Companion</comment>
+  </data>
+  <data name="ArmouryCrateHasTheButtons" xml:space="preserve">
+    <value>Armoury Crate controla los botones</value>
+    <comment>ControllerMapEditor.cs — above the controller picture while Armoury Crate controls the buttons</comment>
+  </data>
+  <data name="SetInArmouryCrate" xml:space="preserve">
+    <value>Se define en Armoury Crate</value>
+    <comment>Controller panel, in-game menu — in place of a button's function or a trigger's setting while Armoury Crate controls the buttons</comment>
+  </data>
+  <data name="ButtonsSetInArmouryCrate" xml:space="preserve">
+    <value>Armoury Crate controla los botones, así que los ajustes de Scarlett para ellos no hacen nada. Cámbialo en Ajustes → Mando → Control de los botones.</value>
+    <comment>ControllerMap.cs, in-game menu — why a button, trigger, dead zone or vibration can't be changed while Armoury Crate controls the buttons. Button control is ButtonControl</comment>
+  </data>
+  <data name="SetupButtonsTitle" xml:space="preserve">
+    <value>¿Quién debe controlar los botones?</value>
+    <comment>OnboardingPage.xaml.cs — first-run setup on an Ally where Armoury Crate keeps performance control: the choice is Scarlett or Armoury Crate</comment>
+  </data>
+  <data name="SetupButtonsBody" xml:space="preserve">
+    <value>Armoury Crate conserva el control del rendimiento. Puedes cambiarlo más tarde en Ajustes → Mando → Control de los botones.</value>
+    <comment>OnboardingPage.xaml.cs — under SetupButtonsTitle. Button control is ButtonControl</comment>
+  </data>
+  <data name="SetupButtonsScarlettDescription" xml:space="preserve">
+    <value>Los mapas del mando de Scarlett, para todos los juegos y por juego, con tus propias funciones en los botones traseros.</value>
+    <comment>OnboardingPage.xaml.cs — under the choice Scarlett (preselected), one line</comment>
+  </data>
+  <data name="SetupButtonsArmouryCrateDescription" xml:space="preserve">
+    <value>Se queda tu configuración de Armoury Crate, con sus atajos de los botones traseros. Los mapas del mando de Scarlett no hacen nada.</value>
+    <comment>OnboardingPage.xaml.cs — under the choice Armoury Crate, one line. Paddle shortcuts: what a button does while a back paddle is held</comment>
+  </data>
+  <data name="ButtonsArmouryCrateOff" xml:space="preserve">
+    <value>Armoury Crate está apagado, así que los botones son de Scarlett. Para encenderlo, elige Scarlett en Ajustes → Rendimiento → Control del rendimiento y luego otra vez Armoury Crate.</value>
+    <comment>ControllerPages.Owner.cs — why Armoury Crate can't be chosen while its services are switched off. The path is Settings, Performance, PerformanceControl</comment>
+  </data>
 </root>

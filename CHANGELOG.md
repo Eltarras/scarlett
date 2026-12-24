@@ -5,6 +5,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **ROG Ally: give the buttons back to Armoury Crate.** With Armoury Crate in control of performance, Scarlett still
+  wrote its own button mapping to the controller, so the back paddles and buttons did what Scarlett has for them
+  rather than what was set in Armoury Crate. That stays the default, and Settings → Controller now has **Button
+  control**, where you can choose Armoury Crate instead. Scarlett then no longer sets the controller up: no buttons,
+  paddles, triggers, stick dead zones or vibration. Its controller maps, per-game maps, paddle keys and secondary
+  functions do nothing meanwhile, the pages say so, and everything is kept for when you switch back. Choosing Armoury
+  Crate puts the controller's own mapping back once. If your Armoury Crate layout isn't there straight away, start a
+  game or switch Control mode in its Command Center, or restart the device. While Scarlett has performance control,
+  Armoury Crate is off and the buttons are Scarlett's. First-run setup asks this too when you keep Armoury Crate in
+  control. Also, Scarlett no longer changes the buttons before first-run setup is finished, and saving a setting no
+  longer sends it everything again. Not tried on a handheld yet.
+
 - **Lossless Scaling: LSFG 4.** With Lossless Scaling 3.3 or later, Scarlett keeps the LSFG version you chose there:
   changing frame generation no longer puts LSFG 4 back to 3. The in-game menu's Lossless Scaling card has a new row,
   **LSFG version**, and the Command Center tile shows the version ("LSFG 4 · 2×") and goes on to the other one after 4×.
