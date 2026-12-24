@@ -774,6 +774,13 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   that on show as Mouse controls with the layout **Same as desktop**. On Stable that switch stays as it was. Not tried
   on a handheld yet.
 
+- **ROG Ally: Mouse controls work beside Armoury Crate.** In a game you set to **Mouse controls** (its options, ≡ →
+  **Controls**) they now also work while Armoury Crate runs and has the controller. Everywhere else, on the
+  desktop, in apps and in other games, Armoury Crate keeps it as before. Handheld Companion, G-Helper or Legion Space
+  with the controller still keeps them off, and the game's Controls row now says which app it is. Not tried on an Ally
+  yet. Reported by
+  [kyleconrad](https://github.com/kyleconrad) in [#385](https://github.com/Eltarras/scarlett/issues/385).
+
 - **Friends: Steam messages in Scarlett, if you turn them on (experimental).** **X** on a Steam friend opens
   the same conversation view as Xbox, with no web page in it. It is unofficial and Steam's terms don't allow it, so it is
   off until you turn it on: beside the friend, where Scarlett first says what that means, or under Settings → Accounts →

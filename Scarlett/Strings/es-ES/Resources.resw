@@ -1849,6 +1849,10 @@
   <data name="GyroUseDefaultDescription" xml:space="preserve"><value>Este juego vuelve a seguir los ajustes de giroscopio predeterminados.</value></data>
   <data name="GyroFollowsDefault" xml:space="preserve"><value>Sigue los ajustes predeterminados.</value></data>
   <data name="GyroOffWhile0HasController" xml:space="preserve"><value>Desactivado mientras {0} tiene el mando.</value></data>
+  <data name="DesktopOffWhile0ExceptGames" xml:space="preserve">
+    <value>Desactivado mientras {0} tiene el mando, salvo en los juegos con Controles de ratón.</value>
+    <comment>Keep the numbered placeholder. Settings → Desktop controls, under the switch; {0} is Armoury Crate; Mouse controls is the choice in a game's Controls page</comment>
+  </data>
   <data name="ChooseByKind" xml:space="preserve"><value>Por tipo</value></data>
   <data name="ControllerButtonDescription" xml:space="preserve"><value>Envía otro botón del mando en su lugar.</value></data>
   <data name="KeyboardKeyOrCombination" xml:space="preserve"><value>Tecla del teclado o combinación</value></data>

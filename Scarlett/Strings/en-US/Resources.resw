@@ -6550,6 +6550,10 @@
     <value>Off while {0} has the controller.</value>
     <comment>Controller panel — Gyro aiming switch, {0} = an app such as Armoury Crate or Handheld Companion</comment>
   </data>
+  <data name="DesktopOffWhile0ExceptGames" xml:space="preserve">
+    <value>Off while {0} has the controller, except in games set to Mouse controls.</value>
+    <comment>Keep the numbered placeholder. Settings → Desktop controls, under the switch; {0} is Armoury Crate; Mouse controls is the choice in a game's Controls page</comment>
+  </data>
   <data name="ChooseByKind" xml:space="preserve">
     <value>By kind</value>
     <comment>Controller panel — assign page section above Controller button / Keyboard / Windows action</comment>
