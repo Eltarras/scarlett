@@ -355,7 +355,8 @@
             </Grid>
 
             <!-- The picked game, where the window is wide enough for it (WindowPage.Game.cs). -->
-            <ScrollViewer x:Name="Details" Grid.Column="2" Width="272" Visibility="Collapsed" Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceSunken)}">
+            <!-- IsTabStop: a click beside its buttons stays with the panel, instead of giving the focus to the first of them (Enter would play). -->
+            <ScrollViewer x:Name="Details" IsTabStop="True" UseSystemFocusVisuals="False" Grid.Column="2" Width="272" Visibility="Collapsed" Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceSunken)}">
                 <StackPanel Padding="16" Spacing="8">
                     <Border Height="135" CornerRadius="{x:Bind t:Shape.CornerMedium}" Background="{x:Bind t:Palette.Paint(t:Palette.ArtPlaceholder)}">
                         <Image x:Name="DetailsArt" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -372,7 +373,7 @@
             </ScrollViewer>
 
             <!-- The picked game of the Store or Game Pass: every way to have it, and the button for the one that is picked. -->
-            <ScrollViewer x:Name="StoreDetails" Grid.Column="2" Width="272" Visibility="Collapsed" Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceSunken)}">
+            <ScrollViewer x:Name="StoreDetails" IsTabStop="True" UseSystemFocusVisuals="False" Grid.Column="2" Width="272" Visibility="Collapsed" Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceSunken)}">
                 <StackPanel Padding="16" Spacing="8">
                     <Border Height="135" CornerRadius="{x:Bind t:Shape.CornerMedium}" Background="{x:Bind t:Palette.Paint(t:Palette.ArtPlaceholder)}">
                         <Image x:Name="StoreArt" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
