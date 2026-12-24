@@ -71,6 +71,15 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ANewWakeGetsAFreshWaitAndRetryBudget()
+        {
+            var state = new Rules.State { SwitchOns = Rules.MaxSwitchOns, LeftOffSince = S(0) };
+            state.Woke();
+            Assert.Equal(Kind.LookAgain, Rules.Decide(state, S(100), false, true, false).Kind);
+            Assert.Equal(Kind.SwitchOn, Rules.Decide(state, S(108), false, true, false).Kind);
+        }
+
+        [Fact]
         public void AGamepadGoneAgainLaterGetsItsWholeWait()
         {
             var state = new Rules.State();

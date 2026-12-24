@@ -825,7 +825,7 @@ namespace Scarlett.Services
                     await Settle("switching the controller on");
                     var on = Stopwatch.StartNew();
                     await Task.Run(() => Handheld.Current.ControllerPower?.TurnOn(DispatcherPost.To(_ui)));
-                    DebugLogger.Log($"[QuickResume] switched the controller on for {entry.Name} in {on.ElapsedMilliseconds} ms (off since before sleep)");
+                    DebugLogger.Log($"[QuickResume] controller switch-on request for {entry.Name} took {on.ElapsedMilliseconds} ms (off since before sleep)");
                 }
                 else if (step == QuickResumeRules.ControllerStep.Reconnect && steamApp is { } app)
                 {

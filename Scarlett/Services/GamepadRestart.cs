@@ -238,7 +238,7 @@ namespace Scarlett.Services
             return code == 0;
         }
 
-        private static bool WaitFor(bool present, TimeSpan limit)
+        internal static bool WaitFor(bool present, TimeSpan limit)
         {
             var sw = Stopwatch.StartNew();
             while (true)
