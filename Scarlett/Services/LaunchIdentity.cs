@@ -63,12 +63,12 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// The exact programs a title added by hand runs as: the program it starts (a shortcut followed to its target) and
-        /// the one Scarlett saw it run as (<see cref="Game.RunsAs"/>). Empty for store games, which are known by folder.
+        /// The exact programs a title runs as: the program it starts (a shortcut followed to its target) and the one
+        /// Scarlett saw it run as (<see cref="Game.RunsAs"/>). A store game's launch target counts too, and a game a
+        /// launcher installed outside its store's folder is known by what it really runs as once Scarlett has seen it.
         /// </summary>
         public static IReadOnlyList<string> Programs(Game game, Func<string, string?>? resolveShortcut = null)
         {
-            if (game.Source != GameSource.Manual) return Array.Empty<string>();
             var programs = new List<string>(2);
             if (game.LaunchKind == LaunchKind.Exe)
             {
@@ -82,8 +82,10 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Whether a process (its program path and package family) belongs to the title. <paramref name="directory"/> and
-        /// <paramref name="programs"/> come from <see cref="InstallDir"/> and <see cref="Programs"/>.
+        /// Whether a process (its program path and package family) belongs to the title: its package family, its
+        /// exact programs, the program it was seen to run as (<see cref="Game.RunsAs"/>), or anything in its install
+        /// folder. Belonging is what a launch follows, what Quick Resume freezes and what closing takes; whether the
+        /// title is <em>still running</em> is the narrower question <see cref="IsRunning"/> answers.
         /// </summary>
         /// <param name="exactManual">
         /// For a title added by hand, count only its exact programs, not everything in its folder: the folder is wherever
@@ -94,10 +96,40 @@ namespace Scarlett.Services
         {
             if (family != null && PackageFamily(game) is string own && own.Equals(family, StringComparison.OrdinalIgnoreCase)) return true;
             if (path == null) return false;
+            if (Contains(programs, path)) return true;
+            if (exactManual && game.Source == GameSource.Manual) return false;
+            // A title Scarlett has seen run is known by that program too, wherever it runs from: a game a launcher
+            // installed outside its store's folder. The game's current RunsAs is compared, not just the caller's list:
+            // a launch freezes its programs before the game is seen and learns what it runs as while it watches — a
+            // game that restarts its own process (the Witcher 3's does) is then known by it.
+            if (!string.IsNullOrEmpty(game.RunsAs) && path.Equals(game.RunsAs, StringComparison.OrdinalIgnoreCase)) return true;
+            return directory != null && path.StartsWith(directory, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Whether a process is the title itself running — the narrower question <see cref="Matches"/> is not, since it
+        /// also takes in the launchers and helpers that belong to the title. Once Scarlett has seen the title run as a
+        /// program (<see cref="Game.RunsAs"/>), that program is the title running and folder-mates are not: a launcher
+        /// the client left in the folder (Silver Palace's is installed there) must not keep the title running after the
+        /// game closed. Otherwise the title is known by its programs and folder, as ever. Asked for Home's running list,
+        /// the hand-over's return to Home, and play time.
+        /// </summary>
+        public static bool IsRunning(Game game, string? directory, IReadOnlyList<string> programs, string? path, string? family, bool exactManual = false)
+        {
+            if (family != null && PackageFamily(game) is string own && own.Equals(family, StringComparison.OrdinalIgnoreCase)) return true;
+            if (path == null) return false;
+            if (!string.IsNullOrEmpty(game.RunsAs))
+                return path.Equals(game.RunsAs, StringComparison.OrdinalIgnoreCase);
+            if (exactManual && game.Source == GameSource.Manual)
+                return Contains(programs, path);
+            return Contains(programs, path) || (directory != null && path.StartsWith(directory, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static bool Contains(IReadOnlyList<string> programs, string path)
+        {
             for (int i = 0; i < programs.Count; i++)
                 if (path.Equals(programs[i], StringComparison.OrdinalIgnoreCase)) return true;
-            if (exactManual && game.Source == GameSource.Manual) return false;
-            return directory != null && path.StartsWith(directory, StringComparison.OrdinalIgnoreCase);
+            return false;
         }
 
         /// <summary>
@@ -127,6 +159,47 @@ namespace Scarlett.Services
             }
             foreach (var shared in sharedFolders)
                 if (shared.Length > 0 && folder.Equals(shared.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// The install folder of a store client, from the folder one of its programs runs from: the client's own helpers
+        /// run from there or below — a CEF subprocess deep in its binaries, a shader-cache replay in its root. The walk
+        /// up stops below a folder many programs share (Program Files, the user's profile), so the folder is the client's
+        /// own tree and not the whole of Program Files. Null when the program's folder is unknown or is itself one many
+        /// programs share: there is no tree of its own to tell.
+        /// </summary>
+        public static string? ClientInstallFolder(string? programDir, Func<string, bool> shared)
+        {
+            if (string.IsNullOrEmpty(programDir)) return null;
+            var dir = programDir.TrimEnd('\\');
+            if (dir.Length == 0 || shared(dir)) return null;
+            string root = dir;
+            while (true)
+            {
+                var parent = Path.GetDirectoryName(root);
+                if (string.IsNullOrEmpty(parent)) break;
+                parent = parent.TrimEnd('\\');
+                if (parent.Length <= 2 /* a drive root */ || shared(parent)) break;
+                root = parent;
+                if (root.Length <= 2) break;
+            }
+            return root.EndsWith("\\", StringComparison.Ordinal) ? root : root + "\\";
+        }
+
+        /// <summary>
+        /// Whether a process is one of a store client's own helpers — a CEF subprocess deep in the client's binaries, a
+        /// shader-cache replay in its root — to be left out of the launch's family: it must be a direct child of a
+        /// client, run from the client's own install tree (<see cref="ClientInstallFolder"/>), and not belong to the
+        /// title. A game — a Steam title in steamapps\common, one under a publisher's client folder — or an external
+        /// launcher the client started, belongs by folder or by what it runs as, and is followed wherever it runs.
+        /// </summary>
+        public static bool IsClientHelper(string? path, uint parentPid, ISet<uint> clientPids, List<string>? clientFolders, bool belongsToTitle)
+        {
+            if (belongsToTitle || clientFolders == null || parentPid == 0 || !clientPids.Contains(parentPid)) return false;
+            if (string.IsNullOrEmpty(path)) return false;
+            foreach (var folder in clientFolders)
+                if (path.StartsWith(folder, StringComparison.OrdinalIgnoreCase)) return true;
             return false;
         }
     }

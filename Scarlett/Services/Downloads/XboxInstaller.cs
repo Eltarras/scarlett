@@ -15,7 +15,16 @@ namespace Scarlett.Services.Downloads
     /// </summary>
     internal sealed class XboxInstaller : IInstaller
     {
+        /// <summary>The install in Windows' queue; null before it is there, and between the games of a bundle.</summary>
         private AppInstallItem? _item;
+        private readonly PauseGate _pause = new();
+        /// <summary>Windows has said the item is paused since the last <see cref="Pause"/>.</summary>
+        private bool _pauseSeen;
+        private DateTime _resumedAt;
+
+        /// <summary>How long after resuming Windows may still say paused: taken for a pause, that would start the next download too.</summary>
+        private static readonly TimeSpan ResumeTakes = TimeSpan.FromSeconds(10);
+
         public bool CanPause => true;
 
         /// <summary>How long an install may wait in Windows' queue while another item there has failed.</summary>
@@ -69,10 +78,15 @@ namespace Scarlett.Services.Downloads
                 throw new InvalidOperationException(L10n.Get("StoreWonTInstallThisGame"));
             }
 
+            // Paused before there was anything for Windows to pause.
+            await _pause.WaitAsync(() => job.State = DownloadState.Paused, ct);
             var options = new AppInstallOptions { CompletedInstallToastNotificationMode = AppInstallationToastNotificationMode.NoToast };
             var items = await manager.StartProductInstallAsync(productId, "", "Scarlett", "", options);
             _item = items.FirstOrDefault() ?? throw new InvalidOperationException(L10n.Get("TheStoreDidnTStartTheInstall"));
             DebugLogger.Log($"[Xbox] install started: {_item.ProductId} {_item.PackageFamilyName} ({items.Count} items)");
+            // Canceled or paused while Windows was being asked.
+            if (ct.IsCancellationRequested) { _item.Cancel(); ct.ThrowIfCancellationRequested(); }
+            if (_pause.Paused) PauseItem();
 
             var lastBytes = 0UL;
             var lastTime = DateTime.UtcNow;
@@ -93,9 +107,24 @@ namespace Scarlett.Services.Downloads
                     lastTime = now;
                 }
                 if (s.InstallState != AppInstallState.Pending) waitingSince = now;
+                if (_pause.Paused && s.InstallState is AppInstallState.Pending or AppInstallState.Starting or AppInstallState.AcquiringLicense
+                    or AppInstallState.Downloading or AppInstallState.ReadyToDownload)
+                {
+                    if (_pauseSeen) _pause.Resume(); // it was paused, and set going again from the Xbox app
+                    else
+                    {
+                        PauseItem(); // not taken yet
+                        job.State = DownloadState.Paused;
+                        waitingSince = now;
+                        report();
+                        await Task.Delay(1000, ct);
+                        continue;
+                    }
+                }
                 switch (s.InstallState)
                 {
                     case AppInstallState.Completed:
+                        _item = null;
                         DebugLogger.Log($"[Xbox] installed {productId}");
                         return true;
                     case AppInstallState.Canceled:
@@ -109,7 +138,8 @@ namespace Scarlett.Services.Downloads
                         throw new InstallFailedException(DownloadFailure.DiskSpace,
                             DownloadFailures.DiskSpace(s.DownloadSizeInBytes > 0 ? (double)s.DownloadSizeInBytes : null, null));
                     case AppInstallState.Paused or AppInstallState.PausedLowBattery or AppInstallState.PausedWiFiRequired or AppInstallState.PausedWiFiRecommended:
-                        job.State = DownloadState.Paused;
+                        _pauseSeen = true;
+                        if (_pause.Paused || now - _resumedAt > ResumeTakes) job.State = DownloadState.Paused;
                         break;
                     case AppInstallState.Installing or AppInstallState.RestoringData:
                         job.State = DownloadState.Installing;
@@ -167,8 +197,29 @@ namespace Scarlett.Services.Downloads
             _ => L10n.Format("StoreError0x0", hresult?.ToString("X8")),
         };
 
-        public void Pause(DownloadJob job) => _item?.Pause();
-        public void Resume(DownloadJob job) => _item?.Restart();
+        public void Pause(DownloadJob job)
+        {
+            _pauseSeen = false;
+            _pause.Pause();
+            PauseItem();
+        }
+
+        private void PauseItem()
+        {
+            try { _item?.Pause(); }
+            catch (Exception ex) { DebugLogger.Log($"[Xbox] pause failed: 0x{ex.HResult:X8} {ex.Message}"); }
+        }
+
+        public void Resume(DownloadJob job)
+        {
+            _pause.Resume();
+            _resumedAt = DateTime.UtcNow;
+            // The queue calls this as another download ends: Windows refusing (the item just cancelled in the Xbox app) must
+            // not end that one's own finish. The poll shows it paused again.
+            try { _item?.Restart(); }
+            catch (Exception ex) { DebugLogger.Log($"[Xbox] resume failed: 0x{ex.HResult:X8} {ex.Message}"); }
+        }
+
         public void Cancel(DownloadJob job) => _item?.Cancel();
     }
 }

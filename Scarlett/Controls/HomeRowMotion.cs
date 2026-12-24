@@ -22,7 +22,7 @@ namespace Scarlett.Controls
         // An ease ends once e^-Settle of the way is left: about a tenth of a pixel in a thousand.
         private const double Settle = 9;
         // Starting an animation costs by the key frame, and a press starts several: no more of them than the curve needs.
-        private const int Steps = 12, FollowSteps = 32;
+        private const int Steps = 12;
 
         private const string Width = "(me.cw + me.dw * me.f)", Height = "(me.ch + me.dh * me.f)";
         // To whole screen pixels, as XAML's layout rounds an element's size.
@@ -33,8 +33,7 @@ namespace Scarlett.Controls
         private readonly CompositionPropertySet _row;
         private readonly ExpressionAnimation _first, _next, _place, _size, _right, _bottom, _fade, _scaled, _unscaled;
         private readonly Dictionary<double, ScalarKeyFrameAnimation> _eases = new();
-        private Vector4KeyFrameAnimation? _follow;
-        private (double Tile, double Scroll, double Ring) _followSpeeds;
+        private readonly Dictionary<double, Vector4KeyFrameAnimation> _glides = new();
         private float _left = float.NaN, _scale = float.NaN, _lead = float.NaN;
 
         /// <summary>One tile's numbers: how far it has grown, its two sizes, and where the tiles before it put it.</summary>
@@ -191,14 +190,34 @@ namespace Scarlett.Controls
             set.StartAnimation(name, ease);
         }
 
-        /// <summary>
-        /// The row's ease as key frames: from wherever the value is when it starts, e^(-speed·t) of the way left after t.
-        /// Between key frames a cubic matched to the curve's slope at both ends keeps to it.
-        /// </summary>
+        /// <summary>A tile's or the scroll's ease (<see cref="Curve"/>), kept by speed.</summary>
         private ScalarKeyFrameAnimation Ease(double speed)
         {
             if (_eases.TryGetValue(speed, out var ease)) return ease;
             ease = _compositor.CreateScalarKeyFrameAnimation();
+            Curve(ease, speed);
+            return _eases[speed] = ease;
+        }
+
+        /// <summary>
+        /// The ring's ease, kept by speed: straight from wherever it is (x, y, width, height) to where the focused tile will rest ("to").
+        /// It doesn't chase the tile, which is still growing and scrolling on the way: that took the ring down to the
+        /// small tile's size and back on every press. Between two tiles of one size its own size never changes.
+        /// </summary>
+        internal Vector4KeyFrameAnimation Glide(double speed)
+        {
+            if (_glides.TryGetValue(speed, out var glide)) return glide;
+            glide = _compositor.CreateVector4KeyFrameAnimation();
+            Curve(glide, speed);
+            return _glides[speed] = glide;
+        }
+
+        /// <summary>
+        /// The row's ease as key frames: from wherever the value is when it starts, e^(-speed·t) of the way left after t.
+        /// Between key frames a cubic matched to the curve's slope at both ends keeps to it.
+        /// </summary>
+        private void Curve(KeyFrameAnimation ease, double speed)
+        {
             double duration = Settle / speed;
             ease.Duration = TimeSpan.FromSeconds(duration);
             double before = 0;
@@ -213,7 +232,6 @@ namespace Scarlett.Controls
                 ease.InsertExpressionKeyFrame((float)at, value, curve);
                 before = at;
             }
-            return _eases[speed] = ease;
         }
 
         // Key frames sit close together at the start, where the value moves fastest.
@@ -224,33 +242,6 @@ namespace Scarlett.Controls
         {
             string digits = value.ToString("0.############", CultureInfo.InvariantCulture);
             return value < 0 ? "(" + digits + ")" : digits;
-        }
-
-        /// <summary>
-        /// The ring's ease. The ring closes in on the focused tile at its own speed while the tile is itself still moving:
-        /// growing at the tiles' speed and sliding with the scroll. Given how far the tile ("tile") and the scroll
-        /// ("scroll") have left to go when it starts and where the tile ends up ("to"), this is the path that gives,
-        /// from wherever the ring is when it starts.
-        /// </summary>
-        internal Vector4KeyFrameAnimation Follow(double tileSpeed, double scrollSpeed, double ringSpeed)
-        {
-            if (_follow != null && _followSpeeds == (tileSpeed, scrollSpeed, ringSpeed)) return _follow;
-            var follow = _compositor.CreateVector4KeyFrameAnimation();
-            double duration = Settle / Math.Min(tileSpeed, Math.Min(scrollSpeed, ringSpeed));
-            follow.Duration = TimeSpan.FromSeconds(duration);
-            var linear = _compositor.CreateLinearEasingFunction();
-            for (int i = 1; i <= FollowSteps; i++)
-            {
-                double at = Progress(i, FollowSteps), time = duration * at;
-                double own = Math.Exp(-ringSpeed * time);
-                string value = i == FollowSteps ? "to" :
-                    "to + tile * " + Number(Lag(tileSpeed, ringSpeed, time, own)) +
-                    " + scroll * " + Number(Lag(scrollSpeed, ringSpeed, time, own)) +
-                    " + (this.StartingValue - to) * " + Number(own);
-                follow.InsertExpressionKeyFrame((float)at, value, linear);
-            }
-            _followSpeeds = (tileSpeed, scrollSpeed, ringSpeed);
-            return _follow = follow;
         }
 
         /// <summary>
@@ -268,18 +259,15 @@ namespace Scarlett.Controls
                 ease.SetScalarParameter("to", 0);
                 scratch.StartAnimation("v", ease);
             }
-            var follow = Follow(tileSpeed, scrollSpeed, ringSpeed);
-            foreach (var name in new[] { "to", "tile", "scroll" }) follow.SetVector4Parameter(name, Vector4.Zero);
-            scratch.StartAnimation("r", follow);
+            foreach (double speed in new[] { ringSpeed, scrollSpeed })
+            {
+                var glide = Glide(speed);
+                glide.SetVector4Parameter("to", Vector4.Zero);
+                scratch.StartAnimation("r", glide);
+            }
             scratch.StopAnimation("v");
             scratch.StopAnimation("r");
         }
-
-        // How much of a target's remaining move the ring still trails by: the target settles at one speed, the ring chases at another.
-        private static double Lag(double targetSpeed, double ringSpeed, double time, double own) =>
-            Math.Abs(ringSpeed - targetSpeed) < 1e-6
-                ? ringSpeed * time * own
-                : ringSpeed / (ringSpeed - targetSpeed) * (Math.Exp(-targetSpeed * time) - own);
 
         /// <summary>
         /// The label of the row's first group: it stays at the row's start while its group is in view, and leaves with
@@ -293,6 +281,17 @@ namespace Scarlett.Controls
 
         /// <summary>The label of the group that starts at <paramref name="first"/>: over that tile until it reaches the row's start, then it stays there.</summary>
         internal void Trail(UIElement label, Part first) => Bind(label, first, "Vector3(Max(row.left, me.x - row.scroll), 0, 0)");
+
+        /// <summary>The focused title follows the selected tile's right edge and the row's scroll on the compositor.</summary>
+        internal void FocusTitle(UIElement label, Part focus, double gap, double top)
+        {
+            ElementCompositionPreview.SetIsTranslationEnabled(label, true);
+            var expression = Expression("Vector3(me.x + me.cw + me.dw * me.f + gap - row.scroll, top, 0)");
+            expression.SetReferenceParameter("me", focus.Set);
+            expression.SetScalarParameter("gap", (float)gap);
+            expression.SetScalarParameter("top", (float)top);
+            ElementCompositionPreview.GetElementVisual(label).StartAnimation("Translation", expression);
+        }
 
         /// <summary>
         /// The label of a group between two others: over its <paramref name="first"/> tile until that reaches the row's

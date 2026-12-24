@@ -857,6 +857,14 @@
                   "top"
                 ]
               },
+              "focusAnchor": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "showFocusTitle": {
+                "type": "boolean"
+              },
               "spacing": {
                 "$ref": "#/definitions/number"
               },
@@ -910,6 +918,8 @@
                 "tileScale",
                 "focusScale",
                 "tileAlign",
+                "focusAnchor",
+                "showFocusTitle",
                 "spacing",
                 "previous",
                 "next",
@@ -1920,6 +1930,7 @@
         "friends.select",
         "friends.play",
         "friends.profile",
+        "friends.chat",
         "friends.filter.previous",
         "friends.filter.next",
         "friends.filter.set",
@@ -1943,6 +1954,7 @@
         "launch.prompt.answer",
         "launch.window.show",
         "launch.window.back",
+        "launch.mouse-controls",
         "settings.category.previous",
         "settings.category.next",
         "settings.category.select",
@@ -1965,7 +1977,6 @@
         "livingroom.quick-settings.open",
         "livingroom.running-games.open",
         "livingroom.running-game.open",
-        "livingroom.audio-output",
         "livingroom.launcher-display",
         "livingroom.wifi",
         "livingroom.bluetooth",
@@ -2014,6 +2025,7 @@
         "On friends.",
         "On friends.",
         "On friends.",
+        "On friends.",
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
@@ -2028,6 +2040,7 @@
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
+        "On launch.",
         "On launch.",
         "On launch.",
         "On launch.",
@@ -2053,7 +2066,6 @@
         "On game-menu, quick-access.",
         "On game-menu, quick-access.",
         "On game-menu, quick-access.",
-        "On livingroom.",
         "On livingroom.",
         "On livingroom.",
         "On livingroom.",
@@ -2100,6 +2112,7 @@
         "gamepass.loading",
         "store.title",
         "store.status",
+        "friends.title",
         "friends.filters",
         "friends.list",
         "friends.spotlight",
@@ -2157,6 +2170,7 @@
         "On game-pass.",
         "On store.",
         "On store.",
+        "On friends.",
         "On friends.",
         "On friends.",
         "On friends.",
@@ -2312,6 +2326,8 @@
             "gameMenu.quickPowerTileHeight",
             "gameMenu.quickSliderKnobSize",
             "gameMenu.quickSliderBarHeight",
+            "gameMenu.levelColumnWidth",
+            "gameMenu.levelTrackWidth",
             "achievementPopup.edge",
             "achievementPopup.side",
             "keyPicker.keySize",

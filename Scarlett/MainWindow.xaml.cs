@@ -76,6 +76,9 @@ namespace Scarlett
         private bool _shuttingDown;
         private bool _menuOpening;
         private bool _leaving;
+        // Tracing a menu-shortcut press through PollMenuShortcut → HandleMenuRequest → OpenGameMenu: the previous poll
+        // states, so a state change is logged once when it happens, not on every 50 ms poll.
+        private bool _traceInGame, _traceXboxDown;
         private ulong? _displayApplied;
 
         // Keeping the window full screen (see KeepFullScreen).
@@ -98,6 +101,7 @@ namespace Scarlett
             SettingsStore.UseDispatcher(DispatcherQueue);
             // The launcher, made here rather than in the XAML so a live rebuild can put a new one in its place.
             ShellPageControl = CreateShell();
+            Pages.ShellPage.WalkMenuRequest = OpenMenuForWalk;
             _session.CanRebuild = CanRebuildShell;
             _session.Rebuild = RebuildShell;
             _session.RebuildRepeatedly = RebuildRepeatedlyAsync;
@@ -168,7 +172,7 @@ namespace Scarlett
             GameControllerMapping.ActionRequested += OnSecondaryAction;
             AllyLighting.Start();
             _gyroAim = new GyroAimService(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
-            _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
+            _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen, () => ShellPageControl.LoadingScreenShown);
             DesktopControlsService.ActionRequested += OnDesktopAction;
             ClipRecorder.Start();
             Services.Library.PlayStats.Start(DispatcherQueue);
@@ -183,6 +187,10 @@ namespace Scarlett
             SetupPageControl.ReturnToDesktopRequested += (_, _) => LeaveToDesktop();
             SetupPageControl.LivingRoomRequested += (_, _) => { ShowShell(); ShellPageControl.HandPowerBackForLivingRoom(); };
             DesktopMode.Init(DispatcherQueue, this);
+            // A game left running behind Scarlett: the focus is made sure of, and the game held while Scarlett is in front.
+            HomeGameHold.Start(DispatcherQueue, () => ShellPageControl.GameMenuOverGame, () => ShellPageControl.LaunchUnderWay);
+            // Where the graphics driver needs it (the Legion Go 2), AMD Software's background is up before it's asked for.
+            AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay);
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;
             AppWindow.Closing += (_, args) =>
@@ -238,7 +246,7 @@ namespace Scarlett
         /// <summary>
         /// A safe start was lifted (Services.SafeStart; UI thread, once): what it held back starts, in the order the start
         /// runs it: game presets (PowerService.Start, from the first ShellPage), the controller's chip, the lighting, the
-        /// back buttons and the external controller switch. The overlay and frame counter, the AMD driver features and the
+        /// back buttons, the external controller switch and AMD Software's service (AmdSoftwareStart). The overlay and frame counter, the AMD driver features and the
         /// live achievement checks need nothing: they read SafeStart.Active each time (the next tick, the next read, the
         /// next game).
         /// </summary>
@@ -256,7 +264,11 @@ namespace Scarlett
             Run("the lighting", AllyLighting.Start);
             Run("the back buttons", () => BackButtonRemapApplier.Start(DispatcherQueue, DeviceButtonContext));
             Run("the external controller switch", ExternalControllerSwitch.StartHeld);
+            Run("AMD Software's service", () => AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay));
         }
+
+        /// <summary>A sleep begins (<see cref="App.CloseGameMenuForSleep"/>).</summary>
+        internal (Game Game, IntPtr Window)? CloseGameMenuForSleep() => ShellPageControl.CloseGameMenuForSleep();
 
         /// <summary>Safe mode's page over the launcher (a second launch asked for safe mode while Scarlett is in it).</summary>
         internal void ShowSafeModePage() => ShellPageControl.ShowSafeModePage();
@@ -398,6 +410,7 @@ namespace Scarlett
             _xboxTap.Reset();
             _xboxQuickTap.Reset();
             _psTap.Reset();
+            DebugLogger.Log($"[Shortcut] shortcut polling {(enabled ? "started" : "stopped")} (living-room menu shortcuts: {(enabled ? "on" : "off")})");
             if (enabled) _menuShortcut.Start();
             else
             {
@@ -475,22 +488,30 @@ namespace Scarlett
             if (!inGame)
             {
                 _psTap.Reset();
-                DualSenseInput.TakeGuidePress(); // a PS press over Home is nothing; don't fire it when a game comes up
+                // A PS press over Home is nothing; don't fire it when a game comes up — but say it was dropped, so a
+                // press that arrives late (a report decoded after the game closed) doesn't vanish without a trace.
+                if (DualSenseInput.TakeGuidePress()) DebugLogger.Log("[Shortcut] PS press dropped: not over a game");
+                if (_traceInGame) { _traceInGame = false; _traceXboxDown = false; DebugLogger.Log("[Shortcut] back over Home: a PS press does nothing here"); }
                 return;
             }
+            if (!_traceInGame) { _traceInGame = true; DebugLogger.Log("[Shortcut] over a game: watching the PS button, the Xbox button and View+Menu"); }
             // One menu button at a time: a tap of the Xbox button, or View and Menu pressed together. The DualSense's
             // PS button stands in for the Xbox button on a PlayStation pad whatever the setting says (Windows takes no
             // shortcut of its own on it). A wrapped pad (Steam Input &c.) reports its PS button as the Xbox button
             // through XInput: then the Xbox path below covers the press, and the PS one is dropped so the menu doesn't
             // open and close again.
             bool xboxDown = xboxButton && ControllerInput.IsXboxButtonDown();
+            if (xboxDown != _traceXboxDown) { _traceXboxDown = xboxDown; DebugLogger.Log($"[Shortcut] xbox button {(xboxDown ? "down" : "up")} on XInput{(xboxButton ? "" : " (setting off, ignored)")}"); }
             bool psPressed = DualSenseInput.TakeGuidePress(); // always asked, so a dropped press doesn't fire late
+            if (psPressed) DebugLogger.Log(xboxDown ? "[Shortcut] PS press dropped: the xbox button is down (a wrapped pad's guide)" : "[Shortcut] PS press taken");
             if (xboxDown) psPressed = false;
-            bool pressed = (xboxButton
+            bool xboxPressed = xboxButton
                 ? _xboxTap.Poll(xboxDown, Environment.TickCount64)
-                : _menuPress.Poll(ControllerInput.IsMenuChordDown()))
-                || _psTap.Poll(psPressed, Environment.TickCount64);
-            if (!pressed) return;
+                : _menuPress.Poll(ControllerInput.IsMenuChordDown());
+            if (xboxPressed) DebugLogger.Log($"[Shortcut] {(xboxButton ? "xbox button tap" : "View+Menu chord")} fired");
+            bool psTapFired = !xboxPressed && _psTap.Poll(psPressed, Environment.TickCount64); // a PS press held past the tap window fires nothing
+            if (psTapFired) DebugLogger.Log("[Shortcut] PS button tap fired");
+            if (!xboxPressed && !psTapFired) return;
             PointerHider.ControllerUsed(); // the menu opened with the controller shows no mouse pointer
             HandleMenuRequest(quickMenuOutside: false);
         }
@@ -907,6 +928,7 @@ namespace Scarlett
             DesktopControlsService.ActionRequested -= OnDesktopAction;
             _desktopControls.Dispose();
             PointerHider.Stop();
+            HomeGameHold.Stop(); // a game held behind Scarlett goes on
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
             _behindRecheck?.Stop();
             _recordWaitTimer?.Stop();
@@ -1005,6 +1027,7 @@ namespace Scarlett
         {
             ShowShell(tab);
             App.ForceForeground();
+            HomeGameHold.WatchFocus();
         }
 
         void IDesktopModeHost.Say(string text) => ShellPageControl.ShowShellToast(text);
@@ -1729,6 +1752,16 @@ namespace Scarlett
         }
 
         /// <summary>
+        /// The developer frame-time walks beside a game (ShellPage.PerfPilot): Quick access as a hold opens it
+        /// (<paramref name="quick"/>), or the menu button's press, which opens the in-game menu over a library game.
+        /// </summary>
+        private void OpenMenuForWalk(bool quick)
+        {
+            if (quick) OpenQuickMenu("frame walk");
+            else HandleMenuRequest(quickMenuOutside: false);
+        }
+
+        /// <summary>
         /// Scarlett's own window is what shows, under Game Bar's closed frame (which in Xbox mode can keep the focus after
         /// Game Bar closes: seen on an Xbox Ally X with 0.2.4), Start or the taskbar: Scarlett comes in front with the menu
         /// over Home. If Windows refuses it the focus, Quick access opens over Scarlett's window instead, without the focus
@@ -1810,6 +1843,7 @@ namespace Scarlett
             if (_shuttingDown || !DeviceProfile.IsLivingRoom) return;
             ShowShell("home");
             App.ForceForeground();
+            HomeGameHold.WatchFocus();
         }
 
         /// <summary>
@@ -1821,7 +1855,12 @@ namespace Scarlett
         /// </summary>
         private void HandleMenuRequest(bool quickMenuOutside, bool keyboard = false, bool gameBarClosed = false)
         {
-            if (!SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing || _shuttingDown) return;
+            DebugLogger.Log($"[Shortcut] menu request: quickMenuOutside={quickMenuOutside}, keyboard={keyboard}, gameBarClosed={gameBarClosed}");
+            if (!SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing || _shuttingDown)
+            {
+                DebugLogger.Log("[Shortcut] menu request dropped: onboarding, an update showing, or shutdown");
+                return;
+            }
             // What the player is playing: the game, also while Quick access's window keeps the focus for it a moment
             // after closing (GameMenuSurface.CloseQuickMenu).
             var player = GameSession.PlayerForeground;
@@ -1829,6 +1868,7 @@ namespace Scarlett
             bool scarlettInFront = GameSession.IsForeground(_hwnd);
             if (scarlettInFront && ShellPageControl.TryOpenTourMenu()) return;
             bool menuOpen = ShellPageControl.GameMenuOpen, starting = ShellPageControl.GameStarting, inGameMenu = InGameMenuNow;
+            DebugLogger.Log($"[Shortcut] state: foreground={ProcessName(GameSession.ForegroundProcessId)}, scarlettInFront={scarlettInFront}, menuOpen={menuOpen}, starting={starting}, inGameMenu={inGameMenu}");
             // Game Bar on screen: with Quick access in its place it closes first; otherwise the press closes it (OpenQuickMenu),
             // so nothing is looked for under it.
             bool gameBarShowing = quickMenuOutside && !menuOpen && !scarlettInFront && !gameBarClosed && GameBarShowingNow();
@@ -1852,9 +1892,13 @@ namespace Scarlett
                         DebugLogger.Log($"[GameMenu] menu button: {MenuFront.ProgramOf(found.Foreground) ?? "a window"} in front, {game.Name} under it");
                         LaunchMonitor.BringToFront(target);
                     }
+                    else DebugLogger.Log($"[Shortcut] resolution: {(game == null ? $"target {target} is not a game" : $"{game.Name} resolved but not under it (under={found.Under})")}");
                 }
+                else DebugLogger.Log($"[Shortcut] resolution: nothing to look under (target {(target == IntPtr.Zero ? "zero" : "is Scarlett's own window")})");
             }
-            switch (ScarlettMenu.Decide(menuOpen, starting, inGameMenu, game != null, scarlettInFront, quickMenuOutside))
+            var step = ScarlettMenu.Decide(menuOpen, starting, inGameMenu, game != null, scarlettInFront, quickMenuOutside);
+            DebugLogger.Log($"[Shortcut] decide: {step}");
+            switch (step)
             {
                 // Over Home the menu just closes; over a game the game resumes; the quick menu hands the game its focus back.
                 case MenuRequestStep.CloseMenu: ShellPageControl.ResumeFromMenu(); break;
@@ -2054,9 +2098,14 @@ namespace Scarlett
 
         private async void OpenGameMenu(Game game, IntPtr hwnd, bool preferKeyboard)
         {
+            DebugLogger.Log($"[GameMenu] opening for {game.Name} over hwnd {hwnd} (preferKeyboard={preferKeyboard})");
             // A theme preview opens no menu over a game: nothing is paused, copied or moved (docs/theme-packages.md, section 4).
             // Scarlett comes to the front instead, where the preview ends, so the button is never a dead end.
-            if (_menuOpening || BackToScarlettFromPreview()) return;
+            if (_menuOpening || BackToScarlettFromPreview())
+            {
+                DebugLogger.Log($"[GameMenu] open skipped: {(_menuOpening ? "an open is still running" : "a theme preview is ending")}");
+                return;
+            }
             _menuOpening = true;
             bool paused = false;
             bool allowFreeze = false;
@@ -2068,13 +2117,20 @@ namespace Scarlett
                 // be in the copy of the game that goes behind the menu.
                 bool overlay = OverlayService.Showing;
                 if (overlay) OverlayService.HideForMenu(true);
-                bool pause = SettingsStore.Data.InGameMenuPause;
+                bool pauseOn = SettingsStore.Data.InGameMenuPause;
+                var choice = BehindScarlett.For(game);
                 MenuBackdrop? backdrop;
                 MenuPresentation presentation;
                 (paused, allowFreeze, backdrop, presentation) = await Task.Run<(bool, bool, MenuBackdrop?, MenuPresentation)>(() =>
                 {
-                    if (!GameSession.IsForeground(hwnd)) return (false, false, null, MenuPresentation.InScarlett);
-                    bool freeze = pause && QuickResume.Blocker(game) == null;
+                    if (!GameSession.IsForeground(hwnd))
+                    {
+                        DebugLogger.Log($"[GameMenu] open dropped while preparing: hwnd {hwnd} is no longer in front");
+                        return (false, false, null, MenuPresentation.InScarlett);
+                    }
+                    bool canFreeze = BehindScarlettRules.Holds(choice, pauseOn) && QuickResume.Blocker(game) == null; // reads the game's folder: only when it matters
+                    var pause = BehindScarlettRules.OnMenu(choice, pauseOn, canFreeze, Services.MouseControls.GameControlsService.KeepsEscBack(game.Key));
+                    bool freeze = pause == MenuPause.Freeze;
                     var shown = ScarlettMenu.Presentation(freeze, GameSession.ExclusiveFullScreen(), preferKeyboard);
                     // Over the game, in a window of its own, the game itself shows through the menu: nothing is copied.
                     // Scarlett's window covers the game, so the copy that goes behind the menu there is taken now, before
@@ -2085,13 +2141,15 @@ namespace Scarlett
                         if (overlay) System.Threading.Thread.Sleep(50); // the overlay's thread hides it, then a frame is drawn without it
                         copy = MenuBackdrop.Capture(hwnd);
                     }
-                    if (!pause || freeze) return (false, freeze, copy, shown);
-                    // A game played with desktop controls (a browser) has no pause: Esc would leave full screen.
-                    if (DesktopControlsService.OnInGame(game.Key)) return (false, false, copy, shown);
+                    if (pause != MenuPause.Esc) return (false, freeze, copy, shown);
                     GameSession.TapKey(GameSession.VkEscape);
                     return (true, false, copy, shown);
                 });
-                if (!GameSession.IsForeground(hwnd)) return;
+                if (!GameSession.IsForeground(hwnd))
+                {
+                    DebugLogger.Log($"[GameMenu] open dropped after preparing: hwnd {hwnd} is no longer in front (paused={paused}, presentation={presentation})");
+                    return;
+                }
                 ShellPageControl.OpenGameMenu(game, hwnd, paused, allowFreeze, presentation, backdrop, pressedAt);
                 opened = true;
             }

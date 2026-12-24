@@ -5,6 +5,7 @@ using Scarlett.Services;
 using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
+using System.Threading.Tasks;
 using Windows.ApplicationModel.DataTransfer;
 
 namespace Scarlett.Surfaces
@@ -32,6 +33,22 @@ namespace Scarlett.Surfaces
         {
             // Every page here saves what is typed (a name, a key, a game's details): a theme preview opens none of them.
             if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+            Open(title, hint, current, text => { save(text); return Task.FromResult(true); }, multiline);
+        }
+
+        /// <summary>
+        /// As <see cref="Edit"/>, for a key Windows keeps: <paramref name="save"/> gives false when Windows refused it,
+        /// and the page then stays, with what was typed, and says so.
+        /// </summary>
+        internal void EditKey(string title, string hint, string? current, Func<string?, Task<bool>> save)
+        {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+            Open(title, hint, current, save, multiline: false);
+        }
+
+        private void Open(string title, string hint, string? current, Func<string?, Task<bool>> save, bool multiline)
+        {
+            bool saving = false, closed = false;
             var box = new TextBox
             {
                 Text = current ?? "",
@@ -50,6 +67,7 @@ namespace Scarlett.Surfaces
             }
             var p = new PadPanel(PanelSide.Full, L10n.Get("Enter"), title, settingsRows: true);
             p.Extra = box;
+            p.Closed += () => closed = true;
             p.List.SetRows(new[]
             {
                 new PadRow { Label = L10n.Get("TypeWithTheKeyboard"), Detail = L10n.Get("TapTheBoxToBringUpTheTouchKeyboard"), Glyph = "", Invoke = () => { box.Focus(FocusState.Programmatic); OnScreenKeyboard.Show(); } },
@@ -62,12 +80,27 @@ namespace Scarlett.Surfaces
                         }
                         catch (Exception ex) { DebugLogger.Log($"[Settings] paste failed: {ex.Message}"); }
                     } },
-                new PadRow { Label = L10n.Get("Save"), Glyph = "\uE74E", Invoke = () =>
+                new PadRow { Label = L10n.Get("Save"), Glyph = "\uE74E", Invoke = async () =>
                     {
+                        if (saving) return; // Windows may take its time over a key
+                        saving = true;
+                        bool kept, waited;
                         OnScreenKeyboard.Hide();
                         // A text box ends its lines with \r; keep plain \n so the text shows the same everywhere.
-                        save(SettingsStore.Clean(multiline ? box.Text.Replace("\r\n", "\n").Replace('\r', '\n') : box.Text));
-                        p.Back?.Invoke();
+                        try
+                        {
+                            var saved = save(SettingsStore.Clean(multiline ? box.Text.Replace("\r\n", "\n").Replace('\r', '\n') : box.Text));
+                            waited = !saved.IsCompleted;
+                            if (waited && await Task.WhenAny(saved, Task.Delay(1000)) != saved) _host.ShowToast(L10n.Format("WaitingFor0", "Windows"));
+                            kept = await saved;
+                        }
+                        finally { saving = false; }
+                        if (!kept)
+                        {
+                            _host.ShowToast(L10n.Get("WindowsCouldntSaveTheKey"), NoticeKind.Error);
+                            return;
+                        }
+                        if (!waited || !closed) p.Back?.Invoke(); // left while Windows was storing it
                         _host.ShowToast(L10n.Get("Saved"));
                     } },
                 new PadRow { Label = L10n.Get("Clear"), Glyph = "", Invoke = () => box.Text = "" },

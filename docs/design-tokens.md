@@ -274,9 +274,9 @@ focused list row).
 | `marqueeSpeed` | 40 px/s | The same words: how fast they scroll |
 | `motionScale` | 1.0 | The theme's factor: multiplies every duration and divides every speed; 0 is no motion. |
 
-`Motion.Scale` is what motion plays with: the theme's `motionScale`, or 0 while Windows' Settings → Accessibility →
-Visual effects → Animation effects is off, whatever the theme sets. Scarlett reads that setting at start and follows
-it while it runs. At 0 every animation is instant, and words that would scroll on a focused row wrap instead.
+`Motion.Scale` is what motion plays with: the theme's `motionScale`, or 0 while the player's Settings → Appearance →
+Reduce motion is on, whatever the theme sets. It is Scarlett's own setting, off by default; Windows' Animation
+effects isn't followed. At 0 every animation is instant, and words that would scroll on a focused row wrap instead.
 `marqueeDelay` and `marqueeHold` are durations (theme.json's `durations`), scaled like the others; `marqueeSpeed` is
 in pixels per second (`measures`), divided like the other speeds.
 

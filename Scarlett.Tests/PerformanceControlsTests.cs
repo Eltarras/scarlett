@@ -33,9 +33,28 @@ namespace Scarlett.Tests
             Assert.Null(FanProfiles.PolicyForMode("Manual"));
         }
 
+        [Theory]
+        [InlineData("Silent", 2)]
+        [InlineData("Performance", 0)]
+        [InlineData("Turbo", 1)]
+        public void AutomaticWritesTheLimitsModeWithTheFirstLimit(string limitMode, int policy)
+        {
+            // After Windows starts, nothing else sets the mode: left alone, the fans kept the one the firmware started in.
+            Assert.Equal(policy, FanProfiles.ToWrite(FanProfiles.Automatic, limitMode, written: null));
+            Assert.Equal(policy, FanProfiles.ToWrite(null, limitMode, written: null));
+        }
+
         [Fact]
-        public void AutomaticWritesNothingByDefault() =>
-            Assert.Null(FanProfiles.ToWrite(FanProfiles.Automatic, "Turbo", written: null));
+        public void AutomaticFollowsTheLimitFromModeToMode()
+        {
+            // Home at a low limit, a game at Turbo, then Home again: one write at each change of mode, none in between.
+            int? written = null;
+            var writes = new System.Collections.Generic.List<int>();
+            foreach (var mode in new[] { "Silent", "Silent", "Turbo", "Turbo", "Performance", "Silent" })
+                if (FanProfiles.ToWrite(FanProfiles.Automatic, mode, written) is int policy)
+                    writes.Add((written = policy).Value);
+            Assert.Equal(new[] { 2, 1, 0, 2 }, writes);
+        }
 
         [Fact]
         public void AChosenProfileIsWrittenOnce()
@@ -53,19 +72,20 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void AChosenProfileIsWrittenAgainAfterAHandBack()
+        public void AChosenProfileIsWrittenAgainAfterAHandBackOrAWake()
         {
             Assert.Equal(2, FanProfiles.ToWrite("silent", "Turbo", written: 2, stale: true));
             Assert.Equal(1, FanProfiles.ToWrite("turbo", "Silent", written: 2, stale: true));
         }
 
         [Fact]
-        public void AutomaticAfterAHandBackStillUndoesAChosenProfile()
+        public void AutomaticIsWrittenAgainAfterAHandBackOrAWake()
         {
             // Silent was written, power was handed back (nothing may have reset it), then Automatic was picked.
             Assert.Equal(1, FanProfiles.ToWrite(FanProfiles.Automatic, "Turbo", written: 2, stale: true));
-            // Nothing chosen was ever written: Automatic still writes nothing.
-            Assert.Null(FanProfiles.ToWrite(FanProfiles.Automatic, "Turbo", written: null, stale: true));
+            // The same mode as before, but the firmware may have dropped it.
+            Assert.Equal(1, FanProfiles.ToWrite(FanProfiles.Automatic, "Turbo", written: 1, stale: true));
+            Assert.Null(FanProfiles.ToWrite(FanProfiles.Automatic, "Turbo", written: 1));
         }
 
         [Fact]

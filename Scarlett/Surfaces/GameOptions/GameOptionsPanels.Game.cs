@@ -168,6 +168,50 @@ namespace Scarlett.Surfaces
             _host.OpenPanel(p);
         }
 
+        private static string BehindScarlettName(BehindScarlettChoice choice) => choice switch
+        {
+            BehindScarlettChoice.Freeze => L10n.Get("BehindScarlettFreeze"),
+            BehindScarlettChoice.PressEsc => L10n.Get("BehindScarlettEsc"),
+            BehindScarlettChoice.KeepRunning => L10n.Get("BehindScarlettRun"),
+            _ => L10n.Get("BehindScarlettNormal"),
+        };
+
+        /// <summary>
+        /// What the game does while the menu or Scarlett is in front of it (BehindScarlettRules). Freeze says why when the
+        /// game can't be frozen (anti-cheat): it then does as Use normal.
+        /// </summary>
+        private void OpenBehindScarlett(Game g)
+        {
+            var options = (PadPanel)_host.TopPanel!;
+            var chosen = BehindScarlett.For(g);
+            var p = new PadPanel(PanelSide.Right, L10n.Get("WhenScarlettIsOpen"), g.Name, 440);
+            PadRow Row(BehindScarlettChoice choice, string glyph, string detail) => new()
+            {
+                Label = BehindScarlettName(choice),
+                Detail = detail,
+                Glyph = choice == chosen ? "\uE73E" : glyph,
+                Invoke = () =>
+                {
+                    if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+                    BehindScarlett.Choose(g, choice);
+                    p.Back?.Invoke();
+                    options.List.RefreshValues();
+                },
+            };
+            var rows = new[]
+            {
+                Row(BehindScarlettChoice.Normal, "\uE713", L10n.Format("BehindScarlettNormalDetail0", L10n.Get("PauseWhenTheMenuOpens"))),
+                Row(BehindScarlettChoice.Freeze, "\uE769", QuickResume.Blocker(g) is { } blocker
+                    ? L10n.Format("BehindScarlettFreezeBlocked0", blocker) : L10n.Get("BehindScarlettFreezeDetail")),
+                Row(BehindScarlettChoice.PressEsc, "\uE765", L10n.Get("BehindScarlettEscDetail")),
+                Row(BehindScarlettChoice.KeepRunning, "\uE768", BehindScarlett.IsStreaming(g)
+                    ? L10n.Get("BehindScarlettRunStreamingDetail") : L10n.Get("BehindScarlettRunDetail")),
+            };
+            p.List.SetRows(rows, (int)chosen);
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
+            _host.OpenPanel(p);
+        }
+
         private void EditLaunchOptions(Game game)
         {
             var panel = (PadPanel)_host.TopPanel!;

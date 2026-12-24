@@ -82,6 +82,13 @@ namespace Scarlett.Services
         /// </summary>
         internal static string? ReportAnswer { get; private set; }
 
+        /// <summary>
+        /// Development only, Debug builds: a file named dev-friends in LocalState stands in for every service's friends
+        /// (FriendsPreview has its format), to look at the Friends tab with invented people. No service is asked then.
+        /// Null when the file isn't there.
+        /// </summary>
+        internal static string? FriendsFile { get; private set; }
+
         private static FileSystemWatcher? _themeWatcher;
 #endif
 
@@ -127,6 +134,16 @@ namespace Scarlett.Services
                 }
             }
             catch (Exception ex) { DebugLogger.Log($"[Dev] report preview not loaded: {ex.Message}"); }
+            try
+            {
+                string friends = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-friends");
+                if (File.Exists(friends))
+                {
+                    FriendsFile = friends;
+                    DebugLogger.Log("[Dev] Friends shows the people in dev-friends; no service is asked");
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Dev] friends preview not loaded: {ex.Message}"); }
 #endif
             try
             {

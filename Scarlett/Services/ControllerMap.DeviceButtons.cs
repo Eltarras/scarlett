@@ -43,6 +43,7 @@ namespace Scarlett.Services
             _editing = game;
             _editingInGames = inGames;
             _desktop = false;
+            _mouseGame = null;
             Changed?.Invoke();
         }
 

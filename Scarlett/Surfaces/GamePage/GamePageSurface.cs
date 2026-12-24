@@ -32,7 +32,7 @@ namespace Scarlett.Surfaces
         public required Image GpArt, GpLogo;
         public required Border GpBack;
         public required TextBlock GpBackText, GpTitle, GpStatus;
-        public required StackPanel GpChips, GpActions;
+        public required StackPanel GpTitleBlock, GpChips, GpActions;
         public required Border GpPrimary, GpPrimaryGlyph;
         public required TextBlock GpPrimaryGlyphText, GpPrimaryText;
         public required Border GpStore;
@@ -51,7 +51,7 @@ namespace Scarlett.Surfaces
         public required StackPanel GpAbout, GpMediaBlock;
         public required Border GpDescFrame;
         public required ScrollViewer GpDescScroll;
-        public required TextBlock GpDesc, GpMediaLabel;
+        public required TextBlock GpDesc, GpFacts, GpMediaLabel;
         public required StackPanel GpMedia, GpHints;
         public required Grid MediaViewer;
         public required Image MediaImage;
@@ -135,7 +135,7 @@ namespace Scarlett.Surfaces
             BuildPerformanceStrip(layout);
 
             GamePageOverlay.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
-            GamePageOverlay.SizeChanged += (_, _) => { FitArt(); FitShortPage(); };
+            GamePageOverlay.SizeChanged += (_, _) => { FitArt(); FollowPageHeight(); };
             GpLogo.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             GpBack.Tapped += GpBack_Tapped;
             GpPrimary.Tapped += GpPrimary_Tapped;
@@ -146,6 +146,15 @@ namespace Scarlett.Surfaces
             // The page covers the shell's footer and shows its own prompts: they follow the pad last
             // touched like every other one (Services\PadFace.cs), so redraw them when the face flips.
             host.Lifetime.On(() => PadFace.Changed += OnPadFaceChanged, () => PadFace.Changed -= OnPadFaceChanged, "PadFace.Changed");
+            host.Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e => OnSettingChanged(e.Setting)), "setting.changed");
+        }
+
+        /// <summary>Game logos or Minimal UI was changed while a page is open: its title and pills follow, as Home's do.</summary>
+        private void OnSettingChanged(string setting)
+        {
+            if (!_model.IsOpen || !GamePageLook.Follows(setting)) return;
+            if (setting == nameof(ScarlettSettingsData.HideHomeGameLogos)) ReloadArt();
+            else Refresh();
         }
 
         /// <summary>The pad's faces flipped: redraw the page's own prompts. The listener thread may have
@@ -168,6 +177,7 @@ namespace Scarlett.Surfaces
         private Image GpLogo => _ui.GpLogo;
         private Border GpBack => _ui.GpBack;
         private TextBlock GpBackText => _ui.GpBackText;
+        private StackPanel GpTitleBlock => _ui.GpTitleBlock;
         private TextBlock GpTitle => _ui.GpTitle;
         private TextBlock GpStatus => _ui.GpStatus;
         private StackPanel GpChips => _ui.GpChips;
@@ -193,6 +203,7 @@ namespace Scarlett.Surfaces
         private Border GpDescFrame => _ui.GpDescFrame;
         private ScrollViewer GpDescScroll => _ui.GpDescScroll;
         private TextBlock GpDesc => _ui.GpDesc;
+        private TextBlock GpFacts => _ui.GpFacts;
         private TextBlock GpMediaLabel => _ui.GpMediaLabel;
         private StackPanel GpMedia => _ui.GpMedia;
         private StackPanel GpHints => _ui.GpHints;
@@ -206,6 +217,9 @@ namespace Scarlett.Surfaces
         public MediaViewerSurface Viewer { get; }
 
         public bool IsOpen => _model.IsOpen;
+
+        /// <summary>The game the page shows, as the store knows it (UnifiedStore.Key); null when the page is closed.</summary>
+        internal string? PageKey => _model.IsOpen ? _pageKey : null;
 
         /// <summary>The installed copy that Play would start (null when the page is closed).</summary>
         public Game? LaunchGame => _model.LaunchGame;
@@ -421,6 +435,7 @@ namespace Scarlett.Surfaces
                 GameMetadataService.Cache.Remove(_pageKey);
                 GpDesc.Text = GameMetadataService.Choices.Description(entry.Games.Select(x => x.Key)) ?? L10n.Get("LoadingDetails");
                 BuildMedia(empty: true);
+                p.Facts = null; // another record's, maybe: not beside "Loading details"
                 Refresh();
                 _ = LoadPageDetailsAsync(p, entry, _pageKey, reset: true);
                 return;
@@ -477,7 +492,7 @@ namespace Scarlett.Surfaces
                 if (game != null)
                 {
                     hero = await ArtworkService.GetAsync(game, ArtKind.Hero) ?? await ArtworkService.GetAsync(game, ArtKind.Landscape);
-                    logo = await ArtworkService.GetAsync(game, ArtKind.Logo);
+                    if (GamePageLook.ShowsLogo(SettingsStore.Data)) logo = await ArtworkService.GetAsync(game, ArtKind.Logo);
                 }
                 var url = store?.HeroUrl ?? store?.WideUrl ?? store?.CoverUrl ?? _model.Entry?.Owned.FirstOrDefault()?.HeroUrl;
                 hero ??= await ArtworkService.StoreArtAsync(url, title, ArtKind.Hero, $"store_u_{UnifiedStore.Key(title)}_hero");
@@ -487,7 +502,8 @@ namespace Scarlett.Surfaces
                     long t = FrameProbe.Stamp();
                     if (reload) _ = SwapBannerAsync(hero, title);
                     else if (hero != null) GpArt.Source = Picture(hero, 1920, 0, _heroes);
-                    if (logo != null)
+                    // Asked again: the setting can have changed while the logo was looked up.
+                    if (logo != null && GamePageLook.ShowsLogo(SettingsStore.Data))
                     {
                         GpLogo.Source = Picture(logo, 0, 260);
                         GpLogo.Visibility = Visibility.Visible;
@@ -495,7 +511,7 @@ namespace Scarlett.Surfaces
                     }
                     else if (reload)
                     {
-                        // The logo was reset and the game has none now: its name shows again.
+                        // The logo was reset and the game has none now, or logos were turned off: its name shows again.
                         GpLogo.Visibility = Visibility.Collapsed;
                         GpLogo.Source = null;
                         GpTitle.Visibility = Visibility.Visible;
@@ -538,6 +554,14 @@ namespace Scarlett.Surfaces
             {
                 _model.Renamed(_library.EntryFor(copies[0]));
                 GpTitle.Text = _model.Entry.Name;
+                // A hand-added or emulated game's art follows its name: the old name's was just dropped.
+                if (copies.Any(c => c.Source is GameSource.Manual or GameSource.Emulated))
+                {
+                    _artTitle = _model.Entry.MatchName is { Length: > 0 } m ? m : _model.Entry.Name;
+                    _pageKey = UnifiedStore.Key(_artTitle); // art found for another key than the page's is dropped
+                    _artStore = null; // the old name's store art
+                    ReloadArt();
+                }
             }
         }
 
@@ -561,7 +585,7 @@ namespace Scarlett.Surfaces
             // Chips: what you have, and where. Worked out as text first: the same chips as shown (a refresh from a
             // download tick, the details coming in, the same game opened again) leave the ones there be.
             var chips = new List<(string Text, Windows.UI.Color Dot)>();
-            foreach (var copy in copies.Where(x => x.State != CopyState.NotOwned))
+            foreach (var copy in GamePageLook.Pills(copies, SettingsStore.Data))
                 chips.Add(((copy.Game is { Source: GameSource.Emulated } emulated ? EmuPlatforms.Get(emulated.Platform).Name : StoreName(copy.Source)) + " · " + copy.State switch
                 {
                     CopyState.Installed => L10n.Get("Installed"),
@@ -591,6 +615,8 @@ namespace Scarlett.Surfaces
                 foreach (var (text, dot) in chips) GpChips.Children.Add(Chip(text, dot));
                 _chipsFrom = chipsFrom;
             }
+            // Left empty by Minimal UI, the row goes, and its spacing over the title with it.
+            GpChips.Visibility = chips.Count == 0 && SettingsStore.Data.MinimalHomeUi ? Visibility.Collapsed : Visibility.Visible;
             t = Lap("page:refresh:chips", t);
 
             // Status line
@@ -608,6 +634,9 @@ namespace Scarlett.Surfaces
                     _ => L10n.Get("NotAvailableOnYourStores"),
                 };
 
+            // Who made it, when, and what it is: from the record the description came from, once that is in.
+            var facts = _model.Product?.Facts?.Line() ?? "";
+            if (GpFacts.Text != facts) GpFacts.Text = facts;
             t = Lap("page:refresh:status", t);
 
             // Main button
@@ -621,7 +650,7 @@ namespace Scarlett.Surfaces
             ApplyPrimaryFace();
             GpPrimaryText.Text = _model.MainButton switch
             {
-                GamePageButton.Resume => "Resume",
+                GamePageButton.Resume => L10n.Get("Resume"),
                 GamePageButton.Open => L10n.Get("Open"),
                 GamePageButton.Play => L10n.Get("Play"),
                 GamePageButton.Install => L10n.Get("Install"),
@@ -661,16 +690,16 @@ namespace Scarlett.Surfaces
             // Download panel
             if (downloading)
             {
-                // Waiting for a game to close isn't downloading: say so, and keep the bar still and empty.
-                GpDlTitle.Text = job!.State == DownloadState.WaitingForGame ? L10n.Get("WaitingToStart")
+                // Waiting for a game to close, or resumed but not its turn yet, isn't downloading: say so, and keep the bar still.
+                GpDlTitle.Text = job!.State == DownloadState.WaitingForGame || job is { State: DownloadState.Paused, InTurn: true } ? L10n.Get("WaitingToStart")
                     : L10n.Get(job.State == DownloadState.Paused ? "PausedStatus" : job.State == DownloadState.Installing ? "InstallingStatus" : "DownloadingStatus") + $"{job.Progress:P0}";
                 GpDlDetail.Text = job.State == DownloadState.Downloading
                     ? (job.BytesPerSecond > 0 ? DownloadJob.Size(job.BytesPerSecond) + "/s" : "") + (job.Remaining is TimeSpan left ? " · " + DownloadJob.Eta(left) : "")
                     : job.Status;
                 GpDlBar.Value = job.Progress;
                 GpDlBar.IsIndeterminate = job.State is DownloadState.Starting or DownloadState.Installing;
-                GpDlPauseText.Text = job.State == DownloadState.Paused ? L10n.Get("Resume") : L10n.Get("Pause");
-                GpDlPause.Opacity = job.CanPause || job.State == DownloadState.Paused ? 1 : 0.4;
+                GpDlPauseText.Text = job.NeedsSteamSignIn ? job.SteamSignInLabel : job.State == DownloadState.Paused ? L10n.Get("Resume") : L10n.Get("Pause");
+                GpDlPause.Opacity = job.CanPause || job.NeedsSteamSignIn || job.State == DownloadState.Paused ? 1 : 0.4;
             }
 
             RefreshPerformance();
@@ -785,7 +814,7 @@ namespace Scarlett.Surfaces
         }
 
         // A thumbnail's slot, in view pixels.
-        private const double ThumbWidth = 176, ThumbHeight = 99;
+        private const double ThumbWidth = 176, ThumbHeight = GamePageFit.ThumbHeight;
 
         private void AddMedia(bool video, string thumb)
         {
@@ -810,7 +839,7 @@ namespace Scarlett.Surfaces
         {
             try
             {
-                var path = await ArtworkService.GetUrlAsync(thumb, "media_" + thumb.GetHashCode().ToString("X8")).ConfigureAwait(false);
+                var path = await ArtworkService.GetUrlAsync(thumb, ArtCacheNames.ForUrl(thumb)).ConfigureAwait(false);
                 if (path == null) return;
                 if (!ArtPixelSizes.TryGet(path, out _)) await ArtPixelSizes.LoadAsync(path).ConfigureAwait(false);
                 DispatcherQueue.TryEnqueue(() =>
@@ -855,6 +884,20 @@ namespace Scarlett.Surfaces
                 if (kept.TryGet(key, out var current) && ReferenceEquals(current, image)) kept.Remove(key);
             };
             return image;
+        }
+
+        /// <summary>
+        /// Rest while playing (ShellPage.Rest.cs): the pictures kept for opening a page again go, and a closed page's own
+        /// with them (an open page keeps what it shows). Opening a page loads its pictures again, as at its first open.
+        /// </summary>
+        internal void ReleaseArt()
+        {
+            _heroes.Clear();
+            _pictures.Clear();
+            if (_model.IsOpen) return;
+            GpArt.Source = null;
+            GpLogo.Source = null;
+            foreach (var (_, _, picture) in _mediaShown) picture.Source = null; // BuildMedia asks for these again
         }
 
         // ── Focus and input ─────────────────────────────────────────────
@@ -952,6 +995,7 @@ namespace Scarlett.Surfaces
         private void TogglePageDownload()
         {
             if (CurrentJob is not DownloadJob j || ThemePreview.Holds(PreviewGate.Install)) return;
+            if (j.NeedsSteamSignIn) { _host.OpenSteamAccount(); return; }
             if (j.State == DownloadState.Paused) DownloadManager.Resume(j);
             else if (j.CanPause) DownloadManager.Pause(j);
             else _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));

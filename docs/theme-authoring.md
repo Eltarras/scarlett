@@ -117,9 +117,9 @@ When they apply:
   wrong kind, a name that isn't a token, a negative number) is left out, and that token keeps the value of the theme
   the package builds on, in the end Scarlett Default's; the package's other values still apply.
 
-Durations and speeds are scaled by `motionScale` when they play. While Windows' Animation effects is off (Settings →
-Accessibility → Visual effects) there is no motion at all, whatever `motionScale` says: every animation is instant,
-and words that would scroll on a focused row wrap instead.
+Durations and speeds are scaled by `motionScale` when they play. While the player's Reduce motion is on (Settings →
+Appearance) there is no motion at all, whatever `motionScale` says: every animation is instant, and words that would
+scroll on a focused row wrap instead. Windows' Animation effects doesn't change Scarlett's motion.
 
 Defaults below are Scarlett Default's `theme.json`. Scarlett Default leaves out the accent family and the highlight
 (the player's choice) and `focusRingRadius` (worked out from other tokens), so a theme that sets any of those five
@@ -226,7 +226,7 @@ are factors, and `overlineSpacing`, `menuBlur` and `menuBlurRecorded` are rounde
 | `ringSpeed` | 18 | how fast the ring glides on Home and in grids |
 | `scrollSpeed` | 11 | how fast Home's row scrolls |
 | `marqueeSpeed` | 40 | how fast words that don't fit on a focused row or tile scroll, in pixels per second |
-| `motionScale` | 1 | multiplies every duration and divides every speed; 0 is no motion (Windows' Animation effects off is no motion too) |
+| `motionScale` | 1 | multiplies every duration and divides every speed; 0 is no motion (the player's Reduce motion on is no motion too) |
 | `menuBlur` | 3 | the blur behind the in-game menu |
 | `menuBlurRecorded` | 1 | the same blur on a recorded frame |
 | `heroFrost` | 0.5 | the frost on Home's hero art |
@@ -282,6 +282,8 @@ are factors, and `overlineSpacing`, `menuBlur` and `menuBlurRecorded` are rounde
 | `gameMenu.quickPowerTileHeight` | 140 | Command Center: the Wide Power tile's height |
 | `gameMenu.quickSliderKnobSize` | 14 | Command Center: a Wide slider's thumb |
 | `gameMenu.quickSliderBarHeight` | 6 | Command Center: a Wide slider's bar |
+| `gameMenu.levelColumnWidth` | 52 | the brightness and volume sliders down the left of Quick access and the in-game menu: their column |
+| `gameMenu.levelTrackWidth` | 14 | the brightness and volume sliders: each track's width |
 | `achievementPopup.edge`, `achievementPopup.side` | 28, 24 | the achievement pop-up: its distance from the screen's edges |
 | `keyPicker.keySize`, `keyPicker.gap` | 58, 6 | the key picker: a key's size and the gap between keys |
 | `shell.contentTop`, `shell.contentBottom` | 76, 52 | the room the shell's header and hints take above and below the Library, Game Pass, Store and Friends (the Library and Friends sit 4 lower). A theme that moves the header or the hints sets these: the four tabs' views keep this room whether or not the theme lays them out. Home places itself (its own layout's margins) |
@@ -610,7 +612,8 @@ of two things, told apart by where it is and what it draws.
 
 **Home's own row**: a carousel on Home whose `items` is `home.games` or left out. It is drawn by Home's own code, with
 its motion, its built-in tile and its Quick Resume group. In addition to the bindings below, it accepts `tileScale`,
-`focusScale` and `tileAlign`. Scale values are clamped to `0.5`–`1.5`; values outside that range produce a warning.
+`focusScale`, `tileAlign`, `focusAnchor` and `showFocusTitle`. Scale values are clamped to `0.5`–`1.5`; values outside
+that range produce a warning.
 
 | Property | Kind | Value / default |
 | --- | --- | --- |
@@ -624,6 +627,8 @@ its motion, its built-in tile and its Quick Resume group. In addition to the bin
 | `tileScale` | number | `1`, clamped to `0.5`–`1.5`; scales resting and focused tile dimensions |
 | `focusScale` | number | `1`, clamped to `0.5`–`1.5`; an extra multiplier on the focused dimensions after `tileScale` |
 | `tileAlign` | `bottom`, `top` | `bottom`; `bottom` anchors the lower edge so growth goes up, `top` anchors the upper edge so growth goes down |
+| `focusAnchor` | integer from `0` to `10` | unset: keep the current edge-aware scroll; `0` is the first column from the left |
+| `showFocusTitle` | boolean | `false`; show the selected game's title to the right of its tile, below the resting tiles |
 
 Each property may be left out and the row is drawn the same, but the reachability check (section 7) counts only the
 actions a region names: leave out `previous`, `next`, `activate` or `x` and Home's Required actions must be carried by
@@ -642,6 +647,19 @@ values scale that focused size on top of `tileScale`. For example:
 { "type": "carousel", "id": "row", "items": "home.games", "tile": "home-tile",
   "tileScale": 1.2, "focusScale": 1.1, "tileAlign": "top" }
 ```
+
+`focusAnchor` opts into a fixed horizontal column for the focused tile. Home adds leading and trailing scroll slack so
+the first and last tiles, including the Full Library tile, can reach that column. The requested column is clamped only
+when the viewport is too narrow to fit the focused tile there. `showFocusTitle` opts into an inline, single-line title;
+it follows the tile and scroll, truncates when the remaining row width is limited, and is hidden when it cannot fit.
+For example, set both on Home's native carousel in `layouts/home.json`:
+
+```json
+{ "type": "carousel", "id": "row", "items": "home.games", "tile": "home-tile",
+  "focusAnchor": 2, "showFocusTitle": true }
+```
+
+With both properties omitted, Home keeps its existing scroll, tile placement and row clipping.
 
 **A drawn carousel**: any other carousel, on any surface. Scarlett draws it from your template on a feed of items.
 
@@ -999,9 +1017,10 @@ and `"start": "main"`.
 
 | Part | What it is | Takes the cursor | Its own buttons run |
 | --- | --- | --- | --- |
+| `friends.title` (may be left out) | the page's name, and how many friends are playing and online | no | |
 | `friends.filters` | LT, a chip per service, RT | no | |
-| `friends.list` | the list with its sections, rows and scrolling | yes | `friends.select.previous`, `.next`, `friends.select`, `friends.play`, `friends.profile`, `friends.filter.previous`, `.next` |
-| `friends.spotlight` | the picked friend's game and who they are, or the message while nobody is picked | no | |
+| `friends.list` | the list with its sections, rows and scrolling | yes | `friends.select.previous`, `.next`, `friends.select`, `friends.play`, `friends.chat`, `friends.profile`, `friends.filter.previous`, `.next` |
+| `friends.spotlight` | the picked friend under a banner of their game, and the messages with them | no | |
 
 Feeds: `friends.people`, `friends.playing`, `friends.online`, `friends.offline` (each a list of items: friends),
 `friends.filters`, `friends.filter`, `friends.selected` (one item: the picked friend, or none) and
@@ -1012,11 +1031,12 @@ Feeds: `friends.people`, `friends.playing`, `friends.online`, `friends.offline` 
 | `friends.select.previous`, `friends.select.next` | | yes |
 | `friends.select` | place | no |
 | `friends.play` | | yes |
+| `friends.chat` | | no |
 | `friends.profile` | | no |
 | `friends.filter.previous`, `friends.filter.next` | | no |
 | `friends.filter.set` | service, or none | no |
 
-What its code needs: every part placed exactly once; `friends.list` with the ID `main`; and `"start": "main"`.
+What its code needs: every part placed exactly once (`friends.title` once or not at all); `friends.list` with the ID `main`; and `"start": "main"`.
 
 ### Game page (`game-page`, `layouts/game-page.json`)
 
@@ -1030,7 +1050,7 @@ What its code needs: every part placed exactly once; `friends.list` with the ID 
 | `gamepage.launch` | where the loading screen goes (its own surface, `launch`) | no | |
 | `gamepage.performance` | the Performance strip: the game's preset as small tiles (optional) | yes | `gamepage.activate`, `.previous`, `.next`, `.up`, `.down` |
 | `gamepage.media` | screenshots and trailers | yes | `gamepage.previous`, `.next`, `.up`, `.down`, `.media.select`, `.media.previous`, `.media.next` |
-| `gamepage.description` | the description | yes | `gamepage.up`, `gamepage.down` |
+| `gamepage.description` | the About heading with the developer, year and genres beside it, and the description | yes | `gamepage.up`, `gamepage.down` |
 
 Smart primitives: `hints` (the page's own hint bar). Feeds: `gamepage.title`, `gamepage.copies`, `gamepage.copy`,
 `gamepage.main-button`, `gamepage.actions`, `gamepage.zone`, `gamepage.action`, `gamepage.performance`,
@@ -1073,12 +1093,12 @@ Drawn inside the game page's `gamepage.launch`.
 | --- | --- | --- | --- |
 | `launch.stage` | the stage line | no | |
 | `launch.progress` | the bar | no | |
-| `launch.prompt` | a launcher's prompt relayed, with its buttons | yes | all six actions below |
-| `launch.hint` | the line about a launcher's window | no | |
+| `launch.prompt` | a launcher's prompt relayed, with its buttons | yes | all seven actions below |
+| `launch.hint` | the line about a launcher's window, or the offer of Mouse controls | no | |
 
-Feeds: `launch.stage`, `launch.progress`, `launch.prompt`, `launch.prompt.button`, `launch.window`. Actions, all
+Feeds: `launch.stage`, `launch.progress`, `launch.prompt`, `launch.prompt.button`, `launch.window`. Actions,
 Required (each depends on the launch, not the layout): `launch.cancel`, `launch.prompt.previous`, `launch.prompt.next`,
-`launch.prompt.answer`, `launch.window.show`, `launch.window.back`. What its code needs: every part placed exactly
+`launch.prompt.answer`, `launch.window.show`, `launch.window.back`; and `launch.mouse-controls`. What its code needs: every part placed exactly
 once, and `"start"` naming the prompt's ID, `prompt`.
 
 ### Settings (`settings`, `layouts/settings.json`)

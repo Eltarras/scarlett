@@ -43,12 +43,44 @@ namespace Scarlett.Tests
 
         // ── The bundled themes ───────────────────────────────────────────────
 
-        // The bundled themes, and the tests' list fixture (a package of every kind of file).
+        // Every theme package in Scarlett/Themes and in the tests' fixtures (a package of every kind of file), found by its
+        // manifest, so a new one is checked without being named here.
         public static IEnumerable<object[]> BundledThemes() =>
-            new[] { new object[] { ThemeLoader.DefaultId }, new object[] { "scarlett.blades" }, new object[] { LayoutCatalogTests.ListFixtureId } };
+            ThemeFolders().SelectMany(Directory.GetDirectories).Where(folder => File.Exists(Path.Combine(folder, ThemeLoader.ManifestFile)))
+                .Select(folder => new object[] { Path.GetFileName(folder)! }).OrderBy(id => (string)id[0], StringComparer.Ordinal);
 
-        internal static string BundledFolder(string id) =>
-            id == LayoutCatalogTests.ListFixtureId ? LayoutCatalogTests.ListFixtureFolder() : Path.Combine(RepoRoot(), "Scarlett", "Themes", id);
+        private static string[] ThemeFolders() =>
+            new[] { Path.Combine(RepoRoot(), "Scarlett", "Themes"), Path.Combine(RepoRoot(), "Scarlett.Tests", "Fixtures", "Themes") };
+
+        internal static string BundledFolder(string id) => ThemeFolders().Select(folder => Path.Combine(folder, id)).First(Directory.Exists);
+
+        /// <summary>
+        /// A theme folder in Scarlett/Themes reaches the player only when the project embeds it and OfficialThemes lists it,
+        /// and each of its files is checked only when theme.json names it.
+        /// </summary>
+        [Fact]
+        public void EveryBundledThemeIsEmbeddedListedAndHasNoFileItsThemeLeavesOut()
+        {
+            var folders = Directory.GetDirectories(ThemeFolders()[0]);
+            Assert.Equal(Scarlett.Extensions.OfficialThemes.Ids.OrderBy(id => id, StringComparer.Ordinal), folders.Select(f => Path.GetFileName(f)!).OrderBy(id => id, StringComparer.Ordinal));
+            string project = File.ReadAllText(Path.Combine(RepoRoot(), "Scarlett", "Scarlett.csproj"));
+            foreach (string folder in folders)
+            {
+                string id = Path.GetFileName(folder);
+                Assert.True(project.Contains($@"<EmbeddedResource Include=""Themes\{id}\**\*.json"" LogicalName=""Scarlett.Themes.{id}/", StringComparison.Ordinal),
+                    $"{id} is in Scarlett/Themes but Scarlett.csproj doesn't embed it, so it is missing from the app.");
+            }
+            foreach (string folder in ThemeFolders().SelectMany(Directory.GetDirectories))
+            {
+                string themeFile = JsonNode.Parse(File.ReadAllText(Path.Combine(folder, ThemeLoader.ManifestFile)))!["theme"]!.GetValue<string>();
+                var theme = JsonNode.Parse(File.ReadAllText(Path.Combine(folder, themeFile)))!.AsObject();
+                var named = new[] { "layouts", "templates" }.SelectMany(part => theme[part]?.AsObject() ?? new JsonObject()).Select(entry => entry.Value!.GetValue<string>())
+                    .Append(ThemeLoader.ManifestFile).Append(themeFile).ToHashSet(StringComparer.Ordinal);
+                var left = Directory.GetFiles(folder, "*", SearchOption.AllDirectories)
+                    .Select(f => Path.GetRelativePath(folder, f).Replace(Path.DirectorySeparatorChar, '/')).Where(f => !named.Contains(f)).ToList();
+                Assert.True(left.Count == 0, $"{Path.GetFileName(folder)}: {themeFile} names none of these, so they are never used or checked: {string.Join(", ", left)}");
+            }
+        }
 
         [Theory]
         [MemberData(nameof(BundledThemes))]
@@ -118,6 +150,17 @@ namespace Scarlett.Tests
                 { "surface": "home", "variants": { "default": { "type": "carousel", "tileScale": 1.2, "focusScale": 0.9,
                   "tileAlign": "top" } } }
                 """, "layout.json");
+        }
+
+        [Fact]
+        public void TheLayoutSchemaAcceptsHomeRowFocusOptions()
+        {
+            AssertValid(ThemeSchemas.LayoutSchema, """
+                { "surface": "home", "variants": { "default": { "type": "carousel", "focusAnchor": 2, "showFocusTitle": true } } }
+                """, "layout.json");
+            Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, """
+                { "surface": "home", "variants": { "default": { "type": "carousel", "focusAnchor": 2.5, "showFocusTitle": "true" } } }
+                """));
         }
 
         [Fact]

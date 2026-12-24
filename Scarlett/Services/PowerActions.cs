@@ -10,9 +10,6 @@ namespace Scarlett.Services
     /// <summary>Sleep / restart / shut down.</summary>
     public static class PowerActions
     {
-        [DllImport("user32.dll")]
-        private static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
-
         private static readonly IntPtr HWND_BROADCAST = new(0xFFFF);
         private const uint WM_SYSCOMMAND = 0x0112;
         private static readonly IntPtr SC_MONITORPOWER = new(0xF170);
@@ -38,8 +35,19 @@ namespace Scarlett.Services
                 _ = Task.Run(Suspend);
                 return;
             }
-            DebugLogger.Log("[Power] sleep");
-            SendMessage(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, new IntPtr(2));
+            ScreenOff();
+        }
+
+        /// <summary>
+        /// Through one of Scarlett's own windows, not broadcast to every window as it was: a frozen game (Quick Resume, or
+        /// held behind Scarlett or its menu) doesn't answer a broadcast, and Scarlett waited for it with everything on screen
+        /// stuck. The overlay's window first, a plain one on its own thread, where Windows' default handling turns the
+        /// screen off. Only one: a second could act after the wake and turn the screen off again.
+        /// </summary>
+        private static void ScreenOff()
+        {
+            if (SleepFrom(OverlayService.Window) || SleepFrom(App.MainHwnd)) return;
+            _ = Task.Run(() => SleepBounded(TimeSpan.FromMilliseconds(2500)));
         }
 
         /// <summary>How Sleep puts this PC to sleep, from the sleep states Windows reports (read once, logged once).</summary>
@@ -110,7 +118,7 @@ namespace Scarlett.Services
                 DebugLogger.Log($"[Power] suspending failed ({Marshal.GetLastWin32Error()}); turning the screen off instead");
             }
             catch (Exception ex) { DebugLogger.Log($"[Power] suspending failed: {ex.Message}; turning the screen off instead"); }
-            SleepBounded(TimeSpan.FromMilliseconds(2500));
+            ScreenOff();
         }
 
         /// <summary>SetSuspendState needs the shutdown privilege switched on in Scarlett's own token (users have it, off).</summary>

@@ -113,6 +113,7 @@ namespace Scarlett.Tests
             (PreviewGate.SaveSetting, "Scarlett/Surfaces/Settings/Rows/SettingsRowsBase.cs", "internal static void Saved(string setting)"),
             (PreviewGate.SaveSetting, "Scarlett/Pages/ShellPage.Panels.cs", "private void Confirm(PanelSide side, string question, string yes, Action action)"),
             (PreviewGate.SaveSetting, "Scarlett/Surfaces/Panels/TextEntry.cs", "internal void Edit(string title, string hint, string? current, Action<string?> save, bool multiline = false)"),
+            (PreviewGate.SaveSetting, "Scarlett/Surfaces/Panels/TextEntry.cs", "internal void EditKey(string title, string hint, string? current, Func<string?, Task<bool>> save)"),
             (PreviewGate.SaveSetting, "Scarlett/Surfaces/Controller/ControllerPages.cs", "private void ResetLabel(ControllerMapEditor.Label label)"),
             (PreviewGate.SaveSetting, "Scarlett/Surfaces/Controller/ControllerPages.cs", "private void OpenKeyPicker("),
             (PreviewGate.SaveSetting, "Scarlett/Plugins/PluginRuntime.cs", "public void TabAction(string tabId, string rowId)"),

@@ -16,6 +16,7 @@ using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Windows.ApplicationModel;
 using Windows.ApplicationModel.DataTransfer;
 using Step = Scarlett.Services.SetupFlow.Step;
@@ -539,6 +540,9 @@ namespace Scarlett.Pages
             return toggle;
         }
 
+        /// <summary>The least room for a <see cref="DetailRow"/>'s icon and words beside its control, before the control goes under them.</summary>
+        private const double NarrowRowText = 170;
+
         internal static Border DetailRow(string title, string detail, string glyph, FrameworkElement right)
         {
             var row = new Grid { ColumnSpacing = 12 };
@@ -554,8 +558,33 @@ namespace Scarlett.Pages
             right.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(right, 2);
             row.Children.Add(right);
+            // A wide control on a narrow row (a large Interface size) left the words a column of one or two each: it goes
+            // under them instead. The row's width doesn't depend on where the control is, so this settles in one step.
+            row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            // Both are asked: a choice stepped through can become longer than the one before it.
+            void Place()
+            {
+                bool under = row.ActualWidth - right.DesiredSize.Width < NarrowRowText;
+                if (under == (Grid.GetRow(right) == 1)) return;
+                Grid.SetRow(right, under ? 1 : 0);
+                Grid.SetColumn(right, under ? 1 : 2);
+                Grid.SetColumnSpan(right, under ? 2 : 1);
+                right.Margin = new Thickness(0, under ? 6 : 0, 0, 0);
+            }
+            row.SizeChanged += (_, _) => Place();
+            right.SizeChanged += (_, _) => Place();
             return new Border { Background = SurfaceBrush, Child = row, Padding = new Thickness(15, 7, 12, 7), CornerRadius = Shape.CornerLarge };
         }
+
+        /// <summary>Draws the page again once Windows has said whether it keeps <paramref name="secret"/>, if it is still the one shown.</summary>
+        private async Task ShowAgainOnceAnsweredAsync(string secret, UIElement shown, Func<bool>? wanted = null)
+        {
+            if ((await SecretStore.AnswerAsync(secret)).State != SecretState.Stored) return;
+            if (Visibility == Visibility.Visible && shown is FrameworkElement { IsLoaded: true } && wanted?.Invoke() != false) Render();
+        }
+
+        private static PasswordBox? KeyBoxOf(Panel page) => page.Children.OfType<PasswordBox>().FirstOrDefault();
 
         private UIElement RenderSteamGridDb()
         {
@@ -569,6 +598,9 @@ namespace Scarlett.Pages
                 AddBack();
                 return Split(page, ShellPreview.Artwork());
             }
+            // Windows hasn't said whether there is a key: the page says so once it has, unless one is being typed.
+            bool saving = false;
+            if (ArtworkService.KeyNotKnown) _ = ShowAgainOnceAnsweredAsync(SecretStore.SteamGridDb, page, () => !saving && KeyBoxOf(page)?.Password is not { Length: > 0 });
 
             page.Children.Add(Text(L10n.Get("SignSteamGridDBCreateAPIKeyPreferences"), TypeRamp.Subtitle, Muted));
             var keyBox = new PasswordBox
@@ -608,20 +640,25 @@ namespace Scarlett.Pages
             page.Children.Add(buttons);
             page.Children.Add(keyBox);
 
-            AddAction(L10n.Get("SaveKeyAndContinue"), () =>
+            AddAction(L10n.Get("SaveKeyAndContinue"), async () =>
             {
+                if (saving) return; // Windows may take its time over it
                 string key = keyBox.Password.Trim();
                 if (key.Length == 0 || key.Any(char.IsWhiteSpace))
                 {
                     Hint.Text = L10n.Get("PasteAPIKeyFromSteamGridDBSelect");
                     return;
                 }
-                if (!SecretStore.Set("SteamGridDB", key))
+                saving = true;
+                bool saved = await SecretStore.SetAsync(SecretStore.SteamGridDb, key);
+                saving = false;
+                if (saved) ArtworkService.ClearMisses();
+                if (!keyBox.IsLoaded) return; // skipped or left meanwhile
+                if (!saved)
                 {
                     Hint.Text = L10n.Get("WindowsCouldnSaveKeyTryAgain");
                     return;
                 }
-                ArtworkService.ClearMisses();
                 Next();
             }, primary: true);
             AddAction(L10n.Get("SkipForNow"), Next);
@@ -850,9 +887,12 @@ namespace Scarlett.Pages
                 PadButton.Down => FocusNavigationDirection.Down,
                 _ => FocusNavigationDirection.None,
             };
-            if (direction == FocusNavigationDirection.None
-                || !FocusManager.TryMoveFocus(direction, new FindNextElementOptions { SearchRoot = Surface }))
+            if (direction == FocusNavigationDirection.None) return;
+            if (!FocusManager.TryMoveFocus(direction, new FindNextElementOptions { SearchRoot = Surface }))
+            {
+                ScrollOn(PageScroll, button);
                 return;
+            }
             // Down from the page lands on whichever action sits nearest under it, often Back. Go to the first one
             // (Continue) instead; Left and Right move along the actions from there.
             if (button == PadButton.Down && !ReferenceEquals(focused?.Parent, Actions) && XamlRoot is { } xamlRoot
@@ -861,6 +901,17 @@ namespace Scarlett.Pages
                 && !ReferenceEquals(first, landed))
                 first.Focus(FocusState.Keyboard);
             UiSound.Play(ElementSoundKind.Focus);
+        }
+
+        /// <summary>
+        /// Up or Down with nothing to move to: scrolls the page, so text that doesn't fit (a large Interface size) can be
+        /// read with a controller. The buttons under it keep the focus. The update screen's pages too.
+        /// </summary>
+        internal static void ScrollOn(ScrollViewer page, PadButton button)
+        {
+            if (button is not (PadButton.Up or PadButton.Down) || page.ScrollableHeight <= 0) return;
+            double by = button == PadButton.Up ? -120 : 120;
+            page.ChangeView(null, Math.Clamp(page.VerticalOffset + by, 0, page.ScrollableHeight), null);
         }
 
         /// <summary>
