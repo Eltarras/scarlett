@@ -417,6 +417,9 @@ namespace Scarlett.Pages
             Action quickResumeChanged = () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); _homeSurface.RefreshQuickResume(); _gamePage.Refresh(); LibraryPromptFollows(); });
             Lifetime.On(() => QuickResume.Changed += quickResumeChanged, () => QuickResume.Changed -= quickResumeChanged, "QuickResume.Changed");
             Action powerChanged = () => DispatcherQueue.TryEnqueue(() => { _homeSurface.RefreshQuickResume(); LibraryPromptFollows(); });
+            Action sleepReadsController = RefreshPresentation;
+            Lifetime.On(() => Services.Sleep.SleepCoordinator.WantsControllerChanged += sleepReadsController,
+                () => Services.Sleep.SleepCoordinator.WantsControllerChanged -= sleepReadsController, "SleepCoordinator.WantsControllerChanged");
             Lifetime.On(() => PowerService.Changed += powerChanged, () => PowerService.Changed -= powerChanged, "PowerService.Changed");
             // The firmware doesn't take the power limit (a Legion Go after a resume from hibernate), said once per episode,
             // or holds it at the edge of a range it narrowed by itself, said once per held value.
@@ -797,8 +800,10 @@ namespace Scarlett.Pages
             // The quick menu reads the controller the whole time it is open, whichever window has the focus: raw input
             // reaches Scarlett either way, and XInput too once its window is in front (one press, counted once).
             bool menuOverGame = _gameMenu.IsOpen && !_gameMenu.InShell && (_gameMenu.QuickOpen || _gameMenu.OwnsFocus);
-            _input.UseBackgroundController(_shellActive && (loadingOverGame || menuOverGame));
-            if (_shellActive && (launcher || loadingOverGame || menuOverGame)) _input.Start();
+            // The download screen over a game never takes the focus either: B cancels it.
+            bool sleepOverGame = !launcher && Services.Sleep.SleepCoordinator.WantsController;
+            _input.UseBackgroundController(_shellActive && (loadingOverGame || menuOverGame || sleepOverGame));
+            if (_shellActive && (launcher || loadingOverGame || menuOverGame || sleepOverGame)) _input.Start();
             else _input.Stop();
 
             // The menu over Home leaves Home showing behind it, dimmed, as a panel does.
