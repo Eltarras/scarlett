@@ -295,6 +295,9 @@ namespace Scarlett.Services.Sleep
             _cancel?.Cancel();
         }
 
+        /// <summary>The device stays up for downloads now, or is about to: nobody is using it.</summary>
+        internal static bool InDownloadMode => !_previewing && Current is (State.DownloadIntro or State.DownloadCountdown or State.DownloadDark);
+
         private static IReadOnlyList<DownloadJob> ActiveJobs() => DownloadManager.ActiveJobs.ToList();
 
         private static bool DownloadsWorking() => SleepModeDecision.IsDownloadMode(DownloadManager.WorkStates.Select(state => state.ToString()));
@@ -653,7 +656,9 @@ namespace Scarlett.Services.Sleep
                     await Task.WhenAny(changed.Task, Task.Delay(QueueRecheck));
                 cancel.ThrowIfCancellationRequested();
             }
-            DebugLogger.Log("[Sleep] downloads finished: going to sleep");
+            var stopped = ActiveJobs();
+            DebugLogger.Log(stopped.Count == 0 ? "[Sleep] downloads finished: going to sleep"
+                : $"[Sleep] nothing left that can go on by itself: going to sleep ({string.Join(", ", stopped.Select(job => $"{job.Title}: {job.State} {job.Progress:P0}"))})");
             await LeaveBeforeSleepAsync(holdControls, cancel);
             return false;
         }

@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: download mode could stop in the middle of a Steam download.** With a Steam game suspended, two questions
+  Steam didn't answer, even minutes apart on slow Wi-Fi, made Scarlett think Steam was holding the download back. The
+  device went to sleep with the download half done. A missed answer no longer counts. When Steam really holds a download
+  back for a suspended game, Scarlett asks it to go on before it lets the device sleep, and asks again after a sleep.
+  Seen on a Legion Go 2; the fix is not tried on a handheld yet.
+
 - **Dynamic after a resume: fewer watts while the game wakes up (experimental, like Dynamic).** On a Legion Go 2, a
   resumed game started from its own saved limit of 24 W and went up to 29 W for the stutters of waking up, although 13 W
   held its 30 fps soon after. A game resumed from Quick Resume or sleep now starts from the last limit that held its
