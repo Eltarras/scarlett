@@ -21,7 +21,8 @@ namespace Scarlett.Services
     }
 
     /// <summary>What the right hand does on the controller: now, and when it last did (ms, the reports' clock).</summary>
-    internal readonly record struct RightHand(bool Stick, bool Buttons, double StickAt, double ButtonsAt)
+    /// <param name="StickUses">How often the right stick has left its middle since Scarlett started.</param>
+    internal readonly record struct RightHand(bool Stick, bool Buttons, double StickAt, double ButtonsAt, int StickUses = 0)
     {
         internal static readonly RightHand Free = new(false, false, double.NegativeInfinity, double.NegativeInfinity);
     }
@@ -32,10 +33,20 @@ namespace Scarlett.Services
     /// <param name="Others">Another finger was on the pad at some time.</param>
     /// <param name="Lost">The pad stopped taking it for a finger after it landed.</param>
     /// <param name="Misplaced">Reports with an impossible place (a Go 2 fault at some lifts).</param>
-    internal readonly record struct PalmTouch(double Ms, double Mm, PalmReason Held, double? FreedMs, bool Others, bool Lost, int Misplaced)
+    /// <param name="Near">What nearly held a touch that was let through: stick, buttons or edge.</param>
+    /// <param name="Stick">The right stick around the touch. <paramref name="Buttons"/>: A, B, X, Y.</param>
+    /// <param name="EarlyMm">How far it went within <see cref="PalmRules.FreeMs"/>: what the way out goes by.</param>
+    internal readonly record struct PalmTouch(double Ms, double Mm, PalmReason Held, double? FreedMs, bool Others, bool Lost, int Misplaced,
+        PalmReason Near = PalmReason.None, PalmUse Stick = default, PalmUse Buttons = default, double EarlyMm = 0)
     {
         internal bool Ignored => Held != PalmReason.None && FreedMs == null;
     }
+
+    /// <summary>A stick's or some buttons' use around a touch.</summary>
+    /// <param name="Before">Last used so long before the finger landed (ms, up to <see cref="PalmRules.LookBackMs"/>; 0: in use as it landed); null: not.</param>
+    /// <param name="From">Used from so long after the landing on; null: not while the finger was down.</param>
+    /// <param name="For">For how long meanwhile.</param>
+    internal readonly record struct PalmUse(double? Before, double? From, double For);
 
     /// <summary>
     /// Scarlett's own palm rejection for a trackpad under the right stick (Legion Go 2). This version only says what it would
@@ -53,11 +64,19 @@ namespace Scarlett.Services
         /// <summary>A tap: short, and hardly moved (Windows still clicks at 2.5 mm).</summary>
         internal const double TapMs = 350, TapMm = 2.5;
         internal const double TapBusyMs = 150;
+        /// <summary>Not enough for a rule, but near: the hand let go so long before, or was used so soon after the landing.</summary>
+        internal const double NearBeforeMs = 400, NearAfterMs = 150;
+        internal const double NearEdgeMm = 4;
+        /// <summary>A use of the stick or the buttons longer ago than this has nothing to do with a touch.</summary>
+        internal const double LookBackMs = 1000;
 
         private sealed class Finger
         {
             internal int Id;
-            internal double LandedAt, X, Y, Far, BusyAt;
+            internal double LandedAt, X, Y, Far, Early, BusyAt, SeenAt;
+            internal double? StickBefore, StickFrom, ButtonsBefore, ButtonsFrom;
+            internal double StickFor, ButtonsFor;
+            internal bool NearEdge;
             internal double? FreedMs;
             internal bool Placed, Others, Lost, Seen;
             internal int Misplaced;
@@ -96,35 +115,64 @@ namespace Scarlett.Services
             if (hand.Stick || now - hand.StickAt <= BusyMs) held |= PalmReason.Stick;
             if (hand.Buttons || now - hand.ButtonsAt <= BusyMs) held |= PalmReason.Buttons;
             if (!at.Meant) held |= PalmReason.NotMeant;
-            return new Finger { Id = at.Id, LandedAt = now, Held = held, BusyAt = double.NegativeInfinity };
+            return new Finger
+            {
+                Id = at.Id, LandedAt = now, SeenAt = now, Held = held, BusyAt = double.NegativeInfinity,
+                StickBefore = Before(hand.Stick, hand.StickAt, now), ButtonsBefore = Before(hand.Buttons, hand.ButtonsAt, now),
+            };
         }
+
+        private static double? Before(bool used, double at, double now) => used ? 0 : now - at <= LookBackMs ? now - at : null;
+
+        /// <summary>A use while the finger is down, also one that came and went between two reports.</summary>
+        private static double? From(double? known, bool used, double at, Finger finger, double now) =>
+            known ?? (used ? now - finger.LandedAt : at > finger.LandedAt ? at - finger.LandedAt : null);
 
         private void Move(Finger finger, PadFinger at, double now, RightHand hand)
         {
             if (hand.Stick || hand.Buttons) finger.BusyAt = now;
             else finger.BusyAt = Math.Max(finger.BusyAt, Math.Max(hand.StickAt, hand.ButtonsAt));
+            finger.StickFrom = From(finger.StickFrom, hand.Stick, hand.StickAt, finger, now);
+            finger.ButtonsFrom = From(finger.ButtonsFrom, hand.Buttons, hand.ButtonsAt, finger, now);
+            if (hand.Stick) finger.StickFor += now - finger.SeenAt;
+            if (hand.Buttons) finger.ButtonsFor += now - finger.SeenAt;
+            finger.SeenAt = now;
             if (!at.Meant) finger.Lost = true;
             if (!at.Placed) { finger.Misplaced++; return; }
             if (!finger.Placed)
             {
                 (finger.X, finger.Y, finger.Placed) = (at.X, at.Y, true);
-                if (at.X < EdgeMm || at.Y < EdgeMm || at.X > width - EdgeMm || at.Y > height - EdgeMm) finger.Held |= PalmReason.Edge;
+                if (Within(EdgeMm, at)) finger.Held |= PalmReason.Edge;
+                finger.NearEdge = Within(NearEdgeMm, at);
                 return;
             }
             double dx = at.X - finger.X, dy = at.Y - finger.Y;
             finger.Far = Math.Max(finger.Far, Math.Sqrt(dx * dx + dy * dy));
-            if (finger.Held == PalmReason.None || finger.FreedMs != null) return;
             double ms = now - finger.LandedAt;
+            if (ms <= FreeMs) finger.Early = finger.Far;
+            if (finger.Held == PalmReason.None || finger.FreedMs != null) return;
             // The edge alone lets go at the first millimetre, whenever it comes. Anything else wants a flick, at once.
             if (finger.Held == PalmReason.Edge ? finger.Far >= EdgeFreeMm : finger.Far >= FreeMm && ms <= FreeMs) finger.FreedMs = ms;
         }
+
+        private bool Within(double mm, PadFinger at) => at.X < mm || at.Y < mm || at.X > width - mm || at.Y > height - mm;
 
         private static PalmTouch End(Finger finger, double now)
         {
             double ms = now - finger.LandedAt;
             var held = finger.Held;
             if (held == PalmReason.None && ms <= TapMs && finger.Far <= TapMm && finger.LandedAt - finger.BusyAt <= TapBusyMs) held = PalmReason.Tap;
-            return new PalmTouch(ms, finger.Far, held, finger.FreedMs, finger.Others, finger.Lost && (finger.Held & PalmReason.NotMeant) == 0, finger.Misplaced);
+            var near = PalmReason.None;
+            if (held == PalmReason.None)
+            {
+                if (Near(finger.StickBefore, finger.StickFrom)) near |= PalmReason.Stick;
+                if (Near(finger.ButtonsBefore, finger.ButtonsFrom)) near |= PalmReason.Buttons;
+                if (finger.NearEdge) near |= PalmReason.Edge;
+            }
+            return new PalmTouch(ms, finger.Far, held, finger.FreedMs, finger.Others, finger.Lost && (finger.Held & PalmReason.NotMeant) == 0, finger.Misplaced,
+                near, new PalmUse(finger.StickBefore, finger.StickFrom, finger.StickFor), new PalmUse(finger.ButtonsBefore, finger.ButtonsFrom, finger.ButtonsFor), finger.Early);
         }
+
+        private static bool Near(double? before, double? from) => before <= NearBeforeMs || from <= NearAfterMs;
     }
 }

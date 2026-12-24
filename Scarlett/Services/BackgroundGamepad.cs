@@ -47,6 +47,7 @@ namespace Scarlett.Services
         private const double RightStickUsed = 0.2;
         // When the right stick and A, B, X, Y were last seen in use (or being let go), Stopwatch milliseconds. Under Lock.
         private static double _stickAt = double.NegativeInfinity, _faceAt = double.NegativeInfinity;
+        private static int _stickUses; // how often the right stick left its middle. Under Lock.
 
         /// <summary>Set when a report shows the controller in use (or just let go): desktop controls' thread waits on it.</summary>
         private static readonly AutoResetEvent Arrived = new(false);
@@ -197,7 +198,7 @@ namespace Scarlett.Services
                         stick |= UsesRightStick(reading);
                         face |= UsesFace(reading);
                     }
-                    return new RightHand(stick, face, _stickAt, _faceAt);
+                    return new RightHand(stick, face, _stickAt, _faceAt, _stickUses);
                 }
             }
         }
@@ -260,6 +261,7 @@ namespace Scarlett.Services
                 if (!_active) return PadUse.No;
                 bool known = Readings.Last(reports.Device, out var before);
                 wake = Readings.Store(reports.Device, reading);
+                if (UsesRightStick(reading) && !(known && UsesRightStick(before))) _stickUses++;
                 // The report that lets go counts too: from there on the hand is free.
                 double now = Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency;
                 if (UsesRightStick(reading) || (known && UsesRightStick(before))) _stickAt = now;

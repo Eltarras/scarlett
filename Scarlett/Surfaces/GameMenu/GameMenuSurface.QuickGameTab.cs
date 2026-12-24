@@ -248,7 +248,7 @@ namespace Scarlett.Surfaces
         /// <see cref="Refs"/> (the library's games and apps and Quick Resume's entries the rows' presses hold, by
         /// reference) are what they are now. A picture that hadn't arrived is asked for again, as a new build asks
         /// (<see cref="Pending"/>). Dropped outright
-        /// (DropQuickGameBuild) when the accent, the pad's faces, the settings, the library or Quick Resume change. The rows'
+        /// (DropQuickGameBuild) when the accent, the settings, the library or Quick Resume change. The rows'
         /// lines ("Last played 5 min ago") aren't in the key: they change with the time alone, and are set again in place.
         /// </summary>
         private sealed class QuickGameBuild
@@ -351,7 +351,7 @@ namespace Scarlett.Surfaces
                 .Append('|').Append(TypeRamp.Body).Append(',').Append(TypeRamp.Title).Append(',').Append(Shape.CornerXL.TopLeft)
                 .Append(',').Append(Metrics.GameMenu.ResumeHeight).Append(',').Append(Metrics.GameMenu.QuickRecentThumbHeight)
                 .Append(',').Append(Metrics.GameMenu.QuickAppIconSize).Append(',').Append(Metrics.GameMenu.QuickAppTileWidth)
-                .Append(',').Append(Metrics.GameMenu.QuickTileGap).Append('|').Append(PadFace.PlayStation)
+                .Append(',').Append(Metrics.GameMenu.QuickTileGap)
                 .Append('|').Append(ArtworkService.FilesChanged); // a picture on disk replaced under the same name
             foreach (var section in sections) key.Append('\u001e').Append(section);
 
@@ -850,7 +850,7 @@ namespace Scarlett.Surfaces
         private static string QuickRowLine(QuickRow row) => row.State switch
         {
             QuickRowState.Running => MenuText("Running"),
-            QuickRowState.Suspended => MenuFormat("Suspended0Ago", Duration(DateTime.Now - (row.At ?? DateTime.Now))),
+            QuickRowState.Suspended => MenuFormat("Suspended0Ago", SuspendedFor(DateTime.Now - (row.At ?? DateTime.Now))),
             _ => row.At is DateTime at ? MenuText("LastPlayed2") + RelativeTime.Ago(new DateTimeOffset(at).ToUnixTimeSeconds()) : "",
         };
 

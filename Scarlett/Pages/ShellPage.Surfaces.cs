@@ -448,7 +448,7 @@ namespace Scarlett.Pages
 
         void IShellHost.ShowResumeTransition(Game game) => _resume.Show(game);
 
-        void IShellHost.HideResumeTransition(int delayMs) => _resume.Hide(delayMs);
+        void IShellHost.HideResumeTransition(string key, int delayMs) => _resume.Ended(key, delayMs);
 
         TimeSpan IShellHost.ResumeTransitionTime => ResumeTransition.Time;
 
@@ -508,7 +508,7 @@ namespace Scarlett.Pages
 
         ISurface IShellHost.ShowingTab => ShowingTab;
 
-        bool IShellHost.ButtonHeld(PadButton button) => _input.IsHeld(button);
+        bool IShellHost.ButtonHeld(PadButton button) => _input.IsHeld(button) || (button == PadButton.B && KeyDownNow(Windows.System.VirtualKey.Escape));
 
         bool IShellHost.IsTabVisible(string id) => IsTabVisible(id);
 

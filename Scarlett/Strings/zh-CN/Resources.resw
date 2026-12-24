@@ -666,11 +666,11 @@
     <comment>Settings → Home, section heading</comment>
   </data>
   <data name="PressAOnAGame" xml:space="preserve">
-    <value>在游戏上按 A 时</value>
+    <value>在游戏上按 [A] 时</value>
     <comment>Settings → Home; A is the controller button</comment>
   </data>
   <data name="PressAOnAGameDescription" xml:space="preserve">
-    <value>适用于主页和游戏库中未运行的游戏和应用。另一种操作始终可在 ≡ 选项中找到。</value>
+    <value>适用于主页和游戏库中未运行的游戏和应用。另一种操作始终可在 [≡] 选项中找到。</value>
     <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
   </data>
   <data name="PressAOpensPage" xml:space="preserve">
@@ -1134,7 +1134,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="NothingDownloadingPickGameGamePass" xml:space="preserve">
-    <value>没有正在下载的内容。在 Game Pass 或商店中选择一款游戏，按 A 键在此安装。</value>
+    <value>没有正在下载的内容。在 Game Pass 或商店中选择一款游戏，按 [A] 键在此安装。</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="NothingHere" xml:space="preserve">
@@ -2070,7 +2070,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="TurnOptionalPagesHomeDetailsOn" xml:space="preserve">
-    <value>开启或关闭可选页面和主页详细。使用 LB 和 RB 在您保留的页面之间切换。</value>
+    <value>开启或关闭可选页面和主页详细。使用 [LB] 和 [RB] 在您保留的页面之间切换。</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="Type" xml:space="preserve">
@@ -2563,6 +2563,34 @@
     <value>此设备的 Windows 已关闭休眠功能</value>
     <comment>ShellPage.Sleep.cs — why the Hibernate setting can't be used</comment>
   </data>
+  <data name="HibernateBlackScreen" xml:space="preserve">
+    <value>设备进入休眠时，屏幕会变黑，电源键在最多半分钟内没有反应。请稍等，然后按一次。</value>
+    <comment>SleepSettingsRows.cs: under what Standard and Adaptive hibernate do, in Settings, setup and the update screen</comment>
+  </data>
+  <data name="HibernatesInMinutes0" xml:space="preserve">
+    <value>约 {0} 分钟后休眠</value>
+    <comment>SleepScreen.Styles.cs: under "Going to sleep" when the device hibernates soon; {0} is a number of minutes, 1 to 5</comment>
+  </data>
+  <data name="HibernateFailedTitle" xml:space="preserve">
+    <value>休眠现已关闭</value>
+    <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume; Scarlett has turned Hibernate off</comment>
+  </data>
+  <data name="HibernateFailedDescription" xml:space="preserve">
+    <value>您的设备未能从休眠中恢复，因此 Windows 重新启动了。已挂起的游戏已关闭。</value>
+    <comment>ShellPage.Hibernate.cs: what happened</comment>
+  </data>
+  <data name="HibernateFailedKeepOff" xml:space="preserve">
+    <value>保持关闭</value>
+    <comment>ShellPage.Hibernate.cs: choice, Hibernate stays off</comment>
+  </data>
+  <data name="HibernateFailedTurnOn" xml:space="preserve">
+    <value>重新开启</value>
+    <comment>ShellPage.Hibernate.cs: choice, Hibernate as it was set before</comment>
+  </data>
+  <data name="HibernateFailedTurnOnDescription" xml:space="preserve">
+    <value>这种情况可能再次发生。请在设备睡眠前保存游戏。</value>
+    <comment>ShellPage.Hibernate.cs: under that choice</comment>
+  </data>
   <data name="HibernateStandard" xml:space="preserve">
     <value>标准休眠</value>
     <comment>ShellPage.Sleep.cs — Hibernate choice: every sleep hibernates about a minute after standby begins</comment>
@@ -2834,7 +2862,7 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourCloseSystemBody" xml:space="preserve">
-    <value>「系统」里有电源选项和设置。LB 和 RB 切换标签页；上下移动浏览，准备好了就关闭菜单。</value>
+    <value>「系统」里有电源选项和设置。[LB] 和 [RB] 切换标签页；上下移动浏览，准备好了就关闭菜单。</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryTitle" xml:space="preserve">
@@ -2842,11 +2870,11 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryBodyAllPages" xml:space="preserve">
-    <value>LB 和 RB 在主页、游戏库以及顶部的其他页面之间切换。</value>
+    <value>[LB] 和 [RB] 在主页、游戏库以及顶部的其他页面之间切换。</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryBodyHomeAndLibrary" xml:space="preserve">
-    <value>LB 和 RB 在顶部的主页和游戏库之间切换。</value>
+    <value>[LB] 和 [RB] 在顶部的主页和游戏库之间切换。</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourBackHomeTitle" xml:space="preserve">
@@ -3406,6 +3434,10 @@ X / Y · X / Y
     <value>{0} 分钟</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="DurationDays" xml:space="preserve">
+    <value>{0} 天</value>
+    <comment>SuspendedTime.cs, for "Suspended {0} ago"; always 2 or more</comment>
+  </data>
   <data name="PlayingFor0" xml:space="preserve">
     <value>已游玩 {0}</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -3742,7 +3774,7 @@ X / Y · X / Y
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessFrameGenerationDescription" xml:space="preserve">
-    <value>‹ › 选择关闭、2×、3× 或 4×，按 A 应用。更改时 Lossless Scaling 会重新启动，需要几秒钟；它自己的帧率计数器会被关闭。</value>
+    <value>‹ › 选择关闭、2×、3× 或 4×，按 [A] 应用。更改时 Lossless Scaling 会重新启动，需要几秒钟；它自己的帧率计数器会被关闭。</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessLsfgVersion" xml:space="preserve">
@@ -3750,7 +3782,7 @@ X / Y · X / Y
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessLsfgVersionDescription" xml:space="preserve">
-    <value>‹ › 选择 LSFG 3 或 4，按 A 应用。如果 Scarlett 已开启帧生成，Lossless Scaling 会重新启动，需要几秒钟；否则会在您下次在此处开启时使用。</value>
+    <value>‹ › 选择 LSFG 3 或 4，按 [A] 应用。如果 Scarlett 已开启帧生成，Lossless Scaling 会重新启动，需要几秒钟；否则会在您下次在此处开启时使用。</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessOpenOnce" xml:space="preserve">
@@ -4676,7 +4708,7 @@ X / Y · X / Y
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="ShowInLibraryHint" xml:space="preserve">
-    <value>  ·  ≡ 选项 → 在游戏库中显示</value>
+    <value>  ·  [≡] 选项 → 在游戏库中显示</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="NoMatchesFor0" xml:space="preserve">
@@ -4785,6 +4817,10 @@ X / Y · X / Y
   </data>
   <data name="AudioOutput" xml:space="preserve">
     <value>音频输出</value>
+    <comment>ShellPage.LivingRoom.cs</comment>
+  </data>
+  <data name="AudioInput" xml:space="preserve">
+    <value>音频输入</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
   <data name="LauncherDisplay" xml:space="preserve">
@@ -5088,7 +5124,7 @@ X / Y · X / Y
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0IsOpenAndMayNeedYouPressY" xml:space="preserve">
-    <value>{0} 已打开，可能需要您处理  ·  按 Y 显示</value>
+    <value>{0} 已打开，可能需要您处理  ·  按 [Y] 显示</value>
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0RelayedByScarlett" xml:space="preserve">
@@ -5647,11 +5683,11 @@ X / Y · X / Y
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="XboxIsGettingTheGameReadyPressYToSeeItsScreen" xml:space="preserve">
-    <value>Xbox 正在准备游戏  ·  按 Y 查看它的画面</value>
+    <value>Xbox 正在准备游戏  ·  按 [Y] 查看它的画面</value>
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="0IsWorkingPressYToSeeIt" xml:space="preserve">
-    <value>{0} 正在处理  ·  按 Y 查看</value>
+    <value>{0} 正在处理  ·  按 [Y] 查看</value>
     <comment>LaunchMonitor.cs — {0} is a launcher’s name</comment>
   </data>
   <data name="WaitingToStart" xml:space="preserve">
@@ -8257,7 +8293,7 @@ X / Y · X / Y
     <value>Scarlett 防误触（实验性）</value>
   </data>
   <data name="TrackpadPalmRejectionDescription" xml:space="preserve">
-    <value>Scarlett 运行时会关闭 Windows 自带的防误触功能，并在关闭 Scarlett 时恢复。Scarlett 自己的防误触目前不会拦截任何操作：只在日志中记录它本会忽略哪些触摸以及原因，绝不记录触摸位置。</value>
+    <value>桌面控制或游戏的鼠标操控开启时，Windows 自带的防误触功能会关闭，之后恢复。Scarlett 自己的防误触目前不会拦截任何操作：只在日志中记录它本会忽略哪些触摸以及原因，绝不记录触摸位置。</value>
   </data>
   <data name="LegionTouchpadNote" xml:space="preserve">
     <value>此设备上为实验性功能。依据开源项目记录的协议实现，尚未在 Legion Go 上试过。</value>
@@ -8291,6 +8327,15 @@ X / Y · X / Y
   <data name="EnhancedSleepExperimentalNote" xml:space="preserve">
     <value>此设备上为实验性功能，尚未在此类设备上测试。如果睡眠或唤醒出现问题，请关闭增强睡眠。</value>
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
+  </data>
+  <data name="EnhancedSleepOtherPcDescription" xml:space="preserve">
+    <value>从 Scarlett 菜单进入睡眠和闲置睡眠都会先暂停您的游戏。当 Windows 自身通过电源键、合上盖子或其计时器让设备进入睡眠时，如果来得及，Scarlett 也会暂停游戏。唤醒后，您第一次按键时，之前在玩的游戏就会恢复。</value>
+  </data>
+  <data name="EnhancedSleepOtherPcNote" xml:space="preserve">
+    <value>实验性功能：尚未在此设备上试用。如果睡眠或唤醒出现问题，请关闭增强睡眠。</value>
+  </data>
+  <data name="SleepWhenIdleOtherPcDescription" xml:space="preserve">
+    <value>在这段时间内没有按键、触摸或键盘操作时，设备会通过增强睡眠进入睡眠：先暂停游戏。视频或其他让屏幕保持开启的内容会推迟睡眠，但游戏运行时除外。进入睡眠前会先显示提示，给您 30 秒时间保持唤醒。Windows 自身的屏幕和睡眠计时器保持不变。</value>
   </data>
   <data name="ControllerReconnectLegionNote" xml:space="preserve">
     <value>此设备上为实验性功能。在这里，只有「仅手柄」会重新连接控制器。选择「整个控制器」时不会关闭任何设备，因此睡眠期间被冻结的游戏可能无法响应控制器。</value>
@@ -9493,6 +9538,18 @@ X / Y · X / Y
   <data name="SecondaryOwnPressHidden" xml:space="preserve">
     <value>按住背键时，设有次要功能的按键不会向游戏发送任何内容，只执行其次要功能。</value>
   </data>
+  <data name="SecondaryTriggerHidden" xml:space="preserve">
+    <value>按住背键时，Scarlett 会阻止此扳机传到游戏（实验性）。如果两者同时按下，短暂的一次扳机仍可能传到游戏。</value>
+    <comment>Services/ControllerMap.cs — a trigger's secondary, while it is kept from the game (Experimental channel)</comment>
+  </data>
+  <data name="SecondaryHideOwnPressTriggersDescription" xml:space="preserve">
+    <value>按住背键时，设有次要功能的按键或扳机不会向游戏发送任何内容，只执行其次要功能。View 和 Menu 仍会传到游戏。所有映射通用。</value>
+    <comment>Services/ControllerMap.cs — SecondaryHideOwnPress where the triggers are kept back too (Experimental channel)</comment>
+  </data>
+  <data name="MouseWheelSecondaryDetail" xml:space="preserve">
+    <value>每按一次滚动一格。按住可持续滚动。</value>
+    <comment>ControllerPages.cs — Wheel up and Wheel down as a button's secondary function</comment>
+  </data>
   <data name="NoAchievementsForThisGame" xml:space="preserve">
     <value>此游戏没有可显示的成就。</value>
     <comment>GameMenuSurface.QuickAchievementsTab.cs — the card's Achievements tab: shown when the game in front has none, or no game is in front</comment>
@@ -10363,7 +10420,7 @@ X / Y · X / Y
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue lists no theme</comment>
   </data>
   <data name="CatalogueOffline" xml:space="preserve">
-    <value>无法连接目录。按 Y 重试</value>
+    <value>无法连接目录。按 [Y] 重试</value>
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue couldn't be reached and nothing is saved; Y is the controller button</comment>
   </data>
   <data name="CatalogueTryAgain" xml:space="preserve">
@@ -10684,7 +10741,7 @@ X / Y · X / Y
     <value>Discord 按键</value>
   </data>
   <data name="DiscordKeysDescription" xml:space="preserve">
-    <value>快速访问中的 Discord 静音、闭听和叠加层磁贴会为 Discord 的快捷键按下按键。请在 Discord 中设置一次：设置 → 快捷键，添加“切换静音”为 {0}、“切换闭听”为 {1}、“切换叠加层”为 {2}。没有键盘时，在 Discord 中选择“录制快捷键”，然后打开快速访问并按下对应的磁贴：Scarlett 会按下该按键供 Discord 录制。Scarlett 无法看到你是否已静音或闭听。按 A 打开 Discord。</value>
+    <value>快速访问中的 Discord 静音、闭听和叠加层磁贴会为 Discord 的快捷键按下按键。请在 Discord 中设置一次：设置 → 快捷键，添加“切换静音”为 {0}、“切换闭听”为 {1}、“切换叠加层”为 {2}。没有键盘时，在 Discord 中选择“录制快捷键”，然后打开快速访问并按下对应的磁贴：Scarlett 会按下该按键供 Discord 录制。Scarlett 无法看到你是否已静音或闭听。按 [A] 打开 Discord。</value>
   </data>
   <data name="DiscordShowsGame" xml:space="preserve">
     <value>在 Discord 上显示你在玩的游戏</value>
@@ -11043,7 +11100,7 @@ X / Y · X / Y
     <comment>PerformanceSettingsRows.Presets.cs: side pane of a game whose preset is off; {0} = game name</comment>
   </data>
   <data name="GamePresetsPaneHint" xml:space="preserve">
-    <value>按 A 打开预设。按 X 打开或关闭；关闭后其设置仍会保留。</value>
+    <value>按 [A] 打开预设。按 [X] 打开或关闭；关闭后其设置仍会保留。</value>
     <comment>PerformanceSettingsRows.Presets.cs: side pane, what A and X do on a game's row</comment>
   </data>
   <data name="GamePagePerformanceHeading" xml:space="preserve">

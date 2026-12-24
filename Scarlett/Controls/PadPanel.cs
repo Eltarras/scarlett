@@ -29,9 +29,8 @@ namespace Scarlett.Controls
         private readonly ContentPresenter _extra = new();
         private readonly StackPanel _head = new() { Spacing = 4 };
         private readonly StackPanel _hints = new() { Orientation = Orientation.Horizontal, Spacing = 20 };
-        /// <summary>The hints as last drawn: each one's glyph and the text beside it, and whether the glyphs are the PlayStation pad's.</summary>
+        /// <summary>The hints as last drawn: each one's glyph and the text beside it.</summary>
         private readonly List<(string Glyph, TextBlock Label)> _hintsDrawn = new();
-        private bool _hintsPlayStation;
         /// <summary>The panel layout this panel was drawn from: the rows it resizes and the place a body takes.</summary>
         private readonly PanelArrangement.Drawing _layout;
 
@@ -149,13 +148,12 @@ namespace Scarlett.Controls
 
         /// <summary>
         /// The button hints. Pages set them on every press, mostly to what they already say: the same buttons keep their
-        /// glyphs and only a changed label is written. Drawn again when the buttons or the pad's faces (<see cref="PadFace"/>)
-        /// differ; a panel never outlives the colours it was drawn in (a theme rebuilds the shell).
+        /// glyphs and only a changed label is written. Drawn again when the buttons differ (the glyphs follow the pad's faces
+        /// by themselves: <see cref="ButtonGlyph"/>); a panel never outlives the colours it was drawn in (a theme rebuilds the shell).
         /// </summary>
         public void SetHints(params (string Glyph, string Label)[] hints)
         {
-            bool playStation = PadFace.PlayStation;
-            bool same = hints.Length == _hintsDrawn.Count && playStation == _hintsPlayStation;
+            bool same = hints.Length == _hintsDrawn.Count;
             for (int i = 0; same && i < hints.Length; i++) same = hints[i].Glyph == _hintsDrawn[i].Glyph;
             if (same)
             {
@@ -163,7 +161,6 @@ namespace Scarlett.Controls
                     if (_hintsDrawn[i].Label.Text != hints[i].Label) _hintsDrawn[i].Label.Text = hints[i].Label;
                 return;
             }
-            _hintsPlayStation = playStation;
             _hintsDrawn.Clear();
             _hints.Children.Clear();
             foreach (var (g, l) in hints)
@@ -172,7 +169,9 @@ namespace Scarlett.Controls
                 sp.Children.Add(Glyph(g));
                 var label = new TextBlock { Text = l, FontSize = TypeRamp.BodySmall, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
                 sp.Children.Add(label);
-                _hints.Children.Add(IsBackGlyph(g) ? BackHint(sp) : sp);
+                // With a mouse there is otherwise nothing to click to leave a full-screen panel such as Settings, which covers
+                // the shade a click outside a side panel closes it with. Back is there for touch too.
+                _hints.Children.Add(HintChip.Make(sp, g, PressHint, touch: IsBackGlyph(g)));
                 _hintsDrawn.Add((g, label));
             }
         }
@@ -185,58 +184,43 @@ namespace Scarlett.Controls
             return false;
         }
 
-        /// <summary>
-        /// The B hint (Back, Close settings, Done, Not now...) can be clicked or touched: it does what B does here. With a
-        /// mouse and keyboard there is otherwise nothing to click to leave a full-screen panel such as Settings, which
-        /// covers the shade a click outside a side panel closes it with.
-        /// </summary>
-        private Border BackHint(UIElement content)
+        /// <summary>A click on a hint: as that button on the panel stack, this panel's own use of it first (Settings goes back a page).</summary>
+        private void PressHint(PadButton button)
         {
-            var rest = new SolidColorBrush(Colors.Transparent);
-            var hover = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Subtle));
-            var hint = new Border
-            {
-                Child = content,
-                CornerRadius = Shape.CornerXXL,
-                Padding = Metrics.Hint.ChipInset,
-                Margin = Metrics.Hint.ChipOutset,
-                // Transparent rather than none, so the whole chip takes the click and not only the glyph and the text.
-                Background = rest,
-            };
-            hint.PointerEntered += (_, _) => hint.Background = hover;
-            hint.PointerExited += (_, _) => hint.Background = rest;
-            hint.Tapped += (_, e) =>
-            {
-                e.Handled = true;
-                // As a B press on the panel stack: this panel's own B first (Settings goes back a page), then Back.
-                if (!Handle(PadButton.B)) Back?.Invoke();
-            };
-            return hint;
+            if (!Handle(button) && button is PadButton.B or PadButton.Menu or PadButton.View) Back?.Invoke();
         }
 
-        /// <summary>A white outline controller glyph (A, B, X, Y as circles; LB/RB/LT/RT as pills) —
-        /// the PlayStation pad's own faces while one is connected (see <see cref="PadFace"/>).</summary>
-        public static FrameworkElement Glyph(string g)
+        /// <summary>
+        /// A white outline button glyph: a controller's (A, B, X, Y as circles; LB/RB/LT/RT as pills), the PlayStation pad's own
+        /// faces while one is used, or the keyboard's key (see <see cref="PadFace"/>). It follows them where it stands.
+        /// </summary>
+        /// <param name="ink">Another colour than the usual white; <paramref name="dark"/>: a dark one, on a light button.</param>
+        public static FrameworkElement Glyph(string g, Brush? ink = null, bool dark = false) => ButtonGlyph.Make(new Border
         {
-            if (PadFace.PlayStation) g = PadFace.RemapText(g);
-            bool round = g.Length == 1;
-            var border = new Border
+            BorderBrush = ink ?? new SolidColorBrush(Palette.LightAt(Theming.Opacity.Glyph)),
+            BorderThickness = new Thickness(1.5),
+            Height = 22,
+            VerticalAlignment = VerticalAlignment.Center,
+        }, g, (ring, button) =>
+        {
+            bool round = button.Length == 1;
+            ring.CornerRadius = round ? Shape.PillCorner(22) : Shape.CornerSmall;
+            ring.MinWidth = round ? 22 : 32;
+            ring.Padding = new Thickness(round ? 0 : 6, 0, round ? 0 : 6, 0);
+            ring.Child = PlayStationGlyphs.Face(button, dark: dark) ?? PlayStationGlyphs.Symbol(button) ?? button switch
             {
-                BorderBrush = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Glyph)),
-                BorderThickness = new Thickness(1.5),
-                CornerRadius = round ? Shape.PillCorner(22) : Shape.CornerSmall,
-                Height = 22,
-                MinWidth = round ? 22 : 32,
-                Padding = new Thickness(round ? 0 : 6, 0, round ? 0 : 6, 0),
-                VerticalAlignment = VerticalAlignment.Center,
+                "≡" => new FontIcon { Glyph = "", FontSize = TypeRamp.Caption },
+                "⊞" => new FontIcon { Glyph = "\uE9E9", FontSize = TypeRamp.Caption }, // Command Center (Segoe Fluent: Equalizer)
+                "⧉" => new FontIcon { Glyph = "", FontSize = TypeRamp.Caption },
+                _ => Letters(button, ink),
             };
-            border.Child = PlayStationGlyphs.Face(g) ?? PlayStationGlyphs.Symbol(g)
-                ?? (g == "≡"
-                ? new FontIcon { Glyph = "", FontSize = TypeRamp.Caption }
-                : g == "⊞" ? new FontIcon { Glyph = "\uE9E9", FontSize = TypeRamp.Caption } // Command Center (Segoe Fluent: Equalizer)
-                : g == "⧉" ? new FontIcon { Glyph = "", FontSize = TypeRamp.Caption }
-                : new TextBlock { Text = g, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight });
-            return border;
+        }, ink);
+
+        private static TextBlock Letters(string text, Brush? ink)
+        {
+            var letters = ButtonGlyph.Letters(text);
+            if (ink != null) letters.Foreground = ink;
+            return letters;
         }
 
         public void Show()

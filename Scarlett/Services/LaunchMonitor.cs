@@ -770,7 +770,7 @@ namespace Scarlett.Services
                     {
                         _xboxScreen = true;
                         _lastNewsAt = DateTime.UtcNow;
-                        offer ??= new LaunchPrompt(hwnd, "Xbox", WindowText(hwnd), "", new List<PromptButton>(), Hint: L10n.Get("XboxIsGettingTheGameReadyPressYToSeeItsScreen"));
+                        offer ??= new LaunchPrompt(hwnd, "Xbox", WindowText(hwnd), "", new List<PromptButton>(), Hint: L10n.Marked("XboxIsGettingTheGameReadyPressYToSeeItsScreen"));
                     }
                     return true;
                 }
@@ -788,7 +788,7 @@ namespace Scarlett.Services
                         // A dialog with a progress bar (e.g. "Minecraft Updater"): a loading step, not a question.
                         _lastNewsAt = DateTime.UtcNow;
                         _progressDialog ??= (owner, FirstLine(text) is { Length: > 0 } line ? line : WindowText(hwnd), fraction);
-                        offer ??= new LaunchPrompt(hwnd, owner, WindowText(hwnd), "", new List<PromptButton>(), Hint: L10n.Format("0IsWorkingPressYToSeeIt", owner));
+                        offer ??= new LaunchPrompt(hwnd, owner, WindowText(hwnd), "", new List<PromptButton>(), Hint: L10n.FormatMarked("0IsWorkingPressYToSeeIt", owner));
                         others.Add(hwnd);
                         return true;
                     }

@@ -96,7 +96,7 @@ namespace Scarlett.Surfaces
                 if (!waited || !closed) p.Back?.Invoke(); // left while Windows was storing it
                 _host.ShowToast(L10n.Get("Saved"));
             }
-            p.Extra = box;
+            p.Extra = box.StartsTyping();
             p.Closed += () => closed = true;
             p.List.SetRows(new[]
             {

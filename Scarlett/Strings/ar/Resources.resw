@@ -666,11 +666,11 @@
     <comment>Settings → Home, section heading</comment>
   </data>
   <data name="PressAOnAGame" xml:space="preserve">
-    <value>عند الضغط على A فوق لعبة</value>
+    <value>عند الضغط على [A] فوق لعبة</value>
     <comment>Settings → Home; A is the controller button</comment>
   </data>
   <data name="PressAOnAGameDescription" xml:space="preserve">
-    <value>في الرئيسية وفي المكتبة، للألعاب والتطبيقات المغلقة. الخيار الآخر متاح دائمًا في ≡ الخيارات.</value>
+    <value>في الرئيسية وفي المكتبة، للألعاب والتطبيقات المغلقة. الخيار الآخر متاح دائمًا في [≡] الخيارات.</value>
     <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
   </data>
   <data name="PressAOpensPage" xml:space="preserve">
@@ -1134,7 +1134,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="NothingDownloadingPickGameGamePass" xml:space="preserve">
-    <value>لا يوجد تنزيل. اختر لعبة في Game Pass أو المتجر واضغط A لتثبيتها هنا.</value>
+    <value>لا يوجد تنزيل. اختر لعبة في Game Pass أو المتجر واضغط [A] لتثبيتها هنا.</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="NothingHere" xml:space="preserve">
@@ -2070,7 +2070,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="TurnOptionalPagesHomeDetailsOn" xml:space="preserve">
-    <value>شغّل الصفحات الاختيارية وتفاصيل الرئيسية أو أوقفها. استخدم LB وRB للتنقل بين الصفحات التي تبقيها.</value>
+    <value>شغّل الصفحات الاختيارية وتفاصيل الرئيسية أو أوقفها. استخدم [LB] و[RB] للتنقل بين الصفحات التي تبقيها.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="Type" xml:space="preserve">
@@ -2563,6 +2563,34 @@
     <value>الإسبات متوقف في Windows على هذا الجهاز</value>
     <comment>ShellPage.Sleep.cs — why the Hibernate setting can't be used</comment>
   </data>
+  <data name="HibernateBlackScreen" xml:space="preserve">
+    <value>أثناء دخول جهازك في الإسبات، تكون الشاشة سوداء ولا يستجيب زر الطاقة لمدة تصل إلى نصف دقيقة. انتظر ثم اضغط عليه مرة واحدة.</value>
+    <comment>SleepSettingsRows.cs: under what Standard and Adaptive hibernate do, in Settings, setup and the update screen</comment>
+  </data>
+  <data name="HibernatesInMinutes0" xml:space="preserve">
+    <value>الإسبات خلال حوالي {0} دقيقة</value>
+    <comment>SleepScreen.Styles.cs: under "Going to sleep" when the device hibernates soon; {0} is a number of minutes, 1 to 5</comment>
+  </data>
+  <data name="HibernateFailedTitle" xml:space="preserve">
+    <value>الإسبات متوقف الآن</value>
+    <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume; Scarlett has turned Hibernate off</comment>
+  </data>
+  <data name="HibernateFailedDescription" xml:space="preserve">
+    <value>تعذّر على جهازك العودة من الإسبات، لذا بدأ Windows من جديد. أُغلقت الألعاب التي كانت معلّقة.</value>
+    <comment>ShellPage.Hibernate.cs: what happened</comment>
+  </data>
+  <data name="HibernateFailedKeepOff" xml:space="preserve">
+    <value>إبقاؤه متوقفًا</value>
+    <comment>ShellPage.Hibernate.cs: choice, Hibernate stays off</comment>
+  </data>
+  <data name="HibernateFailedTurnOn" xml:space="preserve">
+    <value>تشغيله مرة أخرى</value>
+    <comment>ShellPage.Hibernate.cs: choice, Hibernate as it was set before</comment>
+  </data>
+  <data name="HibernateFailedTurnOnDescription" xml:space="preserve">
+    <value>قد يحدث ذلك مجددًا. احفظ ألعابك قبل أن يدخل الجهاز في السكون.</value>
+    <comment>ShellPage.Hibernate.cs: under that choice</comment>
+  </data>
   <data name="HibernateStandard" xml:space="preserve">
     <value>الإسبات القياسي</value>
     <comment>ShellPage.Sleep.cs — Hibernate choice: every sleep hibernates about a minute after standby begins</comment>
@@ -2834,7 +2862,7 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourCloseSystemBody" xml:space="preserve">
-    <value>يضم «النظام» خيارات الطاقة والإعدادات. يبدّل LB وRB بين علامات التبويب؛ تحرك لأعلى ولأسفل لتستكشف، ثم أغلق القائمة عندما تكون جاهزًا.</value>
+    <value>يضم «النظام» خيارات الطاقة والإعدادات. يبدّل [LB] و[RB] بين علامات التبويب؛ تحرك لأعلى ولأسفل لتستكشف، ثم أغلق القائمة عندما تكون جاهزًا.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryTitle" xml:space="preserve">
@@ -2842,11 +2870,11 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryBodyAllPages" xml:space="preserve">
-    <value>ينقلك LB وRB بين الرئيسية والمكتبة والصفحات الأخرى في الأعلى.</value>
+    <value>ينقلك [LB] و[RB] بين الرئيسية والمكتبة والصفحات الأخرى في الأعلى.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryBodyHomeAndLibrary" xml:space="preserve">
-    <value>ينقلك LB وRB بين الرئيسية والمكتبة في الأعلى.</value>
+    <value>ينقلك [LB] و[RB] بين الرئيسية والمكتبة في الأعلى.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourBackHomeTitle" xml:space="preserve">
@@ -3406,6 +3434,10 @@ X / Y · X / Y
     <value>{0} د</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="DurationDays" xml:space="preserve">
+    <value>{0} يوم</value>
+    <comment>SuspendedTime.cs, for "Suspended {0} ago"; always 2 or more</comment>
+  </data>
   <data name="PlayingFor0" xml:space="preserve">
     <value>قيد اللعب منذ {0}</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -3742,7 +3774,7 @@ X / Y · X / Y
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessFrameGenerationDescription" xml:space="preserve">
-    <value>‹ › للاختيار بين إيقاف و2× و3× و4×، وA للتطبيق. يعاد تشغيل Lossless Scaling لتغييره، وهذا يستغرق بضع ثوانٍ؛ ويوقف عداد الإطارات الخاص به.</value>
+    <value>‹ › للاختيار بين إيقاف و2× و3× و4×، و[A] للتطبيق. يعاد تشغيل Lossless Scaling لتغييره، وهذا يستغرق بضع ثوانٍ؛ ويوقف عداد الإطارات الخاص به.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessLsfgVersion" xml:space="preserve">
@@ -3750,7 +3782,7 @@ X / Y · X / Y
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessLsfgVersionDescription" xml:space="preserve">
-    <value>‹ › للاختيار بين LSFG 3 و4، وA للتطبيق. إذا كان توليد الإطارات مفعّلًا من Scarlett، يعاد تشغيل Lossless Scaling، وهذا يستغرق بضع ثوانٍ؛ وإلا فيُستخدم في المرة القادمة التي تفعّله فيها هنا.</value>
+    <value>‹ › للاختيار بين LSFG 3 و4، و[A] للتطبيق. إذا كان توليد الإطارات مفعّلًا من Scarlett، يعاد تشغيل Lossless Scaling، وهذا يستغرق بضع ثوانٍ؛ وإلا فيُستخدم في المرة القادمة التي تفعّله فيها هنا.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessOpenOnce" xml:space="preserve">
@@ -4676,7 +4708,7 @@ X / Y · X / Y
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="ShowInLibraryHint" xml:space="preserve">
-    <value>  ·  ≡ الخيارات ← إظهار في المكتبة</value>
+    <value>  ·  [≡] الخيارات ← إظهار في المكتبة</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="NoMatchesFor0" xml:space="preserve">
@@ -4785,6 +4817,10 @@ X / Y · X / Y
   </data>
   <data name="AudioOutput" xml:space="preserve">
     <value>إخراج الصوت</value>
+    <comment>ShellPage.LivingRoom.cs</comment>
+  </data>
+  <data name="AudioInput" xml:space="preserve">
+    <value>إدخال الصوت</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
   <data name="LauncherDisplay" xml:space="preserve">
@@ -5088,7 +5124,7 @@ X / Y · X / Y
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0IsOpenAndMayNeedYouPressY" xml:space="preserve">
-    <value>تم فتح {0} وقد يحتاج إليك  ·  اضغط Y لإظهاره</value>
+    <value>تم فتح {0} وقد يحتاج إليك  ·  اضغط [Y] لإظهاره</value>
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0RelayedByScarlett" xml:space="preserve">
@@ -5647,11 +5683,11 @@ X / Y · X / Y
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="XboxIsGettingTheGameReadyPressYToSeeItsScreen" xml:space="preserve">
-    <value>يجهز Xbox اللعبة  ·  اضغط Y لعرض شاشتها</value>
+    <value>يجهز Xbox اللعبة  ·  اضغط [Y] لعرض شاشتها</value>
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="0IsWorkingPressYToSeeIt" xml:space="preserve">
-    <value>يعمل {0}  ·  اضغط Y لعرضه</value>
+    <value>يعمل {0}  ·  اضغط [Y] لعرضه</value>
     <comment>LaunchMonitor.cs — {0} is a launcher’s name</comment>
   </data>
   <data name="WaitingToStart" xml:space="preserve">
@@ -8257,7 +8293,7 @@ X / Y · X / Y
     <value>رفض راحة اليد من Scarlett (تجريبي)</value>
   </data>
   <data name="TrackpadPalmRejectionDescription" xml:space="preserve">
-    <value>يتوقف رفض راحة اليد في Windows أثناء تشغيل Scarlett ويعود عند إغلاقه. أما رفض Scarlett فلا يمنع شيئًا بعد: يكتب في سجله فقط اللمسات التي كان سيتجاهلها والسبب، دون موضعها على لوحة اللمس أبدًا.</value>
+    <value>يتوقف رفض راحة اليد في Windows ما دام تحكم سطح المكتب أو تحكم الماوس في لعبة مفعّلًا، ثم يعود بعد ذلك. أما رفض Scarlett فلا يمنع شيئًا بعد: يكتب في سجله فقط اللمسات التي كان سيتجاهلها والسبب، دون موضعها على لوحة اللمس أبدًا.</value>
   </data>
   <data name="LegionTouchpadNote" xml:space="preserve">
     <value>تجريبي على هذا الجهاز. يتبع البروتوكول الموثق لمشاريع مفتوحة المصدر، ولم تتم تجربته على Legion Go بعد.</value>
@@ -8290,6 +8326,15 @@ X / Y · X / Y
   <data name="EnhancedSleepExperimentalNote" xml:space="preserve">
     <value>تجريبي على هذا الجهاز: لم يتم اختباره عليه بعد. إذا حدث خلل في السكون أو الاستيقاظ، فأوقف السكون المحسّن.</value>
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
+  </data>
+  <data name="EnhancedSleepOtherPcDescription" xml:space="preserve">
+    <value>السكون من قوائم Scarlett والسكون عند الخمول يعلّقان ألعابك أولًا. وعندما يُدخل Windows نفسه الجهاز في السكون، بزر الطاقة أو الغطاء أو مؤقّته، يعلّقها Scarlett أيضًا إن اتسع الوقت. بعد الاستيقاظ، تعود اللعبة التي كنت تلعبها مع أول ضغطة.</value>
+  </data>
+  <data name="EnhancedSleepOtherPcNote" xml:space="preserve">
+    <value>تجريبي: لم تتم تجربته على هذا الجهاز بعد. إذا حدث خلل في السكون أو الاستيقاظ، فأوقف السكون المحسّن.</value>
+  </data>
+  <data name="SleepWhenIdleOtherPcDescription" xml:space="preserve">
+    <value>بعد هذه المدة دون ضغط زر أو لمس أو مفتاح، يدخل الجهاز في السكون عبر السكون المحسّن: تُعلَّق الألعاب أولًا. يؤجله الفيديو أو أي شيء آخر يُبقي الشاشة قيد التشغيل، إلا أثناء تشغيل لعبة. يمنحك إشعار 30 ثانية للبقاء مستيقظًا أولًا. تبقى مؤقتات الشاشة والسكون الخاصة بـ Windows كما هي.</value>
   </data>
   <data name="ControllerReconnectLegionNote" xml:space="preserve">
     <value>تجريبي على هذا الجهاز. هنا لا يعيد توصيل وحدة التحكم إلا خيار «ذراع التحكم فقط». مع «وحدة التحكم بالكامل» لا يتم تبديل أي شيء، لذا قد لا تستجيب اللعبة المجمّدة خلال السكون لوحدة التحكم.</value>
@@ -9483,6 +9528,18 @@ X / Y · X / Y
     <value>أثناء الضغط على الزر الخلفي، لا ترسل الأزرار التي لها وظيفة ثانوية شيئًا إلى اللعبة. تعمل وظائفها الثانوية فقط.</value>
     <comment>Services/ControllerMap.cs — the secondary layer's note while SecondaryHideOwnPress is on</comment>
   </data>
+  <data name="SecondaryTriggerHidden" xml:space="preserve">
+    <value>أثناء الضغط على الزر الخلفي، يمنع Scarlett هذا الزناد من الوصول إلى اللعبة (تجريبي). إذا ضغطت عليهما في اللحظة نفسها، فقد تصل ضغطة قصيرة إلى اللعبة.</value>
+    <comment>Services/ControllerMap.cs — a trigger's secondary, while it is kept from the game (Experimental channel)</comment>
+  </data>
+  <data name="SecondaryHideOwnPressTriggersDescription" xml:space="preserve">
+    <value>أثناء الضغط على الزر الخلفي، لا يرسل الزر أو الزناد الذي له وظيفة ثانوية شيئًا إلى اللعبة، فتعمل وظيفته الثانوية فقط. أما زرا العرض والقائمة فيظلان يصلان إلى اللعبة. ينطبق ذلك على كل تخطيطات الأزرار.</value>
+    <comment>Services/ControllerMap.cs — SecondaryHideOwnPress where the triggers are kept back too (Experimental channel)</comment>
+  </data>
+  <data name="MouseWheelSecondaryDetail" xml:space="preserve">
+    <value>درجة واحدة لكل ضغطة. استمر بالضغط لمواصلة التمرير.</value>
+    <comment>ControllerPages.cs — Wheel up and Wheel down as a button's secondary function</comment>
+  </data>
   <data name="ArmouryCrateIsOff" xml:space="preserve">
     <value>تم إيقاف Armoury Crate</value>
     <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
@@ -10369,7 +10426,7 @@ X / Y · X / Y
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue lists no theme</comment>
   </data>
   <data name="CatalogueOffline" xml:space="preserve">
-    <value>تعذّر الوصول إلى الكتالوج. اضغط Y لإعادة المحاولة</value>
+    <value>تعذّر الوصول إلى الكتالوج. اضغط [Y] لإعادة المحاولة</value>
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue couldn't be reached and nothing is saved; Y is the controller button</comment>
   </data>
   <data name="CatalogueTryAgain" xml:space="preserve">
@@ -10704,7 +10761,7 @@ X / Y · X / Y
     <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>
   </data>
   <data name="DiscordKeysDescription" xml:space="preserve">
-    <value>تضغط مربعات الكتم وإيقاف السماع والتراكب الخاصة بـ Discord في الوصول السريع مفاتيحَ اختصارات Discord. اضبطها مرة واحدة في Discord: Settings ← Keybinds، وأضف Toggle Mute على {0} و Toggle Deafen على {1} و Toggle Overlay على {2}. لضبط مفتاح بدون لوحة مفاتيح، اختر Record Keybind في Discord، ثم افتح الوصول السريع واضغط المربع المطابق: سيضغط Scarlett مفتاحه ليسجله Discord. لا يمكن لـ Scarlett معرفة ما إذا كان الكتم أو إيقاف السماع مفعّلًا. اضغط A لفتح Discord.</value>
+    <value>تضغط مربعات الكتم وإيقاف السماع والتراكب الخاصة بـ Discord في الوصول السريع مفاتيحَ اختصارات Discord. اضبطها مرة واحدة في Discord: Settings ← Keybinds، وأضف Toggle Mute على {0} و Toggle Deafen على {1} و Toggle Overlay على {2}. لضبط مفتاح بدون لوحة مفاتيح، اختر Record Keybind في Discord، ثم افتح الوصول السريع واضغط المربع المطابق: سيضغط Scarlett مفتاحه ليسجله Discord. لا يمكن لـ Scarlett معرفة ما إذا كان الكتم أو إيقاف السماع مفعّلًا. اضغط [A] لفتح Discord.</value>
     <comment>Settings → In game, Discord keys row: {0} {1} {2} are key names such as F18</comment>
   </data>
   <data name="DiscordShowsGame" xml:space="preserve">
@@ -11072,7 +11129,7 @@ X / Y · X / Y
     <comment>PerformanceSettingsRows.Presets.cs: side pane of a game whose preset is off; {0} = game name</comment>
   </data>
   <data name="GamePresetsPaneHint" xml:space="preserve">
-    <value>A يفتح الإعداد المسبق. X يشغّله أو يوقفه؛ وإيقافه يحتفظ بإعداداته.</value>
+    <value>[A] يفتح الإعداد المسبق. [X] يشغّله أو يوقفه؛ وإيقافه يحتفظ بإعداداته.</value>
     <comment>PerformanceSettingsRows.Presets.cs: side pane, what A and X do on a game's row</comment>
   </data>
   <data name="GamePagePerformanceHeading" xml:space="preserve">

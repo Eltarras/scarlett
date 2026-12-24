@@ -39,6 +39,8 @@ namespace Scarlett.Surfaces
         /// <summary>The two layers the art cross-fades between, each painted by an <see cref="ImageBrush"/>.</summary>
         public required Border HeroA, HeroB;
         public required UIElement DockScrim;
+        /// <summary>The slight darkening behind the header; not over framed art, which is below it.</summary>
+        public required UIElement HeaderShade;
         /// <summary>
         /// The stack Home fits the hero's lines in: Scarlett Default's <c>hero</c> stack, drawn again with each layout
         /// (<see cref="HomeSurface.UseLayout"/>), or a stack out of the tree under a layout that has none for Home to fit.
@@ -202,6 +204,7 @@ namespace Scarlett.Surfaces
         private bool _heroOnA;
         private SolidColorBrush? _playBrush;
         private string? _heroPath;
+        private long _heroWritten; // of a suspended game's frame, 0 for art
         private string? _heroKey;
         private int _heroRequest;
 
@@ -283,6 +286,8 @@ namespace Scarlett.Surfaces
             // under the pointer by now, so it is the one just selected that opens.
             RowHost.DoubleTapped += (_, _) => { if (_rowTapSelected && _homePresenting) { _rowTapSelected = false; HomeInput(PadButton.A); } };
             RowHost.ManipulationStarted += RowHost_ManipulationStarted;
+            MouseChoice.On(RowHost, at => { if (_homePresenting && TileWithMouse(at) is >= 0 and int i) PointTile(i); });
+            RowHost.PointerWheelChanged += RowHost_PointerWheelChanged;
             RowHost.ManipulationDelta += RowHost_ManipulationDelta;
             PlayButton.Tapped += (_, _) => HeroInput(PadButton.A, 0); // the hero's game: with a Quick Resume card chosen that isn't the row's
             PresetButton.Tapped += (_, _) => OpenHeroPreset();
@@ -422,6 +427,14 @@ namespace Scarlett.Surfaces
 
         /// <summary>The cursor is on Quick Resume's cards (the strip or the panel).</summary>
         private bool StripHasCursor => _regions.IsQuickResume(_host.Cursor(this).Region);
+
+        /// <summary>The mouse chose a Quick Resume card.</summary>
+        private void PointCard(int index)
+        {
+            if (StripHasCursor && _model.QuickResumeIndex == index) return;
+            _model.Run(HomeViewModel.QuickResumeSelect, index);
+            _host.MoveCursor(CardsRegion);
+        }
 
         /// <summary>The region the cards are in now: the panel or the strip, by Home's setting.</summary>
         private string? CardsRegion => DockLayout ? _regions.Dock : _regions.Strip;
@@ -779,8 +792,15 @@ namespace Scarlett.Surfaces
             _rowTapSelected = false;
             if (!_homePresenting) return;
             var at = e.GetPosition(RowHost);
-            int index = TileAt(at);
+            bool mouse = MouseChoice.Opens(e.PointerDeviceType);
+            int index = mouse ? TileWithMouse(at) : TileAt(at);
             if (index < 0) return;
+            if (mouse)
+            {
+                PointTile(index);
+                HomeInput(PadButton.A);
+                return;
+            }
             // The library tile opens right away; game tiles select first, then launch on a second tap.
             if (_tiles[index].Game == null) { _model.Run(HomeViewModel.Select, index); _model.Run(HomeViewModel.OpenLibrary); }
             else if (_model.Index == index && !_model.HeroFromQuickResume) HomeInput(PadButton.A);
@@ -792,6 +812,41 @@ namespace Scarlett.Surfaces
                 OnHomeFocusChanged();
                 _rowTapSelected = true;
             }
+        }
+
+        /// <summary>
+        /// The mouse chose a tile: the row stays where it is. The tile grows and its neighbours make room, so the place it was
+        /// pointed at stays that tile's until the row changes: a click there never opens the neighbour that slid under it.
+        /// </summary>
+        private void PointTile(int index)
+        {
+            if (_model.Index == index && !_model.HeroFromQuickResume && _host.HasFocus(this) && _host.Cursor(this).Region == _regions.Main) return;
+            var bounds = FocusBounds(index, now: true);
+            if (!_host.HasFocus(this) || _host.Cursor(this).Region != _regions.Main) _host.MoveCursor(_regions.Main);
+            _model.Run(HomeViewModel.Select, index);
+            OnHomeFocusChanged(pointed: true);
+            _pointedAt = (index, new Rect(bounds.X - _scroll.Now, bounds.Y, bounds.Width, bounds.Height));
+        }
+
+        private int TileWithMouse(Point at) =>
+            _pointedAt is { } p && p.Index == _model.Index && p.At.Contains(at) ? p.Index : TileAt(at);
+
+        /// <summary>The tile the mouse chose and where on screen it was then.</summary>
+        private (int Index, Rect At)? _pointedAt;
+        /// <summary>The mouse moves the row (the wheel), the chosen tile doesn't.</summary>
+        private bool _rowStays;
+
+        private void RowHost_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
+        {
+            if (!_homePresenting) return;
+            e.Handled = true;
+            _rowStays = true;
+            _pointedAt = null;
+            var turn = e.GetCurrentPoint(RowHost).Properties;
+            // A sideways wheel or swipe counts up to the right, an upright one away from you, which is back along the row.
+            double back = turn.IsHorizontalMouseWheel ? -turn.MouseWheelDelta : turn.MouseWheelDelta;
+            _scrollTarget = ScrollStop(_scrollTarget - back / 120.0 * (_compactTile.Width + TileGap));
+            LayoutHomeRow();
         }
 
         private static void CloseTile(HomeTile tile)
@@ -965,11 +1020,13 @@ namespace Scarlett.Surfaces
             catch (Exception ex) { DebugLogger.Log($"[Shell] square art failed for {g.Key}: {ex.Message}"); }
         }
 
-        private void OnHomeFocusChanged()
+        private void OnHomeFocusChanged(bool pointed = false)
         {
             _touchScrolling = false;
+            _rowStays = pointed;
+            _pointedAt = null;
             FrameProbe.Mark();
-            UiSound.Play(ElementSoundKind.Focus);
+            if (!pointed) UiSound.Play(ElementSoundKind.Focus);
             long t = FrameProbe.Stamp();
             // The footer is updated just below: the hero's Game preset button coming or going leaves it to that.
             _footerFollows = true;
@@ -1237,27 +1294,38 @@ namespace Scarlett.Surfaces
             ShowHeroClip(sheet);
             var frame = SettingsStore.Data.QuickResumeFrameHero ? QuickResume.Games.FirstOrDefault(x => x.Key == g.Key)?.HeroFrame : null;
             // Finding the files (disk checks, maybe a download) happens on a pool thread, not in the input handler.
-            var path = await Task.Run(async () => frame != null && System.IO.File.Exists(frame) ? frame
-                     : await ArtworkService.GetAsync(g, ArtKind.Hero) ?? await ArtworkService.GetAsync(g, ArtKind.Landscape));
+            // A game's frame is written over the last one, under the same name: its time tells them apart.
+            var (path, written) = await Task.Run(async () => frame != null && System.IO.File.Exists(frame)
+                ? (frame, System.IO.File.GetLastWriteTimeUtc(frame).Ticks)
+                : (await ArtworkService.GetAsync(g, ArtKind.Hero) ?? await ArtworkService.GetAsync(g, ArtKind.Landscape), 0L));
             if (request != _heroRequest) return;
             long t = FrameProbe.Stamp();
-            SetHero(path);
+            SetHero(path, written);
             FrameProbe.AddWorkSince("art", t);
         }
 
-        private void SetHero(string? path)
+        /// <param name="written">When a suspended game's frame was written (0 for art): a newer one is loaded again.</param>
+        private void SetHero(string? path, long written = 0)
         {
-            if (path == _heroPath) return;
+            if (path == _heroPath && written == _heroWritten) return;
             _heroPath = path;
+            _heroWritten = written;
             var front = _heroOnA ? HeroB : HeroA;
             var back = _heroOnA ? HeroA : HeroB;
             _heroOnA = !_heroOnA;
             if (path != null)
-                ((ImageBrush)front.Background).ImageSource = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 1920 };
+                ((ImageBrush)front.Background).ImageSource = HeroPicture(path, written);
             front.Opacity = path != null ? 1 : 0;
             back.Opacity = 0;
-            ShowFramedArtFor(path);
+            ShowFramedArtFor(path, written);
         }
+
+        /// <summary>The background's picture. XAML's own cache would give a suspended game's last frame for its new one, which has the same name.</summary>
+        private static BitmapImage HeroPicture(string path, long written) => new()
+        {
+            CreateOptions = written != 0 ? BitmapCreateOptions.IgnoreImageCache : BitmapCreateOptions.None,
+            DecodePixelWidth = 1920, UriSource = new Uri(path),
+        };
 
         private void HomeInput(PadButton b)
         {
@@ -1386,7 +1454,7 @@ namespace Scarlett.Surfaces
                 var anchored = HomeRowScroll.Anchored(rowWidth, viewport, focusAnchor * (_compactTile.Width + TileGap), focusWidth);
                 _rowMinScroll = anchored.Minimum;
                 _rowMaxScroll = anchored.Maximum;
-                if (!_touchScrolling)
+                if (!_touchScrolling && !_rowStays)
                     _scrollTarget = rowHasCursor
                         ? anchored.For(focusLeft)
                         : Math.Max(Math.Min(_scrollTarget, focusLeft), focusLeft + focusWidth - viewport);
@@ -1395,7 +1463,7 @@ namespace Scarlett.Surfaces
             {
                 _rowMinScroll = 0;
                 _rowMaxScroll = Math.Max(0, rowWidth - viewport);
-                if (!_touchScrolling)
+                if (!_touchScrolling && !_rowStays)
                     _scrollTarget = Math.Max(Math.Min(_scrollTarget, focusLeft), focusLeft + focusWidth - viewport);
             }
             _scrollTarget = ScrollStop(_scrollTarget);
@@ -2014,8 +2082,10 @@ namespace Scarlett.Surfaces
                     },
                 };
                 int index = _qrCards.Count;
-                card.OnTaps(() =>
+                MouseChoice.On(card, _ => PointCard(index));
+                card.OnTaps(mouse =>
                 {
+                    if (mouse) PointCard(index);
                     if (StripHasCursor && _model.QuickResumeIndex == index) { StripActivate(); return false; }
                     _model.Run(HomeViewModel.QuickResumeSelect, index);
                     _host.MoveCursor(CardsRegion);
@@ -2160,14 +2230,13 @@ namespace Scarlett.Surfaces
             }
         }
 
-        /// <summary>"Suspended 2 h 05 ago" under a Quick Resume card, in the language in use.</summary>
+        /// <summary>"Suspended 2 h 05 ago", "Suspended 16 days ago" under a Quick Resume card, in the language in use.</summary>
         private static string SuspendedAgo(DateTime at)
         {
             var t = DateTime.Now - at;
             if (t.TotalMinutes < 1) return L10n.Get("Suspended") + " " + L10n.Get("JustNow");
-            return L10n.Format("Suspended0Ago", t.TotalHours >= 1
-                ? L10n.Format("DurationHoursMinutes", (int)t.TotalHours, t.Minutes)
-                : L10n.Format("DurationMinutes", (int)t.TotalMinutes));
+            var (key, values) = SuspendedTime.Length(t);
+            return L10n.Format("Suspended0Ago", L10n.Format(key, values));
         }
 
         /// <summary>A new accent or highlight: the running game's card edge is a see-through copy of the accent, so it's
