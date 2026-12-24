@@ -5,6 +5,26 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Windows' power mode and a CPU / GPU balance.** Settings → Performance → **Windows power** sets Windows' own power
+  mode (Best power efficiency, Balanced or Best performance) and the **CPU / GPU balance**, each for battery and plugged
+  in. The balance reads as a split, processor first (80%/20%): more for the processor speeds it up sooner; more for
+  graphics holds it back, which leaves more of the power limit for graphics and saves battery. It is the processor's
+  energy performance preference (EPP), a preference rather than an exact split, and shows only on a device with
+  integrated graphics. The menu's Performance tab, Quick access (two tiles under Power) and the Command Center widget
+  have both for the power source in use. A Quick access board you have edited keeps its tiles: Menu there offers the new
+  ones under Performance. They work whoever controls performance, for the whole device rather than per game. Best power
+  efficiency and Best performance have an EPP of their own that Windows uses over the power plan's, so Scarlett sets the
+  one of the mode in use, and each mode keeps its own balance. Other handheld software sets EPP too and leaves it behind
+  when it goes, so as Scarlett takes control of performance every mode goes to the balance you chose in Scarlett, or to
+  your device's default; the power mode stays as it is. If Scarlett already has control, the update changes nothing.
+  Handing control back changes neither. Y on a balance row resets it to the default. Power plans that aren't Windows'
+  own keep their values, and a reset there goes back to what was there before. A processor with fast and compact cores
+  (Ryzen Z2 Extreme) has an EPP for each kind, and the balance sets both. Windows uses its power modes only with a plan
+  of its Balanced type: with another, the mode shows as not available and the balance is the plan's own. Where the
+  balance is the plan's, it goes along as Scarlett switches a ROG Ally's Armoury Crate plans with the power limit. While
+  Windows' Energy saver is on, Windows uses Best power efficiency whatever is chosen, so both are dimmed and say so.
+  Tried on a Legion Go 2, plan switches with plans made for the test; not yet on a ROG Ally.
+
 - **Experimental channel: Enhanced sleep on other handhelds and laptops.** Until now it was only there on the ROG Ally,
   Xbox Ally and Legion Go. With **Settings → Sleep → Enhanced sleep** on, choosing Sleep in Scarlett's menus, or leaving
   the device alone for the time you set, suspends your games before the device sleeps. After waking, the game you were

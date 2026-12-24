@@ -2286,6 +2286,8 @@ namespace Scarlett.Surfaces
             Bluetooth = Connections.MayHave(ConnectionRadio.Bluetooth),
             OtherController = ExternalControllerSwitch.Offered,
             Microphone = st == null || MenuMicMuted(st) != null,
+            WindowsPower = st == null || Str(Obj(st, "sys"), "winMode") != null,
+            CpuGpuBalance = st == null || Num(Obj(st, "sys"), "epp") != null,
         };
 
         /// <summary>
@@ -3842,6 +3844,8 @@ namespace Scarlett.Surfaces
             content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             content.Children.Add(head);
+            // A name on two lines takes the gaps' room: with them the value's lower edge was cut off.
+            head.SizeChanged += (_, e) => content.RowSpacing = e.NewSize.Height > 2 * TypeRamp.BodySmall ? 0 : 4;
             Grid.SetRow(valueRow, 2);
             content.Children.Add(valueRow);
             if (note && !bar)
@@ -4930,6 +4934,24 @@ namespace Scarlett.Surfaces
                         if (narrow) DeviceRows(body);
                     });
                     if (!narrow && scarlett) AddCard(L10n.Get("Device"), DeviceRows);
+                    // Windows' power mode and its EPP, for the power source in use: Windows' own settings, so also while
+                    // another app controls performance (WindowsPower).
+                    AddCard(L10n.Get(PowerService.Source == PowerSource.Plugged ? "WindowsPowerPluggedIn" : "WindowsPowerOnBattery"), body =>
+                    {
+                        var modes = WindowsPowerRules.Modes;
+                        static int ModeIndex(JsonObject st) => WindowsPowerRules.IndexOf(Str(Obj(st, "sys"), "winMode"));
+                        Segments(body, L10n.Get("WindowsPowerMode"), modes.Select(x => L10n.Get(x.Key)).ToArray(), ModeIndex,
+                            i => MenuSetWindowsMode(modes[i].Id),
+                            st => MenuWindowsPowerHeld(st) is { } held ? L10n.Get(WindowsPowerRules.HeldShortKey(held))
+                                : ModeIndex(st) is var i and >= 0 ? L10n.Get(modes[i].Key) : "—",
+                            L10n.Get("WindowsPowerModeDescription"), enabled: st => MenuWindowsPowerHeld(st) == null,
+                            shortOptions: modes.Select(x => L10n.Get(x.ShortKey)).ToArray(),
+                            extra: () => WindowsPowerRules.HeldKey(WindowsPower.HeldBy(PowerService.Source)) is { } why ? L10n.Get(why) : null);
+                        if (IntegratedGpu.Present)
+                            Row(body, RowKind.Slider, L10n.Get("CpuGpuBalance"), MenuBalanceLabel, null, MenuStepBalance,
+                                L10n.Get("CpuGpuBalanceDescription"), st => MenuBalanceShare(st) != null, fraction: MenuBalanceShare,
+                                extra: () => WindowsPower.HeldBy(PowerService.Source) == WindowsPowerRules.Saver ? L10n.Get("WindowsPowerEnergySaver") : null);
+                    });
                 }
                 // The screen and the graphics driver's upscaling and frame generation (a Display tab of their own before).
                 // On a PC without power control there is no power card: Game preset's switch leads the screen's card, over

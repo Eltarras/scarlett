@@ -303,8 +303,8 @@ The tabs, the Game tab's buttons and the quick tiles are the menu's built-in ent
 `controller` 200, `system` 300; buttons `gamemenu.resume` 0, `gamemenu.home` 100 (`gamemenu.back-to-scarlett` shares
 100: it stands in Home's place, and the two never show together), `gamemenu.suspend` 200, `gamemenu.close-game` 300; tiles `power` 0, `ov` 300, `rsr` 400, `fsr4` 500, `afmf` 600, `fps`
 700, `profile` 800, `desk` 900, `hz` 1000, and the card's board only `res` 1100, `sharp` 1200, `draw` 1300, `boost` 1400,
-`fan` 1500, `charge` 1600, `ovpos` 1700, `wifi` 1800, `bt` 1900, `plane` 2000, `winset` 2100, and `builtin` 2200, the
-built-in controls on or off, only while another controller is connected) and a visibility predicate, shaped as registry contributions are. A tile entry
+`fan` 1500, `charge` 1600, `ovpos` 1700, `wifi` 1800, `bt` 1900, `plane` 2000, `winset` 2100, `builtin` 2200, the
+built-in controls on or off, only while another controller is connected, `winmode` 3100 and `epp` 3200) and a visibility predicate, shaped as registry contributions are. A tile entry
 also says what the tile is (`GameMenuTile`: whether it is a slider, its size when added to the card's board). They aren't
 a contribution point yet: `gamemenu.tile` is left for later, and would take them over as they are. The card's Game tab
 sections are entries in the same shape (`GameMenuEntries.Sections`: `header` 0 and `actions` 100 in the `quick` context,
@@ -357,9 +357,11 @@ The Command Center tab is a board of quick tiles and nothing else, the same over
 desktop (`CommandCenterBoard`, in `CommandCenterBoard.cs`, XAML-free and tested). The board is two columns across; each
 tile is on it once, at a size: Normal (one column) or Wide (both). Tiles flow into rows in order; a Normal tile alone
 before a Wide one leaves the cell beside it empty. As it comes (`CommandCenterBoard.Default`): `power` Wide, then
-`stopboost` Wide (Stop boosting, where the power limits can boost), `ov`, `fps`, `hz`, `rsr`, `fsr4`, `afmf`, `profile`, `desk`. A tile shows only where it applies (its
+`stopboost` Wide (Stop boosting, where the power limits can boost), `winmode` (Windows' power mode, A to the next;
+dimmed while the power plan in use takes no modes) and `epp` (its CPU / GPU balance, a slider; only with integrated
+graphics; both dimmed while Windows' Energy saver is on), `ov`, `fps`, `hz`, `rsr`, `fsr4`, `afmf`, `profile`, `desk`. A tile shows only where it applies (its
 entry's visibility: the device has it; `profile` and `desk` beside a game or app only), and one that doesn't hides while
-the others flow up; it keeps its place on the board. A Wide slider tile (`sharp`) has its name and
+the others flow up; it keeps its place on the board. A Wide slider tile (`sharp`, `epp`) has its name and
 value over a track with a thumb; A holds it and Left / Right change it, as a Normal one (its value over a thin bar). The
 Wide Power tile has the mode (LT / RT step it, with its marks) over the power limit's watts (beside them how high the limit boosts, where that is known) and slider: held, Left /
 Right change the watts a watt at a time and switch the mode to Manual, as the Manual power limit row does; Normal, it is

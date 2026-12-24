@@ -176,6 +176,14 @@ namespace Scarlett.Services
             _ = Task.Run(WriteState);
         }
 
+        /// <summary>The power source a command names in "src", or the one in use.</summary>
+        private static PowerSource SourceOf(JsonObject c) => (string?)c["src"] switch
+        {
+            "plugged" => PowerSource.Plugged,
+            "battery" => PowerSource.Battery,
+            _ => PowerService.Source,
+        };
+
         /// <summary>The device answered a charge limit written earlier: one it refused goes back to the last it took.</summary>
         private static void ChargeLimitAnswered(int number, int percent, bool took)
         {
@@ -306,6 +314,13 @@ namespace Scarlett.Services
                 case "stopBoosting": // the power limits without their boost; not CPU boost ("boost")
                     if (PowerService.Supported) _lastError = PowerService.SetStopBoosting((bool?)c["on"] ?? false);
                     if (PowerService.Supported && _lastError == null) Keep(PresetPart.StopBoosting, c);
+                    break;
+                // Windows' own settings, whoever controls performance; for the power source in use unless "src" names one.
+                case "winMode":
+                    _lastError = WindowsPower.SetMode(SourceOf(c), (string?)c["v"]);
+                    break;
+                case "epp": // a value, or without one the default
+                    _lastError = (int?)c["v"] is int epp ? WindowsPower.SetEpp(SourceOf(c), epp) : WindowsPower.ResetEpp(SourceOf(c));
                     break;
                 case "fanMode":
                     QuickLaunch.PlayerChanged();
@@ -846,6 +861,11 @@ namespace Scarlett.Services
                             ["vol"] = (int)Math.Round((Audio.GetVolume() ?? 0) * 100), ["mute"] = Audio.GetMute() ?? false,
                             ["charge"] = PowerService.Supported ? _chargeLimit : null, ["boost"] = PowerService.Supported ? CpuBoost.Get() : null,
                             ["stopBoosting"] = PowerService.Supported && PowerService.CanBoost ? SettingsStore.Data.StopBoosting : null,
+                            // Windows' power mode and its EPP (none without integrated graphics), for the power source in use.
+                            ["winMode"] = PowerService.Supported ? WindowsPower.Mode(PowerService.Source) : null,
+                            // What decides in place of those: "saver" (Energy saver, both) or "plan" (a plan without power modes, the mode).
+                            ["winPowerHeld"] = PowerService.Supported ? WindowsPower.HeldBy(PowerService.Source) : null,
+                            ["epp"] = PowerService.Supported ? WindowsPower.Balance(PowerService.Source) : null,
                             ["fanMode"] = PowerService.Supported && Handheld.Current.Thermal is { Available: true } thermal ? thermal.Normalize(SettingsStore.Data.FanMode) : null,
                             // The device's own choices for the widget, where they aren't the Ally's it knows (a Legion Go's).
                             ["fanChoices"] = PowerService.Supported && Handheld.Current.Thermal is { Available: true } fans && fans.Choices != FanProfiles.Choices
