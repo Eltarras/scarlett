@@ -567,6 +567,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 Only on with Settings → Updates and about → Update channel set to Experimental.
 
+- **The mouse wheel as a secondary function (experimental).** In a controller map, a button's secondary function can now be
+  **Wheel up** or **Wheel down**: hold the paddle set to Secondary function and press the button, a bumper or a trigger for
+  example. One notch per press, and it goes on while you hold it. It works in games and on the desktop, not in games with
+  anti-cheat. On the ROG Ally models with paddle remapping, the triggers are now also kept from the game while the paddle
+  is held, like the other buttons; if you press both at the same moment a short pull can still get through. For that
+  Scarlett changes what the triggers send, and changes it back when you let the paddle go, when it closes or crashes, and
+  after a sleep. Turn it off with **Hide the buttons' own press from the game** on a paddle's page. Neither the wheel nor
+  keeping the triggers back is tried on a handheld yet. Suggested by Online on Discord.
+
 - **Quicker trackpad on the Legion Go 2 (experimental).** Windows leaves out the first tenth of a second of every stroke on
   the Go 2's trackpad, so most quick flicks moved nothing. With this on, Scarlett sends the movement Windows leaves out,
   and stops as soon as Windows moves the pointer itself. Taps and two-finger scrolling stay as they are. It works over

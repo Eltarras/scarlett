@@ -9163,6 +9163,18 @@ Menu · M    Exibir · V</value>
   <data name="SecondaryOwnPressHidden" xml:space="preserve">
     <value>Enquanto o botão traseiro é segurado, os botões com função secundária não enviam nada ao jogo. Só as funções secundárias são executadas.</value>
   </data>
+  <data name="SecondaryTriggerHidden" xml:space="preserve">
+    <value>Enquanto o botão traseiro é segurado, o Scarlett não deixa este gatilho chegar ao jogo (experimental). Se você apertar os dois ao mesmo tempo, um toque curto ainda pode passar.</value>
+    <comment>Services/ControllerMap.cs — a trigger's secondary, while it is kept from the game (Experimental channel)</comment>
+  </data>
+  <data name="SecondaryHideOwnPressTriggersDescription" xml:space="preserve">
+    <value>Enquanto o botão traseiro é segurado, um botão ou gatilho com função secundária não envia nada ao jogo, então só a função secundária é executada. View e Menu ainda chegam ao jogo. Igual em todos os mapas.</value>
+    <comment>Services/ControllerMap.cs — SecondaryHideOwnPress where the triggers are kept back too (Experimental channel)</comment>
+  </data>
+  <data name="MouseWheelSecondaryDetail" xml:space="preserve">
+    <value>Um passo por toque. Segure para continuar rolando.</value>
+    <comment>ControllerPages.cs — Wheel up and Wheel down as a button's secondary function</comment>
+  </data>
   <data name="ArmouryCrateIsOff" xml:space="preserve">
     <value>O Armoury Crate está desligado</value>
     <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>

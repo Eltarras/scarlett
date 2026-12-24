@@ -9415,6 +9415,18 @@ Menu · M    View · V</value>
   <data name="SecondaryOwnPressHidden" xml:space="preserve">
     <value>Mentre il tasto posteriore è tenuto premuto, i tasti con una funzione secondaria non inviano nulla al gioco. Vengono eseguite solo le loro funzioni secondarie.</value>
   </data>
+  <data name="SecondaryTriggerHidden" xml:space="preserve">
+    <value>Mentre il tasto posteriore è tenuto premuto, Scarlett non fa arrivare questo grilletto al gioco (sperimentale). Se li premi nello stesso momento, una breve pressione può comunque passare.</value>
+    <comment>Services/ControllerMap.cs — a trigger's secondary, while it is kept from the game (Experimental channel)</comment>
+  </data>
+  <data name="SecondaryHideOwnPressTriggersDescription" xml:space="preserve">
+    <value>Mentre il tasto posteriore è tenuto premuto, un tasto o un grilletto con una funzione secondaria non invia nulla al gioco, quindi viene eseguita solo la funzione secondaria. View e Menu raggiungono comunque il gioco. Uguale in tutte le mappe.</value>
+    <comment>Services/ControllerMap.cs — SecondaryHideOwnPress where the triggers are kept back too (Experimental channel)</comment>
+  </data>
+  <data name="MouseWheelSecondaryDetail" xml:space="preserve">
+    <value>Uno scatto per pressione. Tieni premuto per continuare a scorrere.</value>
+    <comment>ControllerPages.cs — Wheel up and Wheel down as a button's secondary function</comment>
+  </data>
   <data name="ArmouryCrateIsOff" xml:space="preserve">
     <value>Armoury Crate è disattivato</value>
     <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>

@@ -3362,6 +3362,18 @@
   <data name="SecondaryOwnPressHidden" xml:space="preserve">
     <value>Mientras mantienes el botón trasero, los botones con función secundaria no envían nada al juego. Solo se ejecutan sus funciones secundarias.</value>
   </data>
+  <data name="SecondaryTriggerHidden" xml:space="preserve">
+    <value>Mientras mantienes el botón trasero, Scarlett no deja que este gatillo llegue al juego (experimental). Si pulsas los dos a la vez, puede colarse una pulsación corta.</value>
+    <comment>Services/ControllerMap.cs — a trigger's secondary, while it is kept from the game (Experimental channel)</comment>
+  </data>
+  <data name="SecondaryHideOwnPressTriggersDescription" xml:space="preserve">
+    <value>Mientras mantienes el botón trasero, un botón o gatillo con función secundaria no envía nada al juego, así que solo se ejecuta su función secundaria. View y Menu siguen llegando al juego. Igual en todos los mapas.</value>
+    <comment>Services/ControllerMap.cs — SecondaryHideOwnPress where the triggers are kept back too (Experimental channel)</comment>
+  </data>
+  <data name="MouseWheelSecondaryDetail" xml:space="preserve">
+    <value>Un paso por pulsación. Mantenlo para seguir desplazándote.</value>
+    <comment>ControllerPages.cs — Wheel up and Wheel down as a button's secondary function</comment>
+  </data>
   <data name="ArmouryCrateIsOff" xml:space="preserve">
     <value>Armoury Crate está desactivado</value>
     <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>

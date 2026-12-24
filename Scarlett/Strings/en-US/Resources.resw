@@ -9483,6 +9483,18 @@
     <value>While the paddle is held, buttons with a secondary function send nothing to the game. Only their secondary functions run.</value>
     <comment>Services/ControllerMap.cs — the secondary layer's note while SecondaryHideOwnPress is on</comment>
   </data>
+  <data name="SecondaryTriggerHidden" xml:space="preserve">
+    <value>While the paddle is held, Scarlett keeps this trigger from the game (experimental). If you press both at the same moment, a short pull can still get through.</value>
+    <comment>Services/ControllerMap.cs — a trigger's secondary, while it is kept from the game (Experimental channel)</comment>
+  </data>
+  <data name="SecondaryHideOwnPressTriggersDescription" xml:space="preserve">
+    <value>While the paddle is held, a button or trigger with a secondary function sends nothing to the game, so only its secondary function runs. View and Menu still reach the game. The same in every map.</value>
+    <comment>Services/ControllerMap.cs — SecondaryHideOwnPress where the triggers are kept back too (Experimental channel)</comment>
+  </data>
+  <data name="MouseWheelSecondaryDetail" xml:space="preserve">
+    <value>One notch per press. Hold it to keep scrolling.</value>
+    <comment>ControllerPages.cs — Wheel up and Wheel down as a button's secondary function</comment>
+  </data>
   <data name="ArmouryCrateIsOff" xml:space="preserve">
     <value>Armoury Crate is switched off</value>
     <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
