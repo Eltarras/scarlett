@@ -1999,6 +1999,50 @@
     <value>Tampilkan waktu bermain dan progres pencapaian Anda di bawah game yang dipilih di Beranda dan di halaman game. Waktu bermain diambil dari catatan Steam dan Epic, sementara game lainnya dicatat oleh Scarlett. Pencapaian diambil dari Steam dan Epic, serta dari Xbox setelah Anda masuk ke Xbox di Pengaturan.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="TimeToBeat" xml:space="preserve">
+    <value>Waktu tamat</value>
+    <comment>Settings → Home, and a game's Game details: the switch for how long games take</comment>
+  </data>
+  <data name="TimeToBeatDescription" xml:space="preserve">
+    <value>Tampilkan di halaman game berapa lama game itu ditamatkan: cerita utama, dengan ekstra, dan semuanya. Jika waktu bermain juga ditampilkan, bilahnya terisi sesuai jam bermain Anda. Waktunya berasal dari pemain di IGDB. Scarlett mengunduh satu daftar yang sama untuk semua orang, paling banyak sekali sehari, dan mencari game Anda di perangkat ini.</value>
+    <comment>Settings → Home, under Time to beat</comment>
+  </data>
+  <data name="TimeToBeatFromIgdb0" xml:space="preserve">
+    <value>Ditampilkan di halaman game ini. Dari IGDB, {0} pemain.</value>
+    <comment>Game details, under Time to beat; {0} = how many players told IGDB their times, 3 or more</comment>
+  </data>
+  <data name="GamePageTimesHeading" xml:space="preserve">
+    <value>WAKTU TAMAT</value>
+    <comment>game page: the heading over the times to beat (capitals)</comment>
+  </data>
+  <data name="GamePageTimesPlayed0" xml:space="preserve">
+    <value>Dimainkan {0}</value>
+    <comment>game page: at the right of TIME TO BEAT; {0} = the time played, as in "46 h"</comment>
+  </data>
+  <data name="GamePageTimesStory" xml:space="preserve">
+    <value>Cerita utama</value>
+    <comment>game page: under a time: the main story alone</comment>
+  </data>
+  <data name="GamePageTimesExtras" xml:space="preserve">
+    <value>Dengan ekstra</value>
+    <comment>game page: under a time: the story and some extras</comment>
+  </data>
+  <data name="GamePageTimesEverything" xml:space="preserve">
+    <value>Semuanya</value>
+    <comment>game page: under a time: everything there is to do</comment>
+  </data>
+  <data name="GamePageTimesChip0" xml:space="preserve">
+    <value>Tamat dalam sekitar {0}</value>
+    <comment>game page: a chip by the title in themes without the strip; {0} = a time, as in "115 h"</comment>
+  </data>
+  <data name="TimesFromIgdb" xml:space="preserve">
+    <value>Waktu tamat dari IGDB</value>
+    <comment>Settings → Updates and about: where the times to beat come from (IGDB is a name)</comment>
+  </data>
+  <data name="TimesFromIgdbDescription" xml:space="preserve">
+    <value>Berapa lama game ditamatkan, menurut pemain di IGDB, basis data game. Membuka situs webnya.</value>
+    <comment>Settings → Updates and about, under Times to beat from IGDB</comment>
+  </data>
   <data name="TitleOnHome" xml:space="preserve">
     <value>Judul di Beranda</value>
     <comment>ShellPage.Panels.cs</comment>

@@ -85,6 +85,8 @@ namespace Scarlett.Models
         public bool HideFriends { get; set; }
         /// <summary>Hide time played and achievements on Home and game pages.</summary>
         public bool HidePlayStats { get; set; }
+        /// <summary>Hide how long games take on game pages, and don't download the times (GameTimesService).</summary>
+        public bool HideTimeToBeat { get; set; }
         /// <summary>
         /// Scarlett's own pop-up over a game when an achievement unlocks: "off", "auto" (only where the store shows none:
         /// Epic games started through Legendary) or "always". Anything else counts as "auto" (AchievementPopupRule.ModeFor).

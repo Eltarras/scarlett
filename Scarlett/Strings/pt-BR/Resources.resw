@@ -2045,6 +2045,50 @@
     <value>Mostra quanto você já jogou e seu progresso de conquistas abaixo do jogo selecionado no Início e nas páginas dos jogos. O tempo vem da Steam e da Epic quando elas o registram; o resto o Scarlett cronometra. As conquistas vêm da Steam e da Epic, e do Xbox depois que você entrar no Xbox nas Configurações.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="TimeToBeat" xml:space="preserve">
+    <value>Tempo para terminar</value>
+    <comment>Settings → Home, and a game's Game details: the switch for how long games take</comment>
+  </data>
+  <data name="TimeToBeatDescription" xml:space="preserve">
+    <value>Mostra na página de um jogo quanto tempo ele leva: a história principal, com extras e tudo. Se o tempo jogado também for mostrado, as barras se enchem com as suas horas. Os tempos são os que os jogadores informaram ao IGDB. O Scarlett baixa uma única lista, igual para todos, no máximo uma vez por dia, e procura seus jogos neste dispositivo.</value>
+    <comment>Settings → Home, under Time to beat</comment>
+  </data>
+  <data name="TimeToBeatFromIgdb0" xml:space="preserve">
+    <value>Mostrado na página deste jogo. Do IGDB, {0} jogadores.</value>
+    <comment>Game details, under Time to beat; {0} = how many players told IGDB their times, 3 or more</comment>
+  </data>
+  <data name="GamePageTimesHeading" xml:space="preserve">
+    <value>TEMPO PARA TERMINAR</value>
+    <comment>game page: the heading over the times to beat (capitals)</comment>
+  </data>
+  <data name="GamePageTimesPlayed0" xml:space="preserve">
+    <value>{0} jogados</value>
+    <comment>game page: at the right of TIME TO BEAT; {0} = the time played, as in "46 h"</comment>
+  </data>
+  <data name="GamePageTimesStory" xml:space="preserve">
+    <value>História principal</value>
+    <comment>game page: under a time: the main story alone</comment>
+  </data>
+  <data name="GamePageTimesExtras" xml:space="preserve">
+    <value>Com extras</value>
+    <comment>game page: under a time: the story and some extras</comment>
+  </data>
+  <data name="GamePageTimesEverything" xml:space="preserve">
+    <value>Tudo</value>
+    <comment>game page: under a time: everything there is to do</comment>
+  </data>
+  <data name="GamePageTimesChip0" xml:space="preserve">
+    <value>Cerca de {0} para terminar</value>
+    <comment>game page: a chip by the title in themes without the strip; {0} = a time, as in "115 h"</comment>
+  </data>
+  <data name="TimesFromIgdb" xml:space="preserve">
+    <value>Tempos para terminar, do IGDB</value>
+    <comment>Settings → Updates and about: where the times to beat come from (IGDB is a name)</comment>
+  </data>
+  <data name="TimesFromIgdbDescription" xml:space="preserve">
+    <value>Quanto tempo os jogos levam, segundo os jogadores do IGDB, o banco de dados de jogos. Abre o site.</value>
+    <comment>Settings → Updates and about, under Times to beat from IGDB</comment>
+  </data>
   <data name="TitleOnHome" xml:space="preserve">
     <value>Título no Início</value>
     <comment>ShellPage.Panels.cs</comment>

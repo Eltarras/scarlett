@@ -773,12 +773,13 @@ namespace Scarlett.Layout
             // The game page. Its rows take the cursor: the buttons (Play and the gamepage.action buttons, or Pause and
             // Cancel while the download shows in their place), the Performance strip (the game's preset as tiles, on
             // gamepage.performance.tile; a layout may leave it out), the screenshots and trailers, and the description. The
+            // times to beat beside the buttons take no cursor, and a layout may leave them out. The
             // loading screen is a surface of its own ("launch"), drawn inside the page's gamepage.launch.
             Surface("game-page", GamePageFeeds, GamePageActions(viewer: false),
                 Part("gamepage.art"), Part("gamepage.back"), Part("gamepage.title"),
                 Part("gamepage.buttons", true, "gamepage.primary", "gamepage.update", "gamepage.store", "gamepage.options", "gamepage.download.pause",
                     "gamepage.download.cancel", "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
-                Part("gamepage.download"), Part("gamepage.launch"),
+                Part("gamepage.download"), Part("gamepage.launch"), Part("gamepage.times"),
                 Part("gamepage.performance", true, "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
                 Part("gamepage.media", true, "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down", "gamepage.media.select",
                     "gamepage.media.previous", "gamepage.media.next"),

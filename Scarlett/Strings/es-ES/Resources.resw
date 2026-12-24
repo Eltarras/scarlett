@@ -542,6 +542,50 @@
   <data name="TimePlayed" xml:space="preserve"><value>Tiempo jugado</value></data>
   <data name="TimePlayedAndAchievements" xml:space="preserve"><value>Tiempo jugado y logros</value></data>
   <data name="TimePlayedAndAchievementsDescription" xml:space="preserve"><value>Muestra cuánto has jugado y tu progreso de logros bajo el juego seleccionado en Inicio y en las páginas de juego. El tiempo viene de Steam y Epic donde lo registran; Scarlett cronometra el resto. Los logros vienen de Steam y Epic, y de Xbox cuando inicias sesión en Xbox en Ajustes.</value></data>
+  <data name="TimeToBeat" xml:space="preserve">
+    <value>Tiempo para terminarlo</value>
+    <comment>Settings → Home, and a game's Game details: the switch for how long games take</comment>
+  </data>
+  <data name="TimeToBeatDescription" xml:space="preserve">
+    <value>Muestra en la página de un juego cuánto se tarda en terminarlo: la historia principal, con extras y todo. Si también se muestra el tiempo jugado, las barras se llenan con tus horas. Los tiempos son los que los jugadores han dado a IGDB. Scarlett descarga una sola lista, igual para todos, como mucho una vez al día, y busca tus juegos en este dispositivo.</value>
+    <comment>Settings → Home, under Time to beat</comment>
+  </data>
+  <data name="TimeToBeatFromIgdb0" xml:space="preserve">
+    <value>Se muestra en la página de este juego. De IGDB, {0} jugadores.</value>
+    <comment>Game details, under Time to beat; {0} = how many players told IGDB their times, 3 or more</comment>
+  </data>
+  <data name="GamePageTimesHeading" xml:space="preserve">
+    <value>TIEMPO PARA TERMINARLO</value>
+    <comment>game page: the heading over the times to beat (capitals)</comment>
+  </data>
+  <data name="GamePageTimesPlayed0" xml:space="preserve">
+    <value>{0} jugadas</value>
+    <comment>game page: at the right of TIME TO BEAT; {0} = the time played, as in "46 h"</comment>
+  </data>
+  <data name="GamePageTimesStory" xml:space="preserve">
+    <value>Historia principal</value>
+    <comment>game page: under a time: the main story alone</comment>
+  </data>
+  <data name="GamePageTimesExtras" xml:space="preserve">
+    <value>Con extras</value>
+    <comment>game page: under a time: the story and some extras</comment>
+  </data>
+  <data name="GamePageTimesEverything" xml:space="preserve">
+    <value>Todo</value>
+    <comment>game page: under a time: everything there is to do</comment>
+  </data>
+  <data name="GamePageTimesChip0" xml:space="preserve">
+    <value>Unas {0} para terminarlo</value>
+    <comment>game page: a chip by the title in themes without the strip; {0} = a time, as in "115 h"</comment>
+  </data>
+  <data name="TimesFromIgdb" xml:space="preserve">
+    <value>Tiempos para terminarlos, de IGDB</value>
+    <comment>Settings → Updates and about: where the times to beat come from (IGDB is a name)</comment>
+  </data>
+  <data name="TimesFromIgdbDescription" xml:space="preserve">
+    <value>Cuánto se tarda en terminar los juegos, según los jugadores de IGDB, la base de datos de juegos. Abre su sitio web.</value>
+    <comment>Settings → Updates and about, under Times to beat from IGDB</comment>
+  </data>
   <data name="TitleOnHome" xml:space="preserve"><value>Título en Inicio</value></data>
   <data name="Triggers" xml:space="preserve"><value>Gatillos</value></data>
   <data name="TurnArmouryCrateBackOn" xml:space="preserve"><value>Volver a activar Armoury Crate</value></data>
