@@ -76,30 +76,53 @@ namespace Scarlett.Tests
         [InlineData(0u, new int[0], false)]
         [InlineData(7u, new int[0], false)]
         public void AGameIsFrozenOnlyWithTheProcessThatHasItsWindow(uint window, int[] frozen, bool holds) =>
-            Assert.Equal(holds, FreezeHolds(window, frozen));
+            Assert.Equal(holds, FreezeHolds(window, frozen, Array.Empty<int>(), _ => true));
 
         [Theory]
-        // Processes 1, 2, 3; which has the window (0: not known); what comes of each; whether the game was let go; the order tried.
-        [InlineData(2, "RRR", true, "2 1 3")]
-        [InlineData(2, "RSR", false, "2")]       // the window's process is stuck: the others stay frozen beside it
-        [InlineData(2, "SRS", true, "2 1 3")]    // only helpers are stuck
-        [InlineData(2, "RGR", true, "2 1 3")]    // it ended meanwhile
-        [InlineData(0, "RSS", true, "1 2 3")]
-        [InlineData(0, "SSS", false, "1 2 3")]
-        [InlineData(0, "GSG", false, "1 2 3")]   // one that has ended wasn't let go
-        [InlineData(0, "GGG", true, "1 2 3")]
-        public void TheProcessWithTheWindowIsLetGoFirstAndDecides(int window, string outcomes, bool letGo, string order)
+        // What was frozen, what Windows refused, and which of that still runs.
+        [InlineData(0u, new[] { 5 }, new[] { 6 }, new[] { 6 }, false)]        // no window yet: 6 could be the game, playing on unseen
+        [InlineData(0u, new[] { 5 }, new[] { 6, 7 }, new[] { 7 }, false)]
+        [InlineData(0u, new[] { 5 }, new[] { 6 }, new int[0], true)]          // a launcher that has ended is no game left running
+        [InlineData(5u, new[] { 5 }, new[] { 6 }, new[] { 6 }, true)]         // the game is frozen, only a helper runs on
+        public void WithoutAWindowNothingOfTheGameMayRunOn(uint window, int[] frozen, int[] missed, int[] running, bool holds) =>
+            Assert.Equal(holds, FreezeHolds(window, frozen, missed, running.Contains));
+
+        [Theory]
+        // Processes 1, 2, 3; which has the window (0: not known); what comes of each; whether the game was let go; the order tried;
+        // which are frozen again.
+        [InlineData(2, "RRR", true, "2 1 3", "")]
+        [InlineData(2, "RSR", false, "2", "")]       // the window's process is stuck: the others stay frozen beside it
+        [InlineData(2, "SRS", true, "2 1 3", "")]    // only helpers are stuck
+        [InlineData(2, "RGR", true, "2 1 3", "")]    // it ended meanwhile
+        [InlineData(0, "RRR", true, "1 2 3", "")]
+        [InlineData(0, "RSR", false, "1 2", "1")]    // 2 could be the game: off the list, it would stay frozen for good
+        [InlineData(0, "RRS", false, "1 2 3", "1 2")]
+        [InlineData(0, "SSS", false, "1", "")]
+        [InlineData(0, "GSG", false, "1 2", "")]     // one that has ended wasn't let go
+        [InlineData(0, "GRG", true, "1 2 3", "")]    // a launcher and a helper that have ended are no failure
+        [InlineData(0, "GGG", true, "1 2 3", "")]
+        public void AGameIsLetGoAsAWholeOrStaysFrozen(int window, string outcomes, bool letGo, string order, string again) =>
+            Assert.Equal((letGo, order, again), LetGoOf(window, outcomes, inPart: false));
+
+        [Theory]
+        [InlineData(2, "RSR", "2 1 3")]
+        [InlineData(0, "RSR", "1 2 3")]
+        public void AFreezeThatIsUndoneLetsGoOfAllThatCanBe(int window, string outcomes, string order) =>
+            // There is no entry for it: what isn't let go now stays frozen for good.
+            Assert.Equal((false, order, ""), LetGoOf(window, outcomes, inPart: true));
+
+        private static (bool LetGo, string Order, string Again) LetGoOf(int window, string outcomes, bool inPart)
         {
             var game = Game("a", 1, 2, 3);
             game.WindowPid = window;
             var tried = new List<int>();
-            bool result = LetGo(game, i =>
+            var again = new List<int>();
+            bool letGo = LetGo(game, i =>
             {
                 tried.Add(game.Pids[i]);
                 return outcomes[i] switch { 'R' => Thaw.Running, 'G' => Thaw.Gone, _ => Thaw.Stuck };
-            });
-            Assert.Equal(letGo, result);
-            Assert.Equal(order, string.Join(" ", tried));
+            }, i => again.Add(game.Pids[i]), inPart);
+            return (letGo, string.Join(" ", tried), string.Join(" ", again));
         }
 
         // ── Room for the next game ──────────────────────────────────

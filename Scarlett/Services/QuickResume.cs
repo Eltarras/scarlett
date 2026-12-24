@@ -279,14 +279,16 @@ namespace Scarlett.Services
         /// <summary>Freeze the processes of an entry that were unfrozen, and page them out again.</summary>
         private static void Refreeze(SuspendedGame entry)
         {
-            for (int i = 0; i < entry.Pids.Count; i++)
-            {
-                if (!SameProcess(entry.Pids[i], entry.Starts.ElementAtOrDefault(i))) continue;
-                var h = OpenProcess(PROCESS_SUSPEND_RESUME | PROCESS_SET_QUOTA | PROCESS_QUERY_INFORMATION, false, (uint)entry.Pids[i]);
-                if (h == IntPtr.Zero) continue;
-                try { if (NtSuspendProcess(h) == 0) EmptyWorkingSet(h); }
-                finally { CloseHandle(h); }
-            }
+            for (int i = 0; i < entry.Pids.Count; i++) Refreeze(entry, i);
+        }
+
+        private static void Refreeze(SuspendedGame entry, int i)
+        {
+            if (!SameProcess(entry.Pids[i], entry.Starts.ElementAtOrDefault(i))) return;
+            var h = OpenProcess(PROCESS_SUSPEND_RESUME | PROCESS_SET_QUOTA | PROCESS_QUERY_INFORMATION, false, (uint)entry.Pids[i]);
+            if (h == IntPtr.Zero) return;
+            try { if (NtSuspendProcess(h) == 0) EmptyWorkingSet(h); }
+            finally { CloseHandle(h); }
         }
 
         public static IReadOnlyList<SuspendedGame> Games => SettingsStore.Data.Suspended;
@@ -389,7 +391,8 @@ namespace Scarlett.Services
         /// </summary>
         /// <remarks>
         /// A freeze that misses the process with the game's window is undone: the game would keep running unseen, behind a
-        /// Quick Resume entry. Other processes Windows won't let Scarlett freeze (helpers) are left running and logged.
+        /// Quick Resume entry. The same for a game without a window when any process that still runs is missed. Beside a frozen
+        /// window, processes Windows won't let Scarlett freeze (helpers) are left running and logged.
         /// </remarks>
         private static (SuspendedGame? Entry, string? Error) Freeze(Game g, bool paused, bool forSleep, bool inFront, HashSet<int> held)
         {
@@ -441,12 +444,14 @@ namespace Scarlett.Services
                 }
                 finally { CloseHandle(h); }
             }
-            if (!QuickResumeRules.FreezeHolds(windowPid, entry.Pids))
+            bool holds = QuickResumeRules.FreezeHolds(windowPid, entry.Pids, missed, pid => StartTicks(pid) != 0);
+            missed.RemoveAll(pid => StartTicks(pid) == 0); // the log names those that run on
+            if (!holds)
             {
                 if (entry.Pids.Count > 0)
                 {
-                    Unfreeze(entry);
-                    DebugLogger.Log($"[QuickResume] couldn't freeze {g.Name}'s process {windowPid} (it has the game's window); unfroze the other {entry.Pids.Count}");
+                    Unfreeze(entry, inPart: true);
+                    DebugLogger.Log($"[QuickResume] couldn't freeze {g.Name}'s process {(windowPid != 0 ? $"{windowPid} (it has the game's window)" : $"{string.Join(", ", missed)} (it has no window, so any could be the game itself)")}; unfroze the other {entry.Pids.Count}");
                 }
                 return (null, L10n.Get("WindowsDidnTAllowScarlettToFreeze"));
             }
@@ -472,7 +477,7 @@ namespace Scarlett.Services
             if (!added)
             {
                 // Already there (suspended twice at once): this freeze came on top of the first, so undo it.
-                Unfreeze(entry);
+                Unfreeze(entry, inPart: true);
                 DebugLogger.Log($"[QuickResume] {entry.Name} was already suspended; undid the second freeze");
                 return;
             }
@@ -816,11 +821,12 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Let the game's processes go. False when the one with its window (any of them, if that isn't known) is still there
-        /// but couldn't be: nothing was let go then, and the game stays frozen as it was. One that has ended is no failure.
+        /// but couldn't be: the game then stays frozen as it was, except <paramref name="inPart"/>. One that has ended is no
+        /// failure.
         /// </summary>
-        private static bool Unfreeze(SuspendedGame entry)
+        private static bool Unfreeze(SuspendedGame entry, bool inPart = false)
         {
-            return QuickResumeRules.LetGo(entry, Thaw);
+            return QuickResumeRules.LetGo(entry, Thaw, i => Refreeze(entry, i), inPart);
 
             QuickResumeRules.Thaw Thaw(int i)
             {

@@ -57,11 +57,14 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The game counts as frozen: something of it is, and the process with its window is among that. Without that one the
-        /// game would keep running unseen behind a Quick Resume entry.
+        /// game would keep running unseen behind a Quick Resume entry. A game without a window (still starting, as the device
+        /// goes to sleep) must be frozen whole: any process that was missed could be the game itself.
         /// </summary>
         /// <param name="windowPid">The process with the game's window, or 0 when it has none.</param>
-        internal static bool FreezeHolds(uint windowPid, IReadOnlyCollection<int> frozen) =>
-            frozen.Count > 0 && (windowPid == 0 || frozen.Contains((int)windowPid));
+        /// <param name="missed">Those Windows didn't let Scarlett freeze.</param>
+        /// <param name="running">Whether one of them still runs: a launcher that has ended meanwhile leaves nothing running.</param>
+        internal static bool FreezeHolds(uint windowPid, IReadOnlyCollection<int> frozen, IEnumerable<int> missed, Func<int, bool> running) =>
+            frozen.Count > 0 && (windowPid != 0 ? frozen.Contains((int)windowPid) : !missed.Any(running));
 
         /// <summary>What came of letting one frozen process go.</summary>
         internal enum Thaw
@@ -76,23 +79,27 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Lets the game's processes go with <paramref name="thaw"/> (by index in <see cref="SuspendedGame.Pids"/>). False
-        /// when the one with its window (any of them, if that isn't known) is still there but couldn't be: nothing was let
-        /// go then, and the game stays frozen as it was.
+        /// when the one with its window (any of them, if that isn't known) is still there but couldn't be: the game then stays
+        /// frozen as it was, and those that ran again already are frozen again with <paramref name="freeze"/>.
         /// </summary>
-        internal static bool LetGo(SuspendedGame game, Func<int, Thaw> thaw)
+        /// <param name="inPart">Let go of all that can be, whatever is stuck: for a freeze that is undone and leaves no entry.</param>
+        internal static bool LetGo(SuspendedGame game, Func<int, Thaw> thaw, Action<int> freeze, bool inPart = false)
         {
             // The window's process first: with it stuck, the others are better left frozen beside it.
             int window = game.WindowPid == 0 ? -1 : game.Pids.IndexOf(game.WindowPid);
-            if (window >= 0 && thaw(window) == Thaw.Stuck) return false;
-            int running = 0, stuck = 0;
-            for (int i = 0; i < game.Pids.Count; i++)
+            var running = new List<int>();
+            bool stuck = false;
+            foreach (int i in Enumerable.Range(0, game.Pids.Count).OrderBy(i => i != window))
             {
-                if (i == window) continue;
                 var came = thaw(i);
-                if (came == Thaw.Running) running++;
-                else if (came == Thaw.Stuck) stuck++;
+                if (came == Thaw.Running) running.Add(i);
+                if (came != Thaw.Stuck || (window >= 0 && i != window)) continue; // a helper that is stuck beside a game that runs
+                stuck = true;
+                if (inPart) continue;
+                running.ForEach(freeze);
+                return false;
             }
-            return game.WindowPid != 0 || stuck == 0 || running > 0;
+            return !stuck;
         }
 
         // ── Room for the next game ──────────────────────────────────
