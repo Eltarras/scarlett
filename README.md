@@ -347,6 +347,8 @@ From 0.2.9, the Experimental channel adds:
 - Mouse controls per game
 - Steam messages on the Friends page
 - Epic messages on the Friends page
+- Quicker trackpad on the Legion Go 2
+- palm rejection on the Legion Go 2's trackpad, which only counts for now
 - power limits that boost for a short while, based on Armoury Crate and Legion Space, with Stop boosting to hold them.
   The power levels then also use the maker's own watts: on the ROG Ally models Turbo is higher plugged in (30 or 35 W),
   and the ROG Xbox Ally's levels are 6, 15 and 20 W

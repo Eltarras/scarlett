@@ -76,23 +76,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   up. After a wake it tried only once to switch it on again, at a moment when the controller didn't take it yet. Now it
   keeps trying for over a minute. Tried on a Legion Go 2.
 
-- **Quicker trackpad on the Legion Go 2 (experimental).** Windows leaves out the first tenth of a second of every stroke on
-  the Go 2's trackpad, so most quick flicks moved nothing. With this on, Scarlett sends the movement Windows leaves out,
-  and stops as soon as Windows moves the pointer itself. Taps and two-finger scrolling stay as they are. It works over
-  Scarlett's own screens and while desktop controls are on, never in other games, never while a game with anti-cheat is
-  running, and not over programs that run as administrator. It is on by default on the Experimental channel; turn it off
-  under **Settings → Controller → Adjust vibration and touchpad → Quicker trackpad**. It needs Windows' "Enhance pointer
-  precision" on, as it is unless you changed it, and does nothing at very slow or very different touchpad and mouse
-  speeds. Tried on a Legion Go 2.
-
-- **Palm rejection on the Legion Go 2's trackpad (experimental), counting only.** Windows' own palm rejection is off while
-  Scarlett runs, since it can ignore the trackpad after key presses, which desktop controls send. Your setting comes back
-  when Scarlett closes, also after a crash. Scarlett's own rejection holds nothing back yet. It writes to its log, at most
-  once a minute, which touches it would have ignored and why: the right stick or A, B, X, Y in use, the edge of the
-  trackpad, or the trackpad itself calling it a palm. The log says how long and how far a finger went, never where. On by
-  default on the Experimental channel; turn it off under **Settings → Controller → Adjust vibration and touchpad → Palm
-  rejection by Scarlett**. Not tried on a handheld yet.
-
 - **Fixed: a button pressed in the middle of a trackpad stroke took the pointer away.** A press, LB or RB for example,
   works as before, but the pointer stays while the finger is moving. A pointer that comes back is also never at the very
   edge of the screen any more. Tried on a Legion Go 2.
@@ -583,6 +566,23 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 ### Experimental channel
 
 Only on with Settings → Updates and about → Update channel set to Experimental.
+
+- **Quicker trackpad on the Legion Go 2 (experimental).** Windows leaves out the first tenth of a second of every stroke on
+  the Go 2's trackpad, so most quick flicks moved nothing. With this on, Scarlett sends the movement Windows leaves out,
+  and stops as soon as Windows moves the pointer itself. Taps and two-finger scrolling stay as they are. It works over
+  Scarlett's own screens and while desktop controls are on, never in other games, never while a game with anti-cheat is
+  running, and not over programs that run as administrator. It is on by default on the Experimental channel; turn it off
+  under **Settings → Controller → Adjust vibration and touchpad → Quicker trackpad**. It needs Windows' "Enhance pointer
+  precision" on, as it is unless you changed it, and does nothing at very slow or very different touchpad and mouse
+  speeds. Tried on a Legion Go 2.
+
+- **Palm rejection on the Legion Go 2's trackpad (experimental), counting only.** Windows' own palm rejection is off while
+  Scarlett runs, since it can ignore the trackpad after key presses, which desktop controls send. Your setting comes back
+  when Scarlett closes, also after a crash. Scarlett's own rejection holds nothing back yet. It writes to its log, at most
+  once a minute, which touches it would have ignored and why: the right stick or A, B, X, Y in use, the edge of the
+  trackpad, or the trackpad itself calling it a palm. The log says how long and how far a finger went, never where. On by
+  default on the Experimental channel; turn it off under **Settings → Controller → Adjust vibration and touchpad → Palm
+  rejection by Scarlett**. Not tried on a handheld yet.
 
 - **Scarlett can rest while you play.** With Settings → In game → **Rest while playing (experimental)** on, once a
   game has been on screen for 30 seconds Scarlett lets go of the pictures on Home, game pages and Friends and gives
