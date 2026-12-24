@@ -44,14 +44,15 @@ include the Windows build and hardware you tested on, or say where device verifi
    `Scarlett/Strings/<language-tag>/Resources.resw`. Use a BCP 47 tag such as `nl-NL` or `fr-FR`.
 2. Translate the `<value>` entries. Keep the resource names, comments, and numbered placeholders such as
    `{0}` and `{1:0.0}`. Move placeholders within the sentence as needed. Untranslated entries can be left
-   out of your language file and Scarlett will show the English text for them.
+   out of a new language's file and Scarlett will show the English text for them.
 3. Run `python3 scripts/check-translations.py` and build Scarlett. Your language appears in
    **Settings → System → Language** automatically; pick it there and restart Scarlett. Check longer labels,
    artwork dialogs, and controller navigation on the handheld before opening a pull request.
 
 The launcher uses `x:Uid` in XAML with keys like `ShellPageOptions.Text`. In C#, use `L10n.Get` for plain
 strings and `L10n.Format` for text with values. Add the English entry and a short comment when the
-context or meaning of a placeholder could be unclear. The installer and Command Center widget have their
+context or meaning of a placeholder could be unclear. A new text also needs its translation in every
+language that is complete: the tests name the ones that are missing. The installer and Command Center widget have their
 own interfaces. This catalog covers the launcher.
 
 ## Help wanted

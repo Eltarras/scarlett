@@ -291,6 +291,7 @@ namespace Scarlett.Services
 
         public static IReadOnlyList<SuspendedGame> Games => SettingsStore.Data.Suspended;
         internal static bool HasSuspendedGames => Snapshot().Any(GameAlive);
+        internal static int SuspendedCount => Snapshot().Count(GameAlive);
 
         public static bool IsSuspended(string key)
         {
@@ -642,6 +643,7 @@ namespace Scarlett.Services
                 FrozenGameTrace.Started(entry);
                 return null;
             }
+            Power.DynamicPowerControl.GameResumed(entry.Key); // before Changed, which makes it the running game again
             Remove(entry);
             HostApi.HostEvents.GameResumed(entry.Key, entry.Name);
 

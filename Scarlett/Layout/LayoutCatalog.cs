@@ -76,7 +76,12 @@ namespace Scarlett.Layout
     internal enum ActionArgument { None, Place, Item, Other }
 
     /// <summary>A property a node type knows, with the kind of value it takes and, for a word, the words.</summary>
-    internal sealed record PropertySpec(string Name, PropertyKind Kind, IReadOnlyList<string>? Words = null);
+    internal sealed record PropertySpec(string Name, PropertyKind Kind, IReadOnlyList<string>? Words = null)
+    {
+        /// <summary>The range a <see cref="PropertyKind.Integer"/> takes, both ends included.</summary>
+        public int Minimum { get; init; }
+        public int Maximum { get; init; } = 10;
+    }
 
     /// <summary>
     /// A node type: its kind, whether it can hold children, whether it takes the cursor (is a focus region) and the
@@ -364,6 +369,9 @@ namespace Scarlett.Layout
         /// <summary>The Home row's tile alignment; bottom keeps the row's existing baseline.</summary>
         public const string TileAlignBottom = "bottom", TileAlignTop = "top";
 
+        /// <summary>Where the Home row's own labels, "Quick Resume" and "Jump back in", go (<c>quickResumeLabels</c>); top is as they always were.</summary>
+        public const string LabelsTop = "top", LabelsBottom = "bottom", LabelsHidden = "hidden";
+
         /// <summary>
         /// Whether a node is a region the renderer draws itself and whose bound actions only run when something presses
         /// them through the layout: a <c>button</c>, a <c>list</c>, or a <c>carousel</c> drawn from its tile (not Home's
@@ -504,7 +512,8 @@ namespace Scarlett.Layout
             Node("carousel", NodeKind.Smart, false, true,
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template),
                     P("tileScale", PropertyKind.Scale), P("focusScale", PropertyKind.Scale), W("tileAlign", TileAlignBottom, TileAlignTop),
-                    P("focusAnchor", PropertyKind.Integer), P("showFocusTitle", PropertyKind.Boolean), P("spacing", PropertyKind.Number)),
+                    P("focusAnchor", PropertyKind.Integer), P("showFocusTitle", PropertyKind.Boolean),
+                    W("quickResumeLabels", LabelsTop, LabelsBottom, LabelsHidden), P("spacing", PropertyKind.Number)),
                 Steps, Buttons) with
             {
                 Availability = new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal)
@@ -514,7 +523,7 @@ namespace Scarlett.Layout
                         ["items"] = "home.games", ["selected"] = "home.selected", ["previous"] = "home.previous", ["next"] = "home.next",
                         ["activate"] = "home.open", ["x"] = "home.close", ["y"] = "home.suspend", ["tile"] = "home-tile",
                         ["tileScale"] = null, ["focusScale"] = null, ["tileAlign"] = null,
-                        ["focusAnchor"] = null, ["showFocusTitle"] = null,
+                        ["focusAnchor"] = null, ["showFocusTitle"] = null, ["quickResumeLabels"] = null,
                     },
                 },
             },
@@ -616,6 +625,9 @@ namespace Scarlett.Layout
         /// <summary>Quick Resume's two parts: the strip above the row and the panel beside the hero. Each shows itself only when the player's setting picks it.</summary>
         public const string QuickResumeStrip = "home.quickResume.strip", QuickResumeDock = "home.quickResume.dock";
 
+        /// <summary>The optional Home strip of screenshots and trailers for the selected game.</summary>
+        public const string HomeMedia = "home.hero.media";
+
         private static readonly string[] QuickResumeParts = { QuickResumeStrip, QuickResumeDock };
 
         private static readonly string[] QuickResumeActions =
@@ -637,6 +649,7 @@ namespace Scarlett.Layout
             new ActionSpec("gamepage.options", !viewer),
             // "Yes, with more than one copy" and "Yes, while it downloads" depend on the game, not on the layout.
             new ActionSpec("gamepage.store", !viewer),
+            Optional("gamepage.update"), // also in ≡ Options
             new ActionSpec("gamepage.download.pause", !viewer),
             new ActionSpec("gamepage.download.cancel", !viewer),
             new ActionSpec("gamepage.activate", !viewer),
@@ -685,6 +698,9 @@ namespace Scarlett.Layout
                     new ActionSpec("home.quick-resume.open", true, QuickResumeParts),
                     new ActionSpec("home.quick-resume.close", true, QuickResumeParts),
                     Optional("home.quick-resume.suspend"),
+                    new ActionSpec("home.media.previous", true, new[] { HomeMedia }),
+                    new ActionSpec("home.media.next", true, new[] { HomeMedia }),
+                    new ActionSpec("home.media.open", true, new[] { HomeMedia }),
                 },
                 Part(QuickResumeDock, true, QuickResumeActions),
                 Part("home.hero.source"), Part("home.hero.title"), Part("home.hero.meta"), Part("home.hero.friends"),
@@ -692,6 +708,14 @@ namespace Scarlett.Layout
                 // Y suspends it while it runs.
                 Part("home.hero.buttons", true, "home.open", "home.close", "home.suspend", "home.library"),
                 Part("home.hero.stats"),
+                Part(HomeMedia, true, "home.media.previous", "home.media.next", "home.media.open") with
+                {
+                    Parameters = new Dictionary<string, PropertySpec>(StringComparer.Ordinal)
+                    {
+                        ["limit"] = P("limit", PropertyKind.Integer) with { Minimum = 1, Maximum = 20 },
+                        ["showLabel"] = P("showLabel", PropertyKind.Boolean),
+                    },
+                },
                 Part(QuickResumeStrip, true, QuickResumeActions),
                 Part("home.jumpLabel"), Part("home.empty")),
 
@@ -752,7 +776,7 @@ namespace Scarlett.Layout
             // loading screen is a surface of its own ("launch"), drawn inside the page's gamepage.launch.
             Surface("game-page", GamePageFeeds, GamePageActions(viewer: false),
                 Part("gamepage.art"), Part("gamepage.back"), Part("gamepage.title"),
-                Part("gamepage.buttons", true, "gamepage.primary", "gamepage.store", "gamepage.options", "gamepage.download.pause",
+                Part("gamepage.buttons", true, "gamepage.primary", "gamepage.update", "gamepage.store", "gamepage.options", "gamepage.download.pause",
                     "gamepage.download.cancel", "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
                 Part("gamepage.download"), Part("gamepage.launch"),
                 Part("gamepage.performance", true, "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
@@ -776,10 +800,12 @@ namespace Scarlett.Layout
                     // "With a prompt", "when offered" and "while it shows" depend on the launch, not on the layout.
                     Required("launch.cancel"), Required("launch.prompt.previous"), Required("launch.prompt.next"),
                     Required("launch.prompt.answer"), Required("launch.window.show"), Required("launch.window.back"),
+                    // Offered on the hint line for a game without controller support; the game's options have it too.
+                    Optional("launch.mouse-controls"),
                 },
                 Part("launch.stage"), Part("launch.progress"),
                 Part("launch.prompt", true, "launch.prompt.previous", "launch.prompt.next", "launch.prompt.answer", "launch.cancel",
-                    "launch.window.show", "launch.window.back"),
+                    "launch.window.show", "launch.window.back", "launch.mouse-controls"),
                 Part("launch.hint")),
 
             // Settings' frame below its head: the categories in a column (the rail layout) or as tiles (the hub layout), each

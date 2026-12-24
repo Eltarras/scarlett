@@ -76,6 +76,9 @@ namespace Scarlett.Pages
         /// <summary>≡ Options and what its rows open, which the header, the game page, Library → Achievements and Settings → Storage reach.</summary>
         private readonly GameOptionsPanels _gameOptions;
 
+        /// <summary>"Show the games you play on Discord?", asked once over Home.</summary>
+        private readonly DiscordPresenceQuestion _discordQuestion;
+
         /// <summary>The welcome tour, the surface stack's guide while it runs; the shell reaches it through the members below.</summary>
         private readonly WelcomeTourSurface _tour;
 
@@ -235,6 +238,9 @@ namespace Scarlett.Pages
 
         /// <summary>The loading screen is kept on top while a game starts.</summary>
         internal bool GameStarting => _launch.GameStarting;
+
+        /// <summary>The loading screen can be seen: no launcher's window is shown in its place.</summary>
+        internal bool LoadingScreenShown => _launch.LoadingScreenShown;
 
         /// <summary>A game is on its way: Play was pressed, or its loading screen is up.</summary>
         internal bool LaunchUnderWay => GameStarting || _launch.Launching || _launch.LoadingOverGame;
@@ -442,7 +448,7 @@ namespace Scarlett.Pages
 
         void IShellHost.ShowResumeTransition(Game game) => _resume.Show(game);
 
-        void IShellHost.HideResumeTransition(int delayMs) => _resume.Hide(delayMs);
+        void IShellHost.HideResumeTransition(string key, int delayMs) => _resume.Ended(key, delayMs);
 
         TimeSpan IShellHost.ResumeTransitionTime => ResumeTransition.Time;
 
@@ -468,6 +474,8 @@ namespace Scarlett.Pages
         void IShellHost.OpenSettings() => OpenSettings();
         void IShellHost.OpenQuickTabsSettings() => OpenQuickTabsSettings();
 
+        void IShellHost.OpenGameControls(Game game) => _controllerPages.OpenGameControls(game);
+
         void IShellHost.OpenControllerMap(Game? game, bool inGames) => _controllerPages.OpenControllerMap(game, inGames);
 
         bool IShellHost.GameMenuOpen => _gameMenu.IsOpen;
@@ -484,6 +492,9 @@ namespace Scarlett.Pages
         {
             if (!ThemePreview.Holds(PreviewGate.Install)) RunFpsSetup();
         }
+
+        // The switch asks the theme preview's gate itself.
+        void IShellHost.UpdatePowerHelper() => _controlSwitchFlow.SwitchControl(null);
 
         bool IShellHost.ShellVisible => Visibility == Visibility.Visible;
 
