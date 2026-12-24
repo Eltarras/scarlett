@@ -5,21 +5,33 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
-- **Small improvements to Home, the Store and Quick Resume.** Not tried on a handheld yet.
-  - A game that has been suspended for two days or more shows it in days ("Suspended 17 days ago"), not in hours.
-  - Options says Resume for a suspended game, as Home does. It said Play.
-  - The Store shows a spinner while it loads, like Game Pass. It showed only a line of text.
-  - The icons, clock and battery at the top of Home are easier to read over light art: it is slightly darker behind them.
-- **Fixed: a game's resume could take away the next one's Quick Resume screen.** It happened when the first game took
-  very long, its screen was closed with a press, and another game was resumed meanwhile. Not tried on a handheld yet.
-- **Fixed: Home and the Quick Resume screen could show a suspended game's picture from an earlier time.** The new
-  picture has the old one's name, and the old one was still in memory. Not tried on a handheld yet.
-- **Report a problem: the line you add is always the line that is sent.** A line added right before Send could be left
-  out, and one added while the report was being sent showed as if it had gone along.
+- **Fixed: B didn't cancel download mode over a game.** The download screen says "B Cancel", but with a game in front
+  Scarlett wasn't reading the controller at that moment, so only the power button worked. Not tried on a handheld yet.
+
+- **Fixed: Lights out could leave a thin grey line across the sleep screen, out to the right edge.** It came now and then,
+  mostly the first time after Scarlett started, and stayed until the screen went off.
+
+- **The sleep screen should no longer let a strip of the game show at the right edge.** Seen now and then on an Ally and a
+  Legion Go 2, although the sleep screen itself was exactly as large as the display. Once the animation has covered the
+  game, solid black now goes behind it, so nothing of the game is left to show. The log also records what is at the right
+  edge. Not tried on a handheld yet.
 
 - **Fixed: a Legion Go 2's trackpad could stay off after a sleep.** Scarlett switches it off while the sleep screen is
   up. After a wake it tried only once to switch it on again, at a moment when the controller didn't take it yet. Now it
-  keeps trying for over a minute. Seen on a Legion Go 2; the fix is not tried on one yet.
+  keeps trying for over a minute. Tried on a Legion Go 2.
+
+- **Quicker trackpad on the Legion Go 2 (experimental).** Windows leaves out the first tenth of a second of every stroke on
+  the Go 2's trackpad, so most quick flicks moved nothing. With this on, Scarlett sends the movement Windows leaves out,
+  and stops as soon as Windows moves the pointer itself. Taps and two-finger scrolling stay as they are. It works over
+  Scarlett's own screens and while desktop controls are on, never in other games, never while a game with anti-cheat is
+  running, and not over programs that run as administrator. It is on by default on the Experimental channel; turn it off
+  under **Settings → Controller → Adjust vibration and touchpad → Quicker trackpad**. It needs Windows' "Enhance pointer
+  precision" on, as it is unless you changed it, and does nothing at very slow or very different touchpad and mouse
+  speeds. Tried on a Legion Go 2.
+
+- **Fixed: a button pressed in the middle of a trackpad stroke took the pointer away.** A press, LB or RB for example,
+  works as before, but the pointer stays while the finger is moving. A pointer that comes back is also never at the very
+  edge of the screen any more. Tried on a Legion Go 2.
 
 - **Fixed: small movements didn't bring the hidden mouse pointer back.** Scarlett puts the pointer away in a corner of the
   screen while you use the controller, and put it back there after every small movement. Now small movements add up, in
@@ -76,6 +88,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Fixed: opened with Game Bar's Home or Library button after it was closed, Scarlett could stay behind the window in
   front.** With Windows Settings open, for example, it looked as if Scarlett never came back. It now comes to the front,
   as it already did when it was running. Not tried on a handheld yet.
+
+- **Fixed: a game's preset dropped out while the game was still starting.** Games that go through a second launcher, like
+  Ubisoft Connect or the EA app, start twice. The preset came on up to 15 seconds late, went off when the first program
+  ended and came back with the second, so most of the wait ran on the normal settings (on a Legion Go 2, 50 of 61 seconds
+  at 7 W for a game set to 12 W). It now comes on as soon as the loading screen sees the game and stays until the game is
+  up. On a ROG Ally with a game in Quick Resume, starting another one no longer runs at the idle limit of 7 W. The log
+  also says how long each part of a launch took. Not tried on a handheld yet.
 
 - **Living-room PC: change where the sound plays from Quick settings.** The device in use is shown at the top of the
   page, and ← and → (or the arrows by touch) switch to another one. A opens Windows' sound settings. The list of devices
@@ -393,6 +412,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   one on a desktop PC, and the new row has not been tried on a PC yet. Game Bar opening on the Xbox button was reported
   by heksesang and mirotaro on Discord, and in report SR-W9ALH.
 
+- **Fixed: the screen could stay dark after a power cut in download mode.** With the screen dark, Scarlett keeps your
+  brightness in a small file, and a power cut could leave that file empty. The next start then set nothing. It now sets
+  50 % when the screen is dark and its brightness is lost, and the file is safely on the disk before the screen goes
+  dark. Not tried on a handheld yet.
+
+- **Drivers and Repair the graphics driver are translated.** 65 of their texts showed in English in Arabic, Chinese,
+  Indonesian, Italian, Portuguese and Spanish. Not checked by native speakers yet: corrections are welcome.
+
 - **Fixed: a game's page at a larger Interface size.** With Settings → Appearance → Interface size at 110% or 125%, the
   Performance strip that 0.2.8 added to a game's page was drawn over the Play button. A game's page now fits the
   height it has, as Home does: the title and the buttons move up first, then the logo, and last the description and the
@@ -522,6 +549,18 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   aren't announced elsewhere in Scarlett. Tried with one
   account so far: it connected and Epic took a message, but we don't know yet that it arrived, or that a reply comes in
   by itself.
+
+- **Small improvements to Home, the Store and Quick Resume.** Not tried on a handheld yet.
+  - A game that has been suspended for two days or more shows it in days ("Suspended 17 days ago"), not in hours.
+  - Options says Resume for a suspended game, as Home does. It said Play.
+  - The Store shows a spinner while it loads, like Game Pass. It showed only a line of text.
+  - The icons, clock and battery at the top of Home are easier to read over light art: it is slightly darker behind them.
+- **Fixed: a game's resume could take away the next one's Quick Resume screen.** It happened when the first game took
+  very long, its screen was closed with a press, and another game was resumed meanwhile. Not tried on a handheld yet.
+- **Fixed: Home and the Quick Resume screen could show a suspended game's picture from an earlier time.** The new
+  picture has the old one's name, and the old one was still in memory. Not tried on a handheld yet.
+- **Report a problem: the line you add is always the line that is sent.** A line added right before Send could be left
+  out, and one added while the report was being sent showed as if it had gone along.
 
 ## 0.2.8 (2026-12-17)
 

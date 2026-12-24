@@ -1107,6 +1107,10 @@
   <data name="ArmouryCrateControlsPerformanceAgain" xml:space="preserve"><value>Armoury Crate vuelve a controlar el rendimiento</value></data>
   <data name="ArmouryCrateIsOffAgainScarlettControlsPerformance" xml:space="preserve"><value>Armoury Crate está desactivado de nuevo. Scarlett controla el rendimiento</value></data>
   <data name="NotChangedAdminPromptDeclined" xml:space="preserve"><value>Sin cambios (se rechazó el aviso de administrador o falló)</value></data>
+  <data name="NotChangedBlockedBySecurity" xml:space="preserve">
+    <value>Sin cambios (Windows o tu software de seguridad lo bloqueó)</value>
+    <comment>ControlSwitchFlow.cs: antivirus or a Windows policy stopped the admin step from running, before or after its prompt</comment>
+  </data>
   <data name="EasiestTakesOverTheLaunchersSignIn" xml:space="preserve"><value>Lo más fácil: toma el inicio de sesión del launcher en este dispositivo, sin escribir nada. El launcher cierra la sesión.</value></data>
   <data name="EasiestSignInToTheLauncherFirst" xml:space="preserve"><value>Lo más fácil: inicia primero sesión en Epic Games Launcher en este dispositivo y luego selecciona esto. El launcher cierra la sesión.</value></data>
   <data name="NoEpicGamesLauncherSignInFound" xml:space="preserve"><value>No se encontró ningún inicio de sesión de Epic Games Launcher. Inicia sesión primero en el launcher o usa el sitio web de Epic.</value></data>
@@ -2385,6 +2389,12 @@
   <data name="TouchpadDescription" xml:space="preserve">
     <value>Activa o desactiva el panel táctil del mando. Un mismo ajuste para todos los juegos y aplicaciones.</value>
   </data>
+  <data name="QuickerTrackpad" xml:space="preserve">
+    <value>Panel táctil más rápido (experimental)</value>
+  </data>
+  <data name="QuickerTrackpadDescription" xml:space="preserve">
+    <value>Los gestos rápidos mueven el puntero desde el primer momento. Windows omite el comienzo de cada movimiento, así que un gesto corto puede no hacer nada; Scarlett envía lo que falta, en sus propias pantallas y con los controles de escritorio. Nunca en otros juegos ni mientras se ejecuta un juego con antitrampas.</value>
+  </data>
   <data name="LegionTouchpadNote" xml:space="preserve">
     <value>Experimental en este dispositivo. Sigue el protocolo documentado por proyectos de código abierto y aún no se ha probado en una Legion Go.</value>
   </data>
@@ -3486,6 +3496,259 @@
   <data name="GraphicsDriver" xml:space="preserve">
     <value>Controlador gráfico</value>
     <comment>UpdatesSettingsRows.Drivers.cs: the installed graphics driver version, shown when no newer one is offered</comment>
+  </data>
+  <data name="GraphicsMakersNewestMade012" xml:space="preserve">
+    <value>Tienes el controlador más reciente de {0}. Se creó en {1} y se publicó el {2}, así que volver a ejecutar el instalador de {0} no cambia nada.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a month and year, {2} a date</comment>
+  </data>
+  <data name="GraphicsMakersNewest0" xml:space="preserve">
+    <value>Tienes el controlador más reciente de {0}. Volver a ejecutar el instalador de {0} no cambia nada.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="GraphicsNewerThanMakers01" xml:space="preserve">
+    <value>Más reciente que el de la lista de {0}, {1}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a version</comment>
+  </data>
+  <data name="GraphicsMakerLists01" xml:space="preserve">
+    <value>En la lista de {0} está {1}, que no se puede comparar con el tuyo.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a version</comment>
+  </data>
+  <data name="GraphicsMakerDidntAnswer0" xml:space="preserve">
+    <value>La lista de controladores de {0} no respondió, así que puede haber uno más reciente. Scarlett lo intentará de nuevo más tarde.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="GraphicsNotListed0" xml:space="preserve">
+    <value>La lista de {0} no tiene ahora ningún controlador gráfico para este portátil.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="WindowsUpdateDidntAnswer" xml:space="preserve">
+    <value>Windows Update no respondió.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="AmdOwnDriversNotOffered" xml:space="preserve">
+    <value>No se ofrecen los controladores de la propia AMD: AMD no los admite en portátiles de juego.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="MakerListDidntAnswer0" xml:space="preserve">
+    <value>La lista de {0} no respondió</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo; the last check follows after a dot</comment>
+  </data>
+  <data name="AmdSoftwareComesWithDriver" xml:space="preserve">
+    <value>La app de AMD. Viene con el controlador gráfico; actualizar solo la app no actualiza el controlador.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under AMD Software's version</comment>
+  </data>
+  <data name="DriverPosted0" xml:space="preserve">
+    <value>publicado el {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the day the maker posted a driver, a date</comment>
+  </data>
+  <data name="DriverMade0" xml:space="preserve">
+    <value>creado el {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the day a driver was made, a date</comment>
+  </data>
+  <data name="DriverFetching" xml:space="preserve">
+    <value>descargando en segundo plano</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverReady" xml:space="preserve">
+    <value>descargado</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="GraphicsInstallWarning" xml:space="preserve">
+    <value>La pantalla puede quedarse en negro un minuto durante la instalación. Si no vuelve, mantén pulsado el botón de encendido hasta que el portátil se apague y luego enciéndelo de nuevo.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under a graphics driver, before it is installed</comment>
+  </data>
+  <data name="DriverNowRunning0" xml:space="preserve">
+    <value>Ahora se usa {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverNowRunningRestart0" xml:space="preserve">
+    <value>Ahora se usa {0}. Reinicia para terminar.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverStillRunningUntilRestart0" xml:space="preserve">
+    <value>Se sigue usando {0} hasta que reinicies</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverAfterRestartMissing0" xml:space="preserve">
+    <value>{0}: Windows no encuentra el dispositivo desde el reinicio. Consulta Ajustes → Actualizaciones y acerca de → Controladores.</value>
+  </data>
+  <data name="DriverMissing" xml:space="preserve">
+    <value>Windows no encuentra este dispositivo desde el reinicio</value>
+  </data>
+  <data name="DriverMissingPutBack0" xml:space="preserve">
+    <value>Windows no encuentra este dispositivo desde el reinicio. Restaura el controlador anterior, {0}.</value>
+  </data>
+  <data name="DriverUnchanged0" xml:space="preserve">
+    <value>El instalador terminó, pero el controlador sigue siendo {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverInstalledWithoutEffect" xml:space="preserve">
+    <value>Ya se instaló antes, pero el controlador no cambió</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverEarlierPutBack" xml:space="preserve">
+    <value>El controlador nuevo no funcionó, así que Scarlett restauró el anterior</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverEarlierPutBackRestart" xml:space="preserve">
+    <value>El controlador nuevo no funcionó, así que Scarlett restauró el anterior. Reinicia para terminar.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverLeftBroken" xml:space="preserve">
+    <value>Windows sigue informando de un problema con este dispositivo. Reinicia y luego usa Restaurar más abajo, si aparece.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverProblem" xml:space="preserve">
+    <value>Windows informa de un problema con este controlador</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverProblemPutBack0" xml:space="preserve">
+    <value>Windows informa de un problema con este controlador. Restaura el anterior, {0}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverAfterRestartRunning01" xml:space="preserve">
+    <value>{0}: ahora se usa {1}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name, {1} a version</comment>
+  </data>
+  <data name="DriverAfterRestartUnchanged01" xml:space="preserve">
+    <value>{0}: el instalador terminó, pero el controlador sigue siendo {1}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name, {1} a version</comment>
+  </data>
+  <data name="DriverAfterRestartProblem0" xml:space="preserve">
+    <value>{0}: Windows informa de un problema con el controlador nuevo. Restaura el anterior en Ajustes → Actualizaciones y acerca de → Controladores.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name</comment>
+  </data>
+  <data name="DriverAfterRestartProblemNoneKept0" xml:space="preserve">
+    <value>{0}: Windows informa de un problema con el controlador nuevo.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name</comment>
+  </data>
+  <data name="RepairGraphicsDriver" xml:space="preserve">
+    <value>Reparar el controlador gráfico</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the Drivers page: the row, and the title of its question</comment>
+  </data>
+  <data name="RepairGraphicsDetail0" xml:space="preserve">
+    <value>Elimina el controlador gráfico y vuelve a instalar el de {0}. Para uno dañado o que funciona mal, no para conseguir uno más reciente.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under it. {0}: Lenovo</comment>
+  </data>
+  <data name="Repair" xml:space="preserve">
+    <value>Reparar</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: its button</comment>
+  </data>
+  <data name="RepairRestartFirst" xml:space="preserve">
+    <value>Reinicia antes: un controlador está pendiente del reinicio</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: why the repair can't start</comment>
+  </data>
+  <data name="RepairWhat" xml:space="preserve">
+    <value>Qué hace</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairWhat012" xml:space="preserve">
+    <value>Descarga y comprueba el controlador {1} de {0} y guarda una copia del tuyo ({2}). Después elimina el controlador gráfico, junto con sus copias antiguas almacenadas, e instala el de {0}. Si eso falla, se restaura tu copia.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: Lenovo, {1}: its version, {2}: the installed version</comment>
+  </data>
+  <data name="RepairScreen" xml:space="preserve">
+    <value>La pantalla puede quedarse en negro</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairScreenDetail" xml:space="preserve">
+    <value>Puede seguir en negro, parpadear o verse borrosa durante varios minutos. Deja el portátil conectado al cargador y no lo apagues. Puede que haya que reiniciar al final: Scarlett pregunta antes.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNoPicture" xml:space="preserve">
+    <value>Si la imagen no vuelve</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairNoPictureDetail" xml:space="preserve">
+    <value>Espera 20 minutos. Después mantén pulsado el botón de encendido hasta que el portátil se apague y enciéndelo de nuevo. Si el controlador sigue sin funcionar, usa Restaurar en Ajustes → Actualizaciones y acerca de → Controladores.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairAmdSoftware" xml:space="preserve">
+    <value>AMD Software</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairAmdSoftwareDetail" xml:space="preserve">
+    <value>La app se conserva, pero puede cerrarse. Sus ajustes gráficos, como RSR, AFMF, los colores y los ajustes de juegos concretos, pueden volver a los valores predeterminados.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNow" xml:space="preserve">
+    <value>Reparar ahora</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: starts the repair</comment>
+  </data>
+  <data name="RepairNowDetail" xml:space="preserve">
+    <value>A continuación, Windows pide permiso</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under Repair now</comment>
+  </data>
+  <data name="RepairDone" xml:space="preserve">
+    <value>Controlador gráfico instalado de nuevo</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the repair worked</comment>
+  </data>
+  <data name="RepairDone0" xml:space="preserve">
+    <value>Controlador gráfico instalado de nuevo. Ahora se usa {0}.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: version</comment>
+  </data>
+  <data name="RepairDoneRestart" xml:space="preserve">
+    <value>Controlador gráfico instalado de nuevo. Reinicia para terminar.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairFinishesAtRestart" xml:space="preserve">
+    <value>El controlador recién instalado está listo, pero Windows no empieza a usarlo hasta que reinicies. Scarlett lo comprueba entonces y ofrece Restaurar si no funciona.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairEarlierPutBack" xml:space="preserve">
+    <value>El controlador recién instalado no funcionó, así que Scarlett restauró el que tenías</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairEarlierPutBackRestart" xml:space="preserve">
+    <value>El controlador recién instalado no funcionó, así que Scarlett restauró el que tenías. Reinicia para terminar.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairMakersIsNewer0" xml:space="preserve">
+    <value>El de {0} es más reciente que el tuyo.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairMakersIsOlder0" xml:space="preserve">
+    <value>El de {0} es más antiguo que el tuyo.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairLeftBroken0" xml:space="preserve">
+    <value>El controlador gráfico no funciona ahora (código de problema de Windows: {0}). Reinicia y luego usa Restaurar en Ajustes → Actualizaciones y acerca de → Controladores.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairLeftBroken" xml:space="preserve">
+    <value>El controlador gráfico no funciona ahora. Reinicia y luego usa Restaurar en Ajustes → Actualizaciones y acerca de → Controladores.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotUnpacked0" xml:space="preserve">
+    <value>No se quitó nada: no se pudo descomprimir y comprobar el paquete de {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: Lenovo</comment>
+  </data>
+  <data name="RepairNoRoom" xml:space="preserve">
+    <value>No se cambió nada: la unidad de Windows necesita unos 8 GB libres</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNoCopy" xml:space="preserve">
+    <value>No se cambió nada: no se pudo copiar antes el controlador en uso</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairSharedDriver" xml:space="preserve">
+    <value>No se cambió nada: otra tarjeta gráfica usa el mismo controlador</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotRemoved" xml:space="preserve">
+    <value>Windows no eliminó el controlador. Sigue en uso y funciona.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairHeldBack" xml:space="preserve">
+    <value>No se cambió nada: se inició un juego, empezó una descarga o se desconectó el cargador</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotStarted" xml:space="preserve">
+    <value>No se cambió nada: no se pudo iniciar la reparación</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="NoRestorePoint" xml:space="preserve">
+    <value>No hay un punto de restauración nuevo: Windows crea como máximo uno al día, y ninguno si Protección del sistema está desactivada.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: after a repair</comment>
   </data>
   <data name="Limit0Device1" xml:space="preserve">
     <value>Límite {0} W · dispositivo {1} W</value>

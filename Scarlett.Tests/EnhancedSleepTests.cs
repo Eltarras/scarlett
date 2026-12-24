@@ -483,6 +483,15 @@ namespace Scarlett.Tests
             Assert.Equal(cancels, SleepModeDecision.PadCancelsDownloadMode(Enum.Parse<SleepFlowState>(state), isB));
 
         [Fact]
+        public void TheControllerIsReadWhereverBCancelsAndNowhereElse()
+        {
+            // Over a game nothing reads the controller unless this asks for it: B on the download screen did nothing there.
+            foreach (var state in Enum.GetValues<SleepFlowState>())
+                Assert.Equal(SleepModeDecision.PadCancelsDownloadMode(state, isB: true), SleepModeDecision.ReadsController(state));
+            Assert.False(SleepModeDecision.ReadsController(SleepFlowState.DownloadDark));
+        }
+
+        [Fact]
         public void TheGameInFrontWaitsForInputAfterTheSleep()
         {
             // Slept at 1000: the game this flow froze comes back with input after that.
