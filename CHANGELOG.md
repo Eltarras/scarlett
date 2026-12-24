@@ -148,6 +148,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   never loaded before; that is fixed too. By [ibanezbass](https://github.com/ibanezbass) in
   [#393](https://github.com/Eltarras/scarlett/pull/393).
 
+- **Living-room PC: change the microphone from Quick settings.** An audio input row sits under the audio output's and works
+  the same way: Left and Right switch the device, A opens Windows' sound settings. Not tried by us on a device yet. By
+  [ibanezbass](https://github.com/ibanezbass) in [#456](https://github.com/Eltarras/scarlett/pull/456).
 - **Frame counter: the setup works where Windows restricts PowerShell, and says why when it fails.** Set up frame
   counter could ask for administrator approval and then fail with "Windows didn't give your account access to the
   graphics events", whatever had really gone wrong. Scarlett sent the approved command compressed. Microsoft Defender
@@ -563,6 +566,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   keeps it. This came up while looking into a report by Don_Mystery on Discord that secondary functions often don't
   work in games; whether it is what happened there isn't known yet. Not tried on a device yet.
 
+- **Fixed: Refresh library now shows games you just got on Steam or Epic.** It looked only for installed games, so a new
+  game you hadn't installed could stay missing from All games for a while. Not tried on a device yet. By
+  [EddyArellanes](https://github.com/EddyArellanes) in [#457](https://github.com/Eltarras/scarlett/pull/457).
 - **Small improvements to Home, the Store and Quick Resume.** Not tried on a handheld yet.
   - A game that has been suspended for two days or more shows it in days ("Suspended 17 days ago"), not in hours.
   - Options says Resume for a suspended game, as Home does. It said Play.
