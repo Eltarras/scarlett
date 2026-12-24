@@ -158,7 +158,7 @@ namespace Scarlett.Surfaces
         internal void RegisterGameActions()
         {
             // A game of the library.
-            AddGameAction("play", 0, null, g => new PadRow { Label = g.IsApp ? L10n.Get("Open") : L10n.Get("Play"), Glyph = "\uE768", Invoke = () => { _host.CloseAllPanels(); if (_gamePage.LaunchGame == g) _launch.Launch(); else if (GameUpdates.NeedsUpdate(g)) _gamePage.OpenGame(g); else _host.StartGame(g); } });
+            AddGameAction("play", 0, null, g => new PadRow { Label = L10n.Get(GamePress.OptionsLabel(g, HomeFeed.RunState(g))), Glyph = "\uE768", Invoke = () => { _host.CloseAllPanels(); if (_gamePage.LaunchGame == g) _launch.Launch(); else _host.StartGame(g); } });
             // Its update: started, stopped, let pass, or (Epic, which refuses to start an old version) played without.
             AddGameAction("update", 20, g => GameUpdates.Of(g) != null || GameUpdates.Job(g) != null, g => new PadRow
             {

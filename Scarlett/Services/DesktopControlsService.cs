@@ -142,6 +142,9 @@ namespace Scarlett.Services
         /// <summary>The loading screen went, or a launcher's window is shown in its place or no longer: a game's Mouse controls wait for it. UI thread.</summary>
         internal static void LoadingScreenChanged() => _instance?.Refresh();
 
+        /// <summary>The last decision, as logged ("off (Scarlett is in front)").</summary>
+        internal static string State => _instance?._state is { Length: > 0 } state ? state : "not started";
+
         private void OnSettingsChanged()
         {
             if (_dispatcher.HasThreadAccess) Refresh();

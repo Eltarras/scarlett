@@ -62,6 +62,14 @@ namespace Scarlett.Controls
         private readonly StackPanel _content = new() { Padding = new Thickness(0, GlowTop, 0, 0) };
         private readonly StackPanel _rows = new() { Spacing = 8, Padding = new Thickness(0, 0, 0, 24) };
         private readonly TextBlock _empty = new() { FontSize = TypeRamp.Subtitle, Opacity = 0.75, TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 30, 6, 0), Visibility = Visibility.Collapsed };
+        // While the shelves load, in the middle of the view: the spinner Game Pass shows, with what is loading under it.
+        private readonly ProgressRing _loadingRing = new() { Width = 44, Height = 44, IsActive = false, Foreground = Palette.Paint(Palette.Text) };
+        private readonly TextBlock _loadingText = new() { FontSize = TypeRamp.Subtitle, Foreground = Palette.Paint(Palette.TextSecondary), HorizontalAlignment = HorizontalAlignment.Center };
+        private readonly StackPanel _loading = new()
+        {
+            Spacing = 16, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            IsHitTestVisible = false, Visibility = Visibility.Collapsed,
+        };
         private readonly List<Row> _data = new();
         // The tiles whose art is shown: those in view and those next to the view (ShelfWindow).
         private readonly HashSet<Tile> _visible = new();
@@ -143,6 +151,9 @@ namespace Scarlett.Controls
             Unloaded += (_, _) => HideArtwork();
             Children.Add(_scroll);
             Children.Add(_empty);
+            _loading.Children.Add(_loadingRing);
+            _loading.Children.Add(_loadingText);
+            Children.Add(_loading);
             MouseChoice.On(this, PointAt);
             _scroll.ViewChanged += (_, e) => { if (!e.IsIntermediate) _wheeling = false; };
         }
@@ -230,7 +241,9 @@ namespace Scarlett.Controls
         /// appearing (a load, or search cleared) puts the page straight back at the top.</param>
         private void ScrollToHeader(bool animate = false) => _scroll.ChangeView(null, 0, null, disableAnimation: !animate);
 
-        public void SetShelves(IEnumerable<Shelf> shelves, string emptyText, Func<StoreItem, string?> badge)
+        /// <param name="emptyText">Said when there are no shelves.</param>
+        /// <param name="loading">The shelves are on their way: a spinner over this text, instead of <paramref name="emptyText"/>, while there are none.</param>
+        public void SetShelves(IEnumerable<Shelf> shelves, string emptyText, Func<StoreItem, string?> badge, string? loading = null)
         {
             HideShelfArtwork();
             _rows.Children.Clear();
@@ -250,7 +263,11 @@ namespace Scarlett.Controls
             _row = Math.Min(_row, Math.Max(0, _data.Count - 1));
             _col = _data.Count == 0 ? 0 : Math.Min(_col, _data[_row].Tiles.Count - 1);
             _empty.Text = emptyText;
-            _empty.Visibility = _toBuild.Count == 0 && !_hasHeader ? Visibility.Visible : Visibility.Collapsed;
+            bool nothing = _toBuild.Count == 0 && !_hasHeader;
+            _empty.Visibility = nothing && loading == null ? Visibility.Visible : Visibility.Collapsed;
+            _loadingText.Text = loading ?? "";
+            _loading.Visibility = nothing && loading != null ? Visibility.Visible : Visibility.Collapsed;
+            SpinWhileShowing();
             UpdateRing(false);
             QueueArtwork();
             if (_built < _toBuild.Count) QueueBuild(afterGap: false);
@@ -374,6 +391,9 @@ namespace Scarlett.Controls
             _data.Add(row);
         }
 
+        /// <summary>The spinner turns only while it can be seen: behind another tab it would keep the screen busy.</summary>
+        private void SpinWhileShowing() => _loadingRing.IsActive = _active && _loading.Visibility == Visibility.Visible;
+
         /// <param name="keepArtwork">Inactive but likely back soon: keep the decoded art (see CoverGrid.SetActive).</param>
         internal void SetActive(bool active, bool keepArtwork = false)
         {
@@ -383,6 +403,7 @@ namespace Scarlett.Controls
                 return;
             }
             _active = active;
+            SpinWhileShowing();
             if (active)
             {
                 // Shown before SetShelves' last rows came: the ones in view are built now, so the page never shows half built.

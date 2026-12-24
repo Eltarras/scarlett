@@ -850,7 +850,7 @@ namespace Scarlett.Surfaces
         private static string QuickRowLine(QuickRow row) => row.State switch
         {
             QuickRowState.Running => MenuText("Running"),
-            QuickRowState.Suspended => MenuFormat("Suspended0Ago", Duration(DateTime.Now - (row.At ?? DateTime.Now))),
+            QuickRowState.Suspended => MenuFormat("Suspended0Ago", SuspendedFor(DateTime.Now - (row.At ?? DateTime.Now))),
             _ => row.At is DateTime at ? MenuText("LastPlayed2") + RelativeTime.Ago(new DateTimeOffset(at).ToUnixTimeSeconds()) : "",
         };
 

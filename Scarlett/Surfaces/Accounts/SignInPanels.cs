@@ -252,7 +252,7 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("GOGGalaxy"), Detail = L10n.Get("OnlyInstalledGOGGamesShow"),
                     Value = () => L10n.Get(GogGalaxy.ClientPath() != null ? "Installed" : "Missing"),
                     Invoke = OpenGogGalaxy },
-                new() { Label = L10n.Get("RefreshLibrary"), Invoke = async () => { await LibraryService.ForceRefreshAsync(); _host.ShowToast(L10n.Get("LibraryRefreshed")); } },
+                new() { Label = L10n.Get("RefreshLibrary"), Invoke = async () => { await _libraryFeed.RefreshLibraryAsync(); _host.ShowToast(L10n.Get("LibraryRefreshed")); } },
             });
             _settings.OpenPage(panel, L10n.Get("StoreSetup"));
         }

@@ -14,5 +14,12 @@ namespace Scarlett.Surfaces
         /// too long away instead, so the player always gets Scarlett back.
         /// </summary>
         internal static bool PressCloses(long upForMs) => upForMs >= StuckAfterMs;
+
+        /// <summary>
+        /// A resume that is over takes away its own screen only: after a stuck one was closed by a press and another game
+        /// picked, the first game's late end would otherwise take the second one's screen.
+        /// </summary>
+        /// <param name="shownFor">The game the screen is up for, or null when it isn't up.</param>
+        internal static bool EndTakesScreen(string? shownFor, string ended) => shownFor == ended;
     }
 }
