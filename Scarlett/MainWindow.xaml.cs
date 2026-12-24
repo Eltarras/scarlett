@@ -122,7 +122,7 @@ namespace Scarlett
 
             _hwnd = WindowNative.GetWindowHandle(this);
             _keyboardShortcuts = new LivingRoomHotkeys(_hwnd,
-                () => DispatcherQueue.TryEnqueue(() => HandleMenuRequest(quickMenuOutside: false, keyboard: true)),
+                () => DispatcherQueue.TryEnqueue(() => HandleMenuRequest(quickMenuOutside: !DeviceProfile.IsLivingRoom, keyboard: true)),
                 () => DispatcherQueue.TryEnqueue(ReturnLivingRoomHome));
             App.MainHwnd = _hwnd;
             if (Content is Controls.InterfaceScaleHost scaleHost) scaleHost.ScaleWindow = _hwnd; // fitted on an external display
@@ -230,6 +230,8 @@ namespace Scarlett
             Services.Sleep.Hibernation.Init();
             Services.Sleep.PowerButtonService.Start(DispatcherQueue);
             Services.Sleep.IdleSleep.Start(DispatcherQueue);
+            // The in-game menu holds its game by itself, and a game still starting is left to start.
+            Services.Sleep.SuspendCatch.Start(DispatcherQueue, () => ShellPageControl.GameMenuOverGame || ShellPageControl.LaunchUnderWay);
             // Windows' Game Bar shortcut on the Xbox button, left off by an earlier build, is put back now. A living-room
             // PC settles it in ShowShell.
             if (!DeviceProfile.IsLivingRoom) ApplyWindowsShortcuts(livingRoomMenu: false);
@@ -409,7 +411,8 @@ namespace Scarlett
         private void UpdateMenuShortcut()
         {
             bool enabled = LivingRoomMenuOn;
-            if (enabled) _keyboardShortcuts.Enable();
+            // Ctrl+Shift+M works on a handheld too, for one with a keyboard; there it does what the menu button does.
+            if (!_shuttingDown && SettingsStore.Data.OnboardingCompleted) _keyboardShortcuts.Enable(home: enabled);
             else _keyboardShortcuts.Dispose();
             UpdateXboxButton();
             ApplyWindowsShortcuts(enabled);
@@ -688,6 +691,9 @@ namespace Scarlett
         /// </summary>
         private IntPtr WatchForFrame(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data)
         {
+            // Asked first whether it may close (WM_QUERYENDSESSION), then told (WM_ENDSESSION; 0 when it was called off).
+            if (message == 0x0011) Services.Sleep.PowerButtonService.WindowsEnding(true);
+            else if (message == 0x0016 && wParam == IntPtr.Zero) Services.Sleep.PowerButtonService.WindowsEnding(false);
             // Windows is signing out, restarting, shutting down or installing an update over Scarlett, and ends it without
             // a close, or with one a moment later: still a clean exit, and the last thing this thread does.
             if (message == 0x0016 /* WM_ENDSESSION */ && wParam != IntPtr.Zero)
@@ -946,6 +952,7 @@ namespace Scarlett
             // No game preset switch starts from here on; one being written gets a moment to finish (the next start puts
             // back what applies then, as before).
             GamePresets.ShutDown();
+            Services.Sleep.SuspendCatch.Stop();
             Services.Sleep.SleepCoordinator.ShutDown();
             // The way out of download mode asks for the normal power limit again; its write is on the power backend's
             // own thread. An Ally whose mode changes with it pauses 1.5 s before the write, hence more than a second.

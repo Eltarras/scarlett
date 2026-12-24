@@ -80,11 +80,11 @@ namespace Scarlett.Surfaces
             };
             box.KeyDown += (_, e) =>
             {
-                if (e.Key != Windows.System.VirtualKey.Enter) return;
+                if (e.Key != Windows.System.VirtualKey.Enter || e.KeyStatus.WasKeyDown) return; // not the Enter still held from opening this
                 e.Handled = true;
                 SaveRename(copies, box.Text);
             };
-            var p = new PadPanel(PanelSide.Right, L10n.Get("Rename"), g.Name, 440) { Extra = box };
+            var p = new PadPanel(PanelSide.Right, L10n.Get("Rename"), g.Name, 440) { Extra = box.StartsTyping() };
             p.Closed += OnScreenKeyboard.Hide;
             var rows = new List<PadRow>
             {

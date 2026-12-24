@@ -190,12 +190,7 @@ namespace Scarlett.Surfaces
         {
             var ink = new SolidColorBrush(primary ? Palette.TextOnLight : Palette.Text);
             var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-            var face = PadPanel.Glyph(glyph);
-            if (primary && face is Border { Child: TextBlock letter } ring)
-            {
-                ring.BorderBrush = ink;
-                letter.Foreground = ink;
-            }
+            var face = primary ? PadPanel.Glyph(glyph, ink, dark: true) : PadPanel.Glyph(glyph);
             content.Children.Add(face);
             // A long game name gives way before the friend's own.
             content.Children.Add(new TextBlock

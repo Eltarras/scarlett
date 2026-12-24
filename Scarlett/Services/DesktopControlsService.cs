@@ -934,9 +934,7 @@ namespace Scarlett.Services
             private const double ForegroundEvery = 0.016, KeyboardCloseAfter = 0.15;
             /// <summary>Seconds a tap of View or Menu is held in a game: many look at the keyboard once a frame and miss a shorter press.</summary>
             private const double GameTapSeconds = 0.06;
-            /// <summary>A held wheel button: one notch at once, then after this long one every so often. 120 is a notch.</summary>
-            private const double WheelDelay = 0.3, WheelInterval = 0.09;
-            private const int WheelNotch = 120;
+            private const int WheelNotch = DesktopPointer.Notch;
             /// <summary>In the key lists a key by its place (GameSession.SetScanKey) carries this bit; no virtual key reaches it.</summary>
             private const ushort ByPlace = 0x8000;
             /// <summary>Seconds the outline stays around a target once the pointer rests on it (what is there may change by itself).</summary>
@@ -957,7 +955,7 @@ namespace Scarlett.Services
             private readonly ScrollMotion _scrollLeft = new(), _scrollRight = new();
             private readonly ArrowStick _arrowsLeft = new(), _arrowsRight = new();
             private readonly StickAim _aimLeft = new(), _aimRight = new();
-            private readonly KeyRepeat _wheel = new() { Delay = WheelDelay, Interval = WheelInterval };
+            private readonly KeyRepeat _wheel = new() { Delay = DesktopPointer.WheelDelay, Interval = DesktopPointer.WheelInterval };
             /// <summary>The button turning the wheel, and which way.</summary>
             private uint _wheelButton;
             private int _wheelWay;

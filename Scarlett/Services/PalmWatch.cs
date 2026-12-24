@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 
 namespace Scarlett.Services
 {
@@ -14,21 +15,44 @@ namespace Scarlett.Services
         private static readonly List<PalmTouch> Ended = new();
         private static PalmRules? _rules;
         private static (double Width, double Height) _size;
+        private static int? _uses; // the right stick's uses counted so far; null while not listening
 
         internal static void Report(ReadOnlySpan<PadFinger> fingers, double width, double height, double now)
         {
             if (_rules == null || _size != (width, height)) (_rules, _size) = (new PalmRules(width, height), (width, height));
-            _rules.Report(fingers, now, BackgroundGamepad.RightHand, Ended);
+            var hand = BackgroundGamepad.RightHand;
+            Used(hand);
+            _rules.Report(fingers, now, hand, Ended);
             foreach (var touch in Ended) Say(Log.Add(touch, now));
             Ended.Clear();
         }
 
-        /// <summary>Not listening for now: a touch under way is given up.</summary>
-        internal static void Pause() => _rules?.Reset();
+        /// <summary>Listening from now on, or not for now: then a touch under way is given up.</summary>
+        internal static void Listen(bool on)
+        {
+            if (on == (_uses != null)) return;
+            var hand = BackgroundGamepad.RightHand;
+            if (on)
+            {
+                _uses = hand.StickUses;
+                return;
+            }
+            Used(hand);
+            _uses = null;
+            _rules?.Reset();
+            Say(Log.Due(Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency));
+        }
+
+        private static void Used(RightHand hand)
+        {
+            if (_uses is { } known && hand.StickUses != known) Log.StickUsed(hand.StickUses - known);
+            _uses = hand.StickUses;
+        }
 
         /// <summary>Scarlett is closing.</summary>
         internal static void Close()
         {
+            Listen(false);
             Say(Log.Rest());
             Say(Log.Total());
         }

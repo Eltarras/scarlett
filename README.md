@@ -61,13 +61,17 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   suspends your games before the device sleeps, or keeps running downloads going with the screen dark and sleeps
   when they finish. After a one-time set-up (**Turn the screen off** under **Download mode**, one administrator
   approval), download mode switches the screen off completely; without it, it shows a black screen at the lowest
-  brightness.
+  brightness. While Scarlett handles the power button, a small hidden Windows task waits in the background and gives
+  the button back to Windows if Scarlett is ended completely or removed, or at the next sign-in after a power loss. It
+  uses about 9 MB of memory and goes away when Scarlett gives the button back.
   **Hibernate** (experimental) then saves everything in memory to the drive and cuts all power, so the device
   uses almost no battery however long it sleeps, with your suspended games still ready to resume.
   **Standard hibernate** cuts power about a minute after every sleep. **Adaptive hibernate** learns when and how
   long you put the device down: it stays in standby for an instant wake while you are likely to come back,
   within a battery budget you set (1% per sleep by default), and hibernates after five minutes when you are not.
   Waking from hibernation takes a little longer than waking from standby.
+  While the device hibernates, its screen is black and the power button does nothing for up to half a minute. If it
+  couldn't come back from hibernate, Scarlett says so at the next start and turns Hibernate off.
 - **Friends.** See your Steam, Epic and Xbox friends in one list: who's playing what, who's online, and the
   last game each friend played, with that game ready to play or open. Steam needs the account linked in Scarlett,
   and Xbox the Xbox sign-in under **Settings → Accounts**, which Microsoft hasn't approved and which may stop working.
@@ -355,6 +359,11 @@ From 0.2.9, the Experimental channel adds:
 - Quick launch: more power while a game starts
 - Preload game launchers: Steam and others started quietly after Scarlett
 - games that update by themselves while you charge (off until you turn it on)
+- the mouse wheel as a button's secondary function; on the ROG Allys the triggers are then also kept from the game
+  while the paddle is held
+- Enhanced sleep on other handhelds and laptops: **Sleep** in Scarlett's menus and **Sleep when idle** suspend your games
+  first, and when Windows itself starts the sleep (power button, lid, its own timer) Scarlett suspends them if there is
+  time. The power button stays with Windows, and download mode and Hibernate aren't offered there
 
 The overlay's frame time graph, experimental in 0.2.8, is on both channels from 0.2.9.
 

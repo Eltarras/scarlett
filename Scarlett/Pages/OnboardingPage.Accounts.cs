@@ -184,6 +184,7 @@ namespace Scarlett.Pages
                 codeBox.Password = "";
                 return await Legendary.SignInWithCodeAsync(code);
             }, L10n.Get("EpicCouldntAcceptTheCode"), from: AccountPage.EpicCode), primary: true);
+            EnterPresses(codeBox, _actions.Values.Last());
             AddAction(L10n.Get("Back"), Back);
             return page;
         }

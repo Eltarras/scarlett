@@ -95,7 +95,7 @@ namespace Scarlett.Surfaces
         /// The card's frame as last built (BuildSidebarFrame), over Home or in its own window beside a game: the card with
         /// its tab strip, body and foot (over Home the dim too), and the parts the menu keeps hold of. Put back
         /// (PutBackHomeCard, PutBackQuickCard) while its <see cref="Key"/> (the card's width, its tabs, and the colours,
-        /// sizes, motion and pad faces it was drawn with) is what it would be now. Dropped outright (DropCardFrames) when
+        /// sizes and motion it was drawn with) is what it would be now. Dropped outright (DropCardFrames) when
         /// the accent, the pad's faces or the settings change. One of each at most: a frame stays in the window it was
         /// shown in. Each opening has a new visuals grid of its own (late steps of an opening tell openings apart by it):
         /// only what is in it is kept.
@@ -156,7 +156,7 @@ namespace Scarlett.Surfaces
                 .Append(',').Append(Argb(Palette.Shade)).Append(',').Append(Argb(Palette.OverlayLight))
                 .Append('|').Append(TypeRamp.TitleSmall).Append(',').Append(TypeRamp.BodySmall).Append(',').Append(TypeRamp.Caption)
                 .Append(',').Append(Shape.CornerXXL.TopLeft).Append(',').Append(SidebarInset).Append(',').Append(QuickCardMargin)
-                .Append(',').Append(Motion.Normal.Ticks).Append('|').Append(PadFace.PlayStation);
+                .Append(',').Append(Motion.Normal.Ticks);
             return key.ToString();
         }
 

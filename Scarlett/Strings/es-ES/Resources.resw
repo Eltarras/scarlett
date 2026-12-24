@@ -180,11 +180,11 @@
     <comment>Settings → Home, section heading</comment>
   </data>
   <data name="PressAOnAGame" xml:space="preserve">
-    <value>Al pulsar A en un juego</value>
+    <value>Al pulsar [A] en un juego</value>
     <comment>Settings → Home; A is the controller button</comment>
   </data>
   <data name="PressAOnAGameDescription" xml:space="preserve">
-    <value>En Inicio y en la Biblioteca, para juegos y apps cerrados. La otra opción está siempre en ≡ Opciones.</value>
+    <value>En Inicio y en la Biblioteca, para juegos y apps cerrados. La otra opción está siempre en [≡] Opciones.</value>
     <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
   </data>
   <data name="PressAOpensPage" xml:space="preserve">
@@ -314,7 +314,7 @@
   <data name="NotNow" xml:space="preserve"><value>Ahora no</value></data>
   <data name="NotPlayedYet" xml:space="preserve"><value>Sin jugar todavía</value></data>
   <data name="NotSignedIn" xml:space="preserve"><value>Sin sesión iniciada</value></data>
-  <data name="NothingDownloadingPickGameGamePass" xml:space="preserve"><value>No hay descargas. Elige un juego en Game Pass o en la Tienda y pulsa A para instalarlo aquí.</value></data>
+  <data name="NothingDownloadingPickGameGamePass" xml:space="preserve"><value>No hay descargas. Elige un juego en Game Pass o en la Tienda y pulsa [A] para instalarlo aquí.</value></data>
   <data name="NothingHere" xml:space="preserve"><value>No hay nada aquí.</value></data>
   <data name="NothingHidden" xml:space="preserve"><value>Nada oculto.</value></data>
   <data name="NothingIsControllingPerformance" xml:space="preserve"><value>Nada controla el rendimiento</value></data>
@@ -592,7 +592,7 @@
   <data name="TurnArmouryCrateBackOnDescription" xml:space="preserve"><value>Armoury Crate vuelve a controlar el rendimiento. Windows pregunta si Windows PowerShell puede hacer cambios: elige Sí.</value></data>
   <data name="TurnArmouryCrateOffAgain" xml:space="preserve"><value>Volver a desactivar Armoury Crate</value></data>
   <data name="TurnArmouryCrateOffAgainDescription" xml:space="preserve"><value>Recomendado. Conserva tus vatios por juego. Windows pide aprobación de administrador.</value></data>
-  <data name="TurnOptionalPagesHomeDetailsOn" xml:space="preserve"><value>Activa o desactiva las páginas opcionales y los detalles de Inicio. Usa LB y RB para moverte entre las páginas que conserves.</value></data>
+  <data name="TurnOptionalPagesHomeDetailsOn" xml:space="preserve"><value>Activa o desactiva las páginas opcionales y los detalles de Inicio. Usa [LB] y [RB] para moverte entre las páginas que conserves.</value></data>
   <data name="Type" xml:space="preserve"><value>Tipo</value></data>
   <data name="TypeAName" xml:space="preserve"><value>Escribe un nombre</value></data>
   <data name="TypeATitle" xml:space="preserve"><value>Escribe un título</value></data>
@@ -733,6 +733,13 @@
   <data name="HibernateExperimental" xml:space="preserve"><value>Hibernación (experimental)</value></data>
   <data name="HibernateDescription" xml:space="preserve"><value>Permite que tu dispositivo hiberne al pasar a reposo: guarda todo lo que hay en memoria en la unidad y corta toda la energía. Tus juegos suspendidos siguen listos para reanudarse cuando vuelvas, pero arrancar desde la hibernación tardará un poco más.</value></data>
   <data name="HibernateUnavailable" xml:space="preserve"><value>La hibernación está desactivada en Windows en este dispositivo</value></data>
+  <data name="HibernateBlackScreen" xml:space="preserve"><value>Mientras tu dispositivo hiberna, la pantalla está en negro y el botón de encendido no hace nada durante medio minuto como máximo. Espera y púlsalo una vez.</value></data>
+  <data name="HibernatesInMinutes0" xml:space="preserve"><value>Hiberna en unos {0} min</value></data>
+  <data name="HibernateFailedTitle" xml:space="preserve"><value>La hibernación está desactivada</value></data>
+  <data name="HibernateFailedDescription" xml:space="preserve"><value>Tu dispositivo no pudo volver de la hibernación, así que Windows se inició desde cero. Los juegos suspendidos se cerraron.</value></data>
+  <data name="HibernateFailedKeepOff" xml:space="preserve"><value>Dejarla desactivada</value></data>
+  <data name="HibernateFailedTurnOn" xml:space="preserve"><value>Volver a activarla</value></data>
+  <data name="HibernateFailedTurnOnDescription" xml:space="preserve"><value>Puede volver a ocurrir. Guarda tus partidas antes de que el dispositivo entre en reposo.</value></data>
   <data name="HibernateStandard" xml:space="preserve"><value>Hibernación estándar</value></data>
   <data name="HibernateAdaptive" xml:space="preserve"><value>Hibernación adaptativa</value></data>
   <data name="HibernateAdaptiveNow0" xml:space="preserve"><value>Ahora mismo: hiberna tras {0} min de espera con batería</value></data>
@@ -801,10 +808,10 @@
   <data name="TourSystemBodyPlain" xml:space="preserve"><value>View abre el menú de Scarlett desde cualquier sitio: reposo, reinicio y apagado, pantalla, sonido y los Ajustes de Scarlett.</value></data>
   <data name="TourSystemMenuButton" xml:space="preserve"><value>El botón {0} {1} también lo abre, aquí y sobre tus juegos.</value></data>
   <data name="TourCloseSystemTitle" xml:space="preserve"><value>Aquí están la energía, la pantalla y el sonido</value></data>
-  <data name="TourCloseSystemBody" xml:space="preserve"><value>Sistema tiene las opciones de energía y los Ajustes. LB y RB cambian de pestaña; muévete arriba y abajo para mirar y cierra el menú cuando quieras.</value></data>
+  <data name="TourCloseSystemBody" xml:space="preserve"><value>Sistema tiene las opciones de energía y los Ajustes. [LB] y [RB] cambian de pestaña; muévete arriba y abajo para mirar y cierra el menú cuando quieras.</value></data>
   <data name="TourLibraryTitle" xml:space="preserve"><value>Cambia de página con los botones superiores</value></data>
-  <data name="TourLibraryBodyAllPages" xml:space="preserve"><value>LB y RB te mueven entre Inicio, Biblioteca y las demás páginas de la parte superior.</value></data>
-  <data name="TourLibraryBodyHomeAndLibrary" xml:space="preserve"><value>LB y RB te mueven entre Inicio y Biblioteca en la parte superior.</value></data>
+  <data name="TourLibraryBodyAllPages" xml:space="preserve"><value>[LB] y [RB] te mueven entre Inicio, Biblioteca y las demás páginas de la parte superior.</value></data>
+  <data name="TourLibraryBodyHomeAndLibrary" xml:space="preserve"><value>[LB] y [RB] te mueven entre Inicio y Biblioteca en la parte superior.</value></data>
   <data name="TourBackHomeTitle" xml:space="preserve"><value>Toda tu biblioteca</value></data>
   <data name="TourBackHomeBody" xml:space="preserve"><value>Todos los juegos de Steam, Epic, Xbox y Game Pass en un solo sitio, estén instalados o no. La lista de la izquierda los filtra; muévete para mirar.</value></data>
   <data name="TourQuickResumeAutoSuspendBody" xml:space="preserve"><value>Cuando cambias de juego, Scarlett suspende el que estabas jugando y lo guarda {0}. Elígelo para seguir exactamente donde lo dejaste.</value></data>
@@ -1141,9 +1148,9 @@
   <data name="LosslessShortcutFromSettings" xml:space="preserve"><value>Leído de los ajustes de Lossless Scaling. Scarlett pulsa las mismas teclas; cámbialas en Lossless Scaling.</value></data>
   <data name="LosslessShortcutDefault" xml:space="preserve"><value>El predeterminado de Lossless Scaling. No se pudieron leer sus ajustes, así que Scarlett pulsa este.</value></data>
   <data name="LosslessFrameGeneration" xml:space="preserve"><value>Generación de fotogramas</value></data>
-  <data name="LosslessFrameGenerationDescription" xml:space="preserve"><value>‹ › elige Desactivado, 2×, 3× o 4× y A lo aplica. Lossless Scaling se reinicia para cambiarlo, lo que tarda unos segundos; su propio contador de fotogramas se desactiva.</value></data>
+  <data name="LosslessFrameGenerationDescription" xml:space="preserve"><value>‹ › elige Desactivado, 2×, 3× o 4× y [A] lo aplica. Lossless Scaling se reinicia para cambiarlo, lo que tarda unos segundos; su propio contador de fotogramas se desactiva.</value></data>
   <data name="LosslessLsfgVersion" xml:space="preserve"><value>Versión de LSFG</value></data>
-  <data name="LosslessLsfgVersionDescription" xml:space="preserve"><value>‹ › elige LSFG 3 o 4 y A lo aplica. Si Scarlett tiene activada la generación de fotogramas, Lossless Scaling se reinicia, lo que tarda unos segundos; si no, se usa la próxima vez que la actives aquí.</value></data>
+  <data name="LosslessLsfgVersionDescription" xml:space="preserve"><value>‹ › elige LSFG 3 o 4 y [A] lo aplica. Si Scarlett tiene activada la generación de fotogramas, Lossless Scaling se reinicia, lo que tarda unos segundos; si no, se usa la próxima vez que la actives aquí.</value></data>
   <data name="LosslessOpenOnce" xml:space="preserve">
     <value>Ábrelo una vez primero</value>
   </data>
@@ -1382,7 +1389,7 @@
   <data name="AppCount" xml:space="preserve"><value>{0} apps</value></data>
   <data name="OneHidden" xml:space="preserve"><value>{0} oculto</value></data>
   <data name="HiddenCount" xml:space="preserve"><value>{0} ocultos</value></data>
-  <data name="ShowInLibraryHint" xml:space="preserve"><value>  ·  ≡ Opciones → Mostrar en la biblioteca</value></data>
+  <data name="ShowInLibraryHint" xml:space="preserve"><value>  ·  [≡] Opciones → Mostrar en la biblioteca</value></data>
   <data name="NoMatchesFor0" xml:space="preserve"><value>Sin coincidencias para “{0}”</value></data>
   <data name="RecommendedForYou" xml:space="preserve"><value>Recomendados para ti</value></data>
   <data name="BecauseYouPlayed0" xml:space="preserve"><value>Porque jugaste a {0}</value></data>
@@ -1486,7 +1493,7 @@
   <data name="DownloadingStatus" xml:space="preserve"><value>Descargando · </value></data>
   <data name="BuyFrom" xml:space="preserve"><value>Comprar en</value></data>
   <data name="PlayOrInstallFrom" xml:space="preserve"><value>Jugar o instalar desde</value></data>
-  <data name="0IsOpenAndMayNeedYouPressY" xml:space="preserve"><value>{0} está abierto y puede necesitarte  ·  pulsa Y para mostrarlo</value></data>
+  <data name="0IsOpenAndMayNeedYouPressY" xml:space="preserve"><value>{0} está abierto y puede necesitarte  ·  pulsa [Y] para mostrarlo</value></data>
   <data name="0RelayedByScarlett" xml:space="preserve"><value>{0} · retransmitido por Scarlett</value></data>
   <data name="0NeedsYou" xml:space="preserve"><value>{0} te necesita</value></data>
   <data name="0OpenedAWindow" xml:space="preserve"><value>{0} abrió una ventana</value></data>
@@ -1640,8 +1647,8 @@
   <data name="SigningInToEpicGames" xml:space="preserve"><value>Iniciando sesión en Epic Games…</value></data>
   <data name="EpicGamesIsGettingTheGameReady" xml:space="preserve"><value>Epic Games está preparando el juego…</value></data>
   <data name="XboxIsGetting0Ready" xml:space="preserve"><value>Xbox está preparando {0}…</value></data>
-  <data name="XboxIsGettingTheGameReadyPressYToSeeItsScreen" xml:space="preserve"><value>Xbox está preparando el juego  ·  pulsa Y para ver su pantalla</value></data>
-  <data name="0IsWorkingPressYToSeeIt" xml:space="preserve"><value>{0} está trabajando  ·  pulsa Y para verlo</value></data>
+  <data name="XboxIsGettingTheGameReadyPressYToSeeItsScreen" xml:space="preserve"><value>Xbox está preparando el juego  ·  pulsa [Y] para ver su pantalla</value></data>
+  <data name="0IsWorkingPressYToSeeIt" xml:space="preserve"><value>{0} está trabajando  ·  pulsa [Y] para verlo</value></data>
   <data name="WaitingToStart" xml:space="preserve"><value>Esperando para empezar</value></data>
   <data name="QueuedInSteam" xml:space="preserve"><value>En cola en Steam</value></data>
   <data name="DiskSpaceForAWindowsComponent" xml:space="preserve"><value>No hay espacio suficiente en disco para un componente de Windows que necesita ({0})</value></data>
@@ -2612,7 +2619,7 @@
     <value>Rechazo de la palma de Scarlett (experimental)</value>
   </data>
   <data name="TrackpadPalmRejectionDescription" xml:space="preserve">
-    <value>El rechazo de la palma de Windows está desactivado mientras Scarlett se ejecuta y vuelve al cerrarlo. El de Scarlett aún no bloquea nada: solo anota en su registro qué toques habría ignorado y por qué. Nunca en qué punto del panel.</value>
+    <value>El rechazo de la palma de Windows está desactivado mientras los controles de escritorio o los controles de ratón de un juego están activos, y vuelve después. El de Scarlett aún no bloquea nada: solo anota en su registro qué toques habría ignorado y por qué. Nunca en qué punto del panel.</value>
   </data>
   <data name="LegionTouchpadNote" xml:space="preserve">
     <value>Experimental en este dispositivo. Sigue el protocolo documentado por proyectos de código abierto y aún no se ha probado en una Legion Go.</value>
@@ -2638,6 +2645,15 @@
   <data name="EnhancedSleepExperimentalNote" xml:space="preserve">
     <value>Experimental en este dispositivo: aún no se ha probado en uno. Si el reposo o el despertar fallan, desactiva Reposo mejorado.</value>
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
+  </data>
+  <data name="EnhancedSleepOtherPcDescription" xml:space="preserve">
+    <value>Reposo en los menús de Scarlett y el reposo por inactividad suspenden primero tus juegos. Cuando es Windows quien pone el dispositivo en reposo, con el botón de encendido, la tapa o su propio temporizador, Scarlett también los suspende si da tiempo. Al despertar, el juego al que jugabas vuelve con la primera pulsación.</value>
+  </data>
+  <data name="EnhancedSleepOtherPcNote" xml:space="preserve">
+    <value>Experimental: aún no se ha probado en este dispositivo. Si el reposo o el despertar fallan, desactiva Reposo mejorado.</value>
+  </data>
+  <data name="SleepWhenIdleOtherPcDescription" xml:space="preserve">
+    <value>Tras este tiempo sin pulsar un botón, tocar la pantalla o pulsar una tecla, el dispositivo pasa a reposo mediante el Reposo mejorado: los juegos se suspenden primero. Un vídeo o cualquier otra cosa que mantenga la pantalla encendida lo retrasa, salvo mientras hay un juego en ejecución. Un aviso te da 30 segundos para mantenerlo despierto. Los temporizadores de pantalla y reposo propios de Windows se dejan como están.</value>
   </data>
   <data name="ControllerReconnectLegionNote" xml:space="preserve">
     <value>Experimental en este dispositivo. Aquí solo la opción «Solo gamepad» vuelve a conectar el mando. Con la opción «Mando completo» no se apaga ni se enciende nada, así que un juego que estaba congelado durante el reposo puede no responder al mando.</value>
@@ -3407,6 +3423,18 @@
   </data>
   <data name="SecondaryOwnPressHidden" xml:space="preserve">
     <value>Mientras mantienes el botón trasero, los botones con función secundaria no envían nada al juego. Solo se ejecutan sus funciones secundarias.</value>
+  </data>
+  <data name="SecondaryTriggerHidden" xml:space="preserve">
+    <value>Mientras mantienes el botón trasero, Scarlett no deja que este gatillo llegue al juego (experimental). Si pulsas los dos a la vez, puede colarse una pulsación corta.</value>
+    <comment>Services/ControllerMap.cs — a trigger's secondary, while it is kept from the game (Experimental channel)</comment>
+  </data>
+  <data name="SecondaryHideOwnPressTriggersDescription" xml:space="preserve">
+    <value>Mientras mantienes el botón trasero, un botón o gatillo con función secundaria no envía nada al juego, así que solo se ejecuta su función secundaria. View y Menu siguen llegando al juego. Igual en todos los mapas.</value>
+    <comment>Services/ControllerMap.cs — SecondaryHideOwnPress where the triggers are kept back too (Experimental channel)</comment>
+  </data>
+  <data name="MouseWheelSecondaryDetail" xml:space="preserve">
+    <value>Un paso por pulsación. Mantenlo para seguir desplazándote.</value>
+    <comment>ControllerPages.cs — Wheel up and Wheel down as a button's secondary function</comment>
   </data>
   <data name="ArmouryCrateIsOff" xml:space="preserve">
     <value>Armoury Crate está desactivado</value>
@@ -4414,7 +4442,7 @@
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue lists no theme</comment>
   </data>
   <data name="CatalogueOffline" xml:space="preserve">
-    <value>No se pudo conectar con el catálogo. Pulsa Y para volver a intentarlo</value>
+    <value>No se pudo conectar con el catálogo. Pulsa [Y] para volver a intentarlo</value>
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue couldn't be reached and nothing is saved; Y is the controller button</comment>
   </data>
   <data name="CatalogueTryAgain" xml:space="preserve">
@@ -4735,7 +4763,7 @@
     <value>Teclas de Discord</value>
   </data>
   <data name="DiscordKeysDescription" xml:space="preserve">
-    <value>Los mosaicos de silencio, ensordecer y superposición de Discord en el acceso rápido pulsan teclas para los atajos de Discord. Configúralos una vez en Discord: Ajustes → Atajos de teclado, añade Activar/desactivar silencio en {0}, Activar/desactivar ensordecer en {1} y Activar/desactivar superposición en {2}. Para asignar una tecla sin teclado, elige Grabar atajo en Discord, abre el acceso rápido y pulsa el mosaico correspondiente: Scarlett pulsa su tecla para que Discord la grabe. Scarlett no puede ver si estás silenciado o ensordecido. A abre Discord.</value>
+    <value>Los mosaicos de silencio, ensordecer y superposición de Discord en el acceso rápido pulsan teclas para los atajos de Discord. Configúralos una vez en Discord: Ajustes → Atajos de teclado, añade Activar/desactivar silencio en {0}, Activar/desactivar ensordecer en {1} y Activar/desactivar superposición en {2}. Para asignar una tecla sin teclado, elige Grabar atajo en Discord, abre el acceso rápido y pulsa el mosaico correspondiente: Scarlett pulsa su tecla para que Discord la grabe. Scarlett no puede ver si estás silenciado o ensordecido. [A] abre Discord.</value>
   </data>
   <data name="DiscordShowsGame" xml:space="preserve">
     <value>Mostrar a qué juegas en Discord</value>
@@ -5088,7 +5116,7 @@
     <comment>PerformanceSettingsRows.Presets.cs: side pane of a game whose preset is off; {0} = game name</comment>
   </data>
   <data name="GamePresetsPaneHint" xml:space="preserve">
-    <value>A abre el preajuste. X lo activa o desactiva; al desactivarlo se guardan sus ajustes.</value>
+    <value>[A] abre el preajuste. [X] lo activa o desactiva; al desactivarlo se guardan sus ajustes.</value>
     <comment>PerformanceSettingsRows.Presets.cs: side pane, what A and X do on a game's row</comment>
   </data>
   <data name="GamePagePerformanceHeading" xml:space="preserve">

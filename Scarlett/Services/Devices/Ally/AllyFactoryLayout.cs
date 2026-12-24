@@ -17,7 +17,8 @@ namespace Scarlett.Services.Devices
     /// (the Linux kernel's Ally driver and Handheld Daemon agree on them); unverified by Scarlett on a device, and the
     /// Xbox Allys may come with other paddle shortcuts.
     /// </para>
-    /// Only the pairs Scarlett writes are here: View and Menu, and the triggers, are never touched. Pure: the tests check it.
+    /// Only the pairs Scarlett writes are here: View and Menu are never touched, and the triggers are
+    /// put back by themselves if they were held (<see cref="AllyTriggerHold"/>). Pure: the tests check it.
     /// </summary>
     internal static class AllyFactoryLayout
     {

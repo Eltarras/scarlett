@@ -36,7 +36,6 @@ namespace Scarlett.Services
             // Known for the whole run; elsewhere this costs nothing at all.
             if (Device != TrackpadStartGate.Go2) return;
             _dispatcher = dispatcher;
-            Palm();
             TrackpadStartInput.MouseHeard = Heard;
             TrackpadStartInput.MouseLeft = () => dispatcher.TryEnqueue(() => { if (!_on) Lend(false); });
             ForegroundMonitor.Changed += Refresh;
@@ -56,18 +55,14 @@ namespace Scarlett.Services
             WindowsPalmRejection.Close();
         }
 
-        private static void OnSettingsChanged() => _dispatcher?.TryEnqueue(() =>
-        {
-            Palm();
-            Refresh();
-        });
+        private static void OnSettingsChanged() => _dispatcher?.TryEnqueue(Refresh);
 
         private static bool? _windowsPalm;
 
-        /// <summary>Windows' own palm rejection off while Scarlett's is chosen; also what a run that crashed left behind.</summary>
+        /// <summary>Windows' own palm rejection off while desktop controls are on; the first time also what a run that crashed left behind.</summary>
         private static void Palm()
         {
-            bool off = SettingsStore.Data.TrackpadPalmRejection && PalmOffered;
+            bool off = WindowsPalmRules.OffNow(SettingsStore.Data.TrackpadPalmRejection, PalmOffered, DesktopControlsService.Active);
             if (_dispatcher == null || _windowsPalm == off) return;
             _windowsPalm = off;
             WindowsPalmRejection.Set(off, Windows.Storage.ApplicationData.Current.LocalFolder.Path);
@@ -76,6 +71,7 @@ namespace Scarlett.Services
         /// <summary>Look again at whether movement may be sent: also after desktop controls went on or off.</summary>
         internal static void Refresh()
         {
+            Palm();
             // While Scarlett's window is put away for a moment, who is in front says nothing; the news comes afterwards.
             if (_dispatcher is not { } dispatcher || ForegroundMonitor.Holding) return;
             int ask = ++_ask;
