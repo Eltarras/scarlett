@@ -38,15 +38,19 @@ namespace Scarlett.Services.Power
         /// <summary>Limits can boost here, on one power source at least: whether Stop boosting is offered at all.</summary>
         bool CanBoost => false;
 
-        /// <summary>Limits also boost while the device is plugged in, not on battery only.</summary>
-        bool BoostsPluggedIn => true;
+        /// <summary>
+        /// The limit in force is a power level that runs in the maker's own mode, on a power source where it isn't known what
+        /// that mode holds (a plugged-in Legion Go): the level's watts are then no limit to hold the chip to. Any thread.
+        /// </summary>
+        bool InUnmeasuredMode => false;
 
         /// <summary>
         /// Make the device run at these limits (worked out by <see cref="PowerBoost"/>, never here). <paramref name="changed"/> is false for the periodic re-check of the same limit.
         /// <paramref name="floor"/> is the lowest limit that may be written: this model's <see cref="MinWatts"/>, lower only
         /// for the dark override on a backend with <see cref="LowerDarkLimit"/>. <paramref name="level"/> is the power level the
         /// limit stands for ("silent", "perf" or "turbo"; null for Manual, a limit of its own, the idle limit or download
-        /// mode's), for a device that runs a level differently.
+        /// mode's, and for a level the player changed the boost of: <see cref="BoostSettings.LevelAsMade"/>), for a
+        /// device that runs a level differently.
         /// </summary>
         void Apply(BoostLimits limits, PowerSource source, bool changed, int floor, string? level);
 

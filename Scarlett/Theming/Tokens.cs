@@ -249,6 +249,15 @@ namespace Scarlett.Theming
             public static double StripTileMaxWidth { get; internal set; } = 156;
             public static double StripTileGap { get; internal set; } = 10;
             public static double StripWideShare { get; internal set; } = 0.8;
+            /// <summary>
+            /// The times to beat (GamePageSurface.Times.cs): their height, the widest they get, the gap between the columns,
+            /// the room kept to the buttons, and the narrowest a column can be read at.
+            /// </summary>
+            public static double TimesHeight { get; internal set; } = 86;
+            public static double TimesMaxWidth { get; internal set; } = 440;
+            public static double TimesGap { get; internal set; } = 8;
+            public static double TimesClear { get; internal set; } = 32;
+            public static double TimesLeastColumn { get; internal set; } = 100;
             /// <summary>The strip's heading line, as tall as its tag.</summary>
             public static double StripHeadingHeight { get; internal set; } = 20;
         }

@@ -1479,7 +1479,7 @@
   </data>
   <data name="ResetToDefault" xml:space="preserve">
     <value>Reset to default</value>
-    <comment>ShellPage.Panels.cs</comment>
+    <comment>ShellPage.Panels.cs; PerformanceSettingsRows.cs: Y on a CPU / GPU balance row that isn't at its default</comment>
   </data>
   <data name="Restart" xml:space="preserve">
     <value>Restart</value>
@@ -2044,6 +2044,50 @@
   <data name="TimePlayedAndAchievementsDescription" xml:space="preserve">
     <value>Show how long you've played and your achievement progress under the selected game on Home and on game pages. Time comes from Steam and Epic where they record it; Scarlett times the rest. Achievements come from Steam and Epic, and from Xbox once you sign in to Xbox in Settings.</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="TimeToBeat" xml:space="preserve">
+    <value>Time to beat</value>
+    <comment>Settings → Home, and a game's Game details: the switch for how long games take</comment>
+  </data>
+  <data name="TimeToBeatDescription" xml:space="preserve">
+    <value>Show how long a game takes on its page: the main story, with extras, and everything. While time played is shown too, the bars fill with your own hours. The times are what players told IGDB. Scarlett downloads one list, the same for everyone, at most once a day, and looks your games up on this device.</value>
+    <comment>Settings → Home, under Time to beat</comment>
+  </data>
+  <data name="TimeToBeatFromIgdb0" xml:space="preserve">
+    <value>Shown on this game's page. From IGDB, {0} players.</value>
+    <comment>Game details, under Time to beat; {0} = how many players told IGDB their times, 3 or more</comment>
+  </data>
+  <data name="GamePageTimesHeading" xml:space="preserve">
+    <value>TIME TO BEAT</value>
+    <comment>game page: the heading over the times to beat (capitals)</comment>
+  </data>
+  <data name="GamePageTimesPlayed0" xml:space="preserve">
+    <value>{0} played</value>
+    <comment>game page: at the right of TIME TO BEAT; {0} = the time played, as in "46 h"</comment>
+  </data>
+  <data name="GamePageTimesStory" xml:space="preserve">
+    <value>Main story</value>
+    <comment>game page: under a time: the main story alone</comment>
+  </data>
+  <data name="GamePageTimesExtras" xml:space="preserve">
+    <value>With extras</value>
+    <comment>game page: under a time: the story and some extras</comment>
+  </data>
+  <data name="GamePageTimesEverything" xml:space="preserve">
+    <value>Everything</value>
+    <comment>game page: under a time: everything there is to do</comment>
+  </data>
+  <data name="GamePageTimesChip0" xml:space="preserve">
+    <value>About {0} to beat</value>
+    <comment>game page: a chip by the title in themes without the strip; {0} = a time, as in "115 h"</comment>
+  </data>
+  <data name="TimesFromIgdb" xml:space="preserve">
+    <value>Times to beat from IGDB</value>
+    <comment>Settings → Updates and about: where the times to beat come from (IGDB is a name)</comment>
+  </data>
+  <data name="TimesFromIgdbDescription" xml:space="preserve">
+    <value>How long games take, as players told IGDB, the games database. Opens its website.</value>
+    <comment>Settings → Updates and about, under Times to beat from IGDB</comment>
   </data>
   <data name="TitleOnHome" xml:space="preserve">
     <value>Title on Home</value>
@@ -3583,20 +3627,24 @@
     <comment>Line under Fast boost</comment>
   </data>
   <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
-    <value>Experimental. What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. On battery, a level left as Lenovo has it runs in Lenovo's own mode, with its boost and its power button color. Everything else runs in Lenovo's Custom mode, and the power button shows purple. Change a level below to set its watts.</value>
-    <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
+    <value>Experimental. What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. A level left as Lenovo has it runs in Lenovo's own mode, with its boost and its power button color. Plugged in, that mode can use more than the watts shown. Everything else runs in Lenovo's Custom mode, and the power button shows purple. Change a level below to set its watts.</value>
+    <comment>LegionPowerLevels.cs — under the Power levels row (original Legion Go, Go S)</comment>
   </data>
   <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
-    <value>What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. On battery, a level left as Lenovo has it runs in Lenovo's own mode, with its boost and its power button color. Everything else runs in Lenovo's Custom mode, and the power button shows purple. Change a level below to set its watts.</value>
-    <comment>LegionPowerLevels.cs — LegionPowerLevelsSupportedDescription on the Experimental channel, where levels boost (Legion Go 2)</comment>
+    <value>What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. A level left as Lenovo has it runs in Lenovo's own mode, with its boost and its power button color. Plugged in, that mode can use more than the watts shown. Everything else runs in Lenovo's Custom mode, and the power button shows purple. Change a level below to set its watts.</value>
+    <comment>LegionPowerLevels.cs — under the Power levels row (Legion Go 2)</comment>
   </data>
   <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
-    <value>The watts the chip settles at. On battery, Lenovo's levels boost above them for a short while, in Lenovo's own modes. Stop boosting, in the same settings, turns that off.</value>
-    <comment>FeatureSteps.Legion.cs — LegionPowerLevelsPreview on the Experimental channel, where levels boost</comment>
+    <value>The watts the chip settles at on battery. Lenovo's levels run in Lenovo's own modes, which boost above them for a short while and can use more when plugged in. Stop boosting, in the same settings, turns that off.</value>
+    <comment>FeatureSteps.Legion.cs — what a preset runs as, update screen</comment>
   </data>
   <data name="BoostsUpTo0" xml:space="preserve">
     <value>boosts up to {0} W</value>
     <comment>Beside a power limit ("7 W"), small: how high the chip may go for a short while; {0} is watts. Short: it shares a line on the Power tile</comment>
+  </data>
+  <data name="LenovosOwnMode" xml:space="preserve">
+    <value>Lenovo's own mode</value>
+    <comment>Beside a power limit ("20 W"), small, on a plugged-in Legion Go: the level runs in Lenovo's own mode, and how high that goes isn't known. Short: it shares a line on the Power tile</comment>
   </data>
   <data name="NoBoost" xml:space="preserve">
     <value>no boost</value>
@@ -3638,6 +3686,10 @@
     <value>Keep boosting</value>
     <comment>Update screen, the boost page's button that leaves boosting on</comment>
   </data>
+  <data name="UpdateBoostPluggedIn" xml:space="preserve">
+    <value>Plugged in, a level left as Lenovo has it runs in Lenovo's own mode, which can use more than its watts for longer.</value>
+    <comment>Update screen, quiet line on the boost page on a Legion Go</comment>
+  </data>
   <data name="UpdateBoostHelper" xml:space="preserve">
     <value>On this device it starts once Scarlett's helper is updated: Settings → Performance → Performance control → Scarlett (one admin prompt).</value>
     <comment>Update screen, quiet line on the boost page on a Legion Go whose helper is from an older Scarlett</comment>
@@ -3662,9 +3714,85 @@
     <value>Power limits boost now</value>
     <comment>Notification after Scarlett's helper was updated</comment>
   </data>
-  <data name="LimitsBoostNowOnBattery" xml:space="preserve">
-    <value>Power limits boost now, on battery only</value>
-    <comment>Notification after Scarlett's helper was updated, on a device whose limits boost on battery only</comment>
+  <data name="WindowsPower" xml:space="preserve">
+    <value>Windows power</value>
+    <comment>PerformanceSettingsRows.cs: heading over Windows' own power mode and EPP</comment>
+  </data>
+  <data name="WindowsPowerOnBattery" xml:space="preserve">
+    <value>Windows power · on battery</value>
+    <comment>GameMenuSurface.cs: the card with Windows' own power mode and EPP</comment>
+  </data>
+  <data name="WindowsPowerPluggedIn" xml:space="preserve">
+    <value>Windows power · plugged in</value>
+    <comment>GameMenuSurface.cs: the card with Windows' own power mode and EPP</comment>
+  </data>
+  <data name="WindowsPowerMode" xml:space="preserve">
+    <value>Windows power mode</value>
+    <comment>GameMenuSurface.cs: Power mode in Windows Settings, not Scarlett's own</comment>
+  </data>
+  <data name="WindowsPowerModeOnBattery" xml:space="preserve">
+    <value>Windows power mode on battery</value>
+    <comment>PerformanceSettingsRows.cs</comment>
+  </data>
+  <data name="WindowsPowerModePluggedIn" xml:space="preserve">
+    <value>Windows power mode plugged in</value>
+    <comment>PerformanceSettingsRows.cs</comment>
+  </data>
+  <data name="WindowsPowerModeDescription" xml:space="preserve">
+    <value>The power mode from Windows Settings: how readily Windows speeds the processor up. The power limit stays as it is.</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.cs</comment>
+  </data>
+  <data name="WindowsPowerModeNotInPlan" xml:space="preserve">
+    <value>The Windows power plan in use doesn't use power modes.</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.cs: under a power mode that can't be chosen now</comment>
+  </data>
+  <data name="WindowsPowerEnergySaver" xml:space="preserve">
+    <value>Energy saver is on, so Windows uses Best power efficiency. Turn Energy saver off to choose here.</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.cs: under the power mode and the CPU / GPU balance meanwhile. Energy saver and Best power efficiency as Windows Settings names them</comment>
+  </data>
+  <data name="EnergySaver" xml:space="preserve">
+    <value>Energy saver</value>
+    <comment>GameMenuSurface.CommandCenter.cs: in the power mode's place while Windows' Energy saver is on, as Windows names it</comment>
+  </data>
+  <data name="WindowsPowerModeEfficiency" xml:space="preserve">
+    <value>Best power efficiency</value>
+    <comment>WindowsPowerRules.cs: as Windows Settings names it</comment>
+  </data>
+  <data name="WindowsPowerModeEfficiencyShort" xml:space="preserve">
+    <value>Efficiency</value>
+    <comment>WindowsPowerRules.cs: Best power efficiency where there is little room</comment>
+  </data>
+  <data name="WindowsPowerModeBalanced" xml:space="preserve">
+    <value>Balanced</value>
+    <comment>WindowsPowerRules.cs: as Windows Settings names it</comment>
+  </data>
+  <data name="WindowsPowerModePerformance" xml:space="preserve">
+    <value>Best performance</value>
+    <comment>WindowsPowerRules.cs: as Windows Settings names it</comment>
+  </data>
+  <data name="WindowsPowerModePerformanceShort" xml:space="preserve">
+    <value>Performance</value>
+    <comment>WindowsPowerRules.cs: Best performance where there is little room</comment>
+  </data>
+  <data name="CpuGpuBalance" xml:space="preserve">
+    <value>CPU / GPU balance</value>
+    <comment>GameMenuSurface.cs: the processor's energy performance preference (EPP), said as what it does on a handheld, where processor and graphics share the power limit</comment>
+  </data>
+  <data name="CpuGpuBalanceOnBattery" xml:space="preserve">
+    <value>CPU / GPU balance on battery</value>
+    <comment>PerformanceSettingsRows.cs</comment>
+  </data>
+  <data name="CpuGpuBalancePluggedIn" xml:space="preserve">
+    <value>CPU / GPU balance plugged in</value>
+    <comment>PerformanceSettingsRows.cs</comment>
+  </data>
+  <data name="CpuGpuBalanceDescription" xml:space="preserve">
+    <value>Which one Windows favours, processor first. More CPU speeds the processor up sooner. More GPU holds it back, which leaves more power for graphics and saves battery. A preference, not an exact split. Each Windows power mode keeps its own balance. Also known as EPP.</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.cs</comment>
+  </data>
+  <data name="WindowsPowerNotChanged" xml:space="preserve">
+    <value>Windows didn't take the change.</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.CommandCenter.cs</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve">
     <value>Automatic follows the power limit. Silent, Balanced or Turbo keeps the fans on that profile at any limit.</value>
@@ -6426,6 +6554,10 @@
     <value>Off while {0} has the controller.</value>
     <comment>Controller panel — Gyro aiming switch, {0} = an app such as Armoury Crate or Handheld Companion</comment>
   </data>
+  <data name="DesktopOffWhile0ExceptGames" xml:space="preserve">
+    <value>Off while {0} has the controller, except in games set to Mouse controls.</value>
+    <comment>Keep the numbered placeholder. Settings → Desktop controls, under the switch; {0} is Armoury Crate; Mouse controls is the choice in a game's Controls page</comment>
+  </data>
   <data name="ChooseByKind" xml:space="preserve">
     <value>By kind</value>
     <comment>Controller panel — assign page section above Controller button / Keyboard / Windows action</comment>
@@ -8552,10 +8684,6 @@
     <value>ASUS</value>
     <comment>PerformanceSettingsRows.cs — the Power levels preset that uses the ROG Ally's 13 / 17 / 25 W (brand name)</comment>
   </data>
-  <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>Experimental. What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. Each level holds exactly its watts, with no boost above them, in Lenovo's Custom mode with your fan mode. Change a level below to set its watts. The power button shows purple.</value>
-    <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go; Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
-  </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
     <value>What Silent, Performance and Turbo use: ASUS's own watts for this ROG Ally, as in Armoury Crate. Change a level below to set its watts. Every game set to a level follows it; Manual limits stay as they are.</value>
     <comment>AllyPowerLevels.cs — line under the Power levels row on a ROG Ally (any model), whose Silent, Performance and Turbo are ASUS's watts for it</comment>
@@ -8858,10 +8986,6 @@
   </data>
   <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
     <value>13, 17 and 25 W, as on the ROG Ally.</value>
-    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
-  </data>
-  <data name="LegionPowerLevelsPreview" xml:space="preserve">
-    <value>Each level holds exactly these watts, with no boost above them, in Lenovo's Custom mode with your fan mode. The power button shows purple.</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">
@@ -10927,10 +11051,6 @@
   <data name="LegionChargeLimitSupportedDescription" xml:space="preserve">
     <value>80% turns on Lenovo's battery care, which stops charging at 80%; 100% charges fully.</value>
     <comment>LegionChargeLimit.cs — Charge limit row detail on a Legion Go 2 (fully supported)</comment>
-  </data>
-  <data name="LegionPowerLevelsSupportedDescription" xml:space="preserve">
-    <value>What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. Each level holds exactly its watts, with no boost above them, in Lenovo's Custom mode with your fan mode. Change a level below to set its watts. The power button shows purple.</value>
-    <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go 2 (fully supported); Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
   </data>
   <data name="LegionControlSupportedBody" xml:space="preserve">
     <value>Legion Space still has your Legion Go. With Scarlett in control, power, the fan and the charge limit are set from Scarlett's in-game menu, Command Center and Settings.</value>

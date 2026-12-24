@@ -2,6 +2,8 @@ using Microsoft.UI.Dispatching;
 using Scarlett.Services.FrameLimiter;
 using Scarlett.Services.Power;
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -13,8 +15,11 @@ namespace Scarlett.Services
     /// Quicker trackpad (Settings → Controller, experimental, Legion Go 2): Windows leaves out the first tenth of a second
     /// of every stroke on the trackpad, and Scarlett sends it instead (<see cref="TrackpadStartRules"/>). This decides when:
     /// <see cref="TrackpadStartGate"/>, asked again at each change of the window in front, of the settings and of desktop
-    /// controls, and when a game starts, never on a timer. What takes a look at other programs (administrator, anti-cheat) is found out off the UI
-    /// thread, and nothing is sent until it is known. UI thread unless said otherwise.
+    /// controls, when a game starts and when Quick Resume suspends one or lets it go, never on a timer. What takes a look at other
+    /// programs (administrator, anti-cheat) is found out off the UI thread, and nothing is sent until it is known.
+    /// While a game with anti-cheat is suspended nothing is sent at all; over Scarlett's own screens the pointer is put in its
+    /// new place instead (<see cref="TrackpadPlaceRules"/>), and before such a game runs again that has stopped
+    /// (<see cref="LettingGo"/>). UI thread unless said otherwise.
     /// </summary>
     internal static class TrackpadStart
     {
@@ -39,7 +44,8 @@ namespace Scarlett.Services
             TrackpadStartInput.MouseHeard = Heard;
             TrackpadStartInput.MouseLeft = () => dispatcher.TryEnqueue(() => { if (!_on) Lend(false); });
             ForegroundMonitor.Changed += Refresh;
-            SettingsStore.Changed += OnSettingsChanged;
+            SettingsStore.Changed += Later;
+            QuickResume.Changed += Later;
             Refresh();
         }
 
@@ -49,13 +55,25 @@ namespace Scarlett.Services
             if (_dispatcher == null) return;
             _dispatcher = null;
             ForegroundMonitor.Changed -= Refresh;
-            SettingsStore.Changed -= OnSettingsChanged;
+            SettingsStore.Changed -= Later;
+            QuickResume.Changed -= Later;
             _ask++;
             TrackpadStartInput.Stop();
             WindowsPalmRejection.Close();
         }
 
-        private static void OnSettingsChanged() => _dispatcher?.TryEnqueue(Refresh);
+        private static void Later() => _dispatcher?.TryEnqueue(Refresh);
+
+        /// <summary>
+        /// Quick Resume is about to let a suspended game run again, which may have anti-cheat: once this returns, the pointer
+        /// isn't placed any more. Looked at again afterwards, also for when the game couldn't be let go. Any thread.
+        /// </summary>
+        internal static void LettingGo()
+        {
+            if (_dispatcher == null) return;
+            TrackpadStartInput.LettingGo();
+            Later();
+        }
 
         private static bool? _windowsPalm;
 
@@ -90,22 +108,32 @@ namespace Scarlett.Services
             // Another program in front: nothing over it before it has been looked at. Over Scarlett it may go on meanwhile.
             if (!own) Apply(facts);
             var games = PowerService.RunningGames().Where(game => !game.IsApp).ToArray();
+            // Before the look, so that a game let go meanwhile makes it worthless.
+            int ticket = TrackpadStartInput.Ticket;
+            Func<bool>? suspended = null;
             Task.Run(() =>
             {
                 try
                 {
                     if (!own) facts = facts with { FrontIsAdministrator = pid == 0 ? null : ProcessElevation.Of(pid) };
+                    var running = games.Select(game =>
+                    {
+                        string? folder = GameIdentity.Folder(game);
+                        return new AntiCheatFacts { Source = game.Source, SourceId = game.SourceId, Folder = folder, Files = AntiCheatCheck.ScanFolder(folder) };
+                    }).ToArray();
                     facts = facts with
                     {
-                        AntiCheat = TrackpadStartGate.AntiCheatNear(games.Select(game =>
-                        {
-                            string? folder = GameIdentity.Folder(game);
-                            return new AntiCheatFacts { Source = game.Source, SourceId = game.SourceId, Folder = folder, Files = AntiCheatCheck.ScanFolder(folder) };
-                        }), LaunchMonitor.RunningProcesses().Select(process => process.Name).ToHashSet(StringComparer.OrdinalIgnoreCase)),
+                        AntiCheat = TrackpadStartGate.AntiCheatNear(running,
+                            LaunchMonitor.RunningProcesses().Select(process => process.Name).ToHashSet(StringComparer.OrdinalIgnoreCase)),
                     };
+                    if (TrackpadStartGate.Places(facts with { AntiCheatSuspended = true }))
+                    {
+                        suspended = () => OnlySuspended(running);
+                        facts = facts with { AntiCheatSuspended = suspended() };
+                    }
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Trackpad] what is running can't be told: {ex.Message}"); }
-                dispatcher.TryEnqueue(() => { if (ask == _ask) Apply(facts); });
+                dispatcher.TryEnqueue(() => { if (ask == _ask) Apply(facts, ticket, suspended); });
             });
         }
 
@@ -113,14 +141,42 @@ namespace Scarlett.Services
         private static TrackpadStartFacts Counting(TrackpadStartFacts facts) =>
             facts with { Chosen = SettingsStore.Data.TrackpadPalmRejection, Feature = ExperimentalFeature.TrackpadPalmRejection };
 
-        private static void Apply(TrackpadStartFacts facts)
+        /// <summary>
+        /// One look at every process there is: whether all anti-cheat near belongs to games that are suspended. No game is
+        /// opened for more than when it started, as Quick Resume does every few seconds. Off the UI thread.
+        /// </summary>
+        private static bool OnlySuspended(AntiCheatFacts[] running)
+        {
+            var held = QuickResume.HeldByGame();
+            if (held.Count == 0) return false;
+            var pids = held.SelectMany(game => game).ToHashSet();
+            var programs = new List<SeenProgram>();
+            foreach (var process in Process.GetProcesses())
+                using (process)
+                {
+                    int threads = 0, suspended = 0;
+                    if (pids.Contains(process.Id))
+                        foreach (ProcessThread thread in process.Threads)
+                            using (thread)
+                            {
+                                threads++;
+                                if (thread.ThreadState == System.Diagnostics.ThreadState.Wait && thread.WaitReason == ThreadWaitReason.Suspended) suspended++;
+                            }
+                    programs.Add(new SeenProgram(process.Id, process.ProcessName, threads, suspended));
+                }
+            return TrackpadPlaceRules.OnlySuspended(running, held, programs);
+        }
+
+        private static void Apply(TrackpadStartFacts facts, int ticket = 0, Func<bool>? suspended = null)
         {
             string? why = TrackpadStartGate.Why(facts);
-            _on = why == null;
+            var place = suspended != null && TrackpadStartGate.Places(facts)
+                ? new TrackpadStartInput.PlaceLeave(ticket, suspended, ScarlettScreens.IsScreen, () => PointerHider.Parked, Later) : null;
+            _on = why == null || place != null;
             // Lent before the listener registers, and back once it has let go (MouseLeft).
             if (_on) Lend(true);
-            TrackpadStartInput.Set(_on, count: TrackpadStartGate.On(Counting(facts)));
-            string state = why == null ? "on" : $"off ({why})";
+            TrackpadStartInput.Set(send: why == null, count: TrackpadStartGate.On(Counting(facts)), place);
+            string state = why == null ? "on" : place != null ? "on over Scarlett only, without sending anything (a game with anti-cheat is suspended)" : $"off ({why})";
             // Known only a moment later: not worth a line.
             if (state == _state || (!_on && TrackpadStartGate.Here(facts) && facts.AntiCheat == null)) return;
             _state = state;

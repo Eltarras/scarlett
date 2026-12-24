@@ -62,12 +62,6 @@ namespace Scarlett.Services
         /// </summary>
         QuickerTrackpad,
         /// <summary>
-        /// Power limits that go higher for a short while, based on the maker's own software, and all that comes with it: Stop
-        /// boosting, the makers' own watts for the power levels, Lenovo's own modes for a Legion Go's. Off, every limit is
-        /// level and every level has the watts it had in 0.2.8 (docs of <see cref="Power.PowerBoost"/>).
-        /// </summary>
-        PowerBoost,
-        /// <summary>
         /// Settings → Performance → Quick launch: the Turbo level and CPU boost while a game starts. Putting CPU boost back
         /// after a crash is not held back (CpuBoost.TakeBackAfterCrash).
         /// </summary>
@@ -96,6 +90,12 @@ namespace Scarlett.Services
         /// line-up have Enhanced sleep on both channels.
         /// </summary>
         EnhancedSleepOtherPcs,
+        /// <summary>
+        /// Windows' own power mode and its EPP as a CPU / GPU balance (Power.WindowsPower): Settings → Performance → Windows
+        /// power, the menu's card, two Quick access tiles and the Command Center widget's. Off, neither is read, shown or
+        /// written, also not as Scarlett takes control or a power plan changes. What was chosen stays in Windows.
+        /// </summary>
+        WindowsPower,
     }
 
     internal static partial class ExperimentalFeatures

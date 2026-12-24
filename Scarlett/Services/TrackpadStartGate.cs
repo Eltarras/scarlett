@@ -12,14 +12,17 @@ namespace Scarlett.Services
     /// <param name="DesktopControls">Desktop controls are on for what is in front.</param>
     /// <param name="FrontIsAdministrator">What is in front runs as administrator.</param>
     /// <param name="Feature">Which of the two is asked about: Quicker trackpad, or counting for palm rejection.</param>
-    /// <param name="AntiCheat">A game with anti-cheat, or one that can't be told, is running or in front.</param>
+    /// <param name="AntiCheat">A game with anti-cheat, or one that can't be told, is running or in front. One Quick Resume holds counts too.</param>
+    /// <param name="AntiCheatSuspended">All anti-cheat near belongs to games Quick Resume holds, seen to be suspended (<see cref="TrackpadPlaceRules.OnlySuspended"/>).</param>
     internal readonly record struct TrackpadStartFacts(bool Chosen, UpdateChannel Channel, string? Device, bool ScarlettScreen,
-        bool DesktopControls, bool? FrontIsAdministrator, bool? AntiCheat, ExperimentalFeature Feature = ExperimentalFeature.QuickerTrackpad);
+        bool DesktopControls, bool? FrontIsAdministrator, bool? AntiCheat, ExperimentalFeature Feature = ExperimentalFeature.QuickerTrackpad,
+        bool? AntiCheatSuspended = null);
 
     /// <summary>
     /// Where Quicker trackpad (<see cref="TrackpadStartRules"/>) sends movement: on a Legion Go 2, over Scarlett's own
     /// screens and while desktop controls are on. Nowhere else: no other game, nothing with anti-cheat near, and nothing
-    /// run as administrator. No Windows calls.
+    /// run as administrator. With a game with anti-cheat suspended by Quick Resume it sends nothing either, and moves the
+    /// pointer itself instead, over Scarlett's own screens only (<see cref="Places"/>). No Windows calls.
     /// </summary>
     internal static class TrackpadStartGate
     {
@@ -39,6 +42,14 @@ namespace Scarlett.Services
 
         /// <summary>Whether movement may be sent now.</summary>
         internal static bool On(TrackpadStartFacts facts) => Why(facts) == null;
+
+        /// <summary>
+        /// Whether Scarlett may put the pointer in its new place itself, without sending any movement: over its own screens,
+        /// while the only games with anti-cheat are suspended. Never together with <see cref="On"/>, and not for counting.
+        /// </summary>
+        internal static bool Places(TrackpadStartFacts facts) =>
+            Here(facts) && facts.Feature == ExperimentalFeature.QuickerTrackpad && facts.ScarlettScreen && !facts.DesktopControls
+            && facts.FrontIsAdministrator == false && facts.AntiCheat == true && facts.AntiCheatSuspended == true;
 
         /// <summary>Why not, for the log; null when it may.</summary>
         internal static string? Why(TrackpadStartFacts facts) =>

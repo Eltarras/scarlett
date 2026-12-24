@@ -214,9 +214,10 @@ namespace Scarlett.Services.Sleep
                 PowerButtonLog.Log($"the daemon{(known > 0 ? $" ({known})" : "")} is still running; leaving the power button to it, it gives the button back when it exits");
                 return;
             }
-            if (!plans.HasMarker) return;
-            plans.Restore(why);
             // The daemon went without cleaning up: its guard has the same values, and has nothing left to wait for.
+            if (plans.HasMarker) plans.Restore(why);
+            // Also where the daemon gave the button back itself: Windows' task service may not have answered it in time, and a
+            // guard left behind would write the same values again at the next sign-in, over any chosen since.
             PowerButtonGuard.Remove(_aumid!);
         }
 

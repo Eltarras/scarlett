@@ -39,7 +39,7 @@ namespace Scarlett.Tests
             new(ControlSoftware.LegionSpace, "Legion Space", Installed: true, running, Scripted: true, Maker: true);
 
         /// <summary>
-        /// The Go 2 of 24 December 2026: helper protocol 5, Scarlett already in control, Experimental. Every step between the
+        /// The Go 2 of 24 December 2026: helper protocol 5, Scarlett already in control. Every step between the
         /// press on Scarlett and the file the handoff writes goes ahead, and afterwards the helper is no longer an older one.
         /// </summary>
         [Fact]
@@ -47,7 +47,7 @@ namespace Scarlett.Tests
         {
             int? installed = LegionHelperProtocol.VersionOf(LegionHelperProtocol.Marker + "5");
             Assert.Equal(5, installed);
-            bool renew = HelperRenewal.Behind(installed, UpdateChannel.Experimental);
+            bool renew = HelperRenewal.Behind(installed);
             Assert.True(renew);
 
             // The list calls its Choose for the option already in use only when this says so.
@@ -67,21 +67,21 @@ namespace Scarlett.Tests
             Assert.Contains("Stop-ScheduledTask", change);
             Assert.Contains(helper, change);
             int? renewed = LegionHelperProtocol.VersionOf(helper.Split('\n')[0]);
-            Assert.False(HelperRenewal.Behind(renewed, UpdateChannel.Experimental));
+            Assert.False(HelperRenewal.Behind(renewed));
             Assert.True(renewed >= LegionHelperProtocol.LimitsVersion);
         }
 
         [Fact]
         public void ChoosingScarlettAgainDoesNothingWithACurrentHelper()
         {
-            Assert.False(HelperRenewal.Behind(LegionHelperProtocol.Version, UpdateChannel.Experimental));
+            Assert.False(HelperRenewal.Behind(LegionHelperProtocol.Version));
             Assert.False(HelperRenewal.ChooseAgain(option: 0, othersToTurnOff: false, needsRenewal: false));
             Assert.True(HelperRenewal.NothingToDo(force: false, toScarlett: true, scarlettControls: true, ownerIsTarget: false, othersToTurnOff: false, needsRenewal: false));
         }
 
         /// <summary>No helper at all is not an older one that serves: that is told apart elsewhere (LegionPower.HelperOutdated).</summary>
         [Fact]
-        public void AMissingHelperIsNotAnOlderOne() => Assert.False(HelperRenewal.Behind(null, UpdateChannel.Experimental));
+        public void AMissingHelperIsNotAnOlderOne() => Assert.False(HelperRenewal.Behind(null));
 
         [Theory]
         // Going to another app is never held up or set off by Scarlett's helper.
@@ -103,12 +103,20 @@ namespace Scarlett.Tests
             Assert.Equal(again, HelperRenewal.ChooseAgain(option, others, renew));
 
         [Theory]
-        [InlineData(UpdateChannel.Experimental, true, false, true)]
-        [InlineData(UpdateChannel.Experimental, false, false, false)]
-        [InlineData(UpdateChannel.Experimental, true, true, false)]
-        [InlineData(UpdateChannel.Stable, true, false, false)]
-        public void TheLineShowsOnlyWhileBoostingWaitsForTheHelper(UpdateChannel channel, bool renew, bool stopBoosting, bool shows) =>
-            Assert.Equal(shows, HelperRenewal.BoostWaits(channel, renew, stopBoosting));
+        [InlineData(true, false, true)]
+        [InlineData(false, false, false)]
+        [InlineData(true, true, false)]
+        public void TheLineShowsOnlyWhileBoostingWaitsForTheHelper(bool renew, bool stopBoosting, bool shows) =>
+            Assert.Equal(shows, HelperRenewal.BoostWaits(renew, stopBoosting));
+
+        /// <summary>0.2.8 installed helper 6, on either channel: it goes on working, and the player is offered the one that boosts.</summary>
+        [Fact]
+        public void TheHelperOf028IsAnOlderOne()
+        {
+            Assert.True(HelperRenewal.Behind(6));
+            Assert.False(HelperRenewal.Behind(7));
+            Assert.Equal(LegionHelperProtocol.Version, LegionHelperProtocol.Needed);
+        }
 
         /// <summary>The list, the switch and the service go by the rules above, and the list's Scarlett is the switch to Scarlett.</summary>
         [Fact]
@@ -121,7 +129,7 @@ namespace Scarlett.Tests
             Assert.Contains("bool renew = scarlett && HelperNeedsRenewal;", prepare);
             Assert.Contains("HelperRenewal.NothingToDo(force, scarlett, ScarlettControl, owner.Id == target, othersToTurnOff, renew)", prepare);
             Assert.Contains("PowerService.SwitchControlAsync(target, progress, again)", Part(Flow, "void SwitchControl(string? target)", "private async Task RunSwitchAsync"));
-            Assert.Contains("HelperRenewal.Behind(_helperVersion, ExperimentalFeatures.Channel)", Source("Scarlett/Services/Devices/Legion/LegionLink.cs"));
+            Assert.Contains("HelperRenewal.Behind(_helperVersion)", Source("Scarlett/Services/Devices/Legion/LegionLink.cs"));
             Assert.Contains("LegionLink.HelperBehind", Part("Scarlett/Services/Power/LegionPower.cs", "public bool HelperOutdated", ";"));
         }
 

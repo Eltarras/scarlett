@@ -148,6 +148,33 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ArmouryCrateGivesWayOnlyInAGameTheyWereChosenFor()
+        {
+            var settings = new DesktopControlsSettings();
+            // As it is on an Ally with Armoury Crate in control and nothing else running.
+            var game = Mouse with { ControllerHolder = "Armoury Crate" };
+            Assert.True(Decide(game, settings).On);
+            // Another game, an app, Start over the game and Task View: Armoury Crate keeps it.
+            Assert.False(Decide(game with { MouseControls = false }, settings).On);
+            Assert.Equal("Armoury Crate has the controller", Decide(Edge with { ControllerHolder = "Armoury Crate" }, settings).Reason);
+            Assert.False(Decide(Start with { OnBehind = true, MouseControlsOffered = true, ControllerHolder = "Armoury Crate" }, settings).On);
+            Assert.False(Decide(XboxTaskView with { ControllerHolder = "Armoury Crate" }, settings).TaskView);
+            // Its own rules still hold: anti-cheat, the menu, sleep.
+            Assert.False(Decide(game with { KnownGameRefused = "it has anti-cheat" }, settings).On);
+            Assert.False(Decide(game with { MenuOpen = true }, settings).On);
+            Assert.False(Decide(game with { Sleeping = true }, settings).On);
+            // Any other app keeps it there too, beside Armoury Crate or alone.
+            var held = Decide(game with { ChosenGameHolder = "Handheld Companion" }, settings);
+            Assert.Equal("Handheld Companion has the controller", held.Reason);
+            Assert.True(held.CanToggle);
+            // On Stable, a game turned on with the old switch: Armoury Crate keeps the controller, as before.
+            settings.OnGames.Add("steam:255710");
+            var stable = game with { MouseControlsOffered = false, MouseControls = false };
+            Assert.Equal("Armoury Crate has the controller", Decide(stable, settings).Reason);
+            Assert.True(Decide(stable with { ControllerHolder = null }, settings).On);
+        }
+
+        [Fact]
         public void AGameThatMayNotHaveThemStaysOff()
         {
             var refused = Decide(Mouse with { KnownGame = "Dota 2", KnownGameKey = "steam:570", KnownGameRefused = "Dota 2 has anti-cheat" });
