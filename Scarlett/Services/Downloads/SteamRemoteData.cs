@@ -255,12 +255,13 @@ namespace Scarlett.Services.Downloads
         /// 12 when the disk is too full. Null while it is installed, still going, or stopped for something that isn't a
         /// failure (paused or canceled by the user, suspended while a game runs, busy: results 2, 3, 4, 16, 19, 20).
         /// </summary>
-        public static int? SteamGaveUp(string? manifest)
+        /// <param name="update">It is an update: the game is installed all along, which says nothing about how it goes.</param>
+        public static int? SteamGaveUp(string? manifest, bool update = false)
         {
             var f = ManifestFields(manifest);
             if (!f.TryGetValue("StateFlags", out var s) || !int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out int flags)) return null;
             if (!f.TryGetValue("UpdateResult", out var r) || !int.TryParse(r, NumberStyles.None, CultureInfo.InvariantCulture, out int result)) return null;
-            if ((flags & 4) != 0 || (flags & 512) == 0) return null;
+            if ((flags & 4) != 0 && !update || (flags & 512) == 0) return null;
             return result is 0 or 2 or 3 or 4 or 16 or 19 or 20 ? null : result;
         }
 

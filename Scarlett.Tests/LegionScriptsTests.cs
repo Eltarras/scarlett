@@ -63,6 +63,93 @@ namespace Scarlett.Tests
             Assert.Throws<ArgumentException>(() => LegionScripts.HelperScript(new LegionScripts.HelperSettings(
                 Scarlett.Services.Devices.LegionHelperProtocol.PipeName, Sid, LegionModel.MinWatts, 35, null, LowestWatts: lowest)));
 
+        // ── Limits that boost ───────────────────────────────────────────
+
+        private static string Go2Helper => LegionScripts.HelperScript(new LegionScripts.HelperSettings(
+            Scarlett.Services.Devices.LegionHelperProtocol.PipeName, Sid, LegionModel.MinWatts, 35, null, LowestWatts: 5, MaxSlow: 37, MaxFast: 45));
+
+        [Fact]
+        public void HelperTakesABoostOnlyInOrderAndInsideTheModelsMost()
+        {
+            Assert.Contains("$maxSlow = 37", Go2Helper);
+            Assert.Contains("$maxFast = 45", Go2Helper);
+            Assert.Contains("Check ([int]$words[2] -ge [int]$words[1] -and [int]$words[2] -le $maxSlow)", Go2Helper);
+            Assert.Contains("Check ([int]$words[3] -ge [int]$words[2] -and [int]$words[3] -le $maxFast)", Go2Helper);
+            // A model without any: nothing above its highest limit.
+            Assert.Contains("$maxSlow = 30", Helper);
+            Assert.Contains("$maxFast = 30", Helper);
+        }
+
+        /// <summary>The helper's own limit functions, with a Go 2's firmware table and stand-ins that keep what is written.</summary>
+        private static string RunLimits(string calls, string sppt = "@{ MinValue = 5; MaxValue = 37 }")
+        {
+            string helper = Go2Helper.Replace("\r\n", "\n");
+            var settings = System.Linq.Enumerable.Where(helper.Split('\n'), line => System.Text.RegularExpressions.Regex.IsMatch(line,
+                @"^\$(minWatts|lowestWatts|maxWatts|maxSlow|maxFast|IdSpl|IdSppt|IdFppt|Custom) = "));
+            int from = helper.IndexOf("function Fit(", StringComparison.Ordinal), to = helper.IndexOf("# GoPilot's Fan_Set_Table layout", StringComparison.Ordinal);
+            Assert.True(from > 0 && to > from);
+            string stubs = $$"""
+                $global:mode = [uint32]255
+                $global:order = @()
+                $global:values = @{ [uint32]0x0102FF00 = [uint32]7; [uint32]0x0101FF00 = [uint32]7; [uint32]0x0103FF00 = [uint32]7 }
+                $global:rows = @{ [uint32]0x0102FF00 = @{ MinValue = 5; MaxValue = 35 }; [uint32]0x0101FF00 = {{sppt}}; [uint32]0x0103FF00 = @{ MinValue = 5; MaxValue = 45 } }
+                function Get-Mode { $global:mode }
+                function Set-Mode([uint32]$mode) { $global:mode = $mode }
+                function Get-Feature([uint32]$id) { $global:values[$id] }
+                function Set-Feature([uint32]$id, [uint32]$value) { $global:values[$id] = $value; $global:order += "$value" }
+                function Read-Caps { $global:rows }
+                """;
+            string root = Path.GetFullPath(Directory.CreateTempSubdirectory("scarlett-limits-").FullName);
+            try
+            {
+                var (code, output) = HarmlessScript.Run(root, string.Join("\n", settings) + "\n" + helper[from..to] + "\n" + calls, stubs);
+                Assert.True(code == 0, output);
+                return output.Replace("\r\n", "\n").Trim();
+            }
+            finally { Directory.Delete(root, recursive: true); }
+        }
+
+        [FactOnWindows]
+        public void TheHelperWritesThreeLimitsHighestFirstWhenRaising() =>
+            Assert.Equal("ok limits asked 12 was 255 spl 12 sppt 21 fppt 26\n26 21 12", RunLimits("Set-Limits 12 21 26\n\"$order\""));
+
+        [FactOnWindows]
+        public void ALevelLimitIsStillWrittenLowestFirstWhenLowering()
+        {
+            Assert.Equal("ok watts asked 12 was 255 spl 12 sppt 12 fppt 12\n12 12 12", RunLimits("Set-Watts 12\n\"$order\""));
+            // The boosts go up at the same steady limit: the fast one first, so the slow one is never above it.
+            Assert.EndsWith("20 15 7", RunLimits("$null = Set-Limits 7 15 20\n\"$order\""));
+            Assert.EndsWith("7 7 7", RunLimits("$null = Set-Limits 7 15 20\n$global:order = @()\n$null = Set-Watts 7\n\"$global:order\""));
+        }
+
+        [FactOnWindows]
+        public void TheHelperKeepsABoostInsideTheFirmwaresRangeAndLeavesItOutWithoutOne()
+        {
+            Assert.StartsWith("ok limits asked 20 was 255 spl 20 sppt 25 fppt 35", RunLimits("Set-Limits 20 32 35", sppt: "@{ MinValue = 5; MaxValue = 25 }"));
+            Assert.StartsWith("ok limits asked 20 was 255 spl 20 sppt 20 fppt 35", RunLimits("Set-Limits 20 32 35", sppt: "$null"));
+        }
+
+        [FactOnWindows]
+        public void ABoostIsTakenOffOnceScarlettIsGone()
+        {
+            const string Now = "\n\"$mode $($values[$IdSpl]) $($values[$IdSppt]) $($values[$IdFppt]) left $levelLater\"";
+            // Written limits, and a level in Lenovo's Quiet mode: both end level in Custom mode.
+            Assert.Equal("255 12 12 12 left 0", RunLimits("$null = Set-Limits 12 21 26\nTake-BoostOff" + Now));
+            Assert.Equal("255 7 7 7 left 0", RunLimits("$levelLater = 7\n$levelMode = [uint32]1\nSet-Mode 1\nTake-BoostOff" + Now));
+            // Put in another mode since, by Legion Space or the player: left alone.
+            Assert.Equal("2 12 21 26 left 0", RunLimits("$null = Set-Limits 12 21 26\nSet-Mode 2\nTake-BoostOff" + Now));
+            // A limit without boost leaves nothing to take off.
+            Assert.EndsWith("left 0", RunLimits("$null = Set-Limits 12 21 26\n$null = Set-Watts 12" + Now));
+        }
+
+        [Fact]
+        public void HelperTakesABoostOffAfterItsClientLeft()
+        {
+            Assert.Contains("if ($levelLater -gt 0 -and ([DateTime]::UtcNow - $idleSince).TotalSeconds -ge 10) { Take-BoostOff }", Helper);
+            // Before the helper ends by itself, and after a dropped connection has had time to come back.
+            Assert.InRange(Scarlett.Services.Devices.LegionHelperProtocol.LevelAfterSeconds, 8, Scarlett.Services.Devices.LegionHelperProtocol.IdleSeconds / 2);
+        }
+
         [Fact]
         public void HelperTakesOnlyItsOwnRequests()
         {
@@ -269,7 +356,7 @@ namespace Scarlett.Tests
         public void PowerShellAcceptsEveryScript()
         {
             foreach (var script in new[] { Helper, GoSHelper, Change(enabled: false), Change(enabled: true),
-                LegionScripts.ChangeScript(true, "user", HelperPath, "", Slot, fullFanOff: true),
+                Go2Helper, LegionScripts.ChangeScript(true, "user", HelperPath, "", Slot, fullFanOff: true),
                 // Taking the device with the frame counter's access (PowerService.SwitchAsync passes it as the others).
                 LegionScripts.ChangeScript(false, @"HANDHELD\O'Brien", HelperPath, Helper, Slot,
                     Scarlett.Services.Sleep.PowerButtonAccess.HandoffScript("S-1-5-21-1111111111-2222222222-3333333333-1001", grant: false)) })

@@ -23,6 +23,9 @@ namespace Scarlett.Surfaces
         private readonly Image _image;
         private readonly Grid _videoHost;
         private MediaPlayerElement? _video;
+        private IReadOnlyList<GamePageMedia>? _homeMedia;
+        private int _homeMediaIndex;
+        private Action<int>? _homeMediaChanged, _homeMediaClosed;
 
         public MediaViewerSurface(IShellHost host, GamePageViewModel model, GamePageParts ui)
         {
@@ -44,7 +47,10 @@ namespace Scarlett.Surfaces
 
         public string Id => "media-viewer";
         public FrameworkElement View => _viewer;
-        public string? FocusId => IsOpen ? GamePageViewModel.MediaFocusPrefix + _model.MediaIndex : null;
+        private IReadOnlyList<GamePageMedia> Media => _homeMedia ?? _model.Media;
+        private int MediaIndex => _homeMedia == null ? _model.MediaIndex : _homeMediaIndex;
+
+        public string? FocusId => IsOpen ? GamePageViewModel.MediaFocusPrefix + MediaIndex : null;
 
         public bool IsOpen { get; private set; }
 
@@ -57,9 +63,9 @@ namespace Scarlett.Surfaces
             switch (b)
             {
                 case PadButton.B: Close(); break;
-                case PadButton.Left or PadButton.LB when _model.Run(GamePageViewModel.PreviousMedia): ShowMediaItem(); break;
-                case PadButton.Right or PadButton.RB when _model.Run(GamePageViewModel.NextMedia): ShowMediaItem(); break;
-                case PadButton.A when _model.Media[_model.MediaIndex].Video && _video?.MediaPlayer is { } player:
+                case PadButton.Left or PadButton.LB when StepMedia(-1): break;
+                case PadButton.Right or PadButton.RB when StepMedia(1): break;
+                case PadButton.A when MediaIndex < Media.Count && Media[MediaIndex].Video && _video?.MediaPlayer is { } player:
                     if (player.PlaybackSession.PlaybackState == Windows.Media.Playback.MediaPlaybackState.Playing) player.Pause(); else player.Play();
                     break;
             }
@@ -91,7 +97,25 @@ namespace Scarlett.Surfaces
         /// <summary>Shows the page's picked screenshot or trailer.</summary>
         public void Open()
         {
-            if (_model.MediaIndex >= _model.Media.Count) return;
+            _homeMedia = null;
+            _homeMediaChanged = _homeMediaClosed = null;
+            OpenCurrent();
+        }
+
+        /// <summary>Opens the same viewer for Home's media strip; closing returns the current pick to that strip.</summary>
+        public void OpenHome(IReadOnlyList<GamePageMedia> media, int index, Action<int> changed, Action<int> closed)
+        {
+            if (index < 0 || index >= media.Count) return;
+            _homeMedia = media;
+            _homeMediaIndex = index;
+            _homeMediaChanged = changed;
+            _homeMediaClosed = closed;
+            OpenCurrent();
+        }
+
+        private void OpenCurrent()
+        {
+            if (MediaIndex >= Media.Count) return;
             IsOpen = true;
             _host.OpenOverlay(this);
             ShowMediaItem();
@@ -101,7 +125,7 @@ namespace Scarlett.Surfaces
 
         private void ShowMediaItem()
         {
-            var m = _model.Media[_model.MediaIndex];
+            var m = Media[MediaIndex];
             if (m.Video && Video() is MediaPlayerElement video)
             {
                 _image.Source = null;
@@ -117,6 +141,23 @@ namespace Scarlett.Surfaces
             }
         }
 
+        private bool StepMedia(int delta)
+        {
+            int next = MediaIndex + delta;
+            if (next < 0 || next >= Media.Count) return false;
+            if (_homeMedia == null)
+            {
+                if (!_model.Run(delta < 0 ? GamePageViewModel.PreviousMedia : GamePageViewModel.NextMedia)) return false;
+            }
+            else
+            {
+                _homeMediaIndex = next;
+                _homeMediaChanged?.Invoke(next);
+            }
+            ShowMediaItem();
+            return true;
+        }
+
         private void StopVideo()
         {
             if (_video == null) return;
@@ -127,12 +168,17 @@ namespace Scarlett.Surfaces
         /// <summary>Closes the viewer; the page below puts its ring on the last one shown.</summary>
         internal void Close()
         {
+            int index = MediaIndex;
+            var closed = _homeMediaClosed;
             IsOpen = false;
             StopVideo();
             _viewer.Opacity = 0;
             _image.Source = null; // hidden at once (no fade), so the screenshot needn't stay decoded until the next one
             _viewer.IsHitTestVisible = false;
+            _homeMedia = null;
+            _homeMediaChanged = _homeMediaClosed = null;
             _host.CloseOverlay(this);
+            closed?.Invoke(index);
         }
     }
 }

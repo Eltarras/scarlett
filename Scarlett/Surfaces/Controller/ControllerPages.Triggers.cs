@@ -26,6 +26,7 @@ namespace Scarlett.Surfaces
                 {
                     Label = L10n.Get("UseTheDefaultTriggers"), Glyph = "",
                     PreviewDetail = L10n.Get("UseTheDefaultTriggersDescription"),
+                    Blocked = SetByMaker,
                     Invoke = () => { SettingsStore.Data.GameTriggers.Remove(game.Key); SettingsStore.Save(); },
                 };
         }
@@ -40,6 +41,7 @@ namespace Scarlett.Surfaces
             Value = () => TriggerValue(map, left),
             Fraction = () => (left ? TriggerPoints(map).Left : TriggerPoints(map).Right) / 100.0,
             Preview = () => new TriggerMeter(left, () => TriggerPoints(map)),
+            Blocked = SetByMaker,
             Adjust = step => AdjustTrigger(map, left, step),
         };
 

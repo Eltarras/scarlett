@@ -161,6 +161,7 @@ namespace Scarlett.Surfaces
                 if (shown.Count > 0) lines.Add((string.Join(" · ", shown.Select(p => p.Name)), string.Join(" · ", shown.Select(p => editor.Value(p.Row)))));
             }
             Joined(new[] { (PresetRow.Rsr, "RSR"), (PresetRow.Fsr4, "FSR 4"), (PresetRow.FrameGen, "AFMF") });
+            if (has.Contains(PresetRow.StopBoosting)) lines.Add((L10n.Get("StopBoosting"), Marked(PresetRow.StopBoosting, editor.Value(PresetRow.StopBoosting))));
             Joined(new[] { (PresetRow.CpuBoost, L10n.Get("CpuBoost")), (PresetRow.FanMode, L10n.Get("FanMode")) });
 
             var pane = new StackPanel { Spacing = 14 };
