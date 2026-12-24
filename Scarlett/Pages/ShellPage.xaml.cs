@@ -236,7 +236,7 @@ namespace Scarlett.Pages
                 GpDlTitle = GpDlTitle, GpDlDetail = GpDlDetail, GpDlBar = GpDlBar, GpDlPause = GpDlPause, GpDlPauseText = GpDlPauseText,
                 GpDlCancel = GpDlCancel, GpLaunch = GpLaunch, GpPerformance = GpPerformance, GpAbout = GpAbout, GpMediaBlock = GpMediaBlock, GpDescFrame = GpDescFrame,
                 GpDescScroll = GpDescScroll, GpDesc = GpDesc, GpFacts = GpFacts, GpMediaLabel = GpMediaLabel, GpMedia = GpMedia, GpHints = GpHints,
-                MediaViewer = MediaViewer, MediaImage = MediaImage, MediaVideoHost = MediaVideoHost,
+                MediaViewer = MediaViewer, MediaImage = MediaImage, MediaVideoHost = MediaVideoHost, MediaStepHint = MediaStepHint, MediaCloseHint = MediaCloseHint,
             }, gamePage?.Plan ?? GamePageLayout.LastResort());
             // The loading screen's parts go where its layout puts them, inside the game page's place for it.
             SurfaceArrangement.Arrange(LaunchLayout.Surface, layouts, LaunchLayout.Resolve, LaunchLayout.LastResort, GpLaunch,
@@ -927,6 +927,11 @@ namespace Scarlett.Pages
             var b = PadKeyboard.ButtonFor(e.Key);
             if (b != null)
             {
+                if (e.KeyStatus.WasKeyDown && !PadKeyboard.Repeats(b.Value))
+                {
+                    e.Handled = true;
+                    return;
+                }
                 // The key's character is already waiting behind it and goes to whatever has the keyboard by then.
                 if (PadKeyboard.TypesIntoWhatItOpens(e.Key))
                 {

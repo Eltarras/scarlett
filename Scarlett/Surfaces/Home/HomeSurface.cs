@@ -269,7 +269,7 @@ namespace Scarlett.Surfaces
             RowHost.Tapped += RowHost_Tapped;
             RowHost.ManipulationStarted += RowHost_ManipulationStarted;
             RowHost.ManipulationDelta += RowHost_ManipulationDelta;
-            PlayButton.Tapped += (_, _) => HomeInput(PadButton.A);
+            PlayButton.Tapped += (_, _) => HeroInput(PadButton.A, 0); // the hero's game: with a Quick Resume card chosen that isn't the row's
             PresetButton.Tapped += (_, _) => OpenHeroPreset();
             // A game's preset changed (≡ Options, the game page, Command Center, Settings): the hero's line and button follow.
             Action presetsChanged = () => { if (_host.IsShowing(this)) UpdateHeroMeta(); };
@@ -750,8 +750,14 @@ namespace Scarlett.Surfaces
             if (index < 0) return;
             // The library tile opens right away; game tiles select first, then launch on a second tap.
             if (_tiles[index].Game == null) { _model.Run(HomeViewModel.Select, index); _model.Run(HomeViewModel.OpenLibrary); }
-            else if (_model.Index == index) HomeInput(PadButton.A);
-            else { _model.Run(HomeViewModel.Select, index); OnHomeFocusChanged(); }
+            else if (_model.Index == index && !_model.HeroFromQuickResume) HomeInput(PadButton.A);
+            else
+            {
+                _model.Run(HomeViewModel.Select, index);
+                // From a Quick Resume card: the cursor comes to the row, or the hero would stay on the card's game.
+                if (_model.HeroFromQuickResume) _host.MoveCursor(_regions.Main);
+                OnHomeFocusChanged();
+            }
         }
 
         private static void CloseTile(HomeTile tile)

@@ -60,6 +60,12 @@ namespace Scarlett.Surfaces
             _model = new LaunchViewModel(
                 () => _relayed is { } p ? new LaunchPromptInfo(p.Native, p.Owner, p.Title, p.Text, p.Buttons.Select(b => b.Label).ToList()) : null,
                 () => _surfaced != IntPtr.Zero, () => _pendingWindow != null, () => Offering, Press);
+            // "… is open and may need you. Press Y to show it": a click on the line shows it too.
+            GpHint.Tapped += (_, e) =>
+            {
+                e.Handled = true;
+                if (_pendingWindow != null && _surfaced == IntPtr.Zero && GpHint.Text != _offerText) HandleInput(PadButton.Y);
+            };
         }
 
         // ShellPage.xaml's elements, by their names there.

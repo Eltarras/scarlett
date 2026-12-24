@@ -56,6 +56,7 @@ namespace Scarlett.Surfaces
         public required Grid MediaViewer;
         public required Image MediaImage;
         public required Grid MediaVideoHost;
+        public required StackPanel MediaStepHint, MediaCloseHint;
     }
 
     /// <summary>

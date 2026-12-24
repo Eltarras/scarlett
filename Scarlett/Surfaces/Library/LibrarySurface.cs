@@ -519,7 +519,7 @@ namespace Scarlett.Surfaces
             if (_model.Section == LibraryViewModel.Downloads)
             {
                 if (!_host.LauncherIsActive || !_host.IsShowing(this)) _dirty = true; // Downloads' list is drawn again when it shows
-                else if (_dlRows.Select(r => r.Job).SequenceEqual(ListedDownloads())) UpdateDownloadRows();
+                else if (_dlRows.Select(r => r.Job).SequenceEqual(ListedDownloads())) UpdateDownloadRows(follow: false);
                 else Build();
                 return;
             }
@@ -1195,7 +1195,8 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>Refresh progress, button labels and focus rings in place (called on every download update).</summary>
-        private void UpdateDownloadRows()
+        /// <param name="follow">Scroll to the cursor's row. Not for a progress update: it pulled a list the wheel had moved back.</param>
+        private void UpdateDownloadRows(bool follow = true)
         {
             bool content = _host.HasFocus(this) && InDownloads;
             // Its button has gone (the download runs now). On the mark that took the button's place the cursor stays: a second
@@ -1238,7 +1239,7 @@ namespace Scarlett.Surfaces
                 cancel.BorderBrush = content && i == _dlRow && _dlCol == CancelColumn ? Palette.FocusRingBrush : NoRing;
                 first.BorderBrush = content && i == _dlRow && _dlCol == FirstColumn ? Palette.FocusRingBrush : NoRing;
             }
-            if (_dlRow >= 0 && _dlRow < _dlRows.Count)
+            if (follow && _dlRow >= 0 && _dlRow < _dlRows.Count)
                 _dlRows[_dlRow].Frame.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, VerticalAlignmentRatio = 0.3 });
             // Y's hint follows the focused job (Free up space for one that ran out of room).
             if (_host.IsShowing(this)) _host.UpdateFooter();

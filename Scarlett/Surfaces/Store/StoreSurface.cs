@@ -100,6 +100,8 @@ namespace Scarlett.Surfaces
             UpdateInfo();
             SearchBoxChrome.Apply(searchBox);
             searchBox.KeyDown += SearchBox_KeyDown;
+            // A click beside the text, on the magnifier or the button's glyph, is a click on the box.
+            searchFrame.Tapped += (_, _) => { if (searchBox.FocusState == FocusState.Unfocused) searchBox.Focus(FocusState.Pointer); };
             searchBox.TextChanged += (_, _) => _model.Run(StoreViewModel.SearchTyped, searchBox.Text);
             searchBox.GotFocus += (_, _) => host.RefreshFocus();
             searchBox.LostFocus += (_, _) => host.RefreshFocus();
