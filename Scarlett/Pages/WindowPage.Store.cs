@@ -38,6 +38,8 @@ namespace Scarlett.Pages
         internal StoreGame? Game { get; init; }
         internal StoreItem? Item { get; init; }
         internal Func<Task<string?>>? Art { get; init; }
+        /// <summary>Its wide picture, for a game without a cover: Steam's newest often have only that.</summary>
+        internal Func<Task<string?>>? Wide { get; init; }
         public event PropertyChangedEventHandler? PropertyChanged;
 
         internal void Say(string mark, string before, string line)
@@ -68,7 +70,7 @@ namespace Scarlett.Pages
         // Kept from one time to the next while Scarlett runs.
         private static string? _storeShelf, _passShelf;
 
-        private const int StoreArtWidth = 560, PricePauseMs = 400;
+        private const int StoreArtWidth = 560, PricePauseMs = 400, ShelvesInARow = 8, NarrowMiddle = 520;
 
         private StoreViewModel? _storeModel;
         private GamePassViewModel? _passModel;
@@ -78,7 +80,7 @@ namespace Scarlett.Pages
         private bool _asking, _fillingStore;
         /// <summary>The section the page is laid out for now; null while it isn't shown.</summary>
         private string? _storeShown;
-        private string _shelvesShown = "";
+        private string _shelvesShown = "", _shelfPickShown = "";
         private List<WindowStoreGame> _storeGames = new();
         private ScrollViewer? _storeScroll;
         private IDisposable? _settingsWatch;
@@ -130,7 +132,7 @@ namespace Scarlett.Pages
                 if (_storeShown == null) return false;
                 _storeShown = null;
                 SearchFor(null);
-                StoreGames.Visibility = Shelves.Visibility = StoreDetails.Visibility = Visibility.Collapsed;
+                StoreGames.Visibility = Shelves.Visibility = ShelfPick.Visibility = StoreDetails.Visibility = Visibility.Collapsed;
                 StoreGames.ItemsSource = null;
                 _storeGames = new();
                 StoreLoading.IsActive = false;
@@ -146,7 +148,8 @@ namespace Scarlett.Pages
                 _storeShown = _section;
                 GamesList.Visibility = GamesCovers.Visibility = Columns.Visibility = Stores.Visibility =
                     ListButton.Visibility = CoversButton.Visibility = Visibility.Collapsed;
-                StoreGames.Visibility = Shelves.Visibility = Visibility.Visible;
+                StoreGames.Visibility = Visibility.Visible;
+                LayOutShelves();
                 Heading.Text = L10n.Get(OnGamePass ? "GamePass" : "Store");
                 StoreGames.ItemsSource = null;
                 _storeGames = new();
@@ -292,11 +295,44 @@ namespace Scarlett.Pages
                 }
             }
             foreach (var button in Shelves.Children.OfType<ToggleButton>()) button.IsChecked = button.Tag as string == picked;
+            _fillingStore = true;
+            if (names != _shelfPickShown)
+            {
+                _shelfPickShown = names;
+                ShelfPick.ItemsSource = shelves.Select(shelf => shelf.Name).ToList();
+            }
+            ShelfPick.SelectedIndex = shelves.FindIndex(shelf => shelf.Id == picked);
+            _fillingStore = false;
+            LayOutShelves();
+        }
+
+        /// <summary>Many shelves in a narrow window: a list to pick from, where their names would take half of the page.</summary>
+        private void LayOutShelves()
+        {
+            if (_storeShown == null) return;
+            bool list = Shelves.Children.Count > ShelvesInARow && Middle.ActualWidth < NarrowMiddle;
+            Shelves.Visibility = list ? Visibility.Collapsed : Visibility.Visible;
+            ShelfPick.Visibility = list ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void OnShelfPick(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_fillingStore && ShelfPick.SelectedIndex is >= 0 and int index && index < Shelves.Children.Count) ShowShelf((string)((FrameworkElement)Shelves.Children[index]).Tag);
         }
 
         private void OnShelf(object sender, RoutedEventArgs e)
         {
-            if ((sender as FrameworkElement)?.Tag is not string id) return;
+            if ((sender as FrameworkElement)?.Tag is string id) ShowShelf(id);
+        }
+
+        private void ShowShelf(string id)
+        {
+            // Another shelf starts at its first game.
+            if (id != (OnGamePass ? _passShelf : _storeShelf))
+            {
+                StoreGames.ItemsSource = null;
+                _storeGames = new();
+            }
             if (OnGamePass) _passShelf = id;
             else _storeShelf = id;
             // A shelf in place of what was found.
@@ -315,7 +351,12 @@ namespace Scarlett.Pages
         {
             Key = game.Key, Name = game.Title, Game = game,
             Art = () => ArtworkService.StoreArtAsync(game.CoverUrl ?? game.WideUrl, game.Title, ArtKind.Cover, $"store_u_{game.Key}_cover"),
+            Wide = () => WideArtAsync(game),
         };
+
+        /// <summary>The store's wide picture of a game, and no search by name for another.</summary>
+        private static Task<string?> WideArtAsync(StoreGame game) =>
+            ArtworkService.StoreArtAsync(game.WideUrl, "", ArtKind.Landscape, $"store_u_{game.Key}_wide");
 
         private static WindowStoreGame Cover(StoreItem item) => new()
         {
@@ -501,6 +542,8 @@ namespace Scarlett.Pages
         {
             { State: CopyState.Installed, Game: { } game } => L10n.Get(HomeFeed.RunState(game) switch { GameRunState.Running => "ReturnToGame", GameRunState.Suspended => "Resume", _ => "Play" }),
             { State: CopyState.Owned or CopyState.GamePass, Item: not null } => L10n.Get("Install"),
+            // Announced, but not to be had yet.
+            { State: CopyState.NotOwned, Offer: { Price: null, PriceText: "Free soon" } } => null,
             { State: CopyState.NotOwned, Offer: { CheckoutUri: not null } offer } => offer.Price == 0 ? L10n.Get("GetForFree")
                 : L10n.Get("Buy") + (offer.PriceText != null ? " · " + UnifiedStore.PriceLabel(offer.PriceText) : ""),
             _ => null,
@@ -513,7 +556,8 @@ namespace Scarlett.Pages
             StoreArt.Source = null;
             try
             {
-                var path = await ArtworkService.StoreArtAsync(product.HeroUrl ?? product.WideUrl ?? product.CoverUrl, product.Title, ArtKind.Hero, $"store_u_{product.Key}_hero");
+                var path = await ArtworkService.StoreArtAsync(product.HeroUrl ?? product.WideUrl ?? product.CoverUrl, product.Title, ArtKind.Hero, $"store_u_{product.Key}_hero")
+                    ?? await WideArtAsync(product);
                 if (path == null || _closed || _productArt != product.Key) return;
                 StoreArt.Source = new BitmapImage { DecodePixelWidth = StoreArtWidth, UriSource = new Uri(path) };
             }
