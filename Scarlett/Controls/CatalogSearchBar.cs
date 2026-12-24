@@ -55,6 +55,8 @@ namespace Scarlett.Controls
             _box.LostFocus += (_, _) => { Highlight(); FocusChanged?.Invoke(); };
             _box.TextChanged += (_, _) => QueryChanged?.Invoke();
             _box.KeyDown += OnKeyDown;
+            // A click beside the text, on the magnifier or the button's glyph, is a click on the box.
+            _frame.Tapped += (_, _) => { if (!IsEditing) _box.Focus(FocusState.Pointer); };
             // The bar outlives the shell it is built into, so the hint's keycap follows the pad's
             // faces as they flip, not only as the bar is drawn.
             Scarlett.Services.PadFace.Changed += OnPadFaceChanged;

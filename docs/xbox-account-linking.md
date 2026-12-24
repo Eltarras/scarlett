@@ -40,7 +40,7 @@ in other games or the achievements of other games, which is what a launcher need
      isn't known.
 
    Messages posted to `xblmessaging.xboxlive.com` got a 200 and an id in December 2026 and never arrived; other projects
-   with their own sign-in report the same, and one reports that the outbox delivers. Not confirmed from Scarlett yet.
+   with their own sign-in report the same, and one reports that the outbox delivers. Confirmed from Scarlett on 2026-12-23, on one device and one account.
    The outbox answers 200 with nothing in it, even when the friend has blocked the player, so a message counts as sent
    only once the conversation, read again, lists it; otherwise it shows as "Not confirmed". The log gets the status and
    the names of fields, never the text, a name or an id.

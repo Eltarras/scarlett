@@ -339,7 +339,7 @@ namespace Scarlett.Services
                 SettingsStore.Save();
                 Changed?.Invoke();
             }
-            var game = PowerService.ForegroundGame;
+            var game = PowerService.ProfileGame;
             string? want = GamePresetRules.Wanted(InForceHere, game?.Key, game == null ? null : PresetOf(game));
             if (want == null && !_ready) return;
             // The preset's values as they are now: the worker doesn't read the presets, which the UI thread changes.
@@ -513,6 +513,7 @@ namespace Scarlett.Services
             {
                 try { values.CpuBoost = CpuBoost.Get(); }
                 catch (Exception ex) { DebugLogger.Log($"[GamePreset] CPU boost not read: {ex.Message}"); }
+                if (PowerService.CanBoost) values.StopBoosting = SettingsStore.Data.StopBoosting;
                 if (Handheld.Current.Thermal is { Available: true } thermal) values.FanMode = thermal.Normalize(SettingsStore.Data.FanMode);
             }
             return values;
@@ -551,6 +552,8 @@ namespace Scarlett.Services
             if (changes.FrameGen is bool frameGen) Part("AFMF", () => AmdGraphics.SetFrameGen(frameGen, background: true));
             if (changes.CpuBoost is bool boost)
                 Part("CPU boost", () => PowerService.ScarlettControl ? CpuBoost.Set(boost) : "Scarlett doesn't control performance");
+            // Saved and put in force on the UI thread, as the power limits are.
+            if (changes.StopBoosting is bool stop) Part("Stop boosting", () => OnUi(() => PowerService.SetStopBoosting(stop)));
             if (changes.FanMode is string fans)
                 Part("fan mode", () => OnUi(() => Handheld.Current.Thermal is { Available: true } thermal ? thermal.Set(fans) : "no fan modes here"));
             return refreshChanged;
@@ -609,10 +612,10 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The game's preset is the one in force now: it is on, presets are in force here, this isn't a safe start, and its
-        /// game is the one running (PowerService.ForegroundGame).
+        /// game is the one running or being started (PowerService.ProfileGame).
         /// </summary>
         public static bool InForceNow(Game g) =>
-            InForceHere && !SafeStart.Active && IsOn(g) && PowerService.ForegroundGame?.Key == g.Key;
+            InForceHere && !SafeStart.Active && IsOn(g) && PowerService.ProfileGame?.Key == g.Key;
 
         /// <summary>
         /// The normal settings now, for the editor and the summary: those kept while a preset is in force, otherwise what
@@ -701,7 +704,7 @@ namespace Scarlett.Services
             IReadOnlyList<string>? fans = null;
             if (live.FanMode != null && Handheld.Current.Thermal is { Available: true } thermal)
                 fans = thermal.Choices.Select(c => c.Id).ToList();
-            return new PresetChoices(modes, live.Rsr != null, live.Fsr4 != null, live.FrameGen != null, live.CpuBoost != null, fans);
+            return new PresetChoices(modes, live.Rsr != null, live.Fsr4 != null, live.FrameGen != null, live.CpuBoost != null, fans, live.StopBoosting != null);
         }
 
         /// <summary>A preset's values as they would apply here: what the device can't be set to now is the normal one (GamePresetEdits.Usable).</summary>
@@ -827,7 +830,7 @@ namespace Scarlett.Services
         public static PresetChange SetOnFromHome(Game g, bool on)
         {
             if (on == IsOn(g) || ThemePreview.Holds(PreviewGate.SaveSetting)) return default;
-            bool running = InForceHere && !SafeStart.Active && PowerService.ForegroundGame?.Key == g.Key;
+            bool running = InForceHere && !SafeStart.Active && PowerService.ProfileGame?.Key == g.Key;
             if (on) TurnOn(g);
             else PresetOf(g)!.On = false;
             if (on) SyncNormalPower(PresetOf(g)!);
@@ -957,6 +960,10 @@ namespace Scarlett.Services
         /// <summary>CPU boost for the game, chosen from Home.</summary>
         public static PresetChange SetCpuBoost(Game g, bool on) =>
             ThemePreview.Holds(PreviewGate.Power) ? default : EditValues(g, "CPU boost " + (on ? "on" : "off"), v => v.CpuBoost = on);
+
+        /// <summary>Stop boosting for the game, chosen from Home.</summary>
+        public static PresetChange SetStopBoosting(Game g, bool on) =>
+            ThemePreview.Holds(PreviewGate.Power) ? default : EditValues(g, "Stop boosting " + (on ? "on" : "off"), v => v.StopBoosting = on);
 
         /// <summary>The game's fan mode (an id of IThermalControl.Choices), chosen from Home.</summary>
         public static PresetChange SetFanMode(Game g, string id) =>

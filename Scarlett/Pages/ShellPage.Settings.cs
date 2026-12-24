@@ -106,7 +106,7 @@ namespace Scarlett.Pages
             _performanceSettings = new PerformanceSettingsRows(context, _controlSwitchFlow, _gameOptions);
             _performanceSettings.Register();
             new OverlaySettingsRows(context).Register();
-            new LibrarySettingsRows(context).Register();
+            new LibrarySettingsRows(context, _libraryFeed).Register();
             _storageSettings = new StorageSettingsRows(context, _gameOptions);
             _storageSettings.Register();
             new AccountsSettingsRows(context, _textEntry, _signIn).Register();
@@ -186,6 +186,8 @@ namespace Scarlett.Pages
                 // experimental features add (in-game menu rows, Quick access tiles, Home's lists) is laid out again.
                 case nameof(ScarlettSettingsData.UpdateChannel):
                     _ = UpdateChannelChangedAsync();
+                    PowerChannelChanged();
+                    Services.Updates.GameUpdates.FollowChannel();
                     RefreshGameMenuPerformance();
                     Rebuild();
                     break;
@@ -193,6 +195,21 @@ namespace Scarlett.Pages
                     _controlSwitchFlow.ScheduleLivingRoomPowerHandBack();
                     break;
             }
+        }
+
+        /// <summary>
+        /// After a change of update channel: power limits boost on Experimental only. The limit in force is worked out and
+        /// written again at once, so on Stable it is level straight away and the power levels have their own watts back. On
+        /// Experimental the player is told that limits boost now, and where to stop it.
+        /// </summary>
+        private void PowerChannelChanged()
+        {
+            PowerService.Reapply();
+            bool renew = PowerService.HelperNeedsRenewal;
+            if (!PowerBoost.Offered(ExperimentalFeatures.Channel) || SettingsStore.Data.StopBoosting || !PowerService.ScarlettControl
+                || !(PowerService.CanBoost || renew)) return;
+            string path = SettingsPlaces.Path(SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("Performance")), L10n.Get("StopBoosting"));
+            ShowToast(L10n.Get("UpdateBoostTitle") + " · " + (renew ? L10n.Get("UpdateBoostHelper") : L10n.Format("UpdateBoostLater0", path)));
         }
 
         /// <summary>After a change of update channel: GitHub is asked again at once, and the update dot and Settings follow.</summary>
@@ -240,11 +257,11 @@ namespace Scarlett.Pages
         {
             if (FpsService.SetupRunning) return;
             ShowToast(L10n.Get("ApproveAdminPromptFrameCounter"), NoticeKind.Working);
-            FpsSetupResult? result;
+            FpsSetupOutcome? result;
             try { result = await FpsService.SetupAsync(); }
-            catch (Exception ex) { DebugLogger.Log("[FPS] setup crashed: " + ex.Message); result = FpsSetupResult.Failed; }
-            if (result is not FpsSetupResult r) { _notice.Hide(); return; }
-            ShowToast(CommandCenterBridge.FpsSetupMessage(r) ?? L10n.Get("FrameCounterSetUpSignOutOrRestart"), r == FpsSetupResult.Failed ? NoticeKind.Error : NoticeKind.Info);
+            catch (Exception ex) { DebugLogger.Log("[FPS] setup crashed: " + ex.Message); result = new(FpsSetupResult.Failed, FpsSetupProblem.Other); }
+            if (result is not FpsSetupOutcome r) { _notice.Hide(); return; }
+            ShowToast(CommandCenterBridge.FpsSetupMessage(r) ?? L10n.Get("FrameCounterSetUpSignOutOrRestart"), r.Result == FpsSetupResult.Failed ? NoticeKind.Error : NoticeKind.Info);
             ActiveSettings?.Rebuild();
             RefreshGameMenuPerformance();
         }
@@ -292,15 +309,29 @@ namespace Scarlett.Pages
         /// <summary>The place <see cref="GoTo"/> takes for Settings → Controller on the Desktop map.</summary>
         private const string DesktopMapPlace = "desktopControls";
 
-        /// <summary>"Change the layout" on the layout card (raised on the UI thread): Scarlett to the front on the Desktop map.</summary>
-        private void OnDesktopLayoutRequested() => App.ShowTabFromRedirect(DesktopMapPlace);
+        /// <summary>The game whose Mouse controls <see cref="DesktopMapPlace"/> opens on; null for the Desktop map. Taken once.</summary>
+        private string? _layoutGame;
+
+        /// <summary>
+        /// "Change the layout" on the layout card (raised on the UI thread): Scarlett to the front on the Desktop map, or on
+        /// the Mouse controls of the game the card was open over.
+        /// </summary>
+        private void OnDesktopLayoutRequested(string? gameKey)
+        {
+            _layoutGame = gameKey;
+            App.ShowTabFromRedirect(DesktopMapPlace);
+        }
 
         /// <summary>
         /// Settings → Controller with the Desktop map on the picture page. Called by <see cref="GoTo"/> after it closed
-        /// every panel, so Settings opens fresh (and its closing puts the map underneath back, as always).
+        /// every panel, so Settings opens fresh (and its closing puts the map underneath back, as always). For a game the
+        /// layout card was open over: its Controls page instead, as from its options.
         /// </summary>
         private void OpenDesktopMapSettings()
         {
+            var game = _layoutGame is { } key ? LibraryService.Games.FirstOrDefault(g => g.Key == key) : null;
+            _layoutGame = null;
+            if (game != null) { _controllerPages.OpenGameControls(game); return; }
             ControllerMap.EditingDesktop = true;
             OpenSettingsAt(new SettingsView.Position(SettingsViewModel.ControllerId, null, true, new Dictionary<string, string>()));
         }

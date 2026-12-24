@@ -129,6 +129,98 @@ namespace Scarlett.Services.Downloads
             _still ??= now;
             return now - _still >= After;
         }
+
+        /// <summary>Starts over: nothing was seen for a moment, or Steam was just asked to go on.</summary>
+        public void Rest() => _still = null;
+    }
+
+    /// <summary>
+    /// What it means that Steam doesn't answer about a download it has taken. Before its first answer: held back, once a
+    /// game has run for a while and Steam's log doesn't say the download began. After it, an answer that is missing says
+    /// nothing (a slow network): only a long silence in which Steam also writes next to nothing does. No WinUI here.
+    /// </summary>
+    internal sealed class SteamSilence
+    {
+        /// <summary>How long a missing answer changes nothing at all: what was shown stays.</summary>
+        internal static readonly TimeSpan BriefFor = TimeSpan.FromMinutes(1);
+        internal static readonly TimeSpan After = TimeSpan.FromMinutes(10);
+        /// <summary>More than Steam writes in <see cref="After"/> for itself, and less than the slowest download worth staying awake for.</summary>
+        internal const long Moving = 20_000_000;
+
+        private DateTime? _silent, _still;
+        private long _written;
+
+        /// <summary>Steam has given figures for this download at least once.</summary>
+        public bool Answered { get; private set; }
+
+        public void Heard()
+        {
+            Answered = true;
+            _silent = _still = null;
+        }
+
+        /// <summary>Steam answered before, and hasn't for less than a minute.</summary>
+        public bool Brief(DateTime now)
+        {
+            _silent ??= now;
+            return Answered && now - _silent < BriefFor;
+        }
+
+        /// <param name="begun">Steam's log says the download began, so its size is known. Counts until Steam's first answer:
+        /// after it, answers that stop for good (a sign-in that ran out) mustn't keep the device up all night.</param>
+        /// <param name="written">Bytes Steam has written so far.</param>
+        public bool Held(DateTime now, bool gameRunning, bool online, bool begun, long written)
+        {
+            if (!gameRunning || !online || begun && !Answered) { _still = null; return false; }
+            if (_still == null || Answered && Math.Abs(written - _written) >= Moving)
+            {
+                _still = now;
+                _written = written;
+            }
+            return now - _still >= (Answered ? After : SteamHold.After);
+        }
+    }
+
+    /// <summary>
+    /// When to ask Steam to go on with a download it holds back for a suspended game: once for each game, so that a pause
+    /// the player made in Steam isn't undone again and again. Again after the device was asleep, and in download mode
+    /// whenever a good part came in since: nobody is there to have paused it. A question that didn't reach Steam is asked
+    /// again, a few times. No WinUI here.
+    /// </summary>
+    internal sealed class SteamNudge
+    {
+        /// <summary>Looks are seconds apart. This long without one: the device was asleep.</summary>
+        internal static readonly TimeSpan Slept = TimeSpan.FromMinutes(2);
+
+        /// <summary>What has to come in before download mode asks again: a trickle mustn't keep the device up.</summary>
+        internal const ulong Worth = 20_000_000;
+        internal const int Tries = 3;
+
+        private DateTime? _look;
+        private int _game, _tries;
+        private ulong _bytes;
+        private bool _reached;
+
+        public void Look(DateTime now)
+        {
+            if (_look is DateTime last && now - last >= Slept) _game = 0;
+            _look = now;
+        }
+
+        public bool Due(int game, ulong bytes, bool downloadMode)
+        {
+            bool again = game == _game && (_reached || _tries >= Tries);
+            if (again && !(downloadMode && bytes >= _bytes + Worth)) return false;
+            if (again || game != _game) _tries = 0;
+            _game = game;
+            _bytes = bytes;
+            _reached = false;
+            _tries++;
+            return true;
+        }
+
+        /// <summary>What came of asking: whether Steam took the question.</summary>
+        public void Asked(bool reached) => _reached = reached;
     }
 
     /// <summary>
