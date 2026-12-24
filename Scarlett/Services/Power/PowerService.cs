@@ -1101,6 +1101,48 @@ namespace Scarlett.Services.Power
             return null;
         }
 
+        /// <summary>The maker's own limits on a power source, or null where they aren't known.</summary>
+        internal static BoostTable? MakersLimits(PowerSource source) => Backend?.MakersLimits(source);
+
+        /// <summary>The power levels' watts on a power source, lowest first.</summary>
+        private static int[] LevelsOn(PowerSource source) => Array.ConvertAll(BoostSettings.Levels, level => LevelWatts.Of(level, source));
+
+        /// <summary>The three limits for a limit on a power source, with the player's own (BoostSettings).</summary>
+        private static BoostLimits LimitsFor(int watts, PowerSource source, bool stopped) =>
+            PowerBoost.For(watts, MakersLimits(source), BoostSettings.Own(SettingsStore.Data.BoostLimits, LevelsOn(source), source), stopped);
+
+        /// <summary>A power level's three limits on a power source, whether or not boosting is stopped; null where the maker's aren't known.</summary>
+        internal static BoostLimits? LevelBoost(string level, PowerSource source) =>
+            MakersLimits(source) is { } table ? BoostSettings.Of(level, SettingsStore.Data.BoostLimits, LevelsOn(source), source, table) : null;
+
+        /// <summary>The same without what the player set for it.</summary>
+        internal static BoostLimits? MakersLevelBoost(string level, PowerSource source) =>
+            MakersLimits(source) is { } table ? BoostSettings.Makers(level, SettingsStore.Data.BoostLimits, LevelsOn(source), source, table) : null;
+
+        /// <summary>The player set a slow or fast limit of a level.</summary>
+        internal static bool BoostLimitsChanged => SettingsStore.Data.BoostLimits is { Count: > 0 };
+
+        /// <summary>Set a level's slow and fast limits on a power source: saved, and in force at once (UI thread).</summary>
+        internal static void SetLevelBoost(string level, PowerSource source, BoostLimits limits)
+        {
+            if (MakersLevelBoost(level, source) is not { } makers) return;
+            SaveBoostLimits(BoostSettings.With(SettingsStore.Data.BoostLimits, level, source, limits, makers), $"{level} {SourceName(source)}: {limits} W");
+        }
+
+        /// <summary>Every level back to the maker's slow and fast limits.</summary>
+        internal static void ResetBoostLimits()
+        {
+            if (BoostLimitsChanged) SaveBoostLimits(null, "back to the maker's");
+        }
+
+        private static void SaveBoostLimits(Dictionary<string, List<int>>? limits, string what)
+        {
+            SettingsStore.Data.BoostLimits = limits is { Count: > 0 } ? limits : null;
+            SettingsStore.Save();
+            DebugLogger.Log($"[Power] boost limits: {what}");
+            Tick();
+        }
+
         /// <summary>
         /// What a limit does, for the line beside it: "boosts up to 20 W", or "no boost" where it could. Null where nothing is
         /// known about boosting (this power source, or no limit): nothing is said then.
@@ -1108,8 +1150,8 @@ namespace Scarlett.Services.Power
         /// <param name="level">Dynamic or Battery life chose it: never a boost.</param>
         internal static string? BoostLine(int watts, PowerSource source, bool level = false)
         {
-            if (watts <= 0 || !ScarlettControl || Backend?.MakersLimits(source) is not { } makers) return null;
-            var limits = PowerBoost.For(watts, makers, stopped: level || SettingsStore.Data.StopBoosting);
+            if (watts <= 0 || !ScarlettControl || MakersLimits(source) == null) return null;
+            var limits = LimitsFor(watts, source, stopped: level || SettingsStore.Data.StopBoosting);
             return limits.Boosts ? L10n.Format("BoostsUpTo0", limits.Fast) : L10n.Get("NoBoost");
         }
 
@@ -1172,7 +1214,7 @@ namespace Scarlett.Services.Power
             // Three steps, in this order: which limit (all of the above); a temporary raise of it (none yet: whatever
             // needs one goes here, hands over watts and a level, and never lowers a limit); then the chip's three limits,
             // which nothing else works out. A limit moved by a way, held over Home or set by the override never boosts.
-            var limits = PowerBoost.For(target, backend.MakersLimits(source), stopped: SettingsStore.Data.StopBoosting || dynamic || idle || _overrideWatts != null);
+            var limits = LimitsFor(target, source, stopped: SettingsStore.Data.StopBoosting || dynamic || idle || _overrideWatts != null);
             bool sameLimits = limits == _appliedLimits;
             // Whether to write, and how (PowerApply.Decide): a move inside a way waits for the backend's gap between such
             // writes (_applied stays, so a later tick tries again), and leaving a way goes the full way.

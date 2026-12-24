@@ -80,7 +80,7 @@ namespace Scarlett.Tests
             ["Sounds"] = true, ["RecentCount"] = 10, ["LaunchBoxMetadataEnabled"] = false, ["LaunchGogViaGalaxy"] = false,
             ["ScarlettPowerControl"] = false, ["DefaultWattsBattery"] = 0, ["DefaultWattsPlugged"] = 0,
             ["DefaultPowerWayBattery"] = null, ["DefaultPowerWayPlugged"] = null, ["OwnFrameLimiter"] = true,
-            ["CpuBoostOff"] = false, ["FanMode"] = null, ["StopBoosting"] = false,
+            ["CpuBoostOff"] = false, ["FanMode"] = null, ["StopBoosting"] = false, ["BoostLimits"] = null,
             ["OverlayStyle"] = "off", ["OverlayPos"] = "top-right", ["OverlaySize"] = "M",
             ["InGameMenu"] = true, ["InGameMenuPause"] = true, ["GameMenuLayout"] = "top", ["QuickAccessReplacesGameBar"] = false,
             ["XboxButtonMenu"] = false, ["HomeQuickResume"] = "row", ["HomeTileStyle"] = "square", ["HideHomeGameLogos"] = false,

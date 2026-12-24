@@ -130,6 +130,7 @@
     <Compile Include="../Scarlett/Services/Power/PowerSource.cs" Link="Power/PowerSource.cs" />
     <Compile Include="../Scarlett/Services/Power/PowerBoost.cs" Link="Power/PowerBoost.cs" />
     <Compile Include="../Scarlett/Services/Power/MakerLimits.cs" Link="Power/MakerLimits.cs" />
+    <Compile Include="../Scarlett/Services/Power/BoostSettings.cs" Link="Power/BoostSettings.cs" />
     <Compile Include="../Scarlett/Services/Power/BoostGuardRules.cs" Link="Power/BoostGuardRules.cs" />
     <Compile Include="../Scarlett/Services/Power/PowerWay.cs" Link="Power/PowerWay.cs" />
     <Compile Include="../Scarlett/Services/Power/DynamicPower.cs" Link="Power/DynamicPower.cs" />

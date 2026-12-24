@@ -518,12 +518,12 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   fresh one doesn't work, your copy goes back at once. Scarlett says beforehand what the screen may do and what to do if
   the picture stays away. Not tried on a handheld yet.
 
-- **Power limits now boost for a short while, like the maker's own software, with Stop boosting to turn that off.** Until
+- **Power limits boost for a short while, based on the maker's own software, with Stop boosting to turn that off.** Until
   now Scarlett held the chip exactly at its limit. Now it may use more for up to about two minutes and then settles at the
   limit, so games can load faster. It also uses more battery, and the handheld can get warmer and louder meanwhile; the
   overlay can show 20 W on a 7 W limit. The Power tile says how high a limit boosts. **Stop boosting** is in Settings →
-  Performance, on Command Center and in each game's preset, and holds the chip at the limit as before. Dynamic and Battery
-  life never boost. On a Legion Go it works on battery only for now, and starts once Scarlett's helper is renewed (Settings
+  Performance, on Command Center and in each game's preset, and holds the chip at the limit as before. **Boost limits**,
+  under it in Settings, sets how far each level may go. Dynamic and Battery life never boost. On a Legion Go it works on battery only for now, and starts once Scarlett's helper is renewed (Settings
   → Performance → Performance control → Scarlett, one administrator prompt); a level left as Lenovo has it then runs in
   Lenovo's own mode, so the power button shows that mode's color. On the ROG Ally models the numbers are published ones,
   not read by us; the ROG Xbox Ally doesn't boost until someone reads them. Not tried on a handheld yet.

@@ -3165,6 +3165,42 @@
     <value>“Tanpa lonjakan daya” tidak dapat diubah.</value>
     <comment>Toast: Stop boosting couldn't be changed</comment>
   </data>
+  <data name="BoostLimits" xml:space="preserve">
+    <value>Batas lonjakan</value>
+    <comment>Settings → Performance: opens the page with each power level's slow and fast limits</comment>
+  </data>
+  <data name="BoostLimitsDescription" xml:space="preserve">
+    <value>Seberapa jauh tiap level daya boleh melampaui watt-nya, dan berapa lama. Watt di antara dua level mendapat batas di tengahnya.</value>
+    <comment>Line under Boost limits, and the page's own description</comment>
+  </data>
+  <data name="BoostLimitsLike0" xml:space="preserve">
+    <value>Seperti {0}</value>
+    <comment>Value of Boost limits where they were read on the device itself; {0} is the maker's software (Legion Space)</comment>
+  </data>
+  <data name="BoostLimitsBasedOn0" xml:space="preserve">
+    <value>Berdasarkan {0}</value>
+    <comment>Value of Boost limits where they are published numbers nobody at Scarlett has checked; {0} is the maker's software (Armoury Crate)</comment>
+  </data>
+  <data name="BoostLimitsUnused" xml:space="preserve">
+    <value>Tidak dipakai saat “Tanpa lonjakan daya” aktif</value>
+    <comment>Quiet line under Boost limits and its rows while Stop boosting is on</comment>
+  </data>
+  <data name="SlowBoost" xml:space="preserve">
+    <value>Lonjakan lama</value>
+    <comment>Boost limits page: the higher power limit that lasts up to about two minutes (sPPT)</comment>
+  </data>
+  <data name="SlowBoostDescription" xml:space="preserve">
+    <value>Batas tertinggi yang boleh dipakai chip untuk sementara, sekitar dua menit di ROG Ally, sebelum menetap di watt level.</value>
+    <comment>Line under Slow boost</comment>
+  </data>
+  <data name="FastBoost" xml:space="preserve">
+    <value>Lonjakan singkat</value>
+    <comment>Boost limits page: the highest power limit, which lasts up to about ten seconds (fPPT)</comment>
+  </data>
+  <data name="FastBoostDescription" xml:space="preserve">
+    <value>Batas tertinggi yang boleh dipakai sesaat, sekitar sepuluh detik di ROG Ally.</value>
+    <comment>Line under Fast boost</comment>
+  </data>
   <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
     <value>Eksperimental. Menentukan nilai untuk mode Senyap, Performa, dan Turbo. Lenovo: watt dari mode Quiet, Balanced, dan Performance bawaan Lenovo. ASUS: 13, 17, dan 25 W, seperti pada ROG Ally. Dengan baterai, level yang tidak diubah berjalan di mode bawaan Lenovo, dengan lonjakan dan warna tombol dayanya. Selain itu semuanya berjalan di mode Custom Lenovo, dan tombol daya menyala ungu. Ubah level di bawah untuk menyesuaikan watt-nya.</value>
     <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
