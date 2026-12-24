@@ -1132,10 +1132,11 @@ namespace Scarlett.Services.Power
             // needs one goes here, hands over watts and a level, and never lowers a limit); then the chip's three limits,
             // which nothing else works out. A limit moved by a way, held over Home or set by the override never boosts.
             var limits = PowerBoost.For(target, backend.MakersLimits(source), stopped: BoostStopped || dynamic || idle || _overrideWatts != null);
+            bool sameLimits = limits == _appliedLimits;
             // Whether to write, and how (PowerApply.Decide): a move inside a way waits for the backend's gap between such
             // writes (_applied stays, so a later tick tries again), and leaving a way goes the full way.
             var at = DateTime.UtcNow;
-            var step = PowerApply.Decide(target, source == _appliedSource, level == _appliedLevel, limits == _appliedLimits, dynamic, _applied, _appliedDynamic,
+            var step = PowerApply.Decide(target, source == _appliedSource, level == _appliedLevel, sameLimits, dynamic, _applied, _appliedDynamic,
                 at - _lastApply, backend.Enforce);
             if (!step.Write) return;
             bool changed = step.Changed, move = step.Move;
@@ -1164,11 +1165,11 @@ namespace Scarlett.Services.Power
                 // + 30 s, which is what keeps it from raising false alarms while Dynamic or Battery life moves the limit.
                 _limitSince = DateTime.UtcNow;
                 // A finding about another limit says nothing about this one.
-                if (LimitNotHolding is { } finding && finding.Limit != WrittenLimit(target)) LimitNotHolding = null;
+                if (LimitNotHolding is { } finding && (finding.Limit != WrittenLimit(target) || !sameLimits)) LimitNotHolding = null;
                 // A move inside a way is DynamicPowerControl's to log, and nothing else changes for those listening.
                 if (!move)
                 {
-                    DebugLogger.Log($"[Power] {(ProfileGame?.Name ?? "default")} {SourceName(source)}: {Describe(target)}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ProfileGame, source)) + ")" : "")}");
+                    DebugLogger.Log($"[Power] {(ProfileGame?.Name ?? "default")} {SourceName(source)}: {Describe(target)}{(limits.Boosts ? $", boosting ({limits} W)" : "")}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ProfileGame, source)) + ")" : "")}");
                     Changed?.Invoke();
                 }
             }
@@ -1251,8 +1252,8 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// Every 2 s (UI thread): whether the limit written is held, on the Allys and the Legion Go line-up while Scarlett
-        /// controls power and a game is in front, on battery or plugged in. Both write all three limits equal (AllyPower,
-        /// LegionPower in Lenovo's Custom mode), so the APU stays near the limit when it holds; which of Windows'
+        /// controls power and a game is in front, on battery or plugged in. A limit that
+        /// doesn't boost keeps the APU near it when it holds, one that boosts near its slow limit at most; which of Windows'
         /// energy meters gives the APU's power differs by device (ApuMeterRules). Plugged in only the APU meter counts: the
         /// battery then gives only what the charger doesn't, so without the meter there is nothing to check. The readings
         /// are taken off the UI thread (the energy meter's first read can be slow).
@@ -1271,6 +1272,7 @@ namespace Scarlett.Services.Power
             if (Interlocked.Exchange(ref _holdSampling, 1) == 1) return;
             // The limit as the backend wrote it: what the draw is held to, should the one asked for be outside the range.
             int limit = WrittenLimit(_applied);
+            int? slow = _appliedLimits.Slow > limit ? _appliedLimits.Slow : null;
             bool onBattery = Source == PowerSource.Battery;
             var since = _limitSince;
             var ui = _gameDispatcher;
@@ -1278,7 +1280,7 @@ namespace Scarlett.Services.Power
             {
                 try
                 {
-                    var sample = new DrawSample(now, limit, since, true, ApuMeter.Watts(), onBattery ? SystemDrawWatts : null);
+                    var sample = new DrawSample(now, limit, since, true, ApuMeter.Watts(), onBattery ? SystemDrawWatts : null, slow);
                     LimitVerdict? verdict;
                     lock (Hold) verdict = Hold.Add(sample);
                     if (verdict is { } v) ui?.TryEnqueue(() => OnLimitVerdict(v));
