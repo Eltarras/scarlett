@@ -339,7 +339,7 @@ namespace Scarlett.Services
                 SettingsStore.Save();
                 Changed?.Invoke();
             }
-            var game = PowerService.ForegroundGame;
+            var game = PowerService.ProfileGame;
             string? want = GamePresetRules.Wanted(InForceHere, game?.Key, game == null ? null : PresetOf(game));
             if (want == null && !_ready) return;
             // The preset's values as they are now: the worker doesn't read the presets, which the UI thread changes.
@@ -609,10 +609,10 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The game's preset is the one in force now: it is on, presets are in force here, this isn't a safe start, and its
-        /// game is the one running (PowerService.ForegroundGame).
+        /// game is the one running or being started (PowerService.ProfileGame).
         /// </summary>
         public static bool InForceNow(Game g) =>
-            InForceHere && !SafeStart.Active && IsOn(g) && PowerService.ForegroundGame?.Key == g.Key;
+            InForceHere && !SafeStart.Active && IsOn(g) && PowerService.ProfileGame?.Key == g.Key;
 
         /// <summary>
         /// The normal settings now, for the editor and the summary: those kept while a preset is in force, otherwise what
@@ -827,7 +827,7 @@ namespace Scarlett.Services
         public static PresetChange SetOnFromHome(Game g, bool on)
         {
             if (on == IsOn(g) || ThemePreview.Holds(PreviewGate.SaveSetting)) return default;
-            bool running = InForceHere && !SafeStart.Active && PowerService.ForegroundGame?.Key == g.Key;
+            bool running = InForceHere && !SafeStart.Active && PowerService.ProfileGame?.Key == g.Key;
             if (on) TurnOn(g);
             else PresetOf(g)!.On = false;
             if (on) SyncNormalPower(PresetOf(g)!);

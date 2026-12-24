@@ -7,7 +7,20 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 - **Fixed: a Legion Go 2's trackpad could stay off after a sleep.** Scarlett switches it off while the sleep screen is
   up. After a wake it tried only once to switch it on again, at a moment when the controller didn't take it yet. Now it
-  keeps trying for over a minute. Seen on a Legion Go 2; the fix is not tried on one yet.
+  keeps trying for over a minute. Tried on a Legion Go 2.
+
+- **Quicker trackpad on the Legion Go 2 (experimental).** Windows leaves out the first tenth of a second of every stroke on
+  the Go 2's trackpad, so most quick flicks moved nothing. With this on, Scarlett sends the movement Windows leaves out,
+  and stops as soon as Windows moves the pointer itself. Taps and two-finger scrolling stay as they are. It works over
+  Scarlett's own screens and while desktop controls are on, never in other games, never while a game with anti-cheat is
+  running, and not over programs that run as administrator. It is on by default on the Experimental channel; turn it off
+  under **Settings → Controller → Adjust vibration and touchpad → Quicker trackpad**. It needs Windows' "Enhance pointer
+  precision" on, as it is unless you changed it, and does nothing at very slow or very different touchpad and mouse
+  speeds. Tried on a Legion Go 2.
+
+- **Fixed: a button pressed in the middle of a trackpad stroke took the pointer away.** A press, LB or RB for example,
+  works as before, but the pointer stays while the finger is moving. A pointer that comes back is also never at the very
+  edge of the screen any more. Tried on a Legion Go 2.
 
 - **Fixed: small movements didn't bring the hidden mouse pointer back.** Scarlett puts the pointer away in a corner of the
   screen while you use the controller, and put it back there after every small movement. Now small movements add up, in
@@ -64,6 +77,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Fixed: opened with Game Bar's Home or Library button after it was closed, Scarlett could stay behind the window in
   front.** With Windows Settings open, for example, it looked as if Scarlett never came back. It now comes to the front,
   as it already did when it was running. Not tried on a handheld yet.
+
+- **Fixed: a game's preset dropped out while the game was still starting.** Games that go through a second launcher, like
+  Ubisoft Connect or the EA app, start twice. The preset came on up to 15 seconds late, went off when the first program
+  ended and came back with the second, so most of the wait ran on the normal settings (on a Legion Go 2, 50 of 61 seconds
+  at 7 W for a game set to 12 W). It now comes on as soon as the loading screen sees the game and stays until the game is
+  up. On a ROG Ally with a game in Quick Resume, starting another one no longer runs at the idle limit of 7 W. The log
+  also says how long each part of a launch took. Not tried on a handheld yet.
 
 - **Living-room PC: change where the sound plays from Quick settings.** The device in use is shown at the top of the
   page, and ← and → (or the arrows by touch) switch to another one. A opens Windows' sound settings. The list of devices
@@ -380,6 +400,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   far Xbox mode has only been seen doing this with the built-in controller of a ROG Xbox Ally X, not with a separate
   one on a desktop PC, and the new row has not been tried on a PC yet. Game Bar opening on the Xbox button was reported
   by heksesang and mirotaro on Discord, and in report SR-W9ALH.
+
+- **Fixed: the screen could stay dark after a power cut in download mode.** With the screen dark, Scarlett keeps your
+  brightness in a small file, and a power cut could leave that file empty. The next start then set nothing. It now sets
+  50 % when the screen is dark and its brightness is lost, and the file is safely on the disk before the screen goes
+  dark. Not tried on a handheld yet.
+
+- **Drivers and Repair the graphics driver are translated.** 65 of their texts showed in English in Arabic, Chinese,
+  Indonesian, Italian, Portuguese and Spanish. Not checked by native speakers yet: corrections are welcome.
 
 - **Fixed: a game's page at a larger Interface size.** With Settings → Appearance → Interface size at 110% or 125%, the
   Performance strip that 0.2.8 added to a game's page was drawn over the Play button. A game's page now fits the

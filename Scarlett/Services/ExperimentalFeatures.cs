@@ -54,6 +54,11 @@ namespace Scarlett.Services
         /// friend, its connection and its signing key. Off, the key is deleted from this device; Epic friends stay in the list.
         /// </summary>
         EpicChat,
+        /// <summary>
+        /// Legion Go 2: Settings → Controller → Quicker trackpad, the start of a stroke that Windows leaves out
+        /// (TrackpadStart). Off, the trackpad is read by nobody and nothing is sent, whatever was chosen.
+        /// </summary>
+        QuickerTrackpad,
     }
 
     internal static partial class ExperimentalFeatures

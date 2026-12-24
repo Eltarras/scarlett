@@ -17,6 +17,8 @@ namespace Scarlett.Services
     /// own movement counts instead (<see cref="MovedBy"/>, from RawMouse), added up in every direction, so a flick and a slow
     /// drag both show the pointer after <see cref="StepThreshold"/> steps. It then comes back where it was before it was
     /// hidden, moved on by what the finger did meanwhile (<see cref="ReturnSpot"/>).
+    /// A press in the middle of a stroke doesn't take the pointer away: on a handheld the index finger presses LB or RB while
+    /// the thumb is on the trackpad. The next press after the finger has been still for <see cref="StrokeMs"/> does.
     /// WinUI-free; times are milliseconds on one clock (Environment.TickCount64), positions screen pixels.
     /// </summary>
     internal sealed class PointerRules
@@ -27,6 +29,10 @@ namespace Scarlett.Services
         internal const int StepThreshold = 4;
         /// <summary>Movement this long after the last starts from nothing: single steps minutes apart are no finger.</summary>
         internal const long StepPauseMs = 500;
+        /// <summary>A controller press this long after real movement of the mouse or trackpad still falls into the stroke.</summary>
+        internal const long StrokeMs = 300;
+        /// <summary>A pointer brought back stays this far from the screen's edges, where only its tip would show and a flick outwards does nothing.</summary>
+        internal const int ReturnMargin = 100;
         /// <summary>A pointer this near the parking corner was left there by the parking, not by the player.</summary>
         internal const int CornerPixels = 64;
 
@@ -38,6 +44,8 @@ namespace Scarlett.Services
         private int _parkedX, _parkedY;
         private int _stepsX, _stepsY;
         private long _stepAt = long.MinValue;
+        /// <summary>The last time the mouse or trackpad really moved with the pointer shown, or showed it.</summary>
+        private long _strokeAt = long.MinValue;
 
         /// <summary>Where Scarlett parked the pointer, as far as the rules know (gyro and showing it forget the place).</summary>
         internal (int X, int Y)? ParkedAt => _parked ? (_parkedX, _parkedY) : null;
@@ -45,8 +53,14 @@ namespace Scarlett.Services
         /// <summary>Whether the pointer should be hidden over Scarlett's windows now. Shown at start.</summary>
         internal bool Hidden { get; private set; }
 
-        /// <summary>A controller press or stick push reached Scarlett. True when this changed <see cref="Hidden"/>.</summary>
-        internal bool Controller() => Hide();
+        /// <summary>
+        /// A controller press or stick push reached Scarlett. True when this changed <see cref="Hidden"/>. In the middle of a
+        /// stroke (<see cref="InStroke"/>) it changes nothing.
+        /// </summary>
+        internal bool Controller(long now) => !InStroke(now) && Hide();
+
+        /// <summary>The pointer is shown, and a moment ago the mouse or trackpad moved or showed it.</summary>
+        internal bool InStroke(long now) => !Hidden && _strokeAt != long.MinValue && now - _strokeAt < StrokeMs;
 
         /// <summary>Gyro aiming sent mouse movement at this time. True when this changed <see cref="Hidden"/>.</summary>
         internal bool Gyro(long at)
@@ -110,12 +124,12 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The mouse or trackpad itself moved by this much, whatever the pointer could follow of it. True when this showed the
-        /// pointer; <paramref name="moved"/> is then all the movement since the finger started, to be made up for.
+        /// pointer; <paramref name="moved"/> is then all the movement since the finger started, to be made up for. While the
+        /// pointer shows, the same amount of movement only marks a stroke, so a thumb's jitter doesn't.
         /// </summary>
         internal bool MovedBy(int dx, int dy, long now, out (int X, int Y) moved)
         {
             moved = default;
-            if (!Hidden) return false;
             if (InGyroTail(now))
             {
                 ForgetSteps();
@@ -126,6 +140,12 @@ namespace Scarlett.Services
             _stepsX += dx;
             _stepsY += dy;
             if (Math.Abs(_stepsX) + Math.Abs(_stepsY) < StepThreshold) return false;
+            if (!Hidden)
+            {
+                ForgetSteps();
+                _strokeAt = now;
+                return false;
+            }
             moved = (_stepsX, _stepsY);
             return Show(now);
         }
@@ -139,15 +159,18 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Where a parked pointer comes back on a screen (left and top inclusive, right and bottom exclusive): where it was
-        /// before it was parked, or the middle when that isn't known or isn't on this screen, moved on by
-        /// <paramref name="moved"/> and kept on the screen.
+        /// before it was parked but at least <see cref="ReturnMargin"/> from the edges, or the middle when that isn't known or
+        /// isn't on this screen, moved on by <paramref name="moved"/> and kept on the screen.
         /// </summary>
         internal static (int X, int Y) ReturnSpot((int X, int Y)? before, (int X, int Y) moved, int left, int top, int right, int bottom)
         {
             var from = before is { } b && b.X >= left && b.X < right && b.Y >= top && b.Y < bottom
-                ? b : (X: left + (right - left) / 2, Y: top + (bottom - top) / 2);
+                ? (X: Inside(b.X, left, right), Y: Inside(b.Y, top, bottom)) : (X: left + (right - left) / 2, Y: top + (bottom - top) / 2);
             return (Math.Clamp(from.X + moved.X, left, right - 1), Math.Clamp(from.Y + moved.Y, top, bottom - 1));
         }
+
+        private static int Inside(int at, int from, int to) =>
+            to - from <= 2 * ReturnMargin ? from + (to - from) / 2 : Math.Clamp(at, from + ReturnMargin, to - 1 - ReturnMargin);
 
         /// <summary>
         /// Windows can apply the very movement that showed the pointer after Scarlett has put it back, from where it was
@@ -215,6 +238,7 @@ namespace Scarlett.Services
             _parked = false;
             ForgetSteps();
             _shownAt = now;
+            _strokeAt = now;
             Hidden = false;
             return true;
         }
