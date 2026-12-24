@@ -33,6 +33,9 @@ namespace Scarlett.Services.Library
         /// </summary>
         public static event Action? Changed = HostApi.HostEvents.LibraryChanged;
 
+        /// <summary>A scan is through, whether it changed the library or not (the games' updates follow it). Any thread.</summary>
+        internal static event Action? ScanFinished;
+
         /// <summary>Every game: scanned from stores, plus ones added by hand and emulated games.</summary>
         public static IReadOnlyList<Game> Games => Current().Games;
 
@@ -222,6 +225,7 @@ namespace Scarlett.Services.Library
                     Notify();
                 }
                 EnsureWatchers();
+                ScanFinished?.Invoke();
             }
             finally
             {
@@ -267,10 +271,18 @@ namespace Scarlett.Services.Library
 
             if (game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled)
             {
+                bool asItIs = Updates.GameUpdates.TakePlayAnyway(game); // without looking for a newer version
+#if DEBUG
+                if (Updates.GameUpdates.Pretending && !asItIs)
+                {
+                    refused?.Invoke(Downloads.LegendaryRefusal.OutOfDate);
+                    return null;
+                }
+#endif
                 // Legendary handles Epic's online sign-in for the game without opening the Epic launcher.
                 if (options != null)
                 {
-                    var result = await Downloads.Legendary.RunAsync(GameLaunchOptions.LegendaryCommand(game, options));
+                    var result = await Downloads.Legendary.RunAsync(GameLaunchOptions.LegendaryCommand(game, options, asItIs));
                     if (Downloads.LegendaryLaunchCheck.Read(result.Code, result.Output) is { } reason)
                     {
                         DebugLogger.Log($"[Library] Legendary didn't start {game.Key}: {reason}");
@@ -283,7 +295,7 @@ namespace Scarlett.Services.Library
                     Notify();
                     return null;
                 }
-                _ = Downloads.Legendary.RunAsync($"launch {game.SourceId}").ContinueWith(t =>
+                _ = Downloads.Legendary.RunAsync($"launch {game.SourceId}{(asItIs ? " --skip-version-check" : "")}").ContinueWith(t =>
                 {
                     var reason = t.IsCompletedSuccessfully
                         ? Downloads.LegendaryLaunchCheck.Read(t.Result.Code, t.Result.Output) : Downloads.LegendaryRefusal.Other;

@@ -19,6 +19,7 @@ namespace Scarlett.Services
         FrameGen = 32,
         CpuBoost = 64,
         FanMode = 128,
+        StopBoosting = 256,
     }
 
     /// <summary>
@@ -114,6 +115,7 @@ namespace Scarlett.Services
             Fsr4 = preset.Fsr4 ?? normal.Fsr4,
             FrameGen = preset.FrameGen ?? normal.FrameGen,
             CpuBoost = preset.CpuBoost ?? normal.CpuBoost,
+            StopBoosting = preset.StopBoosting ?? normal.StopBoosting,
             FanMode = preset.FanMode ?? normal.FanMode,
         };
 
@@ -137,6 +139,7 @@ namespace Scarlett.Services
                 Fsr4 = Diff(target.Fsr4, live.Fsr4),
                 FrameGen = Diff(target.FrameGen, live.FrameGen),
                 CpuBoost = Diff(target.CpuBoost, live.CpuBoost),
+                StopBoosting = Diff(target.StopBoosting, live.StopBoosting),
                 FanMode = target.FanMode != null && live.FanMode != null && target.FanMode != live.FanMode ? target.FanMode : null,
             };
         }
@@ -144,7 +147,7 @@ namespace Scarlett.Services
         /// <summary>Nothing to write: every value null.</summary>
         public static bool IsEmpty(PresetValues v) =>
             v.Width == null && v.Height == null && v.RefreshRate == null && v.Rsr == null && v.RsrSharpness == null && v.Fsr4 == null
-            && v.FrameGen == null && v.CpuBoost == null && v.FanMode == null;
+            && v.FrameGen == null && v.CpuBoost == null && v.StopBoosting == null && v.FanMode == null;
 
         /// <summary>
         /// <paramref name="values"/> with the <paramref name="parts"/> a change just set taken from what the device has
@@ -161,6 +164,7 @@ namespace Scarlett.Services
             if (parts.HasFlag(PresetPart.Fsr4) && live.Fsr4 != null) next.Fsr4 = live.Fsr4;
             if (parts.HasFlag(PresetPart.FrameGen) && live.FrameGen != null) next.FrameGen = live.FrameGen;
             if (parts.HasFlag(PresetPart.CpuBoost) && live.CpuBoost != null) next.CpuBoost = live.CpuBoost;
+            if (parts.HasFlag(PresetPart.StopBoosting) && live.StopBoosting != null) next.StopBoosting = live.StopBoosting;
             if (parts.HasFlag(PresetPart.FanMode) && live.FanMode != null) next.FanMode = live.FanMode;
             return next;
         }
@@ -210,6 +214,7 @@ namespace Scarlett.Services
             if (v.Fsr4 != null) parts.Add("FSR 4 " + (v.Fsr4 == true ? "on" : "off"));
             if (v.FrameGen != null) parts.Add("AFMF " + (v.FrameGen == true ? "on" : "off"));
             if (v.CpuBoost != null) parts.Add("boost " + (v.CpuBoost == true ? "on" : "off"));
+            if (v.StopBoosting != null) parts.Add(v.StopBoosting == true ? "power boost stopped" : "power boost on");
             if (v.FanMode != null) parts.Add("fans " + v.FanMode);
             return parts.Count == 0 ? "nothing" : string.Join(" ", parts);
         }

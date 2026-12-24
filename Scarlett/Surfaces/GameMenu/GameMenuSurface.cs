@@ -196,6 +196,7 @@ namespace Scarlett.Surfaces
         private void OpenSettings() => _host.OpenSettings();
         private void OpenControllerMap(Game? game, bool inGames) => _host.OpenControllerMap(game, inGames);
         private void RunFpsSetup() => _host.RunFpsSetup();
+        private void UpdatePowerHelper() => _host.UpdatePowerHelper();
         private void FillLosslessScalingCard(StackPanel body, Game game, Func<string, Func<string>, Action?, Action<int>?, string?, Border> row) =>
             _host.FillLosslessScalingCard(body, game, row);
 
@@ -1518,12 +1519,12 @@ namespace Scarlett.Surfaces
                 : slow ? L10n.Get("TheGameHasntExitedYetItMayBeSaving")
                        : L10n.Get("WaitingForTheGameToSaveAndExit");
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
-            if (_menuClose == "ask") { buttons.Children.Add(DialogButton("A", L10n.Get(app ? "Close" : "CloseGame"), true, Palette.Danger)); buttons.Children.Add(DialogButton("B", L10n.Get("Cancel"), false)); }
+            if (_menuClose == "ask") { buttons.Children.Add(DialogButton(PadButton.A, L10n.Get(app ? "Close" : "CloseGame"), true, Palette.Danger)); buttons.Children.Add(DialogButton(PadButton.B, L10n.Get("Cancel"), false)); }
             else if (slow)
             {
-                buttons.Children.Add(DialogButton("Y", L10n.Get("ForceClose"), true, Palette.Danger));
-                buttons.Children.Add(DialogButton("X", L10n.Get("ShowGame"), false));
-                buttons.Children.Add(DialogButton("B", L10n.Get("KeepWaiting"), false));
+                buttons.Children.Add(DialogButton(PadButton.Y, L10n.Get("ForceClose"), true, Palette.Danger));
+                buttons.Children.Add(DialogButton(PadButton.X, L10n.Get("ShowGame"), false));
+                buttons.Children.Add(DialogButton(PadButton.B, L10n.Get("KeepWaiting"), false));
             }
             var panel = new StackPanel { Spacing = 12 };
             panel.Children.Add(new TextBlock { Text = title, FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.WrapWholeWords });
@@ -1573,8 +1574,8 @@ namespace Scarlett.Surfaces
             _menuAskEl = null;
             if (_menuAsk is not { } ask) return;
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
-            buttons.Children.Add(DialogButton("A", ask.Yes, true, ask.YesColor));
-            buttons.Children.Add(DialogButton("B", L10n.Get("Cancel"), false));
+            buttons.Children.Add(DialogButton(PadButton.A, ask.Yes, true, ask.YesColor));
+            buttons.Children.Add(DialogButton(PadButton.B, L10n.Get("Cancel"), false));
             var panel = new StackPanel { Spacing = 12 };
             panel.Children.Add(new TextBlock { Text = ask.Title, FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.WrapWholeWords });
             if (ask.Text.Length > 0)
@@ -1593,15 +1594,18 @@ namespace Scarlett.Surfaces
             GameMenuOverlay.Children.Add(_menuAskEl);
         }
 
-        private Border DialogButton(string key, string label, bool primary, Color? color = null)
+        /// <summary>A button of a question over the menu: a click on it is a press of <paramref name="press"/>, whose glyph it shows.</summary>
+        private Border DialogButton(PadButton press, string label, bool primary, Color? color = null)
         {
             var bg = color is Color c ? new SolidColorBrush(c) : primary ? Paint(Palette.OverlayLight) : Paint(Palette.LightAt(Theming.Opacity.Hairline));
             var fg = primary && color == null ? Paint(Palette.TextOnLight) : Paint(Palette.Text);
-            return new Border
+            var button = new Border
             {
                 Background = bg, CornerRadius = Shape.CornerLarge, Padding = new Thickness(16, 10, 18, 10),
-                Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph(key, fg, primary && color == null), new TextBlock { Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center } } },
+                Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph(press.ToString(), fg, primary && color == null), new TextBlock { Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center } } },
             };
+            button.Tapped += (_, e) => { e.Handled = true; GameMenuInput(press); };
+            return button;
         }
 
         // ── Input ───────────────────────────────────────────────────────
@@ -2276,6 +2280,7 @@ namespace Scarlett.Surfaces
             GamePreset = st == null ? _menuGame != null && GamePresets.InForceHere : Obj(st, "game") != null && Bool(st, "presets") != false,
             DesktopControls = st == null ? DesktopControlsService.LastApp != null : Obj(st, "desk") != null,
             CpuBoost = st == null || Bool(Obj(st, "sys"), "boost") != null,
+            StopBoosting = PowerService.CanBoost,
             LibraryGame = _menuGame != null,
             Wifi = Connections.MayHave(ConnectionRadio.WiFi),
             Bluetooth = Connections.MayHave(ConnectionRadio.Bluetooth),
@@ -4819,6 +4824,9 @@ namespace Scarlett.Surfaces
                     // The frame rate limit is not one of them: it belongs to the game's preset (FrameLimitRow).
                     void DeviceRows(StackPanel body)
                     {
+                        if (PowerService.CanBoost)
+                            Row(body, RowKind.Switch, L10n.Get("StopBoosting"), st => OnOff(Bool(Obj(st, "sys"), "stopBoosting") == true), null, _ => MenuToggleStopBoosting(),
+                                L10n.Format("StopBoostingDescription0", PowerService.MakersSoftware), on: st => Bool(Obj(st, "sys"), "stopBoosting") == true);
                         if (st0 == null || Bool(Obj(st0, "sys"), "boost") != null)
                             Row(body, RowKind.Switch, L10n.Get("CpuBoost"), st => Bool(Obj(st, "sys"), "boost") is bool b ? OnOff(b) : "—", null, _ => MenuToggleCpuBoost(),
                                 L10n.Get("CpuBoostDescription"), st => Bool(Obj(st, "sys"), "boost") != null, on: st => Bool(Obj(st, "sys"), "boost") == true);
@@ -4833,6 +4841,14 @@ namespace Scarlett.Surfaces
                                 shortOptions: fans.Select(x => L10n.Get(x.Id == FanProfiles.Automatic ? "AutomaticShort" : x.Key == "Performance" ? "PerformanceShort"
                                     : x.Key == "FanFullSpeed" ? "FanFullSpeedShort" : x.Key)).ToArray());
                         }
+                    }
+                    // Limits don't boost yet, only for want of an updated helper: said under the limit, never first, so that a
+                    // press on opening the tab doesn't bring up the admin prompt.
+                    void BoostWaitsRow(StackPanel body)
+                    {
+                        if (!PowerService.BoostWaitsForHelper || _tourMenuShowing) return;
+                        Row(body, RowKind.Button, L10n.Get("LimitsDontBoostYet"), _ => L10n.Get(narrow ? "UpdateNow" : "LimitsDontBoostYetAction"), UpdatePowerHelper, null,
+                            L10n.Get("LimitsDontBoostYetDescription"), icon: "\uE895");
                     }
                     AddCard(_menuHome ? L10n.Get("PowerCard") : L10n.Get(PowerService.Source == PowerSource.Plugged ? "PowerPluggedIn" : "PowerOnBattery"), body =>
                     {
@@ -4861,10 +4877,11 @@ namespace Scarlett.Surfaces
                             foreach (var source in new[] { PowerSource.Battery, PowerSource.Plugged })
                                 Row(body, RowKind.Slider, L10n.Get(source == PowerSource.Battery ? "OnBattery" : "PluggedIn"),
                                     st => (MenuDefaultWay(st, source == PowerSource.Battery ? "battery" : "plugged") is var way && way != PowerWays.ManualId
-                                        ? MenuWayName(way) : PowerService.Describe(PowerService.DefaultWatts(source))) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""), null,
+                                        ? MenuWayName(way) : PowerService.Describe(PowerService.DefaultWatts(source), source)) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""), null,
                                     dir => { PowerService.SetDefaultWatts(source, PowerService.Step(PowerService.DefaultWatts(source), dir)); _homeSurface.UpdateHeroMeta(); RefreshMenuState(); },
                                     L10n.Get("OutsideGamesAndForGamesWithoutLimit"), extra: MenuDrawLine,
                                     fraction: narrow ? null : _ => Share(PowerService.DefaultWatts(source)));
+                            BoostWaitsRow(body);
                             FrameLimitRow(body);
                             Row(body, RowKind.Readout, L10n.Get("PowerDrawNow"), _ => PowerService.DeviceDrawText() ?? "—", null, null,
                                 L10n.Get("PowerDrawNowDescription"));
@@ -4898,6 +4915,7 @@ namespace Scarlett.Surfaces
                             Row(body, RowKind.Slider, L10n.Get("ManualPowerLimit"), st => ManualWatts(st) ? MenuWatts(st) + " W" : "—", null,
                                 MenuStepManualWatts, L10n.Format("ManualPowerLimitRange01", PowerService.MinWatts, PowerService.MaxWatts), ManualWatts,
                                 fraction: st => ManualWatts(st) ? MenuManualShare(MenuWatts(st)) : 0, extra: MenuDrawLine);
+                            BoostWaitsRow(body);
                             FrameLimitRow(body);
                             // What the device draws now, while there is a reading (full screen; over a game the card has tiles on this tab instead).
                             if (!narrow)
@@ -4998,6 +5016,7 @@ namespace Scarlett.Surfaces
                     }
                     Row(body, RowKind.Button, L10n.Get("GlobalMap"), _ => "", () => MenuOpenControllerMap(null), null,
                         L10n.Get("MapGlobalDescription"), icon: "");
+                    if (ControllerMap.LeftToMaker) Note(body, L10n.Get("ButtonsSetInArmouryCrate"), noteColor);
                     // The touchpad: one switch for the device, the same as on the Adjust page under the controller picture.
                     if (ControllerPages.Touchpad is { } touchpad)
                         Row(body, RowKind.Switch, L10n.Get("Touchpad"), _ => ControllerPages.TouchpadValue(touchpad), null,
@@ -5035,9 +5054,10 @@ namespace Scarlett.Surfaces
                         foreach (var left in new[] { true, false })
                             Row(body, RowKind.Slider, L10n.Get(left ? "LeftTriggerActuation" : "RightTriggerActuation"), _ => ControllerPages.TriggerValue(tgame, left), null,
                                 dir => ControllerPages.AdjustTrigger(tgame, left, dir),
-                                left ? L10n.Get("HowFarYouPullBeforeItCountsAsFully") : null,
+                                ControllerMap.LeftToMaker ? L10n.Get("SetInArmouryCrate") : left ? L10n.Get("HowFarYouPullBeforeItCountsAsFully") : null,
+                                enabled: _ => !ControllerMap.LeftToMaker,
                                 fraction: _ => (left ? ControllerPages.TriggerPoints(tgame).Left : ControllerPages.TriggerPoints(tgame).Right) / 100.0);
-                        if (tgame != null)
+                        if (tgame != null && !ControllerMap.LeftToMaker)
                             Row(body, RowKind.Button, L10n.Get("UseTheDefaultTriggers"), _ => GameControllerMapping.TriggersOf(tgame, inherit: false) == null ? L10n.Get("InUse") : "",
                                 () => { SettingsStore.Data.GameTriggers.Remove(tgame.Key); SettingsStore.Save(); }, null, icon: "\uE72C");
                     }
