@@ -40,6 +40,7 @@ namespace Scarlett.Services
         {
             if (message == 0x0312 /* WM_HOTKEY */)
             {
+                InputHints.Key(); // what opens shows keys
                 if (wParam.ToInt32() == MenuId) { menu(); return IntPtr.Zero; }
                 if (wParam.ToInt32() == HomeId) { home(); return IntPtr.Zero; }
             }

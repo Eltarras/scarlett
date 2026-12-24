@@ -17,7 +17,14 @@ namespace Scarlett.Services
         /// </summary>
         private static readonly ConcurrentDictionary<string, string> Texts = new();
 
-        internal static string Get(string key)
+        /// <summary>The text, with the buttons it names written as the prompts draw them now (<see cref="PadFace.InWords"/>).</summary>
+        internal static string Get(string key) => PadFace.InWords(Marked(key));
+
+        /// <summary>
+        /// The text with the buttons it names still marked ("press [Y] to show it"), for a line that is written again when the
+        /// prompts change (ButtonGlyph.Say).
+        /// </summary>
+        internal static string Marked(string key)
         {
             if (Texts.TryGetValue(key, out var kept)) return kept;
             string text = Loader.Value.GetString(key);
@@ -30,6 +37,10 @@ namespace Scarlett.Services
 
         internal static string Format(string key, params object?[] values) =>
             string.Format(CultureInfo.CurrentCulture, Get(key), values);
+
+        /// <summary><see cref="Format"/> with the buttons still marked, as <see cref="Marked"/>.</summary>
+        internal static string FormatMarked(string key, params object?[] values) =>
+            string.Format(CultureInfo.CurrentCulture, Marked(key), values);
 
         /// <summary>A game's store name for people. Steam and Xbox read the same everywhere; "Added by you" and "Emulated" do not.
         /// Lives here rather than on <see cref="Game"/> because the tests compile that model without WinUI.</summary>

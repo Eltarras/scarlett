@@ -116,7 +116,6 @@ namespace Scarlett.Surfaces
             _feedChanged = changed;
             _catchUp = feed.Requested;
             host.Lifetime.On(() => feed.BadgesChanged += badges, () => feed.BadgesChanged -= badges, "GamePassFeed.BadgesChanged");
-            host.Lifetime.Defer(search.Release, "the search bar");
 
             shelves.SetHeader(_front);
             shelves.SelectedWithPointer += host.SelectContentWithPointer;

@@ -642,11 +642,11 @@
     <comment>Settings → Home, section heading</comment>
   </data>
   <data name="PressAOnAGame" xml:space="preserve">
-    <value>Saat Anda menekan A pada game</value>
+    <value>Saat Anda menekan [A] pada game</value>
     <comment>Settings → Home; A is the controller button</comment>
   </data>
   <data name="PressAOnAGameDescription" xml:space="preserve">
-    <value>Di Beranda dan di Pustaka, untuk game dan aplikasi yang tertutup. Pilihan lainnya selalu ada di ≡ Opsi.</value>
+    <value>Di Beranda dan di Pustaka, untuk game dan aplikasi yang tertutup. Pilihan lainnya selalu ada di [≡] Opsi.</value>
     <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
   </data>
   <data name="PressAOpensPage" xml:space="preserve">
@@ -1096,7 +1096,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="NothingDownloadingPickGameGamePass" xml:space="preserve">
-    <value>Tidak ada yang sedang diunduh. Pilih game di Game Pass atau Toko, lalu tekan A untuk menginstal di sini.</value>
+    <value>Tidak ada yang sedang diunduh. Pilih game di Game Pass atau Toko, lalu tekan [A] untuk menginstal di sini.</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="NothingHere" xml:space="preserve">
@@ -2024,7 +2024,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="TurnOptionalPagesHomeDetailsOn" xml:space="preserve">
-    <value>Aktifkan atau nonaktifkan halaman opsional dan detail Beranda. Gunakan LB dan RB untuk berpindah antar halaman yang Anda tampilkan.</value>
+    <value>Aktifkan atau nonaktifkan halaman opsional dan detail Beranda. Gunakan [LB] dan [RB] untuk berpindah antar halaman yang Anda tampilkan.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="Type" xml:space="preserve">
@@ -2440,7 +2440,7 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourCloseSystemBody" xml:space="preserve">
-    <value>Sistem berisi opsi daya dan Pengaturan. LB dan RB berpindah tab; geser ke atas dan bawah untuk melihat, lalu tutup menu jika sudah siap.</value>
+    <value>Sistem berisi opsi daya dan Pengaturan. [LB] dan [RB] berpindah tab; geser ke atas dan bawah untuk melihat, lalu tutup menu jika sudah siap.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryTitle" xml:space="preserve">
@@ -2448,11 +2448,11 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryBodyAllPages" xml:space="preserve">
-    <value>LB dan RB berpindah antara Beranda, Pustaka, dan halaman lainnya di bagian atas.</value>
+    <value>[LB] dan [RB] berpindah antara Beranda, Pustaka, dan halaman lainnya di bagian atas.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryBodyHomeAndLibrary" xml:space="preserve">
-    <value>LB dan RB berpindah antara Beranda dan Pustaka di bagian atas.</value>
+    <value>[LB] dan [RB] berpindah antara Beranda dan Pustaka di bagian atas.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourBackHomeTitle" xml:space="preserve">
@@ -3421,7 +3421,7 @@
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessFrameGenerationDescription" xml:space="preserve">
-    <value>‹ › untuk memilih Nonaktif, 2×, 3×, atau 4×, lalu tekan A untuk menerapkan. Lossless Scaling akan dimulai ulang saat diubah (memerlukan beberapa detik); penghitung FPS bawaannya akan dinonaktifkan.</value>
+    <value>‹ › untuk memilih Nonaktif, 2×, 3×, atau 4×, lalu tekan [A] untuk menerapkan. Lossless Scaling akan dimulai ulang saat diubah (memerlukan beberapa detik); penghitung FPS bawaannya akan dinonaktifkan.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessLsfgVersion" xml:space="preserve">
@@ -3429,7 +3429,7 @@
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessLsfgVersionDescription" xml:space="preserve">
-    <value>‹ › untuk memilih LSFG 3 atau 4, lalu tekan A untuk menerapkan. Jika frame generation diaktifkan dari Scarlett, Lossless Scaling akan dimulai ulang (memerlukan beberapa detik); jika tidak, pilihan ini dipakai saat Anda mengaktifkannya lagi di sini.</value>
+    <value>‹ › untuk memilih LSFG 3 atau 4, lalu tekan [A] untuk menerapkan. Jika frame generation diaktifkan dari Scarlett, Lossless Scaling akan dimulai ulang (memerlukan beberapa detik); jika tidak, pilihan ini dipakai saat Anda mengaktifkannya lagi di sini.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessOpenOnce" xml:space="preserve">
@@ -4674,7 +4674,7 @@
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="ShowInLibraryHint" xml:space="preserve">
-    <value>  ·  ≡ Opsi → Tampilkan di Pustaka</value>
+    <value>  ·  [≡] Opsi → Tampilkan di Pustaka</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="NoMatchesFor0" xml:space="preserve">
@@ -5090,7 +5090,7 @@
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0IsOpenAndMayNeedYouPressY" xml:space="preserve">
-    <value>{0} terbuka dan mungkin memerlukan perhatian Anda  ·  Tekan Y untuk menampilkan</value>
+    <value>{0} terbuka dan mungkin memerlukan perhatian Anda  ·  Tekan [Y] untuk menampilkan</value>
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0RelayedByScarlett" xml:space="preserve">
@@ -5649,11 +5649,11 @@
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="XboxIsGettingTheGameReadyPressYToSeeItsScreen" xml:space="preserve">
-    <value>Xbox sedang menyiapkan game  ·  Tekan Y untuk melihat layarnya</value>
+    <value>Xbox sedang menyiapkan game  ·  Tekan [Y] untuk melihat layarnya</value>
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="0IsWorkingPressYToSeeIt" xml:space="preserve">
-    <value>{0} sedang memproses  ·  Tekan Y untuk melihat</value>
+    <value>{0} sedang memproses  ·  Tekan [Y] untuk melihat</value>
     <comment>LaunchMonitor.cs — {0} is a launcher’s name</comment>
   </data>
   <data name="GoingToSleep" xml:space="preserve">
@@ -10108,7 +10108,7 @@
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue lists no theme</comment>
   </data>
   <data name="CatalogueOffline" xml:space="preserve">
-    <value>Tidak dapat menghubungi katalog. Tekan Y untuk mencoba lagi</value>
+    <value>Tidak dapat menghubungi katalog. Tekan [Y] untuk mencoba lagi</value>
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue couldn't be reached and nothing is saved; Y is the controller button</comment>
   </data>
   <data name="CatalogueTryAgain" xml:space="preserve">
@@ -10429,7 +10429,7 @@
     <value>Tombol Discord</value>
   </data>
   <data name="DiscordKeysDescription" xml:space="preserve">
-    <value>Petak bisukan, tulikan, dan overlay Discord di akses cepat menekan tombol untuk pintasan Discord. Atur sekali di Discord: Pengaturan → Pintasan Keyboard, tambahkan Toggle Mute di {0}, Toggle Deafen di {1}, dan Toggle Overlay di {2}. Untuk mengatur tombol tanpa keyboard, pilih Rekam Pintasan di Discord, buka akses cepat, lalu tekan petak yang sesuai: Scarlett menekan tombolnya agar direkam Discord. Scarlett tidak bisa melihat apakah kamu sedang dibisukan atau ditulikan. A membuka Discord.</value>
+    <value>Petak bisukan, tulikan, dan overlay Discord di akses cepat menekan tombol untuk pintasan Discord. Atur sekali di Discord: Pengaturan → Pintasan Keyboard, tambahkan Toggle Mute di {0}, Toggle Deafen di {1}, dan Toggle Overlay di {2}. Untuk mengatur tombol tanpa keyboard, pilih Rekam Pintasan di Discord, buka akses cepat, lalu tekan petak yang sesuai: Scarlett menekan tombolnya agar direkam Discord. Scarlett tidak bisa melihat apakah kamu sedang dibisukan atau ditulikan. [A] membuka Discord.</value>
   </data>
   <data name="DiscordShowsGame" xml:space="preserve">
     <value>Tampilkan yang kamu mainkan di Discord</value>
@@ -10788,7 +10788,7 @@
     <comment>PerformanceSettingsRows.Presets.cs: side pane of a game whose preset is off; {0} = game name</comment>
   </data>
   <data name="GamePresetsPaneHint" xml:space="preserve">
-    <value>A membuka preset. X menyalakan atau mematikannya; saat dimatikan, pengaturannya tetap disimpan.</value>
+    <value>[A] membuka preset. [X] menyalakan atau mematikannya; saat dimatikan, pengaturannya tetap disimpan.</value>
     <comment>PerformanceSettingsRows.Presets.cs: side pane, what A and X do on a game's row</comment>
   </data>
   <data name="GamePagePerformanceHeading" xml:space="preserve">

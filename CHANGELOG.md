@@ -29,6 +29,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   hibernate and Windows started fresh, Scarlett tells you at the next start and turns Hibernate off. You can turn it on
   again right there. Not tried on a handheld yet.
 
+- **Button hints follow what you use.** Press a key and they show keys: Enter, Esc, Q and E instead of A, B, LB and RB. Use
+  the controller and its buttons are back, Xbox or PlayStation as before. On a living-room PC the mouse brings the keys
+  too; on a handheld it doesn't, since the trackpad is part of the controller there. Hints change in place, so a question
+  over a game no longer closes when they do. Tried in Windows with a mouse and a keyboard, not with a real controller yet.
+
 - **Fixed: places where a mouse click or a key did nothing, or the wrong thing.**
   - The questions over the in-game menu (Close game, Restart, Shut down) can be answered with a click.
   - With a Quick Resume card chosen on Home, a click on Resume opens that game. It opened the one chosen in the row.

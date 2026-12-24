@@ -706,11 +706,11 @@
     <comment>Settings → Home, section heading</comment>
 </data>
 <data name="PressAOnAGame" xml:space="preserve">
-    <value>Quando premi A su un gioco</value>
+    <value>Quando premi [A] su un gioco</value>
     <comment>Settings → Home; A is the controller button</comment>
 </data>
 <data name="PressAOnAGameDescription" xml:space="preserve">
-    <value>Nella Home e nella Raccolta, per i giochi e le applicazioni chiusi. L'altra scelta è sempre in ≡ Opzioni.</value>
+    <value>Nella Home e nella Raccolta, per i giochi e le applicazioni chiusi. L'altra scelta è sempre in [≡] Opzioni.</value>
     <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
 </data>
 <data name="PressAOpensPage" xml:space="preserve">
@@ -1910,7 +1910,7 @@
     <comment>ShellPage.GamePage.cs</comment>
   </data>  
 <data name="0IsOpenAndMayNeedYouPressY" xml:space="preserve">
-    <value>{0} è aperto e potrebbe richiedere la tua attenzione  ·  premi Y per mostrarlo</value>
+    <value>{0} è aperto e potrebbe richiedere la tua attenzione  ·  premi [Y] per mostrarlo</value>
     <comment>ShellPage.GamePage.cs</comment>
   </data>  
 <data name="0NeedsYou" xml:space="preserve">
@@ -1982,7 +1982,7 @@
     <comment>LaunchMonitor.cs — the launch showed no sign of the game starting at all</comment>
   </data>  
 <data name="0IsWorkingPressYToSeeIt" xml:space="preserve">
-    <value>{0} funziona   ·  premi Y per vederlo</value>
+    <value>{0} funziona   ·  premi [Y] per vederlo</value>
     <comment>LaunchMonitor.cs — {0} is a launcher’s name</comment>
   </data>  
 <data name="AskingSteamToStartTheDownload" xml:space="preserve">
@@ -2926,7 +2926,7 @@
     <comment>OnboardingPage.xaml.cs</comment>
   </data>  
 <data name="TurnOptionalPagesHomeDetailsOn" xml:space="preserve">
-    <value>Attiva o disattiva le pagine opzionali. Usa LB e RB per muoverti tra le pagine.</value>
+    <value>Attiva o disattiva le pagine opzionali. Usa [LB] e [RB] per muoverti tra le pagine.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>  
 <data name="UnderEachGameOnHomeOn" xml:space="preserve">
@@ -3710,7 +3710,7 @@ Menu · M    View · V</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>  
 <data name="TourCloseSystemBody" xml:space="preserve">
-    <value>Sistema include le opzioni di alimentazione e Impostazioni. LB e RB cambiano scheda; spostati su e giù per esplorare, poi chiudi il menu quando sei pronto.</value>
+    <value>Sistema include le opzioni di alimentazione e Impostazioni. [LB] e [RB] cambiano scheda; spostati su e giù per esplorare, poi chiudi il menu quando sei pronto.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>  
 <data name="TourLibraryTitle" xml:space="preserve">
@@ -3718,11 +3718,11 @@ Menu · M    View · V</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>  
 <data name="TourLibraryBodyAllPages" xml:space="preserve">
-    <value>Usa LB e RB per muoverti tra Home, Raccolta e le altre pagine nella barra superiore.</value>
+    <value>Usa [LB] e [RB] per muoverti tra Home, Raccolta e le altre pagine nella barra superiore.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>  
 <data name="TourLibraryBodyHomeAndLibrary" xml:space="preserve">
-    <value>Usa LB e RB per muoverti tra Home a Raccolta nella barra superiore.</value>
+    <value>Usa [LB] e [RB] per muoverti tra Home a Raccolta nella barra superiore.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>  
 <data name="TourBackHomeBody" xml:space="preserve">
@@ -5653,14 +5653,14 @@ Menu · M    View · V</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>  
 <data name="LosslessFrameGenerationDescription" xml:space="preserve">
-    <value>‹ › sceglie Disattivata, 2×, 3× o 4× e A applica. Lossless Scaling si riavvia per cambiarla: serve qualche secondo; il suo contatore dei frame viene disattivato.</value>
+    <value>‹ › sceglie Disattivata, 2×, 3× o 4× e [A] applica. Lossless Scaling si riavvia per cambiarla: serve qualche secondo; il suo contatore dei frame viene disattivato.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessLsfgVersion" xml:space="preserve">
     <value>Versione LSFG</value>
   </data>
   <data name="LosslessLsfgVersionDescription" xml:space="preserve">
-    <value>‹ › sceglie LSFG 3 o 4 e A applica. Se Scarlett ha attivato la generazione dei frame, Lossless Scaling si riavvia: serve qualche secondo; altrimenti vale dalla prossima volta che la attivi qui.</value>
+    <value>‹ › sceglie LSFG 3 o 4 e [A] applica. Se Scarlett ha attivato la generazione dei frame, Lossless Scaling si riavvia: serve qualche secondo; altrimenti vale dalla prossima volta che la attivi qui.</value>
   </data>
   <data name="LosslessOpenOnce" xml:space="preserve">
     <value>Prima aprilo una volta</value>
@@ -6217,7 +6217,7 @@ Menu · M    View · V</value>
     <comment>ShellPage.Library.cs</comment>
   </data>  
 <data name="ShowInLibraryHint" xml:space="preserve">
-    <value>  ·  ≡ Opzioni → Mostra nella raccolta</value>
+    <value>  ·  [≡] Opzioni → Mostra nella raccolta</value>
     <comment>ShellPage.Library.cs</comment>
   </data>  
 <data name="NoMatchesFor0" xml:space="preserve">
@@ -6896,7 +6896,7 @@ Menu · M    View · V</value>
     <comment>LaunchMonitor.cs</comment>
   </data>  
 <data name="XboxIsGettingTheGameReadyPressYToSeeItsScreen" xml:space="preserve">
-    <value>Xbox sta preparando il gioco  ·  premi Y per vedere lo schermo</value>
+    <value>Xbox sta preparando il gioco  ·  premi [Y] per vedere lo schermo</value>
     <comment>LaunchMonitor.cs</comment>
   </data>  
 <data name="WaitingToStart" xml:space="preserve">
@@ -10466,7 +10466,7 @@ Menu · M    View · V</value>
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue lists no theme</comment>
   </data>
   <data name="CatalogueOffline" xml:space="preserve">
-    <value>Impossibile raggiungere il catalogo. Premi Y per riprovare</value>
+    <value>Impossibile raggiungere il catalogo. Premi [Y] per riprovare</value>
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue couldn't be reached and nothing is saved; Y is the controller button</comment>
   </data>
   <data name="CatalogueTryAgain" xml:space="preserve">
@@ -10787,7 +10787,7 @@ Menu · M    View · V</value>
     <value>Tasti di Discord</value>
   </data>
   <data name="DiscordKeysDescription" xml:space="preserve">
-    <value>I riquadri muto, silenzia audio e overlay di Discord in Quick access premono i tasti delle scorciatoie di Discord. Impostale una volta in Discord: Impostazioni → Scorciatoie da tastiera, aggiungi Attiva/disattiva muto su {0}, Attiva/disattiva silenzia audio su {1} e Attiva/disattiva overlay su {2}. Per impostare un tasto senza tastiera, scegli Registra scorciatoia in Discord, apri Quick access e premi il riquadro corrispondente: Scarlett preme il suo tasto perché Discord lo registri. Scarlett non può vedere se sei in muto o con l'audio silenziato. A apre Discord.</value>
+    <value>I riquadri muto, silenzia audio e overlay di Discord in Quick access premono i tasti delle scorciatoie di Discord. Impostale una volta in Discord: Impostazioni → Scorciatoie da tastiera, aggiungi Attiva/disattiva muto su {0}, Attiva/disattiva silenzia audio su {1} e Attiva/disattiva overlay su {2}. Per impostare un tasto senza tastiera, scegli Registra scorciatoia in Discord, apri Quick access e premi il riquadro corrispondente: Scarlett preme il suo tasto perché Discord lo registri. Scarlett non può vedere se sei in muto o con l'audio silenziato. [A] apre Discord.</value>
   </data>
   <data name="DiscordShowsGame" xml:space="preserve">
     <value>Mostra a cosa giochi su Discord</value>
@@ -11146,7 +11146,7 @@ Menu · M    View · V</value>
     <comment>PerformanceSettingsRows.Presets.cs: side pane of a game whose preset is off; {0} = game name</comment>
   </data>
   <data name="GamePresetsPaneHint" xml:space="preserve">
-    <value>A apre il preset. X lo attiva o disattiva; disattivandolo le sue impostazioni restano conservate.</value>
+    <value>[A] apre il preset. [X] lo attiva o disattiva; disattivandolo le sue impostazioni restano conservate.</value>
     <comment>PerformanceSettingsRows.Presets.cs: side pane, what A and X do on a game's row</comment>
   </data>
   <data name="GamePagePerformanceHeading" xml:space="preserve">

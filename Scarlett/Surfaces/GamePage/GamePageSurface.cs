@@ -149,9 +149,9 @@ namespace Scarlett.Surfaces
             GpMore.Tapped += GpMore_Tapped;
             GpDlPause.Tapped += GpDlPause_Tapped;
             GpDlCancel.Tapped += GpDlCancel_Tapped;
-            // The page covers the shell's footer and shows its own prompts: they follow the pad last
-            // touched like every other one (Services\PadFace.cs), so redraw them when the face flips.
-            host.Lifetime.On(() => PadFace.Changed += OnPadFaceChanged, () => PadFace.Changed -= OnPadFaceChanged, "PadFace.Changed");
+            // The main button's keycap follows the pad like every other prompt: the pad's cross in the button's own ink,
+            // dark on the white Play button, light on green.
+            ButtonGlyph.Live(GpPrimaryGlyph, ApplyPrimaryFace);
             host.Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e => OnSettingChanged(e.Setting)), "setting.changed");
         }
 
@@ -161,19 +161,6 @@ namespace Scarlett.Surfaces
             if (!_model.IsOpen || !GamePageLook.Follows(setting)) return;
             if (setting == nameof(ScarlettSettingsData.HideHomeGameLogos)) ReloadArt();
             else Refresh();
-        }
-
-        /// <summary>The pad's faces flipped: redraw the page's own prompts. The listener thread may have
-        /// raised it; the page is drawn on the UI thread's.</summary>
-        private void OnPadFaceChanged()
-        {
-            if (!_model.IsOpen) return;
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                if (!_model.IsOpen) return;
-                ApplyPrimaryFace();
-                RebuildHints();
-            });
         }
 
         // ShellPage.xaml's elements, by their names there.
@@ -757,16 +744,11 @@ namespace Scarlett.Surfaces
             Lap("page:refresh:focus", t);
         }
 
-        /// <summary>The main button's keycap follows the pad like every other prompt: the pad's cross in the
-        /// button's own ink — dark on the white Play button, light on green — the letter when not.</summary>
-        private void ApplyPrimaryFace()
-        {
-            bool play = CurrentCopy?.State == CopyState.Installed;
-            GpPrimaryGlyph.Child = PadFace.PlayStation ? PlayStationGlyphs.Face("A", 16, dark: play)! : GpPrimaryGlyphText;
-        }
+        private void ApplyPrimaryFace() =>
+            ButtonGlyph.DrawHost(GpPrimaryGlyph, "A", GpPrimaryGlyphText, 16, dark: CurrentCopy?.State == CopyState.Installed);
 
         /// <summary>
-        /// The hint bar's hints already made, by glyph and label, for the pad faces and colours in <see cref="_hintPartsInk"/>:
+        /// The hint bar's hints already made, by glyph and label, for the colours in <see cref="_hintPartsInk"/>:
         /// a move along the Performance strip brings X's hint (a power tile) and takes it away again (the other tiles),
         /// and between the buttons and the strip A's hint changes, so the bar is put back together from hints made
         /// before rather than made anew each time.
@@ -774,18 +756,17 @@ namespace Scarlett.Surfaces
         private readonly Dictionary<(string Glyph, string Label), StackPanel> _hintParts = new();
         private string? _hintPartsInk;
 
-        /// <summary>The page's own hint bar, drawn for the pad whose faces are showing; rebuilt as the hints
-        /// change and whenever the pad's faces flip.</summary>
+        /// <summary>The page's own hint bar, rebuilt as the hints change; their glyphs follow the pad's faces by themselves.</summary>
         private void RebuildHints()
         {
             var hints = new List<(string Glyph, string Label)>();
             AddHints(hints);
-            // The same hints for the same pad faces and colours are already there.
-            string ink = PadFace.PlayStation.ToString() + Palette.TextSecondary + Palette.LightAt(Theming.Opacity.Glyph);
+            // The same hints in the same colours are already there.
+            string ink = Palette.TextSecondary.ToString() + Palette.LightAt(Theming.Opacity.Glyph);
             var from = string.Join("\n", hints.Select(hint => hint.Glyph + "\t" + hint.Label)) + "\n" + ink;
             if (from == _hintsFrom) return;
             _hintsFrom = from;
-            // Hints made for other faces or colours are made again; a bar that saw many labels (a download's Pause and
+            // Hints made in other colours are made again; a bar that saw many labels (a download's Pause and
             // Resume, a store's Play and Install) starts over rather than keeping them all.
             if (ink != _hintPartsInk || _hintParts.Count > 24)
             {

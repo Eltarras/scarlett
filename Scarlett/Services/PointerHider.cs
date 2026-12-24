@@ -84,6 +84,7 @@ namespace Scarlett.Services
         internal static void Init(DispatcherQueue dispatcher)
         {
             _dispatcher = dispatcher;
+            InputHints.Init(dispatcher);
             RawMouse.Moved = OnDeviceMoved;
         }
 
@@ -108,6 +109,8 @@ namespace Scarlett.Services
                 DebugLogger.Log($"[Pointer] kept: {button?.ToString() ?? "a menu button"} was pressed while the mouse or trackpad moved");
                 return;
             }
+            // The controller itself is seen by the input poll; a handheld's own menu button only here.
+            PadFace.Used(null, now);
             bool changed = Rules.Controller(now);
             if (!changed && StillSettled()) return;
             Apply(changed, button is { } b ? $"controller: {b}" : "controller", quiet: true);
@@ -199,18 +202,30 @@ namespace Scarlett.Services
             if (_stopped) return;
             Rules.GyroSeen(Volatile.Read(ref _gyroAt));
             var corner = Rules.ParkedAt;
-            if (!Rules.MovedBy(dx, dy, Environment.TickCount64, out var moved)) return;
+            long now = Environment.TickCount64;
+            bool shown = Rules.MovedBy(dx, dy, now, out var moved);
+            if (shown || Rules.InStroke(now)) InputHints.Mouse();
+            if (!shown) return;
             // Put back first, so the arrow is never seen in the corner.
             Apply(true, $"mouse moved {moved.X},{moved.Y}{(corner is { } from ? BringBack(from, moved) : "")}", quiet: true);
         }
 
         private static void OnPointerMoved(object sender, PointerRoutedEventArgs e)
         {
-            if (!Rules.Hidden || !IsMouse(e)) return;
+            if (!IsMouse(e) || (!Rules.Hidden && RawMouse.Listening && !RawMouse.Absolute)) return;
             if (!GetCursorPos(out var at)) return;
             long now = Environment.TickCount64;
             Rules.GyroSeen(Volatile.Read(ref _gyroAt));
             bool gyro = Rules.GyroRecent(now);
+            if (!Rules.Hidden)
+            {
+                // Shown, only the hints ask, and only where the device's own movement isn't heard (OnDeviceMoved).
+                if (gyro || _hintsFrom is not { } from) { _hintsFrom = (at.X, at.Y); return; }
+                if (Math.Abs(at.X - from.X) + Math.Abs(at.Y - from.Y) < PointerRules.MoveThreshold) return;
+                _hintsFrom = (at.X, at.Y);
+                InputHints.Mouse();
+                return;
+            }
             // The device's own movement decides where it can be heard; a position is all there is over a game that stays in
             // front, and from a mouse that only sends positions.
             if (!gyro && RawMouse.Listening && !RawMouse.Absolute && ScarlettInFront()) return;
@@ -218,7 +233,11 @@ namespace Scarlett.Services
             // Gyro's movement is parked away again. A mouse's isn't: starting over at the corner each time, small movements
             // never added up to one that counts, and the trackpad seemed dead (Go 2, 2026-12-23).
             if (shown || gyro) Apply(shown, "mouse moved", quiet: true);
+            if (shown) InputHints.Mouse();
         }
+
+        /// <summary>Where the shown pointer was when its movement last counted for the button hints.</summary>
+        private static (int X, int Y)? _hintsFrom;
 
         private static void OnPointerButton(object sender, PointerRoutedEventArgs e) => Pressed(e, "mouse button", released: false);
 
@@ -226,8 +245,10 @@ namespace Scarlett.Services
 
         private static void Pressed(PointerRoutedEventArgs e, string what, bool released)
         {
-            if (!Rules.Hidden || !IsMouse(e)) return;
+            if (!IsMouse(e)) return;
             Rules.GyroSeen(Volatile.Read(ref _gyroAt));
+            if (!Rules.GyroRecent(Environment.TickCount64)) InputHints.Mouse();
+            if (!Rules.Hidden) return;
             var corner = Rules.ParkedAt is { } spot && GetCursorPos(out var at) && Rules.IsParkedAt(at.X, at.Y) ? spot : ((int X, int Y)?)null;
             if (!Rules.MouseButton(Environment.TickCount64)) { Apply(false, what, quiet: true); return; }
             string back = "";
