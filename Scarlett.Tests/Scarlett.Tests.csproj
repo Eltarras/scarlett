@@ -159,6 +159,7 @@
     <Compile Include="../Scarlett/Services/GamepadLeftOffRules.cs" Link="Services/GamepadLeftOffRules.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionSleepFacts.cs" Link="Devices/Legion/LegionSleepFacts.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionSwitchOnRetry.cs" Link="Devices/Legion/LegionSwitchOnRetry.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Legion/LegionTouchpadRetry.cs" Link="Devices/Legion/LegionTouchpadRetry.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionModeSwitchRules.cs" Link="Devices/Legion/LegionModeSwitchRules.cs" />
     <Compile Include="../Scarlett/Services/SteamInputLogLines.cs" Link="Services/SteamInputLogLines.cs" />
     <Compile Include="../Scarlett/Services/ControllerReturnRules.cs" Link="Services/ControllerReturnRules.cs" />
@@ -409,7 +410,6 @@
     <Compile Include="../Scarlett/Layout/LaunchLayout.cs" Link="Layout/LaunchLayout.cs" />
     <Compile Include="../Scarlett/Layout/CarouselWindow.cs" Link="Layout/CarouselWindow.cs" />
     <Compile Include="../Scarlett/Layout/HomeRowScroll.cs" Link="Layout/HomeRowScroll.cs" />
-    <Compile Include="../Scarlett/Layout/HomeRowRingMove.cs" Link="Layout/HomeRowRingMove.cs" />
     <Compile Include="../tools/theme-check/ThemeSchemas.cs" Link="ThemeCheck/ThemeSchemas.cs" />
     <Compile Include="../tools/theme-check/ThemeCheck.cs" Link="ThemeCheck/ThemeCheck.cs" />
     <Compile Include="../tools/theme-check/PluginTool.cs" Link="ThemeCheck/PluginTool.cs" />

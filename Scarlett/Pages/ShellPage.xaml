@@ -206,7 +206,7 @@
                         </Grid.Clip>
                         <Canvas x:Name="RowCanvas"/>
                         <Canvas x:Name="RowLabels" IsHitTestVisible="False">
-                            <!-- The ring itself is drawn by the compositor (HomeRowRing), so it can glide between the tiles without a layout pass. -->
+                            <!-- The ring itself is drawn by the compositor (HomeRowRing), so it can follow a growing tile without a layout pass. -->
                             <Border x:Name="RowRing" Canvas.ZIndex="10"/>
                         </Canvas>
                     </Grid>
