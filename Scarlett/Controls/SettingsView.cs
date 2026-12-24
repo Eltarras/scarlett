@@ -28,7 +28,7 @@ namespace Scarlett.Controls
     /// (Themes/scarlett.default/layouts/settings.json, <see cref="SettingsLayout"/>), and the cursor moves between them as
     /// its regions' named moves say.
     /// </summary>
-    internal sealed class SettingsView : Grid
+    internal sealed class SettingsView : Grid, ISettingsView
     {
         /// <summary>
         /// A category of settings. <paramref name="Id"/> is stable (not localized): rebuilds find the current category by it.
@@ -306,7 +306,7 @@ namespace Scarlett.Controls
         }
 
         /// <summary>Where this screen is, for opening the other layout at the same place (see <see cref="Position"/>).</summary>
-        internal Position Where()
+        public Position Where()
         {
             var rows = new Dictionary<string, string>();
             foreach (var page in _categories)
@@ -651,7 +651,7 @@ namespace Scarlett.Controls
         /// focused row stay (matched by id and label), and so do any pages open on top of it; if the category is gone, the
         /// nearest one shows (the hub goes back to its tiles).
         /// </summary>
-        internal void Rebuild()
+        public void Rebuild()
         {
             if (_detached) return;
             // Some settings build every page again at each step: not the bar under the pointer that drags it.

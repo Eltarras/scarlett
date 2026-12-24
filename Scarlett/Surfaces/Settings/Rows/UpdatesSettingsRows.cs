@@ -130,7 +130,7 @@ namespace Scarlett.Surfaces
         private PadRow[] AboutRows() =>
         [
             PadRow.Section(L10n.Get("About")),
-            new() { Label = L10n.Get("TakeTheTour"), Glyph = "", Detail = L10n.Get("TakeTheTourDescription"),
+            new() { Label = L10n.Get("TakeTheTour"), InFullScreen = true, Glyph = "", Detail = L10n.Get("TakeTheTourDescription"),
                 Invoke = Shell.RestartWelcomeTour },
             new() { Label = L10n.Get("ScarlettOnDiscord"), Glyph = "", Detail = L10n.Get("ScarlettOnDiscordDescription"),
                 Value = () => UpdateCheck.DiscordInvite.Replace("https://", ""),

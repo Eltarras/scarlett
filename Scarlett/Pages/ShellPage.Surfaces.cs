@@ -370,13 +370,21 @@ namespace Scarlett.Pages
 
         void IShellHost.OpenAddEmulated() => _addGame.OpenAddEmulated();
 
-        void IShellHost.OpenPanel(PadPanel panel) => Push(panel);
+        void IShellHost.OpenPanel(PadPanel panel)
+        {
+            if (_settings.Window != null) _settings.OpenPage(panel, panel.Title);
+            else Push(panel);
+        }
 
         void IShellHost.Confirm(PanelSide side, string question, string yes, Action action) => Confirm(side, question, yes, action);
 
         void IShellHost.ShowToast(string text, NoticeKind kind) => ShowToast(text, kind);
 
-        void IShellHost.HideToast() => _notice.Hide();
+        void IShellHost.HideToast()
+        {
+            _settings.Window?.HideNotice();
+            _notice.Hide();
+        }
 
         void IShellHost.OpenStorageToFreeSpace() => OpenStorageToFreeSpace();
         void IShellHost.OpenSteamAccount() => OpenSteamAccount();

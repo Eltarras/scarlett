@@ -97,7 +97,7 @@ namespace Scarlett.Surfaces
                 // Only with its note: a system button that isn't free has a line of its own there.
                 .. systemButton is { Free: false } ? [] : LeaveXboxModeRows(LivingRoomXboxRole.QuickAccess),
                 .. SystemButtonRows(systemButton),
-                new() { Label = L10n.Get("ArrangeTabs"), Glyph = GameMenuSurface.QuickTabsGlyph, OpensPage = true,
+                new() { Label = L10n.Get("ArrangeTabs"), InFullScreen = true, Glyph = GameMenuSurface.QuickTabsGlyph, OpensPage = true,
                     Detail = L10n.Get("ArrangeTabsDescription"),
                     Invoke = OpenTabsPage },
             ];

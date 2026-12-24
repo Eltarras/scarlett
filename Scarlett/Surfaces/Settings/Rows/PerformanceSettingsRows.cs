@@ -140,7 +140,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private PadRow BoostWaitsRow() => new()
         {
-            Label = L10n.Get("LimitsDontBoostYet"), Glyph = "\uE895",
+            Label = L10n.Get("LimitsDontBoostYet"), InFullScreen = true, Glyph = "\uE895",
             Detail = L10n.Get("LimitsDontBoostYetDescription"),
             Value = () => L10n.Get("UpdateNow"),
             Invoke = () => _controlSwitch.SwitchControl(null),
@@ -201,7 +201,7 @@ namespace Scarlett.Surfaces
             }
             return new()
             {
-                Label = L10n.Get("PerformanceControl"), Glyph = "\uE945",
+                Label = L10n.Get("PerformanceControl"), InFullScreen = true, Glyph = "\uE945",
                 Detail = DeviceProfile.IsLivingRoom ? PowerService.Oem(L10n.Get("PerformanceControlLivingRoom"))
                     : PowerService.UnavailableReason ?? PowerService.Oem(L10n.Get("PerformanceControlDescription")),
                 // Still switchable back to Armoury Crate on a device where Scarlett can't control power.

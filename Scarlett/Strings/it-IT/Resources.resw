@@ -12537,4 +12537,32 @@ Menu · M    View · V</value>
     <value>Non ci sono download in corso.</value>
     <comment>Scarlett's window on the desktop (WindowPage.Downloads)</comment>
   </data>
+  <data name="WindowFindSetting" xml:space="preserve">
+    <value>Trova un’impostazione</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowNoSettings" xml:space="preserve">
+    <value>Nessuna impostazione trovata. Prova con un’altra parola.</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowOpenFullScreen" xml:space="preserve">
+    <value>Apri a schermo intero</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowPageFullScreen" xml:space="preserve">
+    <value>Questa pagina si apre a schermo intero.</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowControllerButtons" xml:space="preserve">
+    <value>Pulsanti del controller</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowControllerButtonsDetail" xml:space="preserve">
+    <value>Scegli cosa fa ogni pulsante.</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="DesktopOrLivingRoomPC" xml:space="preserve">
+    <value>PC desktop o da salotto</value>
+    <comment>Settings → System → Device profile: a PC at a desk or a TV, not a handheld</comment>
+  </data>
 </root>

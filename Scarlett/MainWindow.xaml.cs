@@ -942,6 +942,7 @@ namespace Scarlett
             _shuttingDown = true;
             // First: the run is ending on purpose, however long the rest takes (Services.SafeStart).
             SafeStart.EndRun("Scarlett is closing");
+            CloseSettingsWindow();
             SettingsStore.Changed -= OnSettingsChanged;
             AllyButtons.Pressed -= OnAllyButtonPressed;
             AllyButtons.Held -= OnAllyButtonHeld;

@@ -6453,4 +6453,32 @@
     <value>No hay descargas en curso.</value>
     <comment>Scarlett's window on the desktop (WindowPage.Downloads)</comment>
   </data>
+  <data name="WindowFindSetting" xml:space="preserve">
+    <value>Buscar un ajuste</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowNoSettings" xml:space="preserve">
+    <value>No se encontraron ajustes. Prueba con otra palabra.</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowOpenFullScreen" xml:space="preserve">
+    <value>Abrir en pantalla completa</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowPageFullScreen" xml:space="preserve">
+    <value>Esta página se abre en pantalla completa.</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowControllerButtons" xml:space="preserve">
+    <value>Botones del mando</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowControllerButtonsDetail" xml:space="preserve">
+    <value>Elige qué hace cada botón.</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="DesktopOrLivingRoomPC" xml:space="preserve">
+    <value>PC de escritorio o de salón</value>
+    <comment>Settings → System → Device profile: a PC at a desk or a TV, not a handheld</comment>
+  </data>
 </root>

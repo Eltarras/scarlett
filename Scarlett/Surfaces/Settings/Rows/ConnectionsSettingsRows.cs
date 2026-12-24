@@ -93,7 +93,7 @@ namespace Scarlett.Surfaces
             if (devices == null) rows.Add(new PadRow { Label = L10n.Get("Checking"), Fact = true });
             else if (devices.Count == 0) rows.Add(new PadRow { Label = L10n.Get("NoPairedDevices"), Fact = true });
             else rows.AddRange(devices.Select(DeviceRow));
-            rows.Add(new PadRow { Label = L10n.Get("PairANewDevice"), Glyph = "\uE710", OpensPage = true, Invoke = _livingRoom.OpenBluetoothPage });
+            rows.Add(new PadRow { Label = L10n.Get("PairANewDevice"), InFullScreen = true, Glyph = "\uE710", OpensPage = true, Invoke = _livingRoom.OpenBluetoothPage });
             return rows.ToArray();
         }
 

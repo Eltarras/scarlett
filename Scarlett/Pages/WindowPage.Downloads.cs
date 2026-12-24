@@ -188,7 +188,7 @@ namespace Scarlett.Pages
             var main = DownloadButton(job.MainLabel, () => PressMain(job));
             var first = DownloadButton(L10n.Get("DownloadFirst"), () => { if (!Held()) DownloadManager.DownloadFirst(job); });
             var cancel = DownloadButton(L10n.Get("Cancel"), () => CancelOrRemove(job));
-            var freeSpace = DownloadButton(L10n.Get("FreeUpSpace") + "…", () => _openThere(shell => ((IShellHost)shell).OpenStorageToFreeSpace()));
+            var freeSpace = DownloadButton(L10n.Get("FreeUpSpace") + "…", _freeSpace);
             var buttons = new StackPanel
             {
                 Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center,

@@ -63,7 +63,7 @@ namespace Scarlett.Surfaces
             public PadPanel Page { get; } = page;
             public CoverGrid Grid { get; } = grid;
             /// <summary>The Settings view it was opened in; a rebuilt shell has another.</summary>
-            public SettingsView? View { get; } = settings.Active;
+            public ISettingsView? View { get; } = settings.Active;
             public PageLife Life { get; } = new(page, settings);
             public bool Open => Life.Open;
             public bool Loading { get; set; }

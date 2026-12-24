@@ -133,7 +133,7 @@ namespace Scarlett.Surfaces
         private bool _epicSigningIn;
 
         /// <summary>Runs one Epic sign-in method; on success closes the sign-in <paramref name="pages"/> that are still open.</summary>
-        private async void SignInEpicAsync(List<PadPanel> pages, SettingsView? settings, Action? after, Func<Task<bool>> signIn, string failure, Action? failed = null)
+        private async void SignInEpicAsync(List<PadPanel> pages, ISettingsView? settings, Action? after, Func<Task<bool>> signIn, string failure, Action? failed = null)
         {
             if (_epicSigningIn) return;
             _epicSigningIn = true;
@@ -168,7 +168,7 @@ namespace Scarlett.Surfaces
             finally { _epicSigningIn = false; }
         }
 
-        private void OpenEpicWebSignIn(List<PadPanel> pages, SettingsView? settings, Action? after)
+        private void OpenEpicWebSignIn(List<PadPanel> pages, ISettingsView? settings, Action? after)
         {
             var panel = new PadPanel(PanelSide.Full, "Epic Games", L10n.Get("SignInOnEpicsWebsite"), settingsRows: settings != null);
             panel.List.Visibility = Visibility.Collapsed;
@@ -181,7 +181,7 @@ namespace Scarlett.Surfaces
             _settings.OpenPage(panel, L10n.Get("SignInOnEpicsWebsite"), wide: true);
         }
 
-        private void OpenEpicCodeSignIn(List<PadPanel> pages, SettingsView? settings, Action? after)
+        private void OpenEpicCodeSignIn(List<PadPanel> pages, ISettingsView? settings, Action? after)
         {
             var codeBox = new PasswordBox
             {
@@ -220,9 +220,9 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Settings opened: whether an Epic account is signed in is checked again, and Settings' rows follow while its
-        /// panel (<paramref name="settings"/>) is still on top.
+        /// panel (<paramref name="settings"/>; null: its own window) is still on top.
         /// </summary>
-        internal async Task CheckEpicSignInAsync(PadPanel settings)
+        internal async Task CheckEpicSignInAsync(PadPanel? settings)
         {
             try
             {
