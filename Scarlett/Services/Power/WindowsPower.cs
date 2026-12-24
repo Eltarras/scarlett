@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 
 namespace Scarlett.Services.Power
@@ -88,8 +89,9 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// Scarlett has control: the balance of every power mode becomes the player's choice, or the device's default, in place
-        /// of what the software before it left there (a Legion Go 2's Balanced was at 0, its default 20 plugged in). Not
-        /// where the balance isn't shown. The mode itself is the player's and stays.
+        /// of what the software before it left there (a Legion Go 2's Balanced was at 0, its default 20 plugged in), which is
+        /// remembered. Only as control changes hands: who gave it to Scarlett earlier keeps the balances they have. Not where
+        /// the balance isn't shown. The mode itself is the player's and stays.
         /// </summary>
         public static void Settle() => Try("settling EPP", () =>
         {
@@ -97,19 +99,15 @@ namespace Scarlett.Services.Power
             lock (Gate)
             {
                 var (any, all) = Schemes.Settle(WindowsPowerRules.ToSettle(ActivePlan()));
-                SettingsStore.Data.EppSettled = all;
-                SettingsStore.Save();
-                if (any) CpuBoost.ReapplySoon();
+                if (any)
+                {
+                    SettingsStore.Save();
+                    CpuBoost.ReapplySoon();
+                }
                 DebugLogger.Log($"[WindowsPower] balances {(any ? "set to the choices and defaults" : "as chosen or default already")}{(all ? "" : ", not all taken")}");
                 return any;
             }
         });
-
-        /// <summary><see cref="Settle"/> once for who gave Scarlett control before it did that: at the start (UI thread).</summary>
-        public static void SettleOnce()
-        {
-            if (PowerService.ScarlettControl && !SettingsStore.Data.EppSettled) Settle();
-        }
 
         /// <summary>Whether the EPP in use for a power source isn't its default, whoever changed it (<see cref="ResetEpp"/>).</summary>
         public static bool EppDiffers(PowerSource source) => Try("comparing EPP", () => Scheme(source) is Guid at && Schemes.Differs(at, Plugged(source)));
@@ -198,9 +196,17 @@ namespace Scarlett.Services.Power
             try { return work(); }
             catch (Exception ex)
             {
-                DebugLogger.Log($"[WindowsPower] {what} failed: {ex.Message}");
+                LogOnce($"{what} failed: {ex.Message}");
                 return failed;
             }
+        }
+
+        private static readonly ConcurrentDictionary<string, byte> _logged = new();
+
+        /// <summary>For what is read again and again (the Command Center's state every second): each line only once.</summary>
+        internal static void LogOnce(string line)
+        {
+            if (_logged.TryAdd(line, 0)) DebugLogger.Log("[WindowsPower] " + line);
         }
 
         [DllImport("powrprof.dll")] private static extern uint PowerGetUserConfiguredACPowerMode(out Guid mode);

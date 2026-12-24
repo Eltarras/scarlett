@@ -9,8 +9,8 @@ namespace Scarlett.Services.Power
     /// calls behind it. A processor with two kinds of core has an EPP for each, by efficiency class (the highest is the
     /// fastest): one choice goes to all of them, as the slower ones alone would leave the cores games lean on as they were
     /// (measured on a Ryzen Z2 Extreme, 3 fast and 5 compact cores: each kind follows its own EPP only). <c>before</c> is
-    /// ScarlettSettingsData.EppBefore, the values from before Scarlett's first change; <c>chosen</c> is EppChosen, the
-    /// player's choices. The caller holds its lock and saves afterwards.
+    /// ScarlettSettingsData.EppBefore, the values Scarlett found and replaced; <c>chosen</c> is EppChosen, the player's
+    /// choices. The caller holds its lock and saves afterwards.
     /// </summary>
     internal sealed class EppSchemes
     {
@@ -64,8 +64,9 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// What other software left behind goes, on both power sources: each scheme gets the player's choice, or without one
-        /// the device's default. A scheme whose default isn't known stays as it is. Says whether anything was written, and
-        /// whether Windows took all of it.
+        /// the device's default. A scheme whose default isn't known stays as it is. What was there is kept as the value from
+        /// before Scarlett, as it may have been set on purpose. Says whether anything was written, and whether Windows took
+        /// all of it.
         /// </summary>
         public (bool Any, bool All) Settle(IEnumerable<Guid> schemes)
         {
@@ -76,13 +77,11 @@ namespace Scarlett.Services.Power
                     int? choice = _chosen.TryGetValue(ChoiceKey(scheme, plugged), out int chosen) ? chosen : null;
                     foreach (int cores in _classes)
                     {
-                        if (_read(scheme, plugged, cores) is not int now || (choice ?? Default(scheme, plugged, cores)) is not int epp) continue;
-                        if (now != epp)
-                        {
-                            any = true;
-                            if (!Write(scheme, plugged, cores, epp)) { all = false; continue; }
-                        }
-                        if (choice == null) _before.Remove(WindowsPowerRules.Key(scheme, plugged, cores));
+                        if (_read(scheme, plugged, cores) is not int now || (choice ?? Default(scheme, plugged, cores)) is not int epp || now == epp) continue;
+                        any = true;
+                        // In place of one kept from an earlier time: this is what the software before Scarlett left now.
+                        if (Write(scheme, plugged, cores, epp)) _before[WindowsPowerRules.Key(scheme, plugged, cores)] = now;
+                        else all = false;
                     }
                 }
             return (any, all);

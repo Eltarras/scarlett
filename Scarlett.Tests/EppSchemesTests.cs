@@ -104,10 +104,35 @@ namespace Scarlett.Tests
             Assert.Equal(windows.Defaults, windows.Values.Where(v => v.Key.Item1 != Silent).ToDictionary(v => v.Key, v => v.Value));
             Assert.Equal(new[] { 60, 60 }, windows.Of(Silent, plugged: true));
             Assert.Equal(5, windows.Writes); // only what was elsewhere
-            Assert.Empty(windows.Before);
+            // What was there is remembered, as it may have been set on purpose.
+            var found = new Dictionary<string, int> { [WindowsPowerRules.Key(Mode, plugged: true, 1)] = 100 };
+            foreach (bool plugged in new[] { false, true })
+                foreach (int cores in new[] { 0, 1 }) found[WindowsPowerRules.Key(Balanced, plugged, cores)] = 0;
+            Assert.Equal(found, windows.Before);
             Assert.Empty(windows.Chosen);
             Assert.Equal((false, true), epp.Settle(AllModes));
             Assert.Equal(5, windows.Writes);
+            Assert.Equal(found, windows.Before);
+        }
+
+        [Fact]
+        public void TakingControlAgainRemembersWhatWasThereThisTime()
+        {
+            var windows = Windows.LegionGo2().Has(Balanced, 0, 0);
+            var epp = windows.With(0, 1);
+            string slower = WindowsPowerRules.Key(Balanced, plugged: true), faster = WindowsPowerRules.Key(Balanced, plugged: true, 1);
+            Assert.Equal((true, true), epp.Settle(AllModes));
+            Assert.True(epp.Set(Balanced, plugged: true, 35));
+            Assert.Equal(0, windows.Before[faster]); // the first one, not Scarlett's own in between
+            windows.Has(Balanced, 70, 65); // the other tool had the device again, set by hand this time
+            Assert.Equal((true, true), epp.Settle(AllModes));
+            Assert.Equal(new[] { 35, 35 }, windows.Of(Balanced, plugged: true));
+            Assert.Equal((70, 65), (windows.Before[slower], windows.Before[faster]));
+            // One Windows turns down is still there, so there is nothing to remember in place of the earlier one.
+            windows.Has(Balanced, 50, 50);
+            windows.Refuses.Add((Balanced, true, 1));
+            Assert.Equal((true, false), epp.Settle(AllModes));
+            Assert.Equal((50, 65), (windows.Before[slower], windows.Before[faster]));
         }
 
         [Fact]
@@ -145,7 +170,7 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void ADefaultWindowsTurnsDownIsSaidSoItIsTriedAgain()
+        public void ADefaultWindowsTurnsDownIsSaidAndTheRestAreSet()
         {
             var windows = Windows.LegionGo2().Has(Balanced, 0, 0);
             var epp = windows.With(0, 1);

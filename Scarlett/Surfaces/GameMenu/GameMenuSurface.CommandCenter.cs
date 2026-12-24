@@ -216,7 +216,7 @@ namespace Scarlett.Surfaces
                 GameMenuViewModel.ChargeLimitTile => new("", L10n.Get("ChargeLimit"), MenuChargeLimitLabel, ("80%", null), Toggle: MenuCycleChargeLimit),
                 GameMenuViewModel.OverlayPositionTile => new("", L10n.Get("OverlayPosition"), MenuOverlayPositionName, (L10n.Get("TopRight"), null),
                     Enabled: MenuOverlayShowing, Toggle: MenuPickOverlayPosition),
-                GameMenuViewModel.WindowsModeTile => new("\uE945", L10n.Get("WindowsPowerMode"), MenuWindowsModeLabel, (L10n.Get("WindowsPowerModeBalanced"), null),
+                GameMenuViewModel.WindowsModeTile => new("\uE945", L10n.Get("WindowsPower"), MenuWindowsModeLabel, (L10n.Get("WindowsPowerModeBalanced"), null),
                     Enabled: st => MenuWindowsPowerHeld(st) == null, Toggle: MenuCycleWindowsMode),
                 GameMenuViewModel.CpuGpuBalanceTile => new("\uE9D9", L10n.Get("CpuGpuBalance"), MenuBalanceLabel, (WindowsPowerRules.Split(50), 0.5),
                     Fraction: MenuBalanceShare, Enabled: st => MenuBalanceShare(st) != null, Grab: MenuStepBalance),

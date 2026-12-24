@@ -3863,6 +3863,8 @@ namespace Scarlett.Surfaces
             content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             content.Children.Add(head);
+            // A name on two lines takes the gaps' room: with them the value's lower edge was cut off.
+            head.SizeChanged += (_, e) => content.RowSpacing = e.NewSize.Height > 2 * TypeRamp.BodySmall ? 0 : 4;
             Grid.SetRow(valueRow, 2);
             content.Children.Add(valueRow);
             if (note && !bar)

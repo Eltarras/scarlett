@@ -350,7 +350,6 @@ namespace Scarlett.Services.Power
             FrameLimit.Start();
             FrameLimiter.GameLimiter.Start(dispatcher); // does nothing while its switch is off
             if (!HardwareSupported) return;
-            dispatcher.TryEnqueue(DispatcherQueuePriority.Low, WindowsPower.SettleOnce);
             _timer = dispatcher.CreateTimer();
             _timer.Interval = TimeSpan.FromSeconds(2);
             _timer.Tick += (_, _) => { Tick(); WatchLimit(); };

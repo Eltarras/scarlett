@@ -25,7 +25,7 @@ namespace Scarlett.Services.Power
                 var adapters = Adapters();
                 _found = WindowsPowerRules.SharesPower(adapters);
                 _askAgainAt = Environment.TickCount64 + 60_000;
-                DebugLogger.Log($"[WindowsPower] integrated graphics: {(_found ? "yes" : "no")} ({(adapters == null ? "Windows didn't say" : $"{adapters.Count} adapters")})");
+                WindowsPower.LogOnce($"integrated graphics: {(_found ? "yes" : "no")} ({(adapters == null ? "Windows didn't say" : $"{adapters.Count} adapters")})");
                 return _found;
             }
         }
@@ -69,7 +69,7 @@ namespace Scarlett.Services.Power
             }
             catch (Exception ex)
             {
-                DebugLogger.Log($"[WindowsPower] reading the graphics adapters failed: {ex.Message}");
+                WindowsPower.LogOnce($"reading the graphics adapters failed: {ex.Message}");
                 return null;
             }
             finally
