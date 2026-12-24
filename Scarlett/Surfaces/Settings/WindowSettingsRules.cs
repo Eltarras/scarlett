@@ -35,6 +35,9 @@ namespace Scarlett.Surfaces
             : invokes ? SettingControl.Press
             : SettingControl.None;
 
+        /// <summary>A card's control goes under its words: it is wide, and would leave them a thin column beside it.</summary>
+        internal static bool Under(double room, double control) => control > 120 && room - control < 260;
+
         /// <summary>Every word of the search is in the row's label, its description or its category's name, whatever its case or accents.</summary>
         internal static bool Matches(string search, string label, string? detail, string category)
         {

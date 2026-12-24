@@ -43,6 +43,14 @@ namespace Scarlett.Tests
             Assert.False(WindowSettingsRules.Matches("juego", "Energía", null, "Sistema"));
         }
 
+        [Theory]
+        [InlineData(660, 245, false)] // the size it opens at
+        [InlineData(390, 245, true)]  // the smallest
+        [InlineData(300, 60, false)]  // a switch stays beside them
+        [InlineData(double.PositiveInfinity, 245, false)]
+        public void AWideControlGoesUnderWordsWithTooLittleRoom(double room, double control, bool under) =>
+            Assert.Equal(under, WindowSettingsRules.Under(room, control));
+
         [Fact]
         public void TheWayToAPageEndsBeforeOneNoRowOpened()
         {

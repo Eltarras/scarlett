@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices.WindowsRuntime;
 using System.Threading.Tasks;
+using Windows.Foundation;
 using Windows.System;
 
 namespace Scarlett.Pages
@@ -227,15 +228,7 @@ namespace Scarlett.Pages
             }
 
             var control = WindowSettingsRules.ControlOf(row.InFullScreen, row.Fact, row.IsSwitch, row.IsPicker, row.Fraction != null, row.Adjust != null, row.Invoke != null);
-            var grid = new Grid
-            {
-                MinHeight = 36,
-                ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition(), new ColumnDefinition { Width = GridLength.Auto } },
-            };
-            if (row.IconOf != null) grid.Children.Add(Icon(row.IconOf, row.Glyph));
-
-            var words = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
-            Grid.SetColumn(words, 1);
+            var words = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
             var label = Words(TypeRamp.BodySmall, Palette.Text, strong: !row.Fact);
             label.Text = row.Label;
             words.Children.Add(label);
@@ -244,11 +237,8 @@ namespace Scarlett.Pages
             if (row.Chips is { Count: > 0 }) words.Children.Add(Chips(row));
             if (row.Note != null) Says(words, Words(TypeRamp.Label, Palette.TextSecondary), row.Note);
             if (row.Blocked != null) Says(words, Words(TypeRamp.Label, Palette.Warning), row.Blocked);
-            grid.Children.Add(words);
 
             var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(right, 2);
-            grid.Children.Add(right);
             if (row.Busy is { } busy)
             {
                 var ring = new ProgressRing { Width = 16, Height = 16 };
@@ -266,7 +256,7 @@ namespace Scarlett.Pages
             AddControl(line, control, right);
 
             ContentControl card = control == SettingControl.Press ? new Button() : new ContentControl { IsTabStop = false };
-            card.Content = grid;
+            card.Content = new CardLine(row.IconOf != null ? Icon(row.IconOf, row.Glyph) : null, words, right) { MinHeight = 36 };
             card.Tag = row;
             card.HorizontalAlignment = HorizontalAlignment.Stretch;
             card.HorizontalContentAlignment = HorizontalAlignment.Stretch;
@@ -296,6 +286,55 @@ namespace Scarlett.Pages
                 if (drawn.Opacity != opacity) drawn.Opacity = opacity;
             });
             return drawn;
+        }
+
+        /// <summary>A card's icon, words and control in a line; a wide control goes under the words where they would get too little room.</summary>
+        private sealed partial class CardLine : Panel
+        {
+            private const double Gap = 14, UnderGap = 8;
+            private readonly UIElement? _icon;
+            private readonly UIElement _words, _control;
+            private bool _under;
+
+            public CardLine(UIElement? icon, UIElement words, UIElement control)
+            {
+                (_icon, _words, _control) = (icon, words, control);
+                if (icon != null) Children.Add(icon);
+                Children.Add(words);
+                Children.Add(control);
+            }
+
+            private double Left => _icon?.DesiredSize.Width ?? 0;
+            private double Beside => _control.DesiredSize.Width is > 0 and var width ? width + Gap : 0;
+
+            protected override Size MeasureOverride(Size room)
+            {
+                _icon?.Measure(room);
+                _control.Measure(room);
+                _under = WindowSettingsRules.Under(room.Width - Left, _control.DesiredSize.Width);
+                _words.Measure(new Size(Math.Max(0, room.Width - Left - (_under ? 0 : Beside)), double.PositiveInfinity));
+                double high = _under ? _words.DesiredSize.Height + UnderGap + _control.DesiredSize.Height : Math.Max(_words.DesiredSize.Height, _control.DesiredSize.Height);
+                double wide = double.IsInfinity(room.Width) ? Left + _words.DesiredSize.Width + Beside : room.Width;
+                return new Size(wide, Math.Max(high, _icon?.DesiredSize.Height ?? 0));
+            }
+
+            protected override Size ArrangeOverride(Size size)
+            {
+                double left = Left, control = _control.DesiredSize.Width;
+                _icon?.Arrange(new Rect(0, 0, left, size.Height));
+                if (_under)
+                {
+                    double words = _words.DesiredSize.Height;
+                    _words.Arrange(new Rect(left, 0, Math.Max(0, size.Width - left), words));
+                    _control.Arrange(new Rect(left, words + UnderGap, Math.Min(control, Math.Max(0, size.Width - left)), _control.DesiredSize.Height));
+                }
+                else
+                {
+                    _words.Arrange(new Rect(left, 0, Math.Max(0, size.Width - left - Beside), size.Height));
+                    _control.Arrange(new Rect(Math.Max(0, size.Width - control), 0, control, size.Height));
+                }
+                return size;
+            }
         }
 
         private void AddAction(Line line, Panel into, Func<string?>? label, Action? run)
