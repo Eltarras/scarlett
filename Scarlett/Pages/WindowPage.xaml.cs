@@ -82,7 +82,7 @@ namespace Scarlett.Pages
             _searchSoon = DispatcherQueue.CreateTimer();
             _searchSoon.Interval = TimeSpan.FromMilliseconds(120);
             _searchSoon.IsRepeating = false;
-            _searchSoon.Tick += (_, _) => FillGames();
+            _searchSoon.Tick += OnSearchSoon;
 
             // A controller moves nothing in the window: Windows hands its buttons to XAML as keys of their own.
             AddHandler(PreviewKeyDownEvent, new KeyEventHandler(OnPreviewKey), true);
@@ -97,12 +97,16 @@ namespace Scarlett.Pages
             Fill();
         }
 
+        private void OnSearchSoon(Microsoft.UI.Dispatching.DispatcherQueueTimer timer, object args) => FillGames();
+
         /// <summary>The page goes for good: everything outside it that would keep it is let go of, and its pictures.</summary>
         internal void Close()
         {
             if (_closed) return;
             _closed = true;
+            // A timer and a page that hold each other are never collected: its Tick is let go of, not only stopped.
             _searchSoon.Stop();
+            _searchSoon.Tick -= OnSearchSoon;
             LibraryService.Changed -= LibraryChanged;
             PlayStats.Changed -= LibraryChanged;
             _session.LibraryFeed.OwnedChanged -= LibraryChanged;

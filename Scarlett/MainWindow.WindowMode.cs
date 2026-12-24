@@ -12,6 +12,7 @@ using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using Windows.Graphics;
 using Windows.System;
 
@@ -143,6 +144,30 @@ namespace Scarlett
             ShowShell(tab);
             App.ForceForeground();
             DebugLogger.Log("[Window] full screen");
+            _ = TidyAfterWindow();
+        }
+
+        private const int TidyAfterMs = 3000;
+
+        /// <summary>
+        /// What the window's page used is given back once full screen is up, not whenever memory next runs short. In the
+        /// background, as in ShellPage.TrimForRest: a blocking collection would stop the controller and the keyboard hooks.
+        /// </summary>
+        private static async Task TidyAfterWindow()
+        {
+            await Task.Delay(TidyAfterMs);
+            if (WindowMode.Active) return;
+            await Task.Run(async () =>
+            {
+                // Twice: the page's controls let go of what they hold only once the first round has finished them.
+                for (int round = 0; round < 2; round++)
+                {
+                    int done = GC.CollectionCount(2);
+                    GC.Collect(2, GCCollectionMode.Forced, blocking: false, compacting: false);
+                    for (int i = 0; i < 100 && GC.CollectionCount(2) == done; i++) await Task.Delay(50);
+                    GC.WaitForPendingFinalizers();
+                }
+            });
         }
 
         /// <summary>Full screen, then a game's page there.</summary>
