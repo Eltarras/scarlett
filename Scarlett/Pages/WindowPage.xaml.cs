@@ -219,7 +219,8 @@ namespace Scarlett.Pages
                 : (Safely(collection, () => collection.Value.List(new LibraryQuery(search, LibrarySort.Alphabetical, sorted ? _store : null)), null)?.Tiles ?? []).Select(tile => tile.Tag);
             var games = WindowLibrary.Sort(tags.Select(tag => Game(tag)).OfType<WindowGame>(), game => game.Line, column, descending);
 
-            string? picked = (GamesView.SelectedItem as WindowGame)?.Key;
+            // Only the view that was last filled has a pick, so it goes along from the list to the covers and back.
+            string? picked = ((GamesList.SelectedItem ?? GamesCovers.SelectedItem) as WindowGame)?.Key;
             var view = GamesView;
             (ReferenceEquals(view, GamesList) ? (ListViewBase)GamesCovers : GamesList).ItemsSource = null;
             view.ItemsSource = games;
@@ -334,6 +335,7 @@ namespace Scarlett.Pages
             }
             ShowCovers(covers);
             FillGames();
+            if (GamesView.SelectedItem is { } picked) GamesView.ScrollIntoView(picked);
         }
 
         private void ShowCovers(bool covers)
