@@ -295,6 +295,9 @@ namespace Scarlett.Services.Sleep
             _cancel?.Cancel();
         }
 
+        /// <summary>The device stays up for downloads now, or is about to: nobody is using it.</summary>
+        internal static bool InDownloadMode => !_previewing && Current is (State.DownloadIntro or State.DownloadCountdown or State.DownloadDark);
+
         private static IReadOnlyList<DownloadJob> ActiveJobs() => DownloadManager.ActiveJobs.ToList();
 
         private static bool DownloadsWorking() => SleepModeDecision.IsDownloadMode(DownloadManager.WorkStates.Select(state => state.ToString()));
@@ -331,6 +334,7 @@ namespace Scarlett.Services.Sleep
             // The Hibernate setting plans this sleep now, while the animation runs: the battery as it is, the timeout
             // into the plans. Download mode can be hours long, so there it is planned when the sleep itself comes.
             var hibernate = download ? null : Hibernation.PrepareAsync();
+            QuickLaunch.End("the device is going to sleep"); // before anything is frozen
             Current = download ? State.DownloadIntro : State.SleepAnimating;
             // The sleep screens belong to the power button and B: a tap on the controller's touchpad is a click that takes
             // the screen from them, and the performance overlay would then come up over the dark screen.
@@ -652,7 +656,9 @@ namespace Scarlett.Services.Sleep
                     await Task.WhenAny(changed.Task, Task.Delay(QueueRecheck));
                 cancel.ThrowIfCancellationRequested();
             }
-            DebugLogger.Log("[Sleep] downloads finished: going to sleep");
+            var stopped = ActiveJobs();
+            DebugLogger.Log(stopped.Count == 0 ? "[Sleep] downloads finished: going to sleep"
+                : $"[Sleep] nothing left that can go on by itself: going to sleep ({string.Join(", ", stopped.Select(job => $"{job.Title}: {job.State} {job.Progress:P0}"))})");
             await LeaveBeforeSleepAsync(holdControls, cancel);
             return false;
         }

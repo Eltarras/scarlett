@@ -51,6 +51,18 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AGameThatNeedsAnUpdateOpensItsPageInstead()
+        {
+            Assert.False(GamePress.Starts(GameRunState.Closed, StartsIt, needsUpdate: true));
+            Assert.Equal("Open", GamePress.Label(Game("a"), GameRunState.Closed, StartsIt, needsUpdate: true));
+            // An open one is returned to all the same.
+            Assert.Equal("Resume", GamePress.Label(Game("a"), GameRunState.Suspended, StartsIt, needsUpdate: true));
+            var game = Game("a");
+            Assert.Null(GamePress.Starting(Entry(game), _ => GameRunState.Closed, StartsIt, g => g == game));
+            Assert.Same(game, GamePress.Starting(Entry(game), _ => GameRunState.Closed, StartsIt, _ => false));
+        }
+
+        [Fact]
         public void OptionsSaysResumeForASuspendedGame()
         {
             Assert.Equal("Resume", GamePress.OptionsLabel(Game("a"), GameRunState.Suspended));

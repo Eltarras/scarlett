@@ -6,14 +6,15 @@ using System.Linq;
 namespace Scarlett.Services
 {
     /// <summary>What <see cref="TrackpadStartGate"/> goes by, read at one moment. Null: not known (yet), which counts as no.</summary>
-    /// <param name="Chosen">Settings → Controller → Quicker trackpad.</param>
+    /// <param name="Chosen">Settings → Controller → Quicker trackpad, or for counting unwanted touches the palm rejection switch.</param>
     /// <param name="Device">The handheld's id ("legion-go-2").</param>
     /// <param name="ScarlettScreen">One of Scarlett's own screens is in front (a menu over a game included).</param>
     /// <param name="DesktopControls">Desktop controls are on for what is in front.</param>
     /// <param name="FrontIsAdministrator">What is in front runs as administrator.</param>
+    /// <param name="Feature">Which of the two is asked about: Quicker trackpad, or counting for palm rejection.</param>
     /// <param name="AntiCheat">A game with anti-cheat, or one that can't be told, is running or in front.</param>
     internal readonly record struct TrackpadStartFacts(bool Chosen, UpdateChannel Channel, string? Device, bool ScarlettScreen,
-        bool DesktopControls, bool? FrontIsAdministrator, bool? AntiCheat);
+        bool DesktopControls, bool? FrontIsAdministrator, bool? AntiCheat, ExperimentalFeature Feature = ExperimentalFeature.QuickerTrackpad);
 
     /// <summary>
     /// Where Quicker trackpad (<see cref="TrackpadStartRules"/>) sends movement: on a Legion Go 2, over Scarlett's own
@@ -29,12 +30,12 @@ namespace Scarlett.Services
         internal static bool IsPad(uint vendor, uint product) => vendor == 0x17EF && product is >= 0x61EB and <= 0x61EE;
 
         /// <summary>Whether the setting is there at all: the Experimental channel, on a Go 2.</summary>
-        internal static bool Offered(UpdateChannel channel, string? device) =>
-            device == Go2 && ExperimentalFeatures.IsOn(ExperimentalFeature.QuickerTrackpad, channel);
+        internal static bool Offered(UpdateChannel channel, string? device, ExperimentalFeature feature = ExperimentalFeature.QuickerTrackpad) =>
+            device == Go2 && ExperimentalFeatures.IsOn(feature, channel);
 
         /// <summary>The part that is known at once; only then are the last two facts worth finding out.</summary>
         internal static bool Here(TrackpadStartFacts facts) =>
-            facts.Chosen && Offered(facts.Channel, facts.Device) && (facts.ScarlettScreen || facts.DesktopControls);
+            facts.Chosen && Offered(facts.Channel, facts.Device, facts.Feature) && (facts.ScarlettScreen || facts.DesktopControls);
 
         /// <summary>Whether movement may be sent now.</summary>
         internal static bool On(TrackpadStartFacts facts) => Why(facts) == null;
@@ -42,7 +43,7 @@ namespace Scarlett.Services
         /// <summary>Why not, for the log; null when it may.</summary>
         internal static string? Why(TrackpadStartFacts facts) =>
             !facts.Chosen ? "switched off"
-            : !Offered(facts.Channel, facts.Device) ? "not offered here"
+            : !Offered(facts.Channel, facts.Device, facts.Feature) ? "not offered here"
             : !Here(facts) ? "neither Scarlett nor desktop controls"
             : facts.FrontIsAdministrator != false ? "the program in front runs as administrator, or can't be told"
             : facts.AntiCheat != false ? "a game with anti-cheat is running, or can't be told"

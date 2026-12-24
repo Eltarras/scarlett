@@ -58,6 +58,10 @@ namespace Scarlett.Surfaces
         public required Border PresetButton;
         public required TextBlock PresetButtonText;
         public required StackPanel HeroStats;
+        public required StackPanel HomeMediaPart;
+        public required TextBlock HomeMediaLabel;
+        public required ScrollViewer HomeMediaScroll;
+        public required StackPanel HomeMediaItems;
         public required StackPanel QrDock;
         public required TextBlock QrDockInfo;
         public required ScrollViewer QrDockScroll;
@@ -103,6 +107,8 @@ namespace Scarlett.Surfaces
         private readonly IShellHost _host;
         private readonly HomeFeed _feed;
         private readonly FriendsFeed _friends;
+        private readonly GameMediaSource _mediaSource;
+        private readonly OpenMediaViewer _openMedia;
         private readonly HomeViewModel _model;
         private readonly HomeParts _ui;
 
@@ -160,6 +166,9 @@ namespace Scarlett.Surfaces
         private double _tileScale = 1, _focusScale = 1, _rowBaseHeight = RowBaseHeight;
         private int? _focusAnchor;
         private bool _showFocusTitle;
+        /// <summary>Where the row's labels go, and their top edge in the row (0 above the tiles).</summary>
+        private PlanRowLabels _quickResumeLabels;
+        private double _rowLabelsTop;
         private TextBlock? _focusTitle;
         private Rect _ringTo, _ringRest;
         private double _ringScroll;
@@ -225,19 +234,22 @@ namespace Scarlett.Surfaces
         private bool _rowAway;
         private bool _dockSizeHooked;
 
-        public HomeSurface(IShellHost host, HomeFeed feed, FriendsFeed friends, ContributionRegistry registry, HomeParts ui, Plugins.PluginHost plugins)
+        public HomeSurface(IShellHost host, HomeFeed feed, FriendsFeed friends, ContributionRegistry registry, GameMediaSource media, OpenMediaViewer openMedia, HomeParts ui, Plugins.PluginHost plugins)
         {
             _host = host;
             _plugins = plugins;
             _feed = feed;
             _friends = friends;
+            _mediaSource = media;
+            _openMedia = openMedia;
             _ui = ui;
             // Home's own shelves (home.shelf); the model and the strip ask the registry which of them show. Plugins' shelves are
             // on the same point (the session's registry keeps them across a rebuild); the row follows when they change.
             HomeShelves.Register(registry);
             host.Lifetime.On(() => plugins.ShelvesChanged += Build, () => plugins.ShelvesChanged -= Build, "PluginHost.ShelvesChanged");
             _model = new HomeViewModel(HomeFeed.QuickResumeGames, () => LibraryService.Recent, () => SettingsStore.Data.RecentCount,
-                () => HomeFeed.Placement, registry, g => _ = PlayByStateAsync(g), CloseGameWithWarning, SuspendFromHome, host.OpenLibrary);
+                () => HomeFeed.Placement, registry, g => _ = PlayByStateAsync(g), CloseGameWithWarning, SuspendFromHome, host.OpenLibrary,
+                mediaPrevious: () => StepHomeMedia(-1), mediaNext: () => StepHomeMedia(1), mediaOpen: () => OpenHomeMediaAt(_homeMedia.SelectedIndex));
 
             // Set here rather than with x:Bind in XAML: x:Bind applies at Loading and would undo the running game's
             // green that UpdatePlayButton may already have set by then.
@@ -270,9 +282,12 @@ namespace Scarlett.Surfaces
                 LayoutHomeRow();
             };
             RowHost.Tapped += RowHost_Tapped;
+            // The second of two quick clicks, which Windows doesn't report as Tapped (QuickTaps): the tile has grown and moved
+            // under the pointer by now, so it is the one just selected that opens.
+            RowHost.DoubleTapped += (_, _) => { if (_rowTapSelected && _homePresenting) { _rowTapSelected = false; HomeInput(PadButton.A); } };
             RowHost.ManipulationStarted += RowHost_ManipulationStarted;
             RowHost.ManipulationDelta += RowHost_ManipulationDelta;
-            PlayButton.Tapped += (_, _) => HomeInput(PadButton.A);
+            PlayButton.Tapped += (_, _) => HeroInput(PadButton.A, 0); // the hero's game: with a Quick Resume card chosen that isn't the row's
             PresetButton.Tapped += (_, _) => OpenHeroPreset();
             // A game's preset changed (≡ Options, the game page, Command Center, Settings): the hero's line and button follow.
             Action presetsChanged = () => { if (_host.IsShowing(this)) UpdateHeroMeta(); };
@@ -348,6 +363,10 @@ namespace Scarlett.Surfaces
         private Border PlayButton => _ui.PlayButton;
         private TextBlock PlayLabel => _ui.PlayLabel;
         private Border OptionsButton => _ui.OptionsButton;
+        private StackPanel HomeMediaPart => _ui.HomeMediaPart;
+        private TextBlock HomeMediaLabel => _ui.HomeMediaLabel;
+        private ScrollViewer HomeMediaScroll => _ui.HomeMediaScroll;
+        private StackPanel HomeMediaItems => _ui.HomeMediaItems;
         private StackPanel HeroStats => _ui.HeroStats;
         private StackPanel QrDock => _ui.QrDock;
         private TextBlock QrDockInfo => _ui.QrDockInfo;
@@ -376,6 +395,7 @@ namespace Scarlett.Surfaces
 
         public bool HandleInput(PadButton b)
         {
+            if (HomeMediaInput(b)) return true;
             if (_layout != null) return LayoutInput(b);
             int hero = HeroPlace;
             if (hero >= 0) return HeroInput(b, hero);
@@ -421,10 +441,11 @@ namespace Scarlett.Surfaces
             _drawn = drawn;
             var plan = drawn?.Plan ?? HomeLayout.LastResort();
             _regions = new HomeRegions(plan);
-            Focus = FocusGraph.FromPlan(plan, start: _regions.Main,
+            UseMediaPart(plan);
+            Focus = FocusGraph.FromPlan(_homeMediaPart != null ? HomeLayout.WithMediaNavigation(plan) : plan, start: _regions.Main,
                 showing: id => _drawn?.Region(id) is not { } region || region.IsShowing,
                 holds: when => when.Feed != null && LayoutValues.Shows(when.Is, when.Not, _model.Read(when.Feed)),
-                places: id => id == _regions.Buttons ? HeroButtonCount : 1,
+                places: id => id == _regions.Buttons ? HeroButtonCount : id == _regions.Media ? _homeMedia.Items.Count : 1,
                 bounds: id => _drawn?.Region(id) is { } region ? LayoutBounds.Of(region.Element) : null,
                 empty: id => _drawn?.Region(id) is { IsEmpty: true });
         }
@@ -432,7 +453,12 @@ namespace Scarlett.Surfaces
         public void AddHints(List<(string Glyph, string Label)> hints)
         {
             Game? game;
-            if (StripHasCursor)
+            if (_regions.IsMedia(_host.Cursor(this).Region))
+            {
+                hints.Add(("A", L10n.Get("Open")));
+                game = HeroGame;
+            }
+            else if (StripHasCursor)
             {
                 hints.Add(("A", PlayLabel.Text));
                 game = _model.QuickResumeIndex < _model.QuickResume.Count ? _model.QuickResume[_model.QuickResumeIndex] : null;
@@ -456,6 +482,7 @@ namespace Scarlett.Surfaces
 
             RefreshStripRing();
             UpdateRowRing();
+            RefreshHomeMediaFocus();
             // Under another layout a region it draws itself shows the cursor itself: the main list's pick in its focused
             // state, a carousel or list of Quick Resume's games in the strip's place, a button's ring.
             if (_layout != null)
@@ -514,6 +541,7 @@ namespace Scarlett.Surfaces
                 _heroRequest++;
                 ShowHeroClip(null);
                 _qrClipPlayer?.Stop();
+                LookForHomeMediaAgain();
             }
         }
 
@@ -569,6 +597,7 @@ namespace Scarlett.Surfaces
             ((ImageBrush)HeroA.Background).ImageSource = null;
             ((ImageBrush)HeroB.Background).ImageSource = null;
             HeroLogo.Source = null;
+            DropHomeMedia();
             foreach (var slide in new[] { _framedFront, _framedBack })
                 if (slide != null) { HideAtOnce(slide); slide.Path = null; slide.Card.Background = null; }
         }
@@ -745,16 +774,27 @@ namespace Scarlett.Surfaces
             return tile;
         }
 
+        /// <summary>The last tap on the row only selected a tile.</summary>
+        private bool _rowTapSelected;
+
         private void RowHost_Tapped(object sender, TappedRoutedEventArgs e)
         {
+            _rowTapSelected = false;
             if (!_homePresenting) return;
             var at = e.GetPosition(RowHost);
             int index = TileAt(at);
             if (index < 0) return;
             // The library tile opens right away; game tiles select first, then launch on a second tap.
             if (_tiles[index].Game == null) { _model.Run(HomeViewModel.Select, index); _model.Run(HomeViewModel.OpenLibrary); }
-            else if (_model.Index == index) HomeInput(PadButton.A);
-            else { _model.Run(HomeViewModel.Select, index); OnHomeFocusChanged(); }
+            else if (_model.Index == index && !_model.HeroFromQuickResume) HomeInput(PadButton.A);
+            else
+            {
+                _model.Run(HomeViewModel.Select, index);
+                // From a Quick Resume card: the cursor comes to the row, or the hero would stay on the card's game.
+                if (_model.HeroFromQuickResume) _host.MoveCursor(_regions.Main);
+                OnHomeFocusChanged();
+                _rowTapSelected = true;
+            }
         }
 
         private static void CloseTile(HomeTile tile)
@@ -950,6 +990,7 @@ namespace Scarlett.Surfaces
         public void UpdateHero()
         {
             if (!_homePresenting) return;
+            UpdateHomeMedia();
             bool onGame = HeroGame != null;
             HeroSourcePill.Visibility = SettingsStore.Data.MinimalHomeUi || _heroPillHidden ? Visibility.Collapsed : Visibility.Visible;
             if (!onGame) ShowPlay(L10n.Get("OpenLibrary"), running: false);
@@ -1388,7 +1429,7 @@ namespace Scarlett.Surfaces
 
         private void UpdateRowHostHeight()
         {
-            if (!_showFocusTitle && _tileScale <= 1 && _tileScale * _focusScale <= 1)
+            if (!LabelsBelow && !_showFocusTitle && _tileScale <= 1 && _tileScale * _focusScale <= 1)
             {
                 RowHost.Height = _rowBaseHeight;
                 return;
@@ -1396,7 +1437,26 @@ namespace Scarlett.Surfaces
 
             double required = Math.Max(_compactTile.Height, _expandedTile.Height) + 2 * RingPad + CartridgeLift;
             if (_showFocusTitle) required += FocusTitleGap + FocusTitleHeight + RingPad;
+            if (LabelsBelow)
+            {
+                if (_model.Grouped) required += GroupedRowExtraHeight;
+                PlaceRowLabels(HomeRowLabels.TopBelow(RowTopAnchor, _compactTile.Height, _expandedTile.Height, CartridgeLift,
+                    _showFocusTitle ? FocusTitleGap + FocusTitleHeight : 0, RingPad));
+            }
             RowHost.Height = Math.Max(_rowBaseHeight, required);
+        }
+
+        /// <summary>The layout puts the row's labels below the tiles, which then hang from the row's top edge.</summary>
+        private bool LabelsBelow => _quickResumeLabels == PlanRowLabels.Bottom;
+
+        /// <summary>Puts every label of the row at <paramref name="top"/>; ones made later start there.</summary>
+        private void PlaceRowLabels(double top)
+        {
+            if (_rowLabelsTop == top) return;
+            _rowLabelsTop = top;
+            if (_qrLabel != null) Canvas.SetTop(_qrLabel, top);
+            if (_jumpLabel != null) Canvas.SetTop(_jumpLabel, top);
+            foreach (var label in _shelfLabels) Canvas.SetTop(label, top);
         }
 
         private HomeRowMotion RowMotion => _rowMotion ??= new HomeRowMotion(RowCanvas);
@@ -1538,7 +1598,8 @@ namespace Scarlett.Surfaces
         /// <summary>The common top anchor for resting and focused tiles in top-aligned mode.</summary>
         // Group labels add height above the bottom-placed row host. Offset by that same amount so the top
         // anchor remains at the same screen position when Quick Resume games or shelf groups appear.
-        private double RowTopAnchor => RingPad + Math.Max(0, RowHost.Height - RowBaseHeight);
+        // Labels below the tiles add their height underneath, so there the tiles stay at the row's top edge.
+        private double RowTopAnchor => LabelsBelow ? RingPad : RingPad + Math.Max(0, RowHost.Height - RowBaseHeight);
 
         private void UpdateFocusTitle(HomeRowMotion motion, bool rowHasCursor, int index, double focusLeft, double focusWidth)
         {
@@ -1758,6 +1819,8 @@ namespace Scarlett.Surfaces
                     },
                 };
                 _jumpLabel = new TextBlock { Text = L10n.Get("JumpBackIn"), FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, Foreground = heading, IsHitTestVisible = false };
+                Canvas.SetTop(_qrLabel, _rowLabelsTop);
+                Canvas.SetTop(_jumpLabel, _rowLabelsTop);
                 RowLabels.Children.Add(_qrLabel);
                 _qrLabel.SizeChanged += (_, _) => LayoutHomeRow();
                 RowLabels.Children.Add(_jumpLabel);
@@ -1767,6 +1830,12 @@ namespace Scarlett.Surfaces
             var vis = on ? Visibility.Visible : Visibility.Collapsed;
             _qrLabel.Visibility = _jumpLabel!.Visibility = vis;
             PlaceShelfGroups();
+            if (_quickResumeLabels == PlanRowLabels.Hidden)
+            {
+                // The groups and their gaps stay; only a plugin's shelf still has a label, and needs room for it.
+                _qrLabel.Visibility = _jumpLabel.Visibility = Visibility.Collapsed;
+                on = _model.ShelfGroups.Count > 0;
+            }
             UpdateJumpLabel();
             _rowBaseHeight = on ? RowBaseHeight + GroupedRowExtraHeight : RowBaseHeight;
             UpdateRowHostHeight();
@@ -1807,6 +1876,7 @@ namespace Scarlett.Surfaces
                         IsHitTestVisible = false, MaxWidth = 320, TextTrimming = TextTrimming.CharacterEllipsis,
                     };
                     made.SizeChanged += (_, _) => LayoutHomeRow();
+                    Canvas.SetTop(made, _rowLabelsTop);
                     RowLabels.Children.Add(made);
                     _shelfLabels.Add(made);
                 }
@@ -1958,11 +2028,13 @@ namespace Scarlett.Surfaces
                     },
                 };
                 int index = _qrCards.Count;
-                card.Tapped += (_, _) =>
+                card.OnTaps(() =>
                 {
-                    if (StripHasCursor && _model.QuickResumeIndex == index) StripActivate();
-                    else { _model.Run(HomeViewModel.QuickResumeSelect, index); _host.MoveCursor(CardsRegion); }
-                };
+                    if (StripHasCursor && _model.QuickResumeIndex == index) { StripActivate(); return false; }
+                    _model.Run(HomeViewModel.QuickResumeSelect, index);
+                    _host.MoveCursor(CardsRegion);
+                    return true;
+                });
                 _qrCards.Add((g, card));
                 if (sheet != null && sheetBrush != null) _qrClips[card] = (thumb, sheetBrush, sheet);
                 _qrStates.Add(state);
@@ -2287,18 +2359,18 @@ namespace Scarlett.Surfaces
                     await _host.ResumeSuspendedAsync(g); // suspends the game running behind Home first, when Settings say so
                     break;
                 default:
-                    if (GamePress.Starts(GameRunState.Closed, SettingsStore.Data)) _host.StartGame(g);
+                    if (GamePress.Starts(GameRunState.Closed, SettingsStore.Data, Services.Updates.GameUpdates.NeedsUpdate(g))) _host.StartGame(g);
                     else _host.OpenGame(g);
                     break;
             }
         }
 
-        /// <summary>The hero's main button follows the focused game's state.</summary>
-        private void UpdatePlayButton()
+        /// <summary>The hero's main button says what A does with the focused game.</summary>
+        internal void UpdatePlayButton()
         {
             if (HeroGame is not Game g) return;
             var state = HomeFeed.RunState(g);
-            ShowPlay(L10n.Get(GamePress.Label(g, state, SettingsStore.Data)), running: state == GameRunState.Running);
+            ShowPlay(L10n.Get(GamePress.Label(g, state, SettingsStore.Data, Services.Updates.GameUpdates.NeedsUpdate(g))), running: state == GameRunState.Running);
         }
 
         /// <summary>
@@ -2369,7 +2441,9 @@ namespace Scarlett.Surfaces
             var row = HomeRow(arranged.Layout?.Plan);
             _tileScale = row?.TileScale ?? 1;
             _focusScale = row?.FocusScale ?? 1;
-            _tileAlignTop = row?.TileAlignTop == true;
+            _quickResumeLabels = row?.QuickResumeLabels ?? PlanRowLabels.Top;
+            if (!LabelsBelow) PlaceRowLabels(0);
+            _tileAlignTop = row?.TileAlignTop == true || LabelsBelow;
             _focusAnchor = row?.FocusAnchor;
             _showFocusTitle = row?.ShowFocusTitle == true;
             UseRegions(arranged.Layout);
@@ -2449,7 +2523,11 @@ namespace Scarlett.Surfaces
                     if (tile >= 0 && tile != _model.Index) _model.Run(HomeViewModel.Select, tile);
                 }
             }
-            if (region != _regions.Buttons || place >= Focus.Places(region)) place = 0;
+            if (region == _regions.Media)
+            {
+                if (!_homeMedia.Select(place)) place = 0;
+            }
+            else if (region != _regions.Buttons || place >= Focus.Places(region)) place = 0;
             return new FocusSpot(false, region, place);
         }
 
