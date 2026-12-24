@@ -3627,20 +3627,24 @@
     <comment>Line under Fast boost</comment>
   </data>
   <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
-    <value>Experimental. What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. On battery, a level left as Lenovo has it runs in Lenovo's own mode, with its boost and its power button color. Everything else runs in Lenovo's Custom mode, and the power button shows purple. Change a level below to set its watts.</value>
+    <value>Experimental. What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. A level left as Lenovo has it runs in Lenovo's own mode, with its boost and its power button color. Plugged in, that mode can use more than the watts shown. Everything else runs in Lenovo's Custom mode, and the power button shows purple. Change a level below to set its watts.</value>
     <comment>LegionPowerLevels.cs — under the Power levels row (original Legion Go, Go S)</comment>
   </data>
   <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
-    <value>What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. On battery, a level left as Lenovo has it runs in Lenovo's own mode, with its boost and its power button color. Everything else runs in Lenovo's Custom mode, and the power button shows purple. Change a level below to set its watts.</value>
+    <value>What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. A level left as Lenovo has it runs in Lenovo's own mode, with its boost and its power button color. Plugged in, that mode can use more than the watts shown. Everything else runs in Lenovo's Custom mode, and the power button shows purple. Change a level below to set its watts.</value>
     <comment>LegionPowerLevels.cs — under the Power levels row (Legion Go 2)</comment>
   </data>
   <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
-    <value>The watts the chip settles at. On battery, Lenovo's levels boost above them for a short while, in Lenovo's own modes. Stop boosting, in the same settings, turns that off.</value>
+    <value>The watts the chip settles at on battery. Lenovo's levels run in Lenovo's own modes, which boost above them for a short while and can use more when plugged in. Stop boosting, in the same settings, turns that off.</value>
     <comment>FeatureSteps.Legion.cs — what a preset runs as, update screen</comment>
   </data>
   <data name="BoostsUpTo0" xml:space="preserve">
     <value>boosts up to {0} W</value>
     <comment>Beside a power limit ("7 W"), small: how high the chip may go for a short while; {0} is watts. Short: it shares a line on the Power tile</comment>
+  </data>
+  <data name="LenovosOwnMode" xml:space="preserve">
+    <value>Lenovo's own mode</value>
+    <comment>Beside a power limit ("20 W"), small, on a plugged-in Legion Go: the level runs in Lenovo's own mode, and how high that goes isn't known. Short: it shares a line on the Power tile</comment>
   </data>
   <data name="NoBoost" xml:space="preserve">
     <value>no boost</value>
@@ -3682,6 +3686,10 @@
     <value>Keep boosting</value>
     <comment>Update screen, the boost page's button that leaves boosting on</comment>
   </data>
+  <data name="UpdateBoostPluggedIn" xml:space="preserve">
+    <value>Plugged in, a level left as Lenovo has it runs in Lenovo's own mode, which can use more than its watts for longer.</value>
+    <comment>Update screen, quiet line on the boost page on a Legion Go</comment>
+  </data>
   <data name="UpdateBoostHelper" xml:space="preserve">
     <value>On this device it starts once Scarlett's helper is updated: Settings → Performance → Performance control → Scarlett (one admin prompt).</value>
     <comment>Update screen, quiet line on the boost page on a Legion Go whose helper is from an older Scarlett</comment>
@@ -3705,10 +3713,6 @@
   <data name="LimitsBoostNow" xml:space="preserve">
     <value>Power limits boost now</value>
     <comment>Notification after Scarlett's helper was updated</comment>
-  </data>
-  <data name="LimitsBoostNowOnBattery" xml:space="preserve">
-    <value>Power limits boost now, on battery only</value>
-    <comment>Notification after Scarlett's helper was updated, on a device whose limits boost on battery only</comment>
   </data>
   <data name="WindowsPower" xml:space="preserve">
     <value>Windows power</value>

@@ -197,10 +197,11 @@ What is there on the Legion Go line-up (each item says what has been tried):
   whose firmware allows it) up to 30 W (Legion Go, Legion Go S) or 35 W (Legion Go 2). This needs Scarlett control,
   which stops Legion Space's background service and apps and asks for administrator approval when you switch.
   Silent, Performance and Turbo have Lenovo's watts (7, 15 and 20 W on the Legion Go 2) or the Ally's (13, 17 and
-  25 W), and each can be set to its own. On battery the chip may go above a limit for a short while, as in Lenovo's own
-  modes; **Stop boosting** in Settings → Performance holds it at the limit. Scarlett says when the firmware
-  isn't holding a limit, and on a Legion Go 2 tries to recover it. Dynamic and Battery life (experimental) work here
-  too.
+  25 W), and each can be set to its own. A level left as Lenovo has it runs in Lenovo's own mode, on battery and
+  plugged in; plugged in, that mode can use more than the level's watts. Any other limit may boost for a short while on
+  battery, and doesn't plugged in. **Stop boosting** in Settings → Performance holds the chip at every limit. Scarlett
+  says when the firmware isn't holding a limit, and on a Legion Go 2 tries to recover it. Dynamic and Battery life
+  (experimental) work here too.
 - **Legion L and Legion R**, while Scarlett is in control: Legion L opens Scarlett's menu (Quick access over
   anything that isn't a game with the in-game menu), Legion R opens the Library, over a game or in Scarlett.
   Both can be changed in Settings → Controller. The Legion Go 2's controller reports them differently from the
@@ -268,8 +269,8 @@ What is missing:
   controller detached.
 - **Detached controllers** on the Legion Go and Legion Go 2. Nothing is known yet about how Legion L and
   Legion R behave when the controllers are off the tablet.
-- **Lenovo's thermal modes, for most limits.** On battery a power level left as Lenovo has it runs in Lenovo's own
-  Quiet, Balanced or Performance mode. Every other limit is a watt limit in Lenovo's Custom mode, so the power button
+- **Lenovo's thermal modes, for most limits.** A power level left as Lenovo has it runs in Lenovo's own Quiet,
+  Balanced or Performance mode. Every other limit is a watt limit in Lenovo's Custom mode, so the power button
   shows purple.
 - **Fan curves on the Legion Go and Legion Go 2**, and a fan speed reading on the original Legion Go.
 - **The Legion Go S's higher limits.** It is capped at 30 W until its real ceiling is confirmed.

@@ -20,8 +20,8 @@ namespace Scarlett.Services.Power
     /// Calls go through <see cref="LegionLink"/>; with an older Scarlett's one-shot helper (LegionLinkKind.OldHelper),
     /// still only the limit and Lenovo's modes, one PowerShell start each, as before.
     /// The fan and the charge limit are <see cref="LegionFirmware"/>'s; this class tells it when Custom mode is back.
-    /// A power level left at Lenovo's watts runs in Lenovo's own mode instead (<see cref="RunOwnMode"/>), whose boosts and
-    /// their times are then Lenovo's own (a Go 2's Quiet: 7 W sustained, 15 W slow and 20 W fast boost); every other limit
+    /// A power level left at Lenovo's watts runs in Lenovo's own mode instead (<see cref="RunOwnMode"/>), on battery and
+    /// plugged in, whose boosts and their times are then Lenovo's own (a Go 2's Quiet: 7 W sustained, 15 W slow and 20 W fast boost); every other limit
     /// runs in Custom. The power button's light shows the mode's colour, purple in Custom; it can't be set any other way
     /// (a Go 2 takes only on or off for it).
     /// The read-back decides whether a limit is in force (<see cref="LegionLimitRecovery"/>): a Go 2's firmware was seen,
@@ -220,11 +220,15 @@ namespace Scarlett.Services.Power
         /// <summary>Through a helper that can; not only once Lenovo's table was read, which takes a moment after a start.</summary>
         public bool CanBoost => LegionLink.Kind == LegionLinkKind.Helper && LegionLink.HelperAtLeast(LegionHelperProtocol.LimitsVersion);
 
-        public bool BoostsPluggedIn => LegionBoost.TableStandsOn(PowerSource.Plugged);
+        public bool InUnmeasuredMode => _last is { } last && !LegionBoost.TableStandsOn(last.Source) && OwnModeFor(last) != null;
 
-        /// <summary>Lenovo's own mode for a limit, or null for Custom mode (<see cref="LegionBoost.OwnMode"/>).</summary>
+        /// <summary>
+        /// Lenovo's own mode for a limit, or null for Custom mode (<see cref="LegionBoost.OwnMode"/>). Goes by the table as it
+        /// was read on the power source, also where its numbers aren't used for limits (<see cref="MakersLimits"/>).
+        /// </summary>
         private uint? OwnModeFor(Target target) =>
-            LegionBoost.OwnMode(target.Level, target.Limits, MakersLimits(target.Source), LegionFirmware.FanChoice == LegionFanChoices.Automatic);
+            CanBoost && _tables.TryGetValue(target.Source, out var table)
+                ? LegionBoost.OwnMode(target.Level, target.Limits, table, target.Source, LegionFirmware.FanChoice == LegionFanChoices.Automatic) : null;
 
         /// <summary>The limit: Lenovo's own mode for a level at Lenovo's watts, else Custom mode with the three limits written.</summary>
         public void Apply(BoostLimits limits, PowerSource source, bool changed, int floor, string? level)
@@ -410,10 +414,11 @@ namespace Scarlett.Services.Power
                 _usualRange[source] = _usualRange.TryGetValue(source, out var usual) ? (Math.Min(usual.Min, got.Min), Math.Max(usual.Max, got.Max), 1u) : got;
             _rangeSource = _range == null ? null : source;
             SetLimitRange();
-            ReadTable(source, caps);
             int? Mode(string name) => LegionHelperProtocol.Number(caps, name) is uint w and > 0 ? (int)w : null;
             var presets = _model.PresetsFrom(Mode("quiet"), Mode("balanced"), Mode("performance"));
             _firmwarePresets = ReferenceEquals(presets, _model.Presets) ? null : presets;
+            // After the levels' watts, which the limit it asks for again is worked out from.
+            ReadTable(source, caps);
             if (known)
             {
                 // Read again on the same source: said only when it differs.
@@ -431,15 +436,15 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// Lenovo's own limits from the same answer. The first time they are known on a power source the limit is worked out
-        /// again with them: until then it was written without boost. Runs on the firmware queue.
+        /// again with them: until then it was written without boost, in Custom mode. Runs on the firmware queue.
         /// </summary>
         private void ReadTable(PowerSource source, Dictionary<string, string> caps)
         {
             if (LegionBoost.TableFrom(caps) is not { } table || (_tables.TryGetValue(source, out var known) && known == table)) return;
             _tables = new(_tables) { [source] = table };
             DebugLogger.Log($"[Lenovo] Lenovo's own limits {PowerService.SourceName(source)}: Quiet {table.Silent}, Balanced {table.Performance}, Performance {table.Turbo} W, at most {table.Highest} W"
-                + (LegionBoost.TableStandsOn(source) ? "" : " (not used: not confirmed on this power source)"));
-            if (MakersLimits(source) != null) PowerService.Reapply();
+                + (LegionBoost.TableStandsOn(source) ? "" : " (its modes are used, its numbers aren't: not confirmed on this power source)"));
+            if (CanBoost) PowerService.Reapply();
         }
 
         /// <summary>The limits Scarlett writes, from its range and the firmware's as last read. Runs on the firmware queue.</summary>
@@ -453,6 +458,9 @@ namespace Scarlett.Services.Power
         /// <summary>Put a limit in force (<see cref="Write(int, PowerSource, bool, bool)"/>). Runs on the firmware queue.</summary>
         private void Write(Target target, bool verify)
         {
+            // The charger went in or out while a level runs in Lenovo's mode, for the first time since the start: what that
+            // mode is there is read first, or the level would go through Custom mode for a second.
+            if (_own.Level != null && target.Level != null && !_tables.ContainsKey(target.Source)) ReadCaps(target.Source);
             if (OwnModeFor(target) is uint mode) { RunOwnMode(target, mode); return; }
             // A new helper has to know the boost it takes off. Unanswered, it is sent again when the helper answers (_unconfirmed).
             if (target.Limits.Boosts && _own.TakeNewHelper()) verify = false;
@@ -648,11 +656,11 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// The fan choice changed (UI thread): a level runs in Lenovo's own mode only with an automatic fan, so which mode it
-        /// runs in may be another now. Nothing where no limit boosts.
+        /// runs in may be another now. Nothing where Lenovo's modes aren't known.
         /// </summary>
         internal static void FanChoiceChanged()
         {
-            if (_instance is { } power && power.MakersLimits(PowerService.Source) != null) PowerService.Reapply();
+            if (_instance is { CanBoost: true } power && power._tables.ContainsKey(PowerService.Source)) PowerService.Reapply();
         }
 
         /// <summary>

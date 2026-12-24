@@ -3631,20 +3631,24 @@ X / Y · X / Y
     <comment>Line under Fast boost</comment>
   </data>
   <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
-    <value>تجريبي. ما تستخدمه أوضاع صامت والأداء وتوربو. Lenovo: قيم الواط لأوضاع Lenovo الخاصة هادئ ومتوازن والأداء. ASUS: القيم 13 و17 و25 W، كما في ROG Ally. على البطارية، يعمل المستوى الذي لم يتغير في وضع Lenovo الخاص، مع تعزيزه ولون زر الطاقة فيه. وكل ما عدا ذلك يعمل في وضع «مخصص» من Lenovo، ويضيء زر الطاقة باللون البنفسجي. غيّر أحد المستويات أدناه لضبط قيمته بالواط.</value>
+    <value>تجريبي. ما تستخدمه أوضاع صامت والأداء وتوربو. Lenovo: قيم الواط لأوضاع Lenovo الخاصة هادئ ومتوازن والأداء. ASUS: القيم 13 و17 و25 W، كما في ROG Ally. يعمل المستوى الذي لم يتغير في وضع Lenovo الخاص، مع تعزيزه ولون زر الطاقة فيه. وعلى الشاحن قد يستهلك هذا الوضع أكثر من قيمة الواط المعروضة. وكل ما عدا ذلك يعمل في وضع «مخصص» من Lenovo، ويضيء زر الطاقة باللون البنفسجي. غيّر أحد المستويات أدناه لضبط قيمته بالواط.</value>
     <comment>LegionPowerLevels.cs — under the Power levels row (original Legion Go, Go S)</comment>
   </data>
   <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
-    <value>ما تستخدمه أوضاع صامت والأداء وتوربو. Lenovo: قيم الواط لأوضاع Lenovo الخاصة هادئ ومتوازن والأداء. ASUS: القيم 13 و17 و25 W، كما في ROG Ally. على البطارية، يعمل المستوى الذي لم يتغير في وضع Lenovo الخاص، مع تعزيزه ولون زر الطاقة فيه. وكل ما عدا ذلك يعمل في وضع «مخصص» من Lenovo، ويضيء زر الطاقة باللون البنفسجي. غيّر أحد المستويات أدناه لضبط قيمته بالواط.</value>
+    <value>ما تستخدمه أوضاع صامت والأداء وتوربو. Lenovo: قيم الواط لأوضاع Lenovo الخاصة هادئ ومتوازن والأداء. ASUS: القيم 13 و17 و25 W، كما في ROG Ally. يعمل المستوى الذي لم يتغير في وضع Lenovo الخاص، مع تعزيزه ولون زر الطاقة فيه. وعلى الشاحن قد يستهلك هذا الوضع أكثر من قيمة الواط المعروضة. وكل ما عدا ذلك يعمل في وضع «مخصص» من Lenovo، ويضيء زر الطاقة باللون البنفسجي. غيّر أحد المستويات أدناه لضبط قيمته بالواط.</value>
     <comment>LegionPowerLevels.cs — under the Power levels row (Legion Go 2)</comment>
   </data>
   <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
-    <value>قيم الواط التي يستقر عندها المعالج. على البطارية، تتجاوزها مستويات Lenovo لفترة قصيرة في أوضاع Lenovo الخاصة. ويوقف ذلك «إيقاف تعزيز الطاقة» في الإعدادات نفسها.</value>
+    <value>قيم الواط التي يستقر عندها المعالج على البطارية. تعمل مستويات Lenovo في أوضاع Lenovo الخاصة، التي تتجاوزها لفترة قصيرة وقد تستهلك أكثر على الشاحن. ويوقف ذلك «إيقاف تعزيز الطاقة» في الإعدادات نفسها.</value>
     <comment>FeatureSteps.Legion.cs — what a preset runs as, update screen</comment>
   </data>
   <data name="BoostsUpTo0" xml:space="preserve">
     <value>يصل مؤقتًا إلى {0} W</value>
     <comment>Beside a power limit ("7 W"), small: how high the chip may go for a short while; {0} is watts. Short: it shares a line on the Power tile</comment>
+  </data>
+  <data name="LenovosOwnMode" xml:space="preserve">
+    <value>وضع Lenovo الخاص</value>
+    <comment>Beside a power limit ("20 W"), small, on a plugged-in Legion Go: the level runs in Lenovo's own mode, and how high that goes isn't known. Short: it shares a line on the Power tile</comment>
   </data>
   <data name="NoBoost" xml:space="preserve">
     <value>دون تعزيز</value>
@@ -3686,6 +3690,10 @@ X / Y · X / Y
     <value>الإبقاء على التعزيز</value>
     <comment>Update screen, the boost page's button that leaves boosting on</comment>
   </data>
+  <data name="UpdateBoostPluggedIn" xml:space="preserve">
+    <value>على الشاحن، يعمل المستوى الذي لم يتغير في وضع Lenovo الخاص، الذي قد يتجاوز قيمته بالواط لفترة أطول.</value>
+    <comment>Update screen, quiet line on the boost page on a Legion Go</comment>
+  </data>
   <data name="UpdateBoostHelper" xml:space="preserve">
     <value>يبدأ هذا على هذا الجهاز بعد تحديث الأداة المساعدة من Scarlett: الإعدادات ← الأداء ← التحكم في الأداء ← Scarlett (مطالبة مسؤول واحدة).</value>
     <comment>Update screen, quiet line on the boost page on a Legion Go whose helper is from an older Scarlett</comment>
@@ -3709,10 +3717,6 @@ X / Y · X / Y
   <data name="LimitsBoostNow" xml:space="preserve">
     <value>حدود الطاقة تدعم التعزيز الآن</value>
     <comment>Notification after Scarlett's helper was updated</comment>
-  </data>
-  <data name="LimitsBoostNowOnBattery" xml:space="preserve">
-    <value>حدود الطاقة تدعم التعزيز الآن، على البطارية فقط</value>
-    <comment>Notification after Scarlett's helper was updated, on a device whose limits boost on battery only</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve">
     <value>«تلقائي» يتبع حد الطاقة. و«صامت» أو «متوازن» أو «توربو» يبقي المراوح على ذلك الوضع عند أي حد.</value>
