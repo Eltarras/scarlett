@@ -118,6 +118,7 @@ namespace Scarlett.Surfaces
             rows.Add(CpuBoostRow());
             if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal) rows.Add(FanModeRow(thermal));
             if (Services.Devices.Handheld.Current.ChargeLimit is { } charge) rows.Add(ChargeLimitRow(charge));
+            if (WindowsPower.Offered) rows.AddRange(WindowsPowerRows());
             return rows.ToArray();
         }
 
@@ -538,6 +539,51 @@ namespace Scarlett.Surfaces
                     Host.ShowToast(L10n.Get("CpuBoostNotChanged"), NoticeKind.Error);
             },
         };
+
+        /// <summary>
+        /// Windows' power mode and its EPP (shown as a CPU / GPU balance, where there are integrated graphics), for battery and
+        /// plugged in (WindowsPower). They are Windows' own settings, so unlike CPU boost they work whoever controls
+        /// performance. Y on a balance row resets the one shown to the device's default.
+        /// </summary>
+        private IEnumerable<PadRow> WindowsPowerRows()
+        {
+            void Run(PowerSource source, string type, JsonNode? value)
+            {
+                var cmd = new JsonObject { ["t"] = type, ["v"] = value, ["src"] = source == PowerSource.Plugged ? "plugged" : "battery" };
+                if (CommandCenterBridge.Run(cmd) != null) Host.ShowToast(L10n.Get("WindowsPowerNotChanged"), NoticeKind.Error);
+            }
+            var modes = WindowsPowerRules.Modes;
+            yield return PadRow.Section(L10n.Get("WindowsPower"));
+            foreach (var source in new[] { PowerSource.Battery, PowerSource.Plugged })
+            {
+                bool battery = source == PowerSource.Battery;
+                yield return new()
+                {
+                    Label = L10n.Get(battery ? "WindowsPowerModeOnBattery" : "WindowsPowerModePluggedIn"), Glyph = battery ? "\uE859" : "\uE83E",
+                    Detail = L10n.Get("WindowsPowerModeDescription"),
+                    Options = modes.Select(mode => L10n.Get(mode.Key)).ToArray(),
+                    Blocked = () => WindowsPowerRules.HeldKey(WindowsPower.HeldBy(source)) is { } why ? L10n.Get(why) : null,
+                    Selected = () => WindowsPowerRules.IndexOf(WindowsPower.Mode(source)),
+                    Choose = i => Run(source, "winMode", modes[i].Id),
+                };
+                if (!IntegratedGpu.Present) continue;
+                yield return new()
+                {
+                    Label = L10n.Get(battery ? "CpuGpuBalanceOnBattery" : "CpuGpuBalancePluggedIn"), Glyph = "\uE9D9", Indent = true, Stepper = true,
+                    Detail = L10n.Get("CpuGpuBalanceDescription"),
+                    Blocked = () => WindowsPower.Epp(source) == null ? L10n.Get("NotAvailable")
+                        : WindowsPower.HeldBy(source) == WindowsPowerRules.Saver ? L10n.Get("WindowsPowerEnergySaver") : null,
+                    Value = () => WindowsPower.Epp(source) is int epp ? WindowsPowerRules.Split(epp) : "—",
+                    Fraction = () => WindowsPower.Epp(source) is int epp ? WindowsPowerRules.CpuShare(epp) : 0,
+                    Adjust = dir =>
+                    {
+                        if (WindowsPower.Epp(source) is int now && WindowsPowerRules.StepBalance(now, dir) is var next && next != now) Run(source, "epp", next);
+                    },
+                    ExtraLabel = () => WindowsPower.EppDiffers(source) ? L10n.Get("ResetToDefault") : null,
+                    ExtraAction = () => { if (WindowsPower.EppDiffers(source)) Run(source, "epp", null); },
+                };
+            }
+        }
 
         private static PadRow FanModeRow(Services.Devices.IThermalControl thermal) => new()
         {

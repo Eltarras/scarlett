@@ -304,7 +304,7 @@ namespace Scarlett.Pages
                 row.Children.Add(value);
                 column.Children.Add(row);
             }
-            column.Children.Add(OnboardingPage.Text(L10n.Get(PowerBoost.Offered(ExperimentalFeatures.Channel) ? "LegionPowerLevelsBoostPreview" : "LegionPowerLevelsPreview"),
+            column.Children.Add(OnboardingPage.Text(L10n.Get("LegionPowerLevelsBoostPreview"),
                 TypeRamp.Body, OnboardingPage.Muted));
             return column;
         }

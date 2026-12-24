@@ -202,7 +202,7 @@ namespace Scarlett.Surfaces
             });
             // Desktop controls in place of the game's own controls: for a browser added to the Games tab, so Quick Resume can
             // switch to it. Apps have them on already (and off from the layout card).
-            AddGameAction("desktopControls", 200, g => !g.IsApp, g => ControllerPages.ControlsRow(g, _host.OpenGameControls));
+            AddGameAction("desktopControls", 200, g => !g.IsApp, g => ControllerPages.ControlsRow(g, _host.OpenGameControls, plain: true));
             // Freeze, Esc or neither while the menu or Scarlett is in front: for a stream or an online game. Apps are never paused.
             AddGameAction("whenScarlettOpen", 250, g => !g.IsApp, g => new PadRow
             {

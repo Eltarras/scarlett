@@ -63,11 +63,8 @@ namespace Scarlett.Services.Devices
         internal const int VideoMemoryVersion = 6;
         /// <summary>The first helper that answers "limits" and gives Lenovo's slow and fast limits in "caps": without it nothing boosts.</summary>
         internal const int LimitsVersion = 7;
-        /// <summary>
-        /// The helper a player on this channel needs; an older one is offered the handoff again. Version 7 only adds what
-        /// boosting needs, so nobody on Stable is asked for an administrator prompt over it.
-        /// </summary>
-        internal static int Needed(UpdateChannel channel) => Power.PowerBoost.Offered(channel) ? LimitsVersion : VideoMemoryVersion;
+        /// <summary>The helper Scarlett needs; an older one goes on working, without boost, and is offered the handoff again.</summary>
+        internal const int Needed = LimitsVersion;
         /// <summary>The first helper that serves the pipe: every version from it on speaks this protocol.</summary>
         internal const int FirstPipeVersion = 2;
         internal const string PipeName = "ScarlettLegionHelper";

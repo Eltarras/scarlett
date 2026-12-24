@@ -9,8 +9,7 @@ using Scarlett.Theming;
 namespace Scarlett.Pages
 {
     // 0.2.9's page: power levels boost for a while, based on the maker's own software, where Scarlett held them exactly
-    // before. On the Experimental channel only: everyone there who updates gets it, so everyone is told once, with the way
-    // back beside it. Someone who switches to that channel later is told then (ShellPage.PowerChannelChanged).
+    // before. Everyone who updates gets it, so everyone is told once, with the way back beside it.
     internal sealed partial class FeatureSteps
     {
         /// <summary>The answer: true to stop boosting. Null until answered.</summary>
@@ -21,7 +20,7 @@ namespace Scarlett.Pages
         /// after the update): the page comes only once, so it comes now.
         /// </summary>
         internal bool PowerBoostCanRun(bool livingRoom) =>
-            !livingRoom && (_preview || (PowerBoost.Offered(ExperimentalFeatures.Channel) && PowerService.Supported && PowerService.ScarlettControl && (PowerService.CanBoost || PowerService.HelperNeedsRenewal)));
+            !livingRoom && (_preview || (PowerService.Supported && PowerService.ScarlettControl && (PowerService.CanBoost || PowerService.HelperNeedsRenewal)));
 
         private UIElement RenderPowerBoost()
         {
@@ -29,6 +28,8 @@ namespace Scarlett.Pages
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("UpdateBoostFaster"), L10n.Get("UpdateBoostFasterDescription")));
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("UpdateBoostCost"), L10n.Get("UpdateBoostCostDescription")));
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("UpdateBoostWatts"), L10n.Get("UpdateBoostWattsDescription")));
+            if (IsLegion)
+                page.Children.Add(OnboardingPage.Text(L10n.Get("UpdateBoostPluggedIn"), TypeRamp.Body, OnboardingPage.Muted));
             if (PowerService.HelperNeedsRenewal)
                 page.Children.Add(OnboardingPage.Text(L10n.Get("UpdateBoostHelper"), TypeRamp.Body, OnboardingPage.Muted));
             bool stopped = _stopBoosting ?? SettingsStore.Data.StopBoosting;

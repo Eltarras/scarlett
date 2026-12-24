@@ -210,7 +210,7 @@ namespace Scarlett.Surfaces
         private bool SayLimitsBoost(bool waited)
         {
             if (!waited || !PowerService.CanBoost) return false;
-            _host.ShowToast(L10n.Get(PowerService.BoostsPluggedIn ? "LimitsBoostNow" : "LimitsBoostNowOnBattery"));
+            _host.ShowToast(L10n.Get("LimitsBoostNow"));
             return true;
         }
 

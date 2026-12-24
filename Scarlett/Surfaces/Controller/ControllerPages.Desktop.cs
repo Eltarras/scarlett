@@ -210,7 +210,10 @@ namespace Scarlett.Surfaces
                     IsOn = () => Desktop().Enabled,
                     Adjust = _ => Change(s => s.Enabled = !s.Enabled),
                     // As on the gyro aiming page: another app holding the controller keeps Scarlett from reading it.
-                    Note = () => GyroAimService.ControllerHolder is { } holder ? L10n.Format("GyroOffWhile0HasController", holder) : null,
+                    // Armoury Crate's hold ends in a game Mouse controls were chosen for, which its line says where they are on offer.
+                    Note = () => GyroAimService.ControllerHolder is not { } holder ? null
+                        : GameControlsService.Available && GyroAimService.ChosenGameHolder == null ? L10n.Format("DesktopOffWhile0ExceptGames", holder)
+                        : L10n.Format("GyroOffWhile0HasController", holder),
                 },
                 new()
                 {
@@ -362,8 +365,8 @@ namespace Scarlett.Surfaces
         };
 
         /// <summary>Who has the controller in a game: its Controls page, or on Stable the switch for desktop controls.</summary>
-        internal static PadRow ControlsRow(Game game, Action<Game> open) =>
-            GameControlsService.Available ? GameControlsRow(game, open) : DesktopInGameRow(game);
+        internal static PadRow ControlsRow(Game game, Action<Game> open, bool plain = false) =>
+            GameControlsService.Available ? GameControlsRow(game, open, plain) : DesktopInGameRow(game);
 
         /// <summary>A Desktop map button as a row (View and Menu): its function, and A for its assign page.</summary>
         private PadRow DesktopButtonRow(GamepadInputId id) => new()

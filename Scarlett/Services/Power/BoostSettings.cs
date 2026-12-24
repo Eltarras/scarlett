@@ -29,6 +29,14 @@ namespace Scarlett.Services.Power
             return own;
         }
 
+        /// <summary>
+        /// The power level a limit stands for, for a device that can run one in its maker's own mode: null, a limit like any
+        /// other, with Stop boosting or with limits of the player's own for it on this power source. Those can't always be
+        /// told from the three limits: where the maker's numbers aren't used, every limit is level.
+        /// </summary>
+        internal static string? LevelAsMade(string? level, IReadOnlyDictionary<string, List<int>>? saved, PowerSource source, bool stopped) =>
+            level == null || stopped || saved?.ContainsKey(Key(level, source)) == true ? null : level;
+
         /// <summary>A level's limits now, the player's or the maker's.</summary>
         internal static BoostLimits Of(string level, IReadOnlyDictionary<string, List<int>>? saved, IReadOnlyList<int> watts, PowerSource source, BoostTable table) =>
             PowerBoost.For(watts[Array.IndexOf(Levels, level)], table, Own(saved, watts, source));

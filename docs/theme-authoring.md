@@ -1082,6 +1082,7 @@ What its code needs: every part placed exactly once (`friends.title` once or not
 | `gamepage.buttons` | Play and the other buttons | yes | `gamepage.primary`, `.store`, `.options`, `.download.pause`, `.download.cancel`, `.activate`, `.previous`, `.next`, `.up`, `.down` |
 | `gamepage.download` | the download, with Pause and Cancel, in the buttons' place | no | |
 | `gamepage.launch` | where the loading screen goes (its own surface, `launch`) | no | |
+| `gamepage.times` | the times to beat, with bars that fill with the player's hours (optional; without it the page says one time in a chip by the title) | no | |
 | `gamepage.performance` | the Performance strip: the game's preset as small tiles (optional) | yes | `gamepage.activate`, `.previous`, `.next`, `.up`, `.down` |
 | `gamepage.media` | screenshots and trailers | yes | `gamepage.previous`, `.next`, `.up`, `.down`, `.media.select`, `.media.previous`, `.media.next` |
 | `gamepage.description` | the About heading with the developer, year and genres beside it, and the description | yes | `gamepage.up`, `gamepage.down` |
@@ -1100,13 +1101,18 @@ Smart primitives: `hints` (the page's own hint bar). Feeds: `gamepage.title`, `g
 | `gamepage.copy.select`, `gamepage.media.select` | place | no |
 | `gamepage.media.previous`, `gamepage.media.next` | | yes (with media) |
 
-What its code needs: every part and the `hints` placed exactly once, but `gamepage.performance`, which a layout may
-leave out (then the page shows no strip) and otherwise places once; `gamepage.buttons` with the ID `buttons`,
+What its code needs: every part and the `hints` placed exactly once, but `gamepage.performance` and `gamepage.times`,
+which a layout may leave out (then the page shows no strip, and one time to beat in a chip) and otherwise places once; `gamepage.buttons` with the ID `buttons`,
 `gamepage.performance` `performance`, `gamepage.media` `media` and `gamepage.description` `about`; and
 `"start": "buttons"`. The page's own Up and Down between its rows follow the layout's named moves: Scarlett Default's
 go from the buttons down to `performance`, then `media`, then `about`, each skipped while it doesn't show (the strip
 shows only for a game of the library where game presets are in force). To add the strip to your own game page, place
 it as a region with the ID `performance` and name it first in the buttons' `down` and last but one in the others' `up`.
+`gamepage.times` takes no cursor and no ID. It is 86 high and at most 440 wide, at the right of the place it is given;
+Scarlett Default's is beside the buttons, their feet level (`"align": "topRight", "margin": [0, 320, 56, 0], "width": 440`).
+A place without a width of its own gets 440, and a soft shade reaches 14 past it at the sides and 10 above and below.
+It gets narrower where the buttons, the title or the status line reach into it, and steps aside when no room is left.
+It shows only for a game whose times are known.
 
 ### Media viewer (`media-viewer`, `layouts/media-viewer.json`)
 
