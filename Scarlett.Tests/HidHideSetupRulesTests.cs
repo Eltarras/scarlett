@@ -66,6 +66,17 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ANewHidHideThatOnlyListsItsOwnToolsCanBeSetUp()
+        {
+            // What HidHide 1.5.230 answers right after its install: its tool put itself in the list as it was asked.
+            const string Tools = "--app-reg \"C:\\Program Files\\Nefarius Software Solutions\\HidHide\\x64\\HidHideCLI.exe\"\n"
+                + "--app-reg \"C:\\Program Files\\Nefarius Software Solutions\\HidHide\\x64\\HidHideClient.exe\"\n";
+            Assert.Equal(S.NotSetUp, Assess(HidHideState.Parse("--cloak-off\n--inv-off\n" + Tools)));
+            // Another app beside them is still refused.
+            Assert.Equal(S.InUseByAnotherApp, Assess(HidHideState.Parse($"--cloak-off\n--inv-off\n{Tools}--app-reg \"{OtherApp}\"")));
+        }
+
+        [Fact]
         public void InverseOnWithOnlyOursIsNotSetUpUntilComplete()
         {
             Assert.Equal(S.NotSetUp, Assess(State(true, true)));

@@ -33,7 +33,7 @@ namespace Scarlett.Services
     /// <param name="Cloak">Hiding is on; null when the output didn't say.</param>
     /// <param name="Inverse">Inverse mode: the listed programs are the ones that can't see the hidden devices; null when the output didn't say.</param>
     /// <param name="Devices">The instance paths of the devices hidden.</param>
-    /// <param name="Apps">The programs listed, by full path.</param>
+    /// <param name="Apps">The programs listed, by full path, without HidHide's own tools (<see cref="IsOwnTool"/>).</param>
     internal sealed record HidHideState(bool? Cloak, bool? Inverse, IReadOnlyList<string> Devices, IReadOnlyList<string> Apps)
     {
         /// <summary>The tool's output read into its settings. Lines it doesn't know are skipped.</summary>
@@ -50,9 +50,20 @@ namespace Scarlett.Services
                 else if (line.Equals("--inv-on", StringComparison.OrdinalIgnoreCase)) inverse = true;
                 else if (line.Equals("--inv-off", StringComparison.OrdinalIgnoreCase)) inverse = false;
                 else if (Argument(line, "--dev-hide") is { } device) devices.Add(device);
-                else if (Argument(line, "--app-reg") is { } app) apps.Add(app);
+                else if (Argument(line, "--app-reg") is { } app && !IsOwnTool(app)) apps.Add(app);
             }
             return new HidHideState(cloak, inverse, devices, apps);
+        }
+
+        /// <summary>
+        /// HidHide's own tool or settings app. Each lists itself whenever it runs in normal mode, and takes itself off when
+        /// it runs in inverse mode, so merely reading the list with HidHideCLI.exe puts it there. No app's choice, so it
+        /// never counts as another app using HidHide. The elevated scripts leave out the same (HidHideSetupScript's ReadState).
+        /// </summary>
+        internal static bool IsOwnTool(string program)
+        {
+            string file = program[(program.LastIndexOfAny(new[] { '\\', '/' }) + 1)..];
+            return file.Equals("HidHideCLI.exe", StringComparison.OrdinalIgnoreCase) || file.Equals("HidHideClient.exe", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>

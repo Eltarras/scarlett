@@ -14,6 +14,26 @@ namespace Scarlett.Tests
         private static string Output(string cloak = "--cloak-on", string inverse = "--inv-on", string devices = "", string apps = "") =>
             string.Join("\r\n", cloak, inverse, devices, apps);
 
+        [Theory]
+        [InlineData(@"C:\Program Files\Nefarius Software Solutions\HidHide\x64\HidHideCLI.exe")]
+        [InlineData(@"C:\Program Files\Nefarius Software Solutions\HidHide\HidHideClient.exe")]
+        [InlineData(@"d:\tools\hidhidecli.EXE")]
+        public void HidHidesOwnToolsAreLeftOut(string tool)
+        {
+            // Each of them lists itself as it runs in normal mode: reading the list puts HidHideCLI.exe in it.
+            var state = HidHideState.Parse(Output("--cloak-off", "--inv-off", apps: Listed(tool)));
+            Assert.Empty(state.Apps);
+            Assert.Equal(false, state.Inverse);
+        }
+
+        [Fact]
+        public void AnotherProgramBesideHidHidesOwnToolsStays()
+        {
+            const string OtherApp = @"C:\Program Files\Handheld Companion\HandheldCompanion.exe", Lookalike = @"C:\Tools\MyHidHideCLI.exe";
+            var state = HidHideState.Parse(Output(apps: Listed(@"C:\HidHide\HidHideCLI.exe", OtherApp, Lookalike)));
+            Assert.Equal(new[] { OtherApp, Lookalike }, state.Apps);
+        }
+
         private static string Hidden(params string[] paths) => string.Join("\r\n", Array.ConvertAll(paths, p => $"--dev-hide \"{p}\""));
         private static string Listed(params string[] paths) => string.Join("\r\n", Array.ConvertAll(paths, p => $"--app-reg \"{p}\""));
 

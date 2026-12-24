@@ -228,11 +228,11 @@ namespace Scarlett.Services.Devices
                     # What this run changed in HidHide's settings, so a failure takes back exactly that.
                     $did = @{ Devices = (New-Object System.Collections.Generic.List[string]); Apps = (New-Object System.Collections.Generic.List[string]); Inverse = $false; Cloak = $false }
                     function Undo([string]$cli) {
-                        foreach ($d in $did.Devices) { Cli $cli @('{{HidHideCall.Unhide}}', $d) | Out-Null }
-                        foreach ($a in $did.Apps) { Cli $cli @('{{HidHideCall.Unregister}}', $a) | Out-Null }
+                        foreach ($d in $did.Devices) { RunTool $cli @('{{HidHideCall.Unhide}}', $d) | Out-Null }
+                        foreach ($a in $did.Apps) { RunTool $cli @('{{HidHideCall.Unregister}}', $a) | Out-Null }
                         $now = ReadState $cli
-                        if ($did.Cloak -and $now -and @($now.Devices).Count -eq 0) { Cli $cli @('{{HidHideCall.CloakOff}}') | Out-Null }
-                        if ($did.Inverse -and $now -and @($now.Devices).Count -eq 0 -and @($now.Apps).Count -eq 0) { Cli $cli @('{{HidHideCall.InverseOff}}') | Out-Null }
+                        if ($did.Cloak -and $now -and @($now.Devices).Count -eq 0) { RunTool $cli @('{{HidHideCall.CloakOff}}') | Out-Null }
+                        if ($did.Inverse -and $now -and @($now.Devices).Count -eq 0 -and @($now.Apps).Count -eq 0) { RunTool $cli @('{{HidHideCall.InverseOff}}') | Out-Null }
                         Log 'took back what this run changed in the settings'
                     }
                     $current = 'architecture'
@@ -303,7 +303,7 @@ namespace Scarlett.Services.Devices
                             $sw = [Diagnostics.Stopwatch]::StartNew()
                             do {
                                 $cli = FindCli
-                                if ($cli) { $answer = Cli $cli @('--cloak-state'); if ((@($answer.Lines) -join ' ') -match '--cloak-(on|off)') { $answered = $true; break } }
+                                if ($cli) { $answer = RunTool $cli @('--cloak-state'); if ((@($answer.Lines) -join ' ') -match '--cloak-(on|off)') { $answered = $true; break } }
                                 Start-Sleep -Milliseconds 500
                             } while ($sw.ElapsedMilliseconds -lt 30000)
                             if (-not $answered) {
@@ -764,7 +764,8 @@ namespace Scarlett.Services.Devices
                     }
                     $null
                 }
-                function Cli([string]$cli, [string[]]$arguments, [switch]$Quiet) {
+                # Never named Cli: that is PowerShell's own alias for Clear-Item, and an alias goes before a function.
+                function RunTool([string]$cli, [string[]]$arguments, [switch]$Quiet) {
                     $ErrorActionPreference = 'Continue'
                     try {
                         $lines = @(& $cli @arguments 2>&1 | ForEach-Object { [string]$_ })
@@ -774,12 +775,14 @@ namespace Scarlett.Services.Devices
                     @{ Code = $result; Lines = $lines }
                 }
                 # HidHide's settings as its tool prints them, as the app's HidHideState reads them; null when it does not say.
+                # HidHide's own tools are left out: each lists itself as it runs in normal mode, this reading included.
                 function ReadState([string]$cli) {
+                    $ownTools = '(^|[\\/])HidHide(CLI|Client)\.exe$'
                     $state = @{ Cloak = $null; Inverse = $null; Devices = @(); Apps = @() }
                     $devices = New-Object System.Collections.Generic.List[string]
                     $apps = New-Object System.Collections.Generic.List[string]
                     foreach ($argument in @('--cloak-state', '--inv-state', '--dev-list', '--app-list')) {
-                        $out = Cli $cli @($argument) -Quiet
+                        $out = RunTool $cli @($argument) -Quiet
                         # A failed listing would read as an empty list, hiding another app's entries: not a reading at all.
                         if ($out.Code -ne 0) { Log "HidHideCLI $argument gave code $($out.Code); the settings could not be read"; return $null }
                         foreach ($raw in @($out.Lines)) {
@@ -789,7 +792,7 @@ namespace Scarlett.Services.Devices
                             elseif ($line -ieq '--inv-on') { $state.Inverse = $true }
                             elseif ($line -ieq '--inv-off') { $state.Inverse = $false }
                             elseif ($line -match '^--dev-hide\s+(.+)$') { $v = $Matches[1].Trim().Trim('"').Trim(); if ($v) { $devices.Add($v) } }
-                            elseif ($line -match '^--app-reg\s+(.+)$') { $v = $Matches[1].Trim().Trim('"').Trim(); if ($v) { $apps.Add($v) } }
+                            elseif ($line -match '^--app-reg\s+(.+)$') { $v = $Matches[1].Trim().Trim('"').Trim(); if ($v -and $v -notmatch $ownTools) { $apps.Add($v) } }
                         }
                     }
                     if ($null -eq $state.Cloak -or $null -eq $state.Inverse) { Log "HidHide's settings could not be read"; return $null }
@@ -809,7 +812,7 @@ namespace Scarlett.Services.Devices
                     }
                     $arguments = @($option)
                     if ($value) { $arguments += $value }
-                    $result = Cli $cli $arguments
+                    $result = RunTool $cli $arguments
                     if ($result.Code -ne 0) { throw "HidHideCLI $option $value gave code $($result.Code)" }
                     $after = ReadState $cli
                     if (-not $after) { throw "HidHide's settings could not be read after $option $value" }

@@ -82,6 +82,40 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void EveryScriptLeavesHidHidesOwnToolsOutAsTheAppDoes()
+        {
+            foreach (var script in All)
+            {
+                string plain = script.Replace("''", "'");
+                var pattern = Regex.Match(plain, @"\$ownTools = '([^']+)'").Groups[1].Value;
+                Assert.NotEqual("", pattern);
+                Assert.Contains("if ($v -and $v -notmatch $ownTools) { $apps.Add($v) }", plain);
+                foreach (string path in new[] { @"C:\HidHide\x64\HidHideCLI.exe", @"C:\HidHide\hidhideclient.exe", @"C:\Tools\MyHidHideCLI.exe", @"C:\HidHide\other.exe", Shell[0] })
+                    Assert.Equal(HidHideState.IsOwnTool(path), Regex.IsMatch(path, pattern, RegexOptions.IgnoreCase));
+            }
+        }
+
+        /// <summary>Windows PowerShell 5.1's own aliases (Get-Alias).</summary>
+        private const string Aliases = "% ? ac asnp cat cd CFS chdir clc clear clhy cli clp cls clv cnsn compare copy cp cpi cpp curl cvpa dbp del diff dir dnsn "
+            + "ebp echo epal epcsv epsn erase etsn exsn fc fhx fl foreach ft fw gal gbp gc gcb gci gcm gcs gdr ghy gi gin gjb gl gm gmo gp gps gpv group gsn gsnp "
+            + "gsv gtz gu gv gwmi h history icm iex ihy ii ipal ipcsv ipmo ipsn irm ise iwmi iwr kill lp ls man md measure mi mount move mp mv nal ndr ni nmo "
+            + "npssc nsn nv ogv oh popd ps pushd pwd r rbp rcjb rcsn rd rdr ren ri rjb rm rmdir rmo rni rnp rp rsn rsnp rujb rv rvpa rwmi sajb sal saps sasv "
+            + "sbp sc scb select set shcm si sl sleep sls sort sp spjb spps spsv start stz sujb sv swmi tee trcm type wget where wjb write";
+
+        [Fact]
+        public void NoFunctionHasAnAliasesName()
+        {
+            // PowerShell runs an alias before a function: "function Cli" never ran, Clear-Item did.
+            var aliases = Aliases.Split(' ');
+            foreach (var script in All)
+            {
+                var functions = Regex.Matches(script, @"\bfunction\s+([A-Za-z][\w-]*)").Select(m => m.Groups[1].Value).Distinct().ToArray();
+                Assert.Contains("ReadState", functions);
+                Assert.DoesNotContain(functions, f => aliases.Contains(f, StringComparer.OrdinalIgnoreCase));
+            }
+        }
+
+        [Fact]
         public void TheCallsGoInTheirOrderWithHidingLast()
         {
             string script = SetUp();
@@ -191,13 +225,13 @@ namespace Scarlett.Tests
             {
                 // Every change goes through Apply, the one place the tool is run with a change (the set-up and the removal
                 // also hold cleanup.ps1, quoted, with its own Apply).
-                Assert.Equal(Regex.Matches(script, @"function Apply\(").Count, Regex.Matches(script, @"Cli \$cli \$arguments").Count);
-                Assert.DoesNotContain("Cli $cli @('--dev-hide'", script);
+                Assert.Equal(Regex.Matches(script, @"function Apply\(").Count, Regex.Matches(script, @"RunTool \$cli \$arguments").Count);
+                Assert.DoesNotContain("RunTool $cli @('--dev-hide'", script);
                 // Apply reads again right before hiding a device and refuses with inverse mode off.
                 string apply = script[script.IndexOf("function Apply(", StringComparison.Ordinal)..];
                 int read = apply.IndexOf("$before = ReadState $cli", StringComparison.Ordinal);
                 int refuse = apply.IndexOf("if ($before.Inverse -ne $true) { throw", StringComparison.Ordinal);
-                int run = apply.IndexOf("Cli $cli $arguments", StringComparison.Ordinal);
+                int run = apply.IndexOf("RunTool $cli $arguments", StringComparison.Ordinal);
                 Assert.True(read > 0 && read < refuse && refuse < run);
                 // Its exit code and a reading afterwards decide whether it took.
                 Assert.Contains("if ($result.Code -ne 0) { throw", apply);

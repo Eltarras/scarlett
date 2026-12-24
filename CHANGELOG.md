@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: "Use the Xbox button for Scarlett" said another app already uses HidHide when none did.** HidHide's own tool
+  puts itself in HidHide's list of programs whenever it runs, and Scarlett reads the list with that tool, so it took the
+  tool for another app and refused the set-up. HidHide's own tools no longer count; a real app's entries, such as Handheld
+  Companion's or DS4Windows', still do. The set-up and **Remove Scarlett's set-up** also couldn't run HidHide's tool at
+  all, so neither could finish: a first try installed HidHide and then said it isn't ready yet. This is the Xbox button
+  set-up on the Xbox Allys, on the Experimental channel. Not tried on a handheld yet. Reported by Shadow on Discord.
+
 ## 0.2.9 (2026-12-24)
 
 Highlights:
