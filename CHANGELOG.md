@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: a Legion Go 2's trackpad could stay off after a sleep.** Scarlett switches it off while the sleep screen is
+  up. After a wake it tried only once to switch it on again, at a moment when the controller didn't take it yet. Now it
+  keeps trying for over a minute. Seen on a Legion Go 2; the fix is not tried on one yet.
+
 - **Fixed: small movements didn't bring the hidden mouse pointer back.** Scarlett puts the pointer away in a corner of the
   screen while you use the controller, and put it back there after every small movement. Now small movements add up, in
   every direction, and the pointer comes back where it was before. Gyro aiming and a mouse's jitter still don't bring it
