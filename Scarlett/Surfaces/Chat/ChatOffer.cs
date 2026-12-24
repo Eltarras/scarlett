@@ -1,4 +1,5 @@
 using Scarlett.Services;
+using Scarlett.Services.Library;
 using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
