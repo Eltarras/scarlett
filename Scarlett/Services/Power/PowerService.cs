@@ -350,6 +350,7 @@ namespace Scarlett.Services.Power
             FrameLimit.Start();
             FrameLimiter.GameLimiter.Start(dispatcher); // does nothing while its switch is off
             if (!HardwareSupported) return;
+            dispatcher.TryEnqueue(DispatcherQueuePriority.Low, WindowsPower.SettleOnce);
             _timer = dispatcher.CreateTimer();
             _timer.Interval = TimeSpan.FromSeconds(2);
             _timer.Tick += (_, _) => { Tick(); WatchLimit(); };
@@ -565,8 +566,10 @@ namespace Scarlett.Services.Power
                 Sleep.PowerButtonAccessService.AccessChanged("Scarlett took device control");
                 FpsService.HandoffEnded(accessRun, finished: true);
             }
-            // CPU boost is Scarlett's only while it controls performance: the power plans get their own values back.
-            if (!scarlett) CpuBoost.Release();
+            // CPU boost is Scarlett's only while it controls performance: the power plans get their own values back. The
+            // CPU / GPU balance works whoever has control, so it stays; what others left there goes as Scarlett takes over.
+            if (scarlett) WindowsPower.Settle();
+            else CpuBoost.Release();
             await ControlApps.RefreshAsync();
             Reapply();
             ControlChanged?.Invoke(scarlett);

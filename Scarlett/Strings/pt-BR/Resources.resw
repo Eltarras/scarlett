@@ -12040,4 +12040,84 @@ Menu · M    Exibir · V</value>
     <value>O Armoury Crate está desligado, então os botões são do Scarlett. Para ligá-lo, escolha o Scarlett em Configurações → Desempenho → Controle de desempenho e depois o Armoury Crate de novo.</value>
     <comment>ControllerPages.Owner.cs — why Armoury Crate can't be chosen while its services are switched off. The path is Settings, Performance, PerformanceControl</comment>
   </data>
+  <data name="WindowsPower" xml:space="preserve">
+    <value>Energia do Windows</value>
+    <comment>PerformanceSettingsRows.cs: heading over Windows' own power mode and EPP</comment>
+  </data>
+  <data name="WindowsPowerOnBattery" xml:space="preserve">
+    <value>Energia do Windows · na bateria</value>
+    <comment>GameMenuSurface.cs: the card with Windows' own power mode and EPP</comment>
+  </data>
+  <data name="WindowsPowerPluggedIn" xml:space="preserve">
+    <value>Energia do Windows · na tomada</value>
+    <comment>GameMenuSurface.cs: the card with Windows' own power mode and EPP</comment>
+  </data>
+  <data name="WindowsPowerMode" xml:space="preserve">
+    <value>Modo de energia do Windows</value>
+    <comment>GameMenuSurface.cs: Power mode in Windows Settings, not Scarlett's own</comment>
+  </data>
+  <data name="WindowsPowerModeOnBattery" xml:space="preserve">
+    <value>Modo de energia do Windows na bateria</value>
+    <comment>PerformanceSettingsRows.cs</comment>
+  </data>
+  <data name="WindowsPowerModePluggedIn" xml:space="preserve">
+    <value>Modo de energia do Windows na tomada</value>
+    <comment>PerformanceSettingsRows.cs</comment>
+  </data>
+  <data name="WindowsPowerModeDescription" xml:space="preserve">
+    <value>O modo de energia das Configurações do Windows: com que facilidade o Windows acelera o processador. O limite de energia não muda.</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.cs</comment>
+  </data>
+  <data name="WindowsPowerModeNotInPlan" xml:space="preserve">
+    <value>O plano de energia do Windows em uso não usa modos de energia.</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.cs: under a power mode that can't be chosen now</comment>
+  </data>
+  <data name="WindowsPowerEnergySaver" xml:space="preserve">
+    <value>A economia de energia está ativada, então o Windows usa “Melhor eficiência energética”. Desative-a para escolher aqui.</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.cs: under the power mode and the CPU / GPU balance meanwhile. Energy saver and Best power efficiency as Windows Settings names them</comment>
+  </data>
+  <data name="EnergySaver" xml:space="preserve">
+    <value>Economia de energia</value>
+    <comment>GameMenuSurface.CommandCenter.cs: in the power mode's place while Windows' Energy saver is on, as Windows names it</comment>
+  </data>
+  <data name="WindowsPowerModeEfficiency" xml:space="preserve">
+    <value>Melhor eficiência energética</value>
+    <comment>WindowsPowerRules.cs: as Windows Settings names it</comment>
+  </data>
+  <data name="WindowsPowerModeEfficiencyShort" xml:space="preserve">
+    <value>Eficiência</value>
+    <comment>WindowsPowerRules.cs: Best power efficiency where there is little room</comment>
+  </data>
+  <data name="WindowsPowerModeBalanced" xml:space="preserve">
+    <value>Equilibrado</value>
+    <comment>WindowsPowerRules.cs: as Windows Settings names it</comment>
+  </data>
+  <data name="WindowsPowerModePerformance" xml:space="preserve">
+    <value>Melhor desempenho</value>
+    <comment>WindowsPowerRules.cs: as Windows Settings names it</comment>
+  </data>
+  <data name="WindowsPowerModePerformanceShort" xml:space="preserve">
+    <value>Desempenho</value>
+    <comment>WindowsPowerRules.cs: Best performance where there is little room</comment>
+  </data>
+  <data name="CpuGpuBalance" xml:space="preserve">
+    <value>Equilíbrio CPU / GPU</value>
+    <comment>GameMenuSurface.cs: the processor's energy performance preference (EPP), said as what it does on a handheld, where processor and graphics share the power limit</comment>
+  </data>
+  <data name="CpuGpuBalanceOnBattery" xml:space="preserve">
+    <value>Equilíbrio CPU / GPU na bateria</value>
+    <comment>PerformanceSettingsRows.cs</comment>
+  </data>
+  <data name="CpuGpuBalancePluggedIn" xml:space="preserve">
+    <value>Equilíbrio CPU / GPU na tomada</value>
+    <comment>PerformanceSettingsRows.cs</comment>
+  </data>
+  <data name="CpuGpuBalanceDescription" xml:space="preserve">
+    <value>A qual dos dois o Windows dá prioridade; o primeiro número é o do processador. Mais CPU acelera o processador mais cedo. Mais GPU o segura, o que deixa mais energia para os gráficos e economiza bateria. É uma preferência, não uma divisão exata. Cada modo de energia do Windows guarda seu próprio equilíbrio. Também conhecido como EPP.</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.cs</comment>
+  </data>
+  <data name="WindowsPowerNotChanged" xml:space="preserve">
+    <value>O Windows não aceitou a mudança.</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.CommandCenter.cs</comment>
+  </data>
 </root>

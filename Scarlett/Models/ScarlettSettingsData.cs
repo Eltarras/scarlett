@@ -587,6 +587,19 @@ namespace Scarlett.Models
         /// outside a launch: anything here at start is put back first (CpuBoost.TakeBackAfterCrash).
         /// </summary>
         public Dictionary<string, string> CpuBoostLaunch { get; set; } = new();
+        /// <summary>
+        /// The EPP each Windows power mode (or plan, for Balanced) had before Scarlett changed it, by "scheme GUID|battery" or
+        /// "|plugged", with "|1" after it for the fast cores of a processor with two kinds. A reset goes back to it where
+        /// the device's default isn't known (WindowsPower).
+        /// </summary>
+        public Dictionary<string, int> EppBefore { get; set; } = new();
+        /// <summary>
+        /// The EPP the player chose: for a power mode with one of its own by "mode GUID|battery" or "|plugged"; while the
+        /// power plan's counted by "battery" or "plugged", which the next plan Scarlett makes active gets too.
+        /// </summary>
+        public Dictionary<string, int> EppChosen { get; set; } = new();
+        /// <summary>What other software left as EPP is gone, done as Scarlett takes control. False: once at the next start in control (WindowsPower.SettleOnce).</summary>
+        public bool EppSettled { get; set; }
         /// <summary>Fan mode under Scarlett control: "auto" (or missing) leaves the fans to the power limit's mode; "silent", "performance" or "turbo" holds that profile.</summary>
         public string? FanMode { get; set; }
         /// <summary>

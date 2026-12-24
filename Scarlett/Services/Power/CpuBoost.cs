@@ -20,7 +20,8 @@ namespace Scarlett.Services.Power
     {
         private static Guid _subgroup = new("54533251-82be-4824-96c1-47b60b740d00"); // processor power management
         private static Guid _setting = new("be337238-0d82-4146-a960-4f3749d470c7");  // processor performance boost mode
-        private static readonly object Gate = new();
+        /// <summary>Held over every change to the plans' values and the plan switch: <see cref="WindowsPower"/>'s EPP takes it too.</summary>
+        internal static readonly object Gate = new();
 
         /// <summary>Whether the active plan lets the processor boost on the current power source, or null when it can't be read. The player's choice, also while a launch has boost.</summary>
         public static bool? Get()
@@ -72,8 +73,8 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
-        /// A plan becomes active (AllyPower's mode switch, on a pool thread): <see cref="Follow"/>, then activating it, both
-        /// under the lock <see cref="Set"/> takes. A game preset sets boost on its own worker, so without the lock boost
+        /// A plan becomes active (AllyPower's mode switch, on a pool thread): <see cref="Follow"/> and the CPU / GPU balance
+        /// (<see cref="WindowsPower.Follow"/>), then activating it, all under the lock <see cref="Set"/> takes. A game preset sets boost on its own worker, so without the lock boost
         /// turned off there could land on the plan just left while the new one became active with boost on. The screen
         /// keeps its brightness, whatever the plan has (<see cref="PlanBrightness"/>).
         /// </summary>
@@ -82,6 +83,7 @@ namespace Scarlett.Services.Power
             lock (Gate)
             {
                 Follow(plan);
+                WindowsPower.Follow(plan);
                 uint r = PowerSetActiveScheme(IntPtr.Zero, ref plan);
                 if (r != 0) DebugLogger.Log($"[Power] activating plan {plan} failed ({r})");
             }
@@ -168,9 +170,10 @@ namespace Scarlett.Services.Power
         /// Windows applies a plan's changed values when the plan is made active again: the active one, a moment later, on a
         /// pool thread, as keeping the brightness through it reads the display (<see cref="PlanBrightness"/>) and
         /// <see cref="Set"/> can be the UI thread's. A plan switched to meanwhile is left alone: it became active with its
-        /// boost written (<see cref="FollowAndActivate"/>).
+        /// boost written (<see cref="FollowAndActivate"/>). <see cref="WindowsPower"/>'s EPP takes the same way: a power
+        /// mode's values are applied with the plan too, and the mode stays as it is.
         /// </summary>
-        private static void ReapplySoon() => Task.Run(() =>
+        internal static void ReapplySoon() => Task.Run(() =>
         {
             try
             {

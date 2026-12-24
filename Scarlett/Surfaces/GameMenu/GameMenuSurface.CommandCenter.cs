@@ -216,6 +216,10 @@ namespace Scarlett.Surfaces
                 GameMenuViewModel.ChargeLimitTile => new("", L10n.Get("ChargeLimit"), MenuChargeLimitLabel, ("80%", null), Toggle: MenuCycleChargeLimit),
                 GameMenuViewModel.OverlayPositionTile => new("", L10n.Get("OverlayPosition"), MenuOverlayPositionName, (L10n.Get("TopRight"), null),
                     Enabled: MenuOverlayShowing, Toggle: MenuPickOverlayPosition),
+                GameMenuViewModel.WindowsModeTile => new("\uE945", L10n.Get("WindowsPowerMode"), MenuWindowsModeLabel, (L10n.Get("WindowsPowerModeBalanced"), null),
+                    Enabled: st => MenuWindowsPowerHeld(st) == null, Toggle: MenuCycleWindowsMode),
+                GameMenuViewModel.CpuGpuBalanceTile => new("\uE9D9", L10n.Get("CpuGpuBalance"), MenuBalanceLabel, (WindowsPowerRules.Split(50), 0.5),
+                    Fraction: MenuBalanceShare, Enabled: st => MenuBalanceShare(st) != null, Grab: MenuStepBalance),
                 GameMenuViewModel.LosslessTile => LosslessTileSpec(),
                 GameMenuViewModel.WifiTile or GameMenuViewModel.BluetoothTile or GameMenuViewModel.AirplaneModeTile
                     or GameMenuViewModel.WindowsSettingsTile => ConnectionTileSpec(id),
@@ -1031,6 +1035,59 @@ namespace Scarlett.Surfaces
             if (_menuHome) cmd["scope"] = "default"; // over Home a change is to the normal settings (GamePresets.Keep)
             if (CommandCenterBridge.Run(cmd) != null) ShowToast(L10n.Get("StopBoostingNotChanged"), NoticeKind.Error);
             else Local(s2 => Sub(s2, "sys")["stopBoosting"] = stop);
+        }
+
+        /// <summary>Windows' power mode for the power source in use. Its EPP comes with it, so both are shown as Windows has them now.</summary>
+        private void MenuSetWindowsMode(string id)
+        {
+            if (_menuState is { } st && MenuWindowsPowerHeld(st) != null) return; // dimmed
+            MenuRunWindowsPower(new JsonObject { ["t"] = "winMode", ["v"] = id });
+        }
+
+        /// <summary>What decides in place of the player's choice (WindowsPower.HeldBy), or null.</summary>
+        private static string? MenuWindowsPowerHeld(JsonObject st) => Str(Obj(st, "sys"), "winPowerHeld");
+
+        /// <summary>The Windows power mode tile: the next mode, round to the first after the last.</summary>
+        private void MenuCycleWindowsMode()
+        {
+            int i = WindowsPowerRules.IndexOf(Str(Obj(_menuState, "sys"), "winMode"));
+            MenuSetWindowsMode(WindowsPowerRules.Modes[ScarlettMenu.NextInCycle(WindowsPowerRules.Modes.Length, i)].Id);
+        }
+
+        private static string MenuWindowsModeLabel(JsonObject st) =>
+            MenuWindowsPowerHeld(st) is { } held ? L10n.Get(WindowsPowerRules.HeldShortKey(held))
+            : WindowsPowerRules.IndexOf(Str(Obj(st, "sys"), "winMode")) is var i and >= 0 ? L10n.Get(WindowsPowerRules.Modes[i].ShortKey) : "—";
+
+        /// <summary>The CPU / GPU balance as the row and the tile show it: "80%/20%".</summary>
+        private static string MenuBalanceLabel(JsonObject st) =>
+            MenuBalanceEpp(st) is int epp ? WindowsPowerRules.Split(epp) : "—";
+
+        /// <summary>The EPP behind the balance; null when there is none, or Energy saver decides.</summary>
+        private static int? MenuBalanceEpp(JsonObject st) =>
+            MenuWindowsPowerHeld(st) != WindowsPowerRules.Saver && Num(Obj(st, "sys"), "epp") is double epp ? (int)epp : null;
+
+        /// <summary>The processor's side of the balance, 0 to 1; null when there is none to show.</summary>
+        private static double? MenuBalanceShare(JsonObject st) =>
+            MenuBalanceEpp(st) is int epp ? WindowsPowerRules.CpuShare(epp) : null;
+
+        /// <summary>The balance of the power mode in use, a step to graphics (left) or the processor (right).</summary>
+        private void MenuStepBalance(int dir)
+        {
+            if (_menuState is not { } st || MenuBalanceEpp(st) is not int epp) return;
+            int next = WindowsPowerRules.StepBalance(epp, dir);
+            if (next != epp) MenuRunWindowsPower(new JsonObject { ["t"] = "epp", ["v"] = next });
+        }
+
+        private void MenuRunWindowsPower(JsonObject cmd)
+        {
+            if (CommandCenterBridge.Run(cmd) != null) ShowToast(L10n.Get("WindowsPowerNotChanged"), NoticeKind.Error);
+            var source = PowerService.Source;
+            Local(s2 =>
+            {
+                Sub(s2, "sys")["winMode"] = WindowsPower.Mode(source);
+                Sub(s2, "sys")["winPowerHeld"] = WindowsPower.HeldBy(source);
+                Sub(s2, "sys")["epp"] = WindowsPower.Balance(source);
+            });
         }
 
         /// <summary>The fan mode (FanProfiles), shown at once and sent as the widget sends it.</summary>

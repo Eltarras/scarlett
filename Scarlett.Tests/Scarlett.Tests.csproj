@@ -211,6 +211,9 @@
     <Compile Include="../Scarlett/Services/Power/ServiceScripts.cs" Link="Power/ServiceScripts.cs" />
     <Compile Include="../Scarlett/Services/Power/UnfinishedSwitch.cs" Link="Power/UnfinishedSwitch.cs" />
     <Compile Include="../Scarlett/Services/Power/PerformanceControls.cs" Link="Power/PerformanceControls.cs" />
+    <Compile Include="../Scarlett/Services/Power/WindowsPowerRules.cs" Link="Power/WindowsPowerRules.cs" />
+    <Compile Include="../Scarlett/Services/Power/EppSchemes.cs" Link="Power/EppSchemes.cs" />
+    <Compile Include="../Scarlett/Services/Power/ProcessorClasses.cs" Link="Power/ProcessorClasses.cs" />
     <Compile Include="../Scarlett/Services/Power/FrameLimitWatch.cs" Link="Power/FrameLimitWatch.cs" />
     <Compile Include="../Scarlett/Services/FrameLimiter/AntiCheatCheck.cs" Link="FrameLimiter/AntiCheatCheck.cs" />
     <Compile Include="../Scarlett/Services/FrameLimiter/LimiterBlock.cs" Link="FrameLimiter/LimiterBlock.cs" />
