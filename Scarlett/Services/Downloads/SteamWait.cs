@@ -166,11 +166,12 @@ namespace Scarlett.Services.Downloads
             return Answered && now - _silent < BriefFor;
         }
 
-        /// <param name="begun">Steam's log says the download began, so its size is known.</param>
+        /// <param name="begun">Steam's log says the download began, so its size is known. Counts until Steam's first answer:
+        /// after it, answers that stop for good (a sign-in that ran out) mustn't keep the device up all night.</param>
         /// <param name="written">Bytes Steam has written so far.</param>
         public bool Held(DateTime now, bool gameRunning, bool online, bool begun, long written)
         {
-            if (!gameRunning || !online || begun) { _still = null; return false; }
+            if (!gameRunning || !online || begun && !Answered) { _still = null; return false; }
             if (_still == null || Answered && Math.Abs(written - _written) >= Moving)
             {
                 _still = now;
@@ -183,16 +184,22 @@ namespace Scarlett.Services.Downloads
     /// <summary>
     /// When to ask Steam to go on with a download it holds back for a suspended game: once for each game, so that a pause
     /// the player made in Steam isn't undone again and again. Again after the device was asleep, and in download mode
-    /// whenever something came in since: nobody is there to have paused it. No WinUI here.
+    /// whenever a good part came in since: nobody is there to have paused it. A question that didn't reach Steam is asked
+    /// again, a few times. No WinUI here.
     /// </summary>
     internal sealed class SteamNudge
     {
         /// <summary>Looks are seconds apart. This long without one: the device was asleep.</summary>
         internal static readonly TimeSpan Slept = TimeSpan.FromMinutes(2);
 
+        /// <summary>What has to come in before download mode asks again: a trickle mustn't keep the device up.</summary>
+        internal const ulong Worth = 20_000_000;
+        internal const int Tries = 3;
+
         private DateTime? _look;
-        private int _game;
+        private int _game, _tries;
         private ulong _bytes;
+        private bool _reached;
 
         public void Look(DateTime now)
         {
@@ -202,11 +209,18 @@ namespace Scarlett.Services.Downloads
 
         public bool Due(int game, ulong bytes, bool downloadMode)
         {
-            if (game == _game && !(downloadMode && bytes != _bytes)) return false;
+            bool again = game == _game && (_reached || _tries >= Tries);
+            if (again && !(downloadMode && bytes >= _bytes + Worth)) return false;
+            if (again || game != _game) _tries = 0;
             _game = game;
             _bytes = bytes;
+            _reached = false;
+            _tries++;
             return true;
         }
+
+        /// <summary>What came of asking: whether Steam took the question.</summary>
+        public void Asked(bool reached) => _reached = reached;
     }
 
     /// <summary>

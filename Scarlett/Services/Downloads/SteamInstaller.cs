@@ -315,12 +315,9 @@ namespace Scarlett.Services.Downloads
                 int running = GameInTheWay();
                 nudge.Look(DateTime.UtcNow);
                 if (app != null) silence.Heard();
-                else
-                {
-                    hold.Rest(); // two looks with no answer between them aren't a while of nothing coming in
-                    // Steam gave figures before: one question it didn't answer (a slow network) changes nothing.
-                    if (silence.Brief(DateTime.UtcNow)) continue;
-                }
+                // Steam gave figures before: one question it didn't answer (a slow network) changes nothing. The hold's count
+                // goes on: the same bytes after the gap mean that nothing came in during it either.
+                else if (silence.Brief(DateTime.UtcNow)) continue;
                 bool pausedInSteam = paused.ByPlayer(DateTime.UtcNow, app?.DownloadPaused == true, running != 0 || GameLaunching?.Invoke() == true);
                 if (app != null && hold.Held(DateTime.UtcNow, running != 0, Online(),
                     waiting: !pausedInSteam && app.InSteamsQueue && app.BytesDownloadRate == 0 && (app.BytesToDownload == 0 || app.BytesDownloaded < app.BytesToDownload), app.BytesDownloaded))
@@ -335,6 +332,7 @@ namespace Scarlett.Services.Downloads
                     {
                         var resumed = await SteamRemoteClient.SetUpdateStateAsync(_remote!.Value.User, _remote.Value.Instance, appId, resume: true, ct);
                         DebugLogger.Log($"[SteamRemote] {appId}: Steam holds it while {game.Name} ({running}) is suspended (paused {app.DownloadPaused}, queue {app.QueuePosition}, downloading {app.NumDownloading}); asked it to go on: {resumed.Status}, {resumed.Detail}");
+                        nudge.Asked(reached: resumed.Status == SteamRemoteStatus.Ok);
                         hold.Rest();
                         continue;
                     }

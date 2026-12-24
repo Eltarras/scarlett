@@ -179,7 +179,18 @@ namespace Scarlett.Tests
             }
             Assert.False(busy.Held(At(600), true, true, false, 300_000_000));
             Assert.True(idle.Held(At(600), true, true, false, 1_000_000));
-            Assert.False(idle.Brief(At(0)) && idle.Brief(At(60)));
+            Assert.True(idle.Brief(At(0)));
+            Assert.False(idle.Brief(At(60)));
+        }
+
+        [Fact]
+        public void AnswersThatStopForGoodDontKeepTheDeviceUpOnceTheDownloadBegan()
+        {
+            var silence = new SteamSilence();
+            silence.Heard();
+            Assert.False(silence.Held(At(0), true, true, true, 0));
+            Assert.False(silence.Held(At(599), true, true, true, 0));
+            Assert.True(silence.Held(At(600), true, true, true, 0));
         }
 
         [Fact]
@@ -198,24 +209,40 @@ namespace Scarlett.Tests
     public sealed class SteamNudgeTests
     {
         private static readonly DateTime Start = new(2026, 12, 23, 23, 0, 0, DateTimeKind.Utc);
+        private const ulong MB = 1_000_000;
+
+        [Fact]
+        public void AQuestionThatDidntReachSteamIsAskedAgainAFewTimes()
+        {
+            var nudge = new SteamNudge();
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.True(nudge.Due(1, 100, downloadMode: true));
+                nudge.Asked(reached: false);
+            }
+            Assert.False(nudge.Due(1, 100, downloadMode: true));
+        }
 
         [Fact]
         public void SteamIsAskedOnceForAGameWhileThePlayerIsThere()
         {
             var nudge = new SteamNudge();
             Assert.True(nudge.Due(1, 100, downloadMode: false));
+            nudge.Asked(reached: true);
             Assert.False(nudge.Due(1, 100, downloadMode: false));
-            Assert.False(nudge.Due(1, 900, downloadMode: false)); // it went on and stopped again: the player may have paused it
-            Assert.True(nudge.Due(2, 900, downloadMode: false));
+            Assert.False(nudge.Due(1, 900 * MB, downloadMode: false)); // it went on and stopped again: the player may have paused it
+            Assert.True(nudge.Due(2, 900 * MB, downloadMode: false));
         }
 
         [Fact]
-        public void InDownloadModeItIsAskedAgainOnlyOnceSomethingCameIn()
+        public void InDownloadModeItIsAskedAgainOnlyOnceAGoodPartCameIn()
         {
             var nudge = new SteamNudge();
-            Assert.True(nudge.Due(1, 100, downloadMode: true));
-            Assert.False(nudge.Due(1, 100, downloadMode: true)); // asking didn't help: the device may sleep
-            Assert.True(nudge.Due(1, 900, downloadMode: true));
+            Assert.True(nudge.Due(1, 100 * MB, downloadMode: true));
+            nudge.Asked(reached: true);
+            Assert.False(nudge.Due(1, 100 * MB, downloadMode: true)); // asking didn't help: the device may sleep
+            Assert.False(nudge.Due(1, 101 * MB, downloadMode: true)); // nor does a trickle
+            Assert.True(nudge.Due(1, 120 * MB, downloadMode: true));
         }
 
         [Fact]
@@ -224,6 +251,7 @@ namespace Scarlett.Tests
             var nudge = new SteamNudge();
             nudge.Look(Start);
             Assert.True(nudge.Due(1, 100, downloadMode: false));
+            nudge.Asked(reached: true);
             nudge.Look(Start.AddSeconds(20));
             Assert.False(nudge.Due(1, 100, downloadMode: false));
             nudge.Look(Start.AddHours(9));
