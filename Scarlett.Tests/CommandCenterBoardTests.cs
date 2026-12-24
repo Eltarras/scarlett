@@ -250,6 +250,27 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void OnStableTheBoardIsAsWithoutWindowsPowerModeAndItsBalance()
+        {
+            static GameMenuDevice On(UpdateChannel channel)
+            {
+                bool offered = Services.Power.WindowsPowerRules.Offered(powerControl: true, channel);
+                return Ally with { StopBoosting = true, WindowsPower = offered, CpuGpuBalance = offered };
+            }
+            var before = new[] { W("power"), W("stopboost"), N("ov"), N("fps"), N("hz"), N("rsr"), N("fsr4"), N("afmf"), N("wifi"), N("bt"), N("desk") };
+            var stable = CommandCenterBoard.Shown(CommandCenterBoard.Default, On(UpdateChannel.Stable), GameMenuViewModel.QuickContext);
+            Assert.Equal(before, stable);
+            Assert.Equal(CommandCenterBoard.Layout(before), CommandCenterBoard.Layout(stable));
+            Assert.Equal(before.Take(2).Concat(new[] { N("winmode"), N("epp") }).Concat(before.Skip(2)),
+                CommandCenterBoard.Shown(CommandCenterBoard.Default, On(UpdateChannel.Experimental), GameMenuViewModel.QuickContext));
+            // A board edited on Experimental: Stable passes over the two and doesn't offer them; they keep their places for later.
+            var saved = CommandCenterBoard.Load(new[] { W("epp"), N("ov"), N("winmode"), N("hz") });
+            Assert.Equal(new[] { "ov", "hz" }, Ids(CommandCenterBoard.Shown(saved, On(UpdateChannel.Stable), GameMenuViewModel.QuickContext)));
+            Assert.DoesNotContain(Ids(PanelTiles(new[] { N("ov") }, On(UpdateChannel.Stable), GameMenuViewModel.QuickContext)), id => id is "winmode" or "epp");
+            Assert.Equal(new[] { "epp", "ov", "winmode", "hz" }, Ids(CommandCenterBoard.Shown(saved, On(UpdateChannel.Experimental), GameMenuViewModel.QuickContext)));
+        }
+
+        [Fact]
         public void LosslessScalingShowsBesideALibraryGameWhereItIsInstalled()
         {
             var board = CommandCenterBoard.Default;

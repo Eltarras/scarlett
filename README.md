@@ -108,7 +108,7 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   aiming while both triggers are held. **Settings → Performance → Video memory** changes the memory set
   aside for graphics without opening Armoury Crate, and **Settings → Updates and about → Drivers** lists newer
   drivers from ASUS and Windows Update, installing only the ones you choose. The **Scarlett Command Center**
-  Game Bar widget offers power modes, Windows' own power mode with its CPU / GPU balance, and quick controls for
+  Game Bar widget offers power modes, Windows' own power mode with its CPU / GPU balance (experimental), and quick controls for
   display resolution, refresh rate, the performance overlay, AMD Radeon Super Resolution and AMD Fluid Motion Frames.
 - **Themes.** A theme gives Scarlett new colours and can move what is on every screen. Scarlett comes with two,
   Scarlett Default and Blades. **Settings → Appearance → Themes → Browse themes** lists the themes in

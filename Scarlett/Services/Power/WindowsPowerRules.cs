@@ -15,6 +15,9 @@ namespace Scarlett.Services.Power
         /// <summary>A mode that isn't one of <see cref="Modes"/> (the maker's, or Windows 10's Better performance): shown as none, and another can be chosen.</summary>
         public const string Other = "other";
 
+        /// <summary>Whether the player has the power mode and the balance at all: a device Scarlett has power control for, and their channel (<see cref="ExperimentalFeature.WindowsPower"/>).</summary>
+        public static bool Offered(bool powerControl, UpdateChannel channel) => powerControl && ExperimentalFeatures.IsOn(ExperimentalFeature.WindowsPower, channel);
+
         /// <summary>The modes from saving to speed: the id commands use, Windows' GUID for it, and the keys of its name and short name.</summary>
         public static readonly (string Id, Guid Mode, string Key, string ShortKey)[] Modes =
         {

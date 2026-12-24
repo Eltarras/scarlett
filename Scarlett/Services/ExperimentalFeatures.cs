@@ -96,6 +96,12 @@ namespace Scarlett.Services
         /// line-up have Enhanced sleep on both channels.
         /// </summary>
         EnhancedSleepOtherPcs,
+        /// <summary>
+        /// Windows' own power mode and its EPP as a CPU / GPU balance (Power.WindowsPower): Settings → Performance → Windows
+        /// power, the menu's card, two Quick access tiles and the Command Center widget's. Off, neither is read, shown or
+        /// written, also not as Scarlett takes control or a power plan changes. What was chosen stays in Windows.
+        /// </summary>
+        WindowsPower,
     }
 
     internal static partial class ExperimentalFeatures

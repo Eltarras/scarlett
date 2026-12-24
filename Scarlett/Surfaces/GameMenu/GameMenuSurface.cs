@@ -2286,8 +2286,8 @@ namespace Scarlett.Surfaces
             Bluetooth = Connections.MayHave(ConnectionRadio.Bluetooth),
             OtherController = ExternalControllerSwitch.Offered,
             Microphone = st == null || MenuMicMuted(st) != null,
-            WindowsPower = st == null || Str(Obj(st, "sys"), "winMode") != null,
-            CpuGpuBalance = st == null || Num(Obj(st, "sys"), "epp") != null,
+            WindowsPower = WindowsPower.Offered && (st == null || Str(Obj(st, "sys"), "winMode") != null),
+            CpuGpuBalance = WindowsPower.Offered && (st == null || Num(Obj(st, "sys"), "epp") != null),
         };
 
         /// <summary>
@@ -4935,8 +4935,8 @@ namespace Scarlett.Surfaces
                     });
                     if (!narrow && scarlett) AddCard(L10n.Get("Device"), DeviceRows);
                     // Windows' power mode and its EPP, for the power source in use: Windows' own settings, so also while
-                    // another app controls performance (WindowsPower).
-                    AddCard(L10n.Get(PowerService.Source == PowerSource.Plugged ? "WindowsPowerPluggedIn" : "WindowsPowerOnBattery"), body =>
+                    // another app controls performance (WindowsPower). Experimental channel only.
+                    if (WindowsPower.Offered) AddCard(L10n.Get(PowerService.Source == PowerSource.Plugged ? "WindowsPowerPluggedIn" : "WindowsPowerOnBattery"), body =>
                     {
                         var modes = WindowsPowerRules.Modes;
                         static int ModeIndex(JsonObject st) => WindowsPowerRules.IndexOf(Str(Obj(st, "sys"), "winMode"));

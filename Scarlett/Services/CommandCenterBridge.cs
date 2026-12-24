@@ -316,6 +316,9 @@ namespace Scarlett.Services
                     if (PowerService.Supported && _lastError == null) Keep(PresetPart.StopBoosting, c);
                     break;
                 // Windows' own settings, whoever controls performance; for the power source in use unless "src" names one.
+                case "winMode" or "epp" when !WindowsPower.Offered: // sent by a widget that hasn't seen the channel change yet
+                    _lastError = "Windows' power mode is on the Experimental channel only";
+                    break;
                 case "winMode":
                     _lastError = WindowsPower.SetMode(SourceOf(c), (string?)c["v"]);
                     break;
@@ -862,10 +865,11 @@ namespace Scarlett.Services
                             ["charge"] = PowerService.Supported ? _chargeLimit : null, ["boost"] = PowerService.Supported ? CpuBoost.Get() : null,
                             ["stopBoosting"] = PowerService.Supported && PowerService.CanBoost ? SettingsStore.Data.StopBoosting : null,
                             // Windows' power mode and its EPP (none without integrated graphics), for the power source in use.
-                            ["winMode"] = PowerService.Supported ? WindowsPower.Mode(PowerService.Source) : null,
+                            // None of it on Stable, where it isn't read either.
+                            ["winMode"] = WindowsPower.Offered ? WindowsPower.Mode(PowerService.Source) : null,
                             // What decides in place of those: "saver" (Energy saver, both) or "plan" (a plan without power modes, the mode).
-                            ["winPowerHeld"] = PowerService.Supported ? WindowsPower.HeldBy(PowerService.Source) : null,
-                            ["epp"] = PowerService.Supported ? WindowsPower.Balance(PowerService.Source) : null,
+                            ["winPowerHeld"] = WindowsPower.Offered ? WindowsPower.HeldBy(PowerService.Source) : null,
+                            ["epp"] = WindowsPower.Offered ? WindowsPower.Balance(PowerService.Source) : null,
                             ["fanMode"] = PowerService.Supported && Handheld.Current.Thermal is { Available: true } thermal ? thermal.Normalize(SettingsStore.Data.FanMode) : null,
                             // The device's own choices for the widget, where they aren't the Ally's it knows (a Legion Go's).
                             ["fanChoices"] = PowerService.Supported && Handheld.Current.Thermal is { Available: true } fans && fans.Choices != FanProfiles.Choices
