@@ -765,7 +765,7 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// Judged by the device chosen here, which isn't saved until Finish, so not by DeviceProfile.IsLivingRoom (nor
-        /// PowerButtonService.CanRun or ShellPage.HoldShortcutSlots(), which go by it).
+        /// PowerButtonService.CanOwnButton or ShellPage.HoldShortcutSlots(), which go by it).
         /// </summary>
         private SetupFlow.Facts FactsFor(bool livingRoom) => new(
             LivingRoom: livingRoom,

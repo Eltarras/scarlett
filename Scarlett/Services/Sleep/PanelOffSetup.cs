@@ -317,7 +317,7 @@ namespace Scarlett.Services.Sleep
 
         /// <summary>Enhanced sleep can run here, on a Windows the bundled driver is built for, on a device it was proven on.</summary>
         private static bool Offered() =>
-            PowerButtonService.CanRun
+            PowerButtonService.CanOwnButton
             && RuntimeInformation.OSArchitecture == Architecture.X64
             && Handheld.Current.PowerButton?.PanelOffProven == true;
 

@@ -84,6 +84,12 @@ namespace Scarlett.Services
         /// counting in the log what it would ignore (PalmWatch). Off, Windows' setting is given back and nothing is counted.
         /// </summary>
         TrackpadPalmRejection,
+        /// <summary>
+        /// Enhanced sleep on a PC whose power button Scarlett doesn't know (Sleep.SleepAbilities): Settings → Sleep, and
+        /// games suspended before a sleep Scarlett starts. Off, nothing of it runs there. The Allys and the Legion Go
+        /// line-up have Enhanced sleep on both channels.
+        /// </summary>
+        EnhancedSleepOtherPcs,
     }
 
     internal static partial class ExperimentalFeatures

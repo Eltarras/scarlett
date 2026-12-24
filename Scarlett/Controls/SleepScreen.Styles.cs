@@ -439,10 +439,13 @@ namespace Scarlett.Controls
         private Action<Motion>? SleepButton(Motion motion, bool covered, bool downloadsPaused)
         {
             var late = Pour(motion, covered);
-            var hint = BuildPowerButtonHint(motion, 0, 0, out var pop, pressedOut: true, labelFromMs: -1);
-            _content.Children.Add(hint);
-            motion.Add(pop, "ScaleY", 1, 0, 1100, 300);
-            motion.Add(hint, "Opacity", 1, 0, 1140, 360);
+            if (HasButtonHint)
+            {
+                var hint = BuildPowerButtonHint(motion, 0, 0, out var pop, pressedOut: true, labelFromMs: -1);
+                _content.Children.Add(hint);
+                motion.Add(pop, "ScaleY", 1, 0, 1100, 300);
+                motion.Add(hint, "Opacity", 1, 0, 1140, 360);
+            }
 
             var rise = new TranslateTransform { Y = 10 };
             var label = SleepLabel(downloadsPaused);
@@ -460,7 +463,7 @@ namespace Scarlett.Controls
         private Action<Motion>? IntroButton(Motion motion, bool covered, int until)
         {
             var late = Pour(motion, covered);
-            _content.Children.Add(BuildPowerButtonHint(motion, 0, until, out _, pressedOut: true, labelFromMs: DetailsAt));
+            if (HasButtonHint) _content.Children.Add(BuildPowerButtonHint(motion, 0, until, out _, pressedOut: true, labelFromMs: DetailsAt));
             IntroTray(motion, 220);
             return late;
         }

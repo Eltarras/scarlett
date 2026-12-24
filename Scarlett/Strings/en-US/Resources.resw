@@ -8299,6 +8299,15 @@
     <value>Experimental on this device: it hasn't been tested on one yet. If sleep or waking misbehaves, turn Enhanced sleep off.</value>
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
   </data>
+  <data name="EnhancedSleepOtherPcDescription" xml:space="preserve">
+    <value>Sleep in Scarlett's menus and Sleep when idle suspend your games first. After waking, the game you were playing comes back with your first press. The power button and Windows' own sleep work as before and don't suspend games.</value>
+  </data>
+  <data name="EnhancedSleepOtherPcNote" xml:space="preserve">
+    <value>Experimental: not tried on this device yet. If sleep or waking misbehaves, turn Enhanced sleep off.</value>
+  </data>
+  <data name="SleepWhenIdleOtherPcDescription" xml:space="preserve">
+    <value>After this long without a button press, a touch or a key, the device goes to sleep through Enhanced sleep: games are suspended first. A video or anything else keeping the screen on holds it off, except while a game is running. A notice gives you 30 seconds to stay awake first. Windows' own screen and sleep timers are left as they are.</value>
+  </data>
   <data name="ControllerReconnectLegionNote" xml:space="preserve">
     <value>Experimental on this device. Only Gamepad only reconnects the controller here. With Whole controller nothing is switched, so a game that was frozen through a sleep may not respond to the controller.</value>
     <comment>SleepSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>

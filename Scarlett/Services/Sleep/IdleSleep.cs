@@ -82,7 +82,7 @@ namespace Scarlett.Services.Sleep
         /// <summary>The minutes chosen for the power source now; 0 when idle sleep is off or Enhanced sleep is.</summary>
         private static int MinutesNow()
         {
-            if (!PowerButtonService.Enabled) return 0;
+            if (!SleepGate.Enabled) return 0;
             var d = SettingsStore.Data;
             bool battery = PowerService.Source == PowerSource.Battery;
             return IdleSleepRules.MinutesFor(battery ? d.IdleSleepBattery : d.IdleSleepPlugged, battery);
