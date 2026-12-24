@@ -171,7 +171,7 @@ namespace Scarlett.Services
         {
             string? why = TrackpadStartGate.Why(facts);
             var place = suspended != null && TrackpadStartGate.Places(facts)
-                ? new TrackpadStartInput.PlaceLeave(ticket, suspended, ScarlettScreens.IsScreen, () => PointerHider.Hidden, Later) : null;
+                ? new TrackpadStartInput.PlaceLeave(ticket, suspended, ScarlettScreens.IsScreen, () => PointerHider.Parked, Later) : null;
             _on = why == null || place != null;
             // Lent before the listener registers, and back once it has let go (MouseLeft).
             if (_on) Lend(true);

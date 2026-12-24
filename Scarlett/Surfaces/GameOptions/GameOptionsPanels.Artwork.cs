@@ -155,7 +155,7 @@ namespace Scarlett.Surfaces
             }
             box.KeyDown += (_, e) =>
             {
-                if (e.Key != Windows.System.VirtualKey.Enter) return;
+                if (e.Key != Windows.System.VirtualKey.Enter || e.KeyStatus.WasKeyDown) return; // not the Enter still held from opening this
                 e.Handled = true;
                 Submit(box.Text);
             };

@@ -159,7 +159,7 @@ namespace Scarlett.Services
             // First, as it costs next to nothing: while a game runs no process is looked for.
             bool plugged = PowerService.Source == PowerSource.Plugged;
             string? waits = PreloadRules.WaitsFor(new(plugged, _leftAlone(), Busy(), FreeMemory(),
-                QuickResume.HasSuspendedGames ? QuickResume.FreeCommit() - QuickResume.ReserveBytes : null));
+                QuickResume.HasSuspendedGames ? QuickResume.FreeCommit() - QuickResumeRules.ReserveBytes : null));
             if (_timer != null) _timer.Interval = waits == null ? Tick : TickWaiting;
             if (waits != null)
             {

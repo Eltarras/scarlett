@@ -108,7 +108,9 @@ namespace Scarlett.Pages
             _friendsFeed = session.FriendsFeed;
             InitChat(session.ChatFeed);
             _contributions = session.Contributions;
+            _footerHints = new HintPool<FooterHint>(BuildFooterHint, (hint, label) => hint.Label.Text = label);
             InitializeComponent();
+            FollowMouse();
             PlaceTabViews();
             // The frame goes where Scarlett Default's layout puts it, first, before anything reads where its pieces are.
             _shellParts = new Dictionary<string, FrameworkElement>
@@ -142,9 +144,7 @@ namespace Scarlett.Pages
             _input.Pressed += OnPad;
             // Holding View and ≡ opens the recovery panel anywhere in the launcher (ShellPage.Recovery.cs).
             InitRecovery();
-            // The screens show a PlayStation pad's own buttons while one is connected (Services\PadFace.cs).
-            Lifetime.On(() => PadFace.Changed += OnPadFaceChanged, () => PadFace.Changed -= OnPadFaceChanged, "PadFace.Changed");
-            ApplyButtonFaces();
+            FollowButtonFaces();
             // Before the screens are made, so a changed setting is applied before they follow it.
             ApplyChangedSettings();
             // The feeds are the session's (made once, before the first page): they reach this page through these hooks, which
@@ -303,6 +303,7 @@ namespace Scarlett.Pages
             // asked for by setup open when the tour is over.
             _addGame = new AddGamePanels(this, _settings, _librarySurface, _tour, _textEntry);
             _tour.Finished += _addGame.OnWelcomeTourFinished;
+            _tour.Pressed += OnPad;
             _signIn = new SignInPanels(this, _settings, _libraryFeed, _friendsFeed, Root);
             // The control switch: ≡ Options' power limits, Settings → Performance and the checks below start it.
             _controlSwitchFlow = new ControlSwitchFlow(this, _settings, _controlSwitch, _gameMenu, _gamePage, _tour);
@@ -543,6 +544,7 @@ namespace Scarlett.Pages
             _ = _controlSwitchFlow.CheckArmouryCrateAsync();
             _ = _controlSwitchFlow.CheckGHelperControllerModeAsync();
             _ = _controlSwitchFlow.CheckUnfinishedSwitchAsync();
+            _ = TellFailedHibernateAsync();
             // The first time: the start marker's ten seconds, the theme toast, safe mode's page (ShellPage.Recovery.cs).
             OnShellStarted();
         }
@@ -927,21 +929,33 @@ namespace Scarlett.Pages
                 // Scarlett has a cursor of its own: Tab would only move the keyboard off the page, and every key was lost
                 // after it. No screen has two text fields, and the tabs behind keep theirs: from one, back to the page.
                 e.Handled = true;
-                if (e.OriginalSource is TextBox or PasswordBox)
-                {
-                    if (SearchEditing) LeaveSearch(false);
-                    else
-                    {
-                        OnScreenKeyboard.Hide();
-                        Focus(FocusState.Programmatic);
-                    }
-                }
+                if (e.OriginalSource is TextBox or PasswordBox) LeaveTextBox();
                 // A store's own sign-in page takes the keyboard with it: nothing else gives it the keys.
                 else if ((ActiveSettings?.ActivePage ?? (_panels.Count > 0 ? _panels[^1] : null))?.Extra is WebView2 web) web.Focus(FocusState.Keyboard);
                 return;
             }
-            if (e.OriginalSource is TextBox or PasswordBox) return; // typing in a text field
+            if (KeyDownNow(VirtualKey.Control) && !KeyDownNow(VirtualKey.Menu) && e.Key == VirtualKey.F)
+            {
+                e.Handled = true;
+                if (!e.KeyStatus.WasKeyDown) SearchKey();
+                return;
+            }
+            if (e.OriginalSource is TextBox or PasswordBox)
+            {
+                // Esc leaves the box for the page's rows; there it closes the page.
+                if (e.Key != VirtualKey.Escape || e.Handled) return; // typing in a text field
+                e.Handled = true;
+                LeaveTextBox();
+                return;
+            }
             if (e.Handled) return;
+            if (JumpKey(e.Key))
+            {
+                InputHints.Key();
+                e.Handled = true;
+                return;
+            }
+            WatchRecoveryKeys(e.Key);
             var b = PadKeyboard.ButtonFor(e.Key);
             if (b != null)
             {
@@ -950,6 +964,7 @@ namespace Scarlett.Pages
                     e.Handled = true;
                     return;
                 }
+                InputHints.Key();
                 // The key's character is already waiting behind it and goes to whatever has the keyboard by then.
                 if (PadKeyboard.TypesIntoWhatItOpens(e.Key))
                 {
@@ -1130,12 +1145,12 @@ namespace Scarlett.Pages
         private readonly List<(string Glyph, string Label)> _footerShown = new();
         /// <summary>FooterHints' children, in order, as the hints that are in them.</summary>
         private readonly List<FooterHint> _footerViews = new();
-        /// <summary>Every hint built, shown or not (per glyph, as many as one set of hints shows at once): cleared with the theme's colours (below) and the pad's faces (OnPadFaceChanged).</summary>
-        private readonly HintPool<FooterHint> _footerHints = new(BuildFooterHint, (hint, label) => hint.Label.Text = label);
+        /// <summary>Every hint built, shown or not (per glyph, as many as one set of hints shows at once): cleared with the theme's colours (below).</summary>
+        private readonly HintPool<FooterHint> _footerHints;
         private (Windows.UI.Color, Windows.UI.Color) _footerInk;
 
         /// <summary>One footer hint's elements: the panel in FooterHints, and its words.</summary>
-        private sealed record FooterHint(StackPanel View, TextBlock Label);
+        private sealed record FooterHint(FrameworkElement View, TextBlock Label);
 
         /// <summary>
         /// A game started, ended or was suspended: the Library's A prompt depends on that where A starts games (GamePress).
@@ -1194,13 +1209,13 @@ namespace Scarlett.Pages
             FrameProbe.AddWorkSince("footer:panel", t);
         }
 
-        private static FooterHint BuildFooterHint(string glyph, string label)
+        private FooterHint BuildFooterHint(string glyph, string label)
         {
             var text = new TextBlock { Text = label, FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center };
             var hint = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             hint.Children.Add(PadPanel.Glyph(glyph));
             hint.Children.Add(text);
-            return new FooterHint(hint, text);
+            return new FooterHint(HintChip.Make(hint, glyph, OnPad), text);
         }
 
         /// <summary>Empty the footer and drop every hint built: the next update builds them again.</summary>
@@ -1211,43 +1226,28 @@ namespace Scarlett.Pages
             _footerHints.Clear();
         }
 
-        // ── PlayStation faces ───────────────────────────────────────────
+        // ── Button faces ────────────────────────────────────────────────
 
-        /// <summary>The keycaps XAML draws itself (the footer's and the panels' come from
-        /// PadPanel.Glyph, which follows the pad as it builds): swap their letters for the
-        /// PlayStation pad's faces while one is connected, and back when it is not.</summary>
-        private void ApplyButtonFaces()
+        /// <summary>
+        /// The keycaps XAML draws itself: they follow the input in use (a controller's buttons, PlayStation's own, or keys) like
+        /// every glyph PadPanel.Glyph makes (ButtonGlyph).
+        /// </summary>
+        private void FollowButtonFaces()
         {
-            bool ps = PadFace.PlayStation;
-            PlayGlyphHost.Child = ps ? PlayStationGlyphs.Face("A", 16, dark: true)! : PlayGlyph;
-            OptionsGlyphHost.Child = ps ? PlayStationGlyphs.Symbol("≡")! : OptionsGlyph;
-            GpBackGlyphHost.Child = ps ? PlayStationGlyphs.Face("B")! : GpBackGlyph;
-            GpCloseGlyphHost.Child = ps ? PlayStationGlyphs.Face("B")! : GpCloseGlyph;
-            TourSkipGlyphHost.Child = ps ? PlayStationGlyphs.Face("B")! : TourSkipGlyph;
-            RailLt.Text = PadFace.RemapText("LT");
-            RailRt.Text = PadFace.RemapText("RT");
-            TabLb.Text = PadFace.RemapText("LB");
-            TabRb.Text = PadFace.RemapText("RB");
-            SortGlyphHost.Child = ps ? PlayStationGlyphs.Face("X")! : SortGlyph;
-            GpAllGlyphHost.Child = ps ? PlayStationGlyphs.Face("X")! : GpAllGlyph;
-            StoreSearchGlyph.Child = ps ? PlayStationGlyphs.Face("Y")! : StoreSearchGlyphText;
-            GpDlPauseGlyphHost.Child = ps ? PlayStationGlyphs.Face("A")! : GpDlPauseGlyph;
-            GpDlCancelGlyphHost.Child = ps ? PlayStationGlyphs.Face("X")! : GpDlCancelGlyph;
-        }
-
-        private void OnPadFaceChanged()
-        {
-            // The listener thread notices the pad; the screens are drawn on the UI thread's.
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                ApplyButtonFaces();
-                _blades?.RefreshGlyphs();
-                // The footer keeps its hints by glyph and words, and a PlayStation "A" and an Xbox "A"
-                // spell the same: rebuild it rather than compare again.
-                ForgetFooterHints();
-                _footerShown.Clear();
-                UpdateFooter();
-            });
+            ButtonGlyph.Host(PlayGlyphHost, "A", PlayGlyph, 16, dark: () => true);
+            ButtonGlyph.Host(OptionsGlyphHost, "≡", OptionsGlyph);
+            ButtonGlyph.Host(GpBackGlyphHost, "B", GpBackGlyph);
+            ButtonGlyph.Host(GpCloseGlyphHost, "B", GpCloseGlyph);
+            ButtonGlyph.Host(TourSkipGlyphHost, "B", TourSkipGlyph);
+            ButtonGlyph.Host(SortGlyphHost, "X", SortGlyph);
+            ButtonGlyph.Host(GpAllGlyphHost, "X", GpAllGlyph);
+            ButtonGlyph.Host(StoreSearchGlyph, "Y", StoreSearchGlyphText);
+            ButtonGlyph.Host(GpDlPauseGlyphHost, "A", GpDlPauseGlyph);
+            ButtonGlyph.Host(GpDlCancelGlyphHost, "X", GpDlCancelGlyph);
+            ButtonGlyph.Name(RailLt, "LT");
+            ButtonGlyph.Name(RailRt, "RT");
+            ButtonGlyph.Name(TabLb, "LB");
+            ButtonGlyph.Name(TabRb, "RB");
         }
 
         private void PrevTab_Tapped(object sender, TappedRoutedEventArgs e) => SwitchTab(-1);
@@ -1255,7 +1255,38 @@ namespace Scarlett.Pages
         private void OptionsButton_Tapped(object sender, TappedRoutedEventArgs e) => _gameOptions.OpenOptions();
         private void Settings_Tapped(object sender, TappedRoutedEventArgs e) => OpenSettings();
         private void Power_Tapped(object sender, TappedRoutedEventArgs e) => OpenHomeMenu(MenuTab.System);
-        private void Scrim_Tapped(object sender, TappedRoutedEventArgs e) => CloseAllPanels();
+        private void Scrim_Tapped(object sender, TappedRoutedEventArgs e)
+        {
+            // Beside a panel, a click on a living-room PC goes back one, as B does; a tap, or a handheld's trackpad, closes them all.
+            if (MouseChoice.Opens(e.PointerDeviceType)) OnPad(PadButton.B);
+            else CloseAllPanels();
+        }
+
+        // ── The mouse's other buttons ───────────────────────────────────
+
+        private MouseChoice _mouse = null!;
+
+        private void FollowMouse()
+        {
+            _mouse = new MouseChoice(Root);
+            MouseChoice.OnBack(Root, () => OnPad(PadButton.B));
+            Root.AddHandler(PointerPressedEvent, new PointerEventHandler((_, e) =>
+            {
+                if (e.Pointer.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Touch) InputHints.Touch();
+            }), true);
+            Root.RightTapped += OnRightClick;
+        }
+
+        /// <summary>The right mouse button is ≡ Options, for the game under the pointer (or the one whose page is open).</summary>
+        private void OnRightClick(object sender, RightTappedRoutedEventArgs e)
+        {
+            if (!MouseChoice.IsMouse(e.PointerDeviceType) || _panels.Count > 0 || _gameMenu.IsOpen) return;
+            for (var at = e.OriginalSource as DependencyObject; at != null; at = VisualTreeHelper.GetParent(at))
+                if (at is TextBox or PasswordBox) return; // its own menu, with Paste
+            if (!_gamePage.IsOpen && !_mouse.ChooseAt(e.GetPosition(Root))) return;
+            e.Handled = true;
+            OnPad(PadButton.Menu);
+        }
         private void DownloadIndicator_Tapped(object sender, TappedRoutedEventArgs e) { CloseAllPanels(); _gamePage.Close(); ShowDownloads(); }
 
         // ── Data → UI ───────────────────────────────────────────────────
