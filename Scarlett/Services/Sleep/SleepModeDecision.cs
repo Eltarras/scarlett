@@ -95,7 +95,13 @@ namespace Scarlett.Services.Sleep
             state == SleepFlowState.Idle && gameWaiting && controllerOff;
 
         /// <summary>The controller while the flow runs: only B, during the download intro and countdown, does anything (cancel).</summary>
-        public static bool PadCancelsDownloadMode(SleepFlowState state, bool isB) =>
-            isB && state is SleepFlowState.DownloadIntro or SleepFlowState.DownloadCountdown;
+        public static bool PadCancelsDownloadMode(SleepFlowState state, bool isB) => isB && ReadsController(state);
+
+        /// <summary>
+        /// The controller must be read, whichever window is in front: the states where a press does something. Once dark
+        /// nothing it does counts, and reading it would only cost power.
+        /// </summary>
+        public static bool ReadsController(SleepFlowState state) =>
+            state is SleepFlowState.DownloadIntro or SleepFlowState.DownloadCountdown;
     }
 }

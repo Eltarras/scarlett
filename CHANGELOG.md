@@ -5,13 +5,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
-- **Palm rejection on the Legion Go 2's trackpad (experimental), counting only.** Windows' own palm rejection is off while
-  Scarlett runs, since it can ignore the trackpad after key presses, which desktop controls send. Your setting comes back
-  when Scarlett closes, also after a crash. Scarlett's own rejection holds nothing back yet. It writes to its log, at most
-  once a minute, which touches it would have ignored and why: the right stick or A, B, X, Y in use, the edge of the
-  trackpad, or the trackpad itself calling it a palm. The log says how long and how far a finger went, never where. On by
-  default on the Experimental channel; turn it off under **Settings → Controller → Adjust vibration and touchpad → Palm
-  rejection by Scarlett**. Not tried on a handheld yet.
+- **Fixed: B didn't cancel download mode over a game.** The download screen says "B Cancel", but with a game in front
+  Scarlett wasn't reading the controller at that moment, so only the power button worked. Not tried on a handheld yet.
+
+- **Fixed: Lights out could leave a thin grey line across the sleep screen, out to the right edge.** It came now and then,
+  mostly the first time after Scarlett started, and stayed until the screen went off.
+
+- **The sleep screen should no longer let a strip of the game show at the right edge.** Seen now and then on an Ally and a
+  Legion Go 2, although the sleep screen itself was exactly as large as the display. Once the animation has covered the
+  game, solid black now goes behind it, so nothing of the game is left to show. The log also records what is at the right
+  edge. Not tried on a handheld yet.
 
 - **Fixed: a Legion Go 2's trackpad could stay off after a sleep.** Scarlett switches it off while the sleep screen is
   up. After a wake it tried only once to switch it on again, at a moment when the controller didn't take it yet. Now it
@@ -25,6 +28,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   under **Settings → Controller → Adjust vibration and touchpad → Quicker trackpad**. It needs Windows' "Enhance pointer
   precision" on, as it is unless you changed it, and does nothing at very slow or very different touchpad and mouse
   speeds. Tried on a Legion Go 2.
+
+- **Palm rejection on the Legion Go 2's trackpad (experimental), counting only.** Windows' own palm rejection is off while
+  Scarlett runs, since it can ignore the trackpad after key presses, which desktop controls send. Your setting comes back
+  when Scarlett closes, also after a crash. Scarlett's own rejection holds nothing back yet. It writes to its log, at most
+  once a minute, which touches it would have ignored and why: the right stick or A, B, X, Y in use, the edge of the
+  trackpad, or the trackpad itself calling it a palm. The log says how long and how far a finger went, never where. On by
+  default on the Experimental channel; turn it off under **Settings → Controller → Adjust vibration and touchpad → Palm
+  rejection by Scarlett**. Not tried on a handheld yet.
 
 - **Fixed: a button pressed in the middle of a trackpad stroke took the pointer away.** A press, LB or RB for example,
   works as before, but the pointer stays while the finger is moving. A pointer that comes back is also never at the very
