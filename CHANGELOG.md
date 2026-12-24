@@ -30,12 +30,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   still doesn't cap the frame rate. Tried on a Legion Go 2 in Black Flag for about two minutes, where it felt much
   better; not tried on an Ally yet.
 
-- **Home's frame keeps its size as it moves.** From one game to the next, the frame around the selected game shrank to
-  the small tile's size and grew again with it. It now slides straight to where the next tile will be, at one size, and
-  only the tiles grow and shrink. Where the row scrolls and the selected game stays in place, the frame stands still.
-  Each press gives the graphics chip a little less to do than before, and with Reduce motion on nothing slides, as
-  before. Suggested by [kyleconrad](https://github.com/kyleconrad) in [#284](https://github.com/Eltarras/scarlett/issues/284).
-
 - **Game pages follow Game logos and Minimal UI.** With **Settings → Appearance → Game logos** off, a game's page, its
   loading screen and the Quick Resume screen show its name in plain text, as Home does. With **Minimal UI** on they leave out the labels over the name
   that say where the game is from ("Steam · Installed"); a sale and your achievements still show. Reported by
