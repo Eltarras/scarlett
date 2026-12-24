@@ -2045,6 +2045,50 @@
     <value>在主页选中游戏的下方及游戏页面上，显示您的游玩时长和成就进度。时长来自 Steam 和 Epic 的记录，其余游戏由 Scarlett 计时。成就来自 Steam 和 Epic；在设置中登录 Xbox 后，也来自 Xbox。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="TimeToBeat" xml:space="preserve">
+    <value>通关时长</value>
+    <comment>Settings → Home, and a game's Game details: the switch for how long games take</comment>
+  </data>
+  <data name="TimeToBeatDescription" xml:space="preserve">
+    <value>在游戏页面显示通关所需的时间：主线剧情、主线加支线和全部内容。如果同时显示游戏时长，进度条会按您的游戏时长填充。时长数据来自 IGDB 玩家。Scarlett 每天最多下载一次对所有人都相同的列表，并在此设备上查找您的游戏。</value>
+    <comment>Settings → Home, under Time to beat</comment>
+  </data>
+  <data name="TimeToBeatFromIgdb0" xml:space="preserve">
+    <value>显示在此游戏的页面上。来自 IGDB，{0} 名玩家。</value>
+    <comment>Game details, under Time to beat; {0} = how many players told IGDB their times, 3 or more</comment>
+  </data>
+  <data name="GamePageTimesHeading" xml:space="preserve">
+    <value>通关时长</value>
+    <comment>game page: the heading over the times to beat (capitals)</comment>
+  </data>
+  <data name="GamePageTimesPlayed0" xml:space="preserve">
+    <value>已玩 {0}</value>
+    <comment>game page: at the right of TIME TO BEAT; {0} = the time played, as in "46 h"</comment>
+  </data>
+  <data name="GamePageTimesStory" xml:space="preserve">
+    <value>主线剧情</value>
+    <comment>game page: under a time: the main story alone</comment>
+  </data>
+  <data name="GamePageTimesExtras" xml:space="preserve">
+    <value>主线加支线</value>
+    <comment>game page: under a time: the story and some extras</comment>
+  </data>
+  <data name="GamePageTimesEverything" xml:space="preserve">
+    <value>全部内容</value>
+    <comment>game page: under a time: everything there is to do</comment>
+  </data>
+  <data name="GamePageTimesChip0" xml:space="preserve">
+    <value>通关约需 {0}</value>
+    <comment>game page: a chip by the title in themes without the strip; {0} = a time, as in "115 h"</comment>
+  </data>
+  <data name="TimesFromIgdb" xml:space="preserve">
+    <value>通关时长来自 IGDB</value>
+    <comment>Settings → Updates and about: where the times to beat come from (IGDB is a name)</comment>
+  </data>
+  <data name="TimesFromIgdbDescription" xml:space="preserve">
+    <value>IGDB 游戏数据库的玩家提供的通关时长。打开其网站。</value>
+    <comment>Settings → Updates and about, under Times to beat from IGDB</comment>
+  </data>
   <data name="TitleOnHome" xml:space="preserve">
     <value>主页标题</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -3587,20 +3631,24 @@ X / Y · X / Y
     <comment>Line under Fast boost</comment>
   </data>
   <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
-    <value>实验性功能。静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。使用电池时，未更改的档位在联想自己的模式下运行，带有其短时提升和电源键颜色。其他情况都在联想的自定义模式下运行，电源键显示为紫色。在下方更改某个档位即可设置其瓦数。</value>
-    <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
+    <value>实验性功能。静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。未更改的档位在联想自己的模式下运行，带有其短时提升和电源键颜色。插电时，该模式的功率可能高于显示的瓦数。其他情况都在联想的自定义模式下运行，电源键显示为紫色。在下方更改某个档位即可设置其瓦数。</value>
+    <comment>LegionPowerLevels.cs — under the Power levels row (original Legion Go, Go S)</comment>
   </data>
   <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
-    <value>静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。使用电池时，未更改的档位在联想自己的模式下运行，带有其短时提升和电源键颜色。其他情况都在联想的自定义模式下运行，电源键显示为紫色。在下方更改某个档位即可设置其瓦数。</value>
-    <comment>LegionPowerLevels.cs — LegionPowerLevelsSupportedDescription on the Experimental channel, where levels boost (Legion Go 2)</comment>
+    <value>静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。未更改的档位在联想自己的模式下运行，带有其短时提升和电源键颜色。插电时，该模式的功率可能高于显示的瓦数。其他情况都在联想的自定义模式下运行，电源键显示为紫色。在下方更改某个档位即可设置其瓦数。</value>
+    <comment>LegionPowerLevels.cs — under the Power levels row (Legion Go 2)</comment>
   </data>
   <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
-    <value>芯片最终稳定的瓦数。使用电池时，联想的档位会在联想自己的模式下短时超过它。同一设置中的“停止功率提升”可将其关闭。</value>
-    <comment>FeatureSteps.Legion.cs — LegionPowerLevelsPreview on the Experimental channel, where levels boost</comment>
+    <value>使用电池时芯片最终稳定的瓦数。联想的档位在联想自己的模式下运行，会短时超过它，插电时还可能使用更多功率。同一设置中的“停止功率提升”可将其关闭。</value>
+    <comment>FeatureSteps.Legion.cs — what a preset runs as, update screen</comment>
   </data>
   <data name="BoostsUpTo0" xml:space="preserve">
     <value>短时最高 {0} W</value>
     <comment>Beside a power limit ("7 W"), small: how high the chip may go for a short while; {0} is watts. Short: it shares a line on the Power tile</comment>
+  </data>
+  <data name="LenovosOwnMode" xml:space="preserve">
+    <value>联想自己的模式</value>
+    <comment>Beside a power limit ("20 W"), small, on a plugged-in Legion Go: the level runs in Lenovo's own mode, and how high that goes isn't known. Short: it shares a line on the Power tile</comment>
   </data>
   <data name="NoBoost" xml:space="preserve">
     <value>不提升</value>
@@ -3642,6 +3690,10 @@ X / Y · X / Y
     <value>保留提升</value>
     <comment>Update screen, the boost page's button that leaves boosting on</comment>
   </data>
+  <data name="UpdateBoostPluggedIn" xml:space="preserve">
+    <value>插电时，未更改的档位在联想自己的模式下运行，可能更长时间地超过其瓦数。</value>
+    <comment>Update screen, quiet line on the boost page on a Legion Go</comment>
+  </data>
   <data name="UpdateBoostHelper" xml:space="preserve">
     <value>在此设备上，更新 Scarlett 助手后才会开始：设置 → 性能 → 性能控制 → Scarlett（需一次管理员确认）。</value>
     <comment>Update screen, quiet line on the boost page on a Legion Go whose helper is from an older Scarlett</comment>
@@ -3665,10 +3717,6 @@ X / Y · X / Y
   <data name="LimitsBoostNow" xml:space="preserve">
     <value>功率限制现在会短时提升</value>
     <comment>Notification after Scarlett's helper was updated</comment>
-  </data>
-  <data name="LimitsBoostNowOnBattery" xml:space="preserve">
-    <value>功率限制现在会短时提升，仅限使用电池时</value>
-    <comment>Notification after Scarlett's helper was updated, on a device whose limits boost on battery only</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve">
     <value>自动：风扇跟随功耗上限。静音、均衡或增强：无论功耗上限多少，风扇都保持该模式。</value>
@@ -6430,6 +6478,10 @@ X / Y · X / Y
     <value>{0} 接管控制器时关闭。</value>
     <comment>Controller panel — Gyro aiming switch, {0} = an app such as Armoury Crate or Handheld Companion</comment>
   </data>
+  <data name="DesktopOffWhile0ExceptGames" xml:space="preserve">
+    <value>{0} 接管控制器时关闭，设为「鼠标操控」的游戏除外。</value>
+    <comment>Keep the numbered placeholder. Settings → Desktop controls, under the switch; {0} is Armoury Crate; Mouse controls is the choice in a game's Controls page</comment>
+  </data>
   <data name="ChooseByKind" xml:space="preserve">
     <value>按类型</value>
     <comment>Controller panel — assign page section above Controller button / Keyboard / Windows action</comment>
@@ -8553,10 +8605,6 @@ X / Y · X / Y
     <value>华硕</value>
     <comment>PerformanceSettingsRows.cs — the Power levels preset that uses the ROG Ally's 13 / 17 / 25 W (brand name)</comment>
   </data>
-  <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>实验性功能。静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。每个档位都严格保持其瓦数，不会超出，在联想的自定义模式下运行并使用你的风扇模式。在下方更改某个档位即可设置其瓦数。电源键显示为紫色。</value>
-    <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go; Quiet, Balanced and Performance are Lenovo's mode names</comment>
-  </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
     <value>静音、性能和增强所用的设置：华硕为这台 ROG Ally 设定的瓦数，与 Armoury Crate 相同。在下方更改某个档位即可设置其瓦数。设为某个档位的游戏都会跟随它；手动限制保持不变。</value>
     <comment>AllyPowerLevels.cs — line under the Power levels row on a ROG Ally (any model), whose Silent, Performance and Turbo are ASUS's watts for it</comment>
@@ -8859,10 +8907,6 @@ X / Y · X / Y
   </data>
   <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
     <value>13、17 和 25 W，与 ROG Ally 相同。</value>
-    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
-  </data>
-  <data name="LegionPowerLevelsPreview" xml:space="preserve">
-    <value>每个档位都严格保持这些瓦数，不会超出，在联想的自定义模式下运行并使用你的风扇模式。电源键显示为紫色。</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">
@@ -10899,10 +10943,6 @@ X / Y · X / Y
     <value>80% 会开启联想的电池养护，充到 80% 即停止；100% 会充满。</value>
     <comment>LegionChargeLimit.cs — Charge limit row detail on a Legion Go 2 (fully supported)</comment>
   </data>
-  <data name="LegionPowerLevelsSupportedDescription" xml:space="preserve">
-    <value>静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。每个档位都严格保持其瓦数，不会超出，在联想的自定义模式下运行并使用您的风扇模式。在下方更改某个档位即可设置其瓦数。电源键显示为紫色。</value>
-    <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go 2 (fully supported); Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
-  </data>
   <data name="LegionControlSupportedBody" xml:space="preserve">
     <value>您的 Legion Go 目前仍由 Legion Space 控制。由 Scarlett 控制后，功耗、风扇和充电上限都可以在 Scarlett 的游戏内菜单、控制中心和设置中调整。</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go 2 (fully supported)</comment>
@@ -12282,6 +12322,86 @@ X / Y · X / Y
   <data name="ButtonsArmouryCrateOff" xml:space="preserve">
     <value>Armoury Crate 已关闭，因此按键由 Scarlett 控制。要打开它，请在“设置 → 性能 → 性能控制”中先选择 Scarlett，再重新选择 Armoury Crate。</value>
     <comment>ControllerPages.Owner.cs — why Armoury Crate can't be chosen while its services are switched off. The path is Settings, Performance, PerformanceControl</comment>
+  </data>
+  <data name="WindowsPower" xml:space="preserve">
+    <value>Windows 电源</value>
+    <comment>PerformanceSettingsRows.cs: heading over Windows' own power mode and EPP</comment>
+  </data>
+  <data name="WindowsPowerOnBattery" xml:space="preserve">
+    <value>Windows 电源 · 使用电池</value>
+    <comment>GameMenuSurface.cs: the card with Windows' own power mode and EPP</comment>
+  </data>
+  <data name="WindowsPowerPluggedIn" xml:space="preserve">
+    <value>Windows 电源 · 已插电</value>
+    <comment>GameMenuSurface.cs: the card with Windows' own power mode and EPP</comment>
+  </data>
+  <data name="WindowsPowerMode" xml:space="preserve">
+    <value>Windows 电源模式</value>
+    <comment>GameMenuSurface.cs: Power mode in Windows Settings, not Scarlett's own</comment>
+  </data>
+  <data name="WindowsPowerModeOnBattery" xml:space="preserve">
+    <value>使用电池时的 Windows 电源模式</value>
+    <comment>PerformanceSettingsRows.cs</comment>
+  </data>
+  <data name="WindowsPowerModePluggedIn" xml:space="preserve">
+    <value>插电时的 Windows 电源模式</value>
+    <comment>PerformanceSettingsRows.cs</comment>
+  </data>
+  <data name="WindowsPowerModeDescription" xml:space="preserve">
+    <value>Windows 设置中的电源模式：决定 Windows 让处理器提速的积极程度。功率限制保持不变。</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.cs</comment>
+  </data>
+  <data name="WindowsPowerModeNotInPlan" xml:space="preserve">
+    <value>当前使用的 Windows 电源计划不支持电源模式。</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.cs: under a power mode that can't be chosen now</comment>
+  </data>
+  <data name="WindowsPowerEnergySaver" xml:space="preserve">
+    <value>节能模式已开启，因此 Windows 使用“最佳电源效率”。关闭节能模式后即可在此选择。</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.cs: under the power mode and the CPU / GPU balance meanwhile. Energy saver and Best power efficiency as Windows Settings names them</comment>
+  </data>
+  <data name="EnergySaver" xml:space="preserve">
+    <value>节能模式</value>
+    <comment>GameMenuSurface.CommandCenter.cs: in the power mode's place while Windows' Energy saver is on, as Windows names it</comment>
+  </data>
+  <data name="WindowsPowerModeEfficiency" xml:space="preserve">
+    <value>最佳电源效率</value>
+    <comment>WindowsPowerRules.cs: as Windows Settings names it</comment>
+  </data>
+  <data name="WindowsPowerModeEfficiencyShort" xml:space="preserve">
+    <value>能效</value>
+    <comment>WindowsPowerRules.cs: Best power efficiency where there is little room</comment>
+  </data>
+  <data name="WindowsPowerModeBalanced" xml:space="preserve">
+    <value>平衡</value>
+    <comment>WindowsPowerRules.cs: as Windows Settings names it</comment>
+  </data>
+  <data name="WindowsPowerModePerformance" xml:space="preserve">
+    <value>最佳性能</value>
+    <comment>WindowsPowerRules.cs: as Windows Settings names it</comment>
+  </data>
+  <data name="WindowsPowerModePerformanceShort" xml:space="preserve">
+    <value>性能</value>
+    <comment>WindowsPowerRules.cs: Best performance where there is little room</comment>
+  </data>
+  <data name="CpuGpuBalance" xml:space="preserve">
+    <value>CPU / GPU 平衡</value>
+    <comment>GameMenuSurface.cs: the processor's energy performance preference (EPP), said as what it does on a handheld, where processor and graphics share the power limit</comment>
+  </data>
+  <data name="CpuGpuBalanceOnBattery" xml:space="preserve">
+    <value>使用电池时的 CPU / GPU 平衡</value>
+    <comment>PerformanceSettingsRows.cs</comment>
+  </data>
+  <data name="CpuGpuBalancePluggedIn" xml:space="preserve">
+    <value>插电时的 CPU / GPU 平衡</value>
+    <comment>PerformanceSettingsRows.cs</comment>
+  </data>
+  <data name="CpuGpuBalanceDescription" xml:space="preserve">
+    <value>Windows 优先照顾哪一方，前一个数字代表处理器。偏向 CPU 时，处理器会更快提速。偏向 GPU 时，处理器会有所收敛，把更多功率留给图形，也更省电。这是一种偏好，并非精确分配。每种 Windows 电源模式都保留各自的平衡设置。也称为 EPP。</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.cs</comment>
+  </data>
+  <data name="WindowsPowerNotChanged" xml:space="preserve">
+    <value>Windows 未接受此更改。</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.CommandCenter.cs</comment>
   </data>
   <data name="WindowFullScreen" xml:space="preserve">
     <value>全屏</value>

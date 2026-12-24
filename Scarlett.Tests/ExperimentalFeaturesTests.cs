@@ -34,15 +34,24 @@ namespace Scarlett.Tests
                 ExperimentalFeature.SteamChat,
                 ExperimentalFeature.EpicChat,
                 ExperimentalFeature.QuickerTrackpad,
-                ExperimentalFeature.PowerBoost,
                 ExperimentalFeature.QuickLaunch,
                 ExperimentalFeature.PreloadLaunchers,
                 ExperimentalFeature.AutomaticGameUpdates,
                 ExperimentalFeature.TrackpadPalmRejection,
                 ExperimentalFeature.MouseWheelSecondary,
                 ExperimentalFeature.EnhancedSleepOtherPcs,
+                ExperimentalFeature.WindowsPower,
                 ExperimentalFeature.Window,
             }, ExperimentalFeatures.All);
+        }
+
+        [Fact]
+        public void QuickLaunchStaysOnTheExperimentalChannel()
+        {
+            // Power limits that boost graduated in 0.2.9; the raise while a game starts, which goes by the same limits, didn't.
+            Assert.DoesNotContain("PowerBoost", Enum.GetNames<ExperimentalFeature>());
+            Assert.False(ExperimentalFeatures.IsOn(ExperimentalFeature.QuickLaunch, UpdateChannel.Stable));
+            Assert.True(ExperimentalFeatures.IsOn(ExperimentalFeature.QuickLaunch, UpdateChannel.Experimental));
         }
 
         [Fact]

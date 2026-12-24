@@ -219,6 +219,9 @@
     <Compile Include="../Scarlett/Services/Power/ServiceScripts.cs" Link="Power/ServiceScripts.cs" />
     <Compile Include="../Scarlett/Services/Power/UnfinishedSwitch.cs" Link="Power/UnfinishedSwitch.cs" />
     <Compile Include="../Scarlett/Services/Power/PerformanceControls.cs" Link="Power/PerformanceControls.cs" />
+    <Compile Include="../Scarlett/Services/Power/WindowsPowerRules.cs" Link="Power/WindowsPowerRules.cs" />
+    <Compile Include="../Scarlett/Services/Power/EppSchemes.cs" Link="Power/EppSchemes.cs" />
+    <Compile Include="../Scarlett/Services/Power/ProcessorClasses.cs" Link="Power/ProcessorClasses.cs" />
     <Compile Include="../Scarlett/Services/Power/FrameLimitWatch.cs" Link="Power/FrameLimitWatch.cs" />
     <Compile Include="../Scarlett/Services/FrameLimiter/AntiCheatCheck.cs" Link="FrameLimiter/AntiCheatCheck.cs" />
     <Compile Include="../Scarlett/Services/FrameLimiter/LimiterBlock.cs" Link="FrameLimiter/LimiterBlock.cs" />
@@ -277,6 +280,7 @@
     <Compile Include="../Scarlett/Services/TrackpadStartRules.cs" Link="Services/TrackpadStartRules.cs" />
     <Compile Include="../Scarlett/Services/TrackpadStartGate.cs" Link="Services/TrackpadStartGate.cs" />
     <Compile Include="../Scarlett/Services/TrackpadStartSpeed.cs" Link="Services/TrackpadStartSpeed.cs" />
+    <Compile Include="../Scarlett/Services/TrackpadPlaceRules.cs" Link="Services/TrackpadPlaceRules.cs" />
     <!-- Scarlett's own palm rejection on a trackpad, counting only -->
     <Compile Include="../Scarlett/Services/PalmRules.cs" Link="Services/PalmRules.cs" />
     <Compile Include="../Scarlett/Services/PalmLog.cs" Link="Services/PalmLog.cs" />
@@ -315,6 +319,9 @@
     <Compile Include="../Scarlett/Services/Library/EpicNewLauncher.cs" Link="Library/EpicNewLauncher.cs" />
     <Compile Include="../Scarlett/Services/Library/GameMetadata.cs" Link="Library/GameMetadata.cs" />
     <Compile Include="../Scarlett/Services/Library/GameFacts.cs" Link="Library/GameFacts.cs" />
+    <Compile Include="../Scarlett/Services/Library/GameTimes.cs" Link="Library/GameTimes.cs" />
+    <Compile Include="../Scarlett/Services/Library/GameTimesStore.cs" Link="Library/GameTimesStore.cs" />
+    <Compile Include="../Scarlett/Surfaces/GamePage/GameTimesFit.cs" Link="GamePage/GameTimesFit.cs" />
     <Compile Include="../Scarlett/Services/Library/LaunchBoxMetadataIndex.cs" Link="Library/LaunchBoxMetadataIndex.cs" />
     <Compile Include="../Scarlett/Services/Library/GogGalaxy.cs" Link="Library/GogGalaxy.cs" />
     <Compile Include="../Scarlett/Services/Library/Vdf.cs" Link="Library/Vdf.cs" />

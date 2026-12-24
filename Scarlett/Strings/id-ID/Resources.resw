@@ -1999,6 +1999,50 @@
     <value>Tampilkan waktu bermain dan progres pencapaian Anda di bawah game yang dipilih di Beranda dan di halaman game. Waktu bermain diambil dari catatan Steam dan Epic, sementara game lainnya dicatat oleh Scarlett. Pencapaian diambil dari Steam dan Epic, serta dari Xbox setelah Anda masuk ke Xbox di Pengaturan.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="TimeToBeat" xml:space="preserve">
+    <value>Waktu tamat</value>
+    <comment>Settings → Home, and a game's Game details: the switch for how long games take</comment>
+  </data>
+  <data name="TimeToBeatDescription" xml:space="preserve">
+    <value>Tampilkan di halaman game berapa lama game itu ditamatkan: cerita utama, dengan ekstra, dan semuanya. Jika waktu bermain juga ditampilkan, bilahnya terisi sesuai jam bermain Anda. Waktunya berasal dari pemain di IGDB. Scarlett mengunduh satu daftar yang sama untuk semua orang, paling banyak sekali sehari, dan mencari game Anda di perangkat ini.</value>
+    <comment>Settings → Home, under Time to beat</comment>
+  </data>
+  <data name="TimeToBeatFromIgdb0" xml:space="preserve">
+    <value>Ditampilkan di halaman game ini. Dari IGDB, {0} pemain.</value>
+    <comment>Game details, under Time to beat; {0} = how many players told IGDB their times, 3 or more</comment>
+  </data>
+  <data name="GamePageTimesHeading" xml:space="preserve">
+    <value>WAKTU TAMAT</value>
+    <comment>game page: the heading over the times to beat (capitals)</comment>
+  </data>
+  <data name="GamePageTimesPlayed0" xml:space="preserve">
+    <value>Dimainkan {0}</value>
+    <comment>game page: at the right of TIME TO BEAT; {0} = the time played, as in "46 h"</comment>
+  </data>
+  <data name="GamePageTimesStory" xml:space="preserve">
+    <value>Cerita utama</value>
+    <comment>game page: under a time: the main story alone</comment>
+  </data>
+  <data name="GamePageTimesExtras" xml:space="preserve">
+    <value>Dengan ekstra</value>
+    <comment>game page: under a time: the story and some extras</comment>
+  </data>
+  <data name="GamePageTimesEverything" xml:space="preserve">
+    <value>Semuanya</value>
+    <comment>game page: under a time: everything there is to do</comment>
+  </data>
+  <data name="GamePageTimesChip0" xml:space="preserve">
+    <value>Tamat dalam sekitar {0}</value>
+    <comment>game page: a chip by the title in themes without the strip; {0} = a time, as in "115 h"</comment>
+  </data>
+  <data name="TimesFromIgdb" xml:space="preserve">
+    <value>Waktu tamat dari IGDB</value>
+    <comment>Settings → Updates and about: where the times to beat come from (IGDB is a name)</comment>
+  </data>
+  <data name="TimesFromIgdbDescription" xml:space="preserve">
+    <value>Berapa lama game ditamatkan, menurut pemain di IGDB, basis data game. Membuka situs webnya.</value>
+    <comment>Settings → Updates and about, under Times to beat from IGDB</comment>
+  </data>
   <data name="TitleOnHome" xml:space="preserve">
     <value>Judul di Beranda</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -3234,20 +3278,24 @@
     <comment>Line under Fast boost</comment>
   </data>
   <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
-    <value>Eksperimental. Menentukan nilai untuk mode Senyap, Performa, dan Turbo. Lenovo: watt dari mode Quiet, Balanced, dan Performance bawaan Lenovo. ASUS: 13, 17, dan 25 W, seperti pada ROG Ally. Dengan baterai, level yang tidak diubah berjalan di mode bawaan Lenovo, dengan lonjakan dan warna tombol dayanya. Selain itu semuanya berjalan di mode Custom Lenovo, dan tombol daya menyala ungu. Ubah level di bawah untuk menyesuaikan watt-nya.</value>
-    <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
+    <value>Eksperimental. Menentukan nilai untuk mode Senyap, Performa, dan Turbo. Lenovo: watt dari mode Quiet, Balanced, dan Performance bawaan Lenovo. ASUS: 13, 17, dan 25 W, seperti pada ROG Ally. Level yang tidak diubah berjalan di mode bawaan Lenovo, dengan lonjakan dan warna tombol dayanya. Saat tersambung daya, mode itu bisa memakai lebih dari watt yang ditampilkan. Selain itu semuanya berjalan di mode Custom Lenovo, dan tombol daya menyala ungu. Ubah level di bawah untuk menyesuaikan watt-nya.</value>
+    <comment>LegionPowerLevels.cs — under the Power levels row (original Legion Go, Go S)</comment>
   </data>
   <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
-    <value>Menentukan nilai untuk mode Senyap, Performa, dan Turbo. Lenovo: watt dari mode Quiet, Balanced, dan Performance bawaan Lenovo. ASUS: 13, 17, dan 25 W, seperti pada ROG Ally. Dengan baterai, level yang tidak diubah berjalan di mode bawaan Lenovo, dengan lonjakan dan warna tombol dayanya. Selain itu semuanya berjalan di mode Custom Lenovo, dan tombol daya menyala ungu. Ubah level di bawah untuk menyesuaikan watt-nya.</value>
-    <comment>LegionPowerLevels.cs — LegionPowerLevelsSupportedDescription on the Experimental channel, where levels boost (Legion Go 2)</comment>
+    <value>Menentukan nilai untuk mode Senyap, Performa, dan Turbo. Lenovo: watt dari mode Quiet, Balanced, dan Performance bawaan Lenovo. ASUS: 13, 17, dan 25 W, seperti pada ROG Ally. Level yang tidak diubah berjalan di mode bawaan Lenovo, dengan lonjakan dan warna tombol dayanya. Saat tersambung daya, mode itu bisa memakai lebih dari watt yang ditampilkan. Selain itu semuanya berjalan di mode Custom Lenovo, dan tombol daya menyala ungu. Ubah level di bawah untuk menyesuaikan watt-nya.</value>
+    <comment>LegionPowerLevels.cs — under the Power levels row (Legion Go 2)</comment>
   </data>
   <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
-    <value>Watt tempat chip menetap. Dengan baterai, level Lenovo melampauinya sebentar, di mode bawaan Lenovo. “Tanpa lonjakan daya” di pengaturan yang sama menonaktifkannya.</value>
-    <comment>FeatureSteps.Legion.cs — LegionPowerLevelsPreview on the Experimental channel, where levels boost</comment>
+    <value>Watt tempat chip menetap saat memakai baterai. Level Lenovo berjalan di mode bawaan Lenovo, yang melampauinya sebentar dan bisa memakai lebih banyak saat tersambung daya. “Tanpa lonjakan daya” di pengaturan yang sama menonaktifkannya.</value>
+    <comment>FeatureSteps.Legion.cs — what a preset runs as, update screen</comment>
   </data>
   <data name="BoostsUpTo0" xml:space="preserve">
     <value>lonjakan hingga {0} W</value>
     <comment>Beside a power limit ("7 W"), small: how high the chip may go for a short while; {0} is watts. Short: it shares a line on the Power tile</comment>
+  </data>
+  <data name="LenovosOwnMode" xml:space="preserve">
+    <value>mode bawaan Lenovo</value>
+    <comment>Beside a power limit ("20 W"), small, on a plugged-in Legion Go: the level runs in Lenovo's own mode, and how high that goes isn't known. Short: it shares a line on the Power tile</comment>
   </data>
   <data name="NoBoost" xml:space="preserve">
     <value>tanpa lonjakan</value>
@@ -3289,6 +3337,10 @@
     <value>Tetap pakai lonjakan</value>
     <comment>Update screen, the boost page's button that leaves boosting on</comment>
   </data>
+  <data name="UpdateBoostPluggedIn" xml:space="preserve">
+    <value>Saat tersambung daya, level yang tidak diubah berjalan di mode bawaan Lenovo, yang bisa memakai lebih dari watt-nya lebih lama.</value>
+    <comment>Update screen, quiet line on the boost page on a Legion Go</comment>
+  </data>
   <data name="UpdateBoostHelper" xml:space="preserve">
     <value>Di perangkat ini, fitur ini mulai setelah helper Scarlett diperbarui: Pengaturan → Performa → Kontrol Performa → Scarlett (satu permintaan admin).</value>
     <comment>Update screen, quiet line on the boost page on a Legion Go whose helper is from an older Scarlett</comment>
@@ -3312,10 +3364,6 @@
   <data name="LimitsBoostNow" xml:space="preserve">
     <value>Batas daya kini bisa melonjak</value>
     <comment>Notification after Scarlett's helper was updated</comment>
-  </data>
-  <data name="LimitsBoostNowOnBattery" xml:space="preserve">
-    <value>Batas daya kini bisa melonjak, hanya saat memakai baterai</value>
-    <comment>Notification after Scarlett's helper was updated, on a device whose limits boost on battery only</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve">
     <value>Otomatis: kipas mengikuti batas daya. Senyap, Seimbang, atau Turbo: kipas tetap pada mode tersebut berapa pun batas dayanya.</value>
@@ -3748,6 +3796,10 @@
   <data name="GyroOffWhile0HasController" xml:space="preserve">
     <value>Nonaktif saat {0} mengambil alih kontroler.</value>
     <comment>Controller panel — Gyro aiming switch, {0} = an app such as Armoury Crate or Handheld Companion</comment>
+  </data>
+  <data name="DesktopOffWhile0ExceptGames" xml:space="preserve">
+    <value>Nonaktif saat {0} mengambil alih kontroler, kecuali di game yang diatur ke Kontrol mouse.</value>
+    <comment>Keep the numbered placeholder. Settings → Desktop controls, under the switch; {0} is Armoury Crate; Mouse controls is the choice in a game's Controls page</comment>
   </data>
   <data name="InUse" xml:space="preserve">
     <value>Digunakan</value>
@@ -6728,9 +6780,6 @@
   <data name="PowerLevelsAsus" xml:space="preserve">
     <value>ASUS</value>
   </data>
-  <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>Eksperimental. Menentukan nilai untuk mode Senyap, Performa, dan Turbo. Lenovo: watt dari mode Quiet, Balanced, dan Performance bawaan Lenovo. ASUS: 13, 17, dan 25 W, seperti pada ROG Ally. Setiap level bertahan tepat di batas watt-nya tanpa lonjakan di atasnya, menggunakan mode Custom Lenovo dengan profil kipas pilihan Anda. Ubah level di bawah untuk menyesuaikan watt-nya. Lampu tombol daya akan menyala ungu saat aktif.</value>
-  </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
     <value>Menentukan nilai untuk mode Senyap, Performa, dan Turbo: watt bawaan ASUS untuk ROG Ally ini, seperti di Armoury Crate. Ubah level di bawah untuk menyesuaikan watt-nya. Setiap game yang memakai suatu level akan mengikutinya; batas Manual tetap seperti semula.</value>
     <comment>AllyPowerLevels.cs — line under the Power levels row on a ROG Ally (any model), whose Silent, Performance and Turbo are ASUS's watts for it</comment>
@@ -8662,9 +8711,6 @@
   </data>
   <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
     <value>13, 17, dan 25 W, seperti di ROG Ally.</value>
-  </data>
-  <data name="LegionPowerLevelsPreview" xml:space="preserve">
-    <value>Setiap level tetap tepat di watt ini, tanpa lonjakan di atasnya, di mode Custom Lenovo dengan mode kipas pilihanmu. Tombol daya aktif ungu.</value>
   </data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">
     <value>Anda dapat mengubahnya nanti, dan mengatur watt tiap level, di {0}.</value>
@@ -10599,10 +10645,6 @@
     <value>80% mengaktifkan perawatan baterai Lenovo, yang berhenti mengisi daya di 80%; 100% mengisi penuh.</value>
     <comment>LegionChargeLimit.cs — Charge limit row detail on a Legion Go 2 (fully supported)</comment>
   </data>
-  <data name="LegionPowerLevelsSupportedDescription" xml:space="preserve">
-    <value>Menentukan nilai untuk mode Senyap, Performa, dan Turbo. Lenovo: watt dari mode Quiet, Balanced, dan Performance bawaan Lenovo. ASUS: 13, 17, dan 25 W, seperti pada ROG Ally. Setiap level bertahan tepat di batas watt-nya tanpa lonjakan di atasnya, menggunakan mode Custom Lenovo dengan profil kipas pilihan Anda. Ubah level di bawah untuk menyesuaikan watt-nya. Lampu tombol daya akan menyala ungu saat aktif.</value>
-    <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go 2 (fully supported); Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
-  </data>
   <data name="LegionControlSupportedBody" xml:space="preserve">
     <value>Legion Go Anda masih dikendalikan Legion Space. Dengan kontrol Scarlett, daya, kipas, dan batas pengisian daya diatur dari menu dalam game Scarlett, Command Center, dan Pengaturan.</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go 2 (fully supported)</comment>
@@ -11982,6 +12024,86 @@
   <data name="ButtonsArmouryCrateOff" xml:space="preserve">
     <value>Armoury Crate dimatikan, jadi tombol dikendalikan Scarlett. Untuk menyalakannya, pilih Scarlett di Pengaturan → Performa → Kontrol Performa, lalu pilih Armoury Crate lagi.</value>
     <comment>ControllerPages.Owner.cs — why Armoury Crate can't be chosen while its services are switched off. The path is Settings, Performance, PerformanceControl</comment>
+  </data>
+  <data name="WindowsPower" xml:space="preserve">
+    <value>Daya Windows</value>
+    <comment>PerformanceSettingsRows.cs: heading over Windows' own power mode and EPP</comment>
+  </data>
+  <data name="WindowsPowerOnBattery" xml:space="preserve">
+    <value>Daya Windows · menggunakan baterai</value>
+    <comment>GameMenuSurface.cs: the card with Windows' own power mode and EPP</comment>
+  </data>
+  <data name="WindowsPowerPluggedIn" xml:space="preserve">
+    <value>Daya Windows · tersambung daya</value>
+    <comment>GameMenuSurface.cs: the card with Windows' own power mode and EPP</comment>
+  </data>
+  <data name="WindowsPowerMode" xml:space="preserve">
+    <value>Mode daya Windows</value>
+    <comment>GameMenuSurface.cs: Power mode in Windows Settings, not Scarlett's own</comment>
+  </data>
+  <data name="WindowsPowerModeOnBattery" xml:space="preserve">
+    <value>Mode daya Windows saat menggunakan baterai</value>
+    <comment>PerformanceSettingsRows.cs</comment>
+  </data>
+  <data name="WindowsPowerModePluggedIn" xml:space="preserve">
+    <value>Mode daya Windows saat tersambung daya</value>
+    <comment>PerformanceSettingsRows.cs</comment>
+  </data>
+  <data name="WindowsPowerModeDescription" xml:space="preserve">
+    <value>Mode daya dari Pengaturan Windows: seberapa mudah Windows menaikkan kecepatan prosesor. Batas daya tidak berubah.</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.cs</comment>
+  </data>
+  <data name="WindowsPowerModeNotInPlan" xml:space="preserve">
+    <value>Paket daya Windows yang digunakan tidak memakai mode daya.</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.cs: under a power mode that can't be chosen now</comment>
+  </data>
+  <data name="WindowsPowerEnergySaver" xml:space="preserve">
+    <value>Penghemat energi aktif, jadi Windows menggunakan “Efisiensi daya terbaik”. Matikan Penghemat energi untuk memilih di sini.</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.cs: under the power mode and the CPU / GPU balance meanwhile. Energy saver and Best power efficiency as Windows Settings names them</comment>
+  </data>
+  <data name="EnergySaver" xml:space="preserve">
+    <value>Penghemat energi</value>
+    <comment>GameMenuSurface.CommandCenter.cs: in the power mode's place while Windows' Energy saver is on, as Windows names it</comment>
+  </data>
+  <data name="WindowsPowerModeEfficiency" xml:space="preserve">
+    <value>Efisiensi daya terbaik</value>
+    <comment>WindowsPowerRules.cs: as Windows Settings names it</comment>
+  </data>
+  <data name="WindowsPowerModeEfficiencyShort" xml:space="preserve">
+    <value>Efisiensi</value>
+    <comment>WindowsPowerRules.cs: Best power efficiency where there is little room</comment>
+  </data>
+  <data name="WindowsPowerModeBalanced" xml:space="preserve">
+    <value>Seimbang</value>
+    <comment>WindowsPowerRules.cs: as Windows Settings names it</comment>
+  </data>
+  <data name="WindowsPowerModePerformance" xml:space="preserve">
+    <value>Performa terbaik</value>
+    <comment>WindowsPowerRules.cs: as Windows Settings names it</comment>
+  </data>
+  <data name="WindowsPowerModePerformanceShort" xml:space="preserve">
+    <value>Performa</value>
+    <comment>WindowsPowerRules.cs: Best performance where there is little room</comment>
+  </data>
+  <data name="CpuGpuBalance" xml:space="preserve">
+    <value>Keseimbangan CPU / GPU</value>
+    <comment>GameMenuSurface.cs: the processor's energy performance preference (EPP), said as what it does on a handheld, where processor and graphics share the power limit</comment>
+  </data>
+  <data name="CpuGpuBalanceOnBattery" xml:space="preserve">
+    <value>Keseimbangan CPU / GPU saat menggunakan baterai</value>
+    <comment>PerformanceSettingsRows.cs</comment>
+  </data>
+  <data name="CpuGpuBalancePluggedIn" xml:space="preserve">
+    <value>Keseimbangan CPU / GPU saat tersambung daya</value>
+    <comment>PerformanceSettingsRows.cs</comment>
+  </data>
+  <data name="CpuGpuBalanceDescription" xml:space="preserve">
+    <value>Mana yang diutamakan Windows; angka pertama untuk prosesor. Lebih banyak CPU membuat prosesor lebih cepat menaikkan kecepatannya. Lebih banyak GPU menahannya, sehingga ada lebih banyak daya untuk grafis dan baterai lebih hemat. Ini preferensi, bukan pembagian yang pasti. Setiap mode daya Windows menyimpan keseimbangannya sendiri. Juga dikenal sebagai EPP.</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.cs</comment>
+  </data>
+  <data name="WindowsPowerNotChanged" xml:space="preserve">
+    <value>Windows tidak menerima perubahan itu.</value>
+    <comment>PerformanceSettingsRows.cs, GameMenuSurface.CommandCenter.cs</comment>
   </data>
   <data name="WindowFullScreen" xml:space="preserve">
     <value>Layar penuh</value>

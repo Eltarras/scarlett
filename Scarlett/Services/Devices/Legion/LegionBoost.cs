@@ -14,16 +14,17 @@ namespace Scarlett.Services.Devices
     internal static class LegionBoost
     {
         /// <summary>
-        /// Whether Lenovo's table says what its modes really do on this power source. On battery a Go 2 was seen to settle at
-        /// the steady watts its table gives. Plugged in, reviewers saw a Go 2's Performance hold about 32 W where the table
-        /// says 20 W steady, and nobody has read one for Scarlett yet: until then a plugged-in Legion Go runs without boost,
-        /// as before. A reading changes this line (and the watts the level shows, should it hold the slow limit).
+        /// Whether Lenovo's table says what its modes really do on this power source, so its numbers may be used to work limits
+        /// out and be shown. On battery a Go 2 was seen to settle at the steady watts its table gives. Plugged in, reviewers saw
+        /// a Go 2's Performance hold about 32 W where the table says 20 W steady, and nobody has read one for Scarlett yet:
+        /// until then a limit written on the charger is level, and nothing is said about how high a level goes there. A power
+        /// level runs in Lenovo's own mode all the same (<see cref="OwnMode"/>), which needs no number. A reading changes this
+        /// line (and the watts the level shows, should it hold the slow limit).
         /// </summary>
         internal static bool TableStandsOn(PowerSource source) => source == PowerSource.Battery;
 
-        /// <summary>Lenovo's limits to use on a power source for a player on this channel: none on Stable (<see cref="PowerBoost.Offered"/>) or where <see cref="TableStandsOn"/> says no.</summary>
-        internal static BoostTable? Usable(BoostTable? read, PowerSource source, UpdateChannel channel) =>
-            PowerBoost.Offered(channel) && TableStandsOn(source) ? read : null;
+        /// <summary>Lenovo's limits to use on a power source: none where <see cref="TableStandsOn"/> says no.</summary>
+        internal static BoostTable? Usable(BoostTable? read, PowerSource source) => TableStandsOn(source) ? read : null;
 
         /// <summary>
         /// Lenovo's limits from the helper's "caps" answer, or null when a value is missing (an older helper) or they make no
@@ -47,14 +48,20 @@ namespace Scarlett.Services.Devices
         }
 
         /// <summary>
-        /// Lenovo's own mode for a limit, or null for Custom mode: only a power level (never the same watts set by hand), only
-        /// with that mode's limits exactly, and only with an automatic fan (a fan choice needs Custom mode).
+        /// Lenovo's own mode for a limit, or null for Custom mode: only a power level left as Lenovo has it (never the same
+        /// watts set by hand, nor with Stop boosting or boost limits of the player's own: <see cref="BoostSettings.LevelAsMade"/>),
+        /// and only with an automatic fan (a fan choice needs Custom mode). On battery its limits are the mode's exactly.
+        /// Plugged in they are only the mode's steady watts, as the rest of the table isn't used there
+        /// (<see cref="TableStandsOn"/>): the mode decides what the chip may use.
         /// </summary>
-        internal static uint? OwnMode(string? level, BoostLimits limits, BoostTable? table, bool fanAutomatic)
+        /// <param name="read">Lenovo's table as read on <paramref name="source"/>, whether or not its numbers may be used there.</param>
+        internal static uint? OwnMode(string? level, BoostLimits limits, BoostTable? read, PowerSource source, bool fanAutomatic)
         {
-            if (table == null || !fanAutomatic || !limits.Boosts) return null;
             int i = PowerLevelRules.IndexOf(level);
-            return i >= 0 && table.Modes[i] == limits ? (uint)(LenovoFirmware.ModeQuiet + i) : null;
+            if (read == null || !fanAutomatic || i < 0) return null;
+            var mode = read.Modes[i];
+            bool asMade = TableStandsOn(source) ? limits.Boosts && limits == mode : limits == BoostLimits.Level(mode.Steady);
+            return asMade ? (uint)(LenovoFirmware.ModeQuiet + i) : null;
         }
 
         /// <summary>

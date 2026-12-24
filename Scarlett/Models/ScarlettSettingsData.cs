@@ -97,6 +97,8 @@ namespace Scarlett.Models
         public bool HideFriends { get; set; }
         /// <summary>Hide time played and achievements on Home and game pages.</summary>
         public bool HidePlayStats { get; set; }
+        /// <summary>Hide how long games take on game pages, and don't download the times (GameTimesService).</summary>
+        public bool HideTimeToBeat { get; set; }
         /// <summary>
         /// Scarlett's own pop-up over a game when an achievement unlocks: "off", "auto" (only where the store shows none:
         /// Epic games started through Legendary) or "always". Anything else counts as "auto" (AchievementPopupRule.ModeFor).
@@ -599,6 +601,17 @@ namespace Scarlett.Models
         /// outside a launch: anything here at start is put back first (CpuBoost.TakeBackAfterCrash).
         /// </summary>
         public Dictionary<string, string> CpuBoostLaunch { get; set; } = new();
+        /// <summary>
+        /// The EPP each Windows power mode (or plan, for Balanced) had before Scarlett changed it, by "scheme GUID|battery" or
+        /// "|plugged", with "|1" after it for the fast cores of a processor with two kinds; as Scarlett takes control, what
+        /// it found then. A reset goes back to it where the device's default isn't known (WindowsPower).
+        /// </summary>
+        public Dictionary<string, int> EppBefore { get; set; } = new();
+        /// <summary>
+        /// The EPP the player chose: for a power mode with one of its own by "mode GUID|battery" or "|plugged"; while the
+        /// power plan's counted by "battery" or "plugged", which the next plan Scarlett makes active gets too.
+        /// </summary>
+        public Dictionary<string, int> EppChosen { get; set; } = new();
         /// <summary>Fan mode under Scarlett control: "auto" (or missing) leaves the fans to the power limit's mode; "silent", "performance" or "turbo" holds that profile.</summary>
         public string? FanMode { get; set; }
         /// <summary>

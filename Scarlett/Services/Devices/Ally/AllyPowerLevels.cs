@@ -6,12 +6,12 @@ namespace Scarlett.Services.Devices
 {
     /// <summary>
     /// The power levels on every Ally, a newer one Scarlett doesn't know yet included. One preset, ASUS's watts for this
-    /// model (<see cref="AllyModel.SilentWatts"/>…: the original Ally's 10 / 15 / 25 W, the others' 13 / 17 / 25 W, held
-    /// inside the model's range); each level can be set apart in Settings → Performance
-    /// (rules: <see cref="PowerLevelRules"/>). On the Experimental channel Turbo is higher plugged in, as in Armoury
-    /// Crate (<see cref="AllyModel.LevelsOn"/>); a level set apart has the watts chosen on both power sources. Through LevelWatts the in-game menu, the widget and the profiles set to a
+    /// model (<see cref="AllyModel.LevelsOn"/>: the original Ally's 10 / 15 / 25 W, the Xbox Ally's 6 / 15 / 20 W, the others'
+    /// 13 / 17 / 25 W, held inside the model's range); each level can be set apart in Settings → Performance
+    /// (rules: <see cref="PowerLevelRules"/>). Turbo is higher plugged in on most models, as in Armoury
+    /// Crate; a level set apart has the watts chosen on both power sources. Through LevelWatts the in-game menu, the widget and the profiles set to a
     /// level follow these watts. The first start with them keeps the levels already chosen (PowerService.MigrateLevels):
-    /// on an original Ally a profile on Silent goes from 13 W to 10 W, on the others nothing moves; one in Manual stays as
+    /// on an original Ally a profile on Silent goes from 13 W to 10 W, on an Xbox Ally to 6 W; one in Manual stays as
     /// it is. The limit is written as any other (AllyPower). Kept in ScarlettSettingsData.PowerLevelWatts. UI thread.
     /// </summary>
     internal sealed class AllyPowerLevels : IPowerLevels
@@ -23,10 +23,10 @@ namespace Scarlett.Services.Devices
 
         internal AllyPowerLevels(AllyModel model) => _model = model;
 
-        private int[] Own => _model.LevelsOn(PowerSource.Battery, ExperimentalFeatures.Channel);
-        private int MinWatts => _model.MinWattsOn(ExperimentalFeatures.Channel);
+        private int[] Own => _model.LevelsOn(PowerSource.Battery);
+        private int MinWatts => _model.LowestWatts;
         private static IReadOnlyDictionary<string, int> SavedWatts => SettingsStore.Data.PowerLevelWatts ?? new Dictionary<string, int>();
-        private int[] All(PowerSource source = PowerSource.Battery) => PowerLevelRules.Watts(_model.LevelsOn(source, ExperimentalFeatures.Channel), SavedWatts, MinWatts, _model.MaxWatts);
+        private int[] All(PowerSource source = PowerSource.Battery) => PowerLevelRules.Watts(_model.LevelsOn(source), SavedWatts, MinWatts, _model.MaxWatts);
 
         public string[] Presets => OnlyPreset;
         public string Preset => Asus;

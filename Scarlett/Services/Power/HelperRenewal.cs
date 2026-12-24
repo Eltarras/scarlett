@@ -10,15 +10,14 @@ namespace Scarlett.Services.Power
     /// </summary>
     internal static class HelperRenewal
     {
-        /// <summary>The installed helper serves Scarlett, but is older than a player on this channel needs.</summary>
-        internal static bool Behind(int? version, UpdateChannel channel) => version < LegionHelperProtocol.Needed(channel);
+        /// <summary>The installed helper serves Scarlett, but is older than Scarlett needs.</summary>
+        internal static bool Behind(int? version) => version < LegionHelperProtocol.Needed;
 
         /// <summary>
-        /// Power limits would boost here if the helper were renewed: said where the player looks for it. Not on Stable, where
-        /// nothing boosts, and not to someone who turned boosting off.
+        /// Power limits would boost here if the helper were renewed: said where the player looks for it. Not to someone
+        /// who turned boosting off.
         /// </summary>
-        internal static bool BoostWaits(UpdateChannel channel, bool needsRenewal, bool stopBoosting) =>
-            PowerBoost.Offered(channel) && needsRenewal && !stopBoosting;
+        internal static bool BoostWaits(bool needsRenewal, bool stopBoosting) => needsRenewal && !stopBoosting;
 
         /// <summary>
         /// Performance control's list, the option in use chosen again: it runs the switch when that turns other apps off, and
