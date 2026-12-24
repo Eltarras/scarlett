@@ -3420,6 +3420,20 @@
     <value>‹ › untuk memilih Nonaktif, 2×, 3×, atau 4×, lalu tekan A untuk menerapkan. Lossless Scaling akan dimulai ulang saat diubah (memerlukan beberapa detik); penghitung FPS bawaannya akan dinonaktifkan.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LosslessLsfgVersion" xml:space="preserve">
+    <value>Versi LSFG</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLsfgVersionDescription" xml:space="preserve">
+    <value>‹ › untuk memilih LSFG 3 atau 4, lalu tekan A untuk menerapkan. Jika frame generation diaktifkan dari Scarlett, Lossless Scaling akan dimulai ulang (memerlukan beberapa detik); jika tidak, pilihan ini dipakai saat Anda mengaktifkannya lagi di sini.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessOpenOnce" xml:space="preserve">
+    <value>Buka sekali dulu</value>
+  </data>
+  <data name="LosslessOpenOnceDescription" xml:space="preserve">
+    <value>Lossless Scaling belum memiliki file pengaturan di perangkat ini. Buka sekali lalu tutup lagi; setelah itu frame generation dapat dipilih di Scarlett.</value>
+  </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">
     <value>Tidak dapat menutupnya</value>
     <comment>ShellPage.LosslessScaling.cs</comment>

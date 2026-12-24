@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Lossless Scaling: LSFG 4.** With Lossless Scaling 3.3 or later, Scarlett keeps the LSFG version you chose there:
+  changing frame generation no longer puts LSFG 4 back to 3. The in-game menu's Lossless Scaling card has a new row,
+  **LSFG version**, and the Command Center tile shows the version ("LSFG 4 · 2×") and goes on to the other one after 4×.
+  LSFG 3 stays the default. The version is kept while frame generation is off. With an older Lossless Scaling the
+  choice isn't shown, and where it has never been opened the card says to open it once. A game with its own Lossless
+  Scaling profile now has that profile changed, not the Default one, and only when you choose something for that game:
+  when it starts, its profile stays as you set it, adaptive too. Not tried on a handheld yet.
+
 - **Games: see which ones have an update, and update them from Scarlett.** Library has a new **Updates** row with the
   games Steam, Epic and Windows have an update for: update one, all of them, or skip a version. Covers with an update
   carry a mark, and where a game can't start without it, Play on its page says **Update**, and A opens that page even

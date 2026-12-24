@@ -3745,6 +3745,20 @@ Menu · M    Exibir · V</value>
     <value>‹ › escolhe Desativado, 2×, 3× ou 4× e A aplica. O Lossless Scaling reinicia para mudar, o que leva alguns segundos; o contador de quadros dele é desativado.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LosslessLsfgVersion" xml:space="preserve">
+    <value>Versão do LSFG</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLsfgVersionDescription" xml:space="preserve">
+    <value>‹ › escolhe LSFG 3 ou 4 e A aplica. Se a geração de quadros estiver ativada pelo Scarlett, o Lossless Scaling reinicia, o que leva alguns segundos; se não, vale na próxima vez que você a ativar aqui.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessOpenOnce" xml:space="preserve">
+    <value>Abra uma vez primeiro</value>
+  </data>
+  <data name="LosslessOpenOnceDescription" xml:space="preserve">
+    <value>O Lossless Scaling ainda não tem um arquivo de configurações neste dispositivo. Abra-o uma vez e feche-o; depois você poderá escolher a geração de quadros no Scarlett.</value>
+  </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">
     <value>Não foi possível fechar</value>
     <comment>ShellPage.LosslessScaling.cs</comment>

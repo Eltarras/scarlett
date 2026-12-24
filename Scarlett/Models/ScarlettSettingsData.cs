@@ -529,6 +529,11 @@ namespace Scarlett.Models
         public List<string> LosslessScalingGames { get; set; } = new();
         /// <summary>Lossless Scaling frame generation Scarlett last applied per game (by key): 0 off, 2-4 the multiplier; absent: never chosen in Scarlett.</summary>
         public Dictionary<string, int> LosslessFrameGen { get; set; } = new();
+        /// <summary>
+        /// The LSFG version (3 or 4) kept for each of Lossless Scaling's profiles (by its title and path), as its settings can't
+        /// say it while frame generation is off. Replaced as a whole, never changed in place (LosslessScaling.KeepLsfg).
+        /// </summary>
+        public Dictionary<string, LosslessLsfgChoice> LosslessLsfg { get; set; } = new();
         /// <summary>Profiles set to Manual mode ("default|battery", "&lt;game key&gt;|plugged"…), so 13 W manual stays Manual.</summary>
         public List<string> ManualPower { get; set; } = new();
         /// <summary>The last Manual watts per profile (same keys as ManualPower): choosing Manual again goes back to it.</summary>

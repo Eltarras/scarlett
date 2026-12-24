@@ -3745,6 +3745,20 @@ X / Y · X / Y
     <value>‹ › للاختيار بين إيقاف و2× و3× و4×، وA للتطبيق. يعاد تشغيل Lossless Scaling لتغييره، وهذا يستغرق بضع ثوانٍ؛ ويوقف عداد الإطارات الخاص به.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LosslessLsfgVersion" xml:space="preserve">
+    <value>إصدار LSFG</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLsfgVersionDescription" xml:space="preserve">
+    <value>‹ › للاختيار بين LSFG 3 و4، وA للتطبيق. إذا كان توليد الإطارات مفعّلًا من Scarlett، يعاد تشغيل Lossless Scaling، وهذا يستغرق بضع ثوانٍ؛ وإلا فيُستخدم في المرة القادمة التي تفعّله فيها هنا.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessOpenOnce" xml:space="preserve">
+    <value>افتحه مرة واحدة أولًا</value>
+  </data>
+  <data name="LosslessOpenOnceDescription" xml:space="preserve">
+    <value>لا يوجد ملف إعدادات لـ Lossless Scaling على هذا الجهاز بعد. افتحه مرة واحدة ثم أغلقه، وبعدها يمكن اختيار توليد الإطارات من Scarlett.</value>
+  </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">
     <value>تعذر إغلاقه</value>
     <comment>ShellPage.LosslessScaling.cs</comment>

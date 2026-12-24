@@ -493,7 +493,7 @@ namespace Scarlett.Surfaces
                 },
                 Value = () => LosslessScaling.Shortcut is { Combo: not 0 } current ? ControllerMap.KeyName(current.Combo) : "—" });
             rows.Add(new() { Label = L10n.Get("LosslessFrameGeneration"), Glyph = "\uE8B2", Fact = true,
-                Detail = L10n.Get("LosslessFrameGenerationSettingsDescription"),
+                Detail = L10n.Get(LosslessScaling.NeverOpened ? "LosslessOpenOnceDescription" : "LosslessFrameGenerationSettingsDescription"),
                 Value = () => L10n.Get(LosslessScaling.SettingsEditable ? "LosslessFrameGenReady" : "LosslessFrameGenUnavailable") });
             rows.Add(new() { Label = L10n.Get("LosslessOpen"), Glyph = "",
                 Detail = L10n.Get("LosslessOpenDescription"),
