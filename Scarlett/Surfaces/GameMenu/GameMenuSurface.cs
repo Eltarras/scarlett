@@ -1518,12 +1518,12 @@ namespace Scarlett.Surfaces
                 : slow ? L10n.Get("TheGameHasntExitedYetItMayBeSaving")
                        : L10n.Get("WaitingForTheGameToSaveAndExit");
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
-            if (_menuClose == "ask") { buttons.Children.Add(DialogButton("A", L10n.Get(app ? "Close" : "CloseGame"), true, Palette.Danger)); buttons.Children.Add(DialogButton("B", L10n.Get("Cancel"), false)); }
+            if (_menuClose == "ask") { buttons.Children.Add(DialogButton(PadButton.A, L10n.Get(app ? "Close" : "CloseGame"), true, Palette.Danger)); buttons.Children.Add(DialogButton(PadButton.B, L10n.Get("Cancel"), false)); }
             else if (slow)
             {
-                buttons.Children.Add(DialogButton("Y", L10n.Get("ForceClose"), true, Palette.Danger));
-                buttons.Children.Add(DialogButton("X", L10n.Get("ShowGame"), false));
-                buttons.Children.Add(DialogButton("B", L10n.Get("KeepWaiting"), false));
+                buttons.Children.Add(DialogButton(PadButton.Y, L10n.Get("ForceClose"), true, Palette.Danger));
+                buttons.Children.Add(DialogButton(PadButton.X, L10n.Get("ShowGame"), false));
+                buttons.Children.Add(DialogButton(PadButton.B, L10n.Get("KeepWaiting"), false));
             }
             var panel = new StackPanel { Spacing = 12 };
             panel.Children.Add(new TextBlock { Text = title, FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.WrapWholeWords });
@@ -1573,8 +1573,8 @@ namespace Scarlett.Surfaces
             _menuAskEl = null;
             if (_menuAsk is not { } ask) return;
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
-            buttons.Children.Add(DialogButton("A", ask.Yes, true, ask.YesColor));
-            buttons.Children.Add(DialogButton("B", L10n.Get("Cancel"), false));
+            buttons.Children.Add(DialogButton(PadButton.A, ask.Yes, true, ask.YesColor));
+            buttons.Children.Add(DialogButton(PadButton.B, L10n.Get("Cancel"), false));
             var panel = new StackPanel { Spacing = 12 };
             panel.Children.Add(new TextBlock { Text = ask.Title, FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.WrapWholeWords });
             if (ask.Text.Length > 0)
@@ -1593,15 +1593,18 @@ namespace Scarlett.Surfaces
             GameMenuOverlay.Children.Add(_menuAskEl);
         }
 
-        private Border DialogButton(string key, string label, bool primary, Color? color = null)
+        /// <summary>A button of a question over the menu: a click on it is a press of <paramref name="press"/>, whose glyph it shows.</summary>
+        private Border DialogButton(PadButton press, string label, bool primary, Color? color = null)
         {
             var bg = color is Color c ? new SolidColorBrush(c) : primary ? Paint(Palette.OverlayLight) : Paint(Palette.LightAt(Theming.Opacity.Hairline));
             var fg = primary && color == null ? Paint(Palette.TextOnLight) : Paint(Palette.Text);
-            return new Border
+            var button = new Border
             {
                 Background = bg, CornerRadius = Shape.CornerLarge, Padding = new Thickness(16, 10, 18, 10),
-                Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph(key, fg, primary && color == null), new TextBlock { Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center } } },
+                Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph(press.ToString(), fg, primary && color == null), new TextBlock { Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center } } },
             };
+            button.Tapped += (_, e) => { e.Handled = true; GameMenuInput(press); };
+            return button;
         }
 
         // ── Input ───────────────────────────────────────────────────────

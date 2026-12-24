@@ -267,9 +267,12 @@ namespace Scarlett.Surfaces
                 LayoutHomeRow();
             };
             RowHost.Tapped += RowHost_Tapped;
+            // The second of two quick clicks, which Windows doesn't report as Tapped (QuickTaps): the tile has grown and moved
+            // under the pointer by now, so it is the one just selected that opens.
+            RowHost.DoubleTapped += (_, _) => { if (_rowTapSelected && _homePresenting) { _rowTapSelected = false; HomeInput(PadButton.A); } };
             RowHost.ManipulationStarted += RowHost_ManipulationStarted;
             RowHost.ManipulationDelta += RowHost_ManipulationDelta;
-            PlayButton.Tapped += (_, _) => HomeInput(PadButton.A);
+            PlayButton.Tapped += (_, _) => HeroInput(PadButton.A, 0); // the hero's game: with a Quick Resume card chosen that isn't the row's
             PresetButton.Tapped += (_, _) => OpenHeroPreset();
             // A game's preset changed (≡ Options, the game page, Command Center, Settings): the hero's line and button follow.
             Action presetsChanged = () => { if (_host.IsShowing(this)) UpdateHeroMeta(); };
@@ -742,16 +745,27 @@ namespace Scarlett.Surfaces
             return tile;
         }
 
+        /// <summary>The last tap on the row only selected a tile.</summary>
+        private bool _rowTapSelected;
+
         private void RowHost_Tapped(object sender, TappedRoutedEventArgs e)
         {
+            _rowTapSelected = false;
             if (!_homePresenting) return;
             var at = e.GetPosition(RowHost);
             int index = TileAt(at);
             if (index < 0) return;
             // The library tile opens right away; game tiles select first, then launch on a second tap.
             if (_tiles[index].Game == null) { _model.Run(HomeViewModel.Select, index); _model.Run(HomeViewModel.OpenLibrary); }
-            else if (_model.Index == index) HomeInput(PadButton.A);
-            else { _model.Run(HomeViewModel.Select, index); OnHomeFocusChanged(); }
+            else if (_model.Index == index && !_model.HeroFromQuickResume) HomeInput(PadButton.A);
+            else
+            {
+                _model.Run(HomeViewModel.Select, index);
+                // From a Quick Resume card: the cursor comes to the row, or the hero would stay on the card's game.
+                if (_model.HeroFromQuickResume) _host.MoveCursor(_regions.Main);
+                OnHomeFocusChanged();
+                _rowTapSelected = true;
+            }
         }
 
         private static void CloseTile(HomeTile tile)
@@ -1944,11 +1958,13 @@ namespace Scarlett.Surfaces
                     },
                 };
                 int index = _qrCards.Count;
-                card.Tapped += (_, _) =>
+                card.OnTaps(() =>
                 {
-                    if (StripHasCursor && _model.QuickResumeIndex == index) StripActivate();
-                    else { _model.Run(HomeViewModel.QuickResumeSelect, index); _host.MoveCursor(CardsRegion); }
-                };
+                    if (StripHasCursor && _model.QuickResumeIndex == index) { StripActivate(); return false; }
+                    _model.Run(HomeViewModel.QuickResumeSelect, index);
+                    _host.MoveCursor(CardsRegion);
+                    return true;
+                });
                 _qrCards.Add((g, card));
                 if (sheet != null && sheetBrush != null) _qrClips[card] = (thumb, sheetBrush, sheet);
                 _qrStates.Add(state);

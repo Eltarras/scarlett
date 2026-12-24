@@ -55,6 +55,8 @@ namespace Scarlett.Controls
             _box.LostFocus += (_, _) => { Highlight(); FocusChanged?.Invoke(); };
             _box.TextChanged += (_, _) => QueryChanged?.Invoke();
             _box.KeyDown += OnKeyDown;
+            // A click beside the text, on the magnifier or the button's glyph, is a click on the box.
+            _frame.Tapped += (_, _) => { if (!IsEditing) _box.Focus(FocusState.Pointer); };
         }
 
         /// <summary>Puts <paramref name="query"/> in the box, as if typed (the search a rebuilt shell puts back).</summary>

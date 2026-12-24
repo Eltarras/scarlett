@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Services;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Windows.Media.Core;
 
 namespace Scarlett.Surfaces
@@ -30,6 +31,15 @@ namespace Scarlett.Surfaces
             _viewer = ui.MediaViewer;
             _image = ui.MediaImage;
             _videoHost = ui.MediaVideoHost;
+            // The hints are the viewer's buttons for a mouse or a finger. On the arrows, and on "Previous / next" beside them,
+            // the left half goes back and the right half on.
+            foreach (var part in ui.MediaStepHint.Children.OfType<FrameworkElement>())
+                part.Tapped += (_, e) =>
+                {
+                    e.Handled = true;
+                    HandleInput(e.GetPosition(part).X < part.ActualWidth / 2 ? PadButton.Left : PadButton.Right);
+                };
+            ui.MediaCloseHint.Tapped += (_, e) => { e.Handled = true; HandleInput(PadButton.B); };
         }
 
         public string Id => "media-viewer";

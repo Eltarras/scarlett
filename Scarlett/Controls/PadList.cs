@@ -384,6 +384,7 @@ namespace Scarlett.Controls
             _content.Children.Add(_rows);
             if (settingsRows) _content.Children.Add(_highlight);
             _scroll.Content = _content;
+            _scroll.AddHandler(PointerPressedEvent, new PointerEventHandler(OnPressed), handledEventsToo: true);
             Children.Add(_scroll);
             _rows.SizeChanged += (_, _) => PlaceHighlight(false);
             if (settingsRows) SizeChanged += (_, e) => FitValues(e.NewSize.Width);
@@ -654,8 +655,8 @@ namespace Scarlett.Controls
                     words.Block.FontSize = TypeRamp.Label;
                     var back = StepArrow("\uE76B");
                     var forward = StepArrow("\uE76C");
-                    OnControlTap(back, _items.Count - 1, () => { if (Current?.Adjust != null) Step(-1); });
-                    OnControlTap(forward, _items.Count - 1, () => { if (Current?.Adjust != null) Step(+1); });
+                    OnControlTap(back, _items.Count - 1, () => { if (Current?.Adjust != null) Step(-1); }, everyClick: true);
+                    OnControlTap(forward, _items.Count - 1, () => { if (Current?.Adjust != null) Step(+1); }, everyClick: true);
                     var line = new Grid { ColumnSpacing = 10, VerticalAlignment = VerticalAlignment.Center };
                     line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                     line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -681,7 +682,7 @@ namespace Scarlett.Controls
                     text.Children.Add(right);
                 }
                 int index = _items.Count - 1;
-                grid.Tapped += (_, _) => RowTap(index);
+                grid.OnTaps(() => RowTap(index));
                 el = grid;
             }
             if (r.Header)
@@ -1002,8 +1003,8 @@ namespace Scarlett.Controls
                 value = new TextBlock { FontSize = TypeRamp.BodyLarge, Opacity = 0.85, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, MinWidth = 44 };
                 var down = StepArrow("");
                 var up = StepArrow("");
-                OnControlTap(down, index, () => Step(-1));
-                OnControlTap(up, index, () => Step(+1));
+                OnControlTap(down, index, () => Step(-1), everyClick: true);
+                OnControlTap(up, index, () => Step(+1), everyClick: true);
                 right = new StackPanel
                 {
                     Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center,
@@ -1039,7 +1040,7 @@ namespace Scarlett.Controls
                 SetColumn(right, 2);
                 grid.Children.Add(right);
             }
-            grid.Tapped += (_, _) => RowTap(index);
+            grid.OnTaps(() => RowTap(index));
 
             var card = new Border
             {
@@ -1084,33 +1085,70 @@ namespace Scarlett.Controls
         };
 
         /// <summary>A tap on a row's own control (switch, segment, arrow, picker) selects the row and acts at once.</summary>
-        private void OnControlTap(UIElement control, int index, Action act) => control.Tapped += (_, e) =>
+        /// <param name="everyClick">Quick clicks all count (an arrow's steps); otherwise a double click acts once.</param>
+        private void OnControlTap(UIElement control, int index, Action act, bool everyClick = false) => control.OnTaps(() =>
         {
-            e.Handled = true;
-            if (index >= _items.Count || !Selectable(index)) return;
+            if (index >= _items.Count || !Selectable(index) || TookForSelected(index)) return false;
             Move(index, true);
             RowTapped?.Invoke();
             act();
-        };
+            return everyClick;
+        }, take: true);
 
-        private void RowTap(int index)
+        /// <summary>Two presses this close together, in time and place, are a double click.</summary>
+        private const long QuickMs = 500;
+        private const double QuickPixels = 8;
+        private long _pressedAt = long.MinValue;
+        private Point _pressedOn;
+        /// <summary>The press now going on is the second of a double click.</summary>
+        private bool _quick;
+        /// <summary>The last tap only selected a row.</summary>
+        private bool _tapSelected;
+
+        /// <summary>
+        /// Selecting a row moves the list: the row before folds its details away and the new one goes to the middle. The second
+        /// click of a double click then falls on another row, and changed that one's setting. It is meant for the row the
+        /// first click selected.
+        /// </summary>
+        private void OnPressed(object sender, PointerRoutedEventArgs e)
         {
-            if (index >= _items.Count || !Selectable(index)) return;
+            var at = e.GetCurrentPoint(_scroll).Position;
+            long now = Environment.TickCount64;
+            _quick = _pressedAt != long.MinValue && now - _pressedAt < QuickMs
+                && Math.Abs(at.X - _pressedOn.X) + Math.Abs(at.Y - _pressedOn.Y) < QuickPixels;
+            (_pressedAt, _pressedOn) = (now, at);
+        }
+
+        /// <summary>A tap that landed on this row is the second click for the row selected by the first; it acts there.</summary>
+        private bool TookForSelected(int index)
+        {
+            bool took = _tapSelected && _quick && index != Index;
+            _tapSelected = false;
+            if (took) InvokeCurrent();
+            return took;
+        }
+
+        /// <returns>True when the tap only selected the row.</returns>
+        private bool RowTap(int index)
+        {
+            if (index >= _items.Count || !Selectable(index)) return false;
+            if (!RowHeld && TookForSelected(index)) return false;
             if (RowHeld)
             {
                 // The held row goes where the tap was, and is put down there.
                 RowTapped?.Invoke();
                 if (index != Index && _items[index].Movable) MoveHeld(index, index < Index ? -1 : +1);
                 PutDown(kept: true);
-                return;
+                return false;
             }
             bool alreadySelected = Index == index;
             Move(index, true);
             RowTapped?.Invoke();
-            if (!alreadySelected && !TapInvokes) return;
+            if (!alreadySelected && !TapInvokes) return _tapSelected = true;
             // A tap on the focused row of a list that moves rows picks it up, as A does.
             if (MoveRow != null && _items[index].Movable) PickUp();
             else InvokeCurrent();
+            return false;
         }
 
         private void OpenChoices(PadRow r)

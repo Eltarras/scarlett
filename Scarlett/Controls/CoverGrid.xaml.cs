@@ -130,7 +130,8 @@ namespace Scarlett.Controls
         private Visibility StoreSlot(int slot) => slot < StoreIcons.Count ? Visibility.Visible : Visibility.Collapsed;
         public string StoresText { get; init; } = "";
         public Visibility StoresVisibility => StoresText.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        internal Action<CoverItem>? Tapped { get; set; }
+        /// <summary>A click on it; true when a quick second one is to count too (<see cref="QuickTaps"/>).</summary>
+        internal Func<CoverItem, bool>? Tapped { get; set; }
 
         public Visibility BadgeVisibility => Badge.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         public Visibility IconVisibility => Icon.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -172,7 +173,14 @@ namespace Scarlett.Controls
 
         internal void HideArtwork() => _artwork?.Hide();
 
-        public void OnTapped() => Tapped?.Invoke(this);
+        public void OnTapped() => _again = Tapped?.Invoke(this) == true;
+
+        public void OnDoubleTapped()
+        {
+            if (_again) OnTapped();
+        }
+
+        private bool _again;
 
         public event PropertyChangedEventHandler? PropertyChanged;
     }
@@ -593,11 +601,14 @@ namespace Scarlett.Controls
             }
         }
 
-        private void OnTileTapped(CoverItem item)
+        /// <returns>True when the tap only selected the tile.</returns>
+        private bool OnTileTapped(CoverItem item)
         {
             int i = _items.IndexOf(item);
-            if (i == Index) Activated?.Invoke(item);
-            else if (SetIndex(i)) SelectedByTap?.Invoke();
+            if (i == Index) { Activated?.Invoke(item); return false; }
+            if (!SetIndex(i)) return false;
+            SelectedByTap?.Invoke();
+            return true;
         }
 
         public bool Handle(PadButton b)
