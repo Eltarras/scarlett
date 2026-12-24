@@ -274,7 +274,7 @@ namespace Scarlett.Surfaces
                 rows.Add(new PadRow
                 {
                     Label = L10n.Get("SecondaryHideOwnPress"),
-                    Detail = L10n.Get("SecondaryHideOwnPressDescription"),
+                    Detail = L10n.Get(ControllerMap.SecondaryHidesOwnPressDetailKey),
                     IsOn = () => ControllerMap.SecondaryHidesOwnPress,
                     Adjust = _ => ControllerMap.SetSecondaryHidesOwnPress(!ControllerMap.SecondaryHidesOwnPress),
                     Preview = preview,
@@ -396,7 +396,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// What one slot of a button does: quick choices first (use default, default, nothing, Secondary function for a
-        /// paddle's primary), then by kind (controller button, keyboard, Windows action), as <see cref="ControllerMap.Options"/>
+        /// paddle's primary), then by kind (controller button, keyboard, mouse wheel, Windows action), as <see cref="ControllerMap.Options"/>
         /// allows; what it doesn't allow is greyed with the reason. The current choice is ticked. A pick applies and goes
         /// back to the label's menu.
         /// </summary>
@@ -481,6 +481,23 @@ namespace Scarlett.Surfaces
                 Preview = preview,
                 Invoke = () => OpenKeyPickerFor(id, slot, panel),
             });
+            if (options.MouseWheel.Available)
+            {
+                // Mouse input can count as cheating where a game has anti-cheat, so the wheel stays still there (SecondaryWheel.Allowed).
+                string? AntiCheat() => map is { } played && GameControlsService.Known(played.Key)?.Allowed == MouseControlsAllowed.AntiCheat
+                    ? L10n.Get("MouseControlsAntiCheat") : null;
+                rows.Add(PadRow.Section(L10n.Get("DesktopMouse")));
+                foreach (var way in new[] { MouseLayouts.WheelUp, MouseLayouts.WheelDown })
+                    rows.Add(new PadRow
+                    {
+                        Label = DesktopMapNames.Mouse(way), Detail = L10n.Get("MouseWheelSecondaryDetail"),
+                        Value = () => Is(FunctionKind.MouseWheel) && current.Action == way ? "✓" : "",
+                        Blocked = AntiCheat,
+                        Preview = preview,
+                        Invoke = () => Pick(ButtonFunction.Wheel(way)),
+                    });
+                if (map is { } looked && GameControlsService.Known(looked.Key) == null) CheckForAntiCheat(looked, panel);
+            }
             if (options.WindowsAction.Available)
             {
                 rows.Add(PadRow.Section(L10n.Get("WindowsAction")));
@@ -496,6 +513,17 @@ namespace Scarlett.Surfaces
             AddMenuPreview(panel, () => panel.List.Current?.Preview?.Invoke());
             string? note = !primary && options.NoteKey is { } secondaryNote ? L10n.Get(secondaryNote) : null;
             PushMappingPage(panel, title, note ?? ControllerMap.ButtonName(id));
+        }
+
+        /// <summary>Look at the game for anti-cheat, then draw the page's rows again if it is still there.</summary>
+        private static async void CheckForAntiCheat(Game game, PadPanel panel)
+        {
+            try
+            {
+                await GameControlsService.Check(game);
+                panel.List.RefreshValues();
+            }
+            catch (Exception ex) { DebugLogger.Log("[Controller] anti-cheat not looked for: " + ex.Message); }
         }
 
         /// <summary>Another controller button for a primary: the outputs the controller can send, the current one ticked.</summary>

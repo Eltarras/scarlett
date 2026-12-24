@@ -36,8 +36,8 @@ namespace Scarlett.Services.Sleep
             }
         }
 
-        /// <summary>Enhanced sleep can run here and needs the permission (the Settings rows are shown only then).</summary>
-        public static bool NeedsTrace => PowerButtonService.CanRun && GrantWanted;
+        /// <summary>Scarlett can take the power button here and needs the permission (the Settings rows are shown only then).</summary>
+        public static bool NeedsTrace => PowerButtonService.CanOwnButton && GrantWanted;
 
         private static bool _loggedUnreadable;
 

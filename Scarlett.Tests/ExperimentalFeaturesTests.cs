@@ -39,6 +39,8 @@ namespace Scarlett.Tests
                 ExperimentalFeature.PreloadLaunchers,
                 ExperimentalFeature.AutomaticGameUpdates,
                 ExperimentalFeature.TrackpadPalmRejection,
+                ExperimentalFeature.MouseWheelSecondary,
+                ExperimentalFeature.EnhancedSleepOtherPcs,
             }, ExperimentalFeatures.All);
         }
 

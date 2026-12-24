@@ -5,6 +5,65 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental channel: Enhanced sleep on other handhelds and laptops.** Until now it was only there on the ROG Ally,
+  Xbox Ally and Legion Go. With **Settings → Sleep → Enhanced sleep** on, choosing Sleep in Scarlett's menus, or leaving
+  the device alone for the time you set, suspends your games before the device sleeps. After waking, the game you were
+  playing comes back with your first press. The power button, the lid and Windows' own sleep timer work as before. When
+  one of them puts the device to sleep, Scarlett suspends your games as well if there is time. Windows doesn't wait for
+  that, so a game may now and then sleep without it, as before. Download mode and Hibernate aren't offered there; while
+  Scarlett downloads something, the time you set doesn't put the device to sleep. It is off until you turn it on, not
+  offered on living-room PCs, and not tried on a real device yet. Nothing changes on the Allys and the Legion Go.
+
+- **The power button no longer stays dead when Scarlett is gone.** With Enhanced sleep on, Windows is told to leave the
+  power button to Scarlett. If Scarlett was ended completely in Task Manager, or the device lost power, the button did
+  nothing until Scarlett was started again. A small hidden Windows task now gives the button back to Windows with the
+  settings from before, right away, or at the next sign-in after a power loss. It needs no administrator approval, uses
+  about 9 MB of memory, and is only there while Scarlett handles the power button. The Hibernate setting's times go
+  back the same way. An update or uninstall can no longer leave the button with a Scarlett that is closing, and "Do
+  nothing" for the power button is kept if you chose it yourself after Enhanced sleep was last on. Not tried on a
+  handheld yet.
+
+- **Hibernate says what to expect, and when it went wrong.** While a device hibernates, its screen is black and the power
+  button does nothing for a while, which can look like a dead device. The Hibernate setting and its setup page now say
+  so, and the sleep screen says "Hibernates in about 1 min" when it is that soon. If the device couldn't come back from
+  hibernate and Windows started fresh, Scarlett tells you at the next start and turns Hibernate off. You can turn it on
+  again right there. Not tried on a handheld yet.
+
+- **More of Scarlett works from the keyboard.**
+  - Pages with a text box start in it when you use a keyboard, so the first letters no longer act as buttons. Esc leaves the
+    box, and the touch keyboard stays away while you use a real one.
+  - Page Up, Page Down, Home and End move through lists; Home and End also work in the Library. Ctrl+F searches.
+  - Ctrl+Shift+M opens the menu on a handheld too, as on a living-room PC. Scarlett takes that shortcut from other programs
+    while it runs, for example from one that mutes a call with it.
+  - Holding Esc skips the Welcome tour. Holding V and M for three seconds opens the recovery panel, as View and Menu do on
+    a controller.
+  - Enter confirms the SteamGridDB key and Epic's code.
+
+- **The mouse works everywhere in Scarlett.** Before, much of it needed a controller or the keyboard.
+  - On a living-room PC, pointing at a game, a row or a setting chooses it, and one click opens it. Nothing scrolls or
+    grows under the pointer. On a handheld a click still chooses first, since the trackpad is part of the controller.
+  - A right click opens a game's options. The button on the mouse's side goes back, in setup too.
+  - Button hints can be clicked, sliders can be dragged, and a click on the left or right half of a value steps it. On a
+    handheld sliders and values answer only in the row you have chosen.
+  - The wheel moves Home's row, and scrolls the page over a sideways shelf in Game Pass and the Store.
+
+  Touch and the controller work as before. Tried in Windows with a mouse on Home, the Library, a game's page, Options and
+  Settings; not in Game Pass, the Store, setup or the tour.
+
+- **Button hints follow what you use.** Press a key and they show keys: Enter, Esc, Q and E instead of A, B, LB and RB. Use
+  the controller and its buttons are back, Xbox or PlayStation as before. On a living-room PC the mouse brings the keys
+  too; on a handheld it doesn't, since the trackpad is part of the controller there. Hints change in place, so a question
+  over a game no longer closes when they do. Tried in Windows with a mouse and a keyboard, not with a real controller yet.
+
+- **The mouse wheel as a secondary function (experimental).** In a controller map, a button's secondary function can now be
+  **Wheel up** or **Wheel down**: hold the paddle set to Secondary function and press the button, a bumper or a trigger for
+  example. One notch per press, and it goes on while you hold it. It works in games and on the desktop, not in games with
+  anti-cheat. On the ROG Ally models with paddle remapping, the triggers are now also kept from the game while the paddle
+  is held, like the other buttons; if you press both at the same moment a short pull can still get through. For that
+  Scarlett changes what the triggers send, and changes it back when you let the paddle go, when it closes or crashes, and
+  after a sleep. Turn it off with **Hide the buttons' own press from the game** on a paddle's page. Neither the wheel nor
+  keeping the triggers back is tried on a handheld yet. Suggested by Online on Discord.
+
 - **Fixed: places where a mouse click or a key did nothing, or the wrong thing.**
   - The questions over the in-game menu (Close game, Restart, Shut down) can be answered with a click.
   - With a Quick Resume card chosen on Home, a click on Resume opens that game. It opened the one chosen in the row.
@@ -462,6 +521,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   one on a desktop PC, and the new row has not been tried on a PC yet. Game Bar opening on the Xbox button was reported
   by heksesang and mirotaro on Discord, and in report SR-W9ALH.
 
+- **Fixed: Quick Resume with a game that has no window yet.** When a game was frozen while it was still starting, for
+  example as the device went to sleep, and Windows refused to freeze or wake the game itself, its launcher or crash
+  handler was enough for Scarlett. The game could then stay frozen with nothing left in Quick Resume to wake it, or keep
+  running unseen. Such a game is now frozen and woken as a whole, or not at all. Found by reading the code, not reported
+  by anyone, and not tried on a handheld yet.
+
 - **Fixed: the screen could stay dark after a power cut in download mode.** With the screen dark, Scarlett keeps your
   brightness in a small file, and a power cut could leave that file empty. The next start then set nothing. It now sets
   50 % when the screen is dark and its brightness is lost, and the file is safely on the disk before the screen goes
@@ -595,18 +660,14 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   speeds. Tried on a Legion Go 2.
 
 - **Palm rejection on the Legion Go 2's trackpad (experimental), counting only.** Windows' own palm rejection is off while
-  Scarlett runs, since it can ignore the trackpad after key presses, which desktop controls send. Your setting comes back
-  when Scarlett closes, also after a crash. Scarlett's own rejection holds nothing back yet. It writes to its log, at most
-  once a minute, which touches it would have ignored and why: the right stick or A, B, X, Y in use, the edge of the
-  trackpad, or the trackpad itself calling it a palm. The log says how long and how far a finger went, never where. On by
-  default on the Experimental channel; turn it off under **Settings → Controller → Adjust vibration and touchpad → Palm
-  rejection by Scarlett**. Not tried on a handheld yet.
-
-- **Windows' own palm rejection stays on where Scarlett has nothing to put in its place (Legion Go 2, experimental).** It is
-  now off only while desktop controls or a game's mouse controls are on, since those send key presses. On Scarlett's own
-  screens and in other games it stays as you set it in Windows. Before, it was off for as long as Scarlett ran. The palm
-  rejection log also says more: which touches a rule nearly held, and what the right stick and A, B, X, Y did before and
-  during each touch. Not tried on a handheld yet.
+  desktop controls or a game's mouse controls are on, since those send key presses and it can ignore the trackpad after
+  one. On Scarlett's own screens and in other games it stays as you set it in Windows. Your setting comes back when
+  Scarlett closes, also after a crash. Scarlett's own rejection holds nothing back yet. It writes to its log, at most once a
+  minute, which touches it would have ignored and why: the right stick or A, B, X, Y in use, the edge of the trackpad, or
+  the trackpad itself calling it a palm. It also notes which touches a rule nearly held, and what the right stick and
+  A, B, X, Y did before and during each touch. The log says how long and how far a finger went, never where. On by default
+  on the Experimental channel; turn it off under **Settings → Controller → Adjust vibration and touchpad → Palm rejection by
+  Scarlett**. Not tried on a handheld yet.
 
 - **Scarlett can rest while you play.** With Settings → In game → **Rest while playing (experimental)** on, once a
   game has been on screen for 30 seconds Scarlett lets go of the pictures on Home, game pages and Friends and gives

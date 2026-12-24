@@ -95,6 +95,7 @@ namespace Scarlett.Pages
                     } },
                 new PadRow { Label = no ?? L10n.Get("Cancel"), Glyph = "", Invoke = () => p.Back?.Invoke() },
             }, inSettings ? 1 : 0);
+            p.List.HoldTaps();
             PushSettingsPage(p, L10n.Get("Confirm"), question);
         }
     }

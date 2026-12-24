@@ -833,7 +833,7 @@ namespace Scarlett.Surfaces
             if (_relayed is { Native: false }) { _relayed = null; GpPromptCard.Visibility = Visibility.Collapsed; }
             if (_surfaced == IntPtr.Zero)
             {
-                GpHint.Text = p.Hint ?? L10n.Format("0IsOpenAndMayNeedYouPressY", p.Owner);
+                ButtonGlyph.Say(GpHint, p.Hint ?? L10n.FormatMarked("0IsOpenAndMayNeedYouPressY", p.Owner));
                 GpHint.Visibility = Visibility.Visible;
             }
         }

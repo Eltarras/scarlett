@@ -190,6 +190,12 @@ namespace Scarlett.Surfaces
             };
             var panel = new PadPanel(PanelSide.Full, "Epic Games", L10n.Get("SignInWithABrowserCode"), settingsRows: settings != null) { Extra = codeBox };
             pages.Add(panel);
+            void SignIn() => SignInEpicAsync(pages, settings, after, async () =>
+            {
+                var code = await AccountSignIn.ReadEpicCodeAsync(codeBox.Password);
+                codeBox.Password = "";
+                return await Legendary.SignInWithCodeAsync(code);
+            }, L10n.Get("EpicCouldnTAcceptThatCode"));
             panel.List.SetRows(new[]
             {
                 new PadRow { Label = L10n.Get("OpenEpicSignIn"), Glyph = "\uE8A7",
@@ -199,14 +205,16 @@ namespace Scarlett.Surfaces
                         if (!await Windows.System.Launcher.LaunchUriAsync(new Uri(Legendary.LoginUrl)))
                             _host.ShowToast(L10n.Get("EpicSignInPageOpenFailed"), NoticeKind.Error);
                     } },
-                new PadRow { Label = L10n.Get("PasteCodeAndSignIn"), Glyph = "\uE77B", Invoke = () => SignInEpicAsync(pages, settings, after, async () =>
-                    {
-                        var code = await AccountSignIn.ReadEpicCodeAsync(codeBox.Password);
-                        codeBox.Password = "";
-                        return await Legendary.SignInWithCodeAsync(code);
-                    }, L10n.Get("EpicCouldnTAcceptThatCode")) },
+                new PadRow { Label = L10n.Get("PasteCodeAndSignIn"), Glyph = "\uE77B", Invoke = SignIn },
                 new PadRow { Label = L10n.Get("Back"), Glyph = "\uE72B", Invoke = () => panel.Back?.Invoke() },
             });
+            // Enter in the box signs in, as its row does.
+            codeBox.KeyDown += (_, e) =>
+            {
+                if (e.Key != Windows.System.VirtualKey.Enter || e.KeyStatus.WasKeyDown || codeBox.Password.Length == 0) return;
+                e.Handled = true;
+                SignIn();
+            };
             _settings.OpenPage(panel, L10n.Get("SignInWithABrowserCode"), L10n.Get("SignInInYourBrowserThenPasteTheCodeHere"));
         }
 
