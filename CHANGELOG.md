@@ -7,7 +7,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 - **Fixed: a Legion Go 2's trackpad could stay off after a sleep.** Scarlett switches it off while the sleep screen is
   up. After a wake it tried only once to switch it on again, at a moment when the controller didn't take it yet. Now it
-  keeps trying for over a minute. Seen on a Legion Go 2; the fix is not tried on one yet.
+  keeps trying for over a minute. Tried on a Legion Go 2.
 
 - **Quicker trackpad on the Legion Go 2 (experimental).** Windows leaves out the first tenth of a second of every stroke on
   the Go 2's trackpad, so most quick flicks moved nothing. With this on, Scarlett sends the movement Windows leaves out,
@@ -16,11 +16,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   running, and not over programs that run as administrator. It is on by default on the Experimental channel; turn it off
   under **Settings → Controller → Adjust vibration and touchpad → Quicker trackpad**. It needs Windows' "Enhance pointer
   precision" on, as it is unless you changed it, and does nothing at very slow or very different touchpad and mouse
-  speeds. Tried with made-up touches in a virtual machine, not on a real trackpad yet.
+  speeds. Tried on a Legion Go 2.
 
 - **Fixed: a button pressed in the middle of a trackpad stroke took the pointer away.** A press, LB or RB for example,
   works as before, but the pointer stays while the finger is moving. A pointer that comes back is also never at the very
-  edge of the screen any more. Not tried on a handheld yet.
+  edge of the screen any more. Tried on a Legion Go 2.
 
 - **Fixed: small movements didn't bring the hidden mouse pointer back.** Scarlett puts the pointer away in a corner of the
   screen while you use the controller, and put it back there after every small movement. Now small movements add up, in
