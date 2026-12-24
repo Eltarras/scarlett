@@ -50,6 +50,15 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void BalancesAreSettledOnlyAsScarlettGetsControlItDidNotHave()
+        {
+            Assert.True(WindowsPowerRules.Settles(hadControl: false, getsControl: true));
+            Assert.False(WindowsPowerRules.Settles(hadControl: true, getsControl: true)); // its helper renewed after an update, or control taken back
+            Assert.False(WindowsPowerRules.Settles(hadControl: true, getsControl: false));
+            Assert.False(WindowsPowerRules.Settles(hadControl: false, getsControl: false));
+        }
+
+        [Fact]
         public void OnlyWindowsOwnModesAndPlansHaveKnownDefaults()
         {
             Guid efficiency = WindowsPowerRules.Modes[0].Mode, performance = WindowsPowerRules.Modes[2].Mode, powerSaver = new("a1841308-3541-4fab-bc81-f71556f20b4a"),

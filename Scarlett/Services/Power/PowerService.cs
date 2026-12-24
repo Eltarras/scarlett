@@ -555,6 +555,7 @@ namespace Scarlett.Services.Power
                 if (!givesButtons) await ResetAllyControlsAsync("G-Helper was ended");
             }
             steps.Reach(ControlSwitchStep.Finish);
+            bool settles = WindowsPowerRules.Settles(hadControl: ScarlettControl, getsControl: scarlett);
             SettingsStore.Data.ScarlettPowerControl = scarlett;
             // With Scarlett in control: what it took the device from, so handing back goes there.
             SettingsStore.Data.DeviceControlApp = scarlett ? owner.Id : target;
@@ -566,9 +567,10 @@ namespace Scarlett.Services.Power
                 FpsService.HandoffEnded(accessRun, finished: true);
             }
             // CPU boost is Scarlett's only while it controls performance: the power plans get their own values back. The
-            // CPU / GPU balance works whoever has control, so it stays; what others left there goes as Scarlett takes over.
-            if (scarlett) WindowsPower.Settle();
-            else CpuBoost.Release();
+            // CPU / GPU balance works whoever has control, so it stays; what others left there goes as Scarlett takes over
+            // (not as it renews its helper or takes back what it already had).
+            if (settles) WindowsPower.Settle();
+            if (!scarlett) CpuBoost.Release();
             await ControlApps.RefreshAsync();
             Reapply();
             ControlChanged?.Invoke(scarlett);

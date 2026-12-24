@@ -58,6 +58,13 @@ namespace Scarlett.Services.Power
             .Concat(plan is Guid active && HasDefaults(active) ? new[] { active } : Array.Empty<Guid>()).Distinct().ToList();
 
         /// <summary>
+        /// Whether a switch of performance control settles the balances (<see cref="WindowsPower.Settle"/>): only one that
+        /// gives Scarlett the control it didn't have. The same switch also renews Scarlett's helper, which the update screen
+        /// offers, and switches off software that came back: the player's balances stay as they are then.
+        /// </summary>
+        public static bool Settles(bool hadControl, bool getsControl) => getsControl && !hadControl;
+
+        /// <summary>
         /// Whether Windows uses its power modes with a power plan, by the plan's type ("Power plan type": 0 power saver,
         /// 1 high performance, 2 balanced): only with a balanced one. With another, Windows takes a mode and says it is
         /// chosen, and uses the plan's values all the same (measured as above). Yes when the type can't be read.
