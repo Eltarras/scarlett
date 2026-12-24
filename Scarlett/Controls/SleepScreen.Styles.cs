@@ -598,8 +598,11 @@ namespace Scarlett.Controls
 
         // ── Shared parts ────────────────────────────────────────────────
 
-        /// <summary>"Going to sleep", with "Downloads paused" under it when download mode was cut short.</summary>
-        private static StackPanel SleepLabel(bool downloadsPaused)
+        /// <summary>
+        /// "Going to sleep", with "Downloads paused" under it when download mode was cut short, and when it hibernates if
+        /// that is soon (<see cref="HibernatesInMinutes"/>).
+        /// </summary>
+        private StackPanel SleepLabel(bool downloadsPaused)
         {
             var label = new StackPanel { Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, IsHitTestVisible = false };
             label.Children.Add(new TextBlock
@@ -611,6 +614,12 @@ namespace Scarlett.Controls
                 label.Children.Add(new TextBlock
                 {
                     Text = L10n.Get("DownloadsPaused"), FontSize = TypeRamp.BodyLarge, Foreground = Solid(Palette.Sleep.Status),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                });
+            if (HibernatesInMinutes is int minutes)
+                label.Children.Add(new TextBlock
+                {
+                    Text = L10n.Format("HibernatesInMinutes0", minutes), FontSize = TypeRamp.BodyLarge, Foreground = Solid(Palette.Sleep.Status),
                     HorizontalAlignment = HorizontalAlignment.Center,
                 });
             return label;

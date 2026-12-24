@@ -23,6 +23,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   nothing" for the power button is kept if you chose it yourself after Enhanced sleep was last on. Not tried on a
   handheld yet.
 
+- **Hibernate says what to expect, and when it went wrong.** While a device hibernates, its screen is black and the power
+  button does nothing for a while, which can look like a dead device. The Hibernate setting and its setup page now say
+  so, and the sleep screen says "Hibernates in about 1 min" when it is that soon. If the device couldn't come back from
+  hibernate and Windows started fresh, Scarlett tells you at the next start and turns Hibernate off. You can turn it on
+  again right there. Not tried on a handheld yet.
+
 - **Fixed: places where a mouse click or a key did nothing, or the wrong thing.**
   - The questions over the in-game menu (Close game, Restart, Shut down) can be answered with a click.
   - With a Quick Resume card chosen on Home, a click on Resume opens that game. It opened the one chosen in the row.

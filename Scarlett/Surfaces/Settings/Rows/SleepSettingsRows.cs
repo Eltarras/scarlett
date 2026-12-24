@@ -537,7 +537,8 @@ namespace Scarlett.Surfaces
         /// </summary>
         internal static UIElement HibernateInfo(string mode) => new TextBlock
         {
-            Text = L10n.Get(HibernateWhatKey(mode)), FontSize = TypeRamp.Subtitle, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text),
+            Text = L10n.Get(HibernateWhatKey(mode)) + (mode == HibernatePlanner.Off ? "" : "\n\n" + L10n.Get("HibernateBlackScreen")),
+            FontSize = TypeRamp.Subtitle, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text),
         };
 
         private static string HibernateWhatKey(string mode) => mode switch
@@ -559,6 +560,7 @@ namespace Scarlett.Surfaces
                 text.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = L10n.Get(HibernateWhatKey(mode)) });
                 panel.Children.Add(text);
             }
+            panel.Children.Add(new TextBlock { Text = L10n.Get("HibernateBlackScreen"), FontSize = TypeRamp.BodyLarge, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text) });
             return panel;
         }
 

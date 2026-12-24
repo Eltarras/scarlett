@@ -5698,6 +5698,27 @@
   <data name="HibernateUnavailable" xml:space="preserve">
     <value>Fitur hibernasi Windows dimatikan pada perangkat ini</value>
   </data>
+  <data name="HibernateBlackScreen" xml:space="preserve">
+    <value>Saat perangkat berhibernasi, layar gelap dan tombol daya tidak merespons hingga setengah menit. Tunggu, lalu tekan sekali.</value>
+  </data>
+  <data name="HibernatesInMinutes0" xml:space="preserve">
+    <value>Berhibernasi dalam sekitar {0} mnt</value>
+  </data>
+  <data name="HibernateFailedTitle" xml:space="preserve">
+    <value>Hibernasi kini nonaktif</value>
+  </data>
+  <data name="HibernateFailedDescription" xml:space="preserve">
+    <value>Perangkat Anda tidak dapat kembali dari hibernasi, jadi Windows memulai dari awal. Game yang ditangguhkan telah ditutup.</value>
+  </data>
+  <data name="HibernateFailedKeepOff" xml:space="preserve">
+    <value>Biarkan nonaktif</value>
+  </data>
+  <data name="HibernateFailedTurnOn" xml:space="preserve">
+    <value>Aktifkan lagi</value>
+  </data>
+  <data name="HibernateFailedTurnOnDescription" xml:space="preserve">
+    <value>Ini bisa terjadi lagi. Simpan game Anda sebelum perangkat tidur.</value>
+  </data>
   <data name="HibernateStandard" xml:space="preserve">
     <value>Hibernasi Standar</value>
   </data>
