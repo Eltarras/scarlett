@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Scarlett.Services.Power
 {
@@ -68,10 +70,24 @@ namespace Scarlett.Services.Power
                 if (Scheme(source) is not Guid at) return Refused;
                 bool all = Schemes.Set(at, Plugged(source), epp);
                 SettingsStore.Save();
-                CpuBoost.ReapplySoon();
+                ReapplyAfterSteps();
                 return all ? null : Refused;
             }
         }, Refused);
+
+        private const int StepsEndMs = 200;
+        private static int _steps;
+
+        /// <summary>
+        /// The balance is a slider: held or dragged, it moves through up to twenty values at once. The plan is made active
+        /// again (<see cref="CpuBoost.ReapplySoon"/>, which reads the screen's brightness each time and holds
+        /// <see cref="Gate"/>, for which the next step would wait) once they stop, not at each.
+        /// </summary>
+        private static void ReapplyAfterSteps()
+        {
+            int step = Interlocked.Increment(ref _steps);
+            _ = Task.Delay(StepsEndMs).ContinueWith(_ => { if (step == Volatile.Read(ref _steps)) CpuBoost.ReapplySoon(); }, TaskScheduler.Default);
+        }
 
         /// <summary>
         /// A plan is about to become active (<see cref="CpuBoost.FollowAndActivate"/>, a ROG Ally's as its power limit
