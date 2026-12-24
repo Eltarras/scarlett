@@ -35,9 +35,10 @@ namespace Scarlett.Services.Sleep
             get => _current;
             private set
             {
-                bool before = Active;
+                bool before = Active, listened = WantsController;
                 _current = value;
                 if (Active != before) Safely("telling that the flow began or ended", () => ActiveChanged?.Invoke());
+                if (WantsController != listened) Safely("telling whether the controller is read", () => WantsControllerChanged?.Invoke());
             }
         }
         private static State _current;
@@ -45,6 +46,14 @@ namespace Scarlett.Services.Sleep
         /// <summary><see cref="Active"/> changed: what stays connected lets go before the device sleeps. On the UI thread.</summary>
         public static event Action? ActiveChanged;
         public static bool Active => Current != State.Idle;
+
+        /// <summary>
+        /// The download screen is up and says "B Cancel": the shell reads the controller, also with a game in front, where
+        /// only the controller's raw reports reach Scarlett (ShellPage.RefreshPresentation). Not once it is dark.
+        /// </summary>
+        public static bool WantsController => SleepModeDecision.ReadsController(Current);
+        /// <summary><see cref="WantsController"/> changed. On the UI thread.</summary>
+        public static event Action? WantsControllerChanged;
 
         /// <summary>How long each way of asking for sleep gets to turn the screen off.</summary>
         private static readonly TimeSpan ScreenOffTimeout = TimeSpan.FromMilliseconds(2500);
@@ -61,9 +70,11 @@ namespace Scarlett.Services.Sleep
         private static readonly TimeSpan WakeLook = TimeSpan.FromSeconds(1), StoodStill = TimeSpan.FromSeconds(5), WakeNoticeGrace = TimeSpan.FromSeconds(2);
 
         private static DispatcherQueue? _ui;
-        private static DispatcherQueueTimer? _describeLater;
+        private static DispatcherQueueTimer? _describeLater, _solidLater, _edgeLater;
         private static GameSurfaceWindow? _surface;
         private static SleepScreen? _screen;
+        /// <summary>Solid black right behind the sleep screen while the whole of it is black (see <see cref="SleepBacking"/>).</summary>
+        private static SleepBacking? _backing;
         private static CancellationTokenSource? _cancel, _sleepNow;
         // Downloads this flow paused before sleeping, resumed on wake.
         private static readonly List<DownloadJob> _pausedDownloads = new();
@@ -292,6 +303,9 @@ namespace Scarlett.Services.Sleep
             _cancel?.Cancel();
         }
 
+        /// <summary>The device stays up for downloads now, or is about to: nobody is using it.</summary>
+        internal static bool InDownloadMode => !_previewing && Current is (State.DownloadIntro or State.DownloadCountdown or State.DownloadDark);
+
         private static IReadOnlyList<DownloadJob> ActiveJobs() => DownloadManager.ActiveJobs.ToList();
 
         private static bool DownloadsWorking() => SleepModeDecision.IsDownloadMode(DownloadManager.WorkStates.Select(state => state.ToString()));
@@ -330,6 +344,7 @@ namespace Scarlett.Services.Sleep
             // The Hibernate setting plans this sleep now, while the animation runs: the battery as it is, the timeout
             // into the plans. Download mode can be hours long, so there it is planned when the sleep itself comes.
             var hibernate = download ? null : Hibernation.PrepareAsync();
+            QuickLaunch.End("the device is going to sleep"); // before anything is frozen
             Current = download ? State.DownloadIntro : State.SleepAnimating;
             // The sleep screens belong to the power button and B: a tap on the controller's touchpad is a click that takes
             // the screen from them, and the performance overlay would then come up over the dark screen.
@@ -404,6 +419,7 @@ namespace Scarlett.Services.Sleep
                 }
                 ResumePausedDownloads();
                 Current = State.Waking;
+                DropBlack();
                 await screen.FadeOutAsync();
             }
             catch (Exception ex) { DebugLogger.Log($"[Sleep] sleep flow failed: {ex}"); }
@@ -461,6 +477,7 @@ namespace Scarlett.Services.Sleep
                 // timeout back (does nothing when the flow already said how it ended).
                 Hibernation.FlowOver(sleptAt);
                 ResumePausedDownloads();
+                DropBlack();
                 try { _surface?.Hide(); if (_surface != null) _surface.Content = null; }
                 catch (Exception ex) { DebugLogger.Log($"[Sleep] hiding the sleep screen failed: {ex.Message}"); }
                 _screen = null;
@@ -505,7 +522,41 @@ namespace Scarlett.Services.Sleep
                 later.Tick += (_, _) => { if (ReferenceEquals(_screen, screen)) DebugLogger.Log($"[Sleep] sleep screen after 600 ms: {surface.Describe()}"); };
                 later.Start();
             }
+            _solidLater = After(screen.SolidAfter, () => { if (ReferenceEquals(_screen, screen)) BackWithBlack(); });
+            // What Windows has at the right edge by now, for the log.
+            _edgeLater = After(TimeSpan.FromMilliseconds(1200), () =>
+            {
+                if (!ReferenceEquals(_screen, screen)) return;
+                var (window, bounds) = (surface.Handle, surface.Bounds);
+                _ = Task.Run(() => Safely("looking at the sleep screen's edge", () => DebugLogger.Log($"[Sleep] sleep screen, {SleepBacking.LookAtEdge(window, bounds)}")));
+            });
             return screen;
+        }
+
+        private static DispatcherQueueTimer? After(TimeSpan time, Action action)
+        {
+            var timer = _ui?.CreateTimer();
+            if (timer == null) return null;
+            timer.Interval = time;
+            timer.IsRepeating = false;
+            timer.Tick += (_, _) => action();
+            timer.Start();
+            return timer;
+        }
+
+        /// <summary>The solid black behind the sleep screen: put there, or fitted again after the sleep screen was. UI thread.</summary>
+        private static void BackWithBlack() => Safely("putting solid black behind the sleep screen", () =>
+        {
+            if (_surface == null) return;
+            _backing ??= new SleepBacking();
+            _backing.ShowBehind(_surface.Handle, _surface.Bounds);
+        });
+
+        /// <summary>Take the solid black away: right before the sleep screen fades and the picture shows through it again, and when the flow ends.</summary>
+        private static void DropBlack()
+        {
+            _solidLater?.Stop();
+            _backing?.Hide();
         }
 
         /// <summary>
@@ -546,7 +597,11 @@ namespace Scarlett.Services.Sleep
             var was = _surface.Bounds;
             if (now.X == was.X && now.Y == was.Y && now.Width == was.Width && now.Height == was.Height) return;
             DebugLogger.Log($"[Sleep] the display changed under the sleep screen ({was.Width}x{was.Height} → {now.Width}x{now.Height}); fitting it again");
-            try { _surface.ShowOver(_surfaceOver); }
+            try
+            {
+                _surface.ShowOver(_surfaceOver);
+                if (_backing?.Showing == true) BackWithBlack();
+            }
             catch (Exception ex) { DebugLogger.Log($"[Sleep] fitting the sleep screen again failed: {ex.Message}"); }
         }
 
@@ -611,7 +666,9 @@ namespace Scarlett.Services.Sleep
                     await Task.WhenAny(changed.Task, Task.Delay(QueueRecheck));
                 cancel.ThrowIfCancellationRequested();
             }
-            DebugLogger.Log("[Sleep] downloads finished: going to sleep");
+            var stopped = ActiveJobs();
+            DebugLogger.Log(stopped.Count == 0 ? "[Sleep] downloads finished: going to sleep"
+                : $"[Sleep] nothing left that can go on by itself: going to sleep ({string.Join(", ", stopped.Select(job => $"{job.Title}: {job.State} {job.Progress:P0}"))})");
             await LeaveBeforeSleepAsync(holdControls, cancel);
             return false;
         }
@@ -1046,6 +1103,7 @@ namespace Scarlett.Services.Sleep
                 {
                     DebugLogger.Log("[Sleep] panel: fitting the sleep screen to the built-in panel again");
                     _surface.ShowOver(_surfaceOver);
+                    if (_backing?.Showing == true) BackWithBlack();
                 }
                 await Task.Delay(4000);
                 App.RefitMainWindow();

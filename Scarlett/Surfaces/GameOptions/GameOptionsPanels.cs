@@ -5,6 +5,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Services.Updates;
 using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
@@ -158,7 +159,35 @@ namespace Scarlett.Surfaces
         internal void RegisterGameActions()
         {
             // A game of the library.
-            AddGameAction("play", 0, null, g => new PadRow { Label = g.IsApp ? L10n.Get("Open") : L10n.Get("Play"), Glyph = "\uE768", Invoke = () => { _host.CloseAllPanels(); if (_gamePage.LaunchGame == g) _launch.Launch(); else _host.StartGame(g); } });
+            AddGameAction("play", 0, null, g => new PadRow { Label = L10n.Get(GamePress.OptionsLabel(g, HomeFeed.RunState(g))), Glyph = "\uE768", Invoke = () => { _host.CloseAllPanels(); if (_gamePage.LaunchGame == g) _launch.Launch(); else _host.StartGame(g); } });
+            // Its update: started, stopped, let pass, or (Epic, which refuses to start an old version) played without.
+            AddGameAction("update", 20, g => GameUpdates.Of(g) != null || GameUpdates.Job(g) != null, g => new PadRow
+            {
+                Label = L10n.Get(GameUpdates.Job(g) != null ? "StopUpdate" : "UpdateGame"),
+                Detail = GameUpdates.Job(g)?.Status ?? (GameUpdates.Of(g) is { } update ? UpdateText.Status(g, update) : null),
+                Glyph = GameUpdates.Job(g) != null ? "\uE711" : "\uE896",
+                Invoke = () => { _host.CloseAllPanels(); _host.UpdateGame(g); },
+            });
+            AddGameAction("playWithoutUpdate", 40, g => g.Source == GameSource.Epic && GameUpdates.Job(g) == null && !GameUpdates.IsOpen(g.Key)
+                && GameUpdates.For(g) is { Phase: GameUpdatePhase.Waiting }, g => new PadRow
+            {
+                Label = L10n.Get("PlayWithoutUpdate"),
+                Detail = L10n.Get("PlayWithoutUpdateDetail"),
+                Glyph = "\uE768",
+                Invoke = () =>
+                {
+                    _host.CloseAllPanels();
+                    GameUpdates.PlayAnyway(g);
+                    _host.StartGame(g);
+                },
+            });
+            AddGameAction("skipUpdate", 45, g => GameUpdates.Job(g) == null && GameUpdates.For(g) is { Phase: not GameUpdatePhase.Interrupted }, g => new PadRow
+            {
+                Label = L10n.Get("SkipThisUpdate"),
+                Detail = L10n.Get("SkipThisUpdateDetail"),
+                Glyph = "\uE893",
+                Invoke = () => { _host.CloseAllPanels(); _host.SkipUpdate(g); },
+            });
             // Its page, wherever A starts the game instead (Settings → Home); not on the page itself.
             AddGameAction("page", 50, g => _gamePage.LaunchGame != g, g => new PadRow { Label = g.IsApp ? L10n.Get("AppPage") : L10n.Get("GamePage"), Glyph = "\uE8A5", Invoke = () => { _host.CloseAllPanels(); _gamePage.OpenGame(g); } });
             // The game's preset (power, frame rate, display, graphics): its editor. Still "power" by id, the row it replaced,
@@ -174,7 +203,7 @@ namespace Scarlett.Surfaces
             });
             // Desktop controls in place of the game's own controls: for a browser added to the Games tab, so Quick Resume can
             // switch to it. Apps have them on already (and off from the layout card).
-            AddGameAction("desktopControls", 200, g => !g.IsApp, ControllerPages.DesktopInGameRow);
+            AddGameAction("desktopControls", 200, g => !g.IsApp, g => ControllerPages.ControlsRow(g, _host.OpenGameControls));
             // Freeze, Esc or neither while the menu or Scarlett is in front: for a stream or an online game. Apps are never paused.
             AddGameAction("whenScarlettOpen", 250, g => !g.IsApp, g => new PadRow
             {
@@ -196,6 +225,14 @@ namespace Scarlett.Surfaces
                 Glyph = "",
                 Value = () => GameLaunchOptions.Get(g) ?? L10n.Get("UseDefault"),
                 Invoke = () => EditLaunchOptions(g),
+            });
+            AddGameAction("automaticUpdates", 425, GameUpdates.CanUpdateItself, g => new PadRow
+            {
+                Label = L10n.Get("AutomaticUpdates"),
+                Detail = L10n.Get("AutomaticUpdatesGameDescription"),
+                Glyph = "\uE895",
+                Value = () => AutoUpdateName(GameUpdates.OwnChoice(g)),
+                Invoke = () => OpenAutoUpdate(g),
             });
             AddGameAction("steamAccount", 450, SteamAccountSwitch.Applies, g => new PadRow
             {

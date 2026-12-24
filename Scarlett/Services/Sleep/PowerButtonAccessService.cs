@@ -70,12 +70,13 @@ namespace Scarlett.Services.Sleep
         /// What the device-control handoff adds when Scarlett takes the device (<see cref="PowerButtonAccess.HandoffScript"/>):
         /// the player, by the identifier read here unelevated, and the permission where this device needs it.
         /// </summary>
-        public static string HandoffScript()
+        /// <param name="run">Marks this handoff's report, for <see cref="FpsService.HandoffEnded"/>.</param>
+        public static string HandoffScript(string run)
         {
             try
             {
                 bool grant = GrantWanted;
-                string script = PowerButtonAccess.HandoffScript(ControlApps.UserSid, grant);
+                string script = PowerButtonAccess.HandoffScript(ControlApps.UserSid, grant, run);
                 if (script.Length > 0) DebugLogger.Log($"[Power] the handoff also lets this account read the graphics events and adds it to Performance Log Users{(grant ? " and lets it follow the power button" : "")}");
                 return script;
             }

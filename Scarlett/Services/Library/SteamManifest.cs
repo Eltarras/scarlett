@@ -37,9 +37,13 @@ namespace Scarlett.Services.Library
 
         /// <summary>The app an appmanifest records, or null when it isn't a fully installed game or software.</summary>
         /// <param name="info">What Steam's cache knows of each app (<see cref="SteamAppInfo"/>).</param>
-        public static Installed? Read(string text, IReadOnlyDictionary<string, SteamAppInfo.App> info)
+        public static Installed? Read(string text, IReadOnlyDictionary<string, SteamAppInfo.App> info) => Read(Record(text), info);
+
+        /// <summary>An appmanifest's fields, or null when it has none; the updates are read from the same ones (Updates.SteamUpdate).</summary>
+        public static VdfNode? Record(string text) => VdfNode.Parse(text).Child("AppState");
+
+        public static Installed? Read(VdfNode? st, IReadOnlyDictionary<string, SteamAppInfo.App> info)
         {
-            var st = VdfNode.Parse(text).Child("AppState");
             if (st == null) return null;
 
             var id = st.Get("appid");

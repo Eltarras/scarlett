@@ -2340,6 +2340,22 @@
     <value>通过 GOG Galaxy 启动 GOG 游戏，以便同步云存档并先检查更新。未安装 Galaxy 时，游戏通过自己的程序启动。游戏通过 Galaxy 启动时，游戏选项中设置的选项不会生效。</value>
     <comment>LibrarySettingsRows.cs</comment>
   </data>
+  <data name="LaunchersSection" xml:space="preserve">
+    <value>启动器</value>
+    <comment>LibrarySettingsRows.cs — section over Preload game launchers</comment>
+  </data>
+  <data name="PreloadLaunchers" xml:space="preserve">
+    <value>预加载游戏启动器</value>
+    <comment>LibrarySettingsRows.cs — setting: starts Steam, Ubisoft Connect and others ahead</comment>
+  </data>
+  <data name="PreloadLaunchersDescription" xml:space="preserve">
+    <value>在 Scarlett 启动片刻后于后台启动它们，让第一个游戏更快打开。会占用更多内存。仅在接通电源时。</value>
+    <comment>LibrarySettingsRows.cs — under Preload game launchers</comment>
+  </data>
+  <data name="PreloadOpenedWindow" xml:space="preserve">
+    <value>上次它打开了窗口。请自己打开一次，之后 Scarlett 会再次提前启动它。</value>
+    <comment>LibrarySettingsRows.cs — note on a launcher that showed a window when it was started ahead</comment>
+  </data>
   <data name="LegendaryLaunchOptionsFailed" xml:space="preserve">
     <value>Legendary 无法使用已保存的选项启动此游戏。</value>
     <comment>LibraryService.cs</comment>
@@ -3390,6 +3406,10 @@ X / Y · X / Y
     <value>{0} 分钟</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="DurationDays" xml:space="preserve">
+    <value>{0} 天</value>
+    <comment>SuspendedTime.cs, for "Suspended {0} ago"; always 2 or more</comment>
+  </data>
   <data name="PlayingFor0" xml:space="preserve">
     <value>已游玩 {0}</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -3467,8 +3487,20 @@ X / Y · X / Y
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="CpuBoostDescription" xml:space="preserve">
-    <value>让处理器超过基础频率运行。关闭后更凉爽、更安静，也更省电。</value>
+    <value>让处理器超过基础频率运行。关闭后更凉爽、更安静，也更省电。它不会改变您的功率限制。</value>
     <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="LaunchingSection" xml:space="preserve">
+    <value>启动游戏时</value>
+    <comment>PerformanceSettingsRows.cs — section over what the device does while a game starts</comment>
+  </data>
+  <data name="QuickLaunch" xml:space="preserve">
+    <value>快速启动</value>
+    <comment>PerformanceSettingsRows.cs — setting: more power while a game starts (not Quick Resume)</comment>
+  </data>
+  <data name="QuickLaunchDescription" xml:space="preserve">
+    <value>游戏启动时提高功率并开启 CPU 加速。游戏打开后恢复你自己的设置。</value>
+    <comment>PerformanceSettingsRows.cs — under Quick launch</comment>
   </data>
   <data name="ChargeLimitNotChanged" xml:space="preserve">
     <value>设备未接受充电上限的更改。</value>
@@ -3477,6 +3509,138 @@ X / Y · X / Y
   <data name="CpuBoostNotChanged" xml:space="preserve">
     <value>Windows 未接受 CPU 加速的更改。</value>
     <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="StopBoosting" xml:space="preserve">
+    <value>停止功率提升</value>
+    <comment>The setting that holds every power limit level, without the slow and fast limits above it: Settings → Performance, a Command Center tile, the game preset editor, the update screen. Not CPU boost (CpuBoost), so the two names must stay apart</comment>
+  </data>
+  <data name="StopBoostingDescription0" xml:space="preserve">
+    <value>功率限制是芯片最终稳定的瓦数。芯片可以短时间超过它，依据是 {0} 的做法：游戏加载可能更快，但更耗电，风扇也可能更响。开启后，芯片会保持在限制以内。CPU 加速是另一项设置。</value>
+    <comment>Line under Stop boosting; {0} is the maker's software (Armoury Crate, Legion Space)</comment>
+  </data>
+  <data name="StopBoostingNotChanged" xml:space="preserve">
+    <value>无法更改“停止功率提升”。</value>
+    <comment>Toast: Stop boosting couldn't be changed</comment>
+  </data>
+  <data name="BoostLimits" xml:space="preserve">
+    <value>提升限制</value>
+    <comment>Settings → Performance: opens the page with each power level's slow and fast limits</comment>
+  </data>
+  <data name="BoostLimitsDescription" xml:space="preserve">
+    <value>每个功耗档位可以超过其瓦数多少、持续多久。介于两个档位之间的瓦数使用两者之间的限制。</value>
+    <comment>Line under Boost limits, and the page's own description</comment>
+  </data>
+  <data name="BoostLimitsLike0" xml:space="preserve">
+    <value>与 {0} 相同</value>
+    <comment>Value of Boost limits where they were read on the device itself; {0} is the maker's software (Legion Space)</comment>
+  </data>
+  <data name="BoostLimitsBasedOn0" xml:space="preserve">
+    <value>参考 {0}</value>
+    <comment>Value of Boost limits where they are published numbers nobody at Scarlett has checked; {0} is the maker's software (Armoury Crate)</comment>
+  </data>
+  <data name="BoostLimitsUnused" xml:space="preserve">
+    <value>开启“停止功率提升”时不使用</value>
+    <comment>Quiet line under Boost limits and its rows while Stop boosting is on</comment>
+  </data>
+  <data name="SlowBoost" xml:space="preserve">
+    <value>长时提升</value>
+    <comment>Boost limits page: the higher power limit that lasts up to about two minutes (sPPT)</comment>
+  </data>
+  <data name="SlowBoostDescription" xml:space="preserve">
+    <value>芯片在稳定到档位瓦数之前，一段时间内（ROG Ally 上约两分钟）最多可用的功率。</value>
+    <comment>Line under Slow boost</comment>
+  </data>
+  <data name="FastBoost" xml:space="preserve">
+    <value>瞬时提升</value>
+    <comment>Boost limits page: the highest power limit, which lasts up to about ten seconds (fPPT)</comment>
+  </data>
+  <data name="FastBoostDescription" xml:space="preserve">
+    <value>短暂（ROG Ally 上约十秒）最多可用的功率。</value>
+    <comment>Line under Fast boost</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostDescription" xml:space="preserve">
+    <value>实验性功能。静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。使用电池时，未更改的档位在联想自己的模式下运行，带有其短时提升和电源键颜色。其他情况都在联想的自定义模式下运行，电源键显示为紫色。在下方更改某个档位即可设置其瓦数。</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsDescription on the Experimental channel, where levels boost (original Legion Go, Go S)</comment>
+  </data>
+  <data name="LegionPowerLevelsSupportedBoostDescription" xml:space="preserve">
+    <value>静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。使用电池时，未更改的档位在联想自己的模式下运行，带有其短时提升和电源键颜色。其他情况都在联想的自定义模式下运行，电源键显示为紫色。在下方更改某个档位即可设置其瓦数。</value>
+    <comment>LegionPowerLevels.cs — LegionPowerLevelsSupportedDescription on the Experimental channel, where levels boost (Legion Go 2)</comment>
+  </data>
+  <data name="LegionPowerLevelsBoostPreview" xml:space="preserve">
+    <value>芯片最终稳定的瓦数。使用电池时，联想的档位会在联想自己的模式下短时超过它。同一设置中的“停止功率提升”可将其关闭。</value>
+    <comment>FeatureSteps.Legion.cs — LegionPowerLevelsPreview on the Experimental channel, where levels boost</comment>
+  </data>
+  <data name="BoostsUpTo0" xml:space="preserve">
+    <value>短时最高 {0} W</value>
+    <comment>Beside a power limit ("7 W"), small: how high the chip may go for a short while; {0} is watts. Short: it shares a line on the Power tile</comment>
+  </data>
+  <data name="NoBoost" xml:space="preserve">
+    <value>不提升</value>
+    <comment>Beside a power limit, small: the chip stays at it (Stop boosting, Dynamic, Battery life). Short</comment>
+  </data>
+  <data name="UpdateBoostTitle" xml:space="preserve">
+    <value>功耗档位现在会短时提升</value>
+    <comment>Update screen, title of the page about power levels that boost</comment>
+  </data>
+  <data name="UpdateBoostBody0" xml:space="preserve">
+    <value>此前 Scarlett 让芯片严格保持在限制上。现在它可以短时间超过限制，依据是 {0} 的做法，然后回到限制。</value>
+    <comment>Update screen, under UpdateBoostTitle; {0} is the maker's software (Armoury Crate, Legion Space)</comment>
+  </data>
+  <data name="UpdateBoostFaster" xml:space="preserve">
+    <value>可能更快</value>
+    <comment>Update screen, first point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostFasterDescription" xml:space="preserve">
+    <value>加载、菜单和突然变重的场景会得到更多功率。长时间游玩时仍保持您的限制。</value>
+    <comment>Update screen, under UpdateBoostFaster</comment>
+  </data>
+  <data name="UpdateBoostCost" xml:space="preserve">
+    <value>更耗电</value>
+    <comment>Update screen, second point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostCostDescription" xml:space="preserve">
+    <value>设备也可能在一两分钟内更热，风扇更响。</value>
+    <comment>Update screen, under UpdateBoostCost</comment>
+  </data>
+  <data name="UpdateBoostWatts" xml:space="preserve">
+    <value>叠加层显示的瓦数更高</value>
+    <comment>Update screen, third point of the boost page</comment>
+  </data>
+  <data name="UpdateBoostWattsDescription" xml:space="preserve">
+    <value>7 W 的限制可能会短暂显示 20 W。功耗磁贴会说明最高可到多少。</value>
+    <comment>Update screen, under UpdateBoostWatts</comment>
+  </data>
+  <data name="UpdateBoostKeep" xml:space="preserve">
+    <value>保留提升</value>
+    <comment>Update screen, the boost page's button that leaves boosting on</comment>
+  </data>
+  <data name="UpdateBoostHelper" xml:space="preserve">
+    <value>在此设备上，更新 Scarlett 助手后才会开始：设置 → 性能 → 性能控制 → Scarlett（需一次管理员确认）。</value>
+    <comment>Update screen, quiet line on the boost page on a Legion Go whose helper is from an older Scarlett</comment>
+  </data>
+  <data name="UpdateBoostLater0" xml:space="preserve">
+    <value>之后可在 {0} 中更改。</value>
+    <comment>Update screen, hint on the boost page; {0} is the path to the setting (Settings → Performance → Stop boosting)</comment>
+  </data>
+  <data name="LimitsDontBoostYet" xml:space="preserve">
+    <value>功率限制尚不能短时提升</value>
+    <comment>Performance settings, above the power levels, and Scarlett's menu, by the Power tile: a row that starts the update of Scarlett's helper on a Legion Go. Short. Boost as in BoostsUpTo0, not CPU boost</comment>
+  </data>
+  <data name="LimitsDontBoostYetAction" xml:space="preserve">
+    <value>立即更新（需一次管理员确认）</value>
+    <comment>Scarlett's menu, under LimitsDontBoostYet: what a press does. Short</comment>
+  </data>
+  <data name="LimitsDontBoostYetDescription" xml:space="preserve">
+    <value>此设备上的 Scarlett 助手来自旧版本。更新后（需一次管理员确认），芯片可以短时间超过限制。这不是 CPU 加速。</value>
+    <comment>Description of the LimitsDontBoostYet row, in Performance settings and Scarlett's menu. CPU boost as in CpuBoost</comment>
+  </data>
+  <data name="LimitsBoostNow" xml:space="preserve">
+    <value>功率限制现在会短时提升</value>
+    <comment>Notification after Scarlett's helper was updated</comment>
+  </data>
+  <data name="LimitsBoostNowOnBattery" xml:space="preserve">
+    <value>功率限制现在会短时提升，仅限使用电池时</value>
+    <comment>Notification after Scarlett's helper was updated, on a device whose limits boost on battery only</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve">
     <value>自动：风扇跟随功耗上限。静音、均衡或增强：无论功耗上限多少，风扇都保持该模式。</value>
@@ -3584,6 +3748,20 @@ X / Y · X / Y
   <data name="LosslessFrameGenerationDescription" xml:space="preserve">
     <value>‹ › 选择关闭、2×、3× 或 4×，按 A 应用。更改时 Lossless Scaling 会重新启动，需要几秒钟；它自己的帧率计数器会被关闭。</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLsfgVersion" xml:space="preserve">
+    <value>LSFG 版本</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLsfgVersionDescription" xml:space="preserve">
+    <value>‹ › 选择 LSFG 3 或 4，按 A 应用。如果 Scarlett 已开启帧生成，Lossless Scaling 会重新启动，需要几秒钟；否则会在您下次在此处开启时使用。</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessOpenOnce" xml:space="preserve">
+    <value>请先打开一次</value>
+  </data>
+  <data name="LosslessOpenOnceDescription" xml:space="preserve">
+    <value>此设备上还没有 Lossless Scaling 的设置文件。请打开一次再关闭，之后即可在 Scarlett 中选择帧生成。</value>
   </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">
     <value>无法关闭它</value>
@@ -4261,6 +4439,10 @@ X / Y · X / Y
     <value>未更改（管理员提示被拒绝或未成功）</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="NotChangedBlockedBySecurity" xml:space="preserve">
+    <value>未更改（被 Windows 或您的安全软件阻止）</value>
+    <comment>ControlSwitchFlow.cs: antivirus or a Windows policy stopped the admin step from running, before or after its prompt</comment>
+  </data>
   <data name="EasiestTakesOverTheLaunchersSignIn" xml:space="preserve">
     <value>最省事：接管本机上启动器的登录，无需输入。启动器会退出登录。</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -4607,6 +4789,10 @@ X / Y · X / Y
   </data>
   <data name="AudioOutput" xml:space="preserve">
     <value>音频输出</value>
+    <comment>ShellPage.LivingRoom.cs</comment>
+  </data>
+  <data name="AudioInput" xml:space="preserve">
+    <value>音频输入</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
   <data name="LauncherDisplay" xml:space="preserve">
@@ -6726,9 +6912,25 @@ X / Y · X / Y
     <value>帧率计数器未设置：管理员提示被拒绝。</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FrameCounterSetupNoAccess" xml:space="preserve">
-    <value>帧率计数器未设置：Windows 未授予您的账户访问图形事件的权限。</value>
+  <data name="FrameCounterSetupStopped" xml:space="preserve">
+    <value>帧率计数器未设置：此设备上的某个程序或限制中止了设置，很可能是安全软件或 PowerShell 限制。请在那里允许它，然后重试。</value>
+    <comment>ShellPage.OverlaySettings.cs — the approved setup command was stopped before it was done</comment>
+  </data>
+  <data name="FrameCounterSetupRefused" xml:space="preserve">
+    <value>帧率计数器未设置：即使您已批准，Windows 仍拒绝更改其权限。安全软件或策略可能在保护这些权限。</value>
+    <comment>ShellPage.OverlaySettings.cs — the command ran, and Windows refused the change</comment>
+  </data>
+  <data name="FrameCounterSetupStillRefused" xml:space="preserve">
+    <value>设置已完成，但 Windows 仍不允许 Scarlett 读取帧数。请重启设备，然后重试。</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupBusy" xml:space="preserve">
+    <value>帧率计数器暂时不可用：Windows 无法再启动一个事件记录。请关闭其他叠加层和监控应用，或重启设备，然后重试。</value>
+    <comment>ShellPage.OverlaySettings.cs — Windows has no room for one more event trace</comment>
+  </data>
+  <data name="FrameCounterSetupOther" xml:space="preserve">
+    <value>帧率计数器未设置。请在设置 → 更新和关于中用报告问题把详情发送给我们。</value>
+    <comment>ShellPage.OverlaySettings.cs — anything else. Report a problem and Settings → Updates and about are named as they are in Settings</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
     <value>设置增强睡眠</value>
@@ -6981,6 +7183,170 @@ X / Y · X / Y
   <data name="DesktopMapDescription" xml:space="preserve">
     <value>用于非游戏应用：指针、滚动和按键。</value>
     <comment>ShellPage.ControllerPanel.cs</comment>
+  </data>
+  <data name="GameControls" xml:space="preserve">
+    <value>操控方式</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsDetail" xml:space="preserve">
+    <value>游戏自带或鼠标操控</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwn" xml:space="preserve">
+    <value>游戏自带</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="GameControlsOwnDetail" xml:space="preserve">
+    <value>游戏直接使用控制器。对其控制器映射所做的更改仍然有效。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControls" xml:space="preserve">
+    <value>鼠标操控</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsDetail" xml:space="preserve">
+    <value>控制器在此游戏中用作鼠标和键盘。适用于为鼠标设计的游戏（如城市建造类），以及添加到「游戏」标签页的浏览器。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsIn0" xml:space="preserve">
+    <value>{0} 的鼠标操控</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsPillOn0" xml:space="preserve">
+    <value>{0}布局 · 按住 菜单键 查看布局</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsPillAntiCheat0" xml:space="preserve">
+    <value>已关闭：{0} 带有反作弊</value>
+    <comment>DesktopControlsService.cs — the pill over the game</comment>
+  </data>
+  <data name="MouseControlsAntiCheat" xml:space="preserve">
+    <value>此游戏带有反作弊，可能会把程序发出的鼠标和键盘输入当作作弊。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsActTwice" xml:space="preserve">
+    <value>Steam 显示此游戏支持控制器，因此一个按键可能会生效两次：一次在游戏中，一次作为鼠标或键盘。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsSteamInput" xml:space="preserve">
+    <value>如果此游戏开启了 Steam Input，一个按键可能会生效两次。您可以在 Steam 的游戏属性中的“控制器”下将其关闭。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsUnchecked" xml:space="preserve">
+    <value>Scarlett 无法检查此游戏是否带有反作弊。在线游戏中请保持关闭。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayout" xml:space="preserve">
+    <value>布局</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilder" xml:space="preserve">
+    <value>城市建造</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutCityBuilderDetail" xml:space="preserve">
+    <value>右摇杆移动指针，左摇杆移动地图（W A S D）。RT 单击，LT 右键单击，A 为空格，B 为 Esc，LB 和 RB 用滚轮缩放，十字键为 1 到 4。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDown" xml:space="preserve">
+    <value>俯视角</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutTopDownDetail" xml:space="preserve">
+    <value>左摇杆行走（W A S D），右摇杆围绕角色瞄准。RT 单击，LT 右键单击，A 为空格，X 为 R，Y 为 F，LB 和 RB 为 Q 和 E。指针始终在角色周围：在菜单中请使用触控板或触摸屏，或将右摇杆设为“指针”。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktop" xml:space="preserve">
+    <value>与桌面相同</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseLayoutSameAsDesktopDetail" xml:space="preserve">
+    <value>使用桌面映射，与非游戏应用相同。适用于添加到「游戏」标签页的浏览器或播放器。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChangeTo0" xml:space="preserve">
+    <value>切换到{0}？您更改过的按键和摇杆将恢复为布局的设置。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutUse" xml:space="preserve">
+    <value>切换</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutChanges" xml:space="preserve">
+    <value>您的更改</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtons" xml:space="preserve">
+    <value>按键</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseButtonsDetail" xml:space="preserve">
+    <value>在控制器图片上设置每个按键在此游戏中的功能。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseStickAim" xml:space="preserve">
+    <value>围绕角色瞄准</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseAimReach" xml:space="preserve">
+    <value>与角色的距离</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReachDetail" xml:space="preserve">
+    <value>指针与角色的距离。100% 时到达较近的屏幕边缘。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterX" xml:space="preserve">
+    <value>角色左右位置</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterY" xml:space="preserve">
+    <value>角色上下位置</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimCenterDetail" xml:space="preserve">
+    <value>角色相对于屏幕中央的位置。如果瞄准偏向一侧，请调整。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseAimReturns" xml:space="preserve">
+    <value>松开后指针回到角色</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutReset" xml:space="preserve">
+    <value>恢复为布局设置</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseLayoutResetDetail" xml:space="preserve">
+    <value>所有按键和摇杆恢复为布局的设置。速度和瞄准保持不变。</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseFunctionLayout0" xml:space="preserve">
+    <value>{0}（布局）</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseWheelUp" xml:space="preserve">
+    <value>滚轮向上</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseWheelDown" xml:space="preserve">
+    <value>滚轮向下</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="MouseControlsGames" xml:space="preserve">
+    <value>使用鼠标操控的游戏</value>
+    <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseControlsOffer" xml:space="preserve">
+    <value>Steam 未列出此游戏支持控制器  ·  按 X 使用鼠标操控</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOn0" xml:space="preserve">
+    <value>鼠标操控已开启：{0}  ·  按 X 切换</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
+  </data>
+  <data name="MouseControlsOfferOff" xml:space="preserve">
+    <value>鼠标操控已关闭  ·  按 X 开启</value>
+    <comment>LaunchSurface.cs — one line on the loading screen</comment>
   </data>
   <data name="OutsideGames" xml:space="preserve">
     <value>游戏之外</value>
@@ -7889,6 +8255,18 @@ X / Y · X / Y
     <value>打开或关闭控制器的触控板。所有游戏和应用共用一个设置。</value>
     <comment>Controller settings — what the touchpad switch does</comment>
   </data>
+  <data name="QuickerTrackpad" xml:space="preserve">
+    <value>触控板更灵敏（实验性）</value>
+  </data>
+  <data name="QuickerTrackpadDescription" xml:space="preserve">
+    <value>快速轻扫从一开始就能移动指针。Windows 会忽略每次滑动的开头，因此短促的轻扫可能毫无反应；在 Scarlett 自己的界面上以及使用桌面控制时，Scarlett 会补上缺少的部分。绝不用于其他游戏，带反作弊的游戏运行时也绝不启用。</value>
+  </data>
+  <data name="TrackpadPalmRejection" xml:space="preserve">
+    <value>Scarlett 防误触（实验性）</value>
+  </data>
+  <data name="TrackpadPalmRejectionDescription" xml:space="preserve">
+    <value>Scarlett 运行时会关闭 Windows 自带的防误触功能，并在关闭 Scarlett 时恢复。Scarlett 自己的防误触目前不会拦截任何操作：只在日志中记录它本会忽略哪些触摸以及原因，绝不记录触摸位置。</value>
+  </data>
   <data name="LegionTouchpadNote" xml:space="preserve">
     <value>此设备上为实验性功能。依据开源项目记录的协议实现，尚未在 Legion Go 上试过。</value>
     <comment>Controller settings — note under the touchpad switch on a Legion Go, whose controller support is experimental</comment>
@@ -8166,6 +8544,10 @@ X / Y · X / Y
   <data name="ResetPowerLevelsDescription" xml:space="preserve">
     <value>将所有档位恢复为预设的瓦数</value>
     <comment>PerformanceSettingsRows.cs — line under ResetPowerLevelsTo0</comment>
+  </data>
+  <data name="PowerLevelPluggedIn0" xml:space="preserve">
+    <value>已插电：{0} W</value>
+    <comment>PerformanceSettingsRows.cs — quiet line under a power level whose watts are higher plugged in than on battery (a ROG Ally's Turbo); {0} is the watts</comment>
   </data>
   <data name="PowerButtonLight" xml:space="preserve">
     <value>电源键灯光</value>
@@ -9452,6 +9834,259 @@ X / Y · X / Y
     <value>显卡驱动</value>
     <comment>UpdatesSettingsRows.Drivers.cs: the installed graphics driver version, shown when no newer one is offered</comment>
   </data>
+  <data name="GraphicsMakersNewestMade012" xml:space="preserve">
+    <value>您已安装{0}的最新驱动。它制作于 {1}，发布于 {2}，因此再次运行{0}的安装程序不会有任何变化。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a month and year, {2} a date</comment>
+  </data>
+  <data name="GraphicsMakersNewest0" xml:space="preserve">
+    <value>您已安装{0}的最新驱动。再次运行{0}的安装程序不会有任何变化。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="GraphicsNewerThanMakers01" xml:space="preserve">
+    <value>比{0}列出的版本（{1}）新。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a version</comment>
+  </data>
+  <data name="GraphicsMakerLists01" xml:space="preserve">
+    <value>{0}列出的是 {1}，无法与您的版本比较。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo, {1} a version</comment>
+  </data>
+  <data name="GraphicsMakerDidntAnswer0" xml:space="preserve">
+    <value>{0}的驱动列表没有响应，因此可能有较新的驱动。Scarlett 稍后会重试。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="GraphicsNotListed0" xml:space="preserve">
+    <value>{0}目前没有列出适用于此掌机的显卡驱动。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo</comment>
+  </data>
+  <data name="WindowsUpdateDidntAnswer" xml:space="preserve">
+    <value>Windows Update 没有响应。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="AmdOwnDriversNotOffered" xml:space="preserve">
+    <value>不提供 AMD 自己发布的驱动：AMD 不支持在掌机上使用它们。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="MakerListDidntAnswer0" xml:space="preserve">
+    <value>{0}的列表没有响应</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is ASUS or Lenovo; the last check follows after a dot</comment>
+  </data>
+  <data name="AmdSoftwareComesWithDriver" xml:space="preserve">
+    <value>AMD 的应用。它随显卡驱动一起提供；仅更新应用不会更新驱动。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under AMD Software's version</comment>
+  </data>
+  <data name="DriverPosted0" xml:space="preserve">
+    <value>发布于 {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the day the maker posted a driver, a date</comment>
+  </data>
+  <data name="DriverMade0" xml:space="preserve">
+    <value>制作于 {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the day a driver was made, a date</comment>
+  </data>
+  <data name="DriverFetching" xml:space="preserve">
+    <value>正在后台下载</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverReady" xml:space="preserve">
+    <value>已下载</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="GraphicsInstallWarning" xml:space="preserve">
+    <value>安装期间屏幕可能会黑屏一分钟。如果没有恢复，请按住电源键直到掌机关机，然后重新开机。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under a graphics driver, before it is installed</comment>
+  </data>
+  <data name="DriverNowRunning0" xml:space="preserve">
+    <value>当前运行的是 {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverNowRunningRestart0" xml:space="preserve">
+    <value>当前运行的是 {0}。重启即可完成。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverStillRunningUntilRestart0" xml:space="preserve">
+    <value>重启之前仍运行 {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverAfterRestartMissing0" xml:space="preserve">
+    <value>{0}：重启后 Windows 找不到对应的设备。请查看 设置 → 更新和关于 → 驱动程序。</value>
+  </data>
+  <data name="DriverMissing" xml:space="preserve">
+    <value>重启后 Windows 找不到此设备</value>
+  </data>
+  <data name="DriverMissingPutBack0" xml:space="preserve">
+    <value>重启后 Windows 找不到此设备。请还原之前的驱动 {0}。</value>
+  </data>
+  <data name="DriverUnchanged0" xml:space="preserve">
+    <value>安装程序已完成，但驱动仍是 {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverInstalledWithoutEffect" xml:space="preserve">
+    <value>之前安装过，但驱动没有变化</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverEarlierPutBack" xml:space="preserve">
+    <value>新驱动无法正常工作，因此 Scarlett 已还原之前的驱动</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverEarlierPutBackRestart" xml:space="preserve">
+    <value>新驱动无法正常工作，因此 Scarlett 已还原之前的驱动。重启即可完成。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverLeftBroken" xml:space="preserve">
+    <value>Windows 仍报告此设备有问题。请重启，然后使用下方的「还原」（如果有）。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverProblem" xml:space="preserve">
+    <value>Windows 报告此驱动有问题</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverProblemPutBack0" xml:space="preserve">
+    <value>Windows 报告此驱动有问题。请还原之前的驱动 {0}。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a version</comment>
+  </data>
+  <data name="DriverAfterRestartRunning01" xml:space="preserve">
+    <value>{0}：当前运行的是 {1}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name, {1} a version</comment>
+  </data>
+  <data name="DriverAfterRestartUnchanged01" xml:space="preserve">
+    <value>{0}：安装程序已完成，但驱动仍是 {1}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name, {1} a version</comment>
+  </data>
+  <data name="DriverAfterRestartProblem0" xml:space="preserve">
+    <value>{0}：Windows 报告新驱动有问题。请在 设置 → 更新和关于 → 驱动程序 中还原之前的驱动。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name</comment>
+  </data>
+  <data name="DriverAfterRestartProblemNoneKept0" xml:space="preserve">
+    <value>{0}：Windows 报告新驱动有问题。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: toast; {0} is the driver's name</comment>
+  </data>
+  <data name="RepairGraphicsDriver" xml:space="preserve">
+    <value>修复显卡驱动</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the Drivers page: the row, and the title of its question</comment>
+  </data>
+  <data name="RepairGraphicsDetail0" xml:space="preserve">
+    <value>删除显卡驱动，并重新安装{0}的驱动。适用于驱动损坏或工作异常的情况，不用于获取较新的驱动。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under it. {0}: Lenovo</comment>
+  </data>
+  <data name="Repair" xml:space="preserve">
+    <value>修复</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: its button</comment>
+  </data>
+  <data name="RepairRestartFirst" xml:space="preserve">
+    <value>请先重启：有驱动正等待重启</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: why the repair can't start</comment>
+  </data>
+  <data name="RepairWhat" xml:space="preserve">
+    <value>它会做什么</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairWhat012" xml:space="preserve">
+    <value>下载并检查{0}的驱动 {1}，并保留您当前驱动（{2}）的副本。然后删除显卡驱动及其存储的旧副本，并安装{0}的驱动。如果失败，会还原您的副本。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: Lenovo, {1}: its version, {2}: the installed version</comment>
+  </data>
+  <data name="RepairScreen" xml:space="preserve">
+    <value>屏幕可能会黑屏</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairScreenDetail" xml:space="preserve">
+    <value>屏幕可能会持续黑屏、闪烁或模糊几分钟。请让掌机保持接通电源，不要关机。最后可能需要重启：Scarlett 会先询问。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNoPicture" xml:space="preserve">
+    <value>如果画面没有恢复</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairNoPictureDetail" xml:space="preserve">
+    <value>请等待 20 分钟。然后按住电源键直到掌机关机，再重新开机。如果驱动仍无法正常工作，请在 设置 → 更新和关于 → 驱动程序 中使用「还原」。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairAmdSoftware" xml:space="preserve">
+    <value>AMD Software</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the question before the repair</comment>
+  </data>
+  <data name="RepairAmdSoftwareDetail" xml:space="preserve">
+    <value>应用会保留，但可能会关闭。其中的图形设置（如 RSR、AFMF、颜色和单个游戏的设置）可能会恢复为默认值。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNow" xml:space="preserve">
+    <value>立即修复</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: starts the repair</comment>
+  </data>
+  <data name="RepairNowDetail" xml:space="preserve">
+    <value>接下来 Windows 会请求许可</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under Repair now</comment>
+  </data>
+  <data name="RepairDone" xml:space="preserve">
+    <value>已重新安装显卡驱动</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the repair worked</comment>
+  </data>
+  <data name="RepairDone0" xml:space="preserve">
+    <value>已重新安装显卡驱动。当前运行的是 {0}。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: version</comment>
+  </data>
+  <data name="RepairDoneRestart" xml:space="preserve">
+    <value>已重新安装显卡驱动。重启即可完成。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairFinishesAtRestart" xml:space="preserve">
+    <value>重新安装的驱动已就位，但 Windows 要在重启后才会开始使用它。届时 Scarlett 会进行检查，如果它无法正常工作，会提供「还原」。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairEarlierPutBack" xml:space="preserve">
+    <value>重新安装的驱动无法正常工作，因此 Scarlett 已还原您原来的驱动</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairEarlierPutBackRestart" xml:space="preserve">
+    <value>重新安装的驱动无法正常工作，因此 Scarlett 已还原您原来的驱动。重启即可完成。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairMakersIsNewer0" xml:space="preserve">
+    <value>{0}的版本比您当前的版本新。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairMakersIsOlder0" xml:space="preserve">
+    <value>{0}的版本比您当前的版本旧。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairLeftBroken0" xml:space="preserve">
+    <value>显卡驱动现在无法工作（Windows 问题代码 {0}）。请重启，然后在 设置 → 更新和关于 → 驱动程序 中使用「还原」。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairLeftBroken" xml:space="preserve">
+    <value>显卡驱动现在无法工作。请重启，然后在 设置 → 更新和关于 → 驱动程序 中使用「还原」。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotUnpacked0" xml:space="preserve">
+    <value>未移除任何内容：无法解压并检查{0}的安装包</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0}: Lenovo</comment>
+  </data>
+  <data name="RepairNoRoom" xml:space="preserve">
+    <value>未做任何更改：Windows 所在的驱动器需要约 8 GB 可用空间</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNoCopy" xml:space="preserve">
+    <value>未做任何更改：无法先备份正在使用的驱动</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairSharedDriver" xml:space="preserve">
+    <value>未做任何更改：另一块显卡也在使用同一驱动</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotRemoved" xml:space="preserve">
+    <value>Windows 没有删除该驱动。它仍在使用中，并且工作正常。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairHeldBack" xml:space="preserve">
+    <value>未做任何更改：有游戏启动、有下载开始，或电源已断开</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RepairNotStarted" xml:space="preserve">
+    <value>未做任何更改：无法开始修复</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="NoRestorePoint" xml:space="preserve">
+    <value>没有新的还原点：Windows 每天最多创建一个，「系统保护」关闭时则不会创建。</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: after a repair</comment>
+  </data>
   <data name="Limit0Device1" xml:space="preserve">
     <value>限制 {0} W · 整机 {1} W</value>
   </data>
@@ -10067,6 +10702,30 @@ X / Y · X / Y
   </data>
   <data name="DiscordKeysDescription" xml:space="preserve">
     <value>快速访问中的 Discord 静音、闭听和叠加层磁贴会为 Discord 的快捷键按下按键。请在 Discord 中设置一次：设置 → 快捷键，添加“切换静音”为 {0}、“切换闭听”为 {1}、“切换叠加层”为 {2}。没有键盘时，在 Discord 中选择“录制快捷键”，然后打开快速访问并按下对应的磁贴：Scarlett 会按下该按键供 Discord 录制。Scarlett 无法看到你是否已静音或闭听。按 A 打开 Discord。</value>
+  </data>
+  <data name="DiscordShowsGame" xml:space="preserve">
+    <value>在 Discord 上显示你在玩的游戏</value>
+  </data>
+  <data name="DiscordShowsGameDescription" xml:space="preserve">
+    <value>在你的 Discord 个人资料上显示你正在玩的游戏，包括 Discord 自己无法识别的游戏，例如模拟器游戏。Scarlett 会将游戏名称、来源和开始时间告诉此设备上的 Discord 应用。谁能看到由你的 Discord 设置决定。为了略过 Discord 已经显示的游戏，Scarlett 会下载 Discord 的公开游戏列表，每周最多一次。</value>
+  </data>
+  <data name="DiscordShowsGameQuestion" xml:space="preserve">
+    <value>在 Discord 上显示你玩的游戏？</value>
+  </data>
+  <data name="DiscordShowsGameQuestionBody" xml:space="preserve">
+    <value>你的 Discord 个人资料可以显示你正在玩的游戏，包括 Discord 自己无法识别的游戏，例如模拟器游戏。Scarlett 会将游戏名称、来源和开始时间告诉此设备上的 Discord 应用，并下载 Discord 的公开游戏列表，以略过它已经显示的游戏。谁能看到由你的 Discord 设置决定。</value>
+  </data>
+  <data name="DiscordShowsGameYes" xml:space="preserve">
+    <value>显示我的游戏</value>
+  </data>
+  <data name="DiscordShowsGameNo" xml:space="preserve">
+    <value>不显示</value>
+  </data>
+  <data name="DiscordShowsGameOn" xml:space="preserve">
+    <value>你的游戏现在会显示在 Discord 上。要停止显示：设置 → 游戏内。</value>
+  </data>
+  <data name="DiscordShowsGameOff" xml:space="preserve">
+    <value>你的游戏不会显示在 Discord 上。要更改：设置 → 游戏内。</value>
   </data>
   <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
     <value>不可用：Scarlett 的帧率限制使用的是 AMD Software 的帧率限制，而此显卡驱动没有该功能。游戏自带的帧率设置仍然有效。</value>
@@ -10856,15 +11515,6 @@ X / Y · X / Y
   <data name="ChatBack" xml:space="preserve">
     <value>返回好友</value>
   </data>
-  <data name="ChatSteam" xml:space="preserve">
-    <value>Steam 聊天</value>
-  </data>
-  <data name="ChatSteamReply" xml:space="preserve">
-    <value>在 Steam 聊天中回复</value>
-  </data>
-  <data name="ChatSteamOnly" xml:space="preserve">
-    <value>与 {0} 的消息在 Steam 自己的聊天中，可直接在 Scarlett 里打开。</value>
-  </data>
   <data name="ChatNotHere" xml:space="preserve">
     <value>Scarlett 暂时无法显示 {0} 的消息。</value>
   </data>
@@ -10962,7 +11612,7 @@ X / Y · X / Y
     <value>未发送：短时间内消息过多，请稍等。</value>
   </data>
   <data name="ChatStoppedRefused0" xml:space="preserve">
-    <value>{0} 已拒绝</value>
+    <value>{0} 不允许 Scarlett 访问您的聊天</value>
   </data>
   <data name="ChatStoppedTooMuch0" xml:space="preserve">
     <value>{0} 表示请求过于频繁</value>
@@ -10976,8 +11626,104 @@ X / Y · X / Y
   <data name="ChatStoppedNoAnswer0" xml:space="preserve">
     <value>无法连接到 {0}</value>
   </data>
+  <data name="ChatStoppedOften0" xml:space="preserve">
+    <value>Scarlett 连接 {0} 过于频繁。请一小时后重试</value>
+  </data>
   <data name="ChatStoppedBody" xml:space="preserve">
     <value>Scarlett 已停止，不会自动重试。</value>
+  </data>
+  <data name="SteamChatExperimental" xml:space="preserve">
+    <value>Steam 聊天（实验性）</value>
+  </data>
+  <data name="SteamChatDescription" xml:space="preserve">
+    <value>在“好友”页面阅读并回复 Steam 好友的消息。这是非官方功能，Steam 的条款不允许。</value>
+  </data>
+  <data name="SteamChatNeedsAccount" xml:space="preserve">
+    <value>请先关联您的 Steam 账户</value>
+  </data>
+  <data name="SteamChatTitle" xml:space="preserve">
+    <value>在 Scarlett 中与 Steam 好友聊天</value>
+  </data>
+  <data name="SteamChatRisk" xml:space="preserve">
+    <value>非官方功能，且 Steam 的条款不允许</value>
+  </data>
+  <data name="SteamChatRiskBody" xml:space="preserve">
+    <value>Steam 可能会限制使用此功能的账户。我们尚不知道有这样的案例。它随时可能停止工作。</value>
+  </data>
+  <data name="SteamChatOnline" xml:space="preserve">
+    <value>“好友”页面打开时，好友会看到您在 Steam 上在线</value>
+  </data>
+  <data name="SteamChatOnlineBody" xml:space="preserve">
+    <value>即使您之前选择了隐身也是如此。您可以在下方关闭，但之后可能收不到消息。</value>
+  </data>
+  <data name="SteamChatOnlineOffer" xml:space="preserve">
+    <value>即使您之前选择了隐身也是如此。您可以在“设置 → 账户”中更改。</value>
+  </data>
+  <data name="SteamChatSignIn" xml:space="preserve">
+    <value>使用您现有的 Steam 登录</value>
+  </data>
+  <data name="SteamChatSignInBody" xml:space="preserve">
+    <value>Scarlett 不会保存新的密码或密钥，也不保存消息，只记录您上次打开对话的时间。</value>
+  </data>
+  <data name="ChatWhileOpen" xml:space="preserve">
+    <value>仅在“好友”页面打开时连接</value>
+  </data>
+  <data name="ChatWhileOpenBody" xml:space="preserve">
+    <value>游戏时绝不连接。您可以随时在此关闭。</value>
+  </data>
+  <data name="SteamChatShowOnline" xml:space="preserve">
+    <value>在 Steam 上显示我为在线</value>
+  </data>
+  <data name="EpicChatExperimental" xml:space="preserve">
+    <value>Epic 聊天（实验性）</value>
+  </data>
+  <data name="EpicChatDescription" xml:space="preserve">
+    <value>在“好友”页面阅读并回复 Epic 好友的消息。这是非官方功能，未经 Epic 认可。</value>
+  </data>
+  <data name="EpicChatNeedsAccount" xml:space="preserve">
+    <value>请先登录 Epic Games</value>
+  </data>
+  <data name="EpicChatTitle" xml:space="preserve">
+    <value>在 Scarlett 中与 Epic 好友聊天</value>
+  </data>
+  <data name="EpicChatRisk" xml:space="preserve">
+    <value>非官方功能，未经 Epic 认可</value>
+  </data>
+  <data name="EpicChatRiskBody" xml:space="preserve">
+    <value>Epic 可能会限制使用此功能的账户。我们尚不知道有这样的案例。它随时可能停止工作。</value>
+  </data>
+  <data name="EpicChatKey" xml:space="preserve">
+    <value>您的第一条消息会向您的 Epic 账户添加一个密钥</value>
+  </data>
+  <data name="EpicChatKeyBody" xml:space="preserve">
+    <value>Epic 需要它才能接受消息。它无法移除：60 天后会自动失效。只要您继续发消息，大约每 30 天会添加一个新的密钥。仅阅读不会添加任何内容。</value>
+  </data>
+  <data name="EpicChatStored" xml:space="preserve">
+    <value>密钥保存在 Windows 安全存储中</value>
+  </data>
+  <data name="EpicChatStoredBody" xml:space="preserve">
+    <value>关闭此功能会将其删除，任何人都无法使用。Scarlett 不保存消息，只记录您上次打开对话的时间。</value>
+  </data>
+  <data name="EpicChatOpenBody" xml:space="preserve">
+    <value>游戏时绝不连接。此处不使用 Epic 的文字过滤。您可以随时在此关闭。</value>
+  </data>
+  <data name="EpicChatOpenOffer" xml:space="preserve">
+    <value>此处不应用 Epic 的词语过滤。您可以在“设置”→“账户”中再次关闭聊天。</value>
+  </data>
+  <data name="ChatStoppedRefusedBody0" xml:space="preserve">
+    <value>Scarlett 不会自动重试。请稍后再试，或在 {0} 自己的应用中聊天。</value>
+  </data>
+  <data name="ChatStoppedSignInBody0" xml:space="preserve">
+    <value>请在“设置”→“账户”中重新登录 {0}，然后重试。</value>
+  </data>
+  <data name="ChatStoppedOffBody0" xml:space="preserve">
+    <value>您或家长可以在您的 {0} 账户中更改此设置，然后重试。</value>
+  </data>
+  <data name="EpicChatKeyNotDeleted" xml:space="preserve">
+    <value>Epic 聊天已关闭，但 Windows 无法删除其密钥。请再次打开并关闭以重试。</value>
+  </data>
+  <data name="ChatStoppedOff0" xml:space="preserve">
+    <value>您的 {0} 设置中已关闭文字聊天</value>
   </data>
   <data name="XboxChat" xml:space="preserve">
     <value>Xbox 聊天</value>
@@ -11192,5 +11938,309 @@ X / Y · X / Y
   <data name="DownloadIsNext" xml:space="preserve">
     <value>下一个</value>
     <comment>Downloads page: mark on the waiting download that starts after the running one. Short.</comment>
+  </data>
+  <data name="UpdateGame" xml:space="preserve">
+    <value>更新</value>
+    <comment>Button and label — a game's update: install it</comment>
+  </data>
+  <data name="ContinueUpdate" xml:space="preserve">
+    <value>完成更新</value>
+    <comment>Button — an update that was cut off half-way</comment>
+  </data>
+  <data name="StopUpdate" xml:space="preserve">
+    <value>停止更新</value>
+    <comment>Button — stop an update that is downloading</comment>
+  </data>
+  <data name="CloseAndUpdate" xml:space="preserve">
+    <value>关闭并更新</value>
+    <comment>Button — the game is open: close it, then update it</comment>
+  </data>
+  <data name="SkipUpdate" xml:space="preserve">
+    <value>跳过</value>
+    <comment>Button — let this version of a game's update pass</comment>
+  </data>
+  <data name="UpdateAll" xml:space="preserve">
+    <value>全部更新</value>
+    <comment>Button above the list of updates</comment>
+  </data>
+  <data name="CheckNow" xml:space="preserve">
+    <value>立即检查</value>
+    <comment>Button above the list of updates</comment>
+  </data>
+  <data name="LastCheck0" xml:space="preserve">
+    <value>上次检查：{0}</value>
+    <comment>Beside Check now; {0} = "3 hours ago"</comment>
+  </data>
+  <data name="OneUpdate" xml:space="preserve">
+    <value>1 个更新</value>
+    <comment>Library → Updates, the count</comment>
+  </data>
+  <data name="0Updates" xml:space="preserve">
+    <value>{0} 个更新</value>
+    <comment>Library → Updates, the count; {0} is 2 or more</comment>
+  </data>
+  <data name="NoGameUpdates" xml:space="preserve">
+    <value>你的商店目前没有报告更新。Steam 可能要过几天才会发现更新。</value>
+    <comment>Library → Updates, when the list is empty. Never say that everything is up to date: Steam tells late</comment>
+  </data>
+  <data name="EpicUpdatesNotChecked" xml:space="preserve">
+    <value>无法询问 Epic。请检查网络连接，或在“设置 → 账户”中重新登录。</value>
+    <comment>Library → Updates</comment>
+  </data>
+  <data name="UpdatesInOtherLaunchers" xml:space="preserve">
+    <value>GOG、Ubisoft、EA 和战网的游戏，以及用 Epic 自家启动器安装的 Epic 游戏，由各自的启动器更新，不会显示在这里。</value>
+    <comment>Library → Updates, a note under the list</comment>
+  </data>
+  <data name="UpdatesNotCheckedDuringAGame" xml:space="preserve">
+    <value>请先关闭或挂起游戏，再检查更新。</value>
+    <comment>Check now pressed while a game runs</comment>
+  </data>
+  <data name="0ToDownload" xml:space="preserve">
+    <value>需下载 {0}</value>
+    <comment>{0} = a size ("2.3 GB")</comment>
+  </data>
+  <data name="UpdateSizeNotKnown" xml:space="preserve">
+    <value>大小未知</value>
+    <comment>An update whose size the store hasn't told</comment>
+  </data>
+  <data name="NeedsAnUpdateToStart0" xml:space="preserve">
+    <value>需要更新后才能启动 · {0}</value>
+    <comment>Game page, the status line; {0} = the size to download or why it waits</comment>
+  </data>
+  <data name="0IsUpdatingIt" xml:space="preserve">
+    <value>{0} 正在更新</value>
+    <comment>{0} = Steam or Windows, which installs the update by itself</comment>
+  </data>
+  <data name="SuspendedCloseToUpdate" xml:space="preserve">
+    <value>已挂起。关闭后才能更新。</value>
+    <comment>The game is suspended in Quick Resume</comment>
+  </data>
+  <data name="OpenCloseToUpdate" xml:space="preserve">
+    <value>正在运行。关闭后才能更新。</value>
+    <comment>The game is running</comment>
+  </data>
+  <data name="UpdateWasCutOff" xml:space="preserve">
+    <value>上次更新未完成。完成后才能游玩。</value>
+    <comment>The game's last update was cut off half-way</comment>
+  </data>
+  <data name="TheUpdateOf0WasCutOff" xml:space="preserve">
+    <value>{0} 的上次更新未完成，暂时无法启动。现在完成更新吗？</value>
+    <comment>Asked after Play; {0} = the game. The button is ContinueUpdate</comment>
+  </data>
+  <data name="Close0AndUpdateIt" xml:space="preserve">
+    <value>关闭 {0} 并更新？游戏会立即关闭：未保存的内容将丢失。</value>
+    <comment>Asked before updating a game that is open or suspended; {0} = the game. The button is CloseAndUpdate</comment>
+  </data>
+  <data name="UpdatingFrom0YouCanLeaveThisPage" xml:space="preserve">
+    <value>正在从 {0} 更新。你可以离开此页面。</value>
+    <comment>Game page, while it updates; {0} = the store</comment>
+  </data>
+  <data name="UpdateSkipped" xml:space="preserve">
+    <value>已跳过，直到下一个版本发布。</value>
+    <comment>A notification</comment>
+  </data>
+  <data name="UpdateSkipped0MayInstallIt" xml:space="preserve">
+    <value>已跳过，直到下一个版本。{0} 仍可能自行安装。</value>
+    <comment>A notification; {0} = Steam or Windows</comment>
+  </data>
+  <data name="StopUpdating0" xml:space="preserve">
+    <value>停止更新 {0}？</value>
+    <comment>Asked before an update is stopped; {0} = the game</comment>
+  </data>
+  <data name="StopUpdating0EpicGame" xml:space="preserve">
+    <value>停止更新 {0}？更新完成前无法游玩。</value>
+    <comment>Asked before an update is stopped; {0} = the game</comment>
+  </data>
+  <data name="StopUpdating0SteamGame" xml:space="preserve">
+    <value>停止更新 {0}？Steam 可能会自行继续。</value>
+    <comment>Asked before an update is stopped; {0} = the game</comment>
+  </data>
+  <data name="0IsUpdatedAndReady" xml:space="preserve">
+    <value>{0} 已更新，可以开始游玩</value>
+    <comment>A notification; {0} = the game</comment>
+  </data>
+  <data name="0CouldntBeUpdated" xml:space="preserve">
+    <value>无法更新 {0}。请查看“游戏库 → 下载”。</value>
+    <comment>A notification; {0} = the game</comment>
+  </data>
+  <data name="OneGameWasUpdated" xml:space="preserve">
+    <value>已更新 1 款游戏。</value>
+    <comment>A notification after Update all</comment>
+  </data>
+  <data name="0GamesWereUpdated" xml:space="preserve">
+    <value>已更新 {0} 款游戏。</value>
+    <comment>A notification after Update all; {0} is 2 or more</comment>
+  </data>
+  <data name="OneUpdateFailed" xml:space="preserve">
+    <value>1 款无法更新。</value>
+    <comment>A notification after Update all, may follow OneGameWasUpdated or 0GamesWereUpdated</comment>
+  </data>
+  <data name="0UpdatesFailed" xml:space="preserve">
+    <value>{0} 款无法更新。</value>
+    <comment>A notification after Update all, may follow OneGameWasUpdated or 0GamesWereUpdated; {0} is 2 or more</comment>
+  </data>
+  <data name="SteamDidntBeginTheUpdate" xml:space="preserve">
+    <value>Steam 未开始更新。请打开 Steam 查看原因。</value>
+    <comment>Why an update failed</comment>
+  </data>
+  <data name="PlayWithoutUpdate" xml:space="preserve">
+    <value>不更新直接游玩</value>
+    <comment>≡ Options of an Epic game</comment>
+  </data>
+  <data name="PlayWithoutUpdateDetail" xml:space="preserve">
+    <value>启动现有版本。联机功能可能无法使用。</value>
+    <comment>≡ Options of an Epic game</comment>
+  </data>
+  <data name="SkipThisUpdate" xml:space="preserve">
+    <value>跳过此更新</value>
+    <comment>≡ Options of a game with an update</comment>
+  </data>
+  <data name="SkipThisUpdateDetail" xml:space="preserve">
+    <value>在下一个版本发布前不再列出</value>
+    <comment>≡ Options of a game with an update</comment>
+  </data>
+  <data name="Updating0Started" xml:space="preserve">
+    <value>正在更新 {0}。请查看“游戏库 → 下载”。</value>
+    <comment>A notification; {0} = the game</comment>
+  </data>
+  <data name="UpdateGamesAutomatically" xml:space="preserve">
+    <value>自动更新游戏</value>
+    <comment>Settings → Library, a switch</comment>
+  </data>
+  <data name="UpdateGamesAutomaticallyDescription" xml:space="preserve">
+    <value>适用于 Steam 和 Epic 游戏，仅在充电且未在游玩时进行。按电源键后，更新会在熄屏状态下完成。</value>
+    <comment>Settings → Library, under the switch</comment>
+  </data>
+  <data name="AutomaticUpdates" xml:space="preserve">
+    <value>自动更新</value>
+    <comment>≡ Options of a game</comment>
+  </data>
+  <data name="AutomaticUpdatesGameDescription" xml:space="preserve">
+    <value>充电时是否由 Scarlett 更新此游戏</value>
+    <comment>≡ Options of a game</comment>
+  </data>
+  <data name="AutoUpdateAlways" xml:space="preserve">
+    <value>始终</value>
+    <comment>A game's automatic updates, a choice</comment>
+  </data>
+  <data name="AutoUpdateNever" xml:space="preserve">
+    <value>从不</value>
+    <comment>A game's automatic updates, a choice</comment>
+  </data>
+  <data name="AutoUpdateNormalOn" xml:space="preserve">
+    <value>与“设置 → 游戏库”相同：开</value>
+    <comment>A game's automatic updates, under Use normal</comment>
+  </data>
+  <data name="AutoUpdateNormalOff" xml:space="preserve">
+    <value>与“设置 → 游戏库”相同：关</value>
+    <comment>A game's automatic updates, under Use normal</comment>
+  </data>
+  <data name="AutoUpdateAlwaysDetail" xml:space="preserve">
+    <value>充电且未在游玩时，即使设置中已关闭。</value>
+    <comment>A game's automatic updates, under Always</comment>
+  </data>
+  <data name="AutoUpdateNeverDetail" xml:space="preserve">
+    <value>仅在你按下“更新”时</value>
+    <comment>A game's automatic updates, under Never</comment>
+  </data>
+  <data name="AutoUpdateNeverSteamDetail" xml:space="preserve">
+    <value>仅在你按下“更新”时。Steam 仍可能自行更新。</value>
+    <comment>A game's automatic updates, under Never, for a Steam game</comment>
+  </data>
+  <data name="WindowsHasntBegunTheUpdate" xml:space="preserve">
+    <value>Windows 尚未开始更新，之后可能会自行更新。</value>
+    <comment>Why an update of an Xbox game failed</comment>
+  </data>
+  <data name="AutoUpdateNormalOnSteam" xml:space="preserve">
+    <value>与“设置 → 游戏库”相同：开。若 Steam 设为仅在启动时更新，则除外。</value>
+    <comment>Options, Automatic updates of a Steam game: the choice that follows the setting, which is on. 'Launch' as in Steam's own per-game choice to update only when the game is launched.</comment>
+  </data>
+  <data name="TheUpdateOf0IsPaused" xml:space="preserve">
+    <value>{0} 的更新已暂停，需要先完成更新才能游玩。</value>
+    <comment>Asked when Play is pressed while the game's update is paused half-way. {0} is a game. Other sentences follow, the last is ContinueNowQuestion.</comment>
+  </data>
+  <data name="0LeftToDownload" xml:space="preserve">
+    <value>还需下载 {0}。</value>
+    <comment>Part of the question about a paused update. {0} is a size, such as 1.2 GB.</comment>
+  </data>
+  <data name="TheConnectionIsPaidByUse" xml:space="preserve">
+    <value>此连接可能按流量计费。</value>
+    <comment>Part of the question about a paused update: Windows says the connection is metered.</comment>
+  </data>
+  <data name="ContinueNowQuestion" xml:space="preserve">
+    <value>现在继续吗？</value>
+    <comment>Last sentence of the question about a paused update.</comment>
+  </data>
+  <data name="ContinueNow" xml:space="preserve">
+    <value>现在继续</value>
+    <comment>Button: continues the game's paused update.</comment>
+  </data>
+  <data name="UpdatePaused" xml:space="preserve">
+    <value>更新已暂停</value>
+    <comment>Title of the question about a paused update.</comment>
+  </data>
+  <data name="UpdatePausedResumeToPlay" xml:space="preserve">
+    <value>更新已暂停。继续更新，完成后即可游玩。</value>
+    <comment>Under the game's title on its page while its update is paused half-way. The Resume button is below.</comment>
+  </data>
+  <data name="ButtonControl" xml:space="preserve">
+    <value>按键控制</value>
+    <comment>ControllerPages.Owner.cs — the entry under the controller picture and its page: whether Scarlett or Armoury Crate controls the controller's buttons</comment>
+  </data>
+  <data name="WhoControlsTheButtons" xml:space="preserve">
+    <value>由谁控制按键</value>
+    <comment>ControllerPages.Owner.cs — heading over the choice between Scarlett and Armoury Crate</comment>
+  </data>
+  <data name="ScarlettControlsButtonsDescription" xml:space="preserve">
+    <value>使用 Scarlett 的控制器映射、背键、扳机和振动设置，Armoury Crate 控制性能时也一样。</value>
+    <comment>ControllerPages.Owner.cs — under the choice Scarlett (the default)</comment>
+  </data>
+  <data name="ArmouryCrateControlsButtonsDescription" xml:space="preserve">
+    <value>Armoury Crate 控制性能时，Scarlett 会把按键、背键、扳机、摇杆死区和振动都交给它。此时 Scarlett 的控制器映射、各游戏的映射、背键按键和第二功能都不起作用。它们会保留下来，切换回来后继续使用。</value>
+    <comment>ControllerPages.Owner.cs — under the choice Armoury Crate</comment>
+  </data>
+  <data name="ArmouryCrateButtonsNotBack" xml:space="preserve">
+    <value>如果按键和你在 Armoury Crate 中的设置不一致，请启动一个游戏，或在它的 Command Center 中切换控制模式。如果仍然不行，请重启设备。</value>
+    <comment>ControllerPages.Owner.cs — under Armoury Crate while it is chosen. Control mode is the name Armoury Crate uses in its own Command Center</comment>
+  </data>
+  <data name="ButtonsNeedArmouryCrateInControl" xml:space="preserve">
+    <value>性能目前不由 Armoury Crate 控制，因此按键由 Scarlett 控制。要在这里选择 Armoury Crate，请先在“设置 → 性能”中把性能控制交给它。</value>
+    <comment>ControllerPages.Owner.cs — why Armoury Crate can't be chosen while it doesn't have performance control</comment>
+  </data>
+  <data name="ButtonsHeldByApp0" xml:space="preserve">
+    <value>{0} 控制此设备时，按键由它控制。</value>
+    <comment>ControllerPages.Owner.cs — {0} is G-Helper or Handheld Companion</comment>
+  </data>
+  <data name="ArmouryCrateHasTheButtons" xml:space="preserve">
+    <value>按键由 Armoury Crate 控制</value>
+    <comment>ControllerMapEditor.cs — above the controller picture while Armoury Crate controls the buttons</comment>
+  </data>
+  <data name="SetInArmouryCrate" xml:space="preserve">
+    <value>在 Armoury Crate 中设置</value>
+    <comment>Controller panel, in-game menu — in place of a button's function or a trigger's setting while Armoury Crate controls the buttons</comment>
+  </data>
+  <data name="ButtonsSetInArmouryCrate" xml:space="preserve">
+    <value>按键由 Armoury Crate 控制，因此 Scarlett 的按键设置不起作用。可在“设置 → 控制器 → 按键控制”中更改。</value>
+    <comment>ControllerMap.cs, in-game menu — why a button, trigger, dead zone or vibration can't be changed while Armoury Crate controls the buttons. Button control is ButtonControl</comment>
+  </data>
+  <data name="SetupButtonsTitle" xml:space="preserve">
+    <value>由谁控制按键？</value>
+    <comment>OnboardingPage.xaml.cs — first-run setup on an Ally where Armoury Crate keeps performance control: the choice is Scarlett or Armoury Crate</comment>
+  </data>
+  <data name="SetupButtonsBody" xml:space="preserve">
+    <value>性能仍由 Armoury Crate 控制。之后可在“设置 → 控制器 → 按键控制”中更改。</value>
+    <comment>OnboardingPage.xaml.cs — under SetupButtonsTitle. Button control is ButtonControl</comment>
+  </data>
+  <data name="SetupButtonsScarlettDescription" xml:space="preserve">
+    <value>使用 Scarlett 的控制器映射，可用于所有游戏，也可按游戏设置，背键功能由你决定。</value>
+    <comment>OnboardingPage.xaml.cs — under the choice Scarlett (preselected), one line</comment>
+  </data>
+  <data name="SetupButtonsArmouryCrateDescription" xml:space="preserve">
+    <value>保留你在 Armoury Crate 中的布局，包括背键快捷键。Scarlett 的控制器映射不起作用。</value>
+    <comment>OnboardingPage.xaml.cs — under the choice Armoury Crate, one line. Paddle shortcuts: what a button does while a back paddle is held</comment>
+  </data>
+  <data name="ButtonsArmouryCrateOff" xml:space="preserve">
+    <value>Armoury Crate 已关闭，因此按键由 Scarlett 控制。要打开它，请在“设置 → 性能 → 性能控制”中先选择 Scarlett，再重新选择 Armoury Crate。</value>
+    <comment>ControllerPages.Owner.cs — why Armoury Crate can't be chosen while its services are switched off. The path is Settings, Performance, PerformanceControl</comment>
   </data>
 </root>

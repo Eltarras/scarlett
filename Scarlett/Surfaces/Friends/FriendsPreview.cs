@@ -58,24 +58,25 @@ namespace Scarlett.Surfaces
         private readonly string _file;
         private readonly List<(string Friend, ChatMessage Message)> _sent = new();
 
-        private readonly bool _read;
-        private readonly Func<bool>? _on;
+        private readonly Func<bool>? _on, _offered;
 
         /// <param name="on">For a chat the player turns on in Settings: whether it is.</param>
-        public PreviewChat(string file, FriendService service, bool read, Func<bool>? on = null)
+        /// <param name="offered">For one of those: whether this update channel has it.</param>
+        public PreviewChat(string file, FriendService service, Func<bool>? on = null, Func<bool>? offered = null)
         {
             _file = file;
             Service = service;
-            _read = read;
             _on = on;
+            _offered = offered;
         }
 
         public FriendService Service { get; }
-        public ChatAbilities Can => new(Read: _read || _on?.Invoke() == true, Send: _on?.Invoke() ?? Service == FriendService.Xbox, History: true, Unread: true, ChatText.MaxLength);
+        private bool On => _on?.Invoke() ?? true;
+        public ChatAbilities Can => new(Read: On, Send: On, History: true, Unread: true, ChatText.MaxLength);
         public bool SignedIn => true;
         public string? Me => Player;
 
-        public string? WebChat(string friendId) => Service == FriendService.Steam ? "https://steamcommunity.com/chat/" : null;
+        public bool CanTurnOn => _offered?.Invoke() == true && !On;
 
         public Task<IReadOnlyList<ChatConversation>?> InboxAsync()
         {

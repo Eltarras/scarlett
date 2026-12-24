@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -79,6 +80,67 @@ namespace Scarlett.Tests
             string? saved = null;
             new DimmedScreen(() => FilePath, () => 55, _ => saved = File.Exists(FilePath) ? File.ReadAllText(FilePath) : null).TurnOff();
             Assert.Equal("55", saved);
+        }
+
+        // What a power cut can leave of the file: nothing, zeros, or text that is no number.
+        [Theory]
+        [InlineData("", 0)]
+        [InlineData("\0\0", 0)]
+        [InlineData("x", 0)]
+        [InlineData("", 3)] // set to 0, some displays say a little more
+        public void ADarkScreenComesBackEvenWhenItsBrightnessWasLost(string left, int reads)
+        {
+            File.WriteAllText(FilePath, left);
+            _brightness = reads;
+            Screen.TurnOn();
+            Assert.Equal(50, _brightness);
+            Assert.False(File.Exists(FilePath)); // so the next start leaves the player's own change alone
+        }
+
+        [Fact]
+        public void ADarkScreenComesBackWhenTheFileCannotBeRead()
+        {
+            File.WriteAllText(FilePath, "70");
+            _brightness = 0;
+            using (new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.None)) Screen.TurnOn();
+            Assert.Equal(50, _brightness);
+        }
+
+        [Fact]
+        public void ABrightnessHeldByAnotherProgramForAMomentIsNotLost()
+        {
+            File.WriteAllText(FilePath, "70");
+            _brightness = 0;
+            var held = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.None);
+            // Threads of its own: a busy pool would let go too late.
+            var turnOn = new Thread(() => Screen.TurnOn());
+            turnOn.Start();
+            Thread.Sleep(50);
+            held.Dispose();
+            turnOn.Join();
+            Assert.Equal(70, _brightness);
+        }
+
+        [Theory]
+        [InlineData("70")]
+        [InlineData("")]
+        public void TheFileIsKeptUntilTheScreenIsLit(string saved)
+        {
+            // Ended between the two, the next start still has something to go by.
+            File.WriteAllText(FilePath, saved);
+            bool? there = null;
+            new DimmedScreen(() => FilePath, () => 0, _ => there = File.Exists(FilePath)).TurnOn();
+            Assert.True(there);
+        }
+
+        [Fact]
+        public void ALitScreenKeepsItsBrightnessWhenTheSavedOneWasLost()
+        {
+            File.WriteAllText(FilePath, ""); // the power went while it was being saved, before the screen went dark
+            _brightness = 80;
+            Screen.TurnOn();
+            Assert.Equal(80, _brightness);
+            Assert.False(File.Exists(FilePath));
         }
 
         // ── The built-in controller ─────────────────────────────────
