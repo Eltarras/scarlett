@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Button hints follow what you use.** Press a key and they show keys: Enter, Esc, Q and E instead of A, B, LB and RB. Use
+  the controller and its buttons are back, Xbox or PlayStation as before. On a living-room PC the mouse brings the keys
+  too; on a handheld it doesn't, since the trackpad is part of the controller there. Hints change in place, so a question
+  over a game no longer closes when they do. Tried in Windows with a mouse and a keyboard, not with a real controller yet.
+
 - **Fixed: B didn't cancel download mode over a game.** The download screen says "B Cancel", but with a game in front
   Scarlett wasn't reading the controller at that moment, so only the power button worked. Not tried on a handheld yet.
 

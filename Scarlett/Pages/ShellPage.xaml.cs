@@ -142,9 +142,7 @@ namespace Scarlett.Pages
             _input.Pressed += OnPad;
             // Holding View and ≡ opens the recovery panel anywhere in the launcher (ShellPage.Recovery.cs).
             InitRecovery();
-            // The screens show a PlayStation pad's own buttons while one is connected (Services\PadFace.cs).
-            Lifetime.On(() => PadFace.Changed += OnPadFaceChanged, () => PadFace.Changed -= OnPadFaceChanged, "PadFace.Changed");
-            ApplyButtonFaces();
+            FollowButtonFaces();
             // Before the screens are made, so a changed setting is applied before they follow it.
             ApplyChangedSettings();
             // The feeds are the session's (made once, before the first page): they reach this page through these hooks, which
@@ -932,6 +930,7 @@ namespace Scarlett.Pages
             var b = PadKeyboard.ButtonFor(e.Key);
             if (b != null)
             {
+                InputHints.Key();
                 // The key's character is already waiting behind it and goes to whatever has the keyboard by then.
                 if (PadKeyboard.TypesIntoWhatItOpens(e.Key))
                 {
@@ -1112,7 +1111,7 @@ namespace Scarlett.Pages
         private readonly List<(string Glyph, string Label)> _footerShown = new();
         /// <summary>FooterHints' children, in order, as the hints that are in them.</summary>
         private readonly List<FooterHint> _footerViews = new();
-        /// <summary>Every hint built, shown or not (per glyph, as many as one set of hints shows at once): cleared with the theme's colours (below) and the pad's faces (OnPadFaceChanged).</summary>
+        /// <summary>Every hint built, shown or not (per glyph, as many as one set of hints shows at once): cleared with the theme's colours (below).</summary>
         private readonly HintPool<FooterHint> _footerHints = new(BuildFooterHint, (hint, label) => hint.Label.Text = label);
         private (Windows.UI.Color, Windows.UI.Color) _footerInk;
 
@@ -1193,43 +1192,28 @@ namespace Scarlett.Pages
             _footerHints.Clear();
         }
 
-        // ── PlayStation faces ───────────────────────────────────────────
+        // ── Button faces ────────────────────────────────────────────────
 
-        /// <summary>The keycaps XAML draws itself (the footer's and the panels' come from
-        /// PadPanel.Glyph, which follows the pad as it builds): swap their letters for the
-        /// PlayStation pad's faces while one is connected, and back when it is not.</summary>
-        private void ApplyButtonFaces()
+        /// <summary>
+        /// The keycaps XAML draws itself: they follow the input in use (a controller's buttons, PlayStation's own, or keys) like
+        /// every glyph PadPanel.Glyph makes (ButtonGlyph).
+        /// </summary>
+        private void FollowButtonFaces()
         {
-            bool ps = PadFace.PlayStation;
-            PlayGlyphHost.Child = ps ? PlayStationGlyphs.Face("A", 16, dark: true)! : PlayGlyph;
-            OptionsGlyphHost.Child = ps ? PlayStationGlyphs.Symbol("≡")! : OptionsGlyph;
-            GpBackGlyphHost.Child = ps ? PlayStationGlyphs.Face("B")! : GpBackGlyph;
-            GpCloseGlyphHost.Child = ps ? PlayStationGlyphs.Face("B")! : GpCloseGlyph;
-            TourSkipGlyphHost.Child = ps ? PlayStationGlyphs.Face("B")! : TourSkipGlyph;
-            RailLt.Text = PadFace.RemapText("LT");
-            RailRt.Text = PadFace.RemapText("RT");
-            TabLb.Text = PadFace.RemapText("LB");
-            TabRb.Text = PadFace.RemapText("RB");
-            SortGlyphHost.Child = ps ? PlayStationGlyphs.Face("X")! : SortGlyph;
-            GpAllGlyphHost.Child = ps ? PlayStationGlyphs.Face("X")! : GpAllGlyph;
-            StoreSearchGlyph.Child = ps ? PlayStationGlyphs.Face("Y")! : StoreSearchGlyphText;
-            GpDlPauseGlyphHost.Child = ps ? PlayStationGlyphs.Face("A")! : GpDlPauseGlyph;
-            GpDlCancelGlyphHost.Child = ps ? PlayStationGlyphs.Face("X")! : GpDlCancelGlyph;
-        }
-
-        private void OnPadFaceChanged()
-        {
-            // The listener thread notices the pad; the screens are drawn on the UI thread's.
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                ApplyButtonFaces();
-                _blades?.RefreshGlyphs();
-                // The footer keeps its hints by glyph and words, and a PlayStation "A" and an Xbox "A"
-                // spell the same: rebuild it rather than compare again.
-                ForgetFooterHints();
-                _footerShown.Clear();
-                UpdateFooter();
-            });
+            ButtonGlyph.Host(PlayGlyphHost, "A", PlayGlyph, 16, dark: () => true);
+            ButtonGlyph.Host(OptionsGlyphHost, "≡", OptionsGlyph);
+            ButtonGlyph.Host(GpBackGlyphHost, "B", GpBackGlyph);
+            ButtonGlyph.Host(GpCloseGlyphHost, "B", GpCloseGlyph);
+            ButtonGlyph.Host(TourSkipGlyphHost, "B", TourSkipGlyph);
+            ButtonGlyph.Host(SortGlyphHost, "X", SortGlyph);
+            ButtonGlyph.Host(GpAllGlyphHost, "X", GpAllGlyph);
+            ButtonGlyph.Host(StoreSearchGlyph, "Y", StoreSearchGlyphText);
+            ButtonGlyph.Host(GpDlPauseGlyphHost, "A", GpDlPauseGlyph);
+            ButtonGlyph.Host(GpDlCancelGlyphHost, "X", GpDlCancelGlyph);
+            ButtonGlyph.Name(RailLt, "LT");
+            ButtonGlyph.Name(RailRt, "RT");
+            ButtonGlyph.Name(TabLb, "LB");
+            ButtonGlyph.Name(TabRb, "RB");
         }
 
         private void PrevTab_Tapped(object sender, TappedRoutedEventArgs e) => SwitchTab(-1);

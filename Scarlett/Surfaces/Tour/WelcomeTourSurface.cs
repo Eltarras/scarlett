@@ -231,10 +231,10 @@ namespace Scarlett.Surfaces
                     (PowerService.Supported ? L10n.Get("TourSystemBody") : L10n.Get("TourSystemBodyPlain"))
                         + (MenuButtonAtHome ? " " + L10n.Format("TourSystemMenuButton", MenuButton, CommandCenterWhere()).Replace("  ", " ") : ""),
                     new[] { ("⧉", L10n.Get("OpenSystem")) }),
-                TourStop.CloseSystem => (L10n.Get("TourCloseSystemTitle"), L10n.Get("TourCloseSystemBody"),
+                TourStop.CloseSystem => (L10n.Get("TourCloseSystemTitle"), L10n.Marked("TourCloseSystemBody"),
                     new[] { ("B", L10n.Get("CloseSystem")) }),
                 TourStop.Library => (L10n.Get("TourLibraryTitle"),
-                    moreTabs ? L10n.Get("TourLibraryBodyAllPages") : L10n.Get("TourLibraryBodyHomeAndLibrary"),
+                    moreTabs ? L10n.Marked("TourLibraryBodyAllPages") : L10n.Marked("TourLibraryBodyHomeAndLibrary"),
                     new[] { ("RB", L10n.Get("GoToLibrary")) }),
                 TourStop.BackHome => (L10n.Get("TourBackHomeTitle"), L10n.Get("TourBackHomeBody"),
                     new[] { ("LB", L10n.Get("BackToHome")), ("B", L10n.Get("AlsoWorks")) }),
@@ -256,7 +256,7 @@ namespace Scarlett.Surfaces
             var (shown, total) = _model.Progress;
             WelcomeTourCount.Text = L10n.Format("TourProgress", shown, total);
             WelcomeTourTitle.Text = title;
-            WelcomeTourBody.Text = body;
+            ButtonGlyph.Say(WelcomeTourBody, body);
             TourPromptRow.Children.Clear();
             foreach (var (glyph, text) in prompt)
             {

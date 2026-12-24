@@ -666,11 +666,11 @@
     <comment>Settings → Home, section heading</comment>
   </data>
   <data name="PressAOnAGame" xml:space="preserve">
-    <value>عند الضغط على A فوق لعبة</value>
+    <value>عند الضغط على [A] فوق لعبة</value>
     <comment>Settings → Home; A is the controller button</comment>
   </data>
   <data name="PressAOnAGameDescription" xml:space="preserve">
-    <value>في الرئيسية وفي المكتبة، للألعاب والتطبيقات المغلقة. الخيار الآخر متاح دائمًا في ≡ الخيارات.</value>
+    <value>في الرئيسية وفي المكتبة، للألعاب والتطبيقات المغلقة. الخيار الآخر متاح دائمًا في [≡] الخيارات.</value>
     <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
   </data>
   <data name="PressAOpensPage" xml:space="preserve">
@@ -1134,7 +1134,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="NothingDownloadingPickGameGamePass" xml:space="preserve">
-    <value>لا يوجد تنزيل. اختر لعبة في Game Pass أو المتجر واضغط A لتثبيتها هنا.</value>
+    <value>لا يوجد تنزيل. اختر لعبة في Game Pass أو المتجر واضغط [A] لتثبيتها هنا.</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="NothingHere" xml:space="preserve">
@@ -2070,7 +2070,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="TurnOptionalPagesHomeDetailsOn" xml:space="preserve">
-    <value>شغّل الصفحات الاختيارية وتفاصيل الرئيسية أو أوقفها. استخدم LB وRB للتنقل بين الصفحات التي تبقيها.</value>
+    <value>شغّل الصفحات الاختيارية وتفاصيل الرئيسية أو أوقفها. استخدم [LB] و[RB] للتنقل بين الصفحات التي تبقيها.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="Type" xml:space="preserve">
@@ -2818,7 +2818,7 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourCloseSystemBody" xml:space="preserve">
-    <value>يضم «النظام» خيارات الطاقة والإعدادات. يبدّل LB وRB بين علامات التبويب؛ تحرك لأعلى ولأسفل لتستكشف، ثم أغلق القائمة عندما تكون جاهزًا.</value>
+    <value>يضم «النظام» خيارات الطاقة والإعدادات. يبدّل [LB] و[RB] بين علامات التبويب؛ تحرك لأعلى ولأسفل لتستكشف، ثم أغلق القائمة عندما تكون جاهزًا.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryTitle" xml:space="preserve">
@@ -2826,11 +2826,11 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryBodyAllPages" xml:space="preserve">
-    <value>ينقلك LB وRB بين الرئيسية والمكتبة والصفحات الأخرى في الأعلى.</value>
+    <value>ينقلك [LB] و[RB] بين الرئيسية والمكتبة والصفحات الأخرى في الأعلى.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryBodyHomeAndLibrary" xml:space="preserve">
-    <value>ينقلك LB وRB بين الرئيسية والمكتبة في الأعلى.</value>
+    <value>ينقلك [LB] و[RB] بين الرئيسية والمكتبة في الأعلى.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourBackHomeTitle" xml:space="preserve">
@@ -3582,7 +3582,7 @@ X / Y · X / Y
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessFrameGenerationDescription" xml:space="preserve">
-    <value>‹ › للاختيار بين إيقاف و2× و3× و4×، وA للتطبيق. يعاد تشغيل Lossless Scaling لتغييره، وهذا يستغرق بضع ثوانٍ؛ ويوقف عداد الإطارات الخاص به.</value>
+    <value>‹ › للاختيار بين إيقاف و2× و3× و4×، و[A] للتطبيق. يعاد تشغيل Lossless Scaling لتغييره، وهذا يستغرق بضع ثوانٍ؛ ويوقف عداد الإطارات الخاص به.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">
@@ -4502,7 +4502,7 @@ X / Y · X / Y
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="ShowInLibraryHint" xml:space="preserve">
-    <value>  ·  ≡ الخيارات ← إظهار في المكتبة</value>
+    <value>  ·  [≡] الخيارات ← إظهار في المكتبة</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="NoMatchesFor0" xml:space="preserve">
@@ -4914,7 +4914,7 @@ X / Y · X / Y
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0IsOpenAndMayNeedYouPressY" xml:space="preserve">
-    <value>تم فتح {0} وقد يحتاج إليك  ·  اضغط Y لإظهاره</value>
+    <value>تم فتح {0} وقد يحتاج إليك  ·  اضغط [Y] لإظهاره</value>
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0RelayedByScarlett" xml:space="preserve">
@@ -5473,11 +5473,11 @@ X / Y · X / Y
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="XboxIsGettingTheGameReadyPressYToSeeItsScreen" xml:space="preserve">
-    <value>يجهز Xbox اللعبة  ·  اضغط Y لعرض شاشتها</value>
+    <value>يجهز Xbox اللعبة  ·  اضغط [Y] لعرض شاشتها</value>
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="0IsWorkingPressYToSeeIt" xml:space="preserve">
-    <value>يعمل {0}  ·  اضغط Y لعرضه</value>
+    <value>يعمل {0}  ·  اضغط [Y] لعرضه</value>
     <comment>LaunchMonitor.cs — {0} is a launcher’s name</comment>
   </data>
   <data name="WaitingToStart" xml:space="preserve">
@@ -10185,7 +10185,7 @@ X / Y · X / Y
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue lists no theme</comment>
   </data>
   <data name="CatalogueOffline" xml:space="preserve">
-    <value>تعذّر الوصول إلى الكتالوج. اضغط Y لإعادة المحاولة</value>
+    <value>تعذّر الوصول إلى الكتالوج. اضغط [Y] لإعادة المحاولة</value>
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue couldn't be reached and nothing is saved; Y is the controller button</comment>
   </data>
   <data name="CatalogueTryAgain" xml:space="preserve">
@@ -10520,7 +10520,7 @@ X / Y · X / Y
     <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>
   </data>
   <data name="DiscordKeysDescription" xml:space="preserve">
-    <value>تضغط مربعات الكتم وإيقاف السماع والتراكب الخاصة بـ Discord في الوصول السريع مفاتيحَ اختصارات Discord. اضبطها مرة واحدة في Discord: Settings ← Keybinds، وأضف Toggle Mute على {0} و Toggle Deafen على {1} و Toggle Overlay على {2}. لضبط مفتاح بدون لوحة مفاتيح، اختر Record Keybind في Discord، ثم افتح الوصول السريع واضغط المربع المطابق: سيضغط Scarlett مفتاحه ليسجله Discord. لا يمكن لـ Scarlett معرفة ما إذا كان الكتم أو إيقاف السماع مفعّلًا. اضغط A لفتح Discord.</value>
+    <value>تضغط مربعات الكتم وإيقاف السماع والتراكب الخاصة بـ Discord في الوصول السريع مفاتيحَ اختصارات Discord. اضبطها مرة واحدة في Discord: Settings ← Keybinds، وأضف Toggle Mute على {0} و Toggle Deafen على {1} و Toggle Overlay على {2}. لضبط مفتاح بدون لوحة مفاتيح، اختر Record Keybind في Discord، ثم افتح الوصول السريع واضغط المربع المطابق: سيضغط Scarlett مفتاحه ليسجله Discord. لا يمكن لـ Scarlett معرفة ما إذا كان الكتم أو إيقاف السماع مفعّلًا. اضغط [A] لفتح Discord.</value>
     <comment>Settings → In game, Discord keys row: {0} {1} {2} are key names such as F18</comment>
   </data>
   <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
@@ -10856,7 +10856,7 @@ X / Y · X / Y
     <comment>PerformanceSettingsRows.Presets.cs: side pane of a game whose preset is off; {0} = game name</comment>
   </data>
   <data name="GamePresetsPaneHint" xml:space="preserve">
-    <value>A يفتح الإعداد المسبق. X يشغّله أو يوقفه؛ وإيقافه يحتفظ بإعداداته.</value>
+    <value>[A] يفتح الإعداد المسبق. [X] يشغّله أو يوقفه؛ وإيقافه يحتفظ بإعداداته.</value>
     <comment>PerformanceSettingsRows.Presets.cs: side pane, what A and X do on a game's row</comment>
   </data>
   <data name="GamePagePerformanceHeading" xml:space="preserve">

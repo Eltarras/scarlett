@@ -666,11 +666,11 @@
     <comment>Settings → Home, section heading</comment>
   </data>
   <data name="PressAOnAGame" xml:space="preserve">
-    <value>在游戏上按 A 时</value>
+    <value>在游戏上按 [A] 时</value>
     <comment>Settings → Home; A is the controller button</comment>
   </data>
   <data name="PressAOnAGameDescription" xml:space="preserve">
-    <value>适用于主页和游戏库中未运行的游戏和应用。另一种操作始终可在 ≡ 选项中找到。</value>
+    <value>适用于主页和游戏库中未运行的游戏和应用。另一种操作始终可在 [≡] 选项中找到。</value>
     <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
   </data>
   <data name="PressAOpensPage" xml:space="preserve">
@@ -1134,7 +1134,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="NothingDownloadingPickGameGamePass" xml:space="preserve">
-    <value>没有正在下载的内容。在 Game Pass 或商店中选择一款游戏，按 A 键在此安装。</value>
+    <value>没有正在下载的内容。在 Game Pass 或商店中选择一款游戏，按 [A] 键在此安装。</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="NothingHere" xml:space="preserve">
@@ -2070,7 +2070,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="TurnOptionalPagesHomeDetailsOn" xml:space="preserve">
-    <value>开启或关闭可选页面和主页详细。使用 LB 和 RB 在您保留的页面之间切换。</value>
+    <value>开启或关闭可选页面和主页详细。使用 [LB] 和 [RB] 在您保留的页面之间切换。</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="Type" xml:space="preserve">
@@ -2818,7 +2818,7 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourCloseSystemBody" xml:space="preserve">
-    <value>「系统」里有电源选项和设置。LB 和 RB 切换标签页；上下移动浏览，准备好了就关闭菜单。</value>
+    <value>「系统」里有电源选项和设置。[LB] 和 [RB] 切换标签页；上下移动浏览，准备好了就关闭菜单。</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryTitle" xml:space="preserve">
@@ -2826,11 +2826,11 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryBodyAllPages" xml:space="preserve">
-    <value>LB 和 RB 在主页、游戏库以及顶部的其他页面之间切换。</value>
+    <value>[LB] 和 [RB] 在主页、游戏库以及顶部的其他页面之间切换。</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryBodyHomeAndLibrary" xml:space="preserve">
-    <value>LB 和 RB 在顶部的主页和游戏库之间切换。</value>
+    <value>[LB] 和 [RB] 在顶部的主页和游戏库之间切换。</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourBackHomeTitle" xml:space="preserve">
@@ -3582,7 +3582,7 @@ X / Y · X / Y
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessFrameGenerationDescription" xml:space="preserve">
-    <value>‹ › 选择关闭、2×、3× 或 4×，按 A 应用。更改时 Lossless Scaling 会重新启动，需要几秒钟；它自己的帧率计数器会被关闭。</value>
+    <value>‹ › 选择关闭、2×、3× 或 4×，按 [A] 应用。更改时 Lossless Scaling 会重新启动，需要几秒钟；它自己的帧率计数器会被关闭。</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">
@@ -4502,7 +4502,7 @@ X / Y · X / Y
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="ShowInLibraryHint" xml:space="preserve">
-    <value>  ·  ≡ 选项 → 在游戏库中显示</value>
+    <value>  ·  [≡] 选项 → 在游戏库中显示</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="NoMatchesFor0" xml:space="preserve">
@@ -4914,7 +4914,7 @@ X / Y · X / Y
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0IsOpenAndMayNeedYouPressY" xml:space="preserve">
-    <value>{0} 已打开，可能需要您处理  ·  按 Y 显示</value>
+    <value>{0} 已打开，可能需要您处理  ·  按 [Y] 显示</value>
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0RelayedByScarlett" xml:space="preserve">
@@ -5473,11 +5473,11 @@ X / Y · X / Y
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="XboxIsGettingTheGameReadyPressYToSeeItsScreen" xml:space="preserve">
-    <value>Xbox 正在准备游戏  ·  按 Y 查看它的画面</value>
+    <value>Xbox 正在准备游戏  ·  按 [Y] 查看它的画面</value>
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="0IsWorkingPressYToSeeIt" xml:space="preserve">
-    <value>{0} 正在处理  ·  按 Y 查看</value>
+    <value>{0} 正在处理  ·  按 [Y] 查看</value>
     <comment>LaunchMonitor.cs — {0} is a launcher’s name</comment>
   </data>
   <data name="WaitingToStart" xml:space="preserve">
@@ -10179,7 +10179,7 @@ X / Y · X / Y
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue lists no theme</comment>
   </data>
   <data name="CatalogueOffline" xml:space="preserve">
-    <value>无法连接目录。按 Y 重试</value>
+    <value>无法连接目录。按 [Y] 重试</value>
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue couldn't be reached and nothing is saved; Y is the controller button</comment>
   </data>
   <data name="CatalogueTryAgain" xml:space="preserve">
@@ -10500,7 +10500,7 @@ X / Y · X / Y
     <value>Discord 按键</value>
   </data>
   <data name="DiscordKeysDescription" xml:space="preserve">
-    <value>快速访问中的 Discord 静音、闭听和叠加层磁贴会为 Discord 的快捷键按下按键。请在 Discord 中设置一次：设置 → 快捷键，添加“切换静音”为 {0}、“切换闭听”为 {1}、“切换叠加层”为 {2}。没有键盘时，在 Discord 中选择“录制快捷键”，然后打开快速访问并按下对应的磁贴：Scarlett 会按下该按键供 Discord 录制。Scarlett 无法看到你是否已静音或闭听。按 A 打开 Discord。</value>
+    <value>快速访问中的 Discord 静音、闭听和叠加层磁贴会为 Discord 的快捷键按下按键。请在 Discord 中设置一次：设置 → 快捷键，添加“切换静音”为 {0}、“切换闭听”为 {1}、“切换叠加层”为 {2}。没有键盘时，在 Discord 中选择“录制快捷键”，然后打开快速访问并按下对应的磁贴：Scarlett 会按下该按键供 Discord 录制。Scarlett 无法看到你是否已静音或闭听。按 [A] 打开 Discord。</value>
   </data>
   <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
     <value>不可用：Scarlett 的帧率限制使用的是 AMD Software 的帧率限制，而此显卡驱动没有该功能。游戏自带的帧率设置仍然有效。</value>
@@ -10835,7 +10835,7 @@ X / Y · X / Y
     <comment>PerformanceSettingsRows.Presets.cs: side pane of a game whose preset is off; {0} = game name</comment>
   </data>
   <data name="GamePresetsPaneHint" xml:space="preserve">
-    <value>按 A 打开预设。按 X 打开或关闭；关闭后其设置仍会保留。</value>
+    <value>按 [A] 打开预设。按 [X] 打开或关闭；关闭后其设置仍会保留。</value>
     <comment>PerformanceSettingsRows.Presets.cs: side pane, what A and X do on a game's row</comment>
   </data>
   <data name="GamePagePerformanceHeading" xml:space="preserve">

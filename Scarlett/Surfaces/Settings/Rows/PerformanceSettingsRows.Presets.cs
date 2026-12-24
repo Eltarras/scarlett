@@ -186,7 +186,9 @@ namespace Scarlett.Surfaces
                 table.Children.Add(line);
             }
             if (lines.Count > 0) pane.Children.Add(table);
-            pane.Children.Add(new TextBlock { Text = L10n.Get("GamePresetsPaneHint"), FontSize = TypeRamp.Body, Opacity = 0.7, TextWrapping = TextWrapping.WrapWholeWords });
+            var how = new TextBlock { FontSize = TypeRamp.Body, Opacity = 0.7, TextWrapping = TextWrapping.WrapWholeWords };
+            ButtonGlyph.Say(how, L10n.Marked("GamePresetsPaneHint"));
+            pane.Children.Add(how);
             return pane;
         }
     }

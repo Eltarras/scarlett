@@ -666,11 +666,11 @@
     <comment>Settings → Home, section heading</comment>
   </data>
   <data name="PressAOnAGame" xml:space="preserve">
-    <value>Ao pressionar A em um jogo</value>
+    <value>Ao pressionar [A] em um jogo</value>
     <comment>Settings → Home; A is the controller button</comment>
   </data>
   <data name="PressAOnAGameDescription" xml:space="preserve">
-    <value>No Início e na Biblioteca, para jogos e apps fechados. A outra opção está sempre em ≡ Opções.</value>
+    <value>No Início e na Biblioteca, para jogos e apps fechados. A outra opção está sempre em [≡] Opções.</value>
     <comment>Settings → Home; ≡ is the controller's Menu button, Options the panel it opens</comment>
   </data>
   <data name="PressAOpensPage" xml:space="preserve">
@@ -1134,7 +1134,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="NothingDownloadingPickGameGamePass" xml:space="preserve">
-    <value>Nada sendo baixado. Escolha um jogo no Game Pass ou na Loja e aperte A para instalar aqui.</value>
+    <value>Nada sendo baixado. Escolha um jogo no Game Pass ou na Loja e aperte [A] para instalar aqui.</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="NothingHere" xml:space="preserve">
@@ -2070,7 +2070,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="TurnOptionalPagesHomeDetailsOn" xml:space="preserve">
-    <value>Ative ou desative páginas opcionais e detalhes do Início. Use LB e RB para alternar entre as páginas mantidas.</value>
+    <value>Ative ou desative páginas opcionais e detalhes do Início. Use [LB] e [RB] para alternar entre as páginas mantidas.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="Type" xml:space="preserve">
@@ -2818,7 +2818,7 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourCloseSystemBody" xml:space="preserve">
-    <value>Sistema tem as opções de energia e as Configurações. LB e RB trocam de aba; mova para cima e para baixo para explorar e feche o menu quando quiser.</value>
+    <value>Sistema tem as opções de energia e as Configurações. [LB] e [RB] trocam de aba; mova para cima e para baixo para explorar e feche o menu quando quiser.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryTitle" xml:space="preserve">
@@ -2826,11 +2826,11 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryBodyAllPages" xml:space="preserve">
-    <value>LB e RB alternam entre Início, Biblioteca e as outras páginas no topo.</value>
+    <value>[LB] e [RB] alternam entre Início, Biblioteca e as outras páginas no topo.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryBodyHomeAndLibrary" xml:space="preserve">
-    <value>LB e RB alternam entre Início e Biblioteca no topo.</value>
+    <value>[LB] e [RB] alternam entre Início e Biblioteca no topo.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourBackHomeTitle" xml:space="preserve">
@@ -3582,7 +3582,7 @@ Menu · M    Exibir · V</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessFrameGenerationDescription" xml:space="preserve">
-    <value>‹ › escolhe Desativado, 2×, 3× ou 4× e A aplica. O Lossless Scaling reinicia para mudar, o que leva alguns segundos; o contador de quadros dele é desativado.</value>
+    <value>‹ › escolhe Desativado, 2×, 3× ou 4× e [A] aplica. O Lossless Scaling reinicia para mudar, o que leva alguns segundos; o contador de quadros dele é desativado.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessCouldNotClose" xml:space="preserve">
@@ -4501,7 +4501,7 @@ Menu · M    Exibir · V</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="ShowInLibraryHint" xml:space="preserve">
-    <value>  ·  ≡ Opções → Mostrar na biblioteca</value>
+    <value>  ·  [≡] Opções → Mostrar na biblioteca</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
   <data name="NoMatchesFor0" xml:space="preserve">
@@ -4913,7 +4913,7 @@ Menu · M    Exibir · V</value>
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0IsOpenAndMayNeedYouPressY" xml:space="preserve">
-    <value>{0} está aberto e pode precisar de você  ·  pressione Y para mostrar</value>
+    <value>{0} está aberto e pode precisar de você  ·  pressione [Y] para mostrar</value>
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0RelayedByScarlett" xml:space="preserve">
@@ -5472,11 +5472,11 @@ Menu · M    Exibir · V</value>
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="XboxIsGettingTheGameReadyPressYToSeeItsScreen" xml:space="preserve">
-    <value>O Xbox está preparando o jogo  ·  pressione Y para ver a tela</value>
+    <value>O Xbox está preparando o jogo  ·  pressione [Y] para ver a tela</value>
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="0IsWorkingPressYToSeeIt" xml:space="preserve">
-    <value>{0} está trabalhando  ·  pressione Y para ver</value>
+    <value>{0} está trabalhando  ·  pressione [Y] para ver</value>
     <comment>LaunchMonitor.cs — {0} is a launcher’s name</comment>
   </data>
   <data name="WaitingToStart" xml:space="preserve">
@@ -9985,7 +9985,7 @@ Menu · M    Exibir · V</value>
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue lists no theme</comment>
   </data>
   <data name="CatalogueOffline" xml:space="preserve">
-    <value>Não foi possível acessar o catálogo. Pressione Y para tentar de novo</value>
+    <value>Não foi possível acessar o catálogo. Pressione [Y] para tentar de novo</value>
     <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue couldn't be reached and nothing is saved; Y is the controller button</comment>
   </data>
   <data name="CatalogueTryAgain" xml:space="preserve">
@@ -10306,7 +10306,7 @@ Menu · M    Exibir · V</value>
     <value>Teclas do Discord</value>
   </data>
   <data name="DiscordKeysDescription" xml:space="preserve">
-    <value>Os blocos de mudo, ensurdecer e sobreposição do Discord no acesso rápido pressionam teclas para os atalhos do Discord. Configure-os uma vez no Discord: Configurações → Atalhos de teclado, adicione Ativar/desativar mudo em {0}, Ativar/desativar ensurdecer em {1} e Ativar/desativar sobreposição em {2}. Para definir uma tecla sem teclado, escolha Gravar atalho no Discord, abra o acesso rápido e pressione o bloco correspondente: o Scarlett pressiona a tecla para o Discord gravar. O Scarlett não consegue ver se você está no mudo ou ensurdecido. A abre o Discord.</value>
+    <value>Os blocos de mudo, ensurdecer e sobreposição do Discord no acesso rápido pressionam teclas para os atalhos do Discord. Configure-os uma vez no Discord: Configurações → Atalhos de teclado, adicione Ativar/desativar mudo em {0}, Ativar/desativar ensurdecer em {1} e Ativar/desativar sobreposição em {2}. Para definir uma tecla sem teclado, escolha Gravar atalho no Discord, abra o acesso rápido e pressione o bloco correspondente: o Scarlett pressiona a tecla para o Discord gravar. O Scarlett não consegue ver se você está no mudo ou ensurdecido. [A] abre o Discord.</value>
   </data>
   <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
     <value>Indisponível: o limite de FPS do Scarlett é o do AMD Software, e este driver gráfico não o tem. A configuração de taxa de quadros do próprio jogo continua funcionando.</value>
@@ -10641,7 +10641,7 @@ Menu · M    Exibir · V</value>
     <comment>PerformanceSettingsRows.Presets.cs: side pane of a game whose preset is off; {0} = game name</comment>
   </data>
   <data name="GamePresetsPaneHint" xml:space="preserve">
-    <value>A abre a predefinição. X ativa ou desativa; ao desativar, as configurações dela ficam guardadas.</value>
+    <value>[A] abre a predefinição. [X] ativa ou desativa; ao desativar, as configurações dela ficam guardadas.</value>
     <comment>PerformanceSettingsRows.Presets.cs: side pane, what A and X do on a game's row</comment>
   </data>
   <data name="GamePagePerformanceHeading" xml:space="preserve">

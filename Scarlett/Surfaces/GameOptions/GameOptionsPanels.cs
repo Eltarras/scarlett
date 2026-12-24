@@ -79,7 +79,6 @@ namespace Scarlett.Surfaces
             // ≡ Options' panel is built ahead while Scarlett is idle after start (Warm), and again after its look changed.
             _dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
             _host.Lifetime.On(() => Scarlett.Theming.Palette.Changed += OptionsLookChanged, () => Scarlett.Theming.Palette.Changed -= OptionsLookChanged, "Palette.Changed");
-            _host.Lifetime.On(() => PadFace.Changed += OptionsLookChanged, () => PadFace.Changed -= OptionsLookChanged, "PadFace.Changed");
             _host.WarmSoon(this);
         }
 
