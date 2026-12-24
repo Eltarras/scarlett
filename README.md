@@ -69,7 +69,8 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   within a battery budget you set (1% per sleep by default), and hibernates after five minutes when you are not.
   Waking from hibernation takes a little longer than waking from standby.
 - **Friends.** See your Steam, Epic and Xbox friends in one list: who's playing what, who's online, and the
-  last game each friend played, with that game ready to play or open. Steam needs the account linked in Scarlett,
+  last game each friend played, with that game ready to play or open. Read and answer Xbox messages there; Steam and
+  Epic messages are on the Experimental channel. Steam needs the account linked in Scarlett,
   and Xbox the Xbox sign-in under **Settings → Accounts**, which Microsoft hasn't approved and which may stop working.
 - **Achievements.** Steam, Epic and Xbox achievements on Home, on **Library → Achievements** and in an
   **Achievements** tab of the in-game menu and Quick access, with optional pop-ups over the game. Xbox achievements
