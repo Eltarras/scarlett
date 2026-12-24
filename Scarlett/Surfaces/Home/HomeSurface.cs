@@ -2274,18 +2274,18 @@ namespace Scarlett.Surfaces
                     await _host.ResumeSuspendedAsync(g); // suspends the game running behind Home first, when Settings say so
                     break;
                 default:
-                    if (GamePress.Starts(GameRunState.Closed, SettingsStore.Data)) _host.StartGame(g);
+                    if (GamePress.Starts(GameRunState.Closed, SettingsStore.Data, Services.Updates.GameUpdates.NeedsUpdate(g))) _host.StartGame(g);
                     else _host.OpenGame(g);
                     break;
             }
         }
 
-        /// <summary>The hero's main button follows the focused game's state.</summary>
-        private void UpdatePlayButton()
+        /// <summary>The hero's main button says what A does with the focused game.</summary>
+        internal void UpdatePlayButton()
         {
             if (HeroGame is not Game g) return;
             var state = HomeFeed.RunState(g);
-            ShowPlay(L10n.Get(GamePress.Label(g, state, SettingsStore.Data)), running: state == GameRunState.Running);
+            ShowPlay(L10n.Get(GamePress.Label(g, state, SettingsStore.Data, Services.Updates.GameUpdates.NeedsUpdate(g))), running: state == GameRunState.Running);
         }
 
         /// <summary>

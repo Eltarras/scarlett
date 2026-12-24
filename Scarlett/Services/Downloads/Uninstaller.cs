@@ -13,7 +13,18 @@ namespace Scarlett.Services.Downloads
     {
         public static bool CanUninstall(Game g) => !g.IsApp && g.Source is not (GameSource.Manual or GameSource.Emulated);
 
+        /// <summary>The key of the game being uninstalled, or null. No update begins meanwhile: uninstalling a Steam game closes Steam.</summary>
+        internal static string? Uninstalling { get; private set; }
+
         public static async Task UninstallAsync(Game g)
+        {
+            Uninstalling = g.Key;
+            try { await UninstallFromStoreAsync(g); }
+            finally { Uninstalling = null; }
+            await LibraryService.ForceRefreshAsync();
+        }
+
+        private static async Task UninstallFromStoreAsync(Game g)
         {
             DebugLogger.Log($"[Uninstall] {g.Key} ({g.Name})");
             switch (g.Source)
@@ -24,7 +35,6 @@ namespace Scarlett.Services.Downloads
                 case GameSource.Gog: await GogAsync(g); break;
                 default: throw new InvalidOperationException(L10n.Get("ThisEntryCanOnlyBeRemovedFromTheLibrary"));
             }
-            await LibraryService.ForceRefreshAsync();
         }
 
         /// <summary>Delete the game's files and manifest with Steam closed, then start Steam again silently.</summary>

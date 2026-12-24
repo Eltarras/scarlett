@@ -271,6 +271,12 @@ namespace Scarlett.Models
         public string? ProblemReportKey { get; set; }
         /// <summary>When today's problem reports were sent (UTC), for the limit of one a minute and ten a day (ReportLimit).</summary>
         public List<System.DateTime> ProblemReportsSent { get; set; } = new();
+        /// <summary>When Epic was last asked for games' updates (Unix seconds; 0 for never): once a day at most by itself.</summary>
+        public long GameUpdatesCheckedAt { get; set; }
+        /// <summary>What that check found, by Epic's app name.</summary>
+        public Dictionary<string, Scarlett.Services.Updates.KeptUpdate> EpicUpdatesFound { get; set; } = new();
+        /// <summary>Updates the player skipped, by game key: out of the list until a newer version comes.</summary>
+        public Dictionary<string, Scarlett.Services.Updates.KeptUpdate> UpdatesSkipped { get; set; } = new();
         /// <summary>When Settings → Updates and about → Drivers last checked the maker's catalog and Windows Update (UTC); once a day.</summary>
         public System.DateTime? DriversCheckedAt { get; set; }
         /// <summary>Drivers already announced with a toast (DriverPackage.Key), so each is mentioned once.</summary>

@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Games: see which ones have an update, and update them from Scarlett.** Library has a new **Updates** row with the
+  games Steam, Epic and Windows have an update for: update one, all of them, or skip a version. Covers with an update
+  carry a mark, and where a game can't start without it, Play on its page says **Update**, and A opens that page even
+  when it is set to start games. Updates run in Library →
+  Downloads, never while the game is open or suspended; Scarlett offers to close it first, and says when it is ready
+  rather than starting it. Epic is asked once a day on the charger, or with **Check now**, and never while you play.
+  Steam can take days to notice an update. Games from GOG, Ubisoft, EA and Battle.net are still updated by their own
+  launchers. Not tried with real updates or on a handheld yet.
+
 - **Fixed: download mode could stop in the middle of a Steam download.** With a Steam game suspended, two questions
   Steam didn't answer, even minutes apart on slow Wi-Fi, made Scarlett think Steam was holding the download back. The
   device went to sleep with the download half done. A missed answer no longer counts. When Steam really holds a download

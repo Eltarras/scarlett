@@ -172,6 +172,15 @@ namespace Scarlett.Surfaces
         /// <summary>Adding emulated games.</summary>
         void OpenAddEmulated();
 
+        /// <summary>Updates an installed game (asking first when it has to be closed), or asks to stop the update that is going.</summary>
+        void UpdateGame(Game game);
+
+        /// <summary>Skips this version of the game's update.</summary>
+        void SkipUpdate(Game game);
+
+        /// <summary>Stops an update in the downloads, asking first when it has begun.</summary>
+        void StopUpdate(Services.Downloads.DownloadJob job);
+
         /// <summary>A panel over the screen (B closes it).</summary>
         void OpenPanel(PadPanel panel);
 

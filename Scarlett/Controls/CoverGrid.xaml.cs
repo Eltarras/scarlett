@@ -111,6 +111,19 @@ namespace Scarlett.Controls
                 PropertyChanged?.Invoke(this, new(nameof(BadgeVisibility)));
             }
         }
+        private bool _hasUpdate;
+        /// <summary>A cover's mark for a game with an update.</summary>
+        public bool HasUpdate
+        {
+            get => _hasUpdate;
+            set
+            {
+                if (_hasUpdate == value) return;
+                _hasUpdate = value;
+                PropertyChanged?.Invoke(this, new(nameof(UpdateVisibility)));
+            }
+        }
+        public Visibility UpdateVisibility => _hasUpdate ? Visibility.Visible : Visibility.Collapsed;
         /// <summary>Segoe Fluent glyph for tiles without art (e.g. "Add game").</summary>
         public string Icon { get; init; } = "";
         public object? Tag { get; init; }

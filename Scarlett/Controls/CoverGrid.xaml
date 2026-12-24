@@ -35,6 +35,11 @@
                             HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
                         <TextBlock Text="{x:Bind Badge, Mode=OneWay}" FontSize="{x:Bind t:TypeRamp.Caption}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" TextTrimming="CharacterEllipsis"/>
                     </Border>
+                    <!-- The game has an update -->
+                    <Border Visibility="{x:Bind UpdateVisibility, Mode=OneWay}" Background="{x:Bind t:Palette.SharedPaint(t:Palette.Accent)}" CornerRadius="{x:Bind t:Shape.PillCorner(26)}"
+                            Width="26" Height="26" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" IsHitTestVisible="False">
+                        <FontIcon Glyph="&#xE896;" FontSize="{x:Bind t:TypeRamp.Label}" Foreground="{x:Bind t:Palette.SharedPaint(t:Palette.TextOnAccent)}"/>
+                    </Border>
                 </Grid>
             </Grid>
         </DataTemplate>

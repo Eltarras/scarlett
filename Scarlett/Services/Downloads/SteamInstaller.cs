@@ -249,6 +249,20 @@ namespace Scarlett.Services.Downloads
             return TakenMeanwhile(appId);
         }
 
+        /// <summary>
+        /// Follows an update Steam has begun (<see cref="SteamUpdater"/>) until nothing of it is left. The game counts as
+        /// installed all along, so what ends an install or says that Steam gave up reads differently here.
+        /// </summary>
+        internal Task FollowUpdateAsync(DownloadJob job, Action report, string steam, string appId, string manifest, (string User, ulong Instance)? remote, CancellationToken ct)
+        {
+            _remote = remote;
+            _update = true;
+            return MonitorAsync(job, report, steam, appId, manifest, ct);
+        }
+
+        /// <summary>This follows an update of an installed game, not an install.</summary>
+        private bool _update;
+
         /// <summary>Until the manifest says installed. Progress as below; on the remote route Steam's own figures when it gives them.</summary>
         private async Task MonitorAsync(DownloadJob job, Action report, string steam, string appId, string manifest, CancellationToken ct)
         {
@@ -260,7 +274,9 @@ namespace Scarlett.Services.Downloads
             long baseline = SteamBytesWritten();
             long lastWritten = 0;
             var lastTime = DateTime.UtcNow;
-            long totalHint = 0;
+            long totalHint = 0, already = 0;
+            // For an update only: Steam has let it lie, or leaves it for the game that is open.
+            Updates.SteamStall stall = new(Updates.SteamStall.GivenUp), quiet = new(Updates.SteamStall.HeldBack);
             var remote = new RemoteProgress(_remote, appId);
             Stopwatch? stopped = null;
             var poll = new SteamManifestPoll();
@@ -295,11 +311,11 @@ namespace Scarlett.Services.Downloads
                 if (text == null) continue;
                 var st = VdfNode.Parse(text).Child("AppState");
                 int.TryParse(st?.Get("StateFlags"), out var flags);
-                if (flags == 4) return; // fully installed
+                if (_update ? Updates.SteamUpdate.Finished(flags) : flags == 4) return; // fully installed
 
                 // Steam gave up (it keeps the game paused in its own queue): say why instead of sitting at 0%.
                 // A full disk is final; anything else gets a minute in case Steam picks it up again by itself.
-                if (SteamRemoteData.SteamGaveUp(text) is int result)
+                if (SteamRemoteData.SteamGaveUp(text, _update) is int result)
                 {
                     stopped ??= Stopwatch.StartNew();
                     if (result == SteamRemoteData.DiskFull || stopped.Elapsed > TimeSpan.FromSeconds(60))
@@ -323,6 +339,7 @@ namespace Scarlett.Services.Downloads
                     waiting: !pausedInSteam && app.InSteamsQueue && app.BytesDownloadRate == 0 && (app.BytesToDownload == 0 || app.BytesDownloaded < app.BytesToDownload), app.BytesDownloaded))
                 {
                     var game = GameOf(running);
+                    stall.Rest();
                     // Behind another in Steam's queue: that one may be what it waits for, and it mustn't jump ahead.
                     if (app.QueuePosition > 0) { ShowHeld(running, game, SteamWaitReason.QueuedInSteam); continue; }
                     // Nobody is playing the frozen game: ask for this download, as Resume in Steam's own list does, and give it
@@ -339,6 +356,26 @@ namespace Scarlett.Services.Downloads
                     ShowHeld(running, game);
                     continue;
                 }
+                if (_update)
+                {
+                    if (running == 0) quiet.Rest();
+                    if (running != 0 || !Online())
+                    {
+                        stall.Rest();
+                        // Without Steam's figures that is all there is to see of it. The other downloads go on meanwhile.
+                        // Steam answered before and doesn't now: the long silence below decides, or a slow network would do.
+                        if (running != 0 && app is not { BytesToDownload: > 0 } && (app != null || !silence.Answered) && quiet.Stuck(DateTime.UtcNow, text, 0, SteamTraffic()))
+                        {
+                            ShowHeld(running, GameOf(running));
+                            continue;
+                        }
+                    }
+                    else if (stall.Stuck(DateTime.UtcNow, text, app?.BytesDownloaded ?? 0, SteamTraffic()))
+                    {
+                        DebugLogger.Log($"[Steam] {job.Title}: nothing of the update has moved for {Updates.SteamStall.GivenUp.TotalMinutes:0} minutes (flags {flags})");
+                        throw new InvalidOperationException(L10n.Get("SteamDidntBeginTheUpdate"));
+                    }
+                }
                 if (app is { BytesToDownload: > 0 })
                 {
                     // Steam's own figures, when the remote service gives them.
@@ -354,6 +391,11 @@ namespace Scarlett.Services.Downloads
                     continue;
                 }
 
+                if (totalHint == 0 && _update)
+                {
+                    var fields = SteamRemoteData.ManifestFields(text);
+                    (totalHint, already) = Updates.SteamUpdate.Size(name => fields.TryGetValue(name, out var value) ? value : null);
+                }
                 if (totalHint == 0) totalHint = TotalFromContentLog(logPath, appId, startedAt);
                 long written = Math.Max(0, SteamBytesWritten() - baseline);
                 if (baseline == 0) { baseline = SteamBytesWritten(); written = 0; } // Steam wasn't up yet
@@ -375,11 +417,11 @@ namespace Scarlett.Services.Downloads
                 if (totalHint > 0)
                 {
                     job.BytesTotal = totalHint;
-                    job.BytesDone = Math.Min(written, totalHint);
+                    job.BytesDone = Math.Min(already + written, totalHint);
                     // Everything Steam's processes wrote to disk (decompressed files, and its own small writes).
                     job.BytesKind = "steam disk writes";
                     job.WrittenBytes = null;
-                    job.Progress = Math.Min(0.99, (double)written / totalHint);
+                    job.Progress = Math.Min(0.99, (double)job.BytesDone / totalHint);
                     job.State = DownloadState.Downloading;
                 }
                 else
@@ -438,12 +480,17 @@ namespace Scarlett.Services.Downloads
         private static extern bool GetProcessIoCounters(IntPtr process, out IoCounters counters);
 
         /// <summary>Total bytes written by Steam's processes so far.</summary>
-        private static long SteamBytesWritten()
+        private static long SteamBytesWritten() => SteamBytes(c => c.WriteBytes);
+
+        /// <summary>Total bytes Steam's processes have read and written so far: checking files only reads.</summary>
+        internal static long SteamTraffic() => SteamBytes(c => c.ReadBytes + c.WriteBytes);
+
+        private static long SteamBytes(Func<IoCounters, ulong> of)
         {
             long total = 0;
             foreach (var p in Process.GetProcessesByName("steam"))
             {
-                try { if (GetProcessIoCounters(p.Handle, out var c)) total += (long)c.WriteBytes; }
+                try { if (GetProcessIoCounters(p.Handle, out var c)) total += (long)of(c); }
                 catch { }
                 finally { p.Dispose(); }
             }
@@ -603,7 +650,7 @@ namespace Scarlett.Services.Downloads
         /// The game's manifest in any Steam library (the running Steam picks the library), or nulls. Steam's own comes
         /// before one Scarlett wrote, which may be in another library.
         /// </summary>
-        private static (string? Path, string? Text) ReadManifest(string appId)
+        internal static (string? Path, string? Text) ReadManifest(string appId)
         {
             (string? Path, string? Text) ours = (null, null);
             foreach (var dir in GameSources.SteamAppsFolders())
@@ -656,7 +703,7 @@ namespace Scarlett.Services.Downloads
             return false;
         }
 
-        private static bool SteamRunning()
+        internal static bool SteamRunning()
         {
             var steams = Process.GetProcessesByName("steam");
             foreach (var p in steams) p.Dispose();
