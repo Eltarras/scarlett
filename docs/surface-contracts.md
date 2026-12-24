@@ -359,7 +359,7 @@ tile is on it once, at a size: Normal (one column) or Wide (both). Tiles flow in
 before a Wide one leaves the cell beside it empty. As it comes (`CommandCenterBoard.Default`): `power` Wide, then
 `stopboost` Wide (Stop boosting, where the power limits can boost), `winmode` (Windows' power mode, A to the next;
 dimmed while the power plan in use takes no modes) and `epp` (its CPU / GPU balance, a slider; only with integrated
-graphics; both dimmed while Windows' Energy saver is on), `ov`, `fps`, `hz`, `rsr`, `fsr4`, `afmf`, `profile`, `desk`. A tile shows only where it applies (its
+graphics; both dimmed while Windows' Energy saver is on, and both on the Experimental channel only), `ov`, `fps`, `hz`, `rsr`, `fsr4`, `afmf`, `profile`, `desk`. A tile shows only where it applies (its
 entry's visibility: the device has it; `profile` and `desk` beside a game or app only), and one that doesn't hides while
 the others flow up; it keeps its place on the board. A Wide slider tile (`sharp`, `epp`) has its name and
 value over a track with a thumb; A holds it and Left / Right change it, as a Normal one (its value over a thin bar). The

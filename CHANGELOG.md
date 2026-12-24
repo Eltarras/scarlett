@@ -5,7 +5,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
-- **Windows' power mode and a CPU / GPU balance.** Settings → Performance → **Windows power** sets Windows' own power
+- **Experimental channel: Windows' power mode and a CPU / GPU balance.** Settings → Performance → **Windows power** sets Windows' own power
   mode (Best power efficiency, Balanced or Best performance) and the **CPU / GPU balance**, each for battery and plugged
   in. The balance reads as a split, processor first (80%/20%): more for the processor speeds it up sooner; more for
   graphics holds it back, which leaves more of the power limit for graphics and saves battery. It is the processor's

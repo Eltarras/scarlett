@@ -29,6 +29,12 @@ namespace Scarlett.Services.Power
         /// <summary>CPU boost's lock: both write the plans, and a plan switch (<see cref="CpuBoost.FollowAndActivate"/>) must find them done.</summary>
         private static object Gate => CpuBoost.Gate;
 
+        /// <summary>
+        /// The player has it (<see cref="WindowsPowerRules.Offered"/>), on the channel chosen now. Asked before anything here
+        /// is shown, read or written; <see cref="Settle"/> and <see cref="Follow"/>, which nobody presses, ask it themselves.
+        /// </summary>
+        public static bool Offered => WindowsPowerRules.Offered(PowerService.Supported, ExperimentalFeatures.Channel);
+
         /// <summary>The power mode chosen for a power source (a <see cref="WindowsPowerRules.Modes"/> id, or <see cref="WindowsPowerRules.Other"/>), or null when it can't be read.</summary>
         public static string? Mode(PowerSource source) => Try("reading the mode", () => ReadMode(source) is Guid mode ? WindowsPowerRules.IdOf(mode) : null);
 
@@ -95,6 +101,7 @@ namespace Scarlett.Services.Power
         /// </summary>
         public static void Follow(Guid plan) => Try("following the plan change", () =>
         {
+            if (!Offered) return false;
             lock (Gate)
             {
                 bool any = Schemes.Follow(plan);
@@ -111,7 +118,7 @@ namespace Scarlett.Services.Power
         /// </summary>
         public static void Settle() => Try("settling EPP", () =>
         {
-            if (!PowerService.Supported || !IntegratedGpu.Present) return false;
+            if (!Offered || !IntegratedGpu.Present) return false;
             lock (Gate)
             {
                 var (any, all) = Schemes.Settle(WindowsPowerRules.ToSettle(ActivePlan()));

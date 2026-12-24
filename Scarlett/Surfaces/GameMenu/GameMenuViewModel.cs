@@ -758,8 +758,8 @@ namespace Scarlett.Surfaces
     /// <param name="Capture">Windows' own recorder can be used: its captures aren't turned off (GameCapture.Available).</param>
     /// <param name="Discord">The player's Discord app is installed (DiscordClient.Installed).</param>
     /// <param name="StopBoosting">The power limits can boost here, so it can be stopped (PowerService.CanBoost).</param>
-    /// <param name="WindowsPower">Windows' power mode can be read (or Command Center hasn't reported yet).</param>
-    /// <param name="CpuGpuBalance">Its EPP can be read, on a device with integrated graphics (or Command Center hasn't reported yet).</param>
+    /// <param name="WindowsPower">Windows' power mode is offered (WindowsPower.Offered: Experimental channel) and can be read (or Command Center hasn't reported yet).</param>
+    /// <param name="CpuGpuBalance">Its EPP is offered too and can be read, on a device with integrated graphics (or Command Center hasn't reported yet).</param>
     internal sealed record GameMenuDevice(bool Power, bool LivingRoom, bool Rsr, bool Fsr4, bool FrameGen,
         bool FrameLimit = false, bool GamePreset = false, bool DesktopControls = false, bool CpuBoost = false, bool FanMode = false,
         bool Lossless = false, bool LibraryGame = false, bool Wifi = false, bool Bluetooth = false, bool OtherController = false,

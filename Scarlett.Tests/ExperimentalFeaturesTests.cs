@@ -41,6 +41,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.TrackpadPalmRejection,
                 ExperimentalFeature.MouseWheelSecondary,
                 ExperimentalFeature.EnhancedSleepOtherPcs,
+                ExperimentalFeature.WindowsPower,
             }, ExperimentalFeatures.All);
         }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Scarlett.Services;
 using Scarlett.Services.Power;
 using Xunit;
 
@@ -47,6 +48,14 @@ namespace Scarlett.Tests
             Assert.False(WindowsPowerRules.TakesModes(1)); // high performance
             Assert.False(WindowsPowerRules.TakesModes(0)); // power saver
             Assert.True(WindowsPowerRules.TakesModes(null));
+        }
+
+        [Fact]
+        public void OnlyTheExperimentalChannelHasItAndOnlyWithPowerControl()
+        {
+            Assert.True(WindowsPowerRules.Offered(powerControl: true, UpdateChannel.Experimental));
+            Assert.False(WindowsPowerRules.Offered(powerControl: true, UpdateChannel.Stable));
+            Assert.False(WindowsPowerRules.Offered(powerControl: false, UpdateChannel.Experimental));
         }
 
         [Fact]

@@ -118,7 +118,7 @@ namespace Scarlett.Surfaces
             rows.Add(CpuBoostRow());
             if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal) rows.Add(FanModeRow(thermal));
             if (Services.Devices.Handheld.Current.ChargeLimit is { } charge) rows.Add(ChargeLimitRow(charge));
-            rows.AddRange(WindowsPowerRows());
+            if (WindowsPower.Offered) rows.AddRange(WindowsPowerRows());
             return rows.ToArray();
         }
 
