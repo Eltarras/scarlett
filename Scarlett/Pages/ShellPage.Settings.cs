@@ -186,6 +186,8 @@ namespace Scarlett.Pages
                 // experimental features add (in-game menu rows, Quick access tiles, Home's lists) is laid out again.
                 case nameof(ScarlettSettingsData.UpdateChannel):
                     _ = UpdateChannelChangedAsync();
+                    PowerChannelChanged();
+                    Services.Updates.GameUpdates.FollowChannel();
                     RefreshGameMenuPerformance();
                     Rebuild();
                     break;
@@ -193,6 +195,21 @@ namespace Scarlett.Pages
                     _controlSwitchFlow.ScheduleLivingRoomPowerHandBack();
                     break;
             }
+        }
+
+        /// <summary>
+        /// After a change of update channel: power limits boost on Experimental only. The limit in force is worked out and
+        /// written again at once, so on Stable it is level straight away and the power levels have their own watts back. On
+        /// Experimental the player is told that limits boost now, and where to stop it.
+        /// </summary>
+        private void PowerChannelChanged()
+        {
+            PowerService.Reapply();
+            bool renew = PowerService.HelperNeedsRenewal;
+            if (!PowerBoost.Offered(ExperimentalFeatures.Channel) || SettingsStore.Data.StopBoosting || !PowerService.ScarlettControl
+                || !(PowerService.CanBoost || renew)) return;
+            string path = SettingsPlaces.Path(SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("Performance")), L10n.Get("StopBoosting"));
+            ShowToast(L10n.Get("UpdateBoostTitle") + " · " + (renew ? L10n.Get("UpdateBoostHelper") : L10n.Format("UpdateBoostLater0", path)));
         }
 
         /// <summary>After a change of update channel: GitHub is asked again at once, and the update dot and Settings follow.</summary>

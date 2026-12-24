@@ -69,11 +69,12 @@ namespace Scarlett.Surfaces
         /// </summary>
         public const string LosslessTile = "lossless";
         /// <summary>
-        /// Tiles the Command Center board offers to add (not on it as it comes, CommandCenterBoard.Default): the screen's
+        /// Tiles the Command Center board offers to add (not on it as it comes, CommandCenterBoard.Default, but for Stop
+        /// boosting, which comes under Power): the screen's
         /// resolution and RSR's sharpness, the power drawn now (a readout), CPU boost, the fan mode, the charge limit and
         /// where the performance overlay sits. Each does what its settings row does.
         /// </summary>
-        public const string ResolutionTile = "res", RsrSharpnessTile = "sharp", PowerDrawTile = "draw", CpuBoostTile = "boost",
+        public const string ResolutionTile = "res", StopBoostingTile = "stopboost", RsrSharpnessTile = "sharp", PowerDrawTile = "draw", CpuBoostTile = "boost",
             FanModeTile = "fan", ChargeLimitTile = "charge", OverlayPositionTile = "ovpos";
         /// <summary>
         /// The card's Connections tiles, in place of Windows' quick settings, which Xbox mode doesn't have: Wi-Fi and
@@ -751,10 +752,11 @@ namespace Scarlett.Surfaces
     /// <param name="Microphone">Windows has a default recording device (or Command Center hasn't reported yet).</param>
     /// <param name="Capture">Windows' own recorder can be used: its captures aren't turned off (GameCapture.Available).</param>
     /// <param name="Discord">The player's Discord app is installed (DiscordClient.Installed).</param>
+    /// <param name="StopBoosting">The power limits can boost here, so it can be stopped (PowerService.CanBoost).</param>
     internal sealed record GameMenuDevice(bool Power, bool LivingRoom, bool Rsr, bool Fsr4, bool FrameGen,
         bool FrameLimit = false, bool GamePreset = false, bool DesktopControls = false, bool CpuBoost = false, bool FanMode = false,
         bool Lossless = false, bool LibraryGame = false, bool Wifi = false, bool Bluetooth = false, bool OtherController = false,
-        bool Microphone = false, bool Capture = false, bool Discord = false);
+        bool Microphone = false, bool Capture = false, bool Discord = false, bool StopBoosting = false);
 
     /// <summary>
     /// Where the menu is open (<see cref="GameMenuViewModel.Context"/>), whether over a library game, whether over a
@@ -913,6 +915,8 @@ namespace Scarlett.Surfaces
             Tile(GameMenuViewModel.DiscordMuteTile, TileCategory.Discord, 2700, c => c.Card && c.Device.Discord),
             Tile(GameMenuViewModel.DiscordDeafenTile, TileCategory.Discord, 2800, c => c.Card && c.Device.Discord),
             Tile(GameMenuViewModel.DiscordOverlayTile, TileCategory.Discord, 2900, c => c.Beside && c.Device.Discord),
+            // The power limits without their boost: on the card only, on the board as it comes.
+            Tile(GameMenuViewModel.StopBoostingTile, TileCategory.Performance, 3000, c => c.Card && c.Device.Power && c.Device.StopBoosting),
         };
 
         private static GameMenuEntry<GameMenuTile, GameMenuTileContext> Tile(string id, TileCategory category, int order, Func<GameMenuTileContext, bool>? visible = null,

@@ -192,6 +192,8 @@ namespace Scarlett
             HomeGameHold.Start(DispatcherQueue, () => ShellPageControl.GameMenuOverGame, () => ShellPageControl.LaunchUnderWay);
             // Where the graphics driver needs it (the Legion Go 2), AMD Software's background is up before it's asked for.
             AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay);
+            StartPreloading();
+            DiscordPresence.Start(DispatcherQueue);
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;
             AppWindow.Closing += (_, args) =>
@@ -266,7 +268,11 @@ namespace Scarlett
             Run("the back buttons", () => BackButtonRemapApplier.Start(DispatcherQueue, DeviceButtonContext));
             Run("the external controller switch", ExternalControllerSwitch.StartHeld);
             Run("AMD Software's service", () => AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay));
+            Run("the launchers' preloading", StartPreloading);
         }
+
+        private void StartPreloading() =>
+            PreloadLaunchers.Start(DispatcherQueue, () => ShellPageControl.LaunchUnderWay, () => ShellPageControl.LeftAlone(PreloadRules.Quiet));
 
         /// <summary>A sleep begins (<see cref="App.CloseGameMenuForSleep"/>).</summary>
         internal (Game Game, IntPtr Window)? CloseGameMenuForSleep() => ShellPageControl.CloseGameMenuForSleep();
@@ -931,6 +937,7 @@ namespace Scarlett
             _desktopControls.Dispose();
             PointerHider.Stop();
             HomeGameHold.Stop(); // a game held behind Scarlett goes on
+            DiscordPresence.Stop();
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
             _behindRecheck?.Stop();
             _recordWaitTimer?.Stop();
