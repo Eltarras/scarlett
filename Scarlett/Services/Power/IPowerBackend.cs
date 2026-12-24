@@ -80,6 +80,12 @@ namespace Scarlett.Services.Power
         /// </summary>
         Task PendingWrite => Task.CompletedTask;
 
+        /// <summary>
+        /// Scarlett closes: the limit it leaves in force no longer boosts. Nothing by default; on a Legion Go the helper does
+        /// it by itself, seconds after Scarlett is gone (LegionHelperProtocol.LevelAfterSeconds).
+        /// </summary>
+        Task TakeBoostOff() => Task.CompletedTask;
+
         /// <summary>Give the limits back to the firmware or the maker's software.</summary>
         void Restore();
 
