@@ -126,9 +126,9 @@ use Settings → Updates and about → Troubleshooting → Report a problem.
   installed with an update due. Steam is still never restarted while a Steam game runs or is suspended, and now also not
   while Scarlett is starting a game. Not tried on a handheld yet.
 
-- **Power limits boost for a short while, based on the maker's own software, with Stop boosting to turn that off.** Until
-  now Scarlett held the chip exactly at its limit. Now it may use more for up to about two minutes and then settles at the
-  limit, so games can load faster. It also uses more battery, and the handheld can get warmer and louder meanwhile; the
+- **Power limits boost for a short while, based on the maker's own software, with Stop boosting to turn that off.** The
+  chip may now go above its limit for up to about two minutes before it settles there, so games can load faster. Until now
+  Scarlett held it exactly at the limit. It also uses more battery, and the handheld can get warmer and louder meanwhile; the
   overlay can show 20 W on a 7 W limit. The Power tile says how high a limit boosts. **Stop boosting** is in Settings →
   Performance, on Command Center and in each game's preset, and holds the chip at the limit as before. **Boost limits**,
   under it in Settings, sets how far each level may go. Dynamic and Battery life never boost. Scarlett tells you once
@@ -145,9 +145,9 @@ use Settings → Updates and about → Troubleshooting → Report a problem.
   yet**, above the power levels in Settings → Performance and on Command Center: press it to update. Not tried plugged in
   yet.
 
-- **ROG Ally: Turbo uses more power when plugged in, as in Armoury Crate, and the ROG Xbox Ally's levels are lower.** Turbo
-  was 25 W on battery and on the charger. Plugged in it is now 30 W on the ROG Ally and ROG Ally X, and 35 W on the ROG
-  Xbox Ally X and Xbox Ally X20. Games run faster there, and the handheld gets warmer and louder. **On the ROG Xbox Ally,
+- **ROG Ally: Turbo uses more power when plugged in, as in Armoury Crate, and the ROG Xbox Ally's levels are lower.** Plugged
+  in, Turbo is now 30 W on the ROG Ally and ROG Ally X, and 35 W on the ROG Xbox Ally X and Xbox Ally X20. It was 25 W,
+  which it still is on battery. Games run faster there, and the handheld gets warmer and louder. **On the ROG Xbox Ally,
   Silent, Performance and Turbo are now 6, 15 and 20 W instead of 13, 17 and 20 W:** if a game runs slower on Silent after
   the update, choose Performance, or set the level's watts in Settings → Performance. A level you set yourself stays as it
   is. The numbers are published ones, not read by us, and none of this was tried on an Ally yet.
