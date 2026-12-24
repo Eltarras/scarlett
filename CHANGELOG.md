@@ -5,6 +5,21 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: places where a mouse click or a key did nothing, or the wrong thing.**
+  - The questions over the in-game menu (Close game, Restart, Shut down) can be answered with a click.
+  - With a Quick Resume card chosen on Home, a click on Resume opens that game. It opened the one chosen in the row.
+  - A key held down no longer presses again and again, except the arrows. A held Enter could open a page and then press
+    what was on it.
+  - The screenshot viewer can be left and moved through with a click, and so can the key picker's two pages, the
+    Welcome tour's Next, and a launcher that waits behind the loading screen.
+  - Older chat messages load with the mouse wheel. Downloads no longer jumps back to the chosen row while you scroll.
+  - Enter saves in the text pages (launch options, names, keys). A click anywhere on a search field lets you type in it.
+  - A double click opens a game's tile; the second click was lost. In Settings and Options a double click acts on the row
+    you clicked: the list moved after the first click, and the second could change another setting.
+
+  Tried in Windows with a mouse and a keyboard, but not the chat, Downloads, the tour, the key picker or a waiting
+  launcher.
+
 - **ROG Ally: give the buttons back to Armoury Crate.** With Armoury Crate in control of performance, Scarlett still
   wrote its own button mapping to the controller, so the back paddles and buttons did what Scarlett has for them
   rather than what was set in Armoury Crate. That stays the default, and Settings → Controller now has **Button

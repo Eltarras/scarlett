@@ -525,11 +525,11 @@
                 <Grid x:Name="MediaVideoHost"/>
             </Grid>
             <StackPanel x:Name="MediaHints" Orientation="Horizontal" Spacing="18">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel x:Name="MediaStepHint" Orientation="Horizontal" Spacing="8">
                     <Border Style="{StaticResource PillGlyph}"><TextBlock Text="◂ ▸" Style="{StaticResource GlyphText}"/></Border>
                     <TextBlock x:Uid="ShellPagePreviousNext" Style="{StaticResource HintText}"/>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel x:Name="MediaCloseHint" Orientation="Horizontal" Spacing="8" Background="Transparent">
                     <Border x:Name="GpCloseGlyphHost" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="GpCloseGlyph" Text="B" Style="{StaticResource GlyphText}"/></Border>
                     <TextBlock x:Uid="ShellPageClose" Style="{StaticResource HintText}"/>
                 </StackPanel>
