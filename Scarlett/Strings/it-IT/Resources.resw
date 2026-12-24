@@ -8397,7 +8397,7 @@ Menu · M    View · V</value>
     <value>Rifiuto del palmo di Scarlett (sperimentale)</value>
   </data>
   <data name="TrackpadPalmRejectionDescription" xml:space="preserve">
-    <value>Il rifiuto del palmo di Windows è disattivato mentre Scarlett è in esecuzione e torna alla chiusura. Quello di Scarlett non blocca ancora nulla: annota solo nel suo registro quali tocchi avrebbe ignorato e perché. Mai in quale punto del touchpad.</value>
+    <value>Il rifiuto del palmo di Windows è disattivato mentre sono attivi i controlli desktop o i controlli mouse di un gioco, e poi torna. Quello di Scarlett non blocca ancora nulla: annota solo nel suo registro quali tocchi avrebbe ignorato e perché. Mai in quale punto del touchpad.</value>
   </data>
   <data name="LegionTouchpadNote" xml:space="preserve">
     <value>Sperimentale su questo dispositivo. Segue il protocollo documentato da progetti open source e non è ancora stato provato su una Legion Go.</value>

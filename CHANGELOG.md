@@ -602,6 +602,12 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   default on the Experimental channel; turn it off under **Settings → Controller → Adjust vibration and touchpad → Palm
   rejection by Scarlett**. Not tried on a handheld yet.
 
+- **Windows' own palm rejection stays on where Scarlett has nothing to put in its place (Legion Go 2, experimental).** It is
+  now off only while desktop controls or a game's mouse controls are on, since those send key presses. On Scarlett's own
+  screens and in other games it stays as you set it in Windows. Before, it was off for as long as Scarlett ran. The palm
+  rejection log also says more: which touches a rule nearly held, and what the right stick and A, B, X, Y did before and
+  during each touch. Not tried on a handheld yet.
+
 - **Scarlett can rest while you play.** With Settings → In game → **Rest while playing (experimental)** on, once a
   game has been on screen for 30 seconds Scarlett lets go of the pictures on Home, game pages and Friends and gives
   back memory it isn't using, leaving more for the game. Everything keeps running: buttons, power, sleep, the overlay

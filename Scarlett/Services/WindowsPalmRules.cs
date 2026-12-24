@@ -9,6 +9,12 @@ namespace Scarlett.Services
         // Windows has five values: 0 "most sensitive" to 4 "least sensitive" (TOUCHPAD_SENSITIVITY_LEVEL).
         internal const int Off = 0, Highest = 4;
 
+        /// <summary>
+        /// Off only while desktop controls (or a game's mouse controls) are on: they send the keys it follows. Everywhere
+        /// else it stays as the player has it, since Scarlett's own holds nothing back yet (PalmWatch).
+        /// </summary>
+        internal static bool OffNow(bool chosen, bool offered, bool desktopControls) => chosen && offered && desktopControls;
+
         /// <param name="off">Scarlett wants it off now.</param>
         /// <param name="current">What Windows has.</param>
         /// <param name="kept">The player's own value, noted when Scarlett switched it off; null: nothing noted.</param>
