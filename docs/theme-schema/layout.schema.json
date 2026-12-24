@@ -865,6 +865,13 @@
               "showFocusTitle": {
                 "type": "boolean"
               },
+              "quickResumeLabels": {
+                "enum": [
+                  "top",
+                  "bottom",
+                  "hidden"
+                ]
+              },
               "spacing": {
                 "$ref": "#/definitions/number"
               },
@@ -920,6 +927,7 @@
                 "tileAlign",
                 "focusAnchor",
                 "showFocusTitle",
+                "quickResumeLabels",
                 "spacing",
                 "previous",
                 "next",
@@ -1563,6 +1571,14 @@
             "properties": {
               "name": {
                 "$ref": "#/definitions/part"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              },
+              "showLabel": {
+                "type": "boolean"
               }
             },
             "propertyNames": {
@@ -1590,7 +1606,9 @@
                 "right",
                 "back",
                 "focus",
-                "name"
+                "name",
+                "limit",
+                "showLabel"
               ]
             }
           }
@@ -1912,6 +1930,9 @@
         "home.quick-resume.open",
         "home.quick-resume.close",
         "home.quick-resume.suspend",
+        "home.media.previous",
+        "home.media.next",
+        "home.media.open",
         "library.section.previous",
         "library.section.next",
         "library.section.select",
@@ -1937,6 +1958,7 @@
         "gamepage.primary",
         "gamepage.options",
         "gamepage.store",
+        "gamepage.update",
         "gamepage.download.pause",
         "gamepage.download.cancel",
         "gamepage.activate",
@@ -2004,6 +2026,9 @@
         "On home.",
         "On home.",
         "On home.",
+        "On home.",
+        "On home.",
+        "On home.",
         "On library.",
         "On library.",
         "On library.",
@@ -2026,6 +2051,7 @@
         "On friends.",
         "On friends.",
         "On friends.",
+        "On game-page, media-viewer.",
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
@@ -2099,6 +2125,7 @@
         "home.hero.friends",
         "home.hero.buttons",
         "home.hero.stats",
+        "home.hero.media",
         "home.quickResume.strip",
         "home.jumpLabel",
         "home.empty",
@@ -2150,6 +2177,7 @@
         "On shell.",
         "On shell.",
         "On shell.",
+        "On home.",
         "On home.",
         "On home.",
         "On home.",

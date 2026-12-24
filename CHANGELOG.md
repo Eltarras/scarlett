@@ -13,6 +13,122 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   screen when you pick up a controller. In Xbox mode there is no window. For now a double click opens the game's page in
   full screen; playing from the window itself comes next. Only on the Experimental channel and with the Living-room PC
   profile.
+=======
+
+- **Experimental channel: Enhanced sleep on other handhelds and laptops.** Until now it was only there on the ROG Ally,
+  Xbox Ally and Legion Go. With **Settings → Sleep → Enhanced sleep** on, choosing Sleep in Scarlett's menus, or leaving
+  the device alone for the time you set, suspends your games before the device sleeps. After waking, the game you were
+  playing comes back with your first press. The power button, the lid and Windows' own sleep timer work as before. When
+  one of them puts the device to sleep, Scarlett suspends your games as well if there is time. Windows doesn't wait for
+  that, so a game may now and then sleep without it, as before. Download mode and Hibernate aren't offered there; while
+  Scarlett downloads something, the time you set doesn't put the device to sleep. It is off until you turn it on, not
+  offered on living-room PCs, and not tried on a real device yet. Nothing changes on the Allys and the Legion Go.
+
+- **The power button no longer stays dead when Scarlett is gone.** With Enhanced sleep on, Windows is told to leave the
+  power button to Scarlett. If Scarlett was ended completely in Task Manager, or the device lost power, the button did
+  nothing until Scarlett was started again. A small hidden Windows task now gives the button back to Windows with the
+  settings from before, right away, or at the next sign-in after a power loss. It needs no administrator approval, uses
+  about 9 MB of memory, and is only there while Scarlett handles the power button. The Hibernate setting's times go
+  back the same way. An update or uninstall can no longer leave the button with a Scarlett that is closing, and "Do
+  nothing" for the power button is kept if you chose it yourself after Enhanced sleep was last on. Not tried on a
+  handheld yet.
+
+- **Hibernate says what to expect, and when it went wrong.** While a device hibernates, its screen is black and the power
+  button does nothing for a while, which can look like a dead device. The Hibernate setting and its setup page now say
+  so, and the sleep screen says "Hibernates in about 1 min" when it is that soon. If the device couldn't come back from
+  hibernate and Windows started fresh, Scarlett tells you at the next start and turns Hibernate off. You can turn it on
+  again right there. Not tried on a handheld yet.
+
+- **More of Scarlett works from the keyboard.**
+  - Pages with a text box start in it when you use a keyboard, so the first letters no longer act as buttons. Esc leaves the
+    box, and the touch keyboard stays away while you use a real one.
+  - Page Up, Page Down, Home and End move through lists; Home and End also work in the Library. Ctrl+F searches.
+  - Ctrl+Shift+M opens the menu on a handheld too, as on a living-room PC. Scarlett takes that shortcut from other programs
+    while it runs, for example from one that mutes a call with it.
+  - Holding Esc skips the Welcome tour. Holding V and M for three seconds opens the recovery panel, as View and Menu do on
+    a controller.
+  - Enter confirms the SteamGridDB key and Epic's code.
+
+- **The mouse works everywhere in Scarlett.** Before, much of it needed a controller or the keyboard.
+  - On a living-room PC, pointing at a game, a row or a setting chooses it, and one click opens it. Nothing scrolls or
+    grows under the pointer. On a handheld a click still chooses first, since the trackpad is part of the controller.
+  - A right click opens a game's options. The button on the mouse's side goes back, in setup too.
+  - Button hints can be clicked, sliders can be dragged, and a click on the left or right half of a value steps it. On a
+    handheld sliders and values answer only in the row you have chosen.
+  - The wheel moves Home's row, and scrolls the page over a sideways shelf in Game Pass and the Store.
+
+  Touch and the controller work as before. Tried in Windows with a mouse on Home, the Library, a game's page, Options and
+  Settings; not in Game Pass, the Store, setup or the tour.
+
+- **Button hints follow what you use.** Press a key and they show keys: Enter, Esc, Q and E instead of A, B, LB and RB. Use
+  the controller and its buttons are back, Xbox or PlayStation as before. On a living-room PC the mouse brings the keys
+  too; on a handheld it doesn't, since the trackpad is part of the controller there. Hints change in place, so a question
+  over a game no longer closes when they do. Tried in Windows with a mouse and a keyboard, not with a real controller yet.
+
+- **The mouse wheel as a secondary function (experimental).** In a controller map, a button's secondary function can now be
+  **Wheel up** or **Wheel down**: hold the paddle set to Secondary function and press the button, a bumper or a trigger for
+  example. One notch per press, and it goes on while you hold it. It works in games and on the desktop, not in games with
+  anti-cheat. On the ROG Ally models with paddle remapping, the triggers are now also kept from the game while the paddle
+  is held, like the other buttons; if you press both at the same moment a short pull can still get through. For that
+  Scarlett changes what the triggers send, and changes it back when you let the paddle go, when it closes or crashes, and
+  after a sleep. Turn it off with **Hide the buttons' own press from the game** on a paddle's page. Neither the wheel nor
+  keeping the triggers back is tried on a handheld yet. Suggested by Online on Discord.
+
+- **Fixed: places where a mouse click or a key did nothing, or the wrong thing.**
+  - The questions over the in-game menu (Close game, Restart, Shut down) can be answered with a click.
+  - With a Quick Resume card chosen on Home, a click on Resume opens that game. It opened the one chosen in the row.
+  - A key held down no longer presses again and again, except the arrows. A held Enter could open a page and then press
+    what was on it.
+  - The screenshot viewer can be left and moved through with a click, and so can the key picker's two pages, the
+    Welcome tour's Next, and a launcher that waits behind the loading screen.
+  - Older chat messages load with the mouse wheel. Downloads no longer jumps back to the chosen row while you scroll.
+  - Enter saves in the text pages (launch options, names, keys). A click anywhere on a search field lets you type in it.
+  - A double click opens a game's tile; the second click was lost. In Settings and Options a double click acts on the row
+    you clicked: the list moved after the first click, and the second could change another setting.
+
+  Tried in Windows with a mouse and a keyboard, but not the chat, Downloads, the tour, the key picker or a waiting
+  launcher.
+
+- **ROG Ally: give the buttons back to Armoury Crate.** With Armoury Crate in control of performance, Scarlett still
+  wrote its own button mapping to the controller, so the back paddles and buttons did what Scarlett has for them
+  rather than what was set in Armoury Crate. That stays the default, and Settings → Controller now has **Button
+  control**, where you can choose Armoury Crate instead. Scarlett then no longer sets the controller up: no buttons,
+  paddles, triggers, stick dead zones or vibration. Its controller maps, per-game maps, paddle keys and secondary
+  functions do nothing meanwhile, the pages say so, and everything is kept for when you switch back. Choosing Armoury
+  Crate puts the controller's own mapping back once. If your Armoury Crate layout isn't there straight away, start a
+  game or switch Control mode in its Command Center, or restart the device. While Scarlett has performance control,
+  Armoury Crate is off and the buttons are Scarlett's. First-run setup asks this too when you keep Armoury Crate in
+  control. Also, Scarlett no longer changes the buttons before first-run setup is finished, and saving a setting no
+  longer sends it everything again. Not tried on a handheld yet.
+
+- **Lossless Scaling: LSFG 4.** With Lossless Scaling 3.3 or later, Scarlett keeps the LSFG version you chose there:
+  changing frame generation no longer puts LSFG 4 back to 3. The in-game menu's Lossless Scaling card has a new row,
+  **LSFG version**, and the Command Center tile shows the version ("LSFG 4 · 2×") and goes on to the other one after 4×.
+  LSFG 3 stays the default. The version is kept while frame generation is off. With an older Lossless Scaling the
+  choice isn't shown, and where it has never been opened the card says to open it once. A game with its own Lossless
+  Scaling profile now has that profile changed, not the Default one, and only when you choose something for that game:
+  when it starts, its profile stays as you set it, adaptive too. Not tried on a handheld yet.
+
+- **Games: see which ones have an update, and update them from Scarlett.** Library has a new **Updates** row with the
+  games Steam, Epic and Windows have an update for: update one, all of them, or skip a version. Covers with an update
+  carry a mark, and where a game can't start without it, Play on its page says **Update**, and A opens that page even
+  when it is set to start games. Updates run in Library →
+  Downloads, never while the game is open or suspended; Scarlett offers to close it first, and says when it is ready
+  rather than starting it. Epic is asked once a day on the charger, or with **Check now**, and never while you play.
+  Steam can take days to notice an update. Games from GOG, Ubisoft, EA and Battle.net are still updated by their own
+  launchers. Not tried with real updates or on a handheld yet.
+
+- **Fixed: download mode could stop in the middle of a Steam download.** With a Steam game suspended, two questions
+  Steam didn't answer, even minutes apart on slow Wi-Fi, made Scarlett think Steam was holding the download back. The
+  device went to sleep with the download half done. A missed answer no longer counts. When Steam really holds a download
+  back for a suspended game, Scarlett asks it to go on before it lets the device sleep, and asks again after a sleep.
+  Seen on a Legion Go 2; the fix is not tried on a handheld yet.
+
+- **Dynamic after a resume: fewer watts while the game wakes up (experimental, like Dynamic).** On a Legion Go 2, a
+  resumed game started from its own saved limit of 24 W and went up to 29 W for the stutters of waking up, although 13 W
+  held its 30 fps soon after. A game resumed from Quick Resume or sleep now starts from the last limit that held its
+  target for half a minute, and for the first ten seconds it isn't raised while the graphics chip has room. If you change
+  its limit or target, or start the game anew, it starts from the saved limit as before. Not tried on a handheld yet.
 
 - **Fixed: B didn't cancel download mode over a game.** The download screen says "B Cancel", but with a game in front
   Scarlett wasn't reading the controller at that moment, so only the power button worked. Not tried on a handheld yet.
@@ -28,15 +144,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Fixed: a Legion Go 2's trackpad could stay off after a sleep.** Scarlett switches it off while the sleep screen is
   up. After a wake it tried only once to switch it on again, at a moment when the controller didn't take it yet. Now it
   keeps trying for over a minute. Tried on a Legion Go 2.
-
-- **Quicker trackpad on the Legion Go 2 (experimental).** Windows leaves out the first tenth of a second of every stroke on
-  the Go 2's trackpad, so most quick flicks moved nothing. With this on, Scarlett sends the movement Windows leaves out,
-  and stops as soon as Windows moves the pointer itself. Taps and two-finger scrolling stay as they are. It works over
-  Scarlett's own screens and while desktop controls are on, never in other games, never while a game with anti-cheat is
-  running, and not over programs that run as administrator. It is on by default on the Experimental channel; turn it off
-  under **Settings → Controller → Adjust vibration and touchpad → Quicker trackpad**. It needs Windows' "Enhance pointer
-  precision" on, as it is unless you changed it, and does nothing at very slow or very different touchpad and mouse
-  speeds. Tried on a Legion Go 2.
 
 - **Fixed: a button pressed in the middle of a trackpad stroke took the pointer away.** A press, LB or RB for example,
   works as before, but the pointer stays while the finger is moving. A pointer that comes back is also never at the very
@@ -110,6 +217,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   never loaded before; that is fixed too. By [ibanezbass](https://github.com/ibanezbass) in
   [#393](https://github.com/Eltarras/scarlett/pull/393).
 
+- **Living-room PC: change the microphone from Quick settings.** An audio input row sits under the audio output's and works
+  the same way: Left and Right switch the device, A opens Windows' sound settings. Not tried by us on a device yet. By
+  [ibanezbass](https://github.com/ibanezbass) in [#456](https://github.com/Eltarras/scarlett/pull/456).
 - **Frame counter: the setup works where Windows restricts PowerShell, and says why when it fails.** Set up frame
   counter could ask for administrator approval and then fail with "Windows didn't give your account access to the
   graphics events", whatever had really gone wrong. Scarlett sent the approved command compressed. Microsoft Defender
@@ -421,6 +531,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   one on a desktop PC, and the new row has not been tried on a PC yet. Game Bar opening on the Xbox button was reported
   by heksesang and mirotaro on Discord, and in report SR-W9ALH.
 
+- **Fixed: Quick Resume with a game that has no window yet.** When a game was frozen while it was still starting, for
+  example as the device went to sleep, and Windows refused to freeze or wake the game itself, its launcher or crash
+  handler was enough for Scarlett. The game could then stay frozen with nothing left in Quick Resume to wake it, or keep
+  running unseen. Such a game is now frozen and woken as a whole, or not at all. Found by reading the code, not reported
+  by anyone, and not tried on a handheld yet.
+
 - **Fixed: the screen could stay dark after a power cut in download mode.** With the screen dark, Scarlett keeps your
   brightness in a small file, and a power cut could leave that file empty. The next start then set nothing. It now sets
   50 % when the screen is dark and its brightness is lost, and the file is safely on the disk before the screen goes
@@ -498,6 +614,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   started. Reported by [kyleconrad](https://github.com/kyleconrad) in
   [#337](https://github.com/Eltarras/scarlett/issues/337).
 
+- **Themes: Home's Quick Resume labels can go below the tiles, or away.** `"quickResumeLabels"` on the Home carousel
+  puts "Quick Resume" and "Jump back in" above the tiles (`"top"`, as before), below them (`"bottom"`), or leaves them
+  out (`"hidden"`); the badge on a suspended or running game stays. Below the tiles, the row hangs from its top edge,
+  and the labels also stay clear of the focused game's title. The theme checker knows the option. Not yet tried on a
+  device. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
+  ([#332](https://github.com/Eltarras/scarlett/pull/332)).
+
 - **Themes: Home's carousel can keep the focused tile in one place and show its title.** A layout can set
   `"focusAnchor"` on the Home carousel (a column from 0 to 10, counted from the left) so the row scrolls under a
   focused tile that stays put, and `"showFocusTitle": true` to show the focused game's name beside its tile, as on a
@@ -505,15 +628,56 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   options. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
   ([#331](https://github.com/Eltarras/scarlett/pull/331)).
 
+- **Themes: Home can show the selected game's screenshots and trailers.** A layout can place `home.hero.media`, a
+  strip that shows them a moment after you stop on a game: Left and Right move along it, A opens one full screen.
+  `"limit"` sets how many it shows (1 to 20, 8 without it) and `"showLabel": false` hides its heading. It only shows
+  what Scarlett already has, so for some games it stays hidden until you have opened their page once. The theme
+  checker knows it. Themes without it look and work as before. Not yet tried on a device. Contributed by
+  [trubus155-bit](https://github.com/trubus155-bit) ([#333](https://github.com/Eltarras/scarlett/pull/333)).
+
 - **The on-screen keyboard still opens when its shortcut is pressed twice with a back paddle held.** With the keyboard
   set as a button's secondary function, it opens once the paddle is let go. Nothing shows until then, and pressing the
   button again while still holding the paddle quietly took the request back, so no keyboard came. Now a second press
   keeps it. This came up while looking into a report by Don_Mystery on Discord that secondary functions often don't
   work in games; whether it is what happened there isn't known yet. Not tried on a device yet.
 
+- **Fixed: Refresh library now shows games you just got on Steam or Epic.** It looked only for installed games, so a new
+  game you hadn't installed could stay missing from All games for a while. Not tried on a device yet. By
+  [EddyArellanes](https://github.com/EddyArellanes) in [#457](https://github.com/Eltarras/scarlett/pull/457).
+- **Small improvements to Home, the Store and Quick Resume.** Not tried on a handheld yet.
+  - A game that has been suspended for two days or more shows it in days ("Suspended 17 days ago"), not in hours.
+  - Options says Resume for a suspended game, as Home does. It said Play.
+  - The Store shows a spinner while it loads, like Game Pass. It showed only a line of text.
+  - The icons, clock and battery at the top of Home are easier to read over light art: it is slightly darker behind them.
+- **Fixed: a game's resume could take away the next one's Quick Resume screen.** It happened when the first game took
+  very long, its screen was closed with a press, and another game was resumed meanwhile. Not tried on a handheld yet.
+- **Fixed: Home and the Quick Resume screen could show a suspended game's picture from an earlier time.** The new
+  picture has the old one's name, and the old one was still in memory. Not tried on a handheld yet.
+- **Report a problem: the line you add is always the line that is sent.** A line added right before Send could be left
+  out, and one added while the report was being sent showed as if it had gone along.
+
 ### Experimental channel
 
 Only on with Settings → Updates and about → Update channel set to Experimental.
+
+- **Quicker trackpad on the Legion Go 2 (experimental).** Windows leaves out the first tenth of a second of every stroke on
+  the Go 2's trackpad, so most quick flicks moved nothing. With this on, Scarlett sends the movement Windows leaves out,
+  and stops as soon as Windows moves the pointer itself. Taps and two-finger scrolling stay as they are. It works over
+  Scarlett's own screens and while desktop controls are on, never in other games, never while a game with anti-cheat is
+  running, and not over programs that run as administrator. It is on by default on the Experimental channel; turn it off
+  under **Settings → Controller → Adjust vibration and touchpad → Quicker trackpad**. It needs Windows' "Enhance pointer
+  precision" on, as it is unless you changed it, and does nothing at very slow or very different touchpad and mouse
+  speeds. Tried on a Legion Go 2.
+
+- **Palm rejection on the Legion Go 2's trackpad (experimental), counting only.** Windows' own palm rejection is off while
+  desktop controls or a game's mouse controls are on, since those send key presses and it can ignore the trackpad after
+  one. On Scarlett's own screens and in other games it stays as you set it in Windows. Your setting comes back when
+  Scarlett closes, also after a crash. Scarlett's own rejection holds nothing back yet. It writes to its log, at most once a
+  minute, which touches it would have ignored and why: the right stick or A, B, X, Y in use, the edge of the trackpad, or
+  the trackpad itself calling it a palm. It also notes which touches a rule nearly held, and what the right stick and
+  A, B, X, Y did before and during each touch. The log says how long and how far a finger went, never where. On by default
+  on the Experimental channel; turn it off under **Settings → Controller → Adjust vibration and touchpad → Palm rejection by
+  Scarlett**. Not tried on a handheld yet.
 
 - **Scarlett can rest while you play.** With Settings → In game → **Rest while playing (experimental)** on, once a
   game has been on screen for 30 seconds Scarlett lets go of the pictures on Home, game pages and Friends and gives
@@ -526,6 +690,60 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   Lenovo's package is downloaded, checked and unpacked first, and your driver copied, before anything is deleted. If the
   fresh one doesn't work, your copy goes back at once. Scarlett says beforehand what the screen may do and what to do if
   the picture stays away. Not tried on a handheld yet.
+
+- **Show what you play on Discord.** Your Discord profile can show the game you play from Scarlett, also when Discord
+  doesn't know it by itself, such as an emulated game: its name, where it comes from and how long you have played. It is
+  off until you say yes. Scarlett asks once, on Home, after you have played a game with Discord installed; Settings →
+  In game → Show what you play on Discord changes it at any time. Games Discord recognises by itself are left to
+  Discord, by its own public list, which Scarlett downloads at most once a week. It is taken back when the game closes
+  or goes into Quick Resume. Scarlett tells the Discord app on your device and doesn't sign in to Discord. Not tried
+  with Discord yet.
+
+- **Games can update by themselves while you charge (experimental, off until you turn it on).** On the charger, with nobody playing, on a connection that isn't paid
+  by use and with room on the drive, Scarlett installs updates of Steam games and of Epic games installed through it.
+  Starting a game or pulling the charger sets them aside. Steam's need Steam to be running. The power button lets them
+  finish with the screen off, as it does downloads. Turn it on in Settings → Library → **Update games automatically**,
+  or for one game in Options → **Automatic updates** → Always. A game that Steam is set to update only when you launch it is left
+  alone, unless you choose Always for it. Not tried with real updates or on a handheld yet.
+
+- **Play asks whether to continue a paused update.** An Epic update that is paused half-way, because the charger was
+  pulled, another game was started or you paused it, keeps its game from starting. Play now offers **Continue now** and
+  shows how much is left; the update then goes on, on battery too. The game isn't started by itself afterwards. Not tried
+  with real updates or on a handheld yet.
+
+- **Preload game launchers: the first game doesn't wait for them.** With Settings → Library → **Preload game launchers**
+  on, Scarlett starts Steam, Ubisoft Connect, the EA app and Battle.net quietly a while after it starts itself, one at
+  a time, once nobody presses anything; the Epic launcher and GOG Galaxy too where games start through them. Each can
+  be left out. It waits while a game runs or starts, while Scarlett downloads and when memory
+  is short, and for now it only does it on the charger. Launchers use memory while they run: Steam took 1.3 GB on a
+  Legion Go 2. One that opens a window goes behind Scarlett, and isn't started ahead again until you opened it yourself.
+  Scarlett never presses anything in a launcher and never closes one. Off by default. Not tried on a handheld yet.
+
+- **Power limits boost for a short while, based on the maker's own software, with Stop boosting to turn that off.** Until
+  now Scarlett held the chip exactly at its limit. Now it may use more for up to about two minutes and then settles at the
+  limit, so games can load faster. It also uses more battery, and the handheld can get warmer and louder meanwhile; the
+  overlay can show 20 W on a 7 W limit. The Power tile says how high a limit boosts. **Stop boosting** is in Settings →
+  Performance, on Command Center and in each game's preset, and holds the chip at the limit as before. **Boost limits**,
+  under it in Settings, sets how far each level may go. Dynamic and Battery life never boost. On a Legion Go it works
+  on battery only for now, and starts once Scarlett's helper is updated (one administrator prompt). Until then a line
+  says **Power limits don't boost yet**, above the power levels in Settings → Performance and on Command Center: press
+  it to update. Scarlett tells you when limits boost. **CPU boost** is a different setting, and its description now
+  says that it doesn't change your power limits. A level left as Lenovo has it then runs in Lenovo's own mode, so the
+  power button shows that mode's color. On the ROG Ally models the numbers are published ones, not read by us; the ROG
+  Xbox Ally doesn't boost until someone reads them. Not tried on a handheld yet.
+
+- **ROG Ally: Turbo uses more power when plugged in, as in Armoury Crate.** It was 25 W on battery and on the charger.
+  Plugged in it is now 30 W on the ROG Ally and ROG Ally X, and 35 W on the ROG Xbox Ally X and Xbox Ally X20. Games run
+  faster there, and the handheld gets warmer and louder. On the ROG Xbox Ally, Silent, Performance and Turbo are now 6,
+  15 and 20 W instead of 13, 17 and 20 W. A level you set yourself stays as it is. The numbers are published ones, not
+  read by us, and none of this was tried on an Ally yet.
+
+- **Quick launch: more power while a game starts.** With Settings → Performance → **Quick launch** on, a ROG Ally or
+  Legion Go runs at its Turbo level with CPU boost on from Play until the game is up, for two minutes at most. Then the
+  game's preset or your own settings are back. It never lowers a limit, and does nothing below 20 % battery, with
+  Battery life, or while Armoury Crate or Legion Space controls performance. A change you make meanwhile wins at once.
+  The fan can get louder during a launch, and a Legion Go's power button can change colour. Off by default. Not tried on
+  a handheld yet.
 
 - **Mouse controls, for games made for a mouse.** Each game has a new **Controls** choice in its options (≡), below its
   controller map in Settings → Controller, and in the in-game menu's controller pages: **Game's own** or **Mouse

@@ -76,6 +76,9 @@ namespace Scarlett.Pages
         /// <summary>≡ Options and what its rows open, which the header, the game page, Library → Achievements and Settings → Storage reach.</summary>
         private readonly GameOptionsPanels _gameOptions;
 
+        /// <summary>"Show the games you play on Discord?", asked once over Home.</summary>
+        private readonly DiscordPresenceQuestion _discordQuestion;
+
         /// <summary>The welcome tour, the surface stack's guide while it runs; the shell reaches it through the members below.</summary>
         private readonly WelcomeTourSurface _tour;
 
@@ -445,7 +448,7 @@ namespace Scarlett.Pages
 
         void IShellHost.ShowResumeTransition(Game game) => _resume.Show(game);
 
-        void IShellHost.HideResumeTransition(int delayMs) => _resume.Hide(delayMs);
+        void IShellHost.HideResumeTransition(string key, int delayMs) => _resume.Ended(key, delayMs);
 
         TimeSpan IShellHost.ResumeTransitionTime => ResumeTransition.Time;
 
@@ -490,6 +493,9 @@ namespace Scarlett.Pages
             if (!ThemePreview.Holds(PreviewGate.Install)) RunFpsSetup();
         }
 
+        // The switch asks the theme preview's gate itself.
+        void IShellHost.UpdatePowerHelper() => _controlSwitchFlow.SwitchControl(null);
+
         bool IShellHost.ShellVisible => Visibility == Visibility.Visible;
 
         FrameworkElement? IShellHost.TopPanel => _panels.Count > 0 ? _panels[^1] : null;
@@ -502,7 +508,7 @@ namespace Scarlett.Pages
 
         ISurface IShellHost.ShowingTab => ShowingTab;
 
-        bool IShellHost.ButtonHeld(PadButton button) => _input.IsHeld(button);
+        bool IShellHost.ButtonHeld(PadButton button) => _input.IsHeld(button) || (button == PadButton.B && KeyDownNow(Windows.System.VirtualKey.Escape));
 
         bool IShellHost.IsTabVisible(string id) => IsTabVisible(id);
 

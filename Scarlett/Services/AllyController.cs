@@ -27,7 +27,7 @@ namespace Scarlett.Services
         private const byte ReportId = AllyChipReports.ReportId, CodePage = AllyChipReports.CodePage;
         private const byte CmdCheckReady = 0x0A, CmdCheckUserCalSupport = 0x0E;
 
-        /// <summary>Buttons whose output can be changed (triggers can't be remapped by the chip).</summary>
+        /// <summary>Buttons whose output can be changed (not the triggers: see <see cref="AllyTriggerHold"/>).</summary>
         public static readonly HashSet<GamepadInputId> Remappable = AllyChipReports.Remappable;
 
         public static bool IsBackButton(GamepadInputId id) => id is GamepadInputId.BackLeft or GamepadInputId.BackRight;
@@ -61,10 +61,17 @@ namespace Scarlett.Services
         /// Write every pair whose mapping differs from what was last written (or all of them when force is set).
         /// Runs on the caller's thread; takes a few milliseconds. Returns false if the controller wasn't found.
         /// </summary>
-        public static bool Apply(Func<GamepadInputId, Output>? outputFor, TriggerRange? triggers = null, bool force = false, ChipFeel? feel = null)
+        /// <param name="heldTriggers">The stand-in keys LT and RT type instead of being triggers, 0 for one that stays itself.
+        /// Without it both are themselves, so any other write takes a hold off again (<see cref="AllyTriggerHold"/>).</param>
+        public static bool Apply(Func<GamepadInputId, Output>? outputFor, TriggerRange? triggers = null, bool force = false, ChipFeel? feel = null,
+            (int Left, int Right)? heldTriggers = null)
         {
             lock (_lock)
             {
+                // Armoury Crate has the buttons: a write asked for before that must not land after it.
+                if (_leftToMaker) return false;
+                // Taken back from Armoury Crate: whatever is on the chip is its own, in the mode it chose.
+                if (_takenBack) { _takenBack = false; _modeSet = false; force = true; }
                 if (force) { _written.Clear(); _writtenTriggers = null; ForgetFeel(); }
                 using var h = OpenConfig();
                 // Gone: it may come back reset, in its own mode.
@@ -72,6 +79,8 @@ namespace Scarlett.Services
                 if (!Ready(h)) { DebugLogger.Log("[Ally] controller never answered ready"); return false; }
                 var wanted = outputFor == null ? new List<KeyValuePair<byte, AllyChipWrites.PairMapping>>()
                     : AllyChipReports.Wanted(id => { var o = outputFor(id); return (o.Pad, o.Key); });
+                if (outputFor != null && Held.For(heldTriggers is { } keys ? AllyChipReports.Triggers(keys.Left, keys.Right) : null) is { } pairOfTriggers)
+                    wanted.Add(new(AllyTriggerHold.Pair, pairOfTriggers));
                 // The mode only goes with a mapping of Scarlett's: with outputFor null another app has the buttons.
                 var plan = AllyChipWrites.For(_modeSet || outputFor == null, _written, wanted);
                 if (plan.SetMode)
@@ -89,10 +98,139 @@ namespace Scarlett.Services
                 foreach (var pair in plan.Pairs)
                 {
                     var want = wanted.Find(w => w.Key == pair).Value;
-                    if (HidD_SetFeature(h, AllyChipReports.Mapping(pair, want), ReportLength)) _written[pair] = want;
-                    else DebugLogger.Log($"[Ally] mapping pair {pair} failed: {Marshal.GetLastWin32Error()}");
+                    if (HidD_SetFeature(h, AllyChipReports.Mapping(pair, want), ReportLength))
+                    {
+                        _written[pair] = want;
+                        if (pair == AllyTriggerHold.Pair) Held.Taken(want);
+                        continue;
+                    }
+                    DebugLogger.Log($"[Ally] mapping pair {pair} failed: {Marshal.GetLastWin32Error()}");
+                    // A refused write may have been taken all the same (SwitchOff): what the triggers are isn't known now.
+                    if (pair == AllyTriggerHold.Pair) _written.Remove(pair);
                 }
                 return true;
+            }
+        }
+
+        /// <summary>The triggers while they are kept from the game, and who brings them back should Scarlett end.</summary>
+        private static readonly AllyTriggerHold Held = new(AllyTriggerReturn.Promise, AllyTriggerReturn.Returned);
+
+        /// <summary>The chip may have a trigger typing a stand-in key. Any thread.</summary>
+        internal static bool TriggersAway => Held.Away;
+
+        /// <summary>A run of Scarlett before this one may have left the triggers typing keys: <see cref="ReturnTriggers"/> is due.</summary>
+        internal static void TriggersFoundAway()
+        {
+            lock (_lock) Held.FoundAway();
+        }
+
+        /// <summary>
+        /// Make the triggers themselves again if they may not be, whoever has the buttons now: a safe start, another app and
+        /// Armoury Crate hold back Scarlett's mapping, not this. Blocks the caller for up to a third of a second per try.
+        /// False: they are still away.
+        /// </summary>
+        internal static bool ReturnTriggers(int tries = 1)
+        {
+            while (true)
+            {
+                lock (_lock)
+                {
+                    if (!Held.Away) return true;
+                    using var h = OpenConfig();
+                    if (h != null && Ready(h) && ReturnTriggers(h)) return true;
+                }
+                if (--tries <= 0) return false;
+                System.Threading.Thread.Sleep(330);
+            }
+        }
+
+        /// <summary>The same on a handle the caller has open and ready, under the lock.</summary>
+        private static bool ReturnTriggers(SafeFileHandle h)
+        {
+            // They were held in the gamepad mode's table (AllyChipWrites). The next mapping write still sets the mode itself.
+            if (!_modeSet) WriteGamepadMode(h);
+            if (!HidD_SetFeature(h, AllyChipReports.Mapping(AllyTriggerHold.Pair, AllyChipReports.TriggersThemselves), ReportLength))
+            {
+                DebugLogger.Log($"[Ally] putting the triggers back failed: {Marshal.GetLastWin32Error()}");
+                _written.Remove(AllyTriggerHold.Pair);
+                return false;
+            }
+            _written[AllyTriggerHold.Pair] = AllyChipReports.TriggersThemselves;
+            Held.Taken(AllyChipReports.TriggersThemselves);
+            return true;
+        }
+
+        private static volatile bool _leftToMaker, _takenBack;
+
+        /// <summary>
+        /// Armoury Crate has the buttons (<see cref="Power.PowerService.MakerHasButtons"/>): <see cref="Apply"/> writes
+        /// nothing until this is off again, and then everything, the gamepad mode first.
+        /// </summary>
+        public static bool LeftToMaker
+        {
+            get => _leftToMaker;
+            set
+            {
+                if (_leftToMaker && !value) _takenBack = true;
+                _leftToMaker = value;
+            }
+        }
+
+        /// <summary>
+        /// The buttons go to Armoury Crate: take Scarlett's mapping off the chip once, by writing the one the chip comes
+        /// with (<see cref="AllyFactoryLayout"/>) and the full trigger range, with <paramref name="feel"/> for what else
+        /// Scarlett changed. Armoury Crate puts the player's own over it when it next applies one. Does nothing when it was
+        /// already done, or when <paramref name="wanted"/> says no by the time it gets its turn (the player switched back).
+        /// Takes a few milliseconds. Returns false if the controller wasn't found or refused part of it.
+        /// </summary>
+        /// <param name="tries">How often a controller that isn't there or not ready is asked, a third of a second apart.</param>
+        public static bool GiveBack(Func<bool> wanted, ChipFeel? feel, int tries = 1)
+        {
+            lock (_lock)
+            {
+                if (_leftToMaker)
+                {
+                    DebugLogger.Log("[Ally] giving the buttons back: the controller was already left to Armoury Crate, nothing written");
+                    return true;
+                }
+                if (!wanted())
+                {
+                    DebugLogger.Log("[Ally] giving the buttons back: not done, its turn came too late or Armoury Crate no longer gets them");
+                    return true;
+                }
+                _leftToMaker = true;
+                // Switched back in this very moment: the setter may have run before the line above, which must not undo it.
+                if (!wanted()) { _leftToMaker = false; return true; }
+                _written.Clear(); _writtenTriggers = null; ForgetFeel(); _modeSet = false;
+                var h = OpenConfig();
+                bool ready = h != null && Ready(h);
+                while (!ready && --tries > 0 && _leftToMaker)
+                {
+                    h?.Dispose();
+                    System.Threading.Thread.Sleep(330);
+                    h = OpenConfig();
+                    ready = h != null && Ready(h);
+                }
+                using var open = h;
+                if (h == null || !ready)
+                {
+                    DebugLogger.Log("[Ally] giving the buttons back: the controller wasn't found, so it keeps Scarlett's mapping until Armoury Crate writes its own");
+                    return false;
+                }
+                // The mode first: Scarlett's mapping is in the gamepad mode's table (AllyChipWrites).
+                bool ok = WriteGamepadMode(h);
+                foreach (var report in AllyFactoryLayout.Reports())
+                    if (!HidD_SetFeature(h, report, report.Length))
+                    {
+                        ok = false;
+                        DebugLogger.Log($"[Ally] giving the buttons back: pair {report[3]} failed: {Marshal.GetLastWin32Error()}");
+                    }
+                if (Held.Away && !ReturnTriggers(h)) ok = false;
+                WriteTriggers(h, new TriggerRange());
+                if (feel != null) WriteFeel(h, feel);
+                _writtenTriggers = null; ForgetFeel();
+                DebugLogger.Log($"[Ally] the buttons are Armoury Crate's: the controller's own mapping {(ok ? "written" : "partly written")}, Scarlett writes nothing more");
+                return ok;
             }
         }
 

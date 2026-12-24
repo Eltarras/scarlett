@@ -18,15 +18,15 @@ namespace Scarlett.Tests
         public void NoLimitLeavesAnAllysOwnRange(string board, int lowest, int highest)
         {
             var model = AllyModel.Match("ASUSTeK COMPUTER INC.", "", "", board)!;
-            Assert.Equal((highest, highest, highest), model.PowerLimits(highest));
-            Assert.Equal((highest, highest, highest), model.PowerLimits(highest + 1));
-            Assert.Equal((highest, highest, highest), model.PowerLimits(1000));
-            Assert.Equal((lowest, lowest, lowest), model.PowerLimits(lowest));
-            Assert.Equal((lowest, lowest, lowest), model.PowerLimits(lowest - 1));
-            Assert.Equal((lowest, lowest, lowest), model.PowerLimits(-1));
+            Assert.Equal(BoostLimits.Level(highest), model.PowerLimits(highest));
+            Assert.Equal(BoostLimits.Level(highest), model.PowerLimits(highest + 1));
+            Assert.Equal(BoostLimits.Level(highest), model.PowerLimits(1000));
+            Assert.Equal(BoostLimits.Level(lowest), model.PowerLimits(lowest));
+            Assert.Equal(BoostLimits.Level(lowest), model.PowerLimits(lowest - 1));
+            Assert.Equal(BoostLimits.Level(lowest), model.PowerLimits(-1));
             // Download mode's dark floor only ever opens the range downwards.
-            Assert.Equal((lowest, lowest, lowest), model.PowerLimits(1, floor: 12));
-            Assert.Equal((highest, highest, highest), model.PowerLimits(1000, floor: 3));
+            Assert.Equal(BoostLimits.Level(lowest), model.PowerLimits(1, floor: 12));
+            Assert.Equal(BoostLimits.Level(highest), model.PowerLimits(1000, floor: 3));
         }
 
         [Theory]
@@ -80,7 +80,7 @@ namespace Scarlett.Tests
         }
 
         private static ApplyStep Decide(int target, int applied, bool sameSource, double seconds = 1) =>
-            PowerApply.Decide(target, sameSource, sameLevel: true, dynamic: false, applied, appliedDynamic: false,
+            PowerApply.Decide(target, sameSource, sameLevel: true, sameLimits: true, dynamic: false, applied, appliedDynamic: false,
                 TimeSpan.FromSeconds(seconds), TimeSpan.FromSeconds(5));
 
         [Fact]

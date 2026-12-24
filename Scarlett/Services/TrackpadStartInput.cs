@@ -13,6 +13,7 @@ namespace Scarlett.Services
     /// busy UI doesn't hold the pointer up. While it is off (<see cref="Set"/>) nothing is registered and the thread sleeps.
     /// Raw input gives the mouse to one window per process, so while this is on it hands movement over Scarlett on to
     /// <see cref="RawMouse"/>, which counts what is sent here as the finger's: it is.
+    /// The same reports go to <see cref="PalmWatch"/>, which only counts; for that alone the mouse is left where it is.
     /// </summary>
     internal static class TrackpadStartInput
     {
@@ -34,11 +35,11 @@ namespace Scarlett.Services
         private static readonly object Gate = new();
         private static Thread? _thread;
         private static IntPtr _window;
-        private static volatile bool _wanted, _quit;
+        private static volatile bool _send, _count, _quit;
 
         // This thread's only.
         private static WndProc? _proc;
-        private static bool _registered;
+        private static bool _registered, _sending;
         private static readonly TrackpadStartRules Rules = new();
         private static readonly Dictionary<IntPtr, Pad?> Pads = new();
         private static IntPtr _buffer;
@@ -48,15 +49,15 @@ namespace Scarlett.Services
         private static long _settingsAt = long.MinValue;
         private static bool _padOn;
 
-        /// <summary>Start or stop listening and sending. Any thread; doing it again changes nothing.</summary>
-        internal static void Set(bool on)
+        /// <summary>Start or stop sending what Windows leaves out, and counting for palm rejection. Any thread; doing it again changes nothing.</summary>
+        internal static void Set(bool send, bool count = false)
         {
             lock (Gate)
             {
-                if (_wanted == on || _quit) return;
-                _wanted = on;
+                if ((_send == send && _count == count) || _quit) return;
+                (_send, _count) = (send, count);
                 if (_window != IntPtr.Zero) PostMessage(_window, WmSet, IntPtr.Zero, IntPtr.Zero);
-                else if (on && _thread == null)
+                else if ((send || count) && _thread == null)
                 {
                     _thread = new Thread(Run) { IsBackground = true, Name = "TrackpadStart" };
                     _thread.Start();
@@ -70,9 +71,10 @@ namespace Scarlett.Services
             lock (Gate)
             {
                 _quit = true;
-                _wanted = false;
+                _send = _count = false;
                 if (_window != IntPtr.Zero) PostMessage(_window, WmQuit, IntPtr.Zero, IntPtr.Zero);
             }
+            _thread?.Join(300); // its last lines for the log
         }
 
         private static void Run()
@@ -107,7 +109,9 @@ namespace Scarlett.Services
             finally
             {
                 lock (Gate) _window = IntPtr.Zero;
-                if (_registered) Register(false);
+                if (_registered) Listen(TouchpadPage, Touchpad, false);
+                if (_sending) Listen(MousePage, Mouse, false);
+                PalmWatch.Close();
                 if (window != IntPtr.Zero) DestroyWindow(window);
                 foreach (var pad in Pads.Values) pad?.Release();
                 Pads.Clear();
@@ -124,47 +128,61 @@ namespace Scarlett.Services
             {
                 if (msg == WmSet) Follow();
                 else if (msg == WmDeviceChange && wParam.ToInt64() == 2 /* gone */ && Pads.Remove(lParam, out var gone)) gone?.Release();
-                else if (msg == WmInput && _registered) Read(lParam);
+                else if (msg == WmInput && (_registered || _sending)) Read(lParam);
             }
             catch (Exception ex) { if (_errors++ < 3) DebugLogger.Log($"[Trackpad] reading failed: {ex.Message}"); }
             return DefWindowProc(hwnd, msg, wParam, lParam);
         }
 
-        /// <summary>Bring what is registered in line with what is wanted.</summary>
+        private const ushort TouchpadPage = 0x0D, Touchpad = 0x05, MousePage = 0x01, Mouse = 0x02;
+
+        /// <summary>Bring what is registered in line with what is wanted: the trackpad for either use, the mouse only for sending.</summary>
         private static void Follow()
         {
-            bool on = _wanted;
-            if (on == _registered) return;
+            bool send = _send, count = _count, read = send || count;
+            if (read != _registered)
+            {
+                bool ok = Listen(TouchpadPage, Touchpad, read);
+                _registered = read && ok;
+                if (read && !ok) DebugLogger.Log($"[Trackpad] the trackpad can't be read (error {Marshal.GetLastWin32Error()})");
+            }
+            send &= _registered;
+            PalmWatch.Listen(count);
+            if (send == _sending)
+            {
+                if (_send && !send) MouseLeft?.Invoke();
+                return;
+            }
             Rules.Reset();
             _touching = false;
             _settingsAt = long.MinValue;
-            if (on)
+            if (send)
             {
-                _registered = Register(true);
-                if (_registered) return;
-                DebugLogger.Log($"[Trackpad] the trackpad can't be read (error {Marshal.GetLastWin32Error()})");
-                Register(false);
+                _sending = Listen(MousePage, Mouse, true);
+                if (_sending) return;
+                DebugLogger.Log($"[Trackpad] the mouse can't be heard (error {Marshal.GetLastWin32Error()}): nothing is sent");
             }
             else
             {
-                _registered = false;
-                Register(false);
+                _sending = false;
+                Listen(MousePage, Mouse, false);
                 if (_touches > 0) DebugLogger.Log($"[Trackpad] the start of {_filled} of {_touches} touches was filled in{(_refused > 0 ? $"; Windows refused {_refused} movements" : "")}");
                 _touches = _filled = _refused = 0;
             }
             MouseLeft?.Invoke();
         }
 
-        private static bool Register(bool on)
+        /// <summary>Hear a kind of device, also while another program is in front, or no longer.</summary>
+        private static bool Listen(ushort page, ushort usage, bool on)
         {
             const uint Remove = 0x00000001, InputSink = 0x00000100, DeviceNotify = 0x00002000;
-            var target = on ? _window : IntPtr.Zero;
-            var devices = new[]
+            var device = new RAWINPUTDEVICE
             {
-                new RAWINPUTDEVICE { usUsagePage = 0x0D, usUsage = 0x05 /* touchpad */, dwFlags = on ? InputSink | DeviceNotify : Remove, hwndTarget = target },
-                new RAWINPUTDEVICE { usUsagePage = 0x01, usUsage = 0x02 /* mouse */, dwFlags = on ? InputSink : Remove, hwndTarget = target },
+                usUsagePage = page, usUsage = usage, hwndTarget = on ? _window : IntPtr.Zero,
+                // A trackpad that goes says so, to let go of what is known about it.
+                dwFlags = !on ? Remove : page == TouchpadPage ? InputSink | DeviceNotify : InputSink,
             };
-            return RegisterRawInputDevices(devices, (uint)devices.Length, (uint)Marshal.SizeOf<RAWINPUTDEVICE>());
+            return RegisterRawInputDevices(new[] { device }, 1, (uint)Marshal.SizeOf<RAWINPUTDEVICE>());
         }
 
         private static double Now => Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency;
@@ -185,7 +203,7 @@ namespace Scarlett.Services
             if (GetRawInputData(handle, RidInput, _buffer, ref size, header) == uint.MaxValue) return;
             uint type = (uint)Marshal.ReadInt32(_buffer);
             var device = Marshal.ReadIntPtr(_buffer, 8);
-            if (type == 0) Mouse(device, _buffer + (int)header);
+            if (type == 0) MouseMoved(device, _buffer + (int)header);
             else if (type == 2)
             {
                 if (!Pads.TryGetValue(device, out var pad)) Pads[device] = pad = Pad.Open(device);
@@ -193,11 +211,15 @@ namespace Scarlett.Services
                 int length = Marshal.ReadInt32(_buffer, (int)header), count = Marshal.ReadInt32(_buffer, (int)header + 4);
                 if (length <= 0 || count <= 0 || header + 8 + (long)length * count > size) return;
                 for (int i = 0; i < count; i++)
-                    if (pad.Read(_buffer + (int)header + 8 + length * i, length, out var fingers)) Fingers(fingers);
+                    if (pad.Read(_buffer + (int)header + 8 + length * i, length, out var fingers))
+                    {
+                        if (_count) PalmWatch.Report(fingers, pad.Width, pad.Height, Now);
+                        if (_sending) Fingers(fingers);
+                    }
             }
         }
 
-        private static void Mouse(IntPtr device, IntPtr mouse)
+        private static void MouseMoved(IntPtr device, IntPtr mouse)
         {
             bool place = (Marshal.ReadInt16(mouse) & 0x0001 /* MOUSE_MOVE_ABSOLUTE */) != 0;
             int dx = Marshal.ReadInt32(mouse, 12), dy = Marshal.ReadInt32(mouse, 16);
@@ -218,7 +240,7 @@ namespace Scarlett.Services
                 ReadSettings();
             }
             _touching = down;
-            if (!_padOn) return;
+            if (!_padOn || !_sending) return;
             bool held = Rules.AsksForButtons && (Down(0x01) || Down(0x02) || Down(0x04)); // left, right, middle
             var (x, y) = Rules.Report(fingers, Now, held);
             if (x == 0 && y == 0) return;
@@ -268,6 +290,9 @@ namespace Scarlett.Services
             private byte[] _report = Array.Empty<byte>();
 
             private Pad(IntPtr layout) => _layout = layout;
+
+            internal double Width => _x.Mm;
+            internal double Height => _y.Mm;
 
             internal void Release() => Marshal.FreeHGlobal(_layout);
 
