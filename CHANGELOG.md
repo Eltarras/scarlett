@@ -537,6 +537,13 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   15 and 20 W instead of 13, 17 and 20 W. A level you set yourself stays as it is. The numbers are published ones, not
   read by us, and none of this was tried on an Ally yet.
 
+- **Quick launch: more power while a game starts.** With Settings → Performance → **Quick launch** on, a ROG Ally or
+  Legion Go runs at its Turbo level with CPU boost on from Play until the game is up, for two minutes at most. Then the
+  game's preset or your own settings are back. It never lowers a limit, and does nothing below 20 % battery, with
+  Battery life, or while Armoury Crate or Legion Space controls performance. A change you make meanwhile wins at once.
+  The fan can get louder during a launch, and a Legion Go's power button can change colour. Off by default. Not tried on
+  a handheld yet.
+
 - **Mouse controls, for games made for a mouse.** Each game has a new **Controls** choice in its options (≡), below its
   controller map in Settings → Controller, and in the in-game menu's controller pages: **Game's own** or **Mouse
   controls**. With Mouse controls the controller works as mouse and keyboard in that game, with a layout to start

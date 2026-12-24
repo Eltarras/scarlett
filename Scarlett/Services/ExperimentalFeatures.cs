@@ -65,6 +65,11 @@ namespace Scarlett.Services
         /// level and every level has the watts it had in 0.2.8 (docs of <see cref="Power.PowerBoost"/>).
         /// </summary>
         PowerBoost,
+        /// <summary>
+        /// Settings → Performance → Quick launch: the Turbo level and CPU boost while a game starts. Putting CPU boost back
+        /// after a crash is not held back (CpuBoost.TakeBackAfterCrash).
+        /// </summary>
+        QuickLaunch,
     }
 
     internal static partial class ExperimentalFeatures

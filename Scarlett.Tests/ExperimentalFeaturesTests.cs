@@ -35,6 +35,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.EpicChat,
                 ExperimentalFeature.QuickerTrackpad,
                 ExperimentalFeature.PowerBoost,
+                ExperimentalFeature.QuickLaunch,
             }, ExperimentalFeatures.All);
         }
 

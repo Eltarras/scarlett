@@ -331,6 +331,7 @@ namespace Scarlett.Services.Sleep
             // The Hibernate setting plans this sleep now, while the animation runs: the battery as it is, the timeout
             // into the plans. Download mode can be hours long, so there it is planned when the sleep itself comes.
             var hibernate = download ? null : Hibernation.PrepareAsync();
+            QuickLaunch.End("the device is going to sleep"); // before anything is frozen
             Current = download ? State.DownloadIntro : State.SleepAnimating;
             // The sleep screens belong to the power button and B: a tap on the controller's touchpad is a click that takes
             // the screen from them, and the performance overlay would then come up over the dark screen.

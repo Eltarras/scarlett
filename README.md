@@ -349,6 +349,7 @@ From 0.2.9, the Experimental channel adds:
 - power limits that boost for a short while, based on Armoury Crate and Legion Space, with Stop boosting to hold them.
   The power levels then also use the maker's own watts: on the ROG Ally models Turbo is higher plugged in (30 or 35 W),
   and the ROG Xbox Ally's levels are 6, 15 and 20 W
+- Quick launch: more power while a game starts
 
 The overlay's frame time graph, experimental in 0.2.8, is on both channels from 0.2.9.
 

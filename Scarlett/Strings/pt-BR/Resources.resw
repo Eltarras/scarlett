@@ -3470,6 +3470,18 @@ Menu · M    Exibir · V</value>
     <value>Permite que o processador passe do clock base. Desativado esquenta menos, faz menos barulho e economiza bateria. Não muda seus limites de energia.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="LaunchingSection" xml:space="preserve">
+    <value>Ao iniciar jogos</value>
+    <comment>PerformanceSettingsRows.cs — section over what the device does while a game starts</comment>
+  </data>
+  <data name="QuickLaunch" xml:space="preserve">
+    <value>Início rápido</value>
+    <comment>PerformanceSettingsRows.cs — setting: more power while a game starts (not Quick Resume)</comment>
+  </data>
+  <data name="QuickLaunchDescription" xml:space="preserve">
+    <value>Mais potência e boost da CPU enquanto um jogo inicia. Suas configurações voltam assim que ele abre.</value>
+    <comment>PerformanceSettingsRows.cs — under Quick launch</comment>
+  </data>
   <data name="ChargeLimitNotChanged" xml:space="preserve">
     <value>O dispositivo não aceitou a mudança do limite de carga.</value>
     <comment>Toast when the device refused the charge limit (Settings and the in-game menu)</comment>

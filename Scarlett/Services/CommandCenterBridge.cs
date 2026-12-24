@@ -243,6 +243,7 @@ namespace Scarlett.Services
                     if (!PowerService.Supported) break;
                     var src = (string?)c["src"] == "plugged" ? PowerSource.Plugged : PowerSource.Battery;
                     var profile = ProfileGame(c);
+                    QuickLaunch.End(QuickLaunch.ByPlayer);
                     if (DynamicPowerControl.SetWay(profile, src, PowerWays.Parse((string?)c["way"])) is string why)
                         _lastError = PowerService.Oem(L10n.Get(why));
                     else PowerChosen(profile, src);
@@ -298,6 +299,7 @@ namespace Scarlett.Services
                 }
                 case "boost":
                     // Like the power limits, only Scarlett's while it controls performance.
+                    QuickLaunch.PlayerChanged();
                     if (PowerService.Supported) _lastError = PowerService.ScarlettControl ? CpuBoost.Set((bool?)c["on"] ?? true) : "CPU boost needs Scarlett to control performance";
                     if (PowerService.Supported && _lastError == null) Keep(PresetPart.CpuBoost, c);
                     break;
@@ -306,6 +308,7 @@ namespace Scarlett.Services
                     if (PowerService.Supported && _lastError == null) Keep(PresetPart.StopBoosting, c);
                     break;
                 case "fanMode":
+                    QuickLaunch.PlayerChanged();
                     if (PowerService.Supported) _lastError = Handheld.Current.Thermal is { } thermal ? thermal.Set((string?)c["v"]) : "This device doesn't offer fan profiles";
                     if (PowerService.Supported && _lastError == null) Keep(PresetPart.FanMode, c);
                     break;

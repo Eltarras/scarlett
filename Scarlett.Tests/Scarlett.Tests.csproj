@@ -452,6 +452,9 @@
     <Compile Include="../Scarlett/Services/PresetSwitch.cs" Link="Services/PresetSwitch.cs" />
     <Compile Include="../Scarlett/Services/SafeStartRecord.cs" Link="Services/SafeStartRecord.cs" />
     <Compile Include="../Scarlett/Services/Power/BoostPlans.cs" Link="Power/BoostPlans.cs" />
+    <Compile Include="../Scarlett/Services/Power/LaunchBoostPlans.cs" Link="Power/LaunchBoostPlans.cs" />
+    <Compile Include="../Scarlett/Services/Power/CpuBoostPlans.cs" Link="Power/CpuBoostPlans.cs" />
+    <Compile Include="../Scarlett/Services/Power/QuickLaunchRules.cs" Link="Power/QuickLaunchRules.cs" />
     <Compile Include="../Scarlett/Services/Sleep/DimmedScreen.cs" Link="Sleep/DimmedScreen.cs" />
     <Compile Include="../Scarlett/Services/Sleep/ControllerOffSwitch.cs" Link="Sleep/ControllerOffSwitch.cs" />
     <Compile Include="../Scarlett/Services/Sleep/OwnSleepTimeout.cs" Link="Sleep/OwnSleepTimeout.cs" />

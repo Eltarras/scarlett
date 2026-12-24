@@ -44,6 +44,7 @@ namespace Scarlett.Surfaces
                 () => new(L10n.Get("Performance"), "\uE945", PerformanceSummary));
             AddRows("performance.control", SettingsViewModel.PerformanceId, 0, PerformanceControlRows);
             AddRows("performance.power", SettingsViewModel.PerformanceId, 100, PerformancePowerRows);
+            AddRows("performance.launching", SettingsViewModel.PerformanceId, 120, LaunchingRows);
             AddRows("performance.presets", SettingsViewModel.PerformanceId, 150, GamePresetRows);
             AddRows("performance.videoMemory", SettingsViewModel.PerformanceId, 200, VideoMemoryRows);
             AddRows("performance.graphics", SettingsViewModel.PerformanceId, 300, GraphicsSettingsRows);
@@ -119,6 +120,18 @@ namespace Scarlett.Surfaces
             if (Services.Devices.Handheld.Current.ChargeLimit is { } charge) rows.Add(ChargeLimitRow(charge));
             return rows.ToArray();
         }
+
+        /// <summary>What the device does while a game starts (performance.launching): Quick launch, on the Experimental channel.</summary>
+        private static PadRow[] LaunchingRows() => QuickLaunch.Offered
+            ? [PadRow.Section(L10n.Get("LaunchingSection")), new PadRow
+            {
+                Label = L10n.Get("QuickLaunch"), Glyph = "\uE768",
+                Detail = L10n.Get("QuickLaunchDescription"),
+                Blocked = NeedsPerformanceControl,
+                IsOn = () => QuickLaunch.On,
+                Adjust = _ => QuickLaunch.Set(!QuickLaunch.On),
+            }]
+            : [];
 
         /// <summary>
         /// Right above the power levels while Scarlett's helper is too old to let limits boost: A starts its update at once,
