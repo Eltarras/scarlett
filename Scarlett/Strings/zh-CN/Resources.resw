@@ -3406,6 +3406,10 @@ X / Y · X / Y
     <value>{0} 分钟</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="DurationDays" xml:space="preserve">
+    <value>{0} 天</value>
+    <comment>SuspendedTime.cs, for "Suspended {0} ago"; always 2 or more</comment>
+  </data>
   <data name="PlayingFor0" xml:space="preserve">
     <value>已游玩 {0}</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -4785,6 +4789,10 @@ X / Y · X / Y
   </data>
   <data name="AudioOutput" xml:space="preserve">
     <value>音频输出</value>
+    <comment>ShellPage.LivingRoom.cs</comment>
+  </data>
+  <data name="AudioInput" xml:space="preserve">
+    <value>音频输入</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
   <data name="LauncherDisplay" xml:space="preserve">

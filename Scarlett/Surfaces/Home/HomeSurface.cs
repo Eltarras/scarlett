@@ -39,6 +39,8 @@ namespace Scarlett.Surfaces
         /// <summary>The two layers the art cross-fades between, each painted by an <see cref="ImageBrush"/>.</summary>
         public required Border HeroA, HeroB;
         public required UIElement DockScrim;
+        /// <summary>The slight darkening behind the header; not over framed art, which is below it.</summary>
+        public required UIElement HeaderShade;
         /// <summary>
         /// The stack Home fits the hero's lines in: Scarlett Default's <c>hero</c> stack, drawn again with each layout
         /// (<see cref="HomeSurface.UseLayout"/>), or a stack out of the tree under a layout that has none for Home to fit.
@@ -202,6 +204,7 @@ namespace Scarlett.Surfaces
         private bool _heroOnA;
         private SolidColorBrush? _playBrush;
         private string? _heroPath;
+        private long _heroWritten; // of a suspended game's frame, 0 for art
         private string? _heroKey;
         private int _heroRequest;
 
@@ -1237,27 +1240,38 @@ namespace Scarlett.Surfaces
             ShowHeroClip(sheet);
             var frame = SettingsStore.Data.QuickResumeFrameHero ? QuickResume.Games.FirstOrDefault(x => x.Key == g.Key)?.HeroFrame : null;
             // Finding the files (disk checks, maybe a download) happens on a pool thread, not in the input handler.
-            var path = await Task.Run(async () => frame != null && System.IO.File.Exists(frame) ? frame
-                     : await ArtworkService.GetAsync(g, ArtKind.Hero) ?? await ArtworkService.GetAsync(g, ArtKind.Landscape));
+            // A game's frame is written over the last one, under the same name: its time tells them apart.
+            var (path, written) = await Task.Run(async () => frame != null && System.IO.File.Exists(frame)
+                ? (frame, System.IO.File.GetLastWriteTimeUtc(frame).Ticks)
+                : (await ArtworkService.GetAsync(g, ArtKind.Hero) ?? await ArtworkService.GetAsync(g, ArtKind.Landscape), 0L));
             if (request != _heroRequest) return;
             long t = FrameProbe.Stamp();
-            SetHero(path);
+            SetHero(path, written);
             FrameProbe.AddWorkSince("art", t);
         }
 
-        private void SetHero(string? path)
+        /// <param name="written">When a suspended game's frame was written (0 for art): a newer one is loaded again.</param>
+        private void SetHero(string? path, long written = 0)
         {
-            if (path == _heroPath) return;
+            if (path == _heroPath && written == _heroWritten) return;
             _heroPath = path;
+            _heroWritten = written;
             var front = _heroOnA ? HeroB : HeroA;
             var back = _heroOnA ? HeroA : HeroB;
             _heroOnA = !_heroOnA;
             if (path != null)
-                ((ImageBrush)front.Background).ImageSource = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 1920 };
+                ((ImageBrush)front.Background).ImageSource = HeroPicture(path, written);
             front.Opacity = path != null ? 1 : 0;
             back.Opacity = 0;
-            ShowFramedArtFor(path);
+            ShowFramedArtFor(path, written);
         }
+
+        /// <summary>The background's picture. XAML's own cache would give a suspended game's last frame for its new one, which has the same name.</summary>
+        private static BitmapImage HeroPicture(string path, long written) => new()
+        {
+            CreateOptions = written != 0 ? BitmapCreateOptions.IgnoreImageCache : BitmapCreateOptions.None,
+            DecodePixelWidth = 1920, UriSource = new Uri(path),
+        };
 
         private void HomeInput(PadButton b)
         {
@@ -2160,14 +2174,13 @@ namespace Scarlett.Surfaces
             }
         }
 
-        /// <summary>"Suspended 2 h 05 ago" under a Quick Resume card, in the language in use.</summary>
+        /// <summary>"Suspended 2 h 05 ago", "Suspended 16 days ago" under a Quick Resume card, in the language in use.</summary>
         private static string SuspendedAgo(DateTime at)
         {
             var t = DateTime.Now - at;
             if (t.TotalMinutes < 1) return L10n.Get("Suspended") + " " + L10n.Get("JustNow");
-            return L10n.Format("Suspended0Ago", t.TotalHours >= 1
-                ? L10n.Format("DurationHoursMinutes", (int)t.TotalHours, t.Minutes)
-                : L10n.Format("DurationMinutes", (int)t.TotalMinutes));
+            var (key, values) = SuspendedTime.Length(t);
+            return L10n.Format("Suspended0Ago", L10n.Format(key, values));
         }
 
         /// <summary>A new accent or highlight: the running game's card edge is a see-through copy of the accent, so it's
