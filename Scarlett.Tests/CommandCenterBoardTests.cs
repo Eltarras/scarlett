@@ -24,10 +24,10 @@ namespace Scarlett.Tests
         public void TheDefaultBoardHasEachSettingOnceWithPowerWide()
         {
             var board = CommandCenterBoard.Default;
-            Assert.Equal(new[] { "power", "ov", "fps", "hz", "rsr", "fsr4", "afmf", "lossless", "wifi", "bt", "desk" }, Ids(board));
+            Assert.Equal(new[] { "power", "stopboost", "ov", "fps", "hz", "rsr", "fsr4", "afmf", "lossless", "wifi", "bt", "desk" }, Ids(board));
             Assert.Equal(board.Count, board.Select(t => t.Id).Distinct().Count());
-            // Power and Lossless Scaling wide, each a row of its own; the rest one column each.
-            Assert.Equal(new[] { "power", "lossless" }, Ids(board.Where(t => t.Wide)));
+            // Power, Stop boosting and Lossless Scaling wide, each a row of its own; the rest one column each.
+            Assert.Equal(new[] { "power", "stopboost", "lossless" }, Ids(board.Where(t => t.Wide)));
             // Every tile on it is one the catalogue has, and none of the tiles only added later.
             Assert.All(board, t => Assert.NotNull(CommandCenterBoard.Find(t.Id)));
             Assert.DoesNotContain("res", Ids(board));
@@ -44,7 +44,7 @@ namespace Scarlett.Tests
             Assert.Equal(TileSize.Wide, CommandCenterBoard.Find("lossless")!.Size);
             Assert.Null(CommandCenterBoard.Find("gone"));
             // The new tiles come after the old ones, a hundred apart, and never show on the full menu's Game tab.
-            Assert.Equal(new[] { 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 2900 }, GameMenuEntries.Tiles.Skip(9).Select(e => e.Order));
+            Assert.Equal(new[] { 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 2900, 3000 }, GameMenuEntries.Tiles.Skip(9).Select(e => e.Order));
             Assert.Equal(new[] { "power", "ov", "rsr", "fsr4", "afmf" }, GameMenuViewModel.TilesFor(Ally, GameMenuViewModel.OverGameContext));
         }
 
@@ -130,14 +130,14 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { (0, 0, 2), (1, 0, 1), (1, 1, 1), (2, 0, 1), (3, 0, 2), (4, 0, 1) }, cells.Select(c => (c.Row, c.Column, c.Span)));
             Assert.Equal(5, CommandCenterBoard.Rows(cells));
             Assert.Equal(0, CommandCenterBoard.Rows(CommandCenterBoard.Layout(Array.Empty<BoardTile>())));
-            // The default board: Power on its own row, then two by two, Lossless Scaling on its own row after AFMF, Wi-Fi
+            // The default board: Power and Stop boosting on rows of their own, then two by two, Lossless Scaling on its own row after AFMF, Wi-Fi
             // and Bluetooth side by side under it, and Desktop controls last, alone since Game profile's tile left the
             // board (Game preset is the switch above it).
             var standard = CommandCenterBoard.Layout(CommandCenterBoard.Default);
-            Assert.Equal(7, CommandCenterBoard.Rows(standard));
-            Assert.Equal(("desk", 6, 0), (standard[^1].Tile.Id, standard[^1].Row, standard[^1].Column));
-            Assert.Equal((4, 0, 2), standard.Where(c => c.Tile.Id == "lossless").Select(c => (c.Row, c.Column, c.Span)).Single());
-            Assert.Equal(new[] { ("wifi", 5, 0), ("bt", 5, 1) }, standard.Where(c => c.Row == 5).Select(c => (c.Tile.Id, c.Row, c.Column)));
+            Assert.Equal(8, CommandCenterBoard.Rows(standard));
+            Assert.Equal(("desk", 7, 0), (standard[^1].Tile.Id, standard[^1].Row, standard[^1].Column));
+            Assert.Equal((5, 0, 2), standard.Where(c => c.Tile.Id == "lossless").Select(c => (c.Row, c.Column, c.Span)).Single());
+            Assert.Equal(new[] { ("wifi", 6, 0), ("bt", 6, 1) }, standard.Where(c => c.Row == 6).Select(c => (c.Tile.Id, c.Row, c.Column)));
             Assert.DoesNotContain(standard.SkipLast(1), c => c.Span == 1 && !standard.Any(o => o != c && o.Row == c.Row));
         }
 
@@ -427,6 +427,7 @@ namespace Scarlett.Tests
             var expected = new Dictionary<string, TileCategory>
             {
                 ["power"] = TileCategory.Performance, ["draw"] = TileCategory.Performance, ["boost"] = TileCategory.Performance,
+                ["stopboost"] = TileCategory.Performance,
                 ["fan"] = TileCategory.Performance, ["fps"] = TileCategory.Performance,
                 ["hz"] = TileCategory.Display, ["res"] = TileCategory.Display,
                 ["rsr"] = TileCategory.Graphics, ["sharp"] = TileCategory.Graphics, ["fsr4"] = TileCategory.Graphics,
@@ -442,6 +443,22 @@ namespace Scarlett.Tests
             };
             Assert.Equal(expected.Keys.OrderBy(k => k), GameMenuEntries.Tiles.Select(e => e.Id).OrderBy(k => k));
             Assert.All(GameMenuEntries.Tiles, e => Assert.Equal(expected[e.Id], e.Value.Category));
+        }
+
+        [Fact]
+        public void StopBoostingComesUnderPowerWhereLimitsCanBoost()
+        {
+            string[] Shown(GameMenuDevice device, string where) => Ids(CommandCenterBoard.Shown(CommandCenterBoard.Default, device, where));
+            foreach (var where in new[] { GameMenuViewModel.QuickContext, GameMenuViewModel.OverHomeContext })
+            {
+                Assert.Equal(new[] { "power", "stopboost" }, Shown(Ally with { StopBoosting = true }, where).Take(2));
+                Assert.DoesNotContain("stopboost", Shown(Ally, where));
+                Assert.DoesNotContain("stopboost", Shown(Ally with { StopBoosting = true, Power = false }, where)); // Armoury Crate has the device
+            }
+            // The full menu's Game tab keeps its own tiles; a board the player has edited gets no new ones, but can add it.
+            Assert.DoesNotContain("stopboost", GameMenuViewModel.TilesFor(Ally with { StopBoosting = true }, GameMenuViewModel.OverGameContext));
+            Assert.Equal(new[] { "power" }, Ids(CommandCenterBoard.Load(new[] { W("power") })));
+            Assert.Contains(PanelTiles(new[] { W("power") }, Ally with { StopBoosting = true }, GameMenuViewModel.QuickContext), t => t.Id == "stopboost");
         }
 
         [Fact]

@@ -117,6 +117,8 @@ namespace Scarlett.Services.Power
     {
         /// <summary>The band's base: 3 % of the rate, never under 1 fps. Frame counts over a second wobble by about that.</summary>
         internal const double BaseBandShare = 0.03, MinBandFps = 1;
+        /// <summary>The lowest rate that still counts as the target, by the band's base.</summary>
+        internal static double LowestInBand(int target) => target - Math.Max(MinBandFps, BaseBandShare * target);
         /// <summary>
         /// The band is at least SpreadBand × the typical relative spread of one reading (two sigmas: one reading in twenty
         /// outside it by noise alone), but no more than MaxBandFactor × its base share and never over MaxBandShare.
@@ -588,6 +590,12 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal string Why { get; private set; } = "";
 
+        /// <summary>The last call left a low reading out because the game is still waking up.</summary>
+        internal bool HeldBack { get; private set; }
+
+        /// <summary>The target was met at the last call: the short mean was in its band or over it.</summary>
+        internal bool Met => _target > 0 && _metAt >= _now;
+
         /// <summary>The plateau's limit while a plateau holds the rule under the target's band; null otherwise.</summary>
         internal int? PlateauAt => _target > 0 && PlateauOn(_target, Band(_target)) ? _plateauLimit : null;
 
@@ -722,12 +730,14 @@ namespace Scarlett.Services.Power
         /// rate may be held there, so trials and the GPU route may run. The limit may not act on the game at all, so a
         /// surplus that shows is still lowered for. Within ResponseSeconds of the rule's own move, or while the reading is
         /// not yet the limit's own (settled false: under a full second of frames since it came into force), the limit
-        /// holds, except to go up for a rate that falls after a lowering or that a raise did not catch.
+        /// holds, except to go up for a rate that falls after a lowering or that a raise did not catch. waking: the game was
+        /// resumed moments ago (ResumeStart); a rate under the band then moves nothing while the GPU has room.
         /// </summary>
         internal int Next(double now, int current, int targetFps, DynamicSample sample, int floor, int ceiling, int frameLimit = 0,
-            bool settled = true)
+            bool settled = true, bool waking = false)
         {
             Why = "";
+            HeldBack = false;
             _frameLimit = frameLimit;
             _now = now;
             _gpu = sample.GpuPercent;
@@ -761,6 +771,16 @@ namespace Scarlett.Services.Power
             if (sample.Fps is not double fps || !(fps >= 0) || targetFps <= 0)
             {
                 _fallSince = double.NaN;
+                _last = limit;
+                return limit;
+            }
+            if (waking && sample.GpuPercent is double room && room < GpuTellsPercent && fps < targetFps - Band(targetFps))
+            {
+                // A game that wakes up loads and stutters whatever the watts: with room on the GPU the reading is not about
+                // the limit. It is left out of everything learned, and no lowering is made on the seconds around it.
+                HeldBack = true;
+                _fallSince = double.NaN; _inBandSince = double.NaN;
+                _window.Clear();
                 _last = limit;
                 return limit;
             }

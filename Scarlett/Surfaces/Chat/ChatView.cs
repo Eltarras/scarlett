@@ -96,6 +96,11 @@ namespace Scarlett.Surfaces
             {
                 if (_scroll.ScrollableHeight > 0 && _scroll.ScrollableHeight - _scroll.VerticalOffset <= Math.Max(40, e.PreviousSize.Height - e.NewSize.Height + 40)) ToEnd();
             };
+            // The wheel at the top brings the older messages in, as Up does.
+            _scroll.AddHandler(UIElement.PointerWheelChangedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, e) =>
+            {
+                if (e.GetCurrentPoint(_scroll).Properties.MouseWheelDelta > 0 && _scroll.VerticalOffset <= 1) LoadOlder();
+            }), handledEventsToo: true);
             Grid.SetRow(_scroll, 1);
             _root.Children.Add(_scroll);
             _note = new TextBlock
@@ -481,15 +486,18 @@ namespace Scarlett.Surfaces
         {
             if (dy < 0 && _scroll.VerticalOffset <= 1)
             {
-                // At the top: the page before, kept in place once it's in.
-                if (_model.CanLoadOlder && _model.Run(ChatViewModel.Older))
-                {
-                    _loadingOlder = true;
-                    RenderLines();
-                }
+                LoadOlder();
                 return;
             }
             _scroll.ChangeView(null, Math.Clamp(_scroll.VerticalOffset + dy, 0, _scroll.ScrollableHeight), null, false);
+        }
+
+        /// <summary>The page of messages before the ones shown, which stay where they are once it's in.</summary>
+        private void LoadOlder()
+        {
+            if (!_model.CanLoadOlder || !_model.Run(ChatViewModel.Older)) return;
+            _loadingOlder = true;
+            RenderLines();
         }
 
         /// <summary>While typing there is room only for the messages and the box: the quick replies step aside.</summary>
@@ -536,11 +544,15 @@ namespace Scarlett.Surfaces
 
             _lines.Children.Clear();
             if (_model.HasOlder && _active)
-                _lines.Children.Add(new TextBlock
+            {
+                var older = new TextBlock
                 {
                     Text = L10n.Get(_loadingOlder ? "ChatLoadingOlder" : "ChatOlderAbove"), FontSize = TypeRamp.Caption,
                     Foreground = new SolidColorBrush(Palette.TextTertiary), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 6),
-                });
+                };
+                older.Tapped += (_, _) => LoadOlder();
+                _lines.Children.Add(older);
+            }
             for (int i = 0; i < lines.Count; i++)
             {
                 var line = lines[i];
