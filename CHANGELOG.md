@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **A Switch Pro Controller works on Scarlett's screens.** Windows listed it, but its presses never reached Scarlett once
+  the controller was sending its full reports. Scarlett now reads those itself. Buttons go by their letters: A is A.
+  Reported in [#480](https://github.com/Eltarras/scarlett/issues/480).
+
 ## 0.2.9 (2026-12-24)
 
 Highlights:
