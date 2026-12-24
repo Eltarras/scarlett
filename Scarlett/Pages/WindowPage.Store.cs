@@ -521,7 +521,7 @@ namespace Scarlett.Pages
             Label(GetButton, get ?? "");
             StoreNote.Text = job != null || picked == null ? "" : picked.State switch
             {
-                CopyState.NotOwned => L10n.Get("WindowBuyNote"),
+                CopyState.NotOwned when picked.Offer?.Price != 0 => L10n.Get("WindowBuyNote"),
                 CopyState.Owned or CopyState.GamePass => L10n.Get("WindowInstallNote"),
                 _ => "",
             };
