@@ -48,9 +48,10 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void HomeMediaPartIsOptionalAndAcceptsAPositiveIntegerLimit()
+        public void HomeMediaPartIsOptionalAndAcceptsALimit()
         {
-            Assert.Empty(Home(Grid(Hero, Media, Row)));
+            foreach (int limit in new[] { 1, 6, 11, 20 })
+                Assert.Empty(Home(Grid(Hero, Media.Replace("\"limit\": 6", "\"limit\": " + limit, StringComparison.Ordinal), Row)));
             Assert.Empty(Home(Grid(Hero, Row)));
         }
 
@@ -76,9 +77,10 @@ namespace Scarlett.Tests
 
         [Theory]
         [InlineData("0")]
+        [InlineData("21")]
         [InlineData("2.5")]
         [InlineData("\"all\"")]
-        public void HomeMediaLimitMustBeAPositiveWholeNumber(string limit)
+        public void HomeMediaLimitMustBeAWholeNumberInItsOwnRange(string limit)
         {
             string media = Media.Replace("\"limit\": 6", "\"limit\": " + limit, StringComparison.Ordinal);
             var problems = Home(Grid(Hero, media, Row));

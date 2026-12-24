@@ -253,7 +253,7 @@ namespace Scarlett.Layout
                             $"A state doesn't change \"{change.Property}\" yet, so the change is ignored. A state changes {List(LayoutCatalog.StateProperties.OrderBy(p => p, StringComparer.Ordinal))}."));
                         continue;
                     }
-                    CheckValue(change.Value, property.Kind, property.Words, change.Path, context);
+                    CheckValue(change.Value, property, change.Path, context);
                 }
             }
             return problems;
@@ -358,7 +358,7 @@ namespace Scarlett.Layout
                     context.Warning(path, $"A \"{node.Type}\" has no property \"{name}\", so it is ignored.{Known(spec, properties)}");
                     continue;
                 }
-                CheckValue(value, property.Kind, property.Words, path, context);
+                CheckValue(value, property, path, context);
             }
             CheckGeneric(node, context);
         }
@@ -736,6 +736,15 @@ namespace Scarlett.Layout
 
         // ── Values ───────────────────────────────────────────────────────────
 
+        /// <summary>Checks a value against its property: its kind, and the range or the words the property declares.</summary>
+        private static void CheckValue(LayoutValue value, PropertySpec property, string path, Context context)
+        {
+            if (property.Kind != PropertyKind.Integer)
+                CheckValue(value, property.Kind, property.Words, path, context);
+            else if (!value.IsNumber || value.Number < property.Minimum || value.Number > property.Maximum || value.Number != Math.Truncate(value.Number))
+                context.Error(path, $"This must be a whole number from {property.Minimum} to {property.Maximum}.");
+        }
+
         private static void CheckValue(LayoutValue value, PropertyKind kind, IReadOnlyList<string>? words, string path, Context context)
         {
             switch (kind)
@@ -758,19 +767,8 @@ namespace Scarlett.Layout
                 case PropertyKind.Number:
                     NumberOrToken(value, TokenKind.Measure, path, context);
                     return;
-                case PropertyKind.Integer:
-                    if (!value.IsNumber || value.Number < 1 || value.Number != Math.Truncate(value.Number))
-                        context.Error(path, "This must be a positive whole number.");
-                    return;
-                case PropertyKind.Bool:
-                    if (value.Kind != ValueKind.Bool) context.Error(path, "This must be true or false.");
-                    return;
                 case PropertyKind.Scale:
                     if (!value.IsNumber) context.Error(path, "This scale must be a number.");
-                    return;
-                case PropertyKind.Integer:
-                    if (!value.IsNumber || value.Number < 0 || value.Number > 10 || value.Number != Math.Truncate(value.Number))
-                        context.Error(path, "This must be a whole number from 0 to 10.");
                     return;
                 case PropertyKind.Boolean:
                     if (value.Kind != ValueKind.Bool) context.Error(path, $"This must be true or false, not {value.Describe()}.");
@@ -951,9 +949,14 @@ namespace Scarlett.Layout
 
                 Link(media, buttons);
                 Link(media, main);
-                Link(buttons, media);
-                Link(main, media);
-                foreach (var strip in nodes.Where(IsQuickResumeStrip)) Link(strip, media);
+                foreach (var strip in nodes.Where(IsQuickResumeStrip)) Link(media, strip);
+                // A layout that names a move to the part itself gets no others to it (HomeLayout.WithMediaNavigation).
+                if (!nodes.Any(node => node.Moves.Values.Any(targets => targets.Any(target => target.Id == media?.Id))))
+                {
+                    Link(buttons, media);
+                    Link(main, media);
+                    foreach (var strip in nodes.Where(IsQuickResumeStrip)) Link(strip, media);
+                }
             }
 
             // A Required action no region carries at all can't be used however the cursor moves. The walk below reports

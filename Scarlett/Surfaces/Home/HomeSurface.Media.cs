@@ -5,7 +5,6 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Layout;
 using Scarlett.Models;
 using Scarlett.Services;
-using Scarlett.Services.Library;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -14,113 +13,90 @@ using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
 {
+    /// <summary>
+    /// Home's strip of screenshots and trailers (<c>home.hero.media</c>), for themes whose layout places it. Without the
+    /// part <see cref="_homeMediaPart"/> is null and nothing here does any work.
+    /// </summary>
     internal sealed partial class HomeSurface
     {
+        /// <summary>How long the hero stays on a game before its media are looked up, in milliseconds: passing a game on the way along the row loads nothing.</summary>
+        private const int MediaSettleDelay = 400;
+
         private readonly HomeMediaStripState<GamePageMedia> _homeMedia = new();
-        private readonly List<(Border Frame, Grid Area, Image Picture)> _homeMediaFrames = new();
+        private readonly List<Border> _homeMediaFrames = new();
+        /// <summary>The layout's media part with its options, read once when the layout is applied; null without one.</summary>
+        private PlanNode? _homeMediaPart;
+        /// <summary>Counts what the strip was asked to show: only the newest lookup and its thumbnails are shown.</summary>
         private int _homeMediaRequest;
+        /// <summary>The game the strip shows or is looking up.</summary>
         private string? _homeMediaGameKey;
-        private int? _homeMediaLimit;
-        private bool _homeMediaShowLabel = true;
-        private bool _homeMediaPartInLayout;
 
-        private void InitializeHomeMedia()
+        /// <summary>A layout was applied: takes its media part and that part's options.</summary>
+        private void UseMediaPart(LayoutPlan plan)
         {
-            HomeMediaPart.Visibility = Visibility.Collapsed;
+            _homeMediaPart = _regions.Media == null ? null : HomeLayout.MediaPart(plan);
+            DropHomeMedia();
+            if (_homeMediaPart != null) HomeMediaLabel.Visibility = _homeMediaPart.ShowLabel ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        private void UpdateHomeMedia(bool force = false)
+        /// <summary>The hero was brought up to date: the strip follows once it shows another game.</summary>
+        private void UpdateHomeMedia()
         {
-            bool present = _regions.Media != null;
-            Game? game = _model.Selected;
-            int? limit = MediaLimit(_drawn?.Plan);
-            bool showLabel = HomeLayout.MediaShowLabel(_drawn?.Plan);
-            string? key = game?.Key;
-            HomeMediaLabel.Visibility = showLabel ? Visibility.Visible : Visibility.Collapsed;
-            if (!_homePresenting)
-            {
-                ClearHomeMedia();
-                _homeMediaGameKey = null;
-                _homeMediaShowLabel = showLabel;
-                _homeMediaPartInLayout = present;
-                return;
-            }
-            if (!present)
-            {
-                if (_homeMediaPartInLayout || _homeMedia.IsVisible)
-                {
-                    ++_homeMediaRequest;
-                    ClearHomeMedia();
-                }
-                _homeMediaGameKey = key;
-                _homeMediaLimit = limit;
-                _homeMediaShowLabel = showLabel;
-                _homeMediaPartInLayout = false;
-                return;
-            }
-            if (!force && key == _homeMediaGameKey && limit == _homeMediaLimit && showLabel == _homeMediaShowLabel && present == _homeMediaPartInLayout) return;
-
-            _homeMediaGameKey = key;
-            _homeMediaLimit = limit;
-            _homeMediaShowLabel = showLabel;
-            _homeMediaPartInLayout = present;
-            int request = ++_homeMediaRequest;
-            ClearHomeMedia();
-            if (!present || game == null) return;
-            _ = LoadHomeMediaAsync(game, key!, limit, request);
+            if (_homeMediaPart == null) return;
+            var game = HeroGame;
+            if (game?.Key == _homeMediaGameKey) return;
+            DropHomeMedia();
+            _homeMediaGameKey = game?.Key;
+            int request = _homeMediaRequest;
+            if (_regions.IsMedia(_host.Cursor(this).Region) && _regions.Main is string main) _host.MoveCursor(main);
+            if (game != null) _ = LoadHomeMediaAsync(game, request);
         }
 
-        private async Task LoadHomeMediaAsync(Game game, string gameKey, int? limit, int request)
+        private bool IsCurrentHomeMedia(int request) => request == _homeMediaRequest && _homePresenting;
+
+        private async Task LoadHomeMediaAsync(Game game, int request)
         {
             try
             {
-                await Task.Delay(90);
-                if (!IsCurrentHomeMediaRequest(gameKey, request)) return;
-                var media = await _gamePage.MediaForHomeAsync(game);
-                if (!IsCurrentHomeMediaRequest(gameKey, request)) return;
+                await Task.Delay(MediaSettleDelay);
+                if (!IsCurrentHomeMedia(request)) return;
+                var media = await _mediaSource.KeptAsync(game);
+                if (!IsCurrentHomeMedia(request) || _homeMediaPart is not { } part) return;
 
-                _homeMedia.SetItems(media, limit);
+                _homeMedia.SetItems(media, part.MediaLimit ?? HomeLayout.DefaultMediaLimit);
                 if (!_homeMedia.IsVisible) return;
-
-                var part = _drawn?.Plan.Root.DescendantsAndSelf().FirstOrDefault(node => node.Type == "part" && node.Name == HomeLayout.Media);
-                var slot = HomeMediaSlot.ForPartHeight(part?.Placement.Height, HomeLayout.MediaShowLabel(_drawn?.Plan), TypeRamp.Label);
-                foreach (var item in _homeMedia.Items)
-                    AddHomeMediaThumbnail(item, gameKey, request, slot);
+                var slot = HomeMediaSlot.ForPartHeight(part.Placement.Height, part.ShowLabel, TypeRamp.Label);
+                foreach (var item in _homeMedia.Items) AddHomeMediaThumbnail(item, request, slot);
                 HomeMediaPart.Visibility = Visibility.Visible;
                 RefreshHomeMediaFocus();
             }
             catch (Exception ex)
             {
-                if (request == _homeMediaRequest)
-                {
-                    ClearHomeMedia();
-                    DebugLogger.Log($"[Home] media load failed for {gameKey}: {ex.Message}");
-                }
+                DebugLogger.Log($"[Home] media load failed for {game.Key}: {ex.Message}");
+                if (request == _homeMediaRequest) DropHomeMedia();
             }
         }
 
-        private bool IsCurrentHomeMediaRequest(string gameKey, int request) =>
-            request == _homeMediaRequest && _homePresenting && _homeMediaPartInLayout && _model.Selected?.Key == gameKey;
-
-        private void ClearHomeMedia()
+        /// <summary>Empties and hides the strip, and drops a lookup still on its way.</summary>
+        private void DropHomeMedia()
         {
+            _homeMediaRequest++;
+            _homeMediaGameKey = null;
+            if (!_homeMedia.IsVisible) return;
             _homeMedia.SetItems(Array.Empty<GamePageMedia>());
             _homeMediaFrames.Clear();
             HomeMediaItems.Children.Clear();
+            HomeMediaScroll.ChangeView(0, null, null, true);
             HomeMediaPart.Visibility = Visibility.Collapsed;
-            var (region, _) = _host.Cursor(this);
-            if (_homePresenting && _regions.IsMedia(region) && _regions.Main is string main)
-                _host.MoveCursor(main);
         }
 
-        private static int? MediaLimit(LayoutPlan? plan)
+        /// <summary>Home is covered: a game without media is looked up again on the way back, as its page may have found some.</summary>
+        private void LookForHomeMediaAgain()
         {
-            var part = plan?.Root.DescendantsAndSelf().FirstOrDefault(node => node.Type == "part" && node.Name == HomeLayout.Media);
-            if (part == null || !part.Style.TryGetValue("limit", out var value) || value.Kind != PlanValueKind.Number) return null;
-            return (int)value.Number;
+            if (!_homeMedia.IsVisible) _homeMediaGameKey = null;
         }
 
-        private void AddHomeMediaThumbnail(GamePageMedia media, string gameKey, int request, (double Width, double Height) slot)
+        private void AddHomeMediaThumbnail(GamePageMedia media, int request, (double Width, double Height) slot)
         {
             var picture = new Image { Stretch = Stretch.UniformToFill };
             var area = new Grid
@@ -131,7 +107,7 @@ namespace Scarlett.Surfaces
                 Background = new SolidColorBrush(Palette.ArtPlaceholder),
                 Children = { picture },
             };
-            if (media.Video) area.Children.Add(new FontIcon { Glyph = "", FontSize = TypeRamp.TitleLarge });
+            if (media.Video) area.Children.Add(new FontIcon { Glyph = "\uE768", FontSize = TypeRamp.TitleLarge });
             var frame = new Border
             {
                 Child = area,
@@ -146,23 +122,34 @@ namespace Scarlett.Surfaces
                 _host.MoveCursor(region, index);
                 OpenHomeMediaAt(index);
             };
-            _homeMediaFrames.Add((frame, area, picture));
+            _homeMediaFrames.Add(frame);
             HomeMediaItems.Children.Add(frame);
             if (media.Thumb.Length > 0)
-                _ = _gamePage.LoadMediaThumbnailAsync(picture, media.Thumb, () => IsCurrentHomeMediaRequest(gameKey, request));
+                _ = GameMediaSource.LoadThumbnailAsync(picture, media.Thumb, slot.Width, HomeMediaPicture, () => request == _homeMediaRequest);
+        }
+
+        /// <summary>A picture for the strip alone: it goes with its thumbnail when the hero moves on.</summary>
+        private static BitmapImage HomeMediaPicture(string path, int width, int height)
+        {
+            var image = new BitmapImage();
+            if (width > 0) image.DecodePixelWidth = width;
+            else image.DecodePixelHeight = height;
+            image.UriSource = new Uri(path);
+            return image;
         }
 
         private void RefreshHomeMediaFocus()
         {
+            if (!_homeMedia.IsVisible) return;
             var (region, place) = _host.Cursor(this);
-            bool focused = _regions.IsMedia(region) && _homeMedia.IsVisible;
+            bool focused = _regions.IsMedia(region);
             if (focused) _homeMedia.Select(place);
             for (int i = 0; i < _homeMediaFrames.Count; i++)
             {
-                var frame = _homeMediaFrames[i].Frame;
-                frame.BorderBrush = focused && i == _homeMedia.SelectedIndex ? RingBrush : NoRing;
-                if (focused && i == _homeMedia.SelectedIndex)
-                    frame.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, HorizontalAlignmentRatio = 0.3 });
+                var frame = _homeMediaFrames[i];
+                bool on = focused && i == _homeMedia.SelectedIndex;
+                frame.BorderBrush = on ? RingBrush : NoRing;
+                if (on) frame.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, HorizontalAlignmentRatio = 0.3 });
             }
         }
 
@@ -175,45 +162,32 @@ namespace Scarlett.Surfaces
 
         private bool OpenHomeMediaAt(int index)
         {
-            if (_regions.Media is not string || !_homeMedia.Select(index)) return false;
-            _gamePage.OpenHomeMedia(_homeMedia.Items, index,
+            if (_regions.Media == null || !_homeMedia.Select(index)) return false;
+            _openMedia(_homeMedia.Items, index,
                 selected => _homeMedia.Select(selected),
                 selected =>
                 {
-                    if (_homeMedia.Select(selected) && _homeMediaPartInLayout && _regions.Media is string region)
-                        _host.MoveCursor(region, selected);
+                    if (_homeMedia.Select(selected) && _regions.Media is string region) _host.MoveCursor(region, selected);
                 });
             return true;
         }
 
+        /// <summary>A press while the cursor is on the strip: along it, open, or off it by the layout's moves; X, Y and ≡ are the hero's game's, as on its buttons.</summary>
         private bool HomeMediaInput(PadButton button)
         {
+            if (_homeMediaPart == null) return false;
             var (region, _) = _host.Cursor(this);
             if (!_regions.IsMedia(region)) return false;
 
-            if (button == PadButton.A)
+            switch (HomeMediaSteps.For(_regions, region!, button))
             {
-                _model.Run(HomeViewModel.MediaOpen);
-                return true;
-            }
-
-            string? step = _regions.Inside(region!, button);
-            if (step != null && _model.Run(step == RegionSteps.Next ? HomeViewModel.MediaNext : HomeViewModel.MediaPrevious))
-            {
-                return true;
-            }
-
-            if (FocusManager.MoveOf(button) is not null)
-            {
-                _host.Leave(button);
-                return true;
-            }
-
-            switch (button)
-            {
-                case PadButton.X: _model.Run(HomeViewModel.Close); break;
-                case PadButton.Y: _model.Run(HomeViewModel.Suspend); break;
-                case PadButton.Menu: _host.OpenOptions(); break;
+                case string action when _model.Run(action): break;
+                default:
+                    if (FocusManager.MoveOf(button) is not null) _host.Leave(button);
+                    else if (button == PadButton.X && HeroGame is Game closing) CloseGameWithWarning(closing);
+                    else if (button == PadButton.Y && HeroGame is Game suspending) SuspendFromHome(suspending);
+                    else if (button == PadButton.Menu) _host.OpenOptions();
+                    break;
             }
             return true;
         }

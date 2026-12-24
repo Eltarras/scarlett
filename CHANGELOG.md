@@ -459,6 +459,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   options. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
   ([#331](https://github.com/Eltarras/scarlett/pull/331)).
 
+- **Themes: Home can show the selected game's screenshots and trailers.** A layout can place `home.hero.media`, a strip
+  that shows them a moment after you stop on a game: Left and Right move along it, A opens one full screen. `"limit"`
+  sets how many it shows (1 to 20, 8 without it) and `"showLabel": false` hides its heading. It only shows what
+  Scarlett already has, so for some games it stays hidden until you have opened their page once. The theme checker
+  knows it. Themes without it look and work as before. Seen in a virtual machine; not yet tried on a device.
+  Contributed by [trubus155-bit](https://github.com/trubus155-bit)
+  ([#333](https://github.com/Eltarras/scarlett/pull/333)).
+
 - **The on-screen keyboard still opens when its shortcut is pressed twice with a back paddle held.** With the keyboard
   set as a button's secondary function, it opens once the paddle is let go. Nothing shows until then, and pressing the
   button again while still holding the paddle quietly took the request back, so no keyboard came. Now a second press

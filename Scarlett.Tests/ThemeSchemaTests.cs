@@ -153,11 +153,24 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void HomeMediaPartSchemaAcceptsOnlyPositiveIntegerLimits()
+        public void TheLayoutSchemaAcceptsHomeRowFocusOptions()
+        {
+            AssertValid(ThemeSchemas.LayoutSchema, """
+                { "surface": "home", "variants": { "default": { "type": "carousel", "focusAnchor": 2, "showFocusTitle": true } } }
+                """, "layout.json");
+            Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, """
+                { "surface": "home", "variants": { "default": { "type": "carousel", "focusAnchor": 2.5, "showFocusTitle": "true" } } }
+                """));
+        }
+
+        [Fact]
+        public void HomeMediaPartSchemaAcceptsOnlyLimitsInRange()
         {
             const string prefix = """{"surface":"home","variants":{"default":{"type":"part","name":"home.hero.media","limit":""";
             AssertValid(ThemeSchemas.LayoutSchema, prefix + "4}}}", "layout.json");
+            AssertValid(ThemeSchemas.LayoutSchema, prefix + "20}}}", "layout.json");
             Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, prefix + "0}}}"));
+            Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, prefix + "21}}}"));
             Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, prefix + "2.5}}}"));
         }
 
@@ -178,17 +191,6 @@ namespace Scarlett.Tests
         {
             string json = "{\"surface\":\"home\",\"variants\":{\"default\":{\"type\":\"part\",\"name\":\"home.hero.media\",\"showLabel\":" + showLabel + "}}}";
             Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, json));
-        }
-
-        [Fact]
-        public void TheLayoutSchemaAcceptsHomeRowFocusOptions()
-        {
-            AssertValid(ThemeSchemas.LayoutSchema, """
-                { "surface": "home", "variants": { "default": { "type": "carousel", "focusAnchor": 2, "showFocusTitle": true } } }
-                """, "layout.json");
-            Assert.NotEmpty(SchemaErrors(ThemeSchemas.LayoutSchema, """
-                { "surface": "home", "variants": { "default": { "type": "carousel", "focusAnchor": 2.5, "showFocusTitle": "true" } } }
-                """));
         }
 
         [Fact]

@@ -18,10 +18,6 @@ namespace Scarlett.Layout
         Template,
         /// <summary>A number, or a measure token.</summary>
         Number,
-        /// <summary>A positive whole number.</summary>
-        Integer,
-        /// <summary>A true or false value.</summary>
-        Bool,
         /// <summary>A scale multiplier; the Home row clamps it to its safe range.</summary>
         Scale,
         /// <summary>A whole number within a property's declared range.</summary>
@@ -80,7 +76,12 @@ namespace Scarlett.Layout
     internal enum ActionArgument { None, Place, Item, Other }
 
     /// <summary>A property a node type knows, with the kind of value it takes and, for a word, the words.</summary>
-    internal sealed record PropertySpec(string Name, PropertyKind Kind, IReadOnlyList<string>? Words = null);
+    internal sealed record PropertySpec(string Name, PropertyKind Kind, IReadOnlyList<string>? Words = null)
+    {
+        /// <summary>The range a <see cref="PropertyKind.Integer"/> takes, both ends included.</summary>
+        public int Minimum { get; init; }
+        public int Maximum { get; init; } = 10;
+    }
 
     /// <summary>
     /// A node type: its kind, whether it can hold children, whether it takes the cursor (is a focus region) and the
@@ -706,8 +707,8 @@ namespace Scarlett.Layout
                 {
                     Parameters = new Dictionary<string, PropertySpec>(StringComparer.Ordinal)
                     {
-                        ["limit"] = P("limit", PropertyKind.Integer),
-                        ["showLabel"] = P("showLabel", PropertyKind.Bool),
+                        ["limit"] = P("limit", PropertyKind.Integer) with { Minimum = 1, Maximum = 20 },
+                        ["showLabel"] = P("showLabel", PropertyKind.Boolean),
                     },
                 },
                 Part(QuickResumeStrip, true, QuickResumeActions),

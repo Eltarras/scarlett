@@ -345,14 +345,16 @@ namespace Scarlett.Surfaces
             Tell(before);
         }
 
-        /// <summary>The media in the same order used by the game page and its viewer: trailers, then screenshots.</summary>
-        internal static IReadOnlyList<GamePageMedia> MediaFor(StoreGame? product)
+        /// <summary>A record's media as the page, its viewer and Home's strip show them: trailers, then screenshots.</summary>
+        internal static IReadOnlyList<GamePageMedia> MediaFor(StoreGame? product) =>
+            product == null ? Array.Empty<GamePageMedia>() : MediaFor(product.Videos, product.Screenshots);
+
+        internal static IReadOnlyList<GamePageMedia> MediaFor(List<MetadataVideo> videos, List<MetadataMedia> screenshots)
         {
-            if (product == null) return Array.Empty<GamePageMedia>();
             var media = new List<GamePageMedia>();
             // Copies: a details load running on another thread may be refilling the lists.
-            foreach (var video in product.Videos.ToArray()) media.Add(new GamePageMedia(true, video.Thumb, video.Url));
-            foreach (var shot in product.Screenshots.ToArray()) media.Add(new GamePageMedia(false, shot.Thumb, shot.Url));
+            foreach (var video in videos.ToArray()) media.Add(new GamePageMedia(true, video.Thumb, video.Url));
+            foreach (var shot in screenshots.ToArray()) media.Add(new GamePageMedia(false, shot.Thumb, shot.Url));
             return media;
         }
 

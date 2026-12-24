@@ -367,26 +367,7 @@ namespace Scarlett.Surfaces
             return (fresh, false);
         }
 
-        /// <summary>
-        /// Loads Home's selected game's media through the same product cache and details resolver as the game page.
-        /// The returned list is a snapshot, so later metadata refreshes cannot alter the strip underneath it.
-        /// </summary>
-        internal async Task<IReadOnlyList<GamePageMedia>> MediaForHomeAsync(Game game)
-        {
-            var entry = _library.EntryFor(game);
-            if (entry == null) return Array.Empty<GamePageMedia>();
-            string title = entry.MatchName is { Length: > 0 } match ? match : entry.Name;
-            string pageKey = UnifiedStore.Key(title);
-            StoreGame? product;
-            bool kept = false;
-            if (_store.Games.TryGetValue(pageKey, out var known)) product = known;
-            else (product, kept) = LibraryProduct(entry, pageKey);
-            if (product == null) return Array.Empty<GamePageMedia>();
-            if (!kept) GameMetadataService.ApplyCached(product, pageKey);
-            if (!product.Enriched) await LoadPageDetailsAsync(product, entry, pageKey);
-            return GamePageViewModel.MediaFor(product);
-        }
-
+        /// <summary>Shows Home's media in the viewer; the game page itself stays closed.</summary>
         internal void OpenHomeMedia(IReadOnlyList<GamePageMedia> media, int index, Action<int> changed, Action<int> closed) =>
             Viewer.OpenHome(media, index, changed, closed);
 
@@ -853,37 +834,9 @@ namespace Scarlett.Surfaces
             if (thumb.Length > 0) _ = LoadThumbAsync(img, thumb);
         }
 
-        /// <summary>
-        /// A thumbnail's picture: fetched (or found on disk) and its pixel size read off the UI thread, then decoded at the
-        /// size it is drawn at (it fills its slot, so <see cref="ArtDecode.Fill"/>; at twice the slot's width, as before,
-        /// when the size can't be read) or taken from the pictures the page kept.
-        /// </summary>
+        /// <summary>A thumbnail's picture, decoded for its slot or taken from the pictures the page kept.</summary>
         private Task LoadThumbAsync(Image img, string thumb) =>
-            LoadMediaThumbnailAsync(img, thumb, () => true);
-
-        /// <summary>Loads a cached media thumbnail for another surface, dropping a completion after its view has changed.</summary>
-        internal async Task LoadMediaThumbnailAsync(Image img, string thumb, Func<bool> isCurrent)
-        {
-            try
-            {
-                var path = await ArtworkService.GetUrlAsync(thumb, ArtCacheNames.ForUrl(thumb)).ConfigureAwait(false);
-                if (path == null) return;
-                if (!ArtPixelSizes.TryGet(path, out _)) await ArtPixelSizes.LoadAsync(path).ConfigureAwait(false);
-                DispatcherQueue.TryEnqueue(() =>
-                {
-                    if (!isCurrent()) return;
-                    long t = FrameProbe.Stamp();
-                    // The slot is the frame's picture area, as drawn; before it is laid out, twice its width as before.
-                    var slot = img.Parent is FrameworkElement area ? CardArtwork.Slot(area) : null;
-                    var exact = slot is (double slotWidth, double slotHeight, double scale) && ArtPixelSizes.TryGet(path, out var size)
-                        && size is (int width, int height) ? ArtDecode.Fill(slotWidth, slotHeight, scale, width, height) : null;
-                    var (w, h) = exact ?? ((int)(ThumbWidth * 2), 0);
-                    img.Source = Picture(path, w, h);
-                    FrameProbe.AddWorkSince("page:thumb", t);
-                });
-            }
-            catch (Exception ex) { DebugLogger.Log($"[GamePage] thumbnail failed: {ex.Message}"); }
-        }
+            GameMediaSource.LoadThumbnailAsync(img, thumb, ThumbWidth, (path, width, height) => Picture(path, width, height));
 
         /// <summary>
         /// A picture decoded at <paramref name="width"/> (or, when 0, <paramref name="height"/>) screen pixels: the one the

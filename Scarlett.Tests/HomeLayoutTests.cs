@@ -1,4 +1,8 @@
+using Scarlett.HostApi;
 using Scarlett.Layout;
+using Scarlett.Models;
+using Scarlett.Services;
+using Scarlett.Surfaces;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
@@ -33,34 +37,6 @@ namespace Scarlett.Tests
             var plan = DefaultHome();
             Assert.Equal("layouts/home.json", plan.File);
             Assert.Equal(("home", "default"), (plan.Surface, plan.Variant));
-        }
-
-        [Fact]
-        public void HomeMediaShowLabelDefaultsTrueAndAcceptsFalse()
-        {
-            var absent = new LayoutPlan("layout.json", "home", "default",
-                new PlanNode("layer", "$.variants.default"));
-            Assert.True(HomeLayout.MediaShowLabel(absent));
-
-            var mediaDefault = new PlanNode("part", "$.variants.default.children[0]")
-            {
-                Name = "home.hero.media",
-            };
-            var defaultPlan = new LayoutPlan("layout.json", "home", "default",
-                new PlanNode("layer", "$.variants.default") { Children = new[] { mediaDefault } });
-            Assert.True(HomeLayout.MediaShowLabel(defaultPlan));
-
-            var mediaHidden = new PlanNode("part", "$.variants.default.children[0]")
-            {
-                Name = "home.hero.media",
-                Style = new Dictionary<string, PlanValue>(System.StringComparer.Ordinal)
-                {
-                    ["showLabel"] = PlanValue.Of(false),
-                },
-            };
-            var hiddenPlan = new LayoutPlan("layout.json", "home", "default",
-                new PlanNode("layer", "$.variants.default") { Children = new[] { mediaHidden } });
-            Assert.False(HomeLayout.MediaShowLabel(hiddenPlan));
         }
 
         [Fact]
@@ -203,9 +179,17 @@ namespace Scarlett.Tests
             Assert.Equal("media", buttonsDown?.Region);
             Assert.Equal(regions.Buttons, manager.Find(new FocusSpot(false, regions.Media!), FocusManager.Up)?.Region);
             Assert.Equal(regions.Buttons, manager.Find(new FocusSpot(false, regions.Media!), FocusManager.Left)?.Region);
-            Assert.Equal(regions.Main, manager.Find(new FocusSpot(false, regions.Media!), FocusManager.Down)?.Region);
+            // Quick Resume's strip lies between the media and the row, so both ways pass it while it shows.
+            Assert.Equal(regions.Strip, manager.Find(new FocusSpot(false, regions.Media!), FocusManager.Down)?.Region);
+            Assert.Equal(regions.Strip, manager.Find(new FocusSpot(false, regions.Main!), FocusManager.Up)?.Region);
+            Assert.Equal("media", manager.Find(new FocusSpot(false, regions.Strip!), FocusManager.Up)?.Region);
             Assert.Equal(regions.Main, manager.Find(new FocusSpot(false, regions.Media!), FocusManager.Right)?.Region);
             Assert.Equal(regions.Main, manager.Find(new FocusSpot(false, regions.Media!), FocusManager.Back)?.Region);
+
+            var noStrip = new FocusManager(new FocusGraph(Enumerable.Empty<FocusRegion>(), null));
+            noStrip.Show(FocusGraph.FromPlan(routed, start: regions.Main, showing: id => id != regions.Strip));
+            Assert.Equal(regions.Main, noStrip.Find(new FocusSpot(false, regions.Media!), FocusManager.Down)?.Region);
+            Assert.Equal("media", noStrip.Find(new FocusSpot(false, regions.Main!), FocusManager.Up)?.Region);
 
             var hiddenGraph = FocusGraph.FromPlan(routed, start: regions.Main, showing: id => id != regions.Media && id != regions.Strip);
             var hiddenManager = new FocusManager(new FocusGraph(Enumerable.Empty<FocusRegion>(), null));
@@ -214,10 +198,68 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void HomeMediaStripKeepsAllItemsByDefaultAndStepsPastFourWithoutWrapping()
+        public void ALayoutThatPlacesTheMediaItselfKeepsItsOwnRoutes()
+        {
+            var defaultPlan = DefaultHome();
+            var media = new PlanNode("part", "$.media")
+            {
+                Id = "media", Name = HomeLayout.Media, TakesCursor = true,
+                Moves = new Dictionary<string, IReadOnlyList<MoveTarget>> { ["up"] = new[] { new MoveTarget("row") } },
+            };
+            PlanNode WithDown(PlanNode node) => node with
+            {
+                Moves = node.Id != "row" ? node.Moves
+                    : new Dictionary<string, IReadOnlyList<MoveTarget>>(node.Moves) { ["down"] = new[] { new MoveTarget("media") } },
+                Children = node.Children.Select(WithDown).ToArray(),
+            };
+            var root = WithDown(defaultPlan.Root);
+            root = root with { Children = root.Children.Append(media).ToArray() };
+            var plan = defaultPlan with { Root = root, Regions = LayoutResolver.RegionsOf(root, LayoutCatalog.Surfaces[HomeLayout.Surface]) };
+
+            var moves = HomeLayout.WithMediaNavigation(plan).Regions.ToDictionary(r => r.Id!, r => r.Moves);
+            var before = plan.Regions.ToDictionary(r => r.Id!, r => r.Moves);
+            Assert.Equal(before["row"]["up"], moves["row"]["up"]);
+            Assert.Equal(before["buttons"]["down"], moves["buttons"]["down"]);
+            Assert.Equal("row", Assert.Single(moves["media"]["up"]).Id);
+            Assert.Equal("row", Assert.Single(moves["media"]["back"]).Id);
+        }
+
+        [Theory]
+        [InlineData(PadButton.Left, "previous")]
+        [InlineData(PadButton.Right, "next")]
+        [InlineData(PadButton.A, "open")]
+        [InlineData(PadButton.Up, null)]
+        [InlineData(PadButton.Down, null)]
+        [InlineData(PadButton.B, null)]
+        [InlineData(PadButton.X, null)]
+        public void APressOnTheMediaStripRunsItsOwnAction(PadButton press, string? expected)
+        {
+            var media = new PlanNode("part", "$.media") { Id = "media", Name = HomeLayout.Media, TakesCursor = true };
+            var root = new PlanNode("layer", "$") { Children = new[] { media } };
+            var regions = new HomeRegions(new LayoutPlan("layout.json", "home", "default", root)
+            {
+                Regions = LayoutResolver.RegionsOf(root, LayoutCatalog.Surfaces[HomeLayout.Surface]),
+            });
+            var ran = new List<string>();
+            var shelves = new ContributionRegistry();
+            HomeShelves.Register(shelves);
+            // By name, as Home passes them: one more parameter before them can't shift which press runs what.
+            var model = new HomeViewModel(() => new List<Game>(), () => new List<Game>(), () => 0, () => QuickResumePlacement.Row, shelves,
+                _ => { }, _ => { }, _ => { }, () => { },
+                mediaPrevious: () => { ran.Add("previous"); return true; },
+                mediaNext: () => { ran.Add("next"); return true; },
+                mediaOpen: () => { ran.Add("open"); return true; });
+
+            if (HomeMediaSteps.For(regions, "media", press) is string action) Assert.True(model.Run(action));
+
+            Assert.Equal(expected == null ? new string[0] : new[] { expected }, ran);
+        }
+
+        [Fact]
+        public void HomeMediaStripStepsToEitherEndWithoutWrappingAndKeepsToItsLimit()
         {
             var strip = new HomeMediaStripState<int>();
-            strip.SetItems(Enumerable.Range(0, 7));
+            strip.SetItems(Enumerable.Range(0, 7).ToArray());
             Assert.Equal(7, strip.Items.Count);
             Assert.True(strip.IsVisible);
             for (int i = 0; i < 6; i++) Assert.True(strip.Step(1));
@@ -227,7 +269,7 @@ namespace Scarlett.Tests
             Assert.Equal(0, strip.SelectedIndex);
             Assert.False(strip.Step(-1));
 
-            strip.SetItems(Enumerable.Range(0, 7), limit: 3);
+            strip.SetItems(Enumerable.Range(0, 7).ToArray(), limit: 3);
             Assert.Equal(new[] { 0, 1, 2 }, strip.Items);
         }
 
@@ -235,7 +277,7 @@ namespace Scarlett.Tests
         public void HomeMediaStripCollapsesWhenThereAreNoItems()
         {
             var strip = new HomeMediaStripState<int>();
-            strip.SetItems(Enumerable.Empty<int>());
+            strip.SetItems(System.Array.Empty<int>());
             Assert.False(strip.IsVisible);
             Assert.Empty(strip.Items);
             Assert.False(strip.Step(1));

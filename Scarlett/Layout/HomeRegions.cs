@@ -69,8 +69,10 @@ namespace Scarlett.Layout
         /// panel at the right; Home's setting picks which shows.
         /// </summary>
         public string? Strip { get; }
-        public string? Media { get; }
         public string? Dock { get; }
+
+        /// <summary>The optional strip of the hero's screenshots and trailers.</summary>
+        public string? Media { get; }
 
         /// <summary>The region is Quick Resume's strip or its panel.</summary>
         public bool IsQuickResume(string? region) => region != null && (region == Strip || region == Dock);
@@ -110,6 +112,19 @@ namespace Scarlett.Layout
         };
     }
 
+    /// <summary>The action a press runs on Home's media strip: along it, or A to open. Null for a press that leaves the strip or isn't its own.</summary>
+    internal static class HomeMediaSteps
+    {
+        public static string? For(HomeRegions regions, string region, PadButton button) =>
+            button == PadButton.A ? HomeViewModel.MediaOpen
+            : regions.Inside(region, button) switch
+            {
+                RegionSteps.Previous => HomeViewModel.MediaPrevious,
+                RegionSteps.Next => HomeViewModel.MediaNext,
+                _ => null,
+            };
+    }
+
     /// <summary>The Home media strip's visible items and non-wrapping selection.</summary>
     internal sealed class HomeMediaStripState<T>
     {
@@ -119,10 +134,9 @@ namespace Scarlett.Layout
         public int SelectedIndex { get; private set; }
         public bool IsVisible => _items.Count > 0;
 
-        public void SetItems(IEnumerable<T> items, int? limit = null)
+        public void SetItems(IReadOnlyList<T> items, int limit = int.MaxValue)
         {
-            var all = items.ToArray();
-            _items = limit is > 0 ? all.Take(limit.Value).ToArray() : all;
+            _items = items.Count > limit ? items.Take(limit).ToArray() : items;
             SelectedIndex = Math.Min(SelectedIndex, Math.Max(0, _items.Count - 1));
         }
 

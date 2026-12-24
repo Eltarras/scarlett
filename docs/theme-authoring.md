@@ -891,7 +891,7 @@ cover the open tab's edges. Parts and smart primitives may be inside the `tabPan
 | `home.hero.friends` | friends who play it | no | |
 | `home.hero.buttons` | Play (or Resume), Options, and Game preset while the game's preset is on | yes | `home.open`, `home.close`, `home.suspend`, `home.library` |
 | `home.hero.stats` | time played and achievements | no | |
-| `home.hero.media` | the focused game's screenshots and trailers in a horizontally scrolling strip; hidden when there is no media | yes, only while media is available | `home.media.previous`, `.next`, `.open` |
+| `home.hero.media` | the focused game's screenshots and trailers in a horizontally scrolling strip; hidden while Scarlett has none for it | yes, while it shows | `home.media.previous`, `.next`, `.open` |
 | `home.quickResume.strip` | Quick Resume's cards above the row (shows only when the setting puts it there) | yes | as the panel |
 | `home.jumpLabel` | the label over the row | no | |
 | `home.empty` | the text shown while there are no games | no | |
@@ -932,16 +932,23 @@ What Home's code needs:
   `previous` and `next` when it has `selected`, otherwise its own pick), and every region you build runs its `activate`,
   `x`, `y` and `menu` on A, X, Y and ≡ (section 4, "Buttons a region binds").
 - Home's parts that a layout leaves out simply aren't on screen.
-- `home.hero.media` is optional and is never added to Scarlett Default's `layouts/home.json`. It has no item cap by
-  default; themes may set a positive whole-number `limit` on the part to show only the first items. Its `showLabel`
-  parameter is a boolean that defaults to `true`; set it to `false` to hide the `"Media"` heading and give the
-  thumbnails the full part height. When present, its
-  directional routes connect it with the Home row and, when included, the hero buttons. Left at the first item and Up
-  go to the buttons; Right at the last item, Down and B go to the row. Left and Right never wrap. A opens the selected
-  screenshot or trailer in the media viewer, and B returns to that thumbnail.
+- `home.hero.media` is optional: Scarlett Default doesn't place it. It shows the trailers and screenshots Scarlett
+  already has for the game in the hero, a moment after the cursor stops on that game: those of games the Store lists,
+  and of every game whose page has been opened before. Home looks nothing up for it, so for other games it stays hidden
+  until their page has been opened once.
+  - `limit` is how many it shows at most: a whole number from 1 to 20, 8 when left out.
+  - `showLabel` is `true` when left out; `false` hides the "Media" heading and gives the thumbnails the part's full
+    height. Give the part a `height`, which sizes the thumbnails.
+  - It needs an `id` to take the cursor. Its moves come by themselves: Down from the hero's buttons and Up from the row
+    (or from Quick Resume's strip, while that shows) lead to it; Up, and Left at the first item, go to the buttons;
+    Down goes to Quick Resume's strip or the row; Right at the last item and B go to the row. A move the layout names on
+    the part is used instead, and a layout that names a move to the part (for a strip under the row, say) gets no others
+    to it.
+  - Left and Right don't wrap. A opens the picked screenshot or trailer in the media viewer, and B there returns to its
+    thumbnail. X, Y and ≡ act on the game in the hero, as on its buttons.
 
   ```json
-  { "type": "part", "name": "home.hero.media", "limit": 6, "showLabel": false }
+  { "type": "part", "name": "home.hero.media", "id": "media", "height": 140, "limit": 6, "showLabel": false }
   ```
 
 **Home's shelves** (`home.shelf`). Which of Home's rows of games show is asked of Home's shelves, each of which names

@@ -105,7 +105,8 @@ namespace Scarlett.Surfaces
         private readonly IShellHost _host;
         private readonly HomeFeed _feed;
         private readonly FriendsFeed _friends;
-        private readonly GamePageSurface _gamePage;
+        private readonly GameMediaSource _mediaSource;
+        private readonly OpenMediaViewer _openMedia;
         private readonly HomeViewModel _model;
         private readonly HomeParts _ui;
 
@@ -229,13 +230,14 @@ namespace Scarlett.Surfaces
         private bool _rowAway;
         private bool _dockSizeHooked;
 
-        public HomeSurface(IShellHost host, HomeFeed feed, FriendsFeed friends, ContributionRegistry registry, GamePageSurface gamePage, HomeParts ui, Plugins.PluginHost plugins)
+        public HomeSurface(IShellHost host, HomeFeed feed, FriendsFeed friends, ContributionRegistry registry, GameMediaSource media, OpenMediaViewer openMedia, HomeParts ui, Plugins.PluginHost plugins)
         {
             _host = host;
             _plugins = plugins;
             _feed = feed;
             _friends = friends;
-            _gamePage = gamePage;
+            _mediaSource = media;
+            _openMedia = openMedia;
             _ui = ui;
             // Home's own shelves (home.shelf); the model and the strip ask the registry which of them show. Plugins' shelves are
             // on the same point (the session's registry keeps them across a rebuild); the row follows when they change.
@@ -243,12 +245,11 @@ namespace Scarlett.Surfaces
             host.Lifetime.On(() => plugins.ShelvesChanged += Build, () => plugins.ShelvesChanged -= Build, "PluginHost.ShelvesChanged");
             _model = new HomeViewModel(HomeFeed.QuickResumeGames, () => LibraryService.Recent, () => SettingsStore.Data.RecentCount,
                 () => HomeFeed.Placement, registry, g => _ = PlayByStateAsync(g), CloseGameWithWarning, SuspendFromHome, host.OpenLibrary,
-                () => StepHomeMedia(-1), () => StepHomeMedia(1), () => OpenHomeMediaAt(_homeMedia.SelectedIndex));
+                mediaPrevious: () => StepHomeMedia(-1), mediaNext: () => StepHomeMedia(1), mediaOpen: () => OpenHomeMediaAt(_homeMedia.SelectedIndex));
 
             // Set here rather than with x:Bind in XAML: x:Bind applies at Loading and would undo the running game's
             // green that UpdatePlayButton may already have set by then.
             PlayButton.Background = PrimaryBrush();
-            InitializeHomeMedia();
             HeroLogo.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             HeroTitle.OpacityTransition = new ScalarTransition { Duration = Motion.Fast };
             HeroA.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
@@ -433,7 +434,8 @@ namespace Scarlett.Surfaces
             _drawn = drawn;
             var plan = drawn?.Plan ?? HomeLayout.LastResort();
             _regions = new HomeRegions(plan);
-            Focus = FocusGraph.FromPlan(HomeLayout.WithMediaNavigation(plan), start: _regions.Main,
+            UseMediaPart(plan);
+            Focus = FocusGraph.FromPlan(_homeMediaPart != null ? HomeLayout.WithMediaNavigation(plan) : plan, start: _regions.Main,
                 showing: id => _drawn?.Region(id) is not { } region || region.IsShowing,
                 holds: when => when.Feed != null && LayoutValues.Shows(when.Is, when.Not, _model.Read(when.Feed)),
                 places: id => id == _regions.Buttons ? HeroButtonCount : id == _regions.Media ? _homeMedia.Items.Count : 1,
@@ -447,7 +449,7 @@ namespace Scarlett.Surfaces
             if (_regions.IsMedia(_host.Cursor(this).Region))
             {
                 hints.Add(("A", L10n.Get("Open")));
-                game = _model.Selected;
+                game = HeroGame;
             }
             else if (StripHasCursor)
             {
@@ -532,6 +534,7 @@ namespace Scarlett.Surfaces
                 _heroRequest++;
                 ShowHeroClip(null);
                 _qrClipPlayer?.Stop();
+                LookForHomeMediaAgain();
             }
         }
 
@@ -587,6 +590,7 @@ namespace Scarlett.Surfaces
             ((ImageBrush)HeroA.Background).ImageSource = null;
             ((ImageBrush)HeroB.Background).ImageSource = null;
             HeroLogo.Source = null;
+            DropHomeMedia();
             foreach (var slide in new[] { _framedFront, _framedBack })
                 if (slide != null) { HideAtOnce(slide); slide.Path = null; slide.Card.Background = null; }
         }
@@ -2411,7 +2415,6 @@ namespace Scarlett.Surfaces
                 RebuildHome();
                 RefreshStripRing();
             }
-            UpdateHomeMedia(force: true);
         }
 
         /// <summary>

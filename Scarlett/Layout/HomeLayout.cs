@@ -97,28 +97,31 @@ namespace Scarlett.Layout
 
         public const string GamesFeed = "home.games";
 
-        /// <summary>Whether the optional Home media part shows its heading; omitted means true.</summary>
-        public static bool MediaShowLabel(LayoutPlan? plan)
-        {
-            var part = plan?.Root.DescendantsAndSelf().FirstOrDefault(node => node.Type == "part" && node.Name == Media);
-            return part == null || !part.Style.TryGetValue("showLabel", out var value) || value.Kind != PlanValueKind.Bool || value.Boolean;
-        }
+        /// <summary>How many screenshots and trailers Home's media strip shows when its part gives no <c>limit</c>.</summary>
+        public const int DefaultMediaLimit = 8;
+
+        /// <summary>The optional media part of a Home layout, or null.</summary>
+        public static PlanNode? MediaPart(LayoutPlan plan) =>
+            plan.Root.DescendantsAndSelf().FirstOrDefault(node => node.Type == "part" && node.Name == Media);
 
         /// <summary>
-        /// Adds the standard routes for an opt-in media strip to the focus graph. Existing routes stay first after the
-        /// media region, so themes retain their destinations when the part is absent.
+        /// Adds the standard routes for an opt-in media strip to the focus graph: from the hero's buttons down to it, on
+        /// down to Quick Resume's strip while that shows, then the row, and the same way up. A move the layout names on the
+        /// part stays, and a layout that names a move to the part from anywhere places it itself: then only the part's own
+        /// missing moves are filled in.
         /// </summary>
         public static LayoutPlan WithMediaNavigation(LayoutPlan plan)
         {
             var regions = new HomeRegions(plan);
             if (regions.Media is not string media) return plan;
+            bool placed = plan.Root.DescendantsAndSelf().Any(node => node.Moves.Values.Any(targets => targets.Any(target => target.Id == media)));
 
-            IReadOnlyList<MoveTarget> AddFirst(IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> moves, string move, string target)
+            // Before the targets there already, but after Quick Resume's strip, which is nearer the row.
+            IReadOnlyList<MoveTarget> Add(IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> moves, string move, string? after = null)
             {
-                var existing = moves.GetValueOrDefault(move, Array.Empty<MoveTarget>());
-                return existing.Any(candidate => candidate.Id == target)
-                    ? existing
-                    : new[] { new MoveTarget(target) }.Concat(existing).ToArray();
+                var targets = moves.GetValueOrDefault(move, Array.Empty<MoveTarget>()).ToList();
+                targets.Insert(after == null ? 0 : targets.FindLastIndex(target => target.Id == after) + 1, new MoveTarget(media));
+                return targets;
             }
 
             PlanNode AddRoutes(PlanNode node)
@@ -133,18 +136,18 @@ namespace Scarlett.Layout
                     }
                     if (regions.Main is string main)
                     {
-                        moves.TryAdd("down", new[] { new MoveTarget(main) });
+                        moves.TryAdd("down", regions.Strip is string strip ? new[] { new MoveTarget(strip), new MoveTarget(main) } : new[] { new MoveTarget(main) });
                         moves.TryAdd("right", new[] { new MoveTarget(main) });
                         moves.TryAdd("back", new[] { new MoveTarget(main) });
                     }
                 }
-                else if (node.Id == regions.Buttons)
+                else if (!placed && node.Id != null && node.Id == regions.Buttons)
                 {
-                    moves["down"] = AddFirst(moves, "down", media);
+                    moves["down"] = Add(moves, "down");
                 }
-                else if (node.Id == regions.Main || node.Id == regions.Strip)
+                else if (!placed && node.Id != null && (node.Id == regions.Main || node.Id == regions.Strip))
                 {
-                    moves["up"] = AddFirst(moves, "up", media);
+                    moves["up"] = Add(moves, "up", after: regions.Strip);
                 }
 
                 return node with

@@ -20,17 +20,15 @@ namespace Scarlett.Layout
     /// <summary>A grid row's or column's length: <c>auto</c>, a share of what is left (<c>*</c>, <c>2*</c>) or pixels.</summary>
     internal readonly record struct PlanLength(PlanLengthKind Kind, double Value);
 
-    internal enum PlanValueKind { Number, Bool, Color, Token, Word, Text }
+    internal enum PlanValueKind { Number, Color, Token, Word, Text }
 
     /// <summary>
     /// One of a generic node's own values as the plan keeps it: a number, a color literal (ARGB), a token's name (looked
     /// up in the current tokens when the node is built), one of a property's words, or literal text.
     /// </summary>
-    internal readonly record struct PlanValue(PlanValueKind Kind, double Number = 0, bool Boolean = false, string? Text = null, uint Argb = 0)
+    internal readonly record struct PlanValue(PlanValueKind Kind, double Number = 0, string? Text = null, uint Argb = 0)
     {
         public static PlanValue Of(double number) => new(PlanValueKind.Number, number);
-
-        public static PlanValue Of(bool value) => new(PlanValueKind.Bool, Boolean: value);
 
         public static PlanValue Color(uint argb) => new(PlanValueKind.Color, Argb: argb);
 
@@ -91,6 +89,10 @@ namespace Scarlett.Layout
         public int? FocusAnchor { get; init; }
         /// <summary>Whether Home shows the focused game's title beside its tile.</summary>
         public bool ShowFocusTitle { get; init; }
+        /// <summary>How many items Home's media strip shows at most (<c>limit</c>); null when it wasn't given.</summary>
+        public int? MediaLimit { get; init; }
+        /// <summary>Whether Home's media strip shows its heading (<c>showLabel</c>).</summary>
+        public bool ShowLabel { get; init; } = true;
         public IReadOnlyList<PlanLength>? Rows { get; init; }
         public IReadOnlyList<PlanLength>? Columns { get; init; }
         public double? RowSpacing { get; init; }
@@ -350,18 +352,14 @@ namespace Scarlett.Layout
                 {
                     Dictionary<string, string>? binds = null;
                     Dictionary<string, PlanValue>? style = null;
-                    IReadOnlyDictionary<string, PropertySpec> properties = spec.Properties;
-                    if (spec.Kind == NodeKind.Part && node.Name != null && _surface != null
-                        && _surface.Parts.TryGetValue(node.Name, out var part))
-                        properties = part.Parameters;
                     foreach (var (name, value) in node.Properties)
                     {
-                        if (!properties.TryGetValue(name, out var property)) continue;
+                        if (!spec.Properties.TryGetValue(name, out var property)) continue;
                         if (property.Kind is PropertyKind.Feed or PropertyKind.Action)
                         {
                             if (value.IsString) (binds ??= new Dictionary<string, string>(StringComparer.Ordinal))[name] = value.Text!;
                         }
-                        else if ((Styled.Contains(node.Type) || spec.Kind == NodeKind.Part) && StyleValue(value, property.Kind) is PlanValue planValue)
+                        else if (Styled.Contains(node.Type) && StyleValue(value, property.Kind) is PlanValue planValue)
                         {
                             (style ??= new Dictionary<string, PlanValue>(StringComparer.Ordinal))[name] = planValue;
                         }
@@ -386,6 +384,13 @@ namespace Scarlett.Layout
                         break;
                     case "scroll":
                         result = result with { Orientation = Orientation(node) };
+                        break;
+                    case "part" when node.Name == LayoutCatalog.HomeMedia:
+                        result = result with
+                        {
+                            MediaLimit = Integer(node, "limit"),
+                            ShowLabel = !node.Properties.ContainsKey("showLabel") || Boolean(node, "showLabel"),
+                        };
                         break;
                     case "template":
                         if (node.Name != null) Template(node.Name, node.File, node.Path + ".name");
@@ -520,11 +525,9 @@ namespace Scarlett.Layout
                 case PropertyKind.Color:
                     if (!value.IsString) return null;
                     return LayoutValues.TryParseColor(value.Text, out uint argb) ? PlanValue.Color(argb) : PlanValue.Token(value.Text!);
-                case PropertyKind.Number or PropertyKind.Integer or PropertyKind.TypeSize or PropertyKind.Radius or PropertyKind.Duration:
+                case PropertyKind.Number or PropertyKind.TypeSize or PropertyKind.Radius or PropertyKind.Duration:
                     if (value.IsNumber) return PlanValue.Of(value.Number);
                     return value.IsString ? PlanValue.Token(value.Text!) : null;
-                case PropertyKind.Bool:
-                    return value.Kind == ValueKind.Bool ? PlanValue.Of(value.Bool) : null;
                 case PropertyKind.Word:
                     return value.IsString ? PlanValue.Word(value.Text!) : null;
                 case PropertyKind.Text:
