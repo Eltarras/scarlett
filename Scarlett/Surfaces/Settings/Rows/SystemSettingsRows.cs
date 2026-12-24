@@ -99,11 +99,13 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// How Scarlett starts: at sign-in (Xbox mode, or Scarlett itself on a living-room PC), whether it is the home app,
-        /// and on a living-room PC the display it opens on (system.startUp).
+        /// How Scarlett starts: in Xbox mode or on the desktop (not asked on a living-room PC, which has it on the desktop),
+        /// at sign-in (Xbox mode, or Scarlett itself on a living-room PC), whether it is the home app, and on a living-room
+        /// PC the display it opens on (system.startUp).
         /// </summary>
         private PadRow[] StartUpRows()
         {
+            var d = SettingsStore.Data;
             var rows = new List<PadRow>
             {
                 PadRow.Section(L10n.Get("StartUp")),
@@ -117,6 +119,11 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("ScarlettIsTheHomeApp"), Glyph = "", Fact = true, Detail = L10n.Get("ScarlettIsTheHomeAppDescription"),
                     Value = () => XboxMode.IsScarlettHomeApp ? L10n.Get("Yes") : L10n.Get("No") },
             };
+            if (!DeviceProfile.IsLivingRoom)
+                rows.Insert(1, new() { Label = L10n.Get("ScarlettOpensIn"), Glyph = "\uE7F4", Detail = L10n.Get("ScarlettOpensInDescription"),
+                    Options = [L10n.Get("ScarlettOpensInXboxMode"), L10n.Get("ScarlettOpensInDesktop")],
+                    Selected = () => d.OpensOnDesktop ? 1 : 0,
+                    Choose = i => { d.OpensOnDesktop = i == 1; Saved(nameof(d.OpensOnDesktop)); } });
             // The living-room Quick Settings page, opened from here too.
             if (DeviceProfile.IsLivingRoom)
                 rows.Add(new() { Label = L10n.Get("LauncherDisplay"), Glyph = "", OpensPage = true,
@@ -144,7 +151,7 @@ namespace Scarlett.Surfaces
         ];
 
         /// <summary>Last: restart in safe mode, and leave for the desktop (system.end).</summary>
-        private PadRow[] EndRows() => [SafeModeRow(), DesktopModeRow()];
+        private PadRow[] EndRows() => [SafeModeRow(), .. DesktopModeRows()];
 
         /// <summary>
         /// The power button light on or off, where the device has one Scarlett can switch (a Legion Go's): the switch shows
@@ -183,15 +190,31 @@ namespace Scarlett.Surfaces
         };
 
         /// <summary>
-        /// Switch to desktop mode: Scarlett leaves Xbox mode and stays in the background for Quick access (DesktopMode).
-        /// Where it can't (a living-room PC, the dev modes: DesktopModeRules.PowerRow) the row only ever closed Scarlett,
-        /// and is named Close Scarlett. Settings is in Scarlett's window, so it is never seen in desktop mode itself.
+        /// Switch to desktop mode: Scarlett leaves Xbox mode and stays in the background for Quick access (DesktopMode). On
+        /// the desktop, Minimize Scarlett (at once) and Close Scarlett. Where it can't stay in the background (a living-room
+        /// PC, the dev modes: DesktopModeRules.PowerRow) the row only ever closed Scarlett, and is named Close Scarlett.
+        /// Settings is in Scarlett's window, so it is never seen in the background itself.
         /// </summary>
-        private PadRow DesktopModeRow() => Host.DesktopModeRow == DesktopPowerRow.CloseOnly
-            ? new PadRow { Label = L10n.Get("CloseScarlett"), Glyph = "\uE711", OpensPage = true, Detail = L10n.Get("CloseScarlettDescription"),
-                Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("CloseScarlettQuestion"), L10n.Get("CloseScarlett"), Host.ExitToDesktop) }
-            : new PadRow { Label = L10n.Get("SwitchToDesktopMode"), Glyph = "\uE7F4", OpensPage = true, Detail = L10n.Get("DesktopModeKeepsScarlettRunning2"),
-                Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("SwitchToDesktopMode2"), L10n.Get("SwitchToDesktop"), Host.ExitToDesktop) };
+        private PadRow[] DesktopModeRows() => Host.DesktopModeRow switch
+        {
+            DesktopPowerRow.CloseOnly => [CloseRow(Host.ExitToDesktop)],
+            DesktopPowerRow.MinimizeAndClose =>
+            [
+                new() { Label = L10n.Get("MinimizeScarlett"), Glyph = "\uE921", Detail = L10n.Get("MinimizeScarlettDescription"), Invoke = Host.ExitToDesktop },
+                CloseRow(Host.CloseScarlett),
+            ],
+            _ =>
+            [
+                new() { Label = L10n.Get("SwitchToDesktopMode"), Glyph = "\uE7F4", OpensPage = true, Detail = L10n.Get("DesktopModeKeepsScarlettRunning2"),
+                    Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("SwitchToDesktopMode2"), L10n.Get("SwitchToDesktop"), Host.ExitToDesktop) },
+            ],
+        };
+
+        private PadRow CloseRow(Action close) => new()
+        {
+            Label = L10n.Get("CloseScarlett"), Glyph = "\uE711", OpensPage = true, Detail = L10n.Get("CloseScarlettDescription"),
+            Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("CloseScarlettQuestion"), L10n.Get("CloseScarlett"), close),
+        };
 
         /// <summary>"ROG Ally X".</summary>
         private static string SystemSummary() => DeviceProfile.Get(SettingsStore.Data.DeviceProfile).DisplayName;

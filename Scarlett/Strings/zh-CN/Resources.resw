@@ -8171,6 +8171,38 @@ X / Y · X / Y
     <value>无论选择哪一项，都会退出 Xbox 模式并转到 Windows 桌面。</value>
     <comment>Pages/ShellPage.Close.cs — under the question CloseScarlettQuestion when Scarlett is closed in Xbox mode (Alt + F4); the choices are Close Scarlett, Switch to desktop mode and Cancel, and "either way" means the first two</comment>
   </data>
+  <data name="CloseScarlettOnDesktop" xml:space="preserve">
+    <value>如果只是暂时使用桌面，可以改为将其最小化。</value>
+    <comment>Pages/ShellPage.Close.cs — under the question CloseScarlettQuestion when Scarlett is closed on the desktop with Xbox mode off (Alt + F4, Close window on the taskbar); the choices are Close Scarlett, Minimize Scarlett and Cancel, each with its own description</comment>
+  </data>
+  <data name="MinimizeScarlett" xml:space="preserve">
+    <value>最小化 Scarlett</value>
+    <comment>Surfaces/GameMenu, Settings → System, Pages/ShellPage.Close.cs — with Xbox mode off: Scarlett's full-screen window goes to the Windows taskbar and keeps running</comment>
+  </data>
+  <data name="MinimizeScarlettDescription" xml:space="preserve">
+    <value>Scarlett 会留在任务栏上。控制器按钮、性能浮层和 Quick access 仍可使用。</value>
+    <comment>Surfaces/GameMenu, Settings → System, Pages/ShellPage.Close.cs — what Minimize Scarlett means, as its row's description and under it in the close question</comment>
+  </data>
+  <data name="BackToScarlettOnDesktopDescription" xml:space="preserve">
+    <value>重新全屏打开 Scarlett，回到您离开的位置</value>
+    <comment>Surfaces/GameMenu — the description of the System tab's Back to Scarlett row while Scarlett is minimized on the desktop and stays there (BackToScarlettDescription is the one that returns to Xbox mode)</comment>
+  </data>
+  <data name="ScarlettOpensIn" xml:space="preserve">
+    <value>Scarlett 打开方式</value>
+    <comment>Settings → System → Start up: a choice between Xbox mode and Desktop (ScarlettOpensInXboxMode, ScarlettOpensInDesktop)</comment>
+  </data>
+  <data name="ScarlettOpensInDescription" xml:space="preserve">
+    <value>桌面：Scarlett 全屏打开，但不会开启 Xbox 模式，您可以将其最小化以使用 Windows。</value>
+    <comment>Settings → System → Start up: the description of Scarlett opens in; "Desktop" is the option ScarlettOpensInDesktop</comment>
+  </data>
+  <data name="ScarlettOpensInXboxMode" xml:space="preserve">
+    <value>Xbox 模式</value>
+    <comment>Settings → System → Start up: an option of Scarlett opens in</comment>
+  </data>
+  <data name="ScarlettOpensInDesktop" xml:space="preserve">
+    <value>桌面</value>
+    <comment>Settings → System → Start up: an option of Scarlett opens in (the Windows desktop)</comment>
+  </data>
   <data name="QuickAccessDesktop" xml:space="preserve">
     <value>桌面</value>
     <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the heading of Quick access's Game tab over the bare Windows desktop or taskbar</comment>

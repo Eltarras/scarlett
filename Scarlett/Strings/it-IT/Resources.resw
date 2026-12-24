@@ -4540,6 +4540,38 @@ Menu · M    View · V</value>
     <value>In entrambi i casi esci dalla modalità Xbox e vai al desktop di Windows.</value>
     <comment>Pages/ShellPage.Close.cs — under the question CloseScarlettQuestion when Scarlett is closed in Xbox mode (Alt + F4); the choices are Close Scarlett, Switch to desktop mode and Cancel, and "either way" means the first two</comment>
   </data>
+  <data name="CloseScarlettOnDesktop" xml:space="preserve">
+    <value>Se il desktop ti serve solo per un po', riducilo a icona.</value>
+    <comment>Pages/ShellPage.Close.cs — under the question CloseScarlettQuestion when Scarlett is closed on the desktop with Xbox mode off (Alt + F4, Close window on the taskbar); the choices are Close Scarlett, Minimize Scarlett and Cancel, each with its own description</comment>
+  </data>
+  <data name="MinimizeScarlett" xml:space="preserve">
+    <value>Riduci a icona Scarlett</value>
+    <comment>Surfaces/GameMenu, Settings → System, Pages/ShellPage.Close.cs — with Xbox mode off: Scarlett's full-screen window goes to the Windows taskbar and keeps running</comment>
+  </data>
+  <data name="MinimizeScarlettDescription" xml:space="preserve">
+    <value>Scarlett resta sulla barra delle applicazioni. I tasti del controller, l'overlay e Quick access continuano a funzionare.</value>
+    <comment>Surfaces/GameMenu, Settings → System, Pages/ShellPage.Close.cs — what Minimize Scarlett means, as its row's description and under it in the close question</comment>
+  </data>
+  <data name="BackToScarlettOnDesktopDescription" xml:space="preserve">
+    <value>Riapri Scarlett a schermo intero, da dove l'avevi lasciato</value>
+    <comment>Surfaces/GameMenu — the description of the System tab's Back to Scarlett row while Scarlett is minimized on the desktop and stays there (BackToScarlettDescription is the one that returns to Xbox mode)</comment>
+  </data>
+  <data name="ScarlettOpensIn" xml:space="preserve">
+    <value>Scarlett si apre in</value>
+    <comment>Settings → System → Start up: a choice between Xbox mode and Desktop (ScarlettOpensInXboxMode, ScarlettOpensInDesktop)</comment>
+  </data>
+  <data name="ScarlettOpensInDescription" xml:space="preserve">
+    <value>Desktop: Scarlett si apre a schermo intero senza attivare la modalità Xbox e puoi ridurlo a icona per usare Windows.</value>
+    <comment>Settings → System → Start up: the description of Scarlett opens in; "Desktop" is the option ScarlettOpensInDesktop</comment>
+  </data>
+  <data name="ScarlettOpensInXboxMode" xml:space="preserve">
+    <value>Modalità Xbox</value>
+    <comment>Settings → System → Start up: an option of Scarlett opens in</comment>
+  </data>
+  <data name="ScarlettOpensInDesktop" xml:space="preserve">
+    <value>Desktop</value>
+    <comment>Settings → System → Start up: an option of Scarlett opens in (the Windows desktop)</comment>
+  </data>
 <data name="QuickAccessDesktop" xml:space="preserve">
     <value>Desktop</value>
   

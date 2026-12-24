@@ -280,7 +280,7 @@ Actions:
 | --- | --- | --- | --- |
 | `gamemenu.resume` | | Back to the game (from Quick access: the sidebar closes). | Yes, over a game |
 | `gamemenu.home` | | Go Home. The game stays open behind Scarlett, held there while the pause setting is on, or as the game's own choice says (≡ Options → When Scarlett is open). | Yes, over a game |
-| `gamemenu.back-to-scarlett` | | Quick access in desktop mode only, in Home's place: the card closes and Scarlett asks Windows to enter Xbox mode again, then shows at Home (nothing happens if the user stays on the desktop). | No |
+| `gamemenu.back-to-scarlett` | | Quick access in desktop mode only, in Home's place: the card closes and, where Scarlett left Xbox mode, Windows is asked to enter it again, then Scarlett shows at Home (nothing happens if the user stays on the desktop); minimized on the desktop, it opens there as it was left. | No |
 | `gamemenu.suspend` | | Freeze the game into Quick Resume. | Yes, over a game |
 | `gamemenu.close-game` | | Ask to close the game. | Yes, over a game |
 | `gamemenu.close` | | Close the menu. | Yes |
@@ -315,14 +315,19 @@ in front (`HasGame`), whether a library app is (`HasApp`, Quick access only), an
 (`Desktop`, Quick access only; the surface reads it from the shell, `IShellHost.InDesktopMode`). There is no fourth
 context: desktop mode is the `quick` context with `Desktop` set.
 
-Desktop mode: "Switch to desktop mode" leaves Xbox mode (Windows asks first) and Scarlett keeps running with no window
-(`Services/DesktopMode.cs`; its decisions, free of Windows calls and tested, are `DesktopModeRules`), so the device
-buttons, the Xbox button and Quick access still work on the desktop. Xbox mode turned off by any other route while
-Scarlett is up does the same; turned back on, Scarlett shows again. Quick access opens over the window in front, or
+Desktop mode: "Switch to desktop mode" leaves Xbox mode (Windows asks first) and Scarlett keeps running with its window on
+the taskbar (`Services/DesktopMode.cs`; its decisions, free of Windows calls and tested, are `DesktopModeRules`), so the
+device buttons, the Xbox button, the overlay and Quick access still work on the desktop. Xbox mode turned off by any other
+route while Scarlett is up does the same; turned back on, Scarlett shows again. With Xbox mode off already (Settings →
+System → Scarlett opens in Desktop, `OpensOnDesktop`, or Scarlett opened by a link) it is entered by minimizing: Minimize
+Scarlett, or the taskbar, Win + D and Win + M (`MainWindow.Minimize.cs`, which gives the full-screen window a minimize box
+there and tells `DesktopMode.WindowMoved`). Coming back, from the taskbar too, leads where Scarlett left from: Xbox mode, or
+full screen on the desktop (`DesktopModeRules.ReturnsToXboxMode`). Quick access opens over the window in front, or
 over the desktop itself when nothing is (its header then says "Desktop", with no status line, and there is no
 `gamemenu.resume`). On the card, `gamemenu.back-to-scarlett` takes `gamemenu.home`'s place, there is no Full menu row,
 and the System tab's Power card has Back to Scarlett and Close Scarlett (after a question) in place of Switch to desktop
-mode. Switching to a running game or app, or closing one,
+mode; while Scarlett is open on the desktop, Minimize Scarlett (no question) and Close Scarlett
+(`DesktopModeRules.PowerRow`). Switching to a running game or app, or closing one,
 stays on the desktop; anything that needs Scarlett's window (resuming a suspended game, starting a Recent one,
 Suspend, Settings, a controller map) goes Back to Scarlett first with that action waiting, and does nothing if the
 user stays on the desktop. Menu requests open the card rather than the full in-game menu. Starting Scarlett again
@@ -330,11 +335,12 @@ user stays on the desktop. Menu requests open the card rather than the full in-g
 Scarlett, which is all it ever did), before first-run setup is done, on the update or Xbox mode setup screens, or in
 the development modes that skip Xbox mode: there it closes Scarlett, as before.
 
-Closing Scarlett's window in Xbox mode (Alt + F4, its card in Task View) asks first (`DesktopModeRules.ForClose`,
-`Pages/ShellPage.Close.cs`): Close Scarlett, Switch to desktop mode or Cancel. Windows starts its home app again when it
-closes in Xbox mode, so Close Scarlett leaves Xbox mode before it closes, as does a second close while the question is up
-and a close where it can't be asked. With Xbox mode off, with another app as its home, and while Windows ends the session
-or installs an update, the window closes at once.
+Closing Scarlett's window (Alt + F4, its card in Task View, the taskbar) asks first (`DesktopModeRules.ForClose`,
+`Pages/ShellPage.Close.cs`): Close Scarlett, Switch to desktop mode (Minimize Scarlett with Xbox mode off) or Cancel.
+Windows starts its home app again when it closes in Xbox mode, so there Close Scarlett leaves Xbox mode before it closes,
+as does a second close while the question is up and a close where it can't be asked. The window closes at once while it is
+minimized on the desktop, on a living-room PC, with another app as Xbox mode's home, and while Windows ends the session or
+installs an update.
 
 Quick access is the card, and two contexts of this surface draw it the same: `quick`, in a window of its own beside a
 game or app, and `home`, in Scarlett's own window over Home's light dim (a tap on the dim closes it). Either way it opens

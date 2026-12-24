@@ -8,7 +8,7 @@ using System;
 
 namespace Scarlett.Pages
 {
-    // "Close Scarlett?", asked when Scarlett's window is closed in Xbox mode (Alt + F4, its card in Task View): close it, or
+    // "Close Scarlett?", asked when Scarlett's window is closed (Alt + F4, its card in Task View, the taskbar): close it, or
     // keep it running on the desktop. MainWindow holds the close meanwhile and does what is chosen
     // (DesktopModeRules.ForClose). Scarlett's own card (RecoveryCard), as it can come up over anything the launcher shows and
     // leaves it as it was on Cancel.
@@ -32,17 +32,22 @@ namespace Scarlett.Pages
             && !LaunchUnderWay && !GameMenuOverGame && !QuickMenuOpen && _controlSwitch.Window == null
             && !Services.Sleep.SleepCoordinator.Active && !ThemeChange.TrialOn;
 
-        /// <summary>Asks, the cursor on Close Scarlett. Cancel, B and a tap beside the card leave everything as it is.</summary>
-        internal void AskToClose(Action close, Action toDesktop)
+        /// <summary>
+        /// Asks, the cursor on Close Scarlett. Cancel, B and a tap beside the card leave everything as it is. In Xbox mode
+        /// (<paramref name="xboxMode"/>) either way leaves that; on the desktop Scarlett can be minimized instead.
+        /// </summary>
+        internal void AskToClose(bool xboxMode, Action close, Action toDesktop)
         {
             // From a text field (or a store's sign-in page) the keys would keep going there.
             if (FocusManager.GetFocusedElement(XamlRoot) is TextBox or PasswordBox or WebView2) LeaveTextBox();
             UiSound.Play(ElementSoundKind.Show);
             (_closeCard ??= new RecoveryCard(Root, RecoveryCard.CloseLayer)).Show(fullScreen: false,
-                L10n.Get("CloseScarlettQuestion"), L10n.Get("CloseScarlettInXboxMode"), new[]
+                L10n.Get("CloseScarlettQuestion"), L10n.Get(xboxMode ? "CloseScarlettInXboxMode" : "CloseScarlettOnDesktop"), new[]
                 {
                     new RecoveryChoice(L10n.Get("CloseScarlett"), L10n.Get("CloseScarlettDescription"), () => Answer("close", close)),
-                    new RecoveryChoice(L10n.Get("SwitchToDesktopMode"), L10n.Get("DesktopModeKeepsScarlettRunning2"), () => Answer("desktop mode", toDesktop)),
+                    xboxMode
+                        ? new RecoveryChoice(L10n.Get("SwitchToDesktopMode"), L10n.Get("DesktopModeKeepsScarlettRunning2"), () => Answer("desktop mode", toDesktop))
+                        : new RecoveryChoice(L10n.Get("MinimizeScarlett"), L10n.Get("MinimizeScarlettDescription"), () => Answer("minimize", toDesktop)),
                     new RecoveryChoice(L10n.Get("Cancel"), null, () => Answer("cancel", null)),
                 }, back: () => Answer("cancel", null));
 

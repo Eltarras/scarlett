@@ -450,11 +450,15 @@ import the release certificate first if you have it).
 - To switch back to the Xbox home screen, go to **Gaming → Xbox mode → Choose home app** in Windows Settings
   and select **Xbox**.
 - To leave Xbox mode, go to **Settings → System → Switch to desktop mode** in Scarlett (or the **System** tab of Quick
-  access). Scarlett keeps running in the background with no window, so the device buttons and Quick access still open
-  on the desktop; Quick access then offers **Back to Scarlett** (back to Xbox mode) and **Close Scarlett** (closes it
-  completely; the buttons do nothing until it is opened again). On a living-room PC the row is **Close Scarlett**.
-  Closing Scarlett in Xbox mode (Alt + F4) asks which of the two you want; either way you leave Xbox mode, as Windows
-  would start Scarlett again otherwise.
+  access). Scarlett keeps running on the taskbar, so the device buttons and Quick access still open on the desktop;
+  open it from the taskbar, or with **Back to Scarlett** in Quick access, to return to Xbox mode. **Close Scarlett**
+  closes it completely (the buttons do nothing until it is opened again). On a living-room PC the row is
+  **Close Scarlett**. Closing Scarlett in Xbox mode (Alt + F4) asks which of the two you want; either way you leave Xbox
+  mode, as Windows would start Scarlett again otherwise.
+- To use Scarlett without Xbox mode, set **Settings → System → Scarlett opens in** to **Desktop**. It opens full screen on
+  the Windows desktop, and **Minimize Scarlett** (in the **System** tab of Quick access, or Settings → System) or its
+  taskbar button puts it on the taskbar. The device buttons, button mappings, the overlay and Quick access keep working
+  there. Closing it (Alt + F4) asks whether to close or minimize it.
 
 Found a bug? Send it with **Report a problem**, or open an issue with the steps to reproduce it and your log.
 For questions and help with setup, ask on the [Scarlett Discord](https://discord.gg/aXgXAAMtWu).

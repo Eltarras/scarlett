@@ -65,7 +65,7 @@ namespace Scarlett.Tests
         /// <summary>What a setting is until the player changes it, and in a file from before it existed. A change here changes Scarlett for everybody who never touched it.</summary>
         private static readonly Dictionary<string, object?> Defaults = new()
         {
-            ["OnboardingCompleted"] = false, ["LastSeenVersion"] = null, ["DeviceProfile"] = null,
+            ["OnboardingCompleted"] = false, ["LastSeenVersion"] = null, ["DeviceProfile"] = null, ["OpensOnDesktop"] = false,
             ["InterfaceSize"] = 100, ["SettingsLayout"] = "rail", ["ReduceMotion"] = false, ["AccentColor"] = "windows",
             ["AutoSuspendOnSwitch"] = true, ["EnhancedSleep"] = false, ["SleepAnimation"] = "lights-out", ["DownloadMode"] = "on",
             ["Hibernate"] = "off", ["HibernateBudget"] = 1.0, ["IdleSleepBattery"] = 10, ["IdleSleepPlugged"] = 30,

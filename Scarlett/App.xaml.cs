@@ -108,9 +108,10 @@ namespace Scarlett
                 return;
             }
 
-            // Started from the desktop: Scarlett lives in Xbox mode, so switch to it and let Windows relaunch us there.
-            bool livingRoom = DeviceProfile.IsLivingRoom;
-            if (!inXboxMode && !_openedFromLink && !devSkip && !livingRoom)
+            // Started from the desktop: unless it opens there (Settings → System → Scarlett opens in, or a living-room PC),
+            // Scarlett lives in Xbox mode, so switch to it and let Windows relaunch us there.
+            bool livingRoom = DeviceProfile.IsLivingRoom, opensOnDesktop = SettingsStore.Data.OpensOnDesktop;
+            if (DesktopModeRules.StartTurnsXboxModeOn(inXboxMode, _openedFromLink, devSkip, livingRoom, opensOnDesktop))
             {
                 var problem = XboxMode.Problem();
                 if (problem != XboxModeProblem.None)
@@ -131,7 +132,7 @@ namespace Scarlett
             }
 
             // Read before ShowShell, which uses it up.
-            bool toFront = DesktopModeRules.StartsInFront(_openedFromLink, StartTab, livingRoom);
+            bool toFront = DesktopModeRules.StartsInFront(_openedFromLink, StartTab, onDesktop: livingRoom || (opensOnDesktop && !inXboxMode));
             var window = CreateWindow();
             window.ShowShell();
             if (toFront) TakeForeground(window);
@@ -250,10 +251,11 @@ namespace Scarlett
         }
 
         /// <summary>
-        /// In desktop mode Scarlett's window stays hidden: nothing but Back to Scarlett brings it up (DesktopMode). Taking
-        /// the foreground for it is refused then (a game launched earlier closing, the loading screen's recoveries).
+        /// In desktop mode Scarlett's window stays on the taskbar: nothing but Back to Scarlett, or the player opening it
+        /// there, brings it up (DesktopMode). Taking the foreground for it is refused then (a game launched earlier
+        /// closing, the loading screen's recoveries).
         /// </summary>
-        private static bool KeepHidden(IntPtr hwnd)
+        internal static bool KeepHidden(IntPtr hwnd)
         {
             if (hwnd != MainHwnd || !DesktopMode.Active) return false;
             var callers = new System.Diagnostics.StackTrace(2, false).GetFrames().Take(3).Select(f => f.GetMethod()?.Name);

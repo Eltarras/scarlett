@@ -22,11 +22,11 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void SwitchToDesktopStaysInTheBackgroundOnlyWhereItMayAndXboxModeIsOn()
+        public void SwitchToDesktopStaysInTheBackgroundWhetherOrNotXboxModeIsOn()
         {
             Assert.Equal(DesktopSwitch.Background, DesktopModeRules.ForSwitch(mayRunInBackground: true, xboxModeOn: true));
-            // A device without Xbox mode, or Xbox mode already off: closing, as before.
-            Assert.Equal(DesktopSwitch.Quit, DesktopModeRules.ForSwitch(mayRunInBackground: true, xboxModeOn: false));
+            // Xbox mode already off, or a device without it: to the taskbar, with nothing to ask Windows.
+            Assert.Equal(DesktopSwitch.Minimize, DesktopModeRules.ForSwitch(mayRunInBackground: true, xboxModeOn: false));
             // A living-room PC, the dev modes, setup: closing, as before.
             Assert.Equal(DesktopSwitch.Quit, DesktopModeRules.ForSwitch(mayRunInBackground: false, xboxModeOn: true));
             Assert.Equal(DesktopSwitch.Quit, DesktopModeRules.ForSwitch(mayRunInBackground: false, xboxModeOn: false));
@@ -34,10 +34,75 @@ namespace Scarlett.Tests
 
         private static readonly TimeSpan LongAgo = TimeSpan.FromHours(1);
 
+        [Fact]
+        public void APlainStartTurnsXboxModeOnUnlessScarlettOpensOnTheDesktop()
+        {
+            Assert.True(DesktopModeRules.StartTurnsXboxModeOn(xboxModeOn: false, fromLink: false, devSkip: false, livingRoom: false, opensOnDesktop: false));
+            Assert.False(DesktopModeRules.StartTurnsXboxModeOn(xboxModeOn: false, fromLink: false, devSkip: false, livingRoom: false, opensOnDesktop: true));
+            // As before: in Xbox mode already (whatever the setting says), a link or a file, the dev modes, a living-room PC.
+            Assert.False(DesktopModeRules.StartTurnsXboxModeOn(xboxModeOn: true, fromLink: false, devSkip: false, livingRoom: false, opensOnDesktop: false));
+            Assert.False(DesktopModeRules.StartTurnsXboxModeOn(xboxModeOn: true, fromLink: false, devSkip: false, livingRoom: false, opensOnDesktop: true));
+            Assert.False(DesktopModeRules.StartTurnsXboxModeOn(xboxModeOn: false, fromLink: true, devSkip: false, livingRoom: false, opensOnDesktop: false));
+            Assert.False(DesktopModeRules.StartTurnsXboxModeOn(xboxModeOn: false, fromLink: false, devSkip: true, livingRoom: false, opensOnDesktop: false));
+            Assert.False(DesktopModeRules.StartTurnsXboxModeOn(xboxModeOn: false, fromLink: false, devSkip: false, livingRoom: true, opensOnDesktop: false));
+        }
+
+        [Fact]
+        public void ComingBackLeadsWhereScarlettLeftFrom()
+        {
+            Assert.True(DesktopModeRules.ReturnsToXboxMode(leftXboxMode: true, opensOnDesktop: false));
+            // Minimized on the desktop: back there, also when Scarlett usually opens in Xbox mode (it was opened by a link).
+            Assert.False(DesktopModeRules.ReturnsToXboxMode(leftXboxMode: false, opensOnDesktop: false));
+            Assert.False(DesktopModeRules.ReturnsToXboxMode(leftXboxMode: true, opensOnDesktop: true));
+            Assert.False(DesktopModeRules.ReturnsToXboxMode(leftXboxMode: false, opensOnDesktop: true));
+        }
+
+        /// <summary>The window going to the taskbar or coming back on the desktop, but for what a test changes.</summary>
+        private static DesktopWindowStep Window(bool minimized, bool active, bool xboxModeOn = false, bool switching = false,
+            bool mayRunInBackground = true, TimeSpan? sinceLeftXboxMode = null) =>
+            DesktopModeRules.ForWindow(minimized, active, xboxModeOn, switching, mayRunInBackground, sinceLeftXboxMode ?? LongAgo);
+
+        [Fact]
+        public void MinimizedOnTheDesktopItKeepsRunningAndOpenedAgainItIsBack()
+        {
+            Assert.Equal(DesktopWindowStep.EnterBackground, Window(minimized: true, active: false));
+            Assert.Equal(DesktopWindowStep.ComeBack, Window(minimized: false, active: true));
+            // Its own minimize and restore, seen once more: it knows.
+            Assert.Equal(DesktopWindowStep.Nothing, Window(minimized: true, active: true));
+            Assert.Equal(DesktopWindowStep.Nothing, Window(minimized: false, active: false));
+        }
+
+        [Fact]
+        public void TheWindowSaysNothingInXboxModeDuringASwitchOrWithoutABackground()
+        {
+            foreach (bool minimized in new[] { true, false })
+                foreach (bool active in new[] { true, false })
+                {
+                    Assert.Equal(DesktopWindowStep.Nothing, Window(minimized, active, xboxModeOn: true));
+                    Assert.Equal(DesktopWindowStep.Nothing, Window(minimized, active, switching: true));
+                }
+            // A living-room PC, setup: an app minimized, as before.
+            Assert.Equal(DesktopWindowStep.Nothing, Window(minimized: true, active: false, mayRunInBackground: false));
+        }
+
+        [Fact]
+        public void WindowsPuttingTheDesktopBackDoesNotReturnToXboxMode()
+        {
+            Assert.Equal(DesktopWindowStep.MinimizeAgain, Window(minimized: false, active: true, sinceLeftXboxMode: TimeSpan.Zero));
+            Assert.Equal(DesktopWindowStep.MinimizeAgain, Window(minimized: false, active: true, sinceLeftXboxMode: DesktopModeRules.LeaveSettle - TimeSpan.FromMilliseconds(1)));
+            Assert.Equal(DesktopWindowStep.ComeBack, Window(minimized: false, active: true, sinceLeftXboxMode: DesktopModeRules.LeaveSettle));
+        }
+
         /// <summary>A close in Xbox mode with Scarlett as its home and the launcher on screen, but for what a test changes.</summary>
         private static DesktopClose CloseInXboxMode(bool windowsEnding = false, bool xboxModeOn = true, bool homeApp = true, bool switching = false,
-            bool asking = false, TimeSpan? sinceLastClose = null, bool canAsk = true, bool mayRunInBackground = true) =>
-            DesktopModeRules.ForClose(windowsEnding, xboxModeOn, homeApp, switching, asking, sinceLastClose ?? LongAgo, canAsk, mayRunInBackground);
+            bool asking = false, TimeSpan? sinceLastClose = null, bool canAsk = true, bool mayRunInBackground = true, bool inBackground = false) =>
+            DesktopModeRules.ForClose(windowsEnding, xboxModeOn, homeApp, switching, asking, sinceLastClose ?? LongAgo, canAsk, mayRunInBackground, inBackground);
+
+        /// <summary>The same on the desktop, Xbox mode off (which has no home app then).</summary>
+        private static DesktopClose CloseOnTheDesktop(bool switching = false, bool asking = false, TimeSpan? sinceLastClose = null,
+            bool canAsk = true, bool mayRunInBackground = true, bool inBackground = false) =>
+            CloseInXboxMode(xboxModeOn: false, homeApp: false, switching: switching, asking: asking, sinceLastClose: sinceLastClose,
+                canAsk: canAsk, mayRunInBackground: mayRunInBackground, inBackground: inBackground);
 
         [Fact]
         public void ClosingInXboxModeAsksFirst()
@@ -48,13 +113,38 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void ClosingWhereWindowsWontStartScarlettAgainClosesAtOnce()
-        {
-            Assert.Equal(DesktopClose.Close, CloseInXboxMode(xboxModeOn: false));
-            // Another app is Xbox mode's home: Xbox mode isn't Scarlett's to leave.
+        public void ClosingWithAnotherAppAsXboxModesHomeClosesAtOnce() =>
+            // Nothing starts Scarlett again, and Xbox mode isn't Scarlett's to leave.
             Assert.Equal(DesktopClose.Close, CloseInXboxMode(homeApp: false));
-            // Xbox mode went off with the question still up.
-            Assert.Equal(DesktopClose.Close, CloseInXboxMode(xboxModeOn: false, asking: true));
+
+        [Fact]
+        public void ClosingOnTheDesktopAsksTooAndThenJustCloses()
+        {
+            Assert.Equal(DesktopClose.Ask, CloseOnTheDesktop());
+            Assert.Equal(DesktopClose.Ask, CloseOnTheDesktop(sinceLastClose: TimeSpan.Zero));
+            // Closing again is the answer, a held press isn't; there is no Xbox mode to leave.
+            Assert.Equal(DesktopClose.Close, CloseOnTheDesktop(asking: true));
+            Assert.Equal(DesktopClose.Ignore, CloseOnTheDesktop(asking: true, sinceLastClose: TimeSpan.FromMilliseconds(1050)));
+            // A game starting, the sleep screen…: at once, as before.
+            Assert.Equal(DesktopClose.Close, CloseOnTheDesktop(canAsk: false));
+            Assert.Equal(DesktopClose.Ignore, CloseOnTheDesktop(switching: true));
+        }
+
+        [Fact]
+        public void ClosedFromTheTaskbarWhileMinimizedItClosesWithoutOpening()
+        {
+            Assert.Equal(DesktopClose.Close, CloseOnTheDesktop(inBackground: true));
+            Assert.Equal(DesktopClose.Close, CloseOnTheDesktop(inBackground: true, canAsk: false));
+            // Also while Back to Scarlett is under way.
+            Assert.Equal(DesktopClose.Close, CloseOnTheDesktop(inBackground: true, switching: true));
+        }
+
+        [Fact]
+        public void OnALivingRoomPCOrInSetupTheDesktopCloseIsAsBefore()
+        {
+            foreach (bool switching in new[] { true, false })
+                foreach (bool asking in new[] { true, false })
+                    Assert.Equal(DesktopClose.Close, CloseOnTheDesktop(switching: switching, asking: asking, sinceLastClose: TimeSpan.Zero, mayRunInBackground: false));
         }
 
         [Fact]
@@ -222,16 +312,16 @@ namespace Scarlett.Tests
         [InlineData("windows.gaming:///home")]
         [InlineData("windows.gaming:///library")]
         public void StartedByAGameBarButtonScarlettComesToTheFront(string link) =>
-            Assert.True(DesktopModeRules.StartsInFront(fromLink: false, StartArguments.GameBarTab(new Uri(link)), livingRoom: false));
+            Assert.True(DesktopModeRules.StartsInFront(fromLink: false, StartArguments.GameBarTab(new Uri(link)), onDesktop: false));
 
         [Fact]
         public void APlainStartLeavesTheFrontToWindows()
         {
             // Also the restart after a crash, which may come behind the game being played.
-            Assert.False(DesktopModeRules.StartsInFront(fromLink: false, gameBarTab: null, livingRoom: false));
-            // As before: a link or an opened file, and any start on a living-room PC.
-            Assert.True(DesktopModeRules.StartsInFront(fromLink: true, gameBarTab: null, livingRoom: false));
-            Assert.True(DesktopModeRules.StartsInFront(fromLink: false, gameBarTab: null, livingRoom: true));
+            Assert.False(DesktopModeRules.StartsInFront(fromLink: false, gameBarTab: null, onDesktop: false));
+            // As before: a link or an opened file. And any start on the desktop: a living-room PC, or where Scarlett opens there.
+            Assert.True(DesktopModeRules.StartsInFront(fromLink: true, gameBarTab: null, onDesktop: false));
+            Assert.True(DesktopModeRules.StartsInFront(fromLink: false, gameBarTab: null, onDesktop: true));
         }
 
         [Theory]
@@ -262,11 +352,15 @@ namespace Scarlett.Tests
         [Fact]
         public void ThePowerCardNamesWhatTheRowDoes()
         {
-            Assert.Equal(DesktopPowerRow.BackAndClose, DesktopModeRules.PowerRow(active: true, mayRunInBackground: false));
-            Assert.Equal(DesktopPowerRow.BackAndClose, DesktopModeRules.PowerRow(active: true, mayRunInBackground: true));
-            Assert.Equal(DesktopPowerRow.SwitchToDesktop, DesktopModeRules.PowerRow(active: false, mayRunInBackground: true));
-            // A living-room PC, the dev modes: the row only ever closed Scarlett.
-            Assert.Equal(DesktopPowerRow.CloseOnly, DesktopModeRules.PowerRow(active: false, mayRunInBackground: false));
+            Assert.Equal(DesktopPowerRow.SwitchToDesktop, DesktopModeRules.PowerRow(active: false, mayRunInBackground: true, xboxModeOn: true));
+            Assert.Equal(DesktopPowerRow.MinimizeAndClose, DesktopModeRules.PowerRow(active: false, mayRunInBackground: true, xboxModeOn: false));
+            foreach (bool xboxModeOn in new[] { true, false })
+            {
+                Assert.Equal(DesktopPowerRow.BackAndClose, DesktopModeRules.PowerRow(active: true, mayRunInBackground: false, xboxModeOn));
+                Assert.Equal(DesktopPowerRow.BackAndClose, DesktopModeRules.PowerRow(active: true, mayRunInBackground: true, xboxModeOn));
+                // A living-room PC, the dev modes: the row only ever closed Scarlett.
+                Assert.Equal(DesktopPowerRow.CloseOnly, DesktopModeRules.PowerRow(active: false, mayRunInBackground: false, xboxModeOn));
+            }
         }
     }
 }
