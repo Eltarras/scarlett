@@ -865,6 +865,13 @@
               "showFocusTitle": {
                 "type": "boolean"
               },
+              "quickResumeLabels": {
+                "enum": [
+                  "top",
+                  "bottom",
+                  "hidden"
+                ]
+              },
               "spacing": {
                 "$ref": "#/definitions/number"
               },
@@ -920,6 +927,7 @@
                 "tileAlign",
                 "focusAnchor",
                 "showFocusTitle",
+                "quickResumeLabels",
                 "spacing",
                 "previous",
                 "next",

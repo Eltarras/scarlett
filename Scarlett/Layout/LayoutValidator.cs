@@ -479,6 +479,8 @@ namespace Scarlett.Layout
                 context.Error(node.Path + ".focusAnchor", "Only Home's own row supports \"focusAnchor\".");
             if (node.Properties.ContainsKey("showFocusTitle"))
                 context.Error(node.Path + ".showFocusTitle", "Only Home's own row supports \"showFocusTitle\".");
+            if (node.Properties.ContainsKey("quickResumeLabels"))
+                context.Error(node.Path + ".quickResumeLabels", "Only Home's own row supports \"quickResumeLabels\".");
             if (drawable)
             {
                 CheckTemplateFields(node, "tile", tile, items!, context);

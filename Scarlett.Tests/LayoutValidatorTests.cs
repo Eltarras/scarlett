@@ -100,6 +100,17 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void HomeRowAcceptsEveryPlaceForItsLabelsAndRejectsOthers()
+        {
+            string With(string value) => Home(Grid(Hero, Row.Replace("\"tile\": \"home-tile\"", "\"quickResumeLabels\": " + value + ", \"showFocusTitle\": true, \"tile\": \"home-tile\"")))
+                .Aggregate("", (all, problem) => all + problem.Path);
+
+            foreach (string place in new[] { "top", "bottom", "hidden" }) Assert.Equal("", With($"\"{place}\""));
+            Assert.Equal("$.variants.default.children[1].quickResumeLabels", With("\"sideways\""));
+            Assert.Equal("$.variants.default.children[1].quickResumeLabels", With("true"));
+        }
+
+        [Fact]
         public void AnUnknownNodeTypeIsAnError()
         {
             AssertOnly(Home(Grid(Hero, Row, """{ "type": "grdi" }""")), "$.variants.default.children[2].type");
