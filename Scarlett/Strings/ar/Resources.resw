@@ -4787,6 +4787,10 @@ X / Y · X / Y
     <value>إخراج الصوت</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
+  <data name="AudioInput" xml:space="preserve">
+    <value>إدخال الصوت</value>
+    <comment>ShellPage.LivingRoom.cs</comment>
+  </data>
   <data name="LauncherDisplay" xml:space="preserve">
     <value>شاشة المشغّل</value>
     <comment>ShellPage.LivingRoom.cs</comment>

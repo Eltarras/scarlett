@@ -4786,6 +4786,10 @@ Menu · M    Exibir · V</value>
     <value>Saída de áudio</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
+  <data name="AudioInput" xml:space="preserve">
+    <value>Entrada de áudio</value>
+    <comment>ShellPage.LivingRoom.cs</comment>
+  </data>
   <data name="LauncherDisplay" xml:space="preserve">
     <value>Tela do launcher</value>
     <comment>ShellPage.LivingRoom.cs</comment>
