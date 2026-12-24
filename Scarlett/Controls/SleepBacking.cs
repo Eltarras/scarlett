@@ -82,7 +82,8 @@ namespace Scarlett.Controls
                     for (int x = 0; x < Columns; x++)
                     {
                         int lightest = 0;
-                        for (int y = 0; y < bounds.Height; y++)
+                        // Below the power button's light and hint.
+                        for (int y = bounds.Height / 8; y < bounds.Height; y++)
                         {
                             int p = pixels[y * Columns + x];
                             lightest = Math.Max(lightest, Math.Max(p & 255, Math.Max((p >> 8) & 255, (p >> 16) & 255)));

@@ -172,6 +172,9 @@ namespace Scarlett.Controls
                 motion.Add(down, "ScaleY", 0, 1, 40, 300, easeOut: true);
                 motion.Add(up, "ScaleY", 0, 1, 40, 300, easeOut: true);
                 motion.Add(_veil, "Opacity", 0, 1, SleepAnimation.LightsOut.SolidMs(), 1);
+                // With the black solid the two halves go: they meet in the middle of a pixel row at 150% scaling, and as the
+                // line above them drew in, that row wasn't drawn again and kept a grey line out to both edges.
+                motion.Add(shutters, "Opacity", 1, 0, SleepAnimation.LightsOut.SolidMs() + 40, 1);
             }
 
             var glowScale = new ScaleTransform();
