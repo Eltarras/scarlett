@@ -78,6 +78,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   front.** With Windows Settings open, for example, it looked as if Scarlett never came back. It now comes to the front,
   as it already did when it was running. Not tried on a handheld yet.
 
+- **Fixed: a game's preset dropped out while the game was still starting.** Games that go through a second launcher, like
+  Ubisoft Connect or the EA app, start twice. The preset came on up to 15 seconds late, went off when the first program
+  ended and came back with the second, so most of the wait ran on the normal settings (on a Legion Go 2, 50 of 61 seconds
+  at 7 W for a game set to 12 W). It now comes on as soon as the loading screen sees the game and stays until the game is
+  up. On a ROG Ally with a game in Quick Resume, starting another one no longer runs at the idle limit of 7 W. The log
+  also says how long each part of a launch took. Not tried on a handheld yet.
+
 - **Living-room PC: change where the sound plays from Quick settings.** The device in use is shown at the top of the
   page, and ← and → (or the arrows by touch) switch to another one. A opens Windows' sound settings. The list of devices
   never loaded before; that is fixed too. By [ibanezbass](https://github.com/ibanezbass) in

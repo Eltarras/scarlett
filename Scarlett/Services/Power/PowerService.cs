@@ -215,6 +215,12 @@ namespace Scarlett.Services.Power
         public static string? UnavailableReason { get; private set; }
         /// <summary>The game currently running (the most recently played one if several), if any.</summary>
         public static Game? ForegroundGame { get; private set; }
+        /// <summary>
+        /// The game whose profile applies (its Game preset, power limit and frame rate limit): the running one, or the one
+        /// being started from when it is first seen until it is up, also while a launcher has it between two programs
+        /// (<see cref="LaunchHold"/>). Everything that asks what runs reads <see cref="ForegroundGame"/>.
+        /// </summary>
+        public static Game? ProfileGame { get; private set; }
         public static int AppliedWatts => _applied;
         public static event Action? Changed;
         public static event Action<bool>? ControlChanged;
@@ -1091,14 +1097,15 @@ namespace Scarlett.Services.Power
                 if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(WayReason.NoControl); }
                 return;
             }
-            int target = EffectiveWatts(ForegroundGame, source);
+            int target = EffectiveWatts(ProfileGame, source);
             // The level it stands for, if any: a device with levels of its own may run one differently (in its maker's mode).
-            string? level = LevelFor(ForegroundGame, source, target);
+            string? level = LevelFor(ProfileGame, source, target);
             // A suspended game no longer owns its per-game limit. Keep the handheld at idle power while
             // Scarlett is in front, and go back to the normal profile when another app takes the screen. Not on a device
             // whose power levels hold over Home (IPowerLevels.HoldsOverHome): there the level chosen over Home is what the
             // player sees (the Legion's power button takes its colour from it), so it applies over Home too.
-            if (ForegroundGame == null && GameSession.IsForeground(App.MainHwnd) && QuickResume.HasSuspendedGames && LevelWatts.Device is not { HoldsOverHome: true })
+            // Nor while another game starts: that one needs its power, and Scarlett is in front as its loading screen.
+            if (ProfileGame == null && !Launch.UnderWay && GameSession.IsForeground(App.MainHwnd) && QuickResume.HasSuspendedGames && LevelWatts.Device is not { HoldsOverHome: true })
             {
                 target = StandardMinWatts;
                 level = null;
@@ -1108,7 +1115,7 @@ namespace Scarlett.Services.Power
             bool dynamic = false;
             if (_overrideWatts == null)
             {
-                if (DynamicPowerControl.Limit(ForegroundGame, source, target) is int moved) { target = moved; level = null; dynamic = true; }
+                if (DynamicPowerControl.Limit(ProfileGame, source, target) is int moved) { target = moved; level = null; dynamic = true; }
                 _wayInForce = dynamic;
             }
             else if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(WayReason.Override); }
@@ -1151,7 +1158,7 @@ namespace Scarlett.Services.Power
                 // A move inside a way is DynamicPowerControl's to log, and nothing else changes for those listening.
                 if (!move)
                 {
-                    DebugLogger.Log($"[Power] {(ForegroundGame?.Name ?? "default")} {SourceName(source)}: {Describe(target)}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ForegroundGame, source)) + ")" : "")}");
+                    DebugLogger.Log($"[Power] {(ProfileGame?.Name ?? "default")} {SourceName(source)}: {Describe(target)}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ProfileGame, source)) + ")" : "")}");
                     Changed?.Invoke();
                 }
             }
@@ -1624,12 +1631,66 @@ namespace Scarlett.Services.Power
 
         private static void SelectRunningGame()
         {
-            var before = ForegroundGame?.Key;
+            var before = (ForegroundGame?.Key, ProfileGame?.Key);
             ForegroundGame = Running.Values.SelectMany(entry => entry.Games)
                 .Where(game => _gameKeys.Contains(game.Key) && !QuickResume.IsSuspended(game.Key))
                 .MaxBy(game => game.LastPlayed);
-            if (ForegroundGame?.Key != before) Changed?.Invoke();
+            ProfileGame = StartingGame() ?? ForegroundGame;
+            if ((ForegroundGame?.Key, ProfileGame?.Key) != before) Changed?.Invoke();
             Tick();
+        }
+
+        // ── The game being started ──────────────────────────────────────
+        // Told by the loading screen (LaunchSurface). All on the UI thread, as everything about the running games.
+
+        private static readonly LaunchHold Launch = new();
+        private static Game? _launched;
+        /// <summary>The launch's processes looked at so far: one that isn't the game running as itself isn't opened at every look.</summary>
+        private static readonly HashSet<uint> _launchLooked = new();
+
+        /// <summary>Play was pressed: the loading screen is up for this game or app.</summary>
+        internal static void LaunchStarted(Game g)
+        {
+            _launched = g;
+            _launchLooked.Clear();
+            Launch.Begin(g.Key);
+            SelectRunningGame();
+        }
+
+        /// <summary>
+        /// The loading screen sees these processes of the game. Taken in now instead of at the next scan, up to 15 s later:
+        /// a program that only hands over to a launcher can be gone by then.
+        /// </summary>
+        internal static void LaunchSaw(IReadOnlyCollection<uint> processes)
+        {
+            if (_launched is not { IsApp: false } game || processes.Count == 0) return;
+            bool found = false;
+            foreach (uint id in processes)
+            {
+                int pid = (int)id;
+                if (!_launchLooked.Add(id) || Running.ContainsKey(pid)) continue;
+                WatchGame(pid, new[] { game }, _gameCatalog); // reads the process again, and keeps it only when it is the game
+                found |= Running.ContainsKey(pid);
+            }
+            if (found) SelectRunningGame();
+        }
+
+        /// <summary>The loading screen is done: the game's window has the screen, or the launch failed or was left.</summary>
+        internal static void LaunchOver(bool handedOver)
+        {
+            if (handedOver) Launch.HandOver(DateTime.UtcNow);
+            else Launch.End();
+            SelectRunningGame();
+        }
+
+        /// <summary>The game being started, while its profile is held for it.</summary>
+        private static Game? StartingGame()
+        {
+            if (_launched is not { } game) return null;
+            bool running = Running.Values.Any(entry => entry.Games.Any(g => g.Key == game.Key));
+            bool held = Launch.Held(running, QuickResume.IsSuspended(game.Key), DateTime.UtcNow) != null;
+            if (!Launch.Active) _launched = null;
+            return held ? game : null;
         }
 
         /// <summary>

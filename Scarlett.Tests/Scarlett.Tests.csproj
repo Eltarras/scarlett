@@ -74,6 +74,7 @@
     <Compile Include="../Scarlett/Services/Library/StorageCatalog.cs" Link="Library/StorageCatalog.cs" />
     <Compile Include="../Scarlett/Services/LaunchIdentity.cs" Link="Services/LaunchIdentity.cs" />
     <Compile Include="../Scarlett/Services/LauncherWindows.cs" Link="Services/LauncherWindows.cs" />
+    <Compile Include="../Scarlett/Services/LaunchTiming.cs" Link="Services/LaunchTiming.cs" />
     <Compile Include="../Scarlett/Services/SidekickAdoption.cs" Link="Services/SidekickAdoption.cs" />
     <Compile Include="../Scarlett/Services/ProcessFamily.cs" Link="Services/ProcessFamily.cs" />
     <Compile Include="../Scarlett/Services/Library/Emulation/*.cs" LinkBase="Library/Emulation" />
@@ -121,6 +122,7 @@
     <Compile Include="../Scarlett/Services/HeldModifiers.cs" Link="Services/HeldModifiers.cs" />
     <Compile Include="../Scarlett/Services/SecondaryLayer.cs" Link="Services/SecondaryLayer.cs" />
     <Compile Include="../Scarlett/Services/Power/LimitHold.cs" Link="Power/LimitHold.cs" />
+    <Compile Include="../Scarlett/Services/Power/LaunchHold.cs" Link="Power/LaunchHold.cs" />
     <Compile Include="../Scarlett/Services/Power/BrightnessHold.cs" Link="Power/BrightnessHold.cs" />
     <Compile Include="../Scarlett/Services/Power/ApuMeterRules.cs" Link="Power/ApuMeterRules.cs" />
     <Compile Include="../Scarlett/Services/Power/FrameLimitAvailability.cs" Link="Power/FrameLimitAvailability.cs" />
