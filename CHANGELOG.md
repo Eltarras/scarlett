@@ -8,6 +8,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Fixed: a Legion Go 2's trackpad could stay off after a sleep.** Scarlett switches it off while the sleep screen is
   up. After a wake it tried only once to switch it on again, at a moment when the controller didn't take it yet. Now it
   keeps trying for over a minute. Seen on a Legion Go 2; the fix is not tried on one yet.
+- **Fixed: a button pressed in the middle of a trackpad stroke took the pointer away.** A press, LB or RB for example,
+  works as before, but the pointer stays while the finger is moving. A pointer that comes back is also never at the very
+  edge of the screen any more. Not tried on a handheld yet.
 
 - **Fixed: small movements didn't bring the hidden mouse pointer back.** Scarlett puts the pointer away in a corner of the
   screen while you use the controller, and put it back there after every small movement. Now small movements add up, in

@@ -4,8 +4,8 @@ using System.Runtime.InteropServices;
 namespace Scarlett.Services
 {
     /// <summary>
-    /// The mouse's and trackpad's own movement, for PointerHider while the pointer is hidden. Raw Input reports what the
-    /// finger did, also where the pointer can't follow: parked in a corner of the screen, it can't go right or down. It
+    /// The mouse's and trackpad's own movement, for PointerHider. Raw Input reports what the finger did, also where the
+    /// pointer can't follow: parked in a corner of the screen, it can't go right or down. It
     /// reports nothing for Scarlett's own parking (SetCursorPos) or for a window appearing under the pointer. Movement a
     /// program sends (SendInput: gyro aiming) does arrive and can't be told apart here; PointerRules' quiet time after gyro
     /// deals with that.

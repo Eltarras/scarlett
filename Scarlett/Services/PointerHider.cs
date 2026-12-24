@@ -32,7 +32,8 @@ namespace Scarlett.Services
     /// movement: the state alone isn't enough, as the pointer moves and changes owner without the state changing.
     /// A controller press that finds the pointer where the last re-hide parked it, and Windows not drawing it, has nothing
     /// to bring in line and stops at that one look (<see cref="StillSettled"/>): presses and stick repeats come many times
-    /// a second, and the full re-hide is about eight Windows calls each.
+    /// a second, and the full re-hide is about eight Windows calls each. A press in the middle of a stroke on the trackpad
+    /// leaves the pointer alone (PointerRules.InStroke).
     /// Neither layer applies while desktop controls drive the pointer for an app (<see cref="DesktopControlsDriving"/>):
     /// Scarlett's window behind that app is then just part of the screen the pointer crosses.
     /// UI thread, except <see cref="GyroMoved"/> and <see cref="DesktopControlsDriving"/>.
@@ -43,6 +44,8 @@ namespace Scarlett.Services
         private const uint CursorShowing = 0x1;
         /// <summary>Lines saying only that nothing could be done are written at most this often.</summary>
         private const long QuietLogMs = 5000;
+        /// <summary>A press that left the pointer alone is written at most this often (a held stick repeats).</summary>
+        private const long KeptLogMs = 1000;
         /// <summary>Gyro movement while Scarlett is in front and the pointer hidden asks to park again at most this often.</summary>
         private const long GyroReparkMs = 100;
 
@@ -58,6 +61,7 @@ namespace Scarlett.Services
         /// <summary>ShowCursor(FALSE) calls made to hide, undone one for one to show.</summary>
         private static int _hideCalls;
         private static long _quietLoggedAt = long.MinValue;
+        private static long _keptLoggedAt = long.MinValue;
         private static bool _stopped;
         /// <summary>Desktop controls are driving the pointer for an app in front (<see cref="DesktopControlsDriving"/>).</summary>
         private static bool _desktopDriving;
@@ -92,13 +96,21 @@ namespace Scarlett.Services
             root.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler(OnPointerWheel), true);
         }
 
-        /// <summary>A controller press reached Scarlett. UI thread.</summary>
-        internal static void ControllerUsed()
+        /// <summary>A controller press reached Scarlett: which one, for the log. UI thread.</summary>
+        internal static void ControllerUsed(PadButton? button = null)
         {
-            if (_dispatcher is { HasThreadAccess: false } dispatcher) { dispatcher.TryEnqueue(ControllerUsed); return; }
-            bool changed = Rules.Controller();
+            if (_dispatcher is { HasThreadAccess: false } dispatcher) { dispatcher.TryEnqueue(() => ControllerUsed(button)); return; }
+            long now = Environment.TickCount64;
+            if (Rules.InStroke(now))
+            {
+                if (_keptLoggedAt != long.MinValue && now - _keptLoggedAt < KeptLogMs) return;
+                _keptLoggedAt = now;
+                DebugLogger.Log($"[Pointer] kept: {button?.ToString() ?? "a menu button"} was pressed while the mouse or trackpad moved");
+                return;
+            }
+            bool changed = Rules.Controller(now);
             if (!changed && StillSettled()) return;
-            Apply(changed, "controller", quiet: true);
+            Apply(changed, button is { } b ? $"controller: {b}" : "controller", quiet: true);
         }
 
         /// <summary>
@@ -181,10 +193,10 @@ namespace Scarlett.Services
             _hidden = false;
         }
 
-        /// <summary>The mouse or trackpad itself moved, while one of Scarlett's windows is in front and the pointer hidden.</summary>
+        /// <summary>The mouse or trackpad itself moved, while one of Scarlett's windows is in front.</summary>
         private static void OnDeviceMoved(int dx, int dy)
         {
-            if (_stopped || !Rules.Hidden) return;
+            if (_stopped) return;
             Rules.GyroSeen(Volatile.Read(ref _gyroAt));
             var corner = Rules.ParkedAt;
             if (!Rules.MovedBy(dx, dy, Environment.TickCount64, out var moved)) return;
@@ -291,8 +303,8 @@ namespace Scarlett.Services
         private static void Apply(bool changed, string why, bool quiet)
         {
             if (_stopped) return;
-            // Heard only while it can bring the pointer back.
-            RawMouse.Listen(Rules.Hidden && !_desktopDriving);
+            // Hidden, it can bring the pointer back; shown, it tells whether a press falls into a stroke.
+            RawMouse.Listen(!_desktopDriving);
             if (Rules.Hidden) _pressedAt = null;
             _settledAt = null;
             if (_desktopDriving)
