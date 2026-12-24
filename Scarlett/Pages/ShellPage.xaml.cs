@@ -108,7 +108,9 @@ namespace Scarlett.Pages
             _friendsFeed = session.FriendsFeed;
             InitChat(session.ChatFeed);
             _contributions = session.Contributions;
+            _footerHints = new HintPool<FooterHint>(BuildFooterHint, (hint, label) => hint.Label.Text = label);
             InitializeComponent();
+            FollowMouse();
             PlaceTabViews();
             // The frame goes where Scarlett Default's layout puts it, first, before anything reads where its pieces are.
             _shellParts = new Dictionary<string, FrameworkElement>
@@ -301,6 +303,7 @@ namespace Scarlett.Pages
             // asked for by setup open when the tour is over.
             _addGame = new AddGamePanels(this, _settings, _librarySurface, _tour, _textEntry);
             _tour.Finished += _addGame.OnWelcomeTourFinished;
+            _tour.Pressed += OnPad;
             _signIn = new SignInPanels(this, _settings, _libraryFeed, _friendsFeed, Root);
             // The control switch: ≡ Options' power limits, Settings → Performance and the checks below start it.
             _controlSwitchFlow = new ControlSwitchFlow(this, _settings, _controlSwitch, _gameMenu, _gamePage, _tour);
@@ -1131,11 +1134,11 @@ namespace Scarlett.Pages
         /// <summary>FooterHints' children, in order, as the hints that are in them.</summary>
         private readonly List<FooterHint> _footerViews = new();
         /// <summary>Every hint built, shown or not (per glyph, as many as one set of hints shows at once): cleared with the theme's colours (below).</summary>
-        private readonly HintPool<FooterHint> _footerHints = new(BuildFooterHint, (hint, label) => hint.Label.Text = label);
+        private readonly HintPool<FooterHint> _footerHints;
         private (Windows.UI.Color, Windows.UI.Color) _footerInk;
 
         /// <summary>One footer hint's elements: the panel in FooterHints, and its words.</summary>
-        private sealed record FooterHint(StackPanel View, TextBlock Label);
+        private sealed record FooterHint(FrameworkElement View, TextBlock Label);
 
         /// <summary>
         /// A game started, ended or was suspended: the Library's A prompt depends on that where A starts games (GamePress).
@@ -1194,13 +1197,13 @@ namespace Scarlett.Pages
             FrameProbe.AddWorkSince("footer:panel", t);
         }
 
-        private static FooterHint BuildFooterHint(string glyph, string label)
+        private FooterHint BuildFooterHint(string glyph, string label)
         {
             var text = new TextBlock { Text = label, FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center };
             var hint = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             hint.Children.Add(PadPanel.Glyph(glyph));
             hint.Children.Add(text);
-            return new FooterHint(hint, text);
+            return new FooterHint(HintChip.Make(hint, glyph, OnPad), text);
         }
 
         /// <summary>Empty the footer and drop every hint built: the next update builds them again.</summary>
@@ -1240,7 +1243,34 @@ namespace Scarlett.Pages
         private void OptionsButton_Tapped(object sender, TappedRoutedEventArgs e) => _gameOptions.OpenOptions();
         private void Settings_Tapped(object sender, TappedRoutedEventArgs e) => OpenSettings();
         private void Power_Tapped(object sender, TappedRoutedEventArgs e) => OpenHomeMenu(MenuTab.System);
-        private void Scrim_Tapped(object sender, TappedRoutedEventArgs e) => CloseAllPanels();
+        private void Scrim_Tapped(object sender, TappedRoutedEventArgs e)
+        {
+            // Beside a panel, a click goes back one, as B does; a tap closes them all.
+            if (MouseChoice.IsMouse(e.PointerDeviceType)) OnPad(PadButton.B);
+            else CloseAllPanels();
+        }
+
+        // ── The mouse's other buttons ───────────────────────────────────
+
+        private MouseChoice _mouse = null!;
+
+        private void FollowMouse()
+        {
+            _mouse = new MouseChoice(Root);
+            MouseChoice.OnBack(Root, () => OnPad(PadButton.B));
+            Root.RightTapped += OnRightClick;
+        }
+
+        /// <summary>The right mouse button is ≡ Options, for the game under the pointer (or the one whose page is open).</summary>
+        private void OnRightClick(object sender, RightTappedRoutedEventArgs e)
+        {
+            if (!MouseChoice.IsMouse(e.PointerDeviceType) || _panels.Count > 0 || _gameMenu.IsOpen) return;
+            for (var at = e.OriginalSource as DependencyObject; at != null; at = VisualTreeHelper.GetParent(at))
+                if (at is TextBox or PasswordBox) return; // its own menu, with Paste
+            if (!_gamePage.IsOpen && !_mouse.ChooseAt(e.GetPosition(Root))) return;
+            e.Handled = true;
+            OnPad(PadButton.Menu);
+        }
         private void DownloadIndicator_Tapped(object sender, TappedRoutedEventArgs e) { CloseAllPanels(); _gamePage.Close(); ShowDownloads(); }
 
         // ── Data → UI ───────────────────────────────────────────────────

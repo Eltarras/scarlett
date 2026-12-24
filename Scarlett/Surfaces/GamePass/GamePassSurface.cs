@@ -119,6 +119,7 @@ namespace Scarlett.Surfaces
 
             shelves.SetHeader(_front);
             shelves.SelectedWithPointer += host.SelectContentWithPointer;
+            results.SelectedByMouse += host.SelectContentWithPointer;
             shelves.Activated += tile => _model.Run(GamePassViewModel.Open, tile);
             shelves.CurrentArtChanged += host.UpdateAmbient;
             results.Activated += item => { if (item.Tag is StoreItem game) _model.Run(GamePassViewModel.Open, game); };

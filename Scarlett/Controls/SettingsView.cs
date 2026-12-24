@@ -72,7 +72,7 @@ namespace Scarlett.Controls
         private static SolidColorBrush Surface => Palette.SharedPaint(Palette.Surface);
         private static SolidColorBrush Divider => Palette.SharedPaint(Palette.Divider);
         private static SolidColorBrush Dim => Palette.SharedPaint(Palette.LightAt(Theming.Opacity.Half));
-        private readonly PadList _rail = new() { DetailOnlyWhenFocused = true };
+        private readonly PadList _rail = new() { DetailOnlyWhenFocused = true, PointSelects = false };
         /// <summary>The rail entries' (or tiles') summary lines, by category index (null: the category has none).</summary>
         private Func<string>?[] _summaries = Array.Empty<Func<string>?>();
         /// <summary>How the rail is laid out now (see <see cref="FitRail"/>): every summary, or only the selected one's.</summary>
@@ -651,6 +651,8 @@ namespace Scarlett.Controls
         internal void Rebuild()
         {
             if (_detached) return;
+            // Some settings build every page again at each step: not the bar under the pointer that drags it.
+            if (ActivePage.List.AfterDrag(Rebuild)) return;
             var categories = _build().Where(category => category.HasContent).ToArray();
             if (categories.Length == 0) return;
             Adopt(categories);

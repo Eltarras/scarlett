@@ -29,6 +29,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   hibernate and Windows started fresh, Scarlett tells you at the next start and turns Hibernate off. You can turn it on
   again right there. Not tried on a handheld yet.
 
+- **The mouse works everywhere in Scarlett.** Before, much of it needed a controller or the keyboard.
+  - On a living-room PC, pointing at a game, a row or a setting chooses it, and one click opens it. Nothing scrolls or
+    grows under the pointer. On a handheld a click still chooses first, since the trackpad is part of the controller.
+  - A right click opens a game's options. The button on the mouse's side goes back, in setup too.
+  - Button hints can be clicked, sliders can be dragged, and a click on the left or right half of a value steps it.
+  - The wheel moves Home's row, and scrolls the page over a sideways shelf in Game Pass and the Store.
+
+  Touch and the controller work as before. Tried in Windows with a mouse on Home, the Library, a game's page, Options and
+  Settings; not in Game Pass, the Store, setup or the tour.
+
 - **Button hints follow what you use.** Press a key and they show keys: Enter, Esc, Q and E instead of A, B, LB and RB. Use
   the controller and its buttons are back, Xbox or PlayStation as before. On a living-room PC the mouse brings the keys
   too; on a handheld it doesn't, since the trackpad is part of the controller there. Hints change in place, so a question
