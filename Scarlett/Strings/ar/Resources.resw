@@ -3406,6 +3406,10 @@ X / Y · X / Y
     <value>{0} د</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="DurationDays" xml:space="preserve">
+    <value>{0} يوم</value>
+    <comment>SuspendedTime.cs, for "Suspended {0} ago"; always 2 or more</comment>
+  </data>
   <data name="PlayingFor0" xml:space="preserve">
     <value>قيد اللعب منذ {0}</value>
     <comment>ShellPage.GameMenu.cs</comment>

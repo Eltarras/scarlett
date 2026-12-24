@@ -899,6 +899,7 @@
   <data name="Suspends0" xml:space="preserve"><value>Se suspende en {0}</value></data>
   <data name="DurationHoursMinutes" xml:space="preserve"><value>{0} h {1:00}</value></data>
   <data name="DurationMinutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="DurationDays" xml:space="preserve"><value>{0} días</value></data>
   <data name="PlayingFor0" xml:space="preserve"><value>jugando desde hace {0}</value></data>
   <data name="PowerMode" xml:space="preserve"><value>Modo de energía</value></data>
   <data name="GamePreset" xml:space="preserve"><value>Preajuste del juego</value></data>
