@@ -14,7 +14,8 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
-using Windows.System;
+using DispatcherQueueTimer = Microsoft.UI.Dispatching.DispatcherQueueTimer;
+using VirtualKey = Windows.System.VirtualKey;
 
 namespace Scarlett.Pages
 {
@@ -455,7 +456,7 @@ namespace Scarlett.Pages
 
         private async void OpenProfile(Person person)
         {
-            try { await Launcher.LaunchUriAsync(new Uri(person.ProfileUrl)); }
+            try { await Windows.System.Launcher.LaunchUriAsync(new Uri(person.ProfileUrl)); }
             catch (Exception ex) { DebugLogger.Log($"[Window] a friend's profile didn't open: {ex.GetType().Name}"); }
         }
 
