@@ -1801,6 +1801,10 @@
     <value>Output audio</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>  
+<data name="AudioInput" xml:space="preserve">
+    <value>Input audio</value>
+    <comment>ShellPage.LivingRoom.cs</comment>
+  </data>  
 <data name="ChooseWhichDisplayScarlettOpensOn" xml:space="preserve">
     <value>Scegli su quale schermata si apre Scarlett</value>
     <comment>ShellPage.LivingRoom.cs</comment>

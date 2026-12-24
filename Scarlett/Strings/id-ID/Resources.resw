@@ -4579,6 +4579,10 @@
     <value>Output Audio</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
+  <data name="AudioInput" xml:space="preserve">
+    <value>Input Audio</value>
+    <comment>ShellPage.LivingRoom.cs</comment>
+  </data>
   <data name="LauncherDisplay" xml:space="preserve">
     <value>Layar Peluncur</value>
     <comment>ShellPage.LivingRoom.cs</comment>

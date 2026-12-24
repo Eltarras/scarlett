@@ -1166,6 +1166,7 @@
   <data name="Checkout" xml:space="preserve"><value>Pago</value></data>
   <data name="CouldnTCreateAPhoneLink" xml:space="preserve"><value>No se pudo crear un enlace para el teléfono.</value></data>
   <data name="AudioOutput" xml:space="preserve"><value>Salida de audio</value></data>
+  <data name="AudioInput" xml:space="preserve"><value>Entrada de audio</value></data>
   <data name="LauncherDisplay" xml:space="preserve"><value>Pantalla del launcher</value></data>
   <data name="ChooseWhichDisplayScarlettOpensOn" xml:space="preserve"><value>Elige en qué pantalla se abre Scarlett.</value></data>
   <data name="PairAControllerOrHeadset" xml:space="preserve"><value>Empareja un mando o unos auriculares.</value></data>
