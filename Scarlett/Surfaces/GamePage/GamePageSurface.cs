@@ -13,6 +13,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Services.Updates;
 using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
@@ -35,6 +36,8 @@ namespace Scarlett.Surfaces
         public required StackPanel GpTitleBlock, GpChips, GpActions;
         public required Border GpPrimary, GpPrimaryGlyph;
         public required TextBlock GpPrimaryGlyphText, GpPrimaryText;
+        public required Border GpUpdate;
+        public required TextBlock GpUpdateText;
         public required Border GpStore;
         public required Image GpStoreIcon;
         public required TextBlock GpStoreText;
@@ -56,6 +59,7 @@ namespace Scarlett.Surfaces
         public required Grid MediaViewer;
         public required Image MediaImage;
         public required Grid MediaVideoHost;
+        public required StackPanel MediaStepHint, MediaCloseHint;
     }
 
     /// <summary>
@@ -127,10 +131,11 @@ namespace Scarlett.Surfaces
                 new GamePageAction<Border>(ui.GpStore, OpenCopyPicker),
                 new GamePageAction<Border>(ui.GpMore, () => _host.OpenOptions()),
                 new GamePageAction<Border>(ui.GpDlPause, TogglePageDownload),
-                new GamePageAction<Border>(ui.GpDlCancel, () => { if (CurrentJob is DownloadJob j) CancelPageDownload(j); }));
+                new GamePageAction<Border>(ui.GpDlCancel, () => { if (CurrentJob is DownloadJob j) CancelPageDownload(j); }),
+                new GamePageAction<Border>(ui.GpUpdate, UpdateShownGame));
             _model = new GamePageViewModel(() => library.Entries, g => QuickResume.IsSuspended(g.Key),
                 item => DownloadManager.Find(item) is { Active: true }, () => host.Launching, PagePrimary,
-                GamePageViewModel.Buttons(registry, ShellContributions.GamePageActions), layout);
+                GamePageViewModel.Buttons(registry, ShellContributions.GamePageActions), layout, UpdateOf);
             Viewer = new MediaViewerSurface(host, _model, ui);
             BuildPerformanceStrip(layout);
 
@@ -139,13 +144,14 @@ namespace Scarlett.Surfaces
             GpLogo.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             GpBack.Tapped += GpBack_Tapped;
             GpPrimary.Tapped += GpPrimary_Tapped;
+            GpUpdate.Tapped += (_, _) => UpdateShownGame();
             GpStore.Tapped += GpStore_Tapped;
             GpMore.Tapped += GpMore_Tapped;
             GpDlPause.Tapped += GpDlPause_Tapped;
             GpDlCancel.Tapped += GpDlCancel_Tapped;
-            // The page covers the shell's footer and shows its own prompts: they follow the pad last
-            // touched like every other one (Services\PadFace.cs), so redraw them when the face flips.
-            host.Lifetime.On(() => PadFace.Changed += OnPadFaceChanged, () => PadFace.Changed -= OnPadFaceChanged, "PadFace.Changed");
+            // The main button's keycap follows the pad like every other prompt: the pad's cross in the button's own ink,
+            // dark on the white Play button, light on green.
+            ButtonGlyph.Live(GpPrimaryGlyph, ApplyPrimaryFace);
             host.Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e => OnSettingChanged(e.Setting)), "setting.changed");
         }
 
@@ -155,19 +161,6 @@ namespace Scarlett.Surfaces
             if (!_model.IsOpen || !GamePageLook.Follows(setting)) return;
             if (setting == nameof(ScarlettSettingsData.HideHomeGameLogos)) ReloadArt();
             else Refresh();
-        }
-
-        /// <summary>The pad's faces flipped: redraw the page's own prompts. The listener thread may have
-        /// raised it; the page is drawn on the UI thread's.</summary>
-        private void OnPadFaceChanged()
-        {
-            if (!_model.IsOpen) return;
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                if (!_model.IsOpen) return;
-                ApplyPrimaryFace();
-                RebuildHints();
-            });
         }
 
         // ShellPage.xaml's elements, by their names there.
@@ -186,6 +179,8 @@ namespace Scarlett.Surfaces
         private Border GpPrimaryGlyph => _ui.GpPrimaryGlyph;
         private TextBlock GpPrimaryGlyphText => _ui.GpPrimaryGlyphText;
         private TextBlock GpPrimaryText => _ui.GpPrimaryText;
+        private Border GpUpdate => _ui.GpUpdate;
+        private TextBlock GpUpdateText => _ui.GpUpdateText;
         private Border GpStore => _ui.GpStore;
         private Image GpStoreIcon => _ui.GpStoreIcon;
         private TextBlock GpStoreText => _ui.GpStoreText;
@@ -231,7 +226,31 @@ namespace Scarlett.Surfaces
         public StoreGame? Product => _model.Product;
 
         private GameCopy? CurrentCopy => _model.Current;
-        private DownloadJob? CurrentJob => CurrentCopy?.Item is StoreItem i && DownloadManager.Find(i) is { Active: true } j ? j : null;
+        private DownloadJob? CurrentJob => CurrentCopy switch
+        {
+            { Item: StoreItem i } => DownloadManager.Find(i) is { Active: true } j ? j : null,
+            { Game: Game g } when UpdateOf(g) == GamePageUpdate.Installing => GameUpdates.Job(g),
+            _ => null,
+        };
+
+        /// <summary>
+        /// How an installed game's update shows here. In the downloads, it is the page's download once it has begun, or when
+        /// the game doesn't start without it; one that waits for the game to be closed leaves the page as it is.
+        /// </summary>
+        private static GamePageUpdate UpdateOf(Game g)
+        {
+            var update = GameUpdates.For(g);
+            bool open = GameUpdates.IsOpen(g.Key);
+            if (GameUpdates.Job(g) is { } job) return job.Begun || !open && update is { Needed: true } ? GamePageUpdate.Installing : GamePageUpdate.None;
+            if (update == null) return GamePageUpdate.None;
+            if (open) return GamePageUpdate.Offered;
+            return update.Phase == GameUpdatePhase.Interrupted ? GamePageUpdate.CutOff : update.Needed ? GamePageUpdate.Needed : GamePageUpdate.Offered;
+        }
+
+        /// <summary>An update paused half-way, or held in the queue by Pause all: it goes on when the player says so.</summary>
+        private static bool StandsStill(DownloadJob job) => job.Updates is { } game && GameUpdates.WhenPlayed(game) == PlayAnswer.AskToContinue;
+
+        private void UpdateShownGame() { if (CurrentCopy?.Game is Game g) _host.UpdateGame(g); }
 
         /// <summary>The game's own page in the store of the copy picked, for "View on {store}" (X, ≡ Options); null when the page is closed or that store has none.</summary>
         internal StorePageInfo? CurrentStorePage => _model.IsOpen ? StorePageOf(CurrentCopy) : null;
@@ -366,6 +385,10 @@ namespace Scarlett.Surfaces
             _libraryProducts.Put(pageKey, (fresh, fresh.SteamAppId));
             return (fresh, false);
         }
+
+        /// <summary>Shows Home's media in the viewer; the game page itself stays closed.</summary>
+        internal void OpenHomeMedia(IReadOnlyList<GamePageMedia> media, int index, Action<int> changed, Action<int> closed) =>
+            Viewer.OpenHome(media, index, changed, closed);
 
         /// <summary>The About text: the player's own description always wins over the store's.</summary>
         private string PageDescription(string fallbackKey) =>
@@ -603,7 +626,7 @@ namespace Scarlett.Surfaces
             // The Performance strip shows the power below, so the chip is only for a layout without it.
             if (c?.Game is Game pg && PowerService.Supported && !pg.IsApp && !_placesPerformance)
                 chips.Add((PowerService.ScarlettControl
-                        ? L10n.Get("Performance") + " · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source)
+                        ? L10n.Get("Performance") + " · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source), PowerService.Source) + " " + PowerService.SourceName(PowerService.Source)
                         : L10n.Get("Performance") + " · " + PowerService.OemSoftware,
                     Palette.Callout));
             // The chips' own colours are part of what they were built from, so a change of theme still rebuilds them.
@@ -620,10 +643,14 @@ namespace Scarlett.Surfaces
             t = Lap("page:refresh:chips", t);
 
             // Status line
-            GpStatus.Text = downloading ? L10n.Format("InstallingFrom0YouCanLeaveThisPage", StoreName(c!.Source))
+            GpStatus.Text = downloading && StandsStill(job!) ? L10n.Get("UpdatePausedResumeToPlay")
+                : downloading ? L10n.Format(job!.Updates != null ? "UpdatingFrom0YouCanLeaveThisPage" : "InstallingFrom0YouCanLeaveThisPage", StoreName(c!.Source))
                 : c?.State switch
                 {
                     CopyState.Installed when QuickResume.IsSuspended(c.Game!.Key) => L10n.Get("SuspendedWithQuickResumePicksUpWhereYouLeft"),
+                    CopyState.Installed when _model.MainButton == GamePageButton.ContinueUpdate => L10n.Get("UpdateWasCutOff"),
+                    CopyState.Installed when _model.MainButton == GamePageButton.Update && GameUpdates.For(c.Game!) is { } needed =>
+                        L10n.Format("NeedsAnUpdateToStart0", UpdateText.Status(c.Game!, needed)),
                     CopyState.Installed => (c.Game!.LastPlayed > 0 ? L10n.Get("LastPlayed2") + RelativeTime.Ago(c.Game.LastPlayed) : L10n.Get("InstalledNotPlayedYet"))
                                            + (!SettingsStore.Data.HidePlayStats && PlayStats.Describe(c.Game) is string played ? L10n.Format("0Played", played) : ""),
                     CopyState.Owned => L10n.Get("InYourLibraryNotInstalled"),
@@ -653,12 +680,17 @@ namespace Scarlett.Surfaces
                 GamePageButton.Resume => L10n.Get("Resume"),
                 GamePageButton.Open => L10n.Get("Open"),
                 GamePageButton.Play => L10n.Get("Play"),
+                GamePageButton.Update => L10n.Get("UpdateGame"),
+                GamePageButton.ContinueUpdate => L10n.Get("ContinueUpdate"),
                 GamePageButton.Install => L10n.Get("Install"),
                 GamePageButton.InstallWithGamePass => L10n.Get("InstallWithGamePass"),
                 GamePageButton.GetForFree => L10n.Get("GetForFree"),
                 GamePageButton.Buy => L10n.Get("Buy") + (c?.Offer?.PriceText is string price ? " · " + price : ""),
                 _ => L10n.Get("NotAvailable"),
             };
+
+            GpUpdate.Visibility = _model.State.Update ? Visibility.Visible : Visibility.Collapsed;
+            if (_model.State.Update && c?.Game is Game updatable && GameUpdates.For(updatable) is { } offered) GpUpdateText.Text = UpdateText.Button(updatable, offered);
 
             t = Lap("page:refresh:button", t);
 
@@ -698,7 +730,7 @@ namespace Scarlett.Surfaces
                     : job.Status;
                 GpDlBar.Value = job.Progress;
                 GpDlBar.IsIndeterminate = job.State is DownloadState.Starting or DownloadState.Installing;
-                GpDlPauseText.Text = job.NeedsSteamSignIn ? job.SteamSignInLabel : job.State == DownloadState.Paused ? L10n.Get("Resume") : L10n.Get("Pause");
+                GpDlPauseText.Text = job.NeedsSteamSignIn ? job.SteamSignInLabel : job.State == DownloadState.Paused || StandsStill(job) ? L10n.Get("Resume") : L10n.Get("Pause");
                 GpDlPause.Opacity = job.CanPause || job.NeedsSteamSignIn || job.State == DownloadState.Paused ? 1 : 0.4;
             }
 
@@ -712,16 +744,11 @@ namespace Scarlett.Surfaces
             Lap("page:refresh:focus", t);
         }
 
-        /// <summary>The main button's keycap follows the pad like every other prompt: the pad's cross in the
-        /// button's own ink — dark on the white Play button, light on green — the letter when not.</summary>
-        private void ApplyPrimaryFace()
-        {
-            bool play = CurrentCopy?.State == CopyState.Installed;
-            GpPrimaryGlyph.Child = PadFace.PlayStation ? PlayStationGlyphs.Face("A", 16, dark: play)! : GpPrimaryGlyphText;
-        }
+        private void ApplyPrimaryFace() =>
+            ButtonGlyph.DrawHost(GpPrimaryGlyph, "A", GpPrimaryGlyphText, 16, dark: CurrentCopy?.State == CopyState.Installed);
 
         /// <summary>
-        /// The hint bar's hints already made, by glyph and label, for the pad faces and colours in <see cref="_hintPartsInk"/>:
+        /// The hint bar's hints already made, by glyph and label, for the colours in <see cref="_hintPartsInk"/>:
         /// a move along the Performance strip brings X's hint (a power tile) and takes it away again (the other tiles),
         /// and between the buttons and the strip A's hint changes, so the bar is put back together from hints made
         /// before rather than made anew each time.
@@ -729,18 +756,17 @@ namespace Scarlett.Surfaces
         private readonly Dictionary<(string Glyph, string Label), StackPanel> _hintParts = new();
         private string? _hintPartsInk;
 
-        /// <summary>The page's own hint bar, drawn for the pad whose faces are showing; rebuilt as the hints
-        /// change and whenever the pad's faces flip.</summary>
+        /// <summary>The page's own hint bar, rebuilt as the hints change; their glyphs follow the pad's faces by themselves.</summary>
         private void RebuildHints()
         {
             var hints = new List<(string Glyph, string Label)>();
             AddHints(hints);
-            // The same hints for the same pad faces and colours are already there.
-            string ink = PadFace.PlayStation.ToString() + Palette.TextSecondary + Palette.LightAt(Theming.Opacity.Glyph);
+            // The same hints in the same colours are already there.
+            string ink = Palette.TextSecondary.ToString() + Palette.LightAt(Theming.Opacity.Glyph);
             var from = string.Join("\n", hints.Select(hint => hint.Glyph + "\t" + hint.Label)) + "\n" + ink;
             if (from == _hintsFrom) return;
             _hintsFrom = from;
-            // Hints made for other faces or colours are made again; a bar that saw many labels (a download's Pause and
+            // Hints made in other colours are made again; a bar that saw many labels (a download's Pause and
             // Resume, a store's Play and Install) starts over rather than keeping them all.
             if (ink != _hintPartsInk || _hintParts.Count > 24)
             {
@@ -830,32 +856,9 @@ namespace Scarlett.Surfaces
             if (thumb.Length > 0) _ = LoadThumbAsync(img, thumb);
         }
 
-        /// <summary>
-        /// A thumbnail's picture: fetched (or found on disk) and its pixel size read off the UI thread, then decoded at the
-        /// size it is drawn at (it fills its slot, so <see cref="ArtDecode.Fill"/>; at twice the slot's width, as before,
-        /// when the size can't be read) or taken from the pictures the page kept.
-        /// </summary>
-        private async Task LoadThumbAsync(Image img, string thumb)
-        {
-            try
-            {
-                var path = await ArtworkService.GetUrlAsync(thumb, ArtCacheNames.ForUrl(thumb)).ConfigureAwait(false);
-                if (path == null) return;
-                if (!ArtPixelSizes.TryGet(path, out _)) await ArtPixelSizes.LoadAsync(path).ConfigureAwait(false);
-                DispatcherQueue.TryEnqueue(() =>
-                {
-                    long t = FrameProbe.Stamp();
-                    // The slot is the frame's picture area, as drawn; before it is laid out, twice its width as before.
-                    var slot = img.Parent is FrameworkElement area ? CardArtwork.Slot(area) : null;
-                    var exact = slot is (double slotWidth, double slotHeight, double scale) && ArtPixelSizes.TryGet(path, out var size)
-                        && size is (int width, int height) ? ArtDecode.Fill(slotWidth, slotHeight, scale, width, height) : null;
-                    var (w, h) = exact ?? ((int)(ThumbWidth * 2), 0);
-                    img.Source = Picture(path, w, h);
-                    FrameProbe.AddWorkSince("page:thumb", t);
-                });
-            }
-            catch (Exception ex) { DebugLogger.Log($"[GamePage] thumbnail failed: {ex.Message}"); }
-        }
+        /// <summary>A thumbnail's picture, decoded for its slot or taken from the pictures the page kept.</summary>
+        private Task LoadThumbAsync(Image img, string thumb) =>
+            GameMediaSource.LoadThumbnailAsync(img, thumb, ThumbWidth, (path, width, height) => Picture(path, width, height));
 
         /// <summary>
         /// A picture decoded at <paramref name="width"/> (or, when 0, <paramref name="height"/>) screen pixels: the one the
@@ -975,6 +978,9 @@ namespace Scarlett.Surfaces
                 case CopyState.Installed when c.Game != null && QuickResume.IsSuspended(c.Game.Key):
                     await _host.ResumeSuspendedAsync(c.Game);
                     break;
+                case CopyState.Installed when c.Game != null && _model.MainButton is GamePageButton.Update or GamePageButton.ContinueUpdate:
+                    UpdateShownGame();
+                    break;
                 case CopyState.Installed:
                     _host.Launch();
                     break;
@@ -996,14 +1002,18 @@ namespace Scarlett.Surfaces
         {
             if (CurrentJob is not DownloadJob j || ThemePreview.Holds(PreviewGate.Install)) return;
             if (j.NeedsSteamSignIn) { _host.OpenSteamAccount(); return; }
-            if (j.State == DownloadState.Paused) DownloadManager.Resume(j);
+            if (StandsStill(j)) DownloadManager.Continue(j);
+            else if (j.State == DownloadState.Paused) DownloadManager.Resume(j);
             else if (j.CanPause) DownloadManager.Pause(j);
             else _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));
             Refresh();
         }
 
-        private void CancelPageDownload(DownloadJob j) =>
+        private void CancelPageDownload(DownloadJob j)
+        {
+            if (j.Updates != null) { _host.StopUpdate(j); return; }
             _host.Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", j.Title), L10n.Get("CancelDownload"), () => { DownloadManager.Cancel(j); Refresh(); });
+        }
 
         /// <summary>The store picker: every copy (play / install from a store, or buy), cheapest first for buying.</summary>
         private void OpenCopyPicker()

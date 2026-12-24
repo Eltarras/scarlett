@@ -74,6 +74,64 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ATimeThePlayerChoseAfterwardsStays()
+        {
+            NewRun().Set(60, 60);
+            _windows.Values[Silent] = (0, 10800); // the power button's guard put them back
+            _windows.Values[Turbo] = (7200, 1200); // and the player chose another
+            NewRun().Restore("the next start");
+            Assert.Equal((0u, 10800u), _windows.Values[Silent]);
+            Assert.Equal((7200u, 1200u), _windows.Values[Turbo]);
+            Assert.False(NewRun().HasMarker);
+        }
+
+        [Fact]
+        public void ATimeThePlayerChoseAfterwardsComesBackWhenTheNextRunCloses()
+        {
+            NewRun().Set(60, 60);
+            _windows.Values[Turbo] = (7200, 1200);
+            var next = NewRun();
+            Assert.True(next.Set(300));
+            Assert.Equal((7200u, 300u), _windows.Values[Turbo]);
+            next.Restore("closing");
+            Assert.Equal((0u, 10800u), _windows.Values[Silent]);
+            Assert.Equal((7200u, 1200u), _windows.Values[Turbo]);
+        }
+
+        [Fact]
+        public void EveryTimeOfScarlettsIsTakenOutAgainNotOnlyTheLast()
+        {
+            var run = NewRun();
+            run.Set(300);
+            run.Set(1800);
+            _windows.Values[Turbo] = (7200, 300); // this plan never took the second one
+            NewRun().Restore("the last run ended");
+            AssertOriginals();
+        }
+
+        [Fact]
+        public void WithTheMarkerOfAnOlderVersionTheOriginalsComeBack()
+        {
+            var marker = new PlanMarkerFile(Path.Combine(_folder, "marker.json"));
+            marker.Save(new Dictionary<Guid, ButtonAction> { [Silent] = new(0, 10800), [Turbo] = new(7200, 3600) });
+            _windows.Values[Silent] = _windows.Values[Turbo] = (60, 60);
+            Assert.True(NewRun().Set(300)); // still doesn't say which times are Scarlett's
+            NewRun().Restore("closing");
+            AssertOriginals();
+        }
+
+        [Fact]
+        public void TimesPutBackWhileScarlettRunsAreNoticed()
+        {
+            var run = NewRun();
+            run.Set(300);
+            Assert.True(run.InPlace(300));
+            Assert.False(run.InPlace(300, 300));
+            _windows.Values[Silent] = (0, 10800);
+            Assert.False(run.InPlace(300));
+        }
+
+        [Fact]
         public void EndedWhilePuttingThemBackTheNextRunFinishes()
         {
             NewRun().Set(60, 60);

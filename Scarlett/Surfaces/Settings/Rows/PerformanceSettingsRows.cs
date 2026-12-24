@@ -44,6 +44,7 @@ namespace Scarlett.Surfaces
                 () => new(L10n.Get("Performance"), "\uE945", PerformanceSummary));
             AddRows("performance.control", SettingsViewModel.PerformanceId, 0, PerformanceControlRows);
             AddRows("performance.power", SettingsViewModel.PerformanceId, 100, PerformancePowerRows);
+            AddRows("performance.launching", SettingsViewModel.PerformanceId, 120, LaunchingRows);
             AddRows("performance.presets", SettingsViewModel.PerformanceId, 150, GamePresetRows);
             AddRows("performance.videoMemory", SettingsViewModel.PerformanceId, 200, VideoMemoryRows);
             AddRows("performance.graphics", SettingsViewModel.PerformanceId, 300, GraphicsSettingsRows);
@@ -93,7 +94,7 @@ namespace Scarlett.Surfaces
         /// The normal settings, for Home and games without a preset (performance.power): under Scarlett's control each
         /// power source's way and its value as a game preset's editor shows them, and the frame rate limit where the
         /// driver has one; under Armoury Crate the modes, as the View-button System panel shows them. Then the power
-        /// levels, CPU boost, fan mode and charge limit. On a PC without power control, the frame rate limit alone.
+        /// levels, Stop boosting, CPU boost, fan mode and charge limit. On a PC without power control, the frame rate limit alone.
         /// </summary>
         private PadRow[] PerformancePowerRows()
         {
@@ -107,12 +108,42 @@ namespace Scarlett.Surfaces
                 ways ? NormalPowerRow(PowerSource.Plugged) : DefaultPowerRow(PowerSource.Plugged, stepper: true),
             };
             if (frameLimit != null) rows.Add(frameLimit);
+            if (PowerService.BoostWaitsForHelper) rows.Add(BoostWaitsRow());
             if (Services.Devices.Handheld.Current.PowerLevels is { } levels) rows.AddRange(PowerLevelRows(levels));
+            if (PowerService.CanBoost)
+            {
+                rows.Add(StopBoostingRow());
+                rows.AddRange(BoostLimitsRow());
+            }
             rows.Add(CpuBoostRow());
             if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal) rows.Add(FanModeRow(thermal));
             if (Services.Devices.Handheld.Current.ChargeLimit is { } charge) rows.Add(ChargeLimitRow(charge));
             return rows.ToArray();
         }
+
+        /// <summary>What the device does while a game starts (performance.launching): Quick launch, on the Experimental channel.</summary>
+        private static PadRow[] LaunchingRows() => QuickLaunch.Offered
+            ? [PadRow.Section(L10n.Get("LaunchingSection")), new PadRow
+            {
+                Label = L10n.Get("QuickLaunch"), Glyph = "\uE768",
+                Detail = L10n.Get("QuickLaunchDescription"),
+                Blocked = NeedsPerformanceControl,
+                IsOn = () => QuickLaunch.On,
+                Adjust = _ => QuickLaunch.Set(!QuickLaunch.On),
+            }]
+            : [];
+
+        /// <summary>
+        /// Right above the power levels while Scarlett's helper is too old to let limits boost: A starts its update at once,
+        /// the same switch as choosing Scarlett again under Performance control. The page is built again after it.
+        /// </summary>
+        private PadRow BoostWaitsRow() => new()
+        {
+            Label = L10n.Get("LimitsDontBoostYet"), Glyph = "\uE895",
+            Detail = L10n.Get("LimitsDontBoostYetDescription"),
+            Value = () => L10n.Get("UpdateNow"),
+            Invoke = () => _controlSwitch.SwitchControl(null),
+        };
 
         /// <summary>
         /// Video memory, where the device has it, in a section of its own (performance.videoMemory): it is the firmware's
@@ -181,7 +212,7 @@ namespace Scarlett.Surfaces
                 Note = () => PowerService.HelperNeedsRenewal ? L10n.Get("LegionHelperRenewNote") : ControlSwitchFlow.AlsoRunningNote(PowerService.ControlStatus),
                 // SwitchControl rebuilds Settings once the change is through.
                 Choose = i => _controlSwitch.SwitchControl(i == 0 ? null : choices[i - 1].Id),
-                ChooseAgain = i => ToTurnOff(i).Count > 0 || (i == 0 && PowerService.HelperNeedsRenewal),
+                ChooseAgain = i => HelperRenewal.ChooseAgain(i, ToTurnOff(i).Count > 0, PowerService.HelperNeedsRenewal),
                 PreviewOption = OptionPreview,
             };
         }
@@ -462,7 +493,7 @@ namespace Scarlett.Surfaces
                 },
                 Value = () => LosslessScaling.Shortcut is { Combo: not 0 } current ? ControllerMap.KeyName(current.Combo) : "—" });
             rows.Add(new() { Label = L10n.Get("LosslessFrameGeneration"), Glyph = "\uE8B2", Fact = true,
-                Detail = L10n.Get("LosslessFrameGenerationSettingsDescription"),
+                Detail = L10n.Get(LosslessScaling.NeverOpened ? "LosslessOpenOnceDescription" : "LosslessFrameGenerationSettingsDescription"),
                 Value = () => L10n.Get(LosslessScaling.SettingsEditable ? "LosslessFrameGenReady" : "LosslessFrameGenUnavailable") });
             rows.Add(new() { Label = L10n.Get("LosslessOpen"), Glyph = "",
                 Detail = L10n.Get("LosslessOpenDescription"),
@@ -474,6 +505,25 @@ namespace Scarlett.Surfaces
         // Like the power limits, they're Scarlett's only while it controls performance.
 
         private static string? NeedsPerformanceControl() => PowerService.ScarlettControl ? null : L10n.Get("NeedsScarlettPerformanceControl");
+
+        /// <summary>
+        /// Stop boosting: the power limits without the boost above them, for every level and for watts set by hand. Under it
+        /// what the limit in use now does. Apart from CPU boost, the row below.
+        /// </summary>
+        private PadRow StopBoostingRow() => new()
+        {
+            Label = L10n.Get("StopBoosting"), Glyph = "\uE71A",
+            Detail = L10n.Format("StopBoostingDescription0", PowerService.MakersSoftware),
+            Blocked = NeedsPerformanceControl,
+            Note = () => PowerService.BoostLine(PowerService.DefaultWatts(PowerService.Source), PowerService.Source,
+                level: DynamicPowerControl.Way(null, PowerService.Source) != PowerWay.Manual),
+            IsOn = () => SettingsStore.Data.StopBoosting,
+            Adjust = _ =>
+            {
+                if (CommandCenterBridge.Run(new JsonObject { ["t"] = "stopBoosting", ["on"] = !SettingsStore.Data.StopBoosting }) != null)
+                    Host.ShowToast(L10n.Get("StopBoostingNotChanged"), NoticeKind.Error);
+            },
+        };
 
         private PadRow CpuBoostRow() => new()
         {
@@ -542,7 +592,8 @@ namespace Scarlett.Surfaces
                     Label = L10n.Get(LevelWatts.NameKey(level)), Glyph = "\uE945", Indent = true, Stepper = true,
                     Blocked = NeedsPerformanceControl,
                     Value = () => levels.Watts(level) is int w ? $"{w} W" : "—",
-                    Note = () => levels.LevelNoteKey(level) is { } note ? L10n.Get(note) : null,
+                    Note = () => levels.LevelNoteKey(level) is { } note ? L10n.Get(note)
+                        : levels.Watts(level, PowerSource.Plugged) is int plugged && plugged != levels.Watts(level) ? L10n.Format("PowerLevelPluggedIn0", plugged) : null,
                     Fraction = () => levels.Watts(level) is int w
                         ? Math.Clamp((w - PowerService.MinWatts) / (double)Math.Max(1, PowerService.MaxWatts - PowerService.MinWatts), 0, 1) : 0,
                     Adjust = dir =>
@@ -579,7 +630,7 @@ namespace Scarlett.Surfaces
             Detail = PowerService.Supported ? L10n.Get("OutsideGamesAndForGamesWithoutLimit") : PowerService.UnavailableReason,
             Glyph = source == PowerSource.Battery ? "\uE859" : "\uE83E",
             Enabled = PowerService.Supported,
-            Value = () => PowerService.Describe(PowerService.DefaultWatts(source)) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""),
+            Value = () => PowerService.Describe(PowerService.DefaultWatts(source), source) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""),
             // SetDefaultWatts saves the limit; Home, whose hero shows it, follows the change (setting.changed).
             Adjust = dir =>
             {

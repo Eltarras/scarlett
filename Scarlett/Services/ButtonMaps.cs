@@ -16,6 +16,8 @@ namespace Scarlett.Services
         Keyboard,
         /// <summary>A Windows action (a HoldShortcuts action id; secondary only).</summary>
         WindowsAction,
+        /// <summary>The mouse wheel, up or down (secondary only).</summary>
+        MouseWheel,
         /// <summary>Back paddles' primary only: the paddle switches the other buttons to their secondary function while held.</summary>
         SecondaryFunction,
     }
@@ -31,6 +33,8 @@ namespace Scarlett.Services
         public static ButtonFunction Keyboard(int keyCombo) => new(FunctionKind.Keyboard, Key: keyCombo);
         /// <summary>action: one of <see cref="ControllerMap.WindowsActions"/>.</summary>
         public static ButtonFunction Windows(string action) => new(FunctionKind.WindowsAction, Action: action);
+        /// <summary>function: MouseLayouts.WheelUp or WheelDown.</summary>
+        public static ButtonFunction Wheel(string function) => new(FunctionKind.MouseWheel, Action: function);
     }
 
     /// <summary>

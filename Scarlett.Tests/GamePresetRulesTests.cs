@@ -12,7 +12,7 @@ namespace Scarlett.Tests
         private static PresetValues Normal() => new()
         {
             Width = 1920, Height = 1200, RefreshRate = 144, Rsr = false, RsrSharpness = 40, Fsr4 = false, FrameGen = false,
-            CpuBoost = true, FanMode = "auto",
+            CpuBoost = true, FanMode = "auto", StopBoosting = false,
         };
 
         [Fact]
@@ -178,7 +178,7 @@ namespace Scarlett.Tests
         [Fact]
         public void AChangeToOneSettingLeavesEveryOtherAsItWas()
         {
-            var live = new PresetValues { Width = 1280, Height = 800, RefreshRate = 60, Rsr = true, RsrSharpness = 80, Fsr4 = true, FrameGen = true, CpuBoost = false, FanMode = "quiet" };
+            var live = new PresetValues { Width = 1280, Height = 800, RefreshRate = 60, Rsr = true, RsrSharpness = 80, Fsr4 = true, FrameGen = true, CpuBoost = false, FanMode = "quiet", StopBoosting = true };
             foreach (var part in Enum.GetValues<PresetPart>())
             {
                 var next = GamePresetRules.With(Normal(), part, live);
@@ -222,7 +222,7 @@ namespace Scarlett.Tests
         public void TheLogSaysWhatIsHeld()
         {
             Assert.Equal("nothing", GamePresetRules.Describe(new PresetValues()));
-            Assert.Equal("1920×1200 144 Hz RSR off (40) FSR 4 off AFMF off boost on fans auto", GamePresetRules.Describe(Normal()));
+            Assert.Equal("1920×1200 144 Hz RSR off (40) FSR 4 off AFMF off boost on power boost on fans auto", GamePresetRules.Describe(Normal()));
         }
     }
 }

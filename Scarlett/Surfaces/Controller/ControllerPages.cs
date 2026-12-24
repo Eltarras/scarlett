@@ -4,6 +4,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.MouseControls;
+using Scarlett.Services.Power;
 using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
@@ -77,6 +78,8 @@ namespace Scarlett.Surfaces
             };
             // Gyro aiming: its own entry beside the triggers, where the device has a gyroscope (ControllerPages.Gyro.cs).
             if (GyroAimService.SensorPresent) editor.ShowGyro(L10n.Get("GyroAimingExperimental"), GyroSummary, OpenGyroAim);
+            // Who controls the buttons: an entry of its own, where Armoury Crate is on this Ally (ControllerPages.Owner.cs).
+            if (PowerService.ButtonsOwnerShown) editor.ShowOwner(L10n.Get("ButtonControl"), ButtonOwnerName, OpenButtonOwner);
             editor.Refresh();
             panel.SetBody(editor);
             panel.ExtraInput = editor.Handle;
@@ -104,7 +107,9 @@ namespace Scarlett.Surfaces
             if (onFoot) hints.Add((editor.FootIsRow ? "↑←→" : "↑", L10n.Get("Move")));
             else hints.Add(("↑↓←→", L10n.Get("Move")));
             hints.Add(("A", L10n.Get(editor.OnBottom ? "Select" : "Change")));
-            if (!editor.OnBottom) hints.Add(("X", L10n.Get("Reset")));
+            // Nothing of Scarlett's to reset on the buttons while Armoury Crate has them (see ResetLabel).
+            bool resets = !ControllerMap.LeftToMaker || ControllerMap.EditingDesktop || editor.Current is { DeviceButton: not null } or { DeviceGroup: not null };
+            if (!editor.OnBottom && resets) hints.Add(("X", L10n.Get("Reset")));
             if (!mouseGame) hints.Add(("Y", L10n.Get("ChangeMap")));
             if (!inSettings) hints.Add(("B", L10n.Get("Back")));
             else
@@ -145,6 +150,8 @@ namespace Scarlett.Surfaces
             }
             else if (label.DeviceGroup is { } group)
                 ConfirmMapping(L10n.Format("Reset0", label.Name), L10n.Get("Reset"), () => ResetDeviceButtons(group));
+            // Armoury Crate has the buttons: nothing of Scarlett's to reset on them (the Desktop map's are still Scarlett's).
+            else if (ControllerMap.LeftToMaker && !ControllerMap.EditingDesktop) return;
             else if (label.IsGroup) ConfirmMapping(L10n.Format("Reset0", label.Name), L10n.Get("Reset"), () => ResetButtons(label.Buttons));
             else
             {
@@ -220,9 +227,9 @@ namespace Scarlett.Surfaces
                 new()
                 {
                     Label = L10n.Get("PrimaryFunction"), OpensPage = true,
-                    Value = () => ControllerMap.PrimaryText(map, id),
+                    Value = () => ControllerMap.LeftToMaker ? L10n.Get("SetInArmouryCrate") : ControllerMap.PrimaryText(map, id),
                     Blocked = () => ControllerMap.Options(map, id, MapSlot.Primary).Slot is { Available: false } slot ? L10n.Get(slot.ReasonKey ?? "ButtonNotOnThisDevice") : null,
-                    Note = () => PausedNote(map, id),
+                    Note = () => ControllerMap.LeftToMaker ? null : PausedNote(map, id),
                     Preview = preview,
                     Invoke = () => OpenAssignPage(id, MapSlot.Primary),
                 },
@@ -235,7 +242,7 @@ namespace Scarlett.Surfaces
             }
             // A stick click's menu opens the stick dead zones page on that stick (the same page as from the Adjust page).
             if (id is GamepadInputId.LS or GamepadInputId.RS) rows.AddRange(StickRows(map, onlyLeft: id == GamepadInputId.LS));
-            if (ControllerMap.SecondaryRowsShown && !paddle)
+            if (ControllerMap.SecondaryRowsShown && !ControllerMap.LeftToMaker && !paddle)
             {
                 rows.Add(PadRow.Section(L10n.Get("SecondaryFunction")));
                 if (offerRoles) rows.AddRange(PaddleRoleRows());
@@ -251,7 +258,7 @@ namespace Scarlett.Surfaces
                     Invoke = () => OpenAssignPage(id, MapSlot.Secondary),
                 });
             }
-            if (ControllerMap.ChipRemapping && paddle && ControllerMap.Changeable(id))
+            if (ControllerMap.ChipRemapping && !ControllerMap.LeftToMaker && paddle && ControllerMap.Changeable(id))
             {
                 // The paddle's role, on or off right here; either paddle or both can have it, the same in every map.
                 rows.Add(PadRow.Section(L10n.Get("SecondaryFunction")));
@@ -267,7 +274,7 @@ namespace Scarlett.Surfaces
                 rows.Add(new PadRow
                 {
                     Label = L10n.Get("SecondaryHideOwnPress"),
-                    Detail = L10n.Get("SecondaryHideOwnPressDescription"),
+                    Detail = L10n.Get(ControllerMap.SecondaryHidesOwnPressDetailKey),
                     IsOn = () => ControllerMap.SecondaryHidesOwnPress,
                     Adjust = _ => ControllerMap.SetSecondaryHidesOwnPress(!ControllerMap.SecondaryHidesOwnPress),
                     Preview = preview,
@@ -278,6 +285,7 @@ namespace Scarlett.Surfaces
             {
                 Label = L10n.Get("ResetThisButton"), Glyph = "",
                 Detail = ResetButtonDescription(),
+                Blocked = SetByMaker,
                 Preview = preview,
                 Invoke = () => ResetButtons(new[] { id }),
             });
@@ -301,7 +309,7 @@ namespace Scarlett.Surfaces
         private static IEnumerable<PadRow> PaddleRoleRows()
         {
             // The chip's paddles only: a Legion Go's back buttons get the role on their own page.
-            if (!ControllerMap.ChipRemapping) yield break;
+            if (!ControllerMap.ChipRemapping || ControllerMap.LeftToMaker) yield break;
             foreach (var paddle in new[] { GamepadInputId.BackLeft, GamepadInputId.BackRight })
                 if (ControllerMap.Changeable(paddle) && !ControllerMap.IsSecondaryPaddle(paddle))
                     yield return new PadRow
@@ -328,24 +336,26 @@ namespace Scarlett.Surfaces
                     return;
                 }
                 var map = ControllerMap.PadMap;
-                bool layer = ControllerMap.SecondaryRowsShown, active = ControllerMap.SecondaryLayerActive;
+                bool layer = ControllerMap.SecondaryRowsShown && !ControllerMap.LeftToMaker, active = ControllerMap.SecondaryLayerActive;
                 var slots = label.Buttons.Select(id =>
                 {
                     var primary = ControllerMap.Options(map, id, MapSlot.Primary);
                     var secondary = ControllerMap.Options(map, id, MapSlot.Secondary);
                     return new ControllerSlotTable.SlotRow(id, ControllerMap.ButtonLabel(id),
-                        ControllerMap.PrimaryText(map, id), !ControllerMap.GetPrimary(map, id).IsDefault,
+                        ControllerMap.LeftToMaker ? L10n.Get("SetInArmouryCrate") : ControllerMap.PrimaryText(map, id),
+                        !ControllerMap.LeftToMaker && !ControllerMap.GetPrimary(map, id).IsDefault,
                         primary.Slot.Available ? null : L10n.Get(primary.Slot.ReasonKey ?? "ButtonNotOnThisDevice"),
                         ControllerMap.SecondaryText(map, id), ControllerMap.HasSecondary(map, id), SecondaryBlocked(secondary));
                 }).ToList();
                 var actions = new List<ControllerSlotTable.ActionRow>();
                 if (offerRoles)
                     actions.AddRange(PaddleRoleRows().Select(row => new ControllerSlotTable.ActionRow(row.Label, row.Glyph!, row.Invoke!)));
-                actions.Add(new ControllerSlotTable.ActionRow(L10n.Get("ResetTheseButtons"), "",
+                if (!ControllerMap.LeftToMaker) actions.Add(new ControllerSlotTable.ActionRow(L10n.Get("ResetTheseButtons"), "",
                     () => ConfirmMapping(L10n.Format("Reset0", label.Name), L10n.Get("Reset"), () => ResetButtons(label.Buttons))));
                 // Said once, under the buttons: why the secondary cells are greyed, that another app has the paddles (Scarlett
                 // writes nothing to the controller then), or the layer's known limit.
-                string? note = !layer ? null
+                string? note = ControllerMap.LeftToMaker ? L10n.Get("ButtonsSetInArmouryCrate")
+                    : !layer ? null
                     : L10n.Get(!active ? "SecondaryInactive"
                         : ControllerMap.ChipRemapping && Scarlett.Services.Power.PowerService.ThirdPartyHasButtons ? "SecondaryAppInControl" : ControllerMap.SecondaryLimitKey);
                 table.SetContent(slots, actions, note, layer);
@@ -379,14 +389,14 @@ namespace Scarlett.Surfaces
             panel.ExtraInput = table.Handle;
             ApplyHints(panel, hints.ToArray());
             PushMappingPage(panel, label.Name,
-                L10n.Get(ControllerMap.SecondaryRowsShown && !ControllerMap.EditingDesktop ? "GroupMenuDescription" : "GroupMenuDescriptionPrimary"));
+                L10n.Get(ControllerMap.SecondaryRowsShown && !ControllerMap.LeftToMaker && !ControllerMap.EditingDesktop ? "GroupMenuDescription" : "GroupMenuDescriptionPrimary"));
         }
 
         // ── Assign page ─────────────────────────────────────────────────
 
         /// <summary>
         /// What one slot of a button does: quick choices first (use default, default, nothing, Secondary function for a
-        /// paddle's primary), then by kind (controller button, keyboard, Windows action), as <see cref="ControllerMap.Options"/>
+        /// paddle's primary), then by kind (controller button, keyboard, mouse wheel, Windows action), as <see cref="ControllerMap.Options"/>
         /// allows; what it doesn't allow is greyed with the reason. The current choice is ticked. A pick applies and goes
         /// back to the label's menu.
         /// </summary>
@@ -471,6 +481,23 @@ namespace Scarlett.Surfaces
                 Preview = preview,
                 Invoke = () => OpenKeyPickerFor(id, slot, panel),
             });
+            if (options.MouseWheel.Available)
+            {
+                // Mouse input can count as cheating where a game has anti-cheat, so the wheel stays still there (SecondaryWheel.Allowed).
+                string? AntiCheat() => map is { } played && GameControlsService.Known(played.Key)?.Allowed == MouseControlsAllowed.AntiCheat
+                    ? L10n.Get("MouseControlsAntiCheat") : null;
+                rows.Add(PadRow.Section(L10n.Get("DesktopMouse")));
+                foreach (var way in new[] { MouseLayouts.WheelUp, MouseLayouts.WheelDown })
+                    rows.Add(new PadRow
+                    {
+                        Label = DesktopMapNames.Mouse(way), Detail = L10n.Get("MouseWheelSecondaryDetail"),
+                        Value = () => Is(FunctionKind.MouseWheel) && current.Action == way ? "✓" : "",
+                        Blocked = AntiCheat,
+                        Preview = preview,
+                        Invoke = () => Pick(ButtonFunction.Wheel(way)),
+                    });
+                if (map is { } looked && GameControlsService.Known(looked.Key) == null) CheckForAntiCheat(looked, panel);
+            }
             if (options.WindowsAction.Available)
             {
                 rows.Add(PadRow.Section(L10n.Get("WindowsAction")));
@@ -486,6 +513,17 @@ namespace Scarlett.Surfaces
             AddMenuPreview(panel, () => panel.List.Current?.Preview?.Invoke());
             string? note = !primary && options.NoteKey is { } secondaryNote ? L10n.Get(secondaryNote) : null;
             PushMappingPage(panel, title, note ?? ControllerMap.ButtonName(id));
+        }
+
+        /// <summary>Look at the game for anti-cheat, then draw the page's rows again if it is still there.</summary>
+        private static async void CheckForAntiCheat(Game game, PadPanel panel)
+        {
+            try
+            {
+                await GameControlsService.Check(game);
+                panel.List.RefreshValues();
+            }
+            catch (Exception ex) { DebugLogger.Log("[Controller] anti-cheat not looked for: " + ex.Message); }
         }
 
         /// <summary>Another controller button for a primary: the outputs the controller can send, the current one ticked.</summary>

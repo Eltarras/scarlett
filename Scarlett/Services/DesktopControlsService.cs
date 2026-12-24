@@ -142,6 +142,9 @@ namespace Scarlett.Services
         /// <summary>The loading screen went, or a launcher's window is shown in its place or no longer: a game's Mouse controls wait for it. UI thread.</summary>
         internal static void LoadingScreenChanged() => _instance?.Refresh();
 
+        /// <summary>The last decision, as logged ("off (Scarlett is in front)").</summary>
+        internal static string State => _instance?._state is { Length: > 0 } state ? state : "not started";
+
         private void OnSettingsChanged()
         {
             if (_dispatcher.HasThreadAccess) Refresh();
@@ -533,7 +536,7 @@ namespace Scarlett.Services
             {
                 Row(GamepadInputId.A, "A"), Row(GamepadInputId.B, "B"), Row(GamepadInputId.X, "X"), Row(GamepadInputId.Y, "Y"),
             };
-            if (GameControllerMapping.HardwareRemappingAvailable)
+            if (GameControllerMapping.HardwareRemappingAvailable && !PowerService.MakerHasButtons)
             {
                 string Paddle(GamepadInputId id) => GameControllerMapping.IsSecondaryPaddle(id) ? L10n.Get("SecondaryFunction") : DesktopMapNames.Function(settings, id);
                 right.Add(new(L10n.Get("DesktopCardPaddles"), Paddle(GamepadInputId.BackLeft) + " · " + Paddle(GamepadInputId.BackRight)));
@@ -754,7 +757,7 @@ namespace Scarlett.Services
         private static Snapshot BuildSnapshot(DesktopControlsSettings source, IntPtr window, int foregroundPid, string app, bool pointerOnly, bool taskView, string? gameKey)
         {
             var settings = taskView ? DesktopControls.TaskViewSettings() : pointerOnly ? DesktopControls.PointerOnlySettings(source) : source.Copy();
-            bool paddles = GameControllerMapping.HardwareRemappingAvailable && !PowerService.ThirdPartyHasButtons;
+            bool paddles = GameControllerMapping.HardwareRemappingAvailable && !PowerService.AppHasMapping;
             var s = new Snapshot
             {
                 Source = source, Settings = settings, Window = window, ForegroundPid = foregroundPid, App = app, PointerOnly = pointerOnly, TaskView = taskView, GameKey = gameKey,
@@ -931,9 +934,7 @@ namespace Scarlett.Services
             private const double ForegroundEvery = 0.016, KeyboardCloseAfter = 0.15;
             /// <summary>Seconds a tap of View or Menu is held in a game: many look at the keyboard once a frame and miss a shorter press.</summary>
             private const double GameTapSeconds = 0.06;
-            /// <summary>A held wheel button: one notch at once, then after this long one every so often. 120 is a notch.</summary>
-            private const double WheelDelay = 0.3, WheelInterval = 0.09;
-            private const int WheelNotch = 120;
+            private const int WheelNotch = DesktopPointer.Notch;
             /// <summary>In the key lists a key by its place (GameSession.SetScanKey) carries this bit; no virtual key reaches it.</summary>
             private const ushort ByPlace = 0x8000;
             /// <summary>Seconds the outline stays around a target once the pointer rests on it (what is there may change by itself).</summary>
@@ -954,7 +955,7 @@ namespace Scarlett.Services
             private readonly ScrollMotion _scrollLeft = new(), _scrollRight = new();
             private readonly ArrowStick _arrowsLeft = new(), _arrowsRight = new();
             private readonly StickAim _aimLeft = new(), _aimRight = new();
-            private readonly KeyRepeat _wheel = new() { Delay = WheelDelay, Interval = WheelInterval };
+            private readonly KeyRepeat _wheel = new() { Delay = DesktopPointer.WheelDelay, Interval = DesktopPointer.WheelInterval };
             /// <summary>The button turning the wheel, and which way.</summary>
             private uint _wheelButton;
             private int _wheelWay;

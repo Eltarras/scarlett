@@ -156,22 +156,17 @@ namespace Scarlett.Surfaces
             host.Lifetime.Defer(LeavePluginTab, "the plugin tab on screen");
             _model.LoadBoard(SavedCommandCenterBoard());
             GameMenuOverlay.SizeChanged += (_, _) => FitMenuList();
-            // The Game tab over Home as last built (QuickGameBuild) goes when what it shows may look different. First, so
-            // a rebuild for new pad faces (OnPadFaceChanged) doesn't find it.
+            // The Game tab over Home as last built (QuickGameBuild) goes when what it shows may look different. Not for other
+            // pad faces: every prompt follows those where it stands (ButtonGlyph).
             host.Lifetime.On(() => Palette.Changed += DropQuickGameBuild, () => Palette.Changed -= DropQuickGameBuild, "Palette.Changed");
-            host.Lifetime.On(() => PadFace.Changed += DropQuickGameBuild, () => PadFace.Changed -= DropQuickGameBuild, "PadFace.Changed");
             host.Lifetime.On(() => SettingsStore.Changed += DropQuickGameBuild, () => SettingsStore.Changed -= DropQuickGameBuild, "SettingsStore.Changed");
             host.Lifetime.On(() => LibraryService.Changed += DropQuickGameBuild, () => LibraryService.Changed -= DropQuickGameBuild, "LibraryService.Changed");
             host.Lifetime.On(() => QuickResume.Changed += DropQuickGameBuild, () => QuickResume.Changed -= DropQuickGameBuild, "QuickResume.Changed");
             // The card's frames as last built (CardFrame) go the same way when their look may change; an app's
             // icon file as last found (AppIconFiles) when the library changes.
             host.Lifetime.On(() => Palette.Changed += DropCardFrames, () => Palette.Changed -= DropCardFrames, "Palette.Changed");
-            host.Lifetime.On(() => PadFace.Changed += DropCardFrames, () => PadFace.Changed -= DropCardFrames, "PadFace.Changed");
             host.Lifetime.On(() => SettingsStore.Changed += DropCardFrames, () => SettingsStore.Changed -= DropCardFrames, "SettingsStore.Changed");
             host.Lifetime.On(() => LibraryService.Changed += ForgetAppIcons, () => LibraryService.Changed -= ForgetAppIcons, "LibraryService.Changed");
-            // The menu draws its own prompts: they follow the pad last touched like every other one
-            // (Services\PadFace.cs), so it builds itself again when the faces flip while it is open.
-            host.Lifetime.On(() => PadFace.Changed += OnPadFaceChanged, () => PadFace.Changed -= OnPadFaceChanged, "PadFace.Changed");
             // The card over Home is built ahead while Scarlett is idle after start (Warm), so the first opening
             // only has to show it.
             _host.WarmSoon(this);
@@ -196,11 +191,12 @@ namespace Scarlett.Surfaces
         private void ShowToast(string text, NoticeKind kind = NoticeKind.Info) => _host.ShowToast(text, kind);
         private void GoTo(string where) => _host.GoTo(where);
         private void ShowResumeTransition(Game g) => _host.ShowResumeTransition(g);
-        private void HideResumeTransition(int delayMs = 0) => _host.HideResumeTransition(delayMs);
+        private void HideResumeTransition(string key, int delayMs) => _host.HideResumeTransition(key, delayMs);
         private TimeSpan ResumeTransitionTime => _host.ResumeTransitionTime;
         private void OpenSettings() => _host.OpenSettings();
         private void OpenControllerMap(Game? game, bool inGames) => _host.OpenControllerMap(game, inGames);
         private void RunFpsSetup() => _host.RunFpsSetup();
+        private void UpdatePowerHelper() => _host.UpdatePowerHelper();
         private void FillLosslessScalingCard(StackPanel body, Game game, Func<string, Func<string>, Action?, Action<int>?, string?, Border> row) =>
             _host.FillLosslessScalingCard(body, game, row);
 
@@ -1401,7 +1397,7 @@ namespace Scarlett.Surfaces
             long? ms = null;
             try { ms = await QuickResume.ResumeAsync(key, minShow); }
             catch (Exception ex) { DebugLogger.Log($"[QuickResume] resuming {name ?? key} failed: {ex}"); } // the screen must not stay up
-            HideResumeTransition(delayMs: ms == null ? 0 : 600);
+            HideResumeTransition(key, ms == null ? 0 : 600);
             if (ms == null && name != null) ShowToast(L10n.Format("CouldntBring0Back", name), NoticeKind.Error);
         }
 
@@ -1523,12 +1519,12 @@ namespace Scarlett.Surfaces
                 : slow ? L10n.Get("TheGameHasntExitedYetItMayBeSaving")
                        : L10n.Get("WaitingForTheGameToSaveAndExit");
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
-            if (_menuClose == "ask") { buttons.Children.Add(DialogButton("A", L10n.Get(app ? "Close" : "CloseGame"), true, Palette.Danger)); buttons.Children.Add(DialogButton("B", L10n.Get("Cancel"), false)); }
+            if (_menuClose == "ask") { buttons.Children.Add(DialogButton(PadButton.A, L10n.Get(app ? "Close" : "CloseGame"), true, Palette.Danger)); buttons.Children.Add(DialogButton(PadButton.B, L10n.Get("Cancel"), false)); }
             else if (slow)
             {
-                buttons.Children.Add(DialogButton("Y", L10n.Get("ForceClose"), true, Palette.Danger));
-                buttons.Children.Add(DialogButton("X", L10n.Get("ShowGame"), false));
-                buttons.Children.Add(DialogButton("B", L10n.Get("KeepWaiting"), false));
+                buttons.Children.Add(DialogButton(PadButton.Y, L10n.Get("ForceClose"), true, Palette.Danger));
+                buttons.Children.Add(DialogButton(PadButton.X, L10n.Get("ShowGame"), false));
+                buttons.Children.Add(DialogButton(PadButton.B, L10n.Get("KeepWaiting"), false));
             }
             var panel = new StackPanel { Spacing = 12 };
             panel.Children.Add(new TextBlock { Text = title, FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.WrapWholeWords });
@@ -1578,8 +1574,8 @@ namespace Scarlett.Surfaces
             _menuAskEl = null;
             if (_menuAsk is not { } ask) return;
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
-            buttons.Children.Add(DialogButton("A", ask.Yes, true, ask.YesColor));
-            buttons.Children.Add(DialogButton("B", L10n.Get("Cancel"), false));
+            buttons.Children.Add(DialogButton(PadButton.A, ask.Yes, true, ask.YesColor));
+            buttons.Children.Add(DialogButton(PadButton.B, L10n.Get("Cancel"), false));
             var panel = new StackPanel { Spacing = 12 };
             panel.Children.Add(new TextBlock { Text = ask.Title, FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.WrapWholeWords });
             if (ask.Text.Length > 0)
@@ -1598,15 +1594,18 @@ namespace Scarlett.Surfaces
             GameMenuOverlay.Children.Add(_menuAskEl);
         }
 
-        private Border DialogButton(string key, string label, bool primary, Color? color = null)
+        /// <summary>A button of a question over the menu: a click on it is a press of <paramref name="press"/>, whose glyph it shows.</summary>
+        private Border DialogButton(PadButton press, string label, bool primary, Color? color = null)
         {
             var bg = color is Color c ? new SolidColorBrush(c) : primary ? Paint(Palette.OverlayLight) : Paint(Palette.LightAt(Theming.Opacity.Hairline));
             var fg = primary && color == null ? Paint(Palette.TextOnLight) : Paint(Palette.Text);
-            return new Border
+            var button = new Border
             {
                 Background = bg, CornerRadius = Shape.CornerLarge, Padding = new Thickness(16, 10, 18, 10),
-                Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph(key, fg, primary && color == null), new TextBlock { Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center } } },
+                Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph(press.ToString(), fg, primary && color == null), new TextBlock { Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center } } },
             };
+            button.Tapped += (_, e) => { e.Handled = true; GameMenuInput(press); };
+            return button;
         }
 
         // ── Input ───────────────────────────────────────────────────────
@@ -2281,6 +2280,7 @@ namespace Scarlett.Surfaces
             GamePreset = st == null ? _menuGame != null && GamePresets.InForceHere : Obj(st, "game") != null && Bool(st, "presets") != false,
             DesktopControls = st == null ? DesktopControlsService.LastApp != null : Obj(st, "desk") != null,
             CpuBoost = st == null || Bool(Obj(st, "sys"), "boost") != null,
+            StopBoosting = PowerService.CanBoost,
             LibraryGame = _menuGame != null,
             Wifi = Connections.MayHave(ConnectionRadio.WiFi),
             Bluetooth = Connections.MayHave(ConnectionRadio.Bluetooth),
@@ -2515,59 +2515,65 @@ namespace Scarlett.Surfaces
             void HideHud(DispatcherQueueTimer t, object? _) { t.Tick -= HideHud; if (_menuHud != null) _menuHud.Opacity = 0; }
         }
 
-        private static Border SmallGlyph(string key)
+        private static Border SmallGlyph(string key) => ButtonGlyph.Make(new Border
         {
-            if (PadFace.PlayStation) key = PadFace.RemapText(key);
-            return new Border
-            {
-                MinWidth = 28, Height = 20, CornerRadius = Shape.CornerSmall, BorderThickness = new Thickness(1.5), Padding = new Thickness(5, 0, 5, 0),
-                BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)), VerticalAlignment = VerticalAlignment.Center,
-                Child = PlayStationGlyphs.Face(key, 16) ?? PlayStationGlyphs.Symbol(key)
-                    ?? new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
-            };
+            Height = 20, BorderThickness = new Thickness(1.5), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)), VerticalAlignment = VerticalAlignment.Center,
+        }, key, (ring, button) =>
+        {
+            ring.MinWidth = 28;
+            ring.CornerRadius = Shape.CornerSmall;
+            ring.Padding = new Thickness(5, 0, 5, 0);
+            ring.Child = PlayStationGlyphs.Face(button, 16) ?? PlayStationGlyphs.Symbol(button) ?? BoldLetters(button);
+        });
+
+        private static TextBlock BoldLetters(string text, Brush? ink = null)
+        {
+            var letters = ButtonGlyph.Letters(text);
+            letters.FontWeight = TypeRamp.Bold;
+            if (ink != null) letters.Foreground = ink;
+            return letters;
         }
 
         // ── Building ────────────────────────────────────────────────────
 
         /// <summary>LB / RB beside the tabs: an outlined rounded box, as on Home.</summary>
-        private static Border TabGlyph(string key)
+        private static Border TabGlyph(string key) => ButtonGlyph.Make(new Border
         {
-            if (PadFace.PlayStation) key = PadFace.RemapText(key);
-            return new Border
-            {
-                MinWidth = 32, Height = 24, CornerRadius = Shape.CornerSmall, BorderThickness = new Thickness(1.5), Padding = new Thickness(6, 0, 6, 0),
-                BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)), VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
-            };
-        }
+            Height = 24, BorderThickness = new Thickness(1.5), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)), VerticalAlignment = VerticalAlignment.Center,
+        }, key, (ring, button) =>
+        {
+            ring.MinWidth = 32;
+            ring.CornerRadius = Shape.CornerSmall;
+            ring.Padding = new Thickness(6, 0, 6, 0);
+            ring.Child = BoldLetters(button);
+        });
 
         /// <summary>Hint glyphs in the footer: round for one letter, rounded box for longer labels, as on Home.</summary>
-        private static Border HintGlyph(string key)
+        private static Border HintGlyph(string key) => ButtonGlyph.Make(new Border
         {
-            if (PadFace.PlayStation) key = PadFace.RemapText(key);
-            bool round = key.Length == 1;
-            return new Border
-            {
-                MinWidth = 26, Height = 26, CornerRadius = new CornerRadius(round ? Shape.Pill(26) : Shape.RadiusSmall), BorderThickness = new Thickness(1.5), Padding = round ? new Thickness(0) : new Thickness(6, 0, 6, 0),
-                BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)),
-                Child = PlayStationGlyphs.Face(key) ?? PlayStationGlyphs.Symbol(key)
-                    ?? new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
-            };
-        }
+            Height = 26, BorderThickness = new Thickness(1.5), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)),
+        }, key, (ring, button) =>
+        {
+            bool round = button.Length == 1;
+            ring.MinWidth = 26;
+            ring.CornerRadius = new CornerRadius(round ? Shape.Pill(26) : Shape.RadiusSmall);
+            ring.Padding = round ? new Thickness(0) : new Thickness(6, 0, 6, 0);
+            ring.Child = PlayStationGlyphs.Face(button) ?? PlayStationGlyphs.Symbol(button) ?? ButtonGlyph.Letters(button);
+        });
 
         private static Border KeyGlyph(string key, Brush? fg = null, bool dark = false)
         {
-            if (PadFace.PlayStation) key = PadFace.RemapText(key);
-            // A face or a symbol is a circle: its mark is square, so it must not take the breathing room
-            // a two-letter pill (LB, L1) does — with it, the mark's keycap comes out oblong.
-            bool round = key.Length == 1;
-            return new Border
+            var ink = fg ?? Paint(Palette.TextTertiary);
+            return ButtonGlyph.Make(new Border { Height = 24, BorderThickness = new Thickness(1.5), BorderBrush = ink }, key, (ring, button) =>
             {
-                MinWidth = 24, Height = 24, CornerRadius = Shape.PillCorner(24), BorderThickness = new Thickness(1.5), Padding = round ? new Thickness(0) : new Thickness(5, 0, 5, 0),
-                BorderBrush = fg ?? Paint(Palette.TextTertiary),
-                Child = PlayStationGlyphs.Face(key, dark: dark) ?? PlayStationGlyphs.Symbol(key)
-                    ?? new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.Bold, Foreground = fg ?? Paint(Palette.TextTertiary), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
-            };
+                // A face or a symbol is a circle: its mark is square, so it must not take the breathing room
+                // a two-letter pill (LB, L1) does — with it, the mark's keycap comes out oblong.
+                bool round = button.Length == 1;
+                ring.MinWidth = 24;
+                ring.CornerRadius = Shape.PillCorner(24);
+                ring.Padding = round ? new Thickness(0) : new Thickness(5, 0, 5, 0);
+                ring.Child = PlayStationGlyphs.Face(button, dark: dark) ?? PlayStationGlyphs.Symbol(button) ?? BoldLetters(button, ink);
+            }, ink);
         }
 
         private void BuildGameMenu(Border? previewHost = null, bool shown = false)
@@ -2936,26 +2942,6 @@ namespace Scarlett.Surfaces
             finally { _menuBackdropReuse = null; }
             if (focus != _model.Cursor && _model.Run(GameMenuViewModel.Select, focus)) UpdateMenuFocus();
             RefreshMenuState();
-        }
-
-        /// <summary>
-        /// The pad's faces flipped while the menu was up (the shell refreshes its own keycaps on the
-        /// same event): the menu's prompts draw the pad's faces too, so it builds itself again in
-        /// place — the same tab, the focus where it was, the game's blurred copy kept — rather than
-        /// leave the other pad's marks on its buttons.
-        /// </summary>
-        private void OnPadFaceChanged()
-        {
-            // The listener thread noticed the pad; the menu is drawn on the UI thread's.
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                if (!_menuOpen || _tourMenuShowing || _menuResuming) return; // shut, the tour's read-only preview, or on the way back to the game
-                _menuBackdropReuse = _menuBackdrop?.Source; // over a game: keep the copy already blurred
-                try { BuildGameMenu(shown: true); }
-                finally { _menuBackdropReuse = null; }
-                if (_menuSidebar != null) SidebarIn(_menuSidebar); // on screen already: it slides in as it did at open
-                RefreshMenuState();
-            });
         }
 
         /// <summary>Save the menu layout: Settings → Appearance → Menu layout, and the menu's own row.</summary>
@@ -3698,7 +3684,7 @@ namespace Scarlett.Surfaces
                     var key = other.Key;
                     // The clip (first frame frozen, plays when highlighted); without one, the game's art.
                     string? art = game?.LocalLandscape ?? game?.LocalHero ?? game?.LocalCover;
-                    var card = SwitchCard(art, other.Name, L10n.Format("Suspended0Ago", Duration(DateTime.Now - other.At)), null, out var words);
+                    var card = SwitchCard(art, other.Name, L10n.Format("Suspended0Ago", SuspendedFor(DateTime.Now - other.At)), null, out var words);
                     if (art == null && game != null) _ = FillCardArtAsync(card, game);
                     if (SettingsStore.Data.ClipsInMenu && other.Clip != null)
                     {
@@ -4189,6 +4175,12 @@ namespace Scarlett.Surfaces
             card.CenterPoint = new System.Numerics.Vector3(118, 66.5f, 0);
             card.ScaleTransition = new Vector3Transition { Duration = Motion.Fast };
             return card;
+        }
+
+        internal static string SuspendedFor(TimeSpan t)
+        {
+            var (key, values) = SuspendedTime.Length(t);
+            return L10n.Format(key, values);
         }
 
         internal static string Duration(TimeSpan t) => t.TotalHours >= 1
@@ -4838,6 +4830,9 @@ namespace Scarlett.Surfaces
                     // The frame rate limit is not one of them: it belongs to the game's preset (FrameLimitRow).
                     void DeviceRows(StackPanel body)
                     {
+                        if (PowerService.CanBoost)
+                            Row(body, RowKind.Switch, L10n.Get("StopBoosting"), st => OnOff(Bool(Obj(st, "sys"), "stopBoosting") == true), null, _ => MenuToggleStopBoosting(),
+                                L10n.Format("StopBoostingDescription0", PowerService.MakersSoftware), on: st => Bool(Obj(st, "sys"), "stopBoosting") == true);
                         if (st0 == null || Bool(Obj(st0, "sys"), "boost") != null)
                             Row(body, RowKind.Switch, L10n.Get("CpuBoost"), st => Bool(Obj(st, "sys"), "boost") is bool b ? OnOff(b) : "—", null, _ => MenuToggleCpuBoost(),
                                 L10n.Get("CpuBoostDescription"), st => Bool(Obj(st, "sys"), "boost") != null, on: st => Bool(Obj(st, "sys"), "boost") == true);
@@ -4852,6 +4847,14 @@ namespace Scarlett.Surfaces
                                 shortOptions: fans.Select(x => L10n.Get(x.Id == FanProfiles.Automatic ? "AutomaticShort" : x.Key == "Performance" ? "PerformanceShort"
                                     : x.Key == "FanFullSpeed" ? "FanFullSpeedShort" : x.Key)).ToArray());
                         }
+                    }
+                    // Limits don't boost yet, only for want of an updated helper: said under the limit, never first, so that a
+                    // press on opening the tab doesn't bring up the admin prompt.
+                    void BoostWaitsRow(StackPanel body)
+                    {
+                        if (!PowerService.BoostWaitsForHelper || _tourMenuShowing) return;
+                        Row(body, RowKind.Button, L10n.Get("LimitsDontBoostYet"), _ => L10n.Get(narrow ? "UpdateNow" : "LimitsDontBoostYetAction"), UpdatePowerHelper, null,
+                            L10n.Get("LimitsDontBoostYetDescription"), icon: "\uE895");
                     }
                     AddCard(_menuHome ? L10n.Get("PowerCard") : L10n.Get(PowerService.Source == PowerSource.Plugged ? "PowerPluggedIn" : "PowerOnBattery"), body =>
                     {
@@ -4880,10 +4883,11 @@ namespace Scarlett.Surfaces
                             foreach (var source in new[] { PowerSource.Battery, PowerSource.Plugged })
                                 Row(body, RowKind.Slider, L10n.Get(source == PowerSource.Battery ? "OnBattery" : "PluggedIn"),
                                     st => (MenuDefaultWay(st, source == PowerSource.Battery ? "battery" : "plugged") is var way && way != PowerWays.ManualId
-                                        ? MenuWayName(way) : PowerService.Describe(PowerService.DefaultWatts(source))) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""), null,
+                                        ? MenuWayName(way) : PowerService.Describe(PowerService.DefaultWatts(source), source)) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""), null,
                                     dir => { PowerService.SetDefaultWatts(source, PowerService.Step(PowerService.DefaultWatts(source), dir)); _homeSurface.UpdateHeroMeta(); RefreshMenuState(); },
                                     L10n.Get("OutsideGamesAndForGamesWithoutLimit"), extra: MenuDrawLine,
                                     fraction: narrow ? null : _ => Share(PowerService.DefaultWatts(source)));
+                            BoostWaitsRow(body);
                             FrameLimitRow(body);
                             Row(body, RowKind.Readout, L10n.Get("PowerDrawNow"), _ => PowerService.DeviceDrawText() ?? "—", null, null,
                                 L10n.Get("PowerDrawNowDescription"));
@@ -4917,6 +4921,7 @@ namespace Scarlett.Surfaces
                             Row(body, RowKind.Slider, L10n.Get("ManualPowerLimit"), st => ManualWatts(st) ? MenuWatts(st) + " W" : "—", null,
                                 MenuStepManualWatts, L10n.Format("ManualPowerLimitRange01", PowerService.MinWatts, PowerService.MaxWatts), ManualWatts,
                                 fraction: st => ManualWatts(st) ? MenuManualShare(MenuWatts(st)) : 0, extra: MenuDrawLine);
+                            BoostWaitsRow(body);
                             FrameLimitRow(body);
                             // What the device draws now, while there is a reading (full screen; over a game the card has tiles on this tab instead).
                             if (!narrow)
@@ -5017,6 +5022,7 @@ namespace Scarlett.Surfaces
                     }
                     Row(body, RowKind.Button, L10n.Get("GlobalMap"), _ => "", () => MenuOpenControllerMap(null), null,
                         L10n.Get("MapGlobalDescription"), icon: "");
+                    if (ControllerMap.LeftToMaker) Note(body, L10n.Get("ButtonsSetInArmouryCrate"), noteColor);
                     // The touchpad: one switch for the device, the same as on the Adjust page under the controller picture.
                     if (ControllerPages.Touchpad is { } touchpad)
                         Row(body, RowKind.Switch, L10n.Get("Touchpad"), _ => ControllerPages.TouchpadValue(touchpad), null,
@@ -5054,9 +5060,10 @@ namespace Scarlett.Surfaces
                         foreach (var left in new[] { true, false })
                             Row(body, RowKind.Slider, L10n.Get(left ? "LeftTriggerActuation" : "RightTriggerActuation"), _ => ControllerPages.TriggerValue(tgame, left), null,
                                 dir => ControllerPages.AdjustTrigger(tgame, left, dir),
-                                left ? L10n.Get("HowFarYouPullBeforeItCountsAsFully") : null,
+                                ControllerMap.LeftToMaker ? L10n.Get("SetInArmouryCrate") : left ? L10n.Get("HowFarYouPullBeforeItCountsAsFully") : null,
+                                enabled: _ => !ControllerMap.LeftToMaker,
                                 fraction: _ => (left ? ControllerPages.TriggerPoints(tgame).Left : ControllerPages.TriggerPoints(tgame).Right) / 100.0);
-                        if (tgame != null)
+                        if (tgame != null && !ControllerMap.LeftToMaker)
                             Row(body, RowKind.Button, L10n.Get("UseTheDefaultTriggers"), _ => GameControllerMapping.TriggersOf(tgame, inherit: false) == null ? L10n.Get("InUse") : "",
                                 () => { SettingsStore.Data.GameTriggers.Remove(tgame.Key); SettingsStore.Save(); }, null, icon: "\uE72C");
                     }

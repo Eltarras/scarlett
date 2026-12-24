@@ -10,7 +10,7 @@ using Scarlett.Services;
 using Scarlett.Services.Power;
 using Scarlett.Theming;
 using System;
-using System.Linq;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Windows.Graphics;
 using Windows.System;
@@ -113,10 +113,10 @@ namespace Scarlett
                     overlapped.SetBorderAndTitleBar(true, true);
                     overlapped.IsResizable = overlapped.IsMaximizable = overlapped.IsMinimizable = true;
                     if (overlapped.State != OverlappedPresenterState.Restored) overlapped.Restore(false);
+                    Decorate(window: true); // before the place, so nothing that goes wrong there leaves it with another title bar
                     var (place, scale) = WindowPlaceNow();
                     overlapped.PreferredMinimumWidth = (int)(WindowModeRules.MinWidth * scale);
                     overlapped.PreferredMinimumHeight = (int)(WindowModeRules.MinHeight * scale);
-                    Decorate(window: true);
                     AppWindow.MoveAndResize(new RectInt32(place.X, place.Y, place.Width, place.Height));
                     if (SettingsStore.Data.WindowPlace?.Maximized == true) overlapped.Maximize();
                 }
@@ -208,7 +208,11 @@ namespace Scarlett
             var on = saved is { Width: > 0, Height: > 0 }
                 ? DisplayArea.GetFromRect(new RectInt32(saved.X, saved.Y, saved.Width, saved.Height), DisplayAreaFallback.Primary) : DisplayArea.Primary;
             double scale = ScaleOf(on);
-            return (WindowModeRules.Place(saved, DisplayArea.FindAll().Select(d => Box(d.WorkArea)).ToList(), Box(DisplayArea.Primary.WorkArea), scale), scale);
+            // By number: going through the list with foreach or Select fails in the Windows App SDK ("Specified cast is not valid").
+            var displays = DisplayArea.FindAll();
+            var boxes = new List<ScreenBox>(displays.Count);
+            for (int i = 0; i < displays.Count; i++) boxes.Add(Box(displays[i].WorkArea));
+            return (WindowModeRules.Place(saved, boxes, Box(DisplayArea.Primary.WorkArea), scale), scale);
         }
 
         /// <summary>Notes the window's place, before it goes. The size it has when not maximised is kept with a maximised one.</summary>
