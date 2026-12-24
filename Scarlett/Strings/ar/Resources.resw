@@ -8167,6 +8167,10 @@ X / Y · X / Y
     <value>تتوقف أزرار وحدة التحكم والوصول السريع عن العمل حتى تفتح Scarlett مرة أخرى.</value>
     <comment>Surfaces/GameMenu, Settings → System — what Close Scarlett means, under its question and as its row's description</comment>
   </data>
+  <data name="CloseScarlettInXboxMode" xml:space="preserve">
+    <value>في الحالتين، تغادر وضع Xbox وتنتقل إلى سطح مكتب Windows.</value>
+    <comment>Pages/ShellPage.Close.cs — under the question CloseScarlettQuestion when Scarlett is closed in Xbox mode (Alt + F4); the choices are Close Scarlett, Switch to desktop mode and Cancel, and "either way" means the first two</comment>
+  </data>
   <data name="QuickAccessDesktop" xml:space="preserve">
     <value>سطح المكتب</value>
     <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the heading of Quick access's Game tab over the bare Windows desktop or taskbar</comment>

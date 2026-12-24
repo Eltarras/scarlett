@@ -148,6 +148,7 @@ namespace Scarlett.Pages
             _input.ViewReleasedAlone -= OnViewAlone;
             _input.Dispose();
             _recoveryCard?.Close();
+            _closeCard?.Close();
             _preview?.Close();
             _notice.Hide();
             // A trailer playing in the media viewer stops with it; the page itself goes with the old view.

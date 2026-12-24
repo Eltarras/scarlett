@@ -770,6 +770,7 @@ namespace Scarlett.Pages
 
         public void Deactivate()
         {
+            DropCloseQuestion();
             if (HomeMenuOpen || QuickMenuOpen) _gameMenu.HideGameMenu();
             _shellActive = false;
             RefreshPresentation();
@@ -1310,6 +1311,7 @@ namespace Scarlett.Pages
         /// <summary>Go to Home or Library from outside (Game Bar buttons), to Scarlett's menu on its System tab, or to Settings → Controller on the Desktop map (desktop controls' layout card).</summary>
         public void GoTo(string? where)
         {
+            DropCloseQuestion();
             if (_gameMenu.IsOpen) _gameMenu.CloseForShell();
             if (_panels.Count > 0) DebugLogger.Log($"[Shell] going to {where ?? "the front"}: closing {_panels.Count} open panels ({_panels[^1].Title})");
             CloseAllPanels();

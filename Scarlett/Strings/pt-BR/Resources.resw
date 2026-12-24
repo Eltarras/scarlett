@@ -8160,6 +8160,10 @@ Menu · M    Exibir · V</value>
     <value>Os botões do controle e o Acesso rápido param de funcionar até o Scarlett ser aberto de novo.</value>
     <comment>Surfaces/GameMenu, Settings → System — what Close Scarlett means, under its question and as its row's description</comment>
   </data>
+  <data name="CloseScarlettInXboxMode" xml:space="preserve">
+    <value>Nos dois casos, você sai do modo Xbox e vai para a área de trabalho do Windows.</value>
+    <comment>Pages/ShellPage.Close.cs — under the question CloseScarlettQuestion when Scarlett is closed in Xbox mode (Alt + F4); the choices are Close Scarlett, Switch to desktop mode and Cancel, and "either way" means the first two</comment>
+  </data>
   <data name="QuickAccessDesktop" xml:space="preserve">
     <value>Área de trabalho</value>
     <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the heading of Quick access's Game tab over the bare Windows desktop or taskbar</comment>

@@ -2470,6 +2470,9 @@
   <data name="CloseScarlettDescription" xml:space="preserve">
     <value>Los botones del mando y Quick access dejan de funcionar hasta que vuelvas a abrir Scarlett.</value>
   </data>
+  <data name="CloseScarlettInXboxMode" xml:space="preserve">
+    <value>En ambos casos sales del modo Xbox y vas al escritorio de Windows.</value>
+  </data>
   <data name="QuickAccessDesktop" xml:space="preserve">
     <value>Escritorio</value>
   </data>

@@ -11,6 +11,19 @@ namespace Scarlett.Services
         Quit,
     }
 
+    /// <summary>What closing Scarlett's window (Alt + F4, its card in Task View) does (<see cref="DesktopModeRules.ForClose"/>).</summary>
+    internal enum DesktopClose
+    {
+        /// <summary>Scarlett closes at once, as any app does.</summary>
+        Close,
+        /// <summary>The window stays and Scarlett asks: close, switch to desktop mode, or neither.</summary>
+        Ask,
+        /// <summary>The window stays until Windows has left Xbox mode, then Scarlett closes.</summary>
+        LeaveAndClose,
+        /// <summary>Nothing: a switch is under way already, or it is the same press held down.</summary>
+        Ignore,
+    }
+
     /// <summary>What Scarlett does when Windows says Xbox mode turned on or off (<see cref="DesktopModeRules.ForXboxModeChange"/>).</summary>
     internal enum DesktopChange
     {
@@ -86,6 +99,13 @@ namespace Scarlett.Services
         public static readonly TimeSpan ReturnGrace = TimeSpan.FromSeconds(10);
 
         /// <summary>
+        /// A close this soon after the one before is the same press: Alt + F4 held down closes again with every key repeat,
+        /// which must not answer the question the first one brought up. Longer than the longest wait Windows can be set to
+        /// before the first repeat (a second).
+        /// </summary>
+        public static readonly TimeSpan CloseRepeat = TimeSpan.FromMilliseconds(1200);
+
+        /// <summary>
         /// Whether Scarlett may stay running with no window once Xbox mode is left: only after first-run setup, not while
         /// the update page or Xbox mode setup is showing, not on a living-room PC (a normal app there, with Xbox mode off),
         /// and not in the development modes that skip Xbox mode. A device without Xbox mode never gets that far: it is
@@ -97,6 +117,27 @@ namespace Scarlett.Services
         /// <summary>"Switch to desktop mode": the background state where it may be had and Xbox mode is on; otherwise the old way, closing.</summary>
         public static DesktopSwitch ForSwitch(bool mayRunInBackground, bool xboxModeOn) =>
             mayRunInBackground && xboxModeOn ? DesktopSwitch.Background : DesktopSwitch.Quit;
+
+        /// <summary>
+        /// Scarlett's window is being closed. In Xbox mode Windows starts its home app again once it is gone, so there
+        /// Scarlett leaves Xbox mode first, and asks before it does where it can. Closing at once otherwise: with Xbox
+        /// mode off, with another app as its home (<paramref name="homeApp"/> false: nothing starts Scarlett again, and
+        /// Xbox mode isn't Scarlett's to leave), and while Windows signs out, restarts, shuts down or installs an update
+        /// (<paramref name="windowsEnding"/>), which must never be held up or turn Xbox mode off.
+        /// </summary>
+        /// <param name="switching">Scarlett is leaving or entering Xbox mode already: that goes on.</param>
+        /// <param name="asking">The question is up. Closing again is the answer: close.</param>
+        /// <param name="sinceLastClose">How long ago the window was last told to close (<see cref="CloseRepeat"/>).</param>
+        /// <param name="canAsk">The launcher is there to show the question over.</param>
+        /// <param name="mayRunInBackground">Desktop mode is there to offer (<see cref="MayRunInBackground"/>); without it there is nothing to ask.</param>
+        public static DesktopClose ForClose(bool windowsEnding, bool xboxModeOn, bool homeApp, bool switching, bool asking,
+            TimeSpan sinceLastClose, bool canAsk, bool mayRunInBackground)
+        {
+            if (windowsEnding || !xboxModeOn || !homeApp) return DesktopClose.Close;
+            if (switching) return DesktopClose.Ignore;
+            if (asking) return sinceLastClose < CloseRepeat ? DesktopClose.Ignore : DesktopClose.LeaveAndClose;
+            return canAsk && mayRunInBackground ? DesktopClose.Ask : DesktopClose.LeaveAndClose;
+        }
 
         /// <summary>
         /// Windows says Xbox mode changed (by any route: Scarlett's own switch, Windows' own, a shortcut).

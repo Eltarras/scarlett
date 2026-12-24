@@ -58,6 +58,9 @@ namespace Scarlett.Services
         /// <summary>Xbox mode is on, as last read (at start and on each change Windows reports). Any thread.</summary>
         public static bool XboxModeOn => _xboxModeOn;
 
+        /// <summary>Scarlett is leaving or entering Xbox mode right now, or waiting for the user's answer to Windows about it. UI thread.</summary>
+        public static bool Switching => _switching;
+
         /// <summary>Whether Scarlett may stay in the background here and now (<see cref="DesktopModeRules.MayRunInBackground"/>). UI thread.</summary>
         public static bool MayRunInBackground => _host is { } host && DesktopModeRules.MayRunInBackground(SettingsStore.Data.OnboardingCompleted,
             host.UpdateShowing, host.SetupShowing, DeviceProfile.IsLivingRoom, App.SkippedXboxMode || DevPreview.Active);
@@ -263,6 +266,45 @@ namespace Scarlett.Services
         {
             DebugLogger.Log($"[DesktopMode] closing Scarlett (in desktop mode={_active})");
             _host?.Quit();
+        }
+
+        /// <summary>
+        /// Close Scarlett from Xbox mode: Windows is asked to leave it first (it may ask the user; off the UI thread, since
+        /// the call can wait for the answer), as it would start its home app again. Then the window goes and Scarlett
+        /// closes. If the user stays in Xbox mode, Scarlett stays open and says so. Where Windows couldn't leave it for any
+        /// other reason Scarlett closes all the same, as it always did: a close must never do nothing. UI thread.
+        /// </summary>
+        public static async Task LeaveXboxModeAndQuitAsync()
+        {
+            if (_host is not { } host || _switching) return;
+            _switching = true;
+            try
+            {
+                DebugLogger.Log("[DesktopMode] closing Scarlett in Xbox mode: asking Windows to leave it first");
+                bool stayed = false;
+                bool confirmed = await Task.Run(() => XboxMode.Leave(out stayed));
+                bool off = confirmed ? await WaitForXboxModeAsync(on: false) : !XboxMode.IsOn;
+                if (!off && stayed)
+                {
+                    DebugLogger.Log("[DesktopMode] closing Scarlett: the user stayed in Xbox mode, so Scarlett stays open");
+                    host.Say(L10n.Get("DesktopModeStayed"));
+                    return;
+                }
+                if (!off) DebugLogger.Log("[DesktopMode] closing Scarlett: Xbox mode didn't go off; closing all the same (Windows may start Scarlett again)");
+                else _xboxModeOn = false;
+                try
+                {
+                    host.HideForDesktop(); // gone from the desktop at once: the clean-up takes about a second
+                    Quit();
+                }
+                catch (Exception ex)
+                {
+                    // Nobody waits on this task: without this Scarlett would stay, hidden and half closed.
+                    DebugLogger.Log($"[DesktopMode] clean-up while closing failed: {ex.Message}");
+                    App.ExitApp();
+                }
+            }
+            finally { _switching = false; }
         }
 
         // ── Quick access on the desktop ─────────────────────────────────

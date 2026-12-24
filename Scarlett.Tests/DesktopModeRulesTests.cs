@@ -32,6 +32,70 @@ namespace Scarlett.Tests
             Assert.Equal(DesktopSwitch.Quit, DesktopModeRules.ForSwitch(mayRunInBackground: false, xboxModeOn: false));
         }
 
+        private static readonly TimeSpan LongAgo = TimeSpan.FromHours(1);
+
+        /// <summary>A close in Xbox mode with Scarlett as its home and the launcher on screen, but for what a test changes.</summary>
+        private static DesktopClose CloseInXboxMode(bool windowsEnding = false, bool xboxModeOn = true, bool homeApp = true, bool switching = false,
+            bool asking = false, TimeSpan? sinceLastClose = null, bool canAsk = true, bool mayRunInBackground = true) =>
+            DesktopModeRules.ForClose(windowsEnding, xboxModeOn, homeApp, switching, asking, sinceLastClose ?? LongAgo, canAsk, mayRunInBackground);
+
+        [Fact]
+        public void ClosingInXboxModeAsksFirst()
+        {
+            Assert.Equal(DesktopClose.Ask, CloseInXboxMode());
+            // Again soon after a Cancel: a new question, not an answer.
+            Assert.Equal(DesktopClose.Ask, CloseInXboxMode(sinceLastClose: TimeSpan.Zero));
+        }
+
+        [Fact]
+        public void ClosingWhereWindowsWontStartScarlettAgainClosesAtOnce()
+        {
+            Assert.Equal(DesktopClose.Close, CloseInXboxMode(xboxModeOn: false));
+            // Another app is Xbox mode's home: Xbox mode isn't Scarlett's to leave.
+            Assert.Equal(DesktopClose.Close, CloseInXboxMode(homeApp: false));
+            // Xbox mode went off with the question still up.
+            Assert.Equal(DesktopClose.Close, CloseInXboxMode(xboxModeOn: false, asking: true));
+        }
+
+        [Fact]
+        public void WindowsEndingTheSessionIsNeverHeldUp()
+        {
+            foreach (bool xboxModeOn in new[] { true, false })
+                foreach (bool switching in new[] { true, false })
+                    foreach (bool asking in new[] { true, false })
+                        foreach (bool canAsk in new[] { true, false })
+                            Assert.Equal(DesktopClose.Close, CloseInXboxMode(windowsEnding: true, xboxModeOn: xboxModeOn, switching: switching,
+                                asking: asking, sinceLastClose: TimeSpan.Zero, canAsk: canAsk));
+        }
+
+        [Fact]
+        public void ClosingAgainAnswersTheQuestionButAHeldPressDoesNot()
+        {
+            Assert.Equal(DesktopClose.LeaveAndClose, CloseInXboxMode(asking: true));
+            Assert.Equal(DesktopClose.LeaveAndClose, CloseInXboxMode(asking: true, sinceLastClose: DesktopModeRules.CloseRepeat));
+            // Alt + F4 held down: Windows waits up to a second before the first repeat, then sends one every few hundredths.
+            Assert.Equal(DesktopClose.Ignore, CloseInXboxMode(asking: true, sinceLastClose: TimeSpan.FromMilliseconds(1050)));
+            Assert.Equal(DesktopClose.Ignore, CloseInXboxMode(asking: true, sinceLastClose: TimeSpan.FromMilliseconds(30)));
+            Assert.Equal(DesktopClose.Ignore, CloseInXboxMode(asking: true, sinceLastClose: DesktopModeRules.CloseRepeat - TimeSpan.FromMilliseconds(1)));
+        }
+
+        [Fact]
+        public void WhereItCantAskItLeavesXboxModeAndCloses()
+        {
+            // A game starting, the sleep screen, a menu over a game…
+            Assert.Equal(DesktopClose.LeaveAndClose, CloseInXboxMode(canAsk: false));
+            // First-run setup, the update page, a living-room PC: no desktop mode to offer.
+            Assert.Equal(DesktopClose.LeaveAndClose, CloseInXboxMode(mayRunInBackground: false));
+        }
+
+        [Fact]
+        public void ACloseDuringASwitchChangesNothing()
+        {
+            Assert.Equal(DesktopClose.Ignore, CloseInXboxMode(switching: true));
+            Assert.Equal(DesktopClose.Ignore, CloseInXboxMode(switching: true, asking: true));
+            Assert.Equal(DesktopClose.Ignore, CloseInXboxMode(switching: true, canAsk: false));
+        }
+
         [Fact]
         public void XboxModeTurnedOffOutsideScarlettPutsItInTheBackground()
         {

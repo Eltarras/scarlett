@@ -202,6 +202,12 @@ namespace Scarlett
                 // A close that arrives while the clean-up runs (its blocking waits let messages in): the window stays
                 // until the clean-up ends the process, so nothing it still uses goes from under it.
                 if (_shuttingDown) { args.Cancel = true; return; }
+                // In Xbox mode the window stays for now: Scarlett asks, or leaves Xbox mode, first. Should that fail, it
+                // closes: a window gone with the process left behind would be worse.
+                bool now = true;
+                try { now = ClosesNow(); }
+                catch (Exception ex) { DebugLogger.Log($"[App] asking before closing failed, closing: {ex}"); }
+                if (!now) { args.Cancel = true; return; }
                 CloseWithWindows("Windows is closing the window");
             };
 
@@ -692,8 +698,8 @@ namespace Scarlett
         private IntPtr WatchForFrame(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data)
         {
             // Asked first whether it may close (WM_QUERYENDSESSION), then told (WM_ENDSESSION; 0 when it was called off).
-            if (message == 0x0011) Services.Sleep.PowerButtonService.WindowsEnding(true);
-            else if (message == 0x0016 && wParam == IntPtr.Zero) Services.Sleep.PowerButtonService.WindowsEnding(false);
+            if (message == 0x0011) Services.Sleep.PowerButtonService.WindowsEnding(_windowsEnding = true);
+            else if (message == 0x0016 && wParam == IntPtr.Zero) Services.Sleep.PowerButtonService.WindowsEnding(_windowsEnding = false);
             // Windows is signing out, restarting, shutting down or installing an update over Scarlett, and ends it without
             // a close, or with one a moment later: still a clean exit, and the last thing this thread does.
             if (message == 0x0016 /* WM_ENDSESSION */ && wParam != IntPtr.Zero)
@@ -1002,6 +1008,46 @@ namespace Scarlett
             App.ExitApp();
         }
 
+        // Windows asked whether Scarlett may be closed for a sign-out, restart, shutdown or update, and hasn't called it off.
+        private bool _windowsEnding;
+        private long _lastCloseAt; // Environment.TickCount64; 0: never told to close
+
+        /// <summary>
+        /// The window is told to close (Alt + F4, its card in Task View): whether Scarlett just closes. In Xbox mode, where
+        /// Windows would start it again, it doesn't: it asks, or leaves Xbox mode and then closes by itself
+        /// (<see cref="DesktopModeRules.ForClose"/>).
+        /// </summary>
+        private bool ClosesNow()
+        {
+            long now = Environment.TickCount64;
+            var sinceLast = TimeSpan.FromMilliseconds(now - _lastCloseAt);
+            _lastCloseAt = now;
+            bool xboxMode = !_windowsEnding && XboxMode.IsOn;
+            var step = DesktopModeRules.ForClose(_windowsEnding, xboxMode, xboxMode && XboxMode.IsScarlettHomeApp,
+                _leaving || DesktopMode.Switching, ShellPageControl.CloseQuestionOpen, sinceLast,
+                ShellPageControl.CanAskToClose, DesktopMode.MayRunInBackground);
+            if (step != DesktopClose.Ignore) DebugLogger.Log($"[App] told to close (Xbox mode {(xboxMode ? "on" : "off")}, Windows ending={_windowsEnding}): {step}");
+            switch (step)
+            {
+                case DesktopClose.Ask:
+                    ShellPageControl.AskToClose(close: () => _ = DesktopMode.LeaveXboxModeAndQuitAsync(), toDesktop: LeaveToDesktop);
+                    // Closed from Task View, Scarlett may be behind it or a game: the question has to be seen. Once Windows
+                    // has its answer to this close.
+                    DispatcherQueue.TryEnqueue(() =>
+                    {
+                        if (_shuttingDown || !ShellPageControl.CloseQuestionOpen || GameSession.IsForeground(_hwnd)) return;
+                        App.ForceForeground();
+                        HomeGameHold.WatchFocus();
+                    });
+                    break;
+                case DesktopClose.LeaveAndClose:
+                    ShellPageControl.DropCloseQuestion();
+                    _ = DesktopMode.LeaveXboxModeAndQuitAsync();
+                    break;
+            }
+            return step == DesktopClose.Close;
+        }
+
         /// <summary>
         /// Desktop mode: where Scarlett may stay in the background it does (DesktopMode); otherwise, as before, leave Xbox
         /// mode if it's on (Windows asks the user to confirm), then quit.
@@ -1034,6 +1080,7 @@ namespace Scarlett
 
         void IDesktopModeHost.HideForDesktop()
         {
+            ShellPageControl.DropCloseQuestion();
             // A menu closes as it does for an action (a game under it keeps the screen, still paused); everything else runs on.
             if (ShellPageControl.GameMenuOpen) ShellPageControl.ResumeFromMenu(unpause: false);
             ShowWindow(_hwnd, 0 /* SW_HIDE */);

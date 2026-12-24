@@ -329,6 +329,12 @@ user stays on the desktop. Menu requests open the card rather than the full in-g
 Scarlett, which is all it ever did), before first-run setup is done, on the update or Xbox mode setup screens, or in
 the development modes that skip Xbox mode: there it closes Scarlett, as before.
 
+Closing Scarlett's window in Xbox mode (Alt + F4, its card in Task View) asks first (`DesktopModeRules.ForClose`,
+`Pages/ShellPage.Close.cs`): Close Scarlett, Switch to desktop mode or Cancel. Windows starts its home app again when it
+closes in Xbox mode, so Close Scarlett leaves Xbox mode before it closes, as does a second close while the question is up
+and a close where it can't be asked. With Xbox mode off, with another app as its home, and while Windows ends the session
+or installs an update, the window closes at once.
+
 Quick access is the card, and two contexts of this surface draw it the same: `quick`, in a window of its own beside a
 game or app, and `home`, in Scarlett's own window over Home's light dim (a tap on the dim closes it). Either way it opens
 over whatever Scarlett shows (Settings or another panel, a page, any tab) and leaves it as it is: it is opened over the

@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Closing Scarlett in Xbox mode no longer starts it again.** Closing it (Alt + F4, or its card in Task View) left Xbox
+  mode on, and Windows then started its home app again. Scarlett now asks: **Close Scarlett** leaves Xbox mode and closes
+  it, **Switch to desktop mode** leaves Xbox mode and keeps it running in the background, so the device buttons and Quick
+  access still work on the desktop, and **Cancel** changes nothing. Closing it a second time closes it. While Scarlett
+  can't ask (first-run setup, the update page, a game starting) it leaves Xbox mode and closes. Signing out, shutting
+  down and updates are as before.
+
 ## 0.2.9 (2026-12-24)
 
 Highlights:

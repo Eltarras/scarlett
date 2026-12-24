@@ -453,6 +453,8 @@ import the release certificate first if you have it).
   access). Scarlett keeps running in the background with no window, so the device buttons and Quick access still open
   on the desktop; Quick access then offers **Back to Scarlett** (back to Xbox mode) and **Close Scarlett** (closes it
   completely; the buttons do nothing until it is opened again). On a living-room PC the row is **Close Scarlett**.
+  Closing Scarlett in Xbox mode (Alt + F4) asks which of the two you want; either way you leave Xbox mode, as Windows
+  would start Scarlett again otherwise.
 
 Found a bug? Send it with **Report a problem**, or open an issue with the steps to reproduce it and your log.
 For questions and help with setup, ask on the [Scarlett Discord](https://discord.gg/aXgXAAMtWu).

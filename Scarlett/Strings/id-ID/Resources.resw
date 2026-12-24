@@ -6445,6 +6445,9 @@
   <data name="CloseScarlettDescription" xml:space="preserve">
     <value>Tombol controller dan Quick access berhenti berfungsi sampai Scarlett dibuka lagi.</value>
   </data>
+  <data name="CloseScarlettInXboxMode" xml:space="preserve">
+    <value>Pilihan mana pun membuat Anda keluar dari Mode Xbox dan masuk ke desktop Windows.</value>
+  </data>
   <data name="QuickAccessDesktop" xml:space="preserve">
     <value>Desktop</value>
   </data>
