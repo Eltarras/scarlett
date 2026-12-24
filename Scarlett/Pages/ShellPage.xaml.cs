@@ -272,7 +272,7 @@ namespace Scarlett.Pages
             _homeSurface = new HomeSurface(this, _homeFeed, _friendsFeed, _contributions,
                 new GameMediaSource(_libraryFeed, _storeFeed), _gamePage.OpenHomeMedia, new HomeParts
             {
-                Root = Root, HomeView = HomeView, HeroHost = HeroHost, HeroA = HeroA, HeroB = HeroB, DockScrim = DockScrim,
+                Root = Root, HomeView = HomeView, HeroHost = HeroHost, HeroA = HeroA, HeroB = HeroB, DockScrim = DockScrim, HeaderShade = HeaderShade,
                 HeroPanel = heroPanel, HeroSourcePill = HeroSourcePill, HeroSource = HeroSource, HeroLogoBox = HeroLogoBox,
                 HeroLogo = HeroLogo, HeroTitle = HeroTitle, HeroMeta = HeroMeta, HeroFriendActivity = HeroFriendActivity,
                 PlayButton = PlayButton, PlayLabel = PlayLabel, OptionsButton = OptionsButton,
@@ -848,7 +848,7 @@ namespace Scarlett.Pages
         /// <summary>A game woken from Quick Resume has the screen; its controller may still be reconnecting.</summary>
         private void OnResumedGameInFront(Game game, Func<bool> alive)
         {
-            _resume.Hide(delayMs: 600);
+            _resume.Ended(game.Key, delayMs: 600);
             _launch.WatchResumed(game, alive);
         }
 

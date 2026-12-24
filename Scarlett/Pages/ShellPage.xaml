@@ -92,6 +92,16 @@
                             </LinearGradientBrush>
                         </Rectangle.Fill>
                     </Rectangle>
+                    <!-- Behind the header: its white icons, clock and battery stay readable over light art -->
+                    <Rectangle x:Name="HeaderShade" Height="132" VerticalAlignment="Top">
+                        <Rectangle.Fill>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 150)}" Offset="0"/>
+                                <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 105)}" Offset="0.45"/>
+                                <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 0)}" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
                 </Grid>
                 <Grid x:Name="PlainBackdrop" Background="{x:Bind t:Palette.Paint(t:Palette.BackgroundPlain)}" Opacity="0"/>
                 <controls:AmbientBackdrop x:Name="AmbientBackdrop" Opacity="0"/>

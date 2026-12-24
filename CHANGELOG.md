@@ -141,6 +141,10 @@ use Settings → Updates and about → Troubleshooting → Report a problem.
   never loaded before; that is fixed too. By [ibanezbass](https://github.com/ibanezbass) in
   [#393](https://github.com/Eltarras/scarlett/pull/393).
 
+- **Living-room PC: change the microphone from Quick settings.** An audio input row sits under the audio output's and works
+  the same way: Left and Right switch the device, A opens Windows' sound settings. Not tried by us on a device yet. By
+  [ibanezbass](https://github.com/ibanezbass) in [#456](https://github.com/Eltarras/scarlett/pull/456).
+
 - **The game page says who made a game, when, and what it is.** Beside the About heading: the developer, the year and
   up to three genres, from the store the description comes from (Steam, Xbox or GOG). Games described by LaunchBox show
   the year. What the store doesn't have is left out: Xbox has its genres only in English, and GOG in English, Spanish
@@ -355,6 +359,10 @@ use Settings → Updates and about → Troubleshooting → Report a problem.
 
   Not tried on a handheld yet.
 
+- **Fixed: Refresh library now shows games you just got on Steam or Epic.** It looked only for installed games, so a new
+  game you hadn't installed could stay missing from All games for a while. Not tried on a device yet. By
+  [EddyArellanes](https://github.com/EddyArellanes) in [#457](https://github.com/Eltarras/scarlett/pull/457).
+
 - **Fixed: an Epic game that needed an update didn't start and nothing said why.** Epic's games don't start until they
   are up to date. For a game installed through Scarlett the loading screen ran on until it gave up. It now says the game
   needs an update and offers it, and says so when it couldn't sign in to Epic. The update runs in Library → Downloads and
@@ -541,6 +549,21 @@ use Settings → Updates and about → Troubleshooting → Report a problem.
   - Renaming a game you added yourself, or an emulated one, shows the art for its new name right away.
   - Leaving the Wi-Fi page while it looks for networks no longer opens a password box over the page you went to.
   - A few words that were always in English are translated: Open, Resume, and the message when artwork can't be loaded.
+
+- **Small improvements to Home, the Store and Quick Resume.** Not tried on a handheld yet.
+  - A game that has been suspended for two days or more shows it in days ("Suspended 17 days ago"), not in hours.
+  - Options says Resume for a suspended game, as Home does. It said Play.
+  - The Store shows a spinner while it loads, like Game Pass. It showed only a line of text.
+  - The icons, clock and battery at the top of Home are easier to read over light art: it is slightly darker behind them.
+
+- **Fixed: a game's resume could take away the next one's Quick Resume screen.** It happened when the first game took
+  very long, its screen was closed with a press, and another game was resumed meanwhile. Not tried on a handheld yet.
+
+- **Fixed: Home and the Quick Resume screen could show a suspended game's picture from an earlier time.** The new
+  picture has the old one's name, and the old one was still in memory. Not tried on a handheld yet.
+
+- **Report a problem: the line you add is always the line that is sent.** A line added right before Send could be left
+  out, and one added while the report was being sent showed as if it had gone along.
 
 - **Fixes in Settings, the sign-ins and first-run setup.** Not tried on a handheld yet.
   - Closing Settings with the Xbox sign-in's code on screen now ends that sign-in. It went on unseen until the code
