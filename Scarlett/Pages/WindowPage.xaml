@@ -101,7 +101,7 @@
             </Button>
             </Grid>
 
-            <Grid Grid.Column="1" Background="{x:Bind t:Palette.Paint(t:Palette.Surface)}">
+            <Grid x:Name="Middle" Grid.Column="1" Background="{x:Bind t:Palette.Paint(t:Palette.Surface)}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -146,6 +146,7 @@
 
                 <!-- The shelves of the Store or Game Pass, and the games of the picked one (WindowPage.Store.cs). -->
                 <controls:WrapRow x:Name="Shelves" Grid.Row="1" Margin="20,0,20,8" Visibility="Collapsed" XYFocusKeyboardNavigation="Enabled" TabFocusNavigation="Once"/>
+                <ComboBox x:Name="ShelfPick" Grid.Row="1" Margin="20,0,20,8" Visibility="Collapsed" SelectionChanged="OnShelfPick"/>
                 <GridView x:Name="StoreGames" Grid.Row="2" Padding="20,4,20,12" SelectionMode="Single" Visibility="Collapsed" ContainerContentChanging="OnStoreTile"
                           SelectionChanged="OnStorePicked" ContextRequested="OnStoreContext" DoubleTapped="OnStoreOpen" KeyDown="OnStoreKey">
                     <GridView.ItemTemplate>
@@ -381,7 +382,7 @@
                     <TextBlock x:Name="StoreStatus" FontSize="{x:Bind t:TypeRamp.Caption}" TextWrapping="Wrap" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextSecondary)}"/>
                     <TextBlock x:Name="StoreFacts" FontSize="{x:Bind t:TypeRamp.Caption}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
                                Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}"/>
-                    <ListView x:Name="StoreOffers" SelectionMode="Single" SelectionChanged="OnOffer" ScrollViewer.VerticalScrollMode="Disabled"
+                    <ListView x:Name="StoreOffers" Margin="-4,0" SelectionMode="Single" SelectionChanged="OnOffer" ScrollViewer.VerticalScrollMode="Disabled"
                               ScrollViewer.VerticalScrollBarVisibility="Hidden" ItemContainerStyle="{StaticResource WindowLine}">
                         <ListView.ItemTemplate>
                             <DataTemplate x:DataType="pages:WindowOffer">

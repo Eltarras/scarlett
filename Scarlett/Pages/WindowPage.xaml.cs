@@ -118,6 +118,7 @@ namespace Scarlett.Pages
             _session.Plugins.CollectionsChanged += LibraryChanged;
             Loaded += (_, _) => GamesView.Focus(FocusState.Programmatic);
             SizeChanged += (_, _) => { LayOutTitleBar(); ShowDetails(); };
+            Middle.SizeChanged += (_, _) => LayOutShelves();
             _section = _lastSection;
             ShowCovers(SettingsStore.Data.WindowCovers);
             StartGameParts();
@@ -299,6 +300,9 @@ namespace Scarlett.Pages
             try
             {
                 var path = await art();
+                // A wide picture stands whole in the cover's place.
+                bool wide = path == null && game is WindowStoreGame { Wide: not null };
+                if (wide && !_closed && ReferenceEquals(image.Tag, game)) path = await ((WindowStoreGame)game).Wide!();
                 // The line may show another game by now, or the page be gone.
                 if (path == null || _closed || !ReferenceEquals(image.Tag, game)) return;
                 if (SharedImages.Get(path, width) is not { } picture)
@@ -306,6 +310,7 @@ namespace Scarlett.Pages
                     picture = new BitmapImage { DecodePixelWidth = width, UriSource = new Uri(path) };
                     SharedImages.Put(path, width, picture);
                 }
+                image.Stretch = wide ? Stretch.Uniform : Stretch.UniformToFill;
                 image.Source = picture;
             }
             catch (Exception ex) { DebugLogger.Log($"[Window] a cover failed: {ex.Message}"); }
