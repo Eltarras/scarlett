@@ -1524,6 +1524,15 @@ namespace Scarlett.Controls
             RefreshValues();
         }
 
+        /// <summary>Page Up, Page Down, Home and End: the cursor this many rows on, or as far as it goes. False when it can't move.</summary>
+        internal bool Jump(int rows)
+        {
+            if (RowHeld) return true;
+            int to = -1, at = Index;
+            for (int left = Math.Abs(rows); left > 0 && (at = NextSelectable(at, Math.Sign(rows))) >= 0; left--) to = at;
+            return Move(to, true);
+        }
+
         private int NextSelectable(int from, int dir)
         {
             for (int i = from + dir; i >= 0 && i < _items.Count; i += dir)

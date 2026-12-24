@@ -461,6 +461,9 @@ namespace Scarlett.Controls
             return panel;
         }
 
+        /// <summary>Page Up, Page Down, Home and End in the page's rows. The categories keep to the arrows: each one passed would be built.</summary>
+        internal bool Jump(int rows) => !_detached && !_hubShown && !_onRail && !_editingValue && ActivePage.List.Jump(rows);
+
         public bool Handle(PadButton button)
         {
             if (_detached) return false;

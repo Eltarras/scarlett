@@ -78,7 +78,7 @@ namespace Scarlett.Surfaces
                 e.Handled = true;
                 SaveRename(copies, box.Text);
             };
-            var p = new PadPanel(PanelSide.Right, L10n.Get("Rename"), g.Name, 440) { Extra = box };
+            var p = new PadPanel(PanelSide.Right, L10n.Get("Rename"), g.Name, 440) { Extra = box.StartsTyping() };
             p.Closed += OnScreenKeyboard.Hide;
             var rows = new List<PadRow>
             {

@@ -348,6 +348,9 @@ namespace Scarlett.Surfaces
             _warmListing = null;
         }
 
+        /// <summary>Home and End: the first and the last tile.</summary>
+        internal bool JumpToEnd(bool last) => !InDownloads && _host.CursorInContent && _grid.JumpToEnd(last);
+
         public bool HandleInput(PadButton b)
         {
             if (_drawn != null && _drawn.Input(_host, this, b)) return true;

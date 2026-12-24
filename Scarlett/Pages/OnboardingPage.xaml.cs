@@ -661,6 +661,7 @@ namespace Scarlett.Pages
                 }
                 Next();
             }, primary: true);
+            EnterPresses(keyBox, _actions.Values.Last());
             AddAction(L10n.Get("SkipForNow"), Next);
             AddBack();
             page.Children.Add(Text(L10n.Get("ScarlettCanFetchArtworkFromStores"), TypeRamp.BodyLarge, Muted));
@@ -782,6 +783,14 @@ namespace Scarlett.Pages
         }
 
         private void AddBack() => AddAction(L10n.Get("Back"), Back);
+
+        /// <summary>Enter in a text box does what the page's own button does.</summary>
+        private void EnterPresses(PasswordBox box, Action action) => box.KeyDown += (_, e) =>
+        {
+            if (e.Key != Windows.System.VirtualKey.Enter || e.KeyStatus.WasKeyDown || _busy || box.Password.Length == 0) return;
+            e.Handled = true;
+            action();
+        };
 
         private Button AddAction(string label, Action action, bool primary = false)
         {

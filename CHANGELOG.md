@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **More of Scarlett works from the keyboard.**
+  - Pages with a text box start in it when you use a keyboard, so the first letters no longer act as buttons. Esc leaves the
+    box, and the touch keyboard stays away while you use a real one.
+  - Page Up, Page Down, Home and End move through lists; Home and End also work in the Library. Ctrl+F searches.
+  - Ctrl+Shift+M opens the menu on a handheld too, as on a living-room PC.
+  - Holding Esc skips the Welcome tour. Holding V and M for three seconds opens the recovery panel, as View and Menu do on
+    a controller.
+  - Enter confirms the SteamGridDB key and Epic's code.
+
 - **Button hints follow what you use.** Press a key and they show keys: Enter, Esc, Q and E instead of A, B, LB and RB. Use
   the controller and its buttons are back, Xbox or PlayStation as before. On a living-room PC the mouse brings the keys
   too; on a handheld it doesn't, since the trackpad is part of the controller there. Hints change in place, so a question

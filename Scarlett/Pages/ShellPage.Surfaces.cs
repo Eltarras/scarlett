@@ -502,7 +502,7 @@ namespace Scarlett.Pages
 
         ISurface IShellHost.ShowingTab => ShowingTab;
 
-        bool IShellHost.ButtonHeld(PadButton button) => _input.IsHeld(button);
+        bool IShellHost.ButtonHeld(PadButton button) => _input.IsHeld(button) || (button == PadButton.B && KeyDownNow(Windows.System.VirtualKey.Escape));
 
         bool IShellHost.IsTabVisible(string id) => IsTabVisible(id);
 

@@ -416,7 +416,7 @@ namespace Scarlett.Surfaces
             }
 
             var password = new PasswordBox { PlaceholderText = L10n.Get("NetworkPassword"), Margin = new Thickness(12, 4, 12, 12) };
-            var panel = new PadPanel(PanelSide.Full, network.Ssid, L10n.Get("WiFiPassword"), settingsRows: true) { Extra = password };
+            var panel = new PadPanel(PanelSide.Full, network.Ssid, L10n.Get("WiFiPassword"), settingsRows: true) { Extra = password.StartsTyping() };
             void Submit()
             {
                 if (password.Password.Length == 0) return;

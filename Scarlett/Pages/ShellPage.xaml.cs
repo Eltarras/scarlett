@@ -912,21 +912,33 @@ namespace Scarlett.Pages
                 // Scarlett has a cursor of its own: Tab would only move the keyboard off the page, and every key was lost
                 // after it. No screen has two text fields, and the tabs behind keep theirs: from one, back to the page.
                 e.Handled = true;
-                if (e.OriginalSource is TextBox or PasswordBox)
-                {
-                    if (SearchEditing) LeaveSearch(false);
-                    else
-                    {
-                        OnScreenKeyboard.Hide();
-                        Focus(FocusState.Programmatic);
-                    }
-                }
+                if (e.OriginalSource is TextBox or PasswordBox) LeaveTextBox();
                 // A store's own sign-in page takes the keyboard with it: nothing else gives it the keys.
                 else if ((ActiveSettings?.ActivePage ?? (_panels.Count > 0 ? _panels[^1] : null))?.Extra is WebView2 web) web.Focus(FocusState.Keyboard);
                 return;
             }
-            if (e.OriginalSource is TextBox or PasswordBox) return; // typing in a text field
+            if (KeyDownNow(VirtualKey.Control) && !KeyDownNow(VirtualKey.Menu) && e.Key == VirtualKey.F)
+            {
+                e.Handled = true;
+                if (!e.KeyStatus.WasKeyDown) SearchKey();
+                return;
+            }
+            if (e.OriginalSource is TextBox or PasswordBox)
+            {
+                // Esc leaves the box for the page's rows; there it closes the page.
+                if (e.Key != VirtualKey.Escape || e.Handled) return; // typing in a text field
+                e.Handled = true;
+                LeaveTextBox();
+                return;
+            }
             if (e.Handled) return;
+            if (JumpKey(e.Key))
+            {
+                InputHints.Key();
+                e.Handled = true;
+                return;
+            }
+            WatchRecoveryKeys(e.Key);
             var b = PadKeyboard.ButtonFor(e.Key);
             if (b != null)
             {

@@ -71,6 +71,12 @@ namespace Scarlett.Services
 
         public static void Show()
         {
+            // A real keyboard is in use: the touch keyboard would only cover the lower third of the screen.
+            if (InputHints.KeysInUse)
+            {
+                DebugLogger.Log("[Keyboard] not shown: a real keyboard is in use");
+                return;
+            }
             int request = ++_request;
             var pane = Pane();
             bool asked = false;

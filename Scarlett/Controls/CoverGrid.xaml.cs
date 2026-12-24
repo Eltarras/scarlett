@@ -651,6 +651,9 @@ namespace Scarlett.Controls
 
         private double _stepMismatchWidth = -1;
 
+        /// <summary>The first tile, or the last.</summary>
+        internal bool JumpToEnd(bool last) => SetIndex(last ? _items.Count - 1 : 0);
+
         public bool SetIndex(int i)
         {
             if (i < 0 || i >= _items.Count || i == Index) return false;
