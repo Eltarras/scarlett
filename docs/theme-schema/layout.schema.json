@@ -43,21 +43,6 @@
         "default"
       ],
       "additionalProperties": false
-    },
-    "homeOptions": {
-      "description": "Optional Home-specific behavior. Missing options keep Scarlett's existing behavior.",
-      "type": "object",
-      "properties": {
-        "quickResumeLabels": {
-          "description": "Where the Quick Resume and Jump Back In row labels sit.",
-          "enum": [
-            "top",
-            "bottom",
-            "hidden"
-          ]
-        }
-      },
-      "additionalProperties": false
     }
   },
   "required": [

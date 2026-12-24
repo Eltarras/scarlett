@@ -33,7 +33,6 @@ namespace Scarlett.Tests
             var plan = DefaultHome();
             Assert.Equal("layouts/home.json", plan.File);
             Assert.Equal(("home", "default"), (plan.Surface, plan.Variant));
-            Assert.Equal(HomeLayoutOptions.Default with { IsSpecified = true }, plan.HomeOptions);
         }
 
         [Fact]

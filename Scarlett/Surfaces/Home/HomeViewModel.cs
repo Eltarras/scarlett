@@ -198,9 +198,6 @@ namespace Scarlett.Surfaces
         /// <summary>The card picked in the strip or the panel.</summary>
         public int QuickResumeIndex { get; private set; }
 
-        /// <summary>The effective place of Quick Resume for this layout.</summary>
-        public QuickResumePlacement Placement => _shownPlacement;
-
         /// <summary>The hero shows the strip or panel card the cursor came from, rather than the row's tile.</summary>
         public bool HeroFromQuickResume
         {

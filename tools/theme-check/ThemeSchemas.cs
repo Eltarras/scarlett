@@ -32,8 +32,7 @@ namespace Scarlett.Authoring
         internal static readonly IReadOnlyList<string> ThemeFields = new[] { "apiVersion", "base", "templates", "layouts" };
 
         /// <summary>The fields of a layout file, as the parser reads them.</summary>
-        internal static readonly IReadOnlyList<string> LayoutFields = new[] { "surface", "variants", "homeOptions" };
-        private static readonly IReadOnlyList<string> RequiredLayoutFields = new[] { "surface", "variants" };
+        internal static readonly IReadOnlyList<string> LayoutFields = new[] { "surface", "variants" };
 
         /// <summary>The fields of a template file, as the parser reads them.</summary>
         internal static readonly IReadOnlyList<string> TemplateFields = new[] { "name", "root", "states" };
@@ -146,20 +145,10 @@ namespace Scarlett.Authoring
                         ["required"] = JsonList(LayoutFile.DefaultVariant),
                         ["additionalProperties"] = false,
                     },
-                    "homeOptions" => new JsonObject
-                    {
-                        ["description"] = "Optional Home-specific behavior. Missing options keep Scarlett's existing behavior.",
-                        ["type"] = "object",
-                        ["properties"] = new JsonObject
-                        {
-                            ["quickResumeLabels"] = Words("Where the Quick Resume and Jump Back In row labels sit.", new[] { "top", "bottom", "hidden" }),
-                        },
-                        ["additionalProperties"] = false,
-                    },
                     _ => throw new InvalidOperationException("No schema for the layout field " + field),
                 };
             }
-            var schema = FileSchema("Scarlett theme layout", "A layout file: one surface's variants, each a tree of nodes.", properties, RequiredLayoutFields);
+            var schema = FileSchema("Scarlett theme layout", "A layout file: one surface's variants, each a tree of nodes.", properties, LayoutFields);
             schema["definitions"] = Definitions(template: false);
             return schema;
         }

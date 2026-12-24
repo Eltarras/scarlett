@@ -26,8 +26,7 @@ namespace Scarlett.Tests
                 var shelves = new ContributionRegistry();
                 HomeShelves.Register(shelves);
                 Model = new HomeViewModel(() => QuickResume, () => Recent, () => RecentCount, () => Placement, shelves,
-                    game => Done.Add("play:" + game.Name), game => Done.Add("close:" + game.Name), game => Done.Add("suspend:" + game.Name),
-                    () => Done.Add("library"));
+                    game => Done.Add("play:" + game.Name), game => Done.Add("close:" + game.Name), game => Done.Add("suspend:" + game.Name), () => Done.Add("library"));
             }
 
             public string[] Row() => Model.Games.Select(g => g.Name).ToArray();

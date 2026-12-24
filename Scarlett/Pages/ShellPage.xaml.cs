@@ -269,7 +269,7 @@ namespace Scarlett.Pages
             var heroPanel = _homeArranged.Hero;
             _homeSurface = new HomeSurface(this, _homeFeed, _friendsFeed, _contributions, new HomeParts
             {
-                Root = Root, HomeView = HomeView, FooterHints = FooterHints, HeroHost = HeroHost, HeroA = HeroA, HeroB = HeroB, DockScrim = DockScrim,
+                Root = Root, HomeView = HomeView, HeroHost = HeroHost, HeroA = HeroA, HeroB = HeroB, DockScrim = DockScrim,
                 HeroPanel = heroPanel, HeroSourcePill = HeroSourcePill, HeroSource = HeroSource, HeroLogoBox = HeroLogoBox,
                 HeroLogo = HeroLogo, HeroTitle = HeroTitle, HeroMeta = HeroMeta, HeroFriendActivity = HeroFriendActivity,
                 PlayButton = PlayButton, PlayLabel = PlayLabel, OptionsButton = OptionsButton,

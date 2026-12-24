@@ -288,8 +288,8 @@ namespace Scarlett.Surfaces
 
         private string QuickResumeExplainer()
         {
-            string where = _homeSurface.IsDockLayout ? L10n.Get("QuickResumeInThePanelOnTheRight")
-                : _homeSurface.IsRowLayout ? L10n.Get("QuickResumeAtTheStartOfTheRow") : L10n.Get("QuickResumeInTheStripAboveTheRow");
+            string where = HomeSurface.DockLayout ? L10n.Get("QuickResumeInThePanelOnTheRight")
+                : HomeSurface.RowLayout ? L10n.Get("QuickResumeAtTheStartOfTheRow") : L10n.Get("QuickResumeInTheStripAboveTheRow");
             return SettingsStore.Data.AutoSuspendOnSwitch
                 ? L10n.Format("TourQuickResumeAutoSuspendBody", where)
                 : L10n.Format("TourQuickResumeManualBody", where);
@@ -306,7 +306,7 @@ namespace Scarlett.Surfaces
             WelcomeTourViewModel.SidebarTarget => HomeMenuOpen ? _gameMenu.Sidebar : null,
             WelcomeTourViewModel.TabsTarget => TabStripHost,
             WelcomeTourViewModel.LibraryTarget => LibraryView,
-            WelcomeTourViewModel.QuickResumeTarget => _homeSurface.IsDockLayout && QrDock.Visibility == Visibility.Visible ? QrDock
+            WelcomeTourViewModel.QuickResumeTarget => HomeSurface.DockLayout && QrDock.Visibility == Visibility.Visible ? QrDock
                 : QrStripRow.Visibility == Visibility.Visible ? QrStripRow : _homeSurface.RowStandIn ?? RowHost,
             _ => null,
         };

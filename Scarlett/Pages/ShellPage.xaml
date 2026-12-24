@@ -104,13 +104,13 @@
                      Default's layout, Themes/scarlett.default/layouts/home.json: at start-up the shell moves them out of here
                      into the tree built from it (Layout/Rendering/HomeArrangement.cs). Each keeps its own look here. -->
                 <Grid x:Name="HomeView">
-                    <!-- home.quickResume.dock: the Quick Resume panel (Settings position "panel", Surfaces/Home/HomeSurface.cs) -->
+                    <!-- home.quickResume.dock: the Quick Resume panel beside the hero (placement "dock", Surfaces/Home/HomeSurface.cs) -->
                     <StackPanel x:Name="QrDock" Spacing="8" Visibility="Collapsed">
                         <Grid>
                             <TextBlock x:Uid="ShellPageQuickResume" FontSize="{x:Bind t:TypeRamp.Body}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" Foreground="{StaticResource Muted}"/>
                             <TextBlock x:Name="QrDockInfo" FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{StaticResource Muted}" HorizontalAlignment="Right"/>
                         </Grid>
-                        <!-- Fits between the game row and footer; scrolls when there are more games than fit -->
+                        <!-- Ends above the big focused tile of the row; scrolls when there are more games than fit -->
                         <Grid>
                             <ScrollViewer x:Name="QrDockScroll" VerticalScrollBarVisibility="Hidden" VerticalScrollMode="Enabled" HorizontalScrollMode="Disabled" Margin="-6,0,-6,0">
                                 <StackPanel x:Name="QrDockList" Spacing="6" Padding="6"/>

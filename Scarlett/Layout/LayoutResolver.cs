@@ -200,9 +200,6 @@ namespace Scarlett.Layout
     /// <summary>A variant of a surface's layout resolved for drawing: the file it came from, its tree, the templates it draws and its regions.</summary>
     internal sealed record LayoutPlan(string File, string Surface, string Variant, PlanNode Root)
     {
-        /// <summary>Home-specific behavior written at the layout file's root; other surfaces keep the defaults.</summary>
-        public HomeLayoutOptions HomeOptions { get; init; } = HomeLayoutOptions.Default;
-
         /// <summary>The templates the layout draws from JSON, by name, nested ones included.</summary>
         public IReadOnlyDictionary<string, TemplatePlan> Templates { get; init; } = new Dictionary<string, TemplatePlan>();
 
@@ -284,7 +281,6 @@ namespace Scarlett.Layout
             var tree = resolution.Node(root, null, inTemplate: false);
             return new LayoutPlan(layout.File, layout.Surface, variant, tree)
             {
-                HomeOptions = layout.HomeOptions,
                 Templates = resolution.Plans,
                 FocusStart = root.FocusStart,
                 FocusEnter = root.FocusEnter,

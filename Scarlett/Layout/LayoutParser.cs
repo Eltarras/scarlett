@@ -27,7 +27,6 @@ namespace Scarlett.Layout
             {
                 if (!IsObject(root, file, "$", "A layout file", problems)) return null;
                 string? surface = null;
-                var homeOptions = HomeLayoutOptions.Default;
                 var variants = new Dictionary<string, LayoutNode>(StringComparer.Ordinal);
                 bool sawVariants = false;
                 foreach (var p in Properties(root, file, "$", problems))
@@ -46,9 +45,6 @@ namespace Scarlett.Layout
                             foreach (var v in Properties(p.Value, file, path, problems))
                                 if (ParseNode(v.Value, file, path + "." + v.Name, problems) is { } node) variants[v.Name] = node;
                             break;
-                        case "homeOptions":
-                            homeOptions = ParseHomeOptions(p.Value, file, path, problems) with { IsSpecified = true };
-                            break;
                         default:
                             problems.Add(LayoutProblem.Warning(file, path,
                                 $"\"{p.Name}\" isn't a field of a layout file, so it is ignored. A layout has \"surface\" and \"variants\"."));
@@ -59,43 +55,8 @@ namespace Scarlett.Layout
                     problems.Add(LayoutProblem.Error(file, "$.surface", "The layout doesn't say which surface it lays out. Add \"surface\", for example \"home\"."));
                 if (!sawVariants)
                     problems.Add(LayoutProblem.Error(file, "$.variants", "The layout has no \"variants\". Add one named \"default\"."));
-                return surface == null ? null : new LayoutFile(file, surface, variants) { HomeOptions = homeOptions };
+                return surface == null ? null : new LayoutFile(file, surface, variants);
             });
-
-        private static HomeLayoutOptions ParseHomeOptions(JsonElement value, string file, string path, List<LayoutProblem> problems)
-        {
-            if (!IsObject(value, file, path, "\"homeOptions\"", problems)) return HomeLayoutOptions.Default;
-            var options = HomeLayoutOptions.Default;
-            foreach (var property in Properties(value, file, path, problems))
-            {
-                string at = path + "." + property.Name;
-                string? text = String(property.Value, file, at, problems);
-                switch (property.Name)
-                {
-                    case "quickResumeLabels":
-                        options = text switch
-                        {
-                            "top" => options with { QuickResumeLabels = HomeQuickResumeLabels.Top },
-                            "bottom" => options with { QuickResumeLabels = HomeQuickResumeLabels.Bottom },
-                            "hidden" => options with { QuickResumeLabels = HomeQuickResumeLabels.Hidden },
-                            null => options,
-                            _ => InvalidHomeOption(options, file, at, text, "top, bottom, hidden", problems),
-                        };
-                        break;
-                    default:
-                        problems.Add(LayoutProblem.Warning(file, at, $"\"{property.Name}\" isn't a Home layout option, so it is ignored."));
-                        break;
-                }
-            }
-            return options;
-        }
-
-        private static HomeLayoutOptions InvalidHomeOption(HomeLayoutOptions options, string file, string path, string value,
-            string choices, List<LayoutProblem> problems)
-        {
-            problems.Add(LayoutProblem.Error(file, path, $"\"{value}\" isn't a Home layout option. Choose {choices}."));
-            return options;
-        }
 
         public static TemplateFile? ParseTemplate(string file, string json, List<LayoutProblem> problems) =>
             ParseTemplate(file, Encoding.UTF8.GetBytes(json), problems);

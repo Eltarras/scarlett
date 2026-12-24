@@ -35,7 +35,6 @@ namespace Scarlett.Surfaces
         /// <summary>The shell's root: the hero is sized for the screen.</summary>
         public required FrameworkElement Root;
         public required Grid HomeView;
-        public required FrameworkElement FooterHints;
         public required Grid HeroHost;
         /// <summary>The two layers the art cross-fades between, each painted by an <see cref="ImageBrush"/>.</summary>
         public required Border HeroA, HeroB;
@@ -106,7 +105,6 @@ namespace Scarlett.Surfaces
         private bool _homePresenting;
         private bool _homeDirty = true;
         private bool _tileAlignTop;
-        private HomeLayoutOptions _homeLayoutOptions = HomeLayoutOptions.Default;
 
         private sealed class HomeTile
         {
@@ -217,7 +215,7 @@ namespace Scarlett.Surfaces
         private RenderedRegion? _main;
         /// <summary>The layout leaves the row out: the row's code builds no tiles, and the panel fits its place in the layout.</summary>
         private bool _rowAway;
-        private double _dockOffsetY;
+        private bool _dockSizeHooked;
 
         public HomeSurface(IShellHost host, HomeFeed feed, FriendsFeed friends, ContributionRegistry registry, HomeParts ui, Plugins.PluginHost plugins)
         {
@@ -251,8 +249,6 @@ namespace Scarlett.Surfaces
                 FitHero();
                 if (QrDock.Visibility == Visibility.Visible) FitDock();
             };
-            FooterHints.SizeChanged += (_, _) => { if (QrDock.Visibility == Visibility.Visible) FitDock(); };
-            QrDock.SizeChanged += (_, _) => { if (QrDock.Visibility == Visibility.Visible) FitDock(); };
             // The art spans Home's backdrop, which a theme can make narrower than the window (Blades puts it beside the blades).
             if (HeroHost.Parent is FrameworkElement backdrop) backdrop.SizeChanged += (_, _) => FitHero();
             // The framed card (Blades) stays clear of Quick Resume's strip, by where the strip is once it is laid out.
@@ -264,7 +260,6 @@ namespace Scarlett.Surfaces
                 UpdateRowClip(e.NewSize.Width, e.NewSize.Height);
                 _rowSnap = true;
                 LayoutHomeRow();
-                if (QrDock.Visibility == Visibility.Visible) FitDock();
             };
             RowHost.Tapped += RowHost_Tapped;
             RowHost.ManipulationStarted += RowHost_ManipulationStarted;
@@ -327,7 +322,6 @@ namespace Scarlett.Surfaces
         // ShellPage.xaml's elements, by their names there.
         private FrameworkElement Root => _ui.Root;
         private Grid HomeView => _ui.HomeView;
-        private FrameworkElement FooterHints => _ui.FooterHints;
         private Grid HeroHost => _ui.HeroHost;
         private Border HeroA => _ui.HeroA;
         private Border HeroB => _ui.HeroB;
@@ -470,10 +464,8 @@ namespace Scarlett.Surfaces
         object? IOptionsSurface.OptionsItem => HeroGame;
 
         // ── Layout "row": Quick Resume games first in the row ──
-        private bool RowLayout => _model.Placement == QuickResumePlacement.Row;
-        private bool DockLayout => _model.Placement == QuickResumePlacement.Dock;
-        internal bool IsRowLayout => RowLayout;
-        internal bool IsDockLayout => DockLayout;
+        public static bool RowLayout => HomeFeed.Placement == QuickResumePlacement.Row;
+        public static bool DockLayout => HomeFeed.Placement == QuickResumePlacement.Dock;
 
         /// <summary>Home came on screen and brought its row, hero and Quick Resume up to date (the on-screen check of a theme waits for it).</summary>
         internal event Action? Presented;
@@ -1334,28 +1326,11 @@ namespace Scarlett.Surfaces
             if (_tileScale <= 1 && _tileScale * _focusScale <= 1)
             {
                 RowHost.Height = _rowBaseHeight;
+                return;
             }
-            else
-            {
-                double labelSpace = QuickResumeLabelsBelowTiles
-                    ? TopRowLabelSpace + BottomRowLabelSpace
-                    : 0;
-                double required = Math.Max(_compactTile.Height, _expandedTile.Height) + 2 * RingPad + CartridgeLift + labelSpace;
-                RowHost.Height = Math.Max(_rowBaseHeight, required);
-            }
-            if (_qrLabel != null && _jumpLabel != null)
-            {
-                double tileHeight = _tiles.Count == 0
-                    ? Math.Max(_compactTile.Height, _expandedTile.Height)
-                    : _tiles.Max(tile =>
-                    {
-                        double height = Math.Max(TileSize(tile, focused: false).Height, TileSize(tile, focused: true).Height);
-                        return height + (tile.Cartridge == null ? 0 : CartridgeLift);
-                    });
-                double top = _homeLayoutOptions.RowLabelsTop(RowTopAnchor, tileHeight, RingPad);
-                Canvas.SetTop(_qrLabel, top);
-                Canvas.SetTop(_jumpLabel, top);
-            }
+
+            double required = Math.Max(_compactTile.Height, _expandedTile.Height) + 2 * RingPad + CartridgeLift;
+            RowHost.Height = Math.Max(_rowBaseHeight, required);
         }
 
         private HomeRowMotion RowMotion => _rowMotion ??= new HomeRowMotion(RowCanvas);
@@ -1396,7 +1371,7 @@ namespace Scarlett.Surfaces
                     tile.Compact.Height, tile.Expanded.Height - tile.Compact.Height,
                     i == 0 ? 0 : TileGap + GapBefore(i),
                     tile.Cartridge?.Overhang(1) ?? 0, tile.Cartridge == null ? 0 : CartridgeLift,
-                    TileAlignTop ? RowTopAnchor : RowBottomAnchor, TileAlignTop);
+                    _tileAlignTop ? RowTopAnchor : RowBottomAnchor, _tileAlignTop);
                 double to = i == index && rowHasCursor ? 1 : 0;
                 tile.Glow?.SetFocused(to > 0);
                 if (tile.Cartridge != null) LayCartridge(tile);
@@ -1494,10 +1469,7 @@ namespace Scarlett.Surfaces
         /// <summary>The common top anchor for resting and focused tiles in top-aligned mode.</summary>
         // Group labels add height above the bottom-placed row host. Offset by that same amount so the top
         // anchor remains at the same screen position when Quick Resume games or shelf groups appear.
-        private bool TileAlignTop => _tileAlignTop || QuickResumeLabelsBelowTiles;
-        private double RowTopAnchor => QuickResumeLabelsBelowTiles
-            ? RingPad + TopRowLabelSpace
-            : RingPad + Math.Max(0, RowHost.Height - RowBaseHeight);
+        private double RowTopAnchor => RingPad + Math.Max(0, RowHost.Height - RowBaseHeight);
 
         /// <summary>
         /// The outline of tile <paramref name="index"/> in the row's own coordinates (before scrolling): where it is
@@ -1516,7 +1488,7 @@ namespace Scarlett.Surfaces
                 if (i == index)
                 {
                     double lift = tile.Cartridge == null ? 0 : CartridgeLift;
-                    double y = TileAlignTop ? RowTopAnchor + lift : RowBottomAnchor - height - lift;
+                    double y = _tileAlignTop ? RowTopAnchor + lift : RowBottomAnchor - height - lift;
                     return new Rect(x, y, width, height);
                 }
                 x += width;
@@ -1604,11 +1576,6 @@ namespace Scarlett.Surfaces
 
         /// <summary>The extra gap before tile <paramref name="i"/>: a group's gap where one starts, none elsewhere.</summary>
         private double GapBefore(int i) => i > 0 && Array.IndexOf(_groupStarts, i) >= 0 ? GroupGap : 0;
-        private bool QuickResumeLabelsVisible => _homeLayoutOptions.ShowsRowLabels(_model.QuickResumeInRow);
-        private bool QuickResumeLabelsBelowTiles => QuickResumeLabelsVisible && _homeLayoutOptions.QuickResumeLabels == HomeQuickResumeLabels.Bottom;
-        private double TopRowLabelSpace =>
-            _model.ShelfGroups.Count > 0 || QuickResumeLabelsVisible && !QuickResumeLabelsBelowTiles ? GroupedRowExtraHeight : 0;
-        private double BottomRowLabelSpace => QuickResumeLabelsBelowTiles ? GroupedRowExtraHeight : 0;
         private StackPanel? _qrLabel;
         private TextBlock? _jumpLabel;
 
@@ -1660,6 +1627,7 @@ namespace Scarlett.Surfaces
         /// <summary>Show the two section headings above the covers in Row layout.</summary>
         private void UpdateGroupDecor()
         {
+            bool on = _model.Grouped;
             if (_qrLabel == null)
             {
                 var heading = new SolidColorBrush(Palette.TextSecondary);
@@ -1684,13 +1652,11 @@ namespace Scarlett.Surfaces
                 // Its width matters when it leads the row (a plugin's shelf follows the games played last).
                 _jumpLabel.SizeChanged += (_, _) => { if (_rowLabels.Length > 0) LayoutHomeRow(); };
             }
-            _qrLabel.Visibility = _jumpLabel!.Visibility = QuickResumeLabelsVisible ? Visibility.Visible : Visibility.Collapsed;
+            var vis = on ? Visibility.Visible : Visibility.Collapsed;
+            _qrLabel.Visibility = _jumpLabel!.Visibility = vis;
             PlaceShelfGroups();
             UpdateJumpLabel();
-            bool hasOtherGroupLabels = _model.ShelfGroups.Count > 0;
-            _rowBaseHeight = RowBaseHeight
-                + (_homeLayoutOptions.ReservesRowLabelSpace(QuickResumeLabelsVisible, hasOtherGroupLabels) ? GroupedRowExtraHeight : 0)
-                + (QuickResumeLabelsBelowTiles && hasOtherGroupLabels ? GroupedRowExtraHeight : 0);
+            _rowBaseHeight = on ? RowBaseHeight + GroupedRowExtraHeight : RowBaseHeight;
             UpdateRowHostHeight();
         }
 
@@ -1711,8 +1677,8 @@ namespace Scarlett.Surfaces
             {
                 _groupStarts = inRow > 0 ? new[] { inRow } : Array.Empty<int>();
                 _rowLabels = Array.Empty<RowLabel>();
-                if (_qrLabel != null) _qrLabel.Visibility = QuickResumeLabelsVisible ? Visibility.Visible : Visibility.Collapsed;
-                if (_jumpLabel != null) _jumpLabel.Visibility = QuickResumeLabelsVisible ? Visibility.Visible : Visibility.Collapsed;
+                if (_qrLabel != null) _qrLabel.Visibility = inRow > 0 ? Visibility.Visible : Visibility.Collapsed;
+                if (_jumpLabel != null) _jumpLabel.Visibility = inRow > 0 ? Visibility.Visible : Visibility.Collapsed;
                 return;
             }
             var labels = new List<RowLabel>();
@@ -1738,10 +1704,8 @@ namespace Scarlett.Surfaces
             }
             for (int i = shelves.Count; i < _shelfLabels.Count; i++) _shelfLabels[i].Visibility = Visibility.Collapsed;
             foreach (var label in labels) label.Element.Visibility = Visibility.Visible;
-            if (_qrLabel != null) _qrLabel.Visibility = QuickResumeLabelsVisible ? Visibility.Visible : Visibility.Collapsed;
-            if (_jumpLabel != null) _jumpLabel.Visibility = QuickResumeLabelsVisible && recentEnd > inRow
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+            if (_qrLabel != null && inRow == 0) _qrLabel.Visibility = Visibility.Collapsed;
+            if (_jumpLabel != null && recentEnd <= inRow) _jumpLabel.Visibility = Visibility.Collapsed;
             _rowLabels = labels.ToArray();
             _groupStarts = labels.Where(l => l.First > 0).Select(l => l.First).ToArray();
         }
@@ -2059,7 +2023,10 @@ namespace Scarlett.Surfaces
             else _qrClipPlayer?.Stop();
         }
 
-        /// <summary>The panel stays clear of the row and footer; its list scrolls within the remaining space.</summary>
+        /// <summary>
+        /// The panel must end above the row's big focused tile (it grows up out of the row), so its list gets
+        /// the height that's left and scrolls if there are more games than that.
+        /// </summary>
         private int _fitTries;
         private bool _fadeHooked;
 
@@ -2077,28 +2044,21 @@ namespace Scarlett.Surfaces
             try
             {
                 var rowTop = RowHost.TransformToVisual(HomeView).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
-                double rowBottom = rowTop + RowHost.ActualHeight;
                 var focused = _model.Index < _tiles.Count ? _tiles[_model.Index] : null;
                 double focusHeight = focused?.Expanded.Height ?? _expandedTile.Height;
                 double lift = focused?.Cartridge == null ? 0 : CartridgeLift;
-                double focusTop = TileAlignTop
+                double focusTop = _tileAlignTop
                     ? RowTopAnchor + lift
                     : RowBottomAnchor - focusHeight - lift;
                 double bigTileBound = rowTop + focusTop - RingPad;
-                double panelTop = QrDock.TransformToVisual(HomeView).TransformPoint(new Windows.Foundation.Point(0, 0)).Y - _dockOffsetY;
                 var listTop = QrDockScroll.TransformToVisual(HomeView).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
-                listTop -= _dockOffsetY;
-                if (HomeView.ActualHeight <= 0 || RowHost.ActualHeight <= 0 || QrDock.ActualHeight <= 0)
+                if (rowTop <= 0 || listTop <= 0)
                 {
                     if (++_fitTries < 20) DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, FitDock); // not laid out yet
                     return;
                 }
                 _fitTries = 0;
-                bool rowAtTop = rowTop < HomeView.ActualHeight / 2;
-                var fit = HomeQuickResumePanelLayout.Fit(panelTop, listTop, rowTop, rowBottom, bigTileBound, DockFooterTop(), rowAtTop);
-                _dockOffsetY = fit.OffsetY;
-                QrDock.Translation = new Vector3(0, (float)_dockOffsetY, 0);
-                QrDockScroll.MaxHeight = fit.ListMaxHeight;
+                QrDockScroll.MaxHeight = Math.Max(0, bigTileBound - 14 - listTop);
                 if (!_fadeHooked)
                 {
                     _fadeHooked = true;
@@ -2108,18 +2068,7 @@ namespace Scarlett.Surfaces
                 }
                 UpdateDockFade();
             }
-            catch (ArgumentException) { }
-        }
-
-        private double DockFooterTop()
-        {
-            try
-            {
-                if (FooterHints.Visibility == Visibility.Visible && FooterHints.ActualHeight > 0)
-                    return FooterHints.TransformToVisual(HomeView).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
-            }
-            catch (ArgumentException) { }
-            return Math.Max(0, HomeView.ActualHeight - 52);
+            catch { }
         }
 
         /// <summary>The cursor is on the strip's or the panel's cards.</summary>
@@ -2305,9 +2254,6 @@ namespace Scarlett.Surfaces
             bool other = !arranged.ScarlettDefaults && arranged.Layout != null;
             _layout = other ? arranged.Layout : null;
             var row = HomeRow(arranged.Layout?.Plan);
-            _homeLayoutOptions = arranged.Layout?.Plan.HomeOptions ?? HomeLayoutOptions.Default;
-            QrStrip.Tag = null;
-            _qrMembers = null;
             _tileScale = row?.TileScale ?? 1;
             _focusScale = row?.FocusScale ?? 1;
             _tileAlignTop = row?.TileAlignTop == true;
@@ -2316,6 +2262,13 @@ namespace Scarlett.Surfaces
             // Parent can stay null until Home is attached to the visual tree; the resolved plan says whether the row exists.
             _rowAway = other && !HomeLayout.HasNativeRow(_layout!.Plan);
             _ui.HeroPanel = arranged.Hero;
+            if (_rowAway && !_dockSizeHooked)
+            {
+                // The panel's list fits the place the layout gives the panel, which changes as the lines above it do.
+                _dockSizeHooked = true;
+                QrDock.SizeChanged += (_, _) => { if (_rowAway && QrDock.Visibility == Visibility.Visible) FitDock(); };
+            }
+
             StopHomeRowMotion();
             foreach (var t in _tiles)
             {
@@ -2327,16 +2280,12 @@ namespace Scarlett.Surfaces
             _labelsAt = default;
             foreach (var label in _rowLabels) label.Bound = default;
             _rowSnap = true;
-            _dockOffsetY = 0;
-            QrDock.Translation = Vector3.Zero;
             ForgetHero();
             FitHero();
             if (QrDock.Visibility == Visibility.Visible) FitDock();
-            _model.Refresh();
             _homeDirty = true;
             if (_homePresenting)
             {
-                RefreshQuickResumeUi();
                 RebuildHome();
                 RefreshStripRing();
             }
