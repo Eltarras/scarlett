@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The power button no longer stays dead when Scarlett is gone.** With Enhanced sleep on, Windows is told to leave the
+  power button to Scarlett. If Scarlett was ended completely in Task Manager, or the device lost power, the button did
+  nothing until Scarlett was started again. A small hidden Windows task now gives the button back to Windows with the
+  settings from before, right away, or at the next sign-in after a power loss. It needs no administrator approval, uses
+  about 9 MB of memory, and is only there while Scarlett handles the power button. The Hibernate setting's times go
+  back the same way. An update or uninstall can no longer leave the button with a Scarlett that is closing, and "Do
+  nothing" for the power button is kept if you chose it yourself after Enhanced sleep was last on. Not tried on a
+  handheld yet.
+
 - **Fixed: places where a mouse click or a key did nothing, or the wrong thing.**
   - The questions over the in-game menu (Close game, Restart, Shut down) can be answered with a click.
   - With a Quick Resume card chosen on Home, a click on Resume opens that game. It opened the one chosen in the row.

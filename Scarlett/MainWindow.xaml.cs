@@ -687,6 +687,9 @@ namespace Scarlett
         /// </summary>
         private IntPtr WatchForFrame(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data)
         {
+            // Asked first whether it may close (WM_QUERYENDSESSION), then told (WM_ENDSESSION; 0 when it was called off).
+            if (message == 0x0011) Services.Sleep.PowerButtonService.WindowsEnding(true);
+            else if (message == 0x0016 && wParam == IntPtr.Zero) Services.Sleep.PowerButtonService.WindowsEnding(false);
             // Windows is signing out, restarting, shutting down or installing an update over Scarlett, and ends it without
             // a close, or with one a moment later: still a clean exit, and the last thing this thread does.
             if (message == 0x0016 /* WM_ENDSESSION */ && wParam != IntPtr.Zero)
