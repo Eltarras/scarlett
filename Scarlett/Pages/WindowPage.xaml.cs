@@ -12,6 +12,7 @@ using Scarlett.Services.Library;
 using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using Windows.Graphics;
@@ -19,12 +20,28 @@ using Windows.System;
 
 namespace Scarlett.Pages
 {
-    /// <summary>A section on the window's left: one of the Library's collections, with how many it lists.</summary>
-    public sealed class WindowSection
+    /// <summary>A line on the window's left: a section (one of the Library's collections, Suspended or Downloads) with how many it lists, or a heading over them.</summary>
+    public sealed class WindowSection : INotifyPropertyChanged
     {
+        private string _count = "";
+
+        /// <summary>Empty for a heading.</summary>
         public required string Id { get; init; }
         public required string Name { get; init; }
-        public required string Count { get; init; }
+        public string Count
+        {
+            get => _count;
+            set
+            {
+                if (_count == value) return;
+                _count = value;
+                PropertyChanged?.Invoke(this, new(nameof(Count)));
+            }
+        }
+        public bool IsHeading => Id.Length == 0;
+        public Visibility HeadingShown => IsHeading ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility LineShown => IsHeading ? Visibility.Collapsed : Visibility.Visible;
+        public event PropertyChangedEventHandler? PropertyChanged;
     }
 
     /// <summary>A game in the window's list or among its covers.</summary>
@@ -46,7 +63,7 @@ namespace Scarlett.Pages
 
     /// <summary>
     /// Scarlett in a window: the Library's collections on the left and the games of the picked one, as a list sorted by its
-    /// columns or as covers, on the same feeds and collections as full screen's Library. A double click or Enter plays a game.
+    /// columns or as covers (or the downloads, WindowPage.Downloads.cs), on the same feeds and collections as full screen's Library. A double click or Enter plays a game.
     /// Made when the window is first shown and closed for good (<see cref="Close"/>) on the way back to full screen, so
     /// someone who never uses it pays nothing.
     /// </summary>
@@ -65,6 +82,7 @@ namespace Scarlett.Pages
         private string? _section;
         private GameSource? _store;
         private List<GameSource?> _stores = new();
+        private List<WindowSection> _sections = new();
         private bool _filling, _closed, _queued;
         private AppWindow? _window;
 
@@ -80,11 +98,10 @@ namespace Scarlett.Pages
             FullScreenText.Text = L10n.Get("WindowFullScreen");
             ListButton.Content = L10n.Get("WindowList");
             CoversButton.Content = L10n.Get("WindowCovers");
-            Nothing.Text = L10n.Get("NoGamesHereYet");
             _searchSoon = DispatcherQueue.CreateTimer();
             _searchSoon.Interval = TimeSpan.FromMilliseconds(120);
             _searchSoon.IsRepeating = false;
-            _searchSoon.Tick += (_, _) => FillGames();
+            _searchSoon.Tick += (_, _) => SearchGames();
 
             // A controller moves nothing in the window: Windows hands its buttons to XAML as keys of their own.
             AddHandler(PreviewKeyDownEvent, new KeyEventHandler(OnPreviewKey), true);
@@ -97,6 +114,7 @@ namespace Scarlett.Pages
             _section = _lastSection;
             ShowCovers(SettingsStore.Data.WindowCovers);
             StartGameParts();
+            StartDownloads();
             Fill();
         }
 
@@ -107,6 +125,7 @@ namespace Scarlett.Pages
             _closed = true;
             _searchSoon.Stop();
             StopGameParts();
+            StopDownloads();
             LibraryService.Changed -= LibraryChanged;
             PlayStats.Changed -= LibraryChanged;
             _session.LibraryFeed.OwnedChanged -= LibraryChanged;
@@ -140,13 +159,18 @@ namespace Scarlett.Pages
             _filling = true;
             try
             {
-                var sections = Collections().Select(c => new WindowSection
+                var collections = Collections();
+                int suspended = SuspendedGames().Count;
+                _sections = WindowSections.Lines(collections.Select(c => c.Id), suspended > 0).Select(line => line switch
                 {
-                    Id = c.Id, Name = c.Value.Label(), Count = Safely(c, () => c.Value.Count(), 0).ToString(),
+                    { Heading: { } heading } => new WindowSection { Id = "", Name = L10n.Get(heading) },
+                    { Id: WindowSections.Suspended } => new WindowSection { Id = line.Id, Name = L10n.Get("Suspended"), Count = suspended.ToString() },
+                    { Id: LibraryViewModel.Downloads } => new WindowSection { Id = line.Id, Name = L10n.Get("Downloads"), Count = ActiveDownloads() },
+                    _ => Section(collections.First(c => c.Id == line.Id)),
                 }).ToList();
-                if (sections.All(s => s.Id != _section)) _section = sections.FirstOrDefault()?.Id;
-                Sections.ItemsSource = sections;
-                Sections.SelectedItem = sections.FirstOrDefault(s => s.Id == _section);
+                if (_section is not { Length: > 0 } || _sections.All(s => s.Id != _section)) _section = _sections.FirstOrDefault(s => !s.IsHeading)?.Id;
+                Sections.ItemsSource = _sections;
+                Sections.SelectedItem = _sections.FirstOrDefault(s => s.Id == _section);
 
                 var entries = _session.LibraryFeed.Entries;
                 _stores = new List<GameSource?> { null };
@@ -159,6 +183,14 @@ namespace Scarlett.Pages
             finally { _filling = false; }
             FillGames();
         }
+
+        private static WindowSection Section(HostApi.Contribution<LibraryCollection, LibraryRailContext> collection) => new()
+        {
+            Id = collection.Id, Name = collection.Value.Label(), Count = Safely(collection, () => collection.Value.Count(), 0).ToString(),
+        };
+
+        /// <summary>The games Quick Resume has suspended, by Home's rule.</summary>
+        private static List<Game> SuspendedGames() => HomeFeed.QuickResumeGames().Where(game => HomeFeed.RunState(game) == GameRunState.Suspended).ToList();
 
         private static T Safely<T>(HostApi.Contribution<LibraryCollection, LibraryRailContext> collection, Func<T> read, T otherwise)
         {
@@ -173,13 +205,17 @@ namespace Scarlett.Pages
         private void FillGames()
         {
             if (_closed) return;
+            if (ShowDownloads()) return;
             var collection = Collections().FirstOrDefault(c => c.Id == _section);
-            if (collection == null) return;
+            if (collection == null && _section != WindowSections.Suspended) return;
             _lastSection = _section;
+            bool sorted = collection?.Value.Sorted == true;
             var (column, descending) = _sort!.Value;
             string search = SearchBox.Text.Trim();
-            var listing = Safely(collection, () => collection.Value.List(new LibraryQuery(search, LibrarySort.Alphabetical, collection.Value.Sorted ? _store : null)), null);
-            var games = WindowLibrary.Sort((listing?.Tiles ?? []).Select(tile => Game(tile.Tag)).OfType<WindowGame>(), game => game.Line, column, descending);
+            IEnumerable<object> tags = collection == null
+                ? SuspendedGames().Where(game => LibraryCatalog.MatchesSearch(game.Name, search))
+                : (Safely(collection, () => collection.Value.List(new LibraryQuery(search, LibrarySort.Alphabetical, sorted ? _store : null)), null)?.Tiles ?? []).Select(tile => tile.Tag);
+            var games = WindowLibrary.Sort(tags.Select(tag => Game(tag)).OfType<WindowGame>(), game => game.Line, column, descending);
 
             string? picked = (GamesView.SelectedItem as WindowGame)?.Key;
             var view = GamesView;
@@ -187,8 +223,9 @@ namespace Scarlett.Pages
             view.ItemsSource = games;
             if (games.FirstOrDefault(g => g.Key == picked) is { } again) view.SelectedItem = again;
             ShowDetails();
-            Heading.Text = collection.Value.Label();
-            Stores.Visibility = collection.Value.Sorted ? Visibility.Visible : Visibility.Collapsed;
+            Heading.Text = collection?.Value.Label() ?? L10n.Get("Suspended");
+            Stores.Visibility = sorted ? Visibility.Visible : Visibility.Collapsed;
+            Nothing.Text = L10n.Get("NoGamesHereYet");
             Nothing.Visibility = games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             foreach (var (button, text, which) in new[] { (NameColumn, "SortByName", WindowColumn.Name), (StoreColumn, "Store", WindowColumn.Store),
                 (PlayedColumn, "TimePlayed", WindowColumn.Played), (LastColumn, "LastPlayed", WindowColumn.Last) })
@@ -254,9 +291,15 @@ namespace Scarlett.Pages
 
         private void OnSection(object sender, SelectionChangedEventArgs e)
         {
-            if (_filling || Sections.SelectedItem is not WindowSection section) return;
+            if (_filling || Sections.SelectedItem is not WindowSection { IsHeading: false } section) return;
             _section = section.Id;
             FillGames();
+        }
+
+        /// <summary>A heading can't be picked, by the mouse or the arrow keys. Lines are used again for others, so both ways.</summary>
+        private void OnSectionRow(ListViewBase sender, ContainerContentChangingEventArgs args)
+        {
+            if (!args.InRecycleQueue) args.ItemContainer.IsEnabled = args.Item is not WindowSection { IsHeading: true };
         }
 
         private void OnStore(object sender, SelectionChangedEventArgs e)

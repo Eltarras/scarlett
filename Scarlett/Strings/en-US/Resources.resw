@@ -12426,4 +12426,12 @@
     <value>keeps running while you use this window</value>
     <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
   </data>
+  <data name="WindowMore" xml:space="preserve">
+    <value>More</value>
+    <comment>Scarlett's window on the desktop (WindowSections): the heading over apps, hidden games and downloads</comment>
+  </data>
+  <data name="WindowNothingDownloading" xml:space="preserve">
+    <value>Nothing is downloading.</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Downloads)</comment>
+  </data>
 </root>

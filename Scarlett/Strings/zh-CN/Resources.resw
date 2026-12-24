@@ -12351,4 +12351,12 @@ X / Y · X / Y
     <value>使用此窗口时会继续运行</value>
     <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
   </data>
+  <data name="WindowMore" xml:space="preserve">
+    <value>更多</value>
+    <comment>Scarlett's window on the desktop (WindowSections): the heading over apps, hidden games and downloads</comment>
+  </data>
+  <data name="WindowNothingDownloading" xml:space="preserve">
+    <value>没有正在下载的内容。</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Downloads)</comment>
+  </data>
 </root>

@@ -12409,4 +12409,12 @@ Menu · M    View · V</value>
     <value>resta in esecuzione mentre usi questa finestra</value>
     <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
   </data>
+  <data name="WindowMore" xml:space="preserve">
+    <value>Altro</value>
+    <comment>Scarlett's window on the desktop (WindowSections): the heading over apps, hidden games and downloads</comment>
+  </data>
+  <data name="WindowNothingDownloading" xml:space="preserve">
+    <value>Non ci sono download in corso.</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Downloads)</comment>
+  </data>
 </root>

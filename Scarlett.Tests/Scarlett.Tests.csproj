@@ -123,6 +123,7 @@
     <Compile Include="../Scarlett/Services/DesktopModeRules.cs" Link="Services/DesktopModeRules.cs" />
     <Compile Include="../Scarlett/Services/WindowModeRules.cs" Link="Services/WindowModeRules.cs" />
     <Compile Include="../Scarlett/Surfaces/WindowLibrary.cs" Link="Surfaces/WindowLibrary.cs" />
+    <Compile Include="../Scarlett/Surfaces/WindowSections.cs" Link="Surfaces/WindowSections.cs" />
     <Compile Include="../Scarlett/Services/OpenNowRules.cs" Link="Services/OpenNowRules.cs" />
     <Compile Include="../Scarlett/Services/ConnectionRules.cs" Link="Services/ConnectionRules.cs" />
     <Compile Include="../Scarlett/Services/ExternalControllerRules.cs" Link="Services/ExternalControllerRules.cs" />
@@ -231,6 +232,7 @@
     <Compile Include="../Scarlett/Services/Updates/EpicUpdateCheck.cs" Link="Updates/EpicUpdateCheck.cs" />
     <Compile Include="../Scarlett/Services/Downloads/DownloadFailure.cs" Link="Downloads/DownloadFailure.cs" />
     <Compile Include="../Scarlett/Services/Downloads/DownloadQueue.cs" Link="Downloads/DownloadQueue.cs" />
+    <Compile Include="../Scarlett/Services/Downloads/DownloadActions.cs" Link="Downloads/DownloadActions.cs" />
     <Compile Include="../Scarlett/Services/Downloads/PauseGate.cs" Link="Downloads/PauseGate.cs" />
     <Compile Include="../Scarlett/Services/Downloads/SteamWait.cs" Link="Downloads/SteamWait.cs" />
     <Compile Include="../Scarlett/Services/Downloads/SteamRemoteData.cs" Link="Downloads/SteamRemoteData.cs" />
