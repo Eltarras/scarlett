@@ -49,7 +49,7 @@ namespace Scarlett.Pages
             StorageService.SizeMeasured += SizeMeasured;
             _barClock = DispatcherQueue.CreateTimer();
             _barClock.Interval = TimeSpan.FromSeconds(30);
-            _barClock.Tick += (_, _) => ShowBar(null);
+            _barClock.Tick += OnBarClock;
             ReturnButton.Content = L10n.Get("ReturnToGame");
             SuspendButton.Content = L10n.Get("Suspend");
             CloseGameButton.Content = L10n.Get("CloseGame");
@@ -64,9 +64,13 @@ namespace Scarlett.Pages
             PowerService.Changed -= RunningChanged;
             QuickResume.Changed -= RunningChanged;
             StorageService.SizeMeasured -= SizeMeasured;
-            _barClock?.Stop();
-            _noticeOver?.Stop();
+            if (_barClock != null) { _barClock.Stop(); _barClock.Tick -= OnBarClock; _barClock = null; }
+            if (_noticeOver != null) { _noticeOver.Stop(); _noticeOver.Tick -= OnNoticeOver; _noticeOver = null; }
         }
+
+        private void OnBarClock(Microsoft.UI.Dispatching.DispatcherQueueTimer timer, object args) => ShowBar(null);
+
+        private void OnNoticeOver(Microsoft.UI.Dispatching.DispatcherQueueTimer timer, object args) => Notice.IsOpen = false;
 
         /// <summary>A game started, closed, was suspended or came back. Told on any thread, and by PowerService often for other things.</summary>
         private void RunningChanged() => DispatcherQueue.TryEnqueue(() =>
@@ -268,7 +272,7 @@ namespace Scarlett.Pages
             var timer = DispatcherQueue.CreateTimer();
             timer.Interval = TimeSpan.FromSeconds(6);
             timer.IsRepeating = false;
-            timer.Tick += (_, _) => Notice.IsOpen = false;
+            timer.Tick += OnNoticeOver;
             return timer;
         }
     }
