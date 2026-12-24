@@ -23,16 +23,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
   Touch and the controller work as before. Tried in Windows with a mouse on Home, the Library, a game's page, Options and
   Settings; not in Game Pass, the Store, setup or the tour.
+
 - **Button hints follow what you use.** Press a key and they show keys: Enter, Esc, Q and E instead of A, B, LB and RB. Use
   the controller and its buttons are back, Xbox or PlayStation as before. On a living-room PC the mouse brings the keys
   too; on a handheld it doesn't, since the trackpad is part of the controller there. Hints change in place, so a question
   over a game no longer closes when they do. Tried in Windows with a mouse and a keyboard, not with a real controller yet.
 
-- **Fixed: B didn't cancel download mode over a game.** The download screen says "B Cancel", but with a game in front
-  Scarlett wasn't reading the controller at that moment, so only the power button worked. Not tried on a handheld yet.
-
-- **Fixed: Lights out could leave a thin grey line across the sleep screen, out to the right edge.** It came now and then,
-  mostly the first time after Scarlett started, and stayed until the screen went off.
 - **Fixed: places where a mouse click or a key did nothing, or the wrong thing.**
   - The questions over the in-game menu (Close game, Restart, Shut down) can be answered with a click.
   - With a Quick Resume card chosen on Home, a click on Resume opens that game. It opened the one chosen in the row.
@@ -88,6 +84,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   held its 30 fps soon after. A game resumed from Quick Resume or sleep now starts from the last limit that held its
   target for half a minute, and for the first ten seconds it isn't raised while the graphics chip has room. If you change
   its limit or target, or start the game anew, it starts from the saved limit as before. Not tried on a handheld yet.
+
+- **Fixed: B didn't cancel download mode over a game.** The download screen says "B Cancel", but with a game in front
+  Scarlett wasn't reading the controller at that moment, so only the power button worked. Not tried on a handheld yet.
 
 - **Fixed: Lights out could leave a thin grey line across the sleep screen, out to the right edge.** It came now and then,
   mostly the first time after Scarlett started, and stayed until the screen went off.
