@@ -89,12 +89,12 @@ namespace Scarlett.Tests
         public void NotWithOtherAntiCheatRunning(string program) =>
             Assert.False(Only([], [ForzaHeld], Forza, Helper, new SeenProgram(30, program)));
 
-        [Theory]
-        [InlineData(FolderOutcome.Found)]
-        [InlineData(FolderOutcome.Unreadable)]
-        [InlineData(FolderOutcome.Unknown)]
-        public void NotWithARunningGameThatHasAntiCheatOrCannotBeTold(FolderOutcome files) =>
-            Assert.False(Only([Game(files)], [ForzaHeld], Forza, Helper));
+        [Fact]
+        public void NotWithARunningGameThatHasAntiCheatOrCannotBeTold()
+        {
+            foreach (var files in new[] { FolderOutcome.Found, FolderOutcome.Unreadable, FolderOutcome.Unknown })
+                Assert.False(Only([Game(files)], [ForzaHeld], Forza, Helper), $"{files}");
+        }
 
         [Fact]
         public void TwoSuspendedGamesAreJudgedOneByOne()
