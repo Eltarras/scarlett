@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
 namespace Scarlett.Surfaces
@@ -51,17 +52,35 @@ namespace Scarlett.Surfaces
 
     internal static class ChatText
     {
-        /// <summary>The longest message Scarlett sends.</summary>
+        /// <summary>The longest message Xbox takes, and Scarlett's own limit where a service names no other (<see cref="ChatAbilities.MaxLength"/>).</summary>
         public const int MaxLength = 256;
 
-        /// <summary>What's sent: trimmed, and cut at <see cref="MaxLength"/> without splitting a character in two.</summary>
-        public static string Clean(string? text)
+        /// <summary>What's sent: trimmed, and cut at <paramref name="max"/> without splitting a character in two.</summary>
+        public static string Clean(string? text, int max = MaxLength)
         {
             var s = (text ?? "").Trim();
-            if (s.Length <= MaxLength) return s;
-            int cut = MaxLength;
+            if (s.Length <= max) return s;
+            int cut = max;
             if (char.IsHighSurrogate(s[cut - 1])) cut--;
             return s[..cut].TrimEnd();
+        }
+
+        /// <summary>
+        /// Whether a message may be <paramref name="sent"/> as the service writes it: the same words, with a link's address in
+        /// brackets after it, or a card in place of a link that was all there was (Steam); in other lines, as where a link
+        /// is a part of its own, or with letters of a word starred out (Xbox).
+        /// </summary>
+        public static bool CouldBe(ChatMessage message, string sent) => message.Text == null
+            ? message is { HasOther: true, Extra: ChatExtra.None } && sent.Contains("://", StringComparison.Ordinal) && !sent.Any(char.IsWhiteSpace)
+            : SameWords(message.Text, sent) || System.Text.RegularExpressions.Regex.Replace(message.Text, @" \(https?://(?:[^\s()]|\([^\s()]*\))+\)", "") == sent;
+
+        private static bool SameWords(string listed, string sent)
+        {
+            listed = Preview(listed, int.MaxValue);
+            sent = Preview(sent, int.MaxValue);
+            if (listed.Length != sent.Length || listed.All(c => c is '*' or ' ') && listed != sent) return false;
+            for (int i = 0; i < listed.Length; i++) if (listed[i] != sent[i] && listed[i] != '*') return false;
+            return true;
         }
 
         /// <summary>The longest a received message is drawn: longer than any service lets a friend write, short of what would hold the page up.</summary>

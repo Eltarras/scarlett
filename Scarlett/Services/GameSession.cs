@@ -198,15 +198,26 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// Press or release a key by its place on the keyboard (a set 1 scan code) instead of its letter, as a game's W A S D
+        /// are meant. False when Windows refused it.
+        /// </summary>
+        internal static bool SetScanKey(ushort scan, bool down)
+        {
+            var input = new INPUT { type = 1, ki = new KEYBDINPUT { wScan = scan, dwFlags = 8u /*SCANCODE*/ | (down ? 0u : 2u) } };
+            return SendOneInput(1, ref input, InputSize) == 1;
+        }
+
+        /// <summary>
         /// Move the mouse by a relative amount (gyro aiming), injected the same way as the mapped keys. Games that read
         /// raw mouse input get these counts as they are; the desktop cursor follows Windows' pointer speed. False when
         /// Windows refused it (a game running as administrator doesn't take input from Scarlett). Called a few hundred
         /// times a second while aiming, so it allocates nothing: the one INPUT is passed by reference (it is blittable,
-        /// so it is pinned in place, not copied) and its size is worked out once.
+        /// so it is pinned in place, not copied) and its size is worked out once. <paramref name="mark"/> goes with the
+        /// movement as its extra information, for a listener that has to know it again (Quicker trackpad).
         /// </summary>
-        internal static bool MoveMouse(int dx, int dy)
+        internal static bool MoveMouse(int dx, int dy, uint mark = 0)
         {
-            var input = new INPUT { type = 0 /*INPUT_MOUSE*/, mi = new MOUSEINPUT { dx = dx, dy = dy, dwFlags = 0x0001 /*MOUSEEVENTF_MOVE*/ } };
+            var input = new INPUT { type = 0 /*INPUT_MOUSE*/, mi = new MOUSEINPUT { dx = dx, dy = dy, dwFlags = 0x0001 /*MOUSEEVENTF_MOVE*/, dwExtraInfo = (IntPtr)mark } };
             return SendOneInput(1, ref input, InputSize) == 1;
         }
 

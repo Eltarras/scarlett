@@ -612,8 +612,8 @@ of two things, told apart by where it is and what it draws.
 
 **Home's own row**: a carousel on Home whose `items` is `home.games` or left out. It is drawn by Home's own code, with
 its motion, its built-in tile and its Quick Resume group. In addition to the bindings below, it accepts `tileScale`,
-`focusScale`, `tileAlign`, `focusAnchor` and `showFocusTitle`. Scale values are clamped to `0.5`–`1.5`; values outside
-that range produce a warning.
+`focusScale`, `tileAlign`, `focusAnchor`, `showFocusTitle` and `quickResumeLabels`. Scale values are clamped to
+`0.5`–`1.5`; values outside that range produce a warning.
 
 | Property | Kind | Value / default |
 | --- | --- | --- |
@@ -629,6 +629,7 @@ that range produce a warning.
 | `tileAlign` | `bottom`, `top` | `bottom`; `bottom` anchors the lower edge so growth goes up, `top` anchors the upper edge so growth goes down |
 | `focusAnchor` | integer from `0` to `10` | unset: keep the current edge-aware scroll; `0` is the first column from the left |
 | `showFocusTitle` | boolean | `false`; show the selected game's title to the right of its tile, below the resting tiles |
+| `quickResumeLabels` | `top`, `bottom`, `hidden` | `top`; where the row's labels "Quick Resume" and "Jump back in" go: above the tiles, below them, or nowhere |
 
 Each property may be left out and the row is drawn the same, but the reachability check (section 7) counts only the
 actions a region names: leave out `previous`, `next`, `activate` or `x` and Home's Required actions must be carried by
@@ -660,6 +661,20 @@ For example, set both on Home's native carousel in `layouts/home.json`:
 ```
 
 With both properties omitted, Home keeps its existing scroll, tile placement and row clipping.
+
+`quickResumeLabels` places the labels the row shows while Quick Resume's games lead it (Settings → Quick Resume →
+Position → Row). `bottom` puts them under the focused tile's lower edge, and always lines the tiles up at the top, as
+`tileAlign: "top"` does: a `tileAlign: "bottom"` beside it has no effect. The row grows by the labels' height underneath,
+so a row placed at the bottom of the screen moves up while they show. `bottom` works together with `showFocusTitle`: the
+title keeps its place beside the focused tile, and the labels go under both. `hidden` leaves the two labels out, together
+with the room above the tiles for them; the gap between the groups and the "Suspended" and "Running" badges on the tiles
+stay. A plugin's shelf in the row has a label of its own, which follows `top` and `bottom` and is never hidden. The
+separate heading above an ungrouped row is a part, `home.jumpLabel`: leave that out of the layout to drop it.
+
+```json
+{ "type": "carousel", "id": "row", "items": "home.games", "tile": "home-tile",
+  "quickResumeLabels": "bottom", "showFocusTitle": true }
+```
 
 **A drawn carousel**: any other carousel, on any surface. Scarlett draws it from your template on a feed of items.
 
@@ -801,8 +816,8 @@ is only placed. `size` and `color` aren't available yet.
 ### `part`
 
 A piece of a surface Scarlett builds itself, by its `name`. No children. Whether it takes the cursor, and which actions
-its own buttons run, is the part's (section 5). No part has parameters yet: any other property is a warning. A part
-may be placed at most once.
+its own buttons run, is the part's (section 5). Only parts whose table lists parameters accept them; any other property
+is a warning. A part may be placed at most once.
 
 ### Where each node type may be used
 
@@ -891,6 +906,7 @@ cover the open tab's edges. Parts and smart primitives may be inside the `tabPan
 | `home.hero.friends` | friends who play it | no | |
 | `home.hero.buttons` | Play (or Resume), Options, and Game preset while the game's preset is on | yes | `home.open`, `home.close`, `home.suspend`, `home.library` |
 | `home.hero.stats` | time played and achievements | no | |
+| `home.hero.media` | the focused game's screenshots and trailers in a horizontally scrolling strip; hidden while Scarlett has none for it | yes, while it shows | `home.media.previous`, `.next`, `.open` |
 | `home.quickResume.strip` | Quick Resume's cards above the row (shows only when the setting puts it there) | yes | as the panel |
 | `home.jumpLabel` | the label over the row | no | |
 | `home.empty` | the text shown while there are no games | no | |
@@ -931,6 +947,24 @@ What Home's code needs:
   `previous` and `next` when it has `selected`, otherwise its own pick), and every region you build runs its `activate`,
   `x`, `y` and `menu` on A, X, Y and ≡ (section 4, "Buttons a region binds").
 - Home's parts that a layout leaves out simply aren't on screen.
+- `home.hero.media` is optional: Scarlett Default doesn't place it. It shows the trailers and screenshots Scarlett
+  already has for the game in the hero, a moment after the cursor stops on that game: those of games the Store lists,
+  and of every game whose page has been opened before. Home looks nothing up for it, so for other games it stays hidden
+  until their page has been opened once.
+  - `limit` is how many it shows at most: a whole number from 1 to 20, 8 when left out.
+  - `showLabel` is `true` when left out; `false` hides the "Media" heading and gives the thumbnails the part's full
+    height. Give the part a `height`, which sizes the thumbnails.
+  - It needs an `id` to take the cursor. Its moves come by themselves: Down from the hero's buttons and Up from the row
+    (or from Quick Resume's strip, while that shows) lead to it; Up, and Left at the first item, go to the buttons;
+    Down goes to Quick Resume's strip or the row; Right at the last item and B go to the row. A move the layout names on
+    the part is used instead, and a layout that names a move to the part (for a strip under the row, say) gets no others
+    to it.
+  - Left and Right don't wrap. A opens the picked screenshot or trailer in the media viewer, and B there returns to its
+    thumbnail. X, Y and ≡ act on the game in the hero, as on its buttons.
+
+  ```json
+  { "type": "part", "name": "home.hero.media", "id": "media", "height": 140, "limit": 6, "showLabel": false }
+  ```
 
 **Home's shelves** (`home.shelf`). Which of Home's rows of games show is asked of Home's shelves, each of which names
 the piece of the layout that draws it. A layout doesn't name a shelf; it places the piece, and the shelf decides when
@@ -952,7 +986,7 @@ yet.
 | --- | --- | --- |
 | `library.count` | the count above the grid | no |
 | `library.sort` | X Sort and filter | no |
-| `library.downloads` | Downloads' list, shown in the grid's place while Downloads is picked (the cursor stays on the grid's region) | no |
+| `library.downloads` | the list of Updates or Downloads, shown in the grid's place while one of them is picked (the cursor stays on the grid's region) | no |
 
 Smart primitives: `rail`, `searchBar`, `coverGrid` (the Library's own). Feeds: `library.sections`, `library.section`,
 `library.counts`, `library.tiles` (a list of items: games, one per tile the grid shows), `library.sort`,
@@ -1060,6 +1094,7 @@ Smart primitives: `hints` (the page's own hint bar). Feeds: `gamepage.title`, `g
 | --- | --- | --- |
 | `gamepage.primary`, `gamepage.options`, `gamepage.activate` | | yes |
 | `gamepage.store` | | yes (with more than one copy) |
+| `gamepage.update` | | no (≡ Options has it too) |
 | `gamepage.download.pause`, `gamepage.download.cancel` | | yes (while it downloads) |
 | `gamepage.previous`, `.next`, `.up`, `.down` | | yes |
 | `gamepage.copy.select`, `gamepage.media.select` | place | no |
@@ -1093,12 +1128,12 @@ Drawn inside the game page's `gamepage.launch`.
 | --- | --- | --- | --- |
 | `launch.stage` | the stage line | no | |
 | `launch.progress` | the bar | no | |
-| `launch.prompt` | a launcher's prompt relayed, with its buttons | yes | all six actions below |
-| `launch.hint` | the line about a launcher's window | no | |
+| `launch.prompt` | a launcher's prompt relayed, with its buttons | yes | all seven actions below |
+| `launch.hint` | the line about a launcher's window, or the offer of Mouse controls | no | |
 
-Feeds: `launch.stage`, `launch.progress`, `launch.prompt`, `launch.prompt.button`, `launch.window`. Actions, all
+Feeds: `launch.stage`, `launch.progress`, `launch.prompt`, `launch.prompt.button`, `launch.window`. Actions,
 Required (each depends on the launch, not the layout): `launch.cancel`, `launch.prompt.previous`, `launch.prompt.next`,
-`launch.prompt.answer`, `launch.window.show`, `launch.window.back`. What its code needs: every part placed exactly
+`launch.prompt.answer`, `launch.window.show`, `launch.window.back`; and `launch.mouse-controls`. What its code needs: every part placed exactly
 once, and `"start"` naming the prompt's ID, `prompt`.
 
 ### Settings (`settings`, `layouts/settings.json`)
@@ -1486,7 +1521,7 @@ The sentences below are the messages as Scarlett writes them, with the names it 
 | error | "selected" is the place picked in the carousel, and "…" gives …. |
 | error | A carousel draws each game with a template. Name it with "tile". |
 | error | "…" is drawn by Scarlett's own control, so a carousel can't draw its tiles with it. Define a template of your own in theme.json's "templates". |
-| error | Only Home's own row supports "tileScale", "focusScale" and "tileAlign". |
+| error | Only Home's own row supports "tileScale", "focusScale" and "tileAlign". / … "quickResumeLabels". |
 | error (when drawn) | The template "…" gives its root no "width". A carousel's tiles are all as wide as their template's root says, so it can tell which are in view without building the rest. |
 | error | "…" takes …, and a list (a carousel) steps with an action that takes nothing. Bind one that moves the pick itself, or leave "…" out. |
 | error | "…" takes …, and a list (a carousel) runs its buttons with nothing (the action acts on what the screen has picked) or with its picked item, one of the … of "…". Bind an action that takes one of those. |

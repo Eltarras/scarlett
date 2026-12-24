@@ -172,8 +172,9 @@ namespace Scarlett
             GameControllerMapping.ActionRequested += OnSecondaryAction;
             AllyLighting.Start();
             _gyroAim = new GyroAimService(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
-            _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
+            _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen, () => ShellPageControl.LoadingScreenShown);
             DesktopControlsService.ActionRequested += OnDesktopAction;
+            TrackpadStart.Start(DispatcherQueue);
             ClipRecorder.Start();
             Services.Library.PlayStats.Start(DispatcherQueue);
             // Unlocks seen while a game runs: Scarlett's pop-up over the game, where the setting and the store call for one.
@@ -191,6 +192,8 @@ namespace Scarlett
             HomeGameHold.Start(DispatcherQueue, () => ShellPageControl.GameMenuOverGame, () => ShellPageControl.LaunchUnderWay);
             // Where the graphics driver needs it (the Legion Go 2), AMD Software's background is up before it's asked for.
             AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay);
+            StartPreloading();
+            DiscordPresence.Start(DispatcherQueue);
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;
             AppWindow.Closing += (_, args) =>
@@ -265,7 +268,11 @@ namespace Scarlett
             Run("the back buttons", () => BackButtonRemapApplier.Start(DispatcherQueue, DeviceButtonContext));
             Run("the external controller switch", ExternalControllerSwitch.StartHeld);
             Run("AMD Software's service", () => AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay));
+            Run("the launchers' preloading", StartPreloading);
         }
+
+        private void StartPreloading() =>
+            PreloadLaunchers.Start(DispatcherQueue, () => ShellPageControl.LaunchUnderWay, () => ShellPageControl.LeftAlone(PreloadRules.Quiet));
 
         /// <summary>A sleep begins (<see cref="App.CloseGameMenuForSleep"/>).</summary>
         internal (Game Game, IntPtr Window)? CloseGameMenuForSleep() => ShellPageControl.CloseGameMenuForSleep();
@@ -911,6 +918,7 @@ namespace Scarlett
             BackgroundGamepad.SetShortcutActive(false);
             DualSenseInput.Stop(); // its listener window and the pads' descriptions go with it
             TouchScreenInput.Stop();
+            TrackpadStart.Stop();
             ApplyWindowsLeftEdge(takeOver: false);
             ApplyWindowsShortcuts(livingRoomMenu: false);
             // Before the page goes: their tabs leave the menu, and their threads end at their next statement.
@@ -932,6 +940,7 @@ namespace Scarlett
             _desktopControls.Dispose();
             PointerHider.Stop();
             HomeGameHold.Stop(); // a game held behind Scarlett goes on
+            DiscordPresence.Stop();
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
             _behindRecheck?.Stop();
             _recordWaitTimer?.Stop();
@@ -2132,7 +2141,7 @@ namespace Scarlett
                         return (false, false, null, MenuPresentation.InScarlett);
                     }
                     bool canFreeze = BehindScarlettRules.Holds(choice, pauseOn) && QuickResume.Blocker(game) == null; // reads the game's folder: only when it matters
-                    var pause = BehindScarlettRules.OnMenu(choice, pauseOn, canFreeze, DesktopControlsService.OnInGame(game.Key));
+                    var pause = BehindScarlettRules.OnMenu(choice, pauseOn, canFreeze, Services.MouseControls.GameControlsService.KeepsEscBack(game.Key));
                     bool freeze = pause == MenuPause.Freeze;
                     var shown = ScarlettMenu.Presentation(freeze, GameSession.ExclusiveFullScreen(), preferKeyboard);
                     // Over the game, in a window of its own, the game itself shows through the menu: nothing is copied.

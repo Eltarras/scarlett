@@ -67,6 +67,13 @@ namespace Scarlett.Surfaces
             _ui = ui;
             _model = new WelcomeTourViewModel(() => _homeSurface.HeroGame != null, Press);
             ui.WelcomeTourSkip.Click += WelcomeTourSkip_Click;
+            // The prompt is A at the stops that go on (or open the menu) with it; the others ask for something in the launcher.
+            ui.TourPrompt.Tapped += (_, e) =>
+            {
+                e.Handled = true;
+                if (CurrentTourStop is TourStop.Welcome or TourStop.QuickResume or TourStop.GameMenu or TourStop.GameMenuPreview or TourStop.Done)
+                    HandleWelcomeTour(PadButton.A);
+            };
         }
 
         // ShellPage.xaml's elements, by their names there.
