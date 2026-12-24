@@ -12107,8 +12107,84 @@
     <value>Updating {0}. See Library → Downloads.</value>
     <comment>A notification; {0} = the game</comment>
   </data>
+  <data name="UpdateGamesAutomatically" xml:space="preserve">
+    <value>Update games automatically</value>
+    <comment>Settings → Library, a switch</comment>
+  </data>
+  <data name="UpdateGamesAutomaticallyDescription" xml:space="preserve">
+    <value>Steam and Epic games, only on the charger and while you aren't playing. The power button lets updates finish with the screen off.</value>
+    <comment>Settings → Library, under the switch</comment>
+  </data>
+  <data name="AutomaticUpdates" xml:space="preserve">
+    <value>Automatic updates</value>
+    <comment>≡ Options of a game</comment>
+  </data>
+  <data name="AutomaticUpdatesGameDescription" xml:space="preserve">
+    <value>Whether Scarlett updates this game while you charge</value>
+    <comment>≡ Options of a game</comment>
+  </data>
+  <data name="AutoUpdateAlways" xml:space="preserve">
+    <value>Always</value>
+    <comment>A game's automatic updates, a choice</comment>
+  </data>
+  <data name="AutoUpdateNever" xml:space="preserve">
+    <value>Never</value>
+    <comment>A game's automatic updates, a choice</comment>
+  </data>
+  <data name="AutoUpdateNormalOn" xml:space="preserve">
+    <value>As in Settings → Library: on</value>
+    <comment>A game's automatic updates, under Use normal</comment>
+  </data>
+  <data name="AutoUpdateNormalOff" xml:space="preserve">
+    <value>As in Settings → Library: off</value>
+    <comment>A game's automatic updates, under Use normal</comment>
+  </data>
+  <data name="AutoUpdateAlwaysDetail" xml:space="preserve">
+    <value>On the charger, while you aren't playing. Also when it is off in Settings.</value>
+    <comment>A game's automatic updates, under Always</comment>
+  </data>
+  <data name="AutoUpdateNeverDetail" xml:space="preserve">
+    <value>Only when you press Update</value>
+    <comment>A game's automatic updates, under Never</comment>
+  </data>
+  <data name="AutoUpdateNeverSteamDetail" xml:space="preserve">
+    <value>Only when you press Update. Steam may still do it by itself.</value>
+    <comment>A game's automatic updates, under Never, for a Steam game</comment>
+  </data>
   <data name="WindowsHasntBegunTheUpdate" xml:space="preserve">
     <value>Windows hasn't begun the update yet. It may still do it by itself.</value>
     <comment>Why an update of an Xbox game failed</comment>
+  </data>
+  <data name="AutoUpdateNormalOnSteam" xml:space="preserve">
+    <value>As in Settings → Library: on. Not if Steam updates it only when you launch it.</value>
+    <comment>Options, Automatic updates of a Steam game: the choice that follows the setting, which is on. 'Launch' as in Steam's own per-game choice to update only when the game is launched.</comment>
+  </data>
+  <data name="TheUpdateOf0IsPaused" xml:space="preserve">
+    <value>The update of {0} is paused and has to finish before you can play.</value>
+    <comment>Asked when Play is pressed while the game's update is paused half-way. {0} is a game. Other sentences follow, the last is ContinueNowQuestion.</comment>
+  </data>
+  <data name="0LeftToDownload" xml:space="preserve">
+    <value>{0} left to download.</value>
+    <comment>Part of the question about a paused update. {0} is a size, such as 1.2 GB.</comment>
+  </data>
+  <data name="TheConnectionIsPaidByUse" xml:space="preserve">
+    <value>This connection may charge for data.</value>
+    <comment>Part of the question about a paused update: Windows says the connection is metered.</comment>
+  </data>
+  <data name="ContinueNowQuestion" xml:space="preserve">
+    <value>Continue now?</value>
+    <comment>Last sentence of the question about a paused update.</comment>
+  </data>
+  <data name="ContinueNow" xml:space="preserve">
+    <value>Continue now</value>
+    <comment>Button: continues the game's paused update.</comment>
+  </data>
+  <data name="UpdatePaused" xml:space="preserve">
+    <value>Update paused</value>
+    <comment>Title of the question about a paused update.</comment>
+  </data>
+  <data name="UpdatePausedResumeToPlay" xml:space="preserve">
+    <value>The update is paused. Resume it, and you can play once it's finished.</value>
+    <comment>Under the game's title on its page while its update is paused half-way. The Resume button is below.</comment>
   </data>
 </root>

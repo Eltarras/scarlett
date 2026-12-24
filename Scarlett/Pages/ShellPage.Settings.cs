@@ -187,6 +187,7 @@ namespace Scarlett.Pages
                 case nameof(ScarlettSettingsData.UpdateChannel):
                     _ = UpdateChannelChangedAsync();
                     PowerChannelChanged();
+                    Services.Updates.GameUpdates.FollowChannel();
                     RefreshGameMenuPerformance();
                     Rebuild();
                     break;

@@ -1,4 +1,5 @@
 using Scarlett.Models;
+using Scarlett.Services.Downloads;
 using Scarlett.Services.Updates;
 using System;
 using System.Collections.Generic;
@@ -45,6 +46,80 @@ namespace Scarlett.Tests
             Assert.Equal(0, update.Bytes);
             Assert.Null(SteamUpdate.Read("10", Manifest(("StateFlags", "4")), true));
             Assert.Null(SteamUpdate.Read("10", Manifest(), true));
+        }
+
+        [Theory]
+        [InlineData(null, false)]
+        [InlineData("", false)]
+        [InlineData("0", false)]
+        [InlineData("1", true)]  // only when I launch it
+        [InlineData("2", false)] // high priority
+        [InlineData("3", true)]  // not known: left alone
+        public void SteamsOwnChoiceForAGameIsRead(string? behavior, bool onlyAtLaunch)
+        {
+            var fields = behavior == null ? Manifest(("StateFlags", "6")) : Manifest(("StateFlags", "6"), ("AutoUpdateBehavior", behavior));
+            Assert.Equal(onlyAtLaunch, SteamUpdate.Read("10", fields, steamRunning: true)!.OnlyAtLaunch);
+        }
+
+        [Theory]
+        [InlineData(null, true, false, true)]
+        [InlineData(null, true, true, false)]  // Steam was told to leave it until it is launched
+        [InlineData(null, false, false, false)]
+        [InlineData(true, true, true, true)]   // Always, chosen here, counts for more
+        [InlineData(true, false, false, true)]
+        [InlineData(false, true, false, false)]
+        public void AGameIsUpdatedByItselfOnlyWhereThePlayerWantsIt(bool? own, bool setting, bool onlyAtLaunch, bool updates) =>
+            Assert.Equal(updates, GameUpdateRules.UpdatesItself(own, setting, onlyAtLaunch));
+
+        [Fact]
+        public void NoGameIsUpdatedByItselfUntilThePlayerTurnsItOn()
+        {
+            var settings = new ScarlettSettingsData();
+            bool Updates(string key) => GameUpdateRules.UpdatesItself(settings.GameAutoUpdate.TryGetValue(key, out bool own) ? own : null, settings.AutomaticGameUpdates, onlyAtLaunch: false);
+            Assert.False(Updates("epic:Fern"));
+
+            // "Always" for one game is the player's own choice: that game alone, with the setting still off.
+            settings.GameAutoUpdate["epic:Fern"] = true;
+            Assert.True(Updates("epic:Fern"));
+            Assert.False(Updates("epic:Moss"));
+        }
+
+        [Fact]
+        public void WhatATestBuildSavedAsItsDefaultDoesNotTurnItOn()
+        {
+            var read = System.Text.Json.JsonSerializer.Deserialize<ScarlettSettingsData>("{ \"AutoGameUpdates\": true }")!;
+            Assert.False(read.AutomaticGameUpdates);
+        }
+
+        private static QueueEntry Job(DownloadState state, bool held = false, bool inTurn = false) =>
+            new(state, Started: true, held, CanPause: true, inTurn);
+
+        [Fact]
+        public void PlayAsksToContinueAnUpdateThatIsPaused()
+        {
+            // The charger was pulled, another game was started, or the player paused it: some files are new, some old.
+            Assert.Equal(PlayAnswer.AskToContinue, GameUpdateRules.WhenPlayed(Job(DownloadState.Paused), begun: true, cutOff: true));
+            Assert.Equal(PlayAnswer.AskToContinue, GameUpdateRules.WhenPlayed(Job(DownloadState.Paused), begun: true, cutOff: false));
+            Assert.Equal(PlayAnswer.AskToContinue, GameUpdateRules.WhenPlayed(Job(DownloadState.Queued, held: true), begun: false, cutOff: true));
+            Assert.Equal(PlayAnswer.AskToContinue, GameUpdateRules.WhenPlayed(Job(DownloadState.WaitingForGame, held: true), begun: false, cutOff: true));
+        }
+
+        [Theory]
+        [InlineData(DownloadState.Starting, false)]
+        [InlineData(DownloadState.Downloading, false)]
+        [InlineData(DownloadState.Installing, false)]
+        [InlineData(DownloadState.Queued, false)]
+        [InlineData(DownloadState.Paused, true)] // it goes on when its turn comes
+        public void PlaySaysThatItIsStillUpdatingWhileTheUpdateGoesOn(DownloadState state, bool inTurn) =>
+            Assert.Equal(PlayAnswer.StillUpdating, GameUpdateRules.WhenPlayed(Job(state, inTurn: inTurn), begun: true, cutOff: true));
+
+        [Fact]
+        public void PlayStartsAGameWhoseFilesTheUpdateHasNotTouched()
+        {
+            Assert.Equal(PlayAnswer.Start, GameUpdateRules.WhenPlayed(null, begun: false, cutOff: false));
+            Assert.Equal(PlayAnswer.Start, GameUpdateRules.WhenPlayed(Job(DownloadState.Queued), begun: false, cutOff: false));
+            Assert.Equal(PlayAnswer.Start, GameUpdateRules.WhenPlayed(Job(DownloadState.Paused), begun: false, cutOff: false));
+            Assert.Equal(PlayAnswer.AskToFinish, GameUpdateRules.WhenPlayed(null, begun: false, cutOff: true));
         }
 
         private const string Header = "App name,App title,Installed version,Available version,Update available,Install size,Install path,Platform\n";
@@ -125,6 +200,22 @@ namespace Scarlett.Tests
             Assert.False(GameUpdateRules.CheckDue(Hours(-23), now));
             Assert.True(GameUpdateRules.CheckDue(Hours(-24), now));
             Assert.True(GameUpdateRules.CheckDue(Hours(48), now));
+        }
+
+        [Theory]
+        [InlineData(false, true, false, false, true)]
+        [InlineData(true, true, false, false, false)]  // someone plays
+        [InlineData(false, false, false, false, false)] // on battery
+        [InlineData(false, true, true, false, false)]  // paid by use, or no connection
+        [InlineData(false, true, false, true, false)]  // battery saver
+        public void UpdatesRunByThemselvesOnlyOnTheChargerWithNobodyPlaying(bool playing, bool pluggedIn, bool metered, bool saver, bool may) =>
+            Assert.Equal(may, GameUpdateRules.MayUpdateByItself(playing, pluggedIn, metered, saver));
+
+        [Fact]
+        public void AnUpdateByItselfLeavesRoomOnTheDrive()
+        {
+            Assert.Equal((3L << 30) + (5L << 30), GameUpdateRules.RoomNeeded(3L << 30));
+            Assert.Equal(10L << 30, GameUpdateRules.RoomNeeded(0)); // Epic doesn't tell the size before
         }
 
         [Fact]

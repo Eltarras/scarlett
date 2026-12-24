@@ -47,7 +47,13 @@ namespace Scarlett.Services.Downloads
         /// <summary>The installed game this updates; null for an install.</summary>
         internal Game? Updates { get; init; }
         /// <summary>One of several started with Update all: one notice says how they went, once the last is through.</summary>
-        internal bool Together { get; init; }
+        internal bool Together { get; set; }
+        /// <summary>Started by itself (GameUpdates.Automatic): it gives way to a game, and to the downloads the player asks for.</summary>
+        internal bool Automatic { get; set; }
+        /// <summary>An automatic update paused to give way, not by the player: it goes on by itself.</summary>
+        internal bool SetAside { get; set; }
+        /// <summary>An automatic update ended to give way: it is started again once it is quiet.</summary>
+        internal bool LeftForLater { get; set; }
         /// <summary>The update has begun with the game's files: the game can't be started until it is through.</summary>
         internal bool Begun { get; set; }
         /// <summary>What to tell the player once it is through; null for nothing.</summary>
@@ -174,20 +180,21 @@ namespace Scarlett.Services.Downloads
 
         /// <summary>Updates an installed game through its store, once it is closed (<see cref="UpdateInstaller"/>).</summary>
         /// <param name="together">One of several started at once: they share one notice.</param>
-        internal static DownloadJob Update(Game game, StoreItem item, bool together)
+        /// <param name="automatic">Nobody asked for it.</param>
+        internal static DownloadJob Update(Game game, StoreItem item, bool together, bool automatic = false)
         {
             if (Find(item) is DownloadJob existing && existing.Active) return existing;
             _jobs.RemoveAll(j => !j.Active && j.Updates?.Key == game.Key); // one that failed before
 #if DEBUG
             if (Scarlett.Services.Updates.GameUpdates.Pretending)
-                return Add(item, new UpdateInstaller(game, new Scarlett.Services.Updates.GameUpdates.PretendInstaller(game.Key)), game, together);
+                return Add(item, new UpdateInstaller(game, new Scarlett.Services.Updates.GameUpdates.PretendInstaller(game.Key)), game, together, automatic);
 #endif
             return Add(item, new UpdateInstaller(game, item.Source switch
             {
-                GameSource.Steam => new SteamUpdater(byPlayer: true),
+                GameSource.Steam => new SteamUpdater(),
                 GameSource.Epic => new EpicInstaller(),
                 _ => new XboxInstaller(updateFamily: game.SourceId),
-            }), game, together);
+            }), game, together, automatic);
         }
 
         /// <summary>
@@ -206,9 +213,11 @@ namespace Scarlett.Services.Downloads
         /// <summary>An update that waited for its game may begin: it is its turn, and the queue isn't held.</summary>
         internal static bool MayBegin(DownloadJob job) => !_held && _jobs.IndexOf(job) is >= 0 and var at && DownloadQueue.MayTakeTurn(Entries, at);
 
-        private static DownloadJob Add(StoreItem item, IInstaller installer, Game? updates = null, bool together = false)
+        private static DownloadJob Add(StoreItem item, IInstaller installer, Game? updates = null, bool together = false, bool automatic = false)
         {
-            var job = new DownloadJob { Item = item, Installer = installer, Updates = updates, Together = together };
+            var job = new DownloadJob { Item = item, Installer = installer, Updates = updates, Together = together, Automatic = automatic };
+            // What the player asks for comes before the updates that run by themselves.
+            if (!automatic) Scarlett.Services.Updates.GameUpdates.GiveWay();
             _jobs.Add(job);
             DebugLogger.Log($"[Downloads] queued {(updates != null ? "update of " : "")}{item.Source} {item.Id} ({item.Title})");
             Pump();
@@ -225,7 +234,10 @@ namespace Scarlett.Services.Downloads
         internal static void HoldQueue(bool held)
         {
             _held = held;
-            if (!held) Raise();
+            if (held) return;
+            // Awake, perhaps on battery now: whether an automatic update goes on is for GameUpdates to say, not for its turn.
+            foreach (var job in _jobs.Where(j => j.Automatic && j.InTurn)) (job.InTurn, job.SetAside) = (false, true);
+            Raise();
         }
 
         /// <summary>Start the next queued job, or go on with one paused before Resume all, if nothing is downloading.</summary>
@@ -264,7 +276,7 @@ namespace Scarlett.Services.Downloads
             bool steamOnly = !DownloadQueue.PausesAny(_jobs.Select(j => j.Entry).ToList()) && _jobs.Any(j => j.Active && !j.CanPause);
             foreach (var job in _jobs)
             {
-                job.InTurn = false;
+                job.InTurn = job.SetAside = false;
                 if (!job.Started || job.Waits) job.Held = true;
             }
             foreach (var job in _jobs.ToList()) Pause(job);
@@ -276,7 +288,11 @@ namespace Scarlett.Services.Downloads
         public static void ResumeAll()
         {
             LetGo();
-            foreach (var job in _jobs) job.InTurn = job.State == DownloadState.Paused;
+            foreach (var job in _jobs)
+            {
+                Asked(job);
+                job.InTurn = job.State == DownloadState.Paused;
+            }
             Pump();
             Raise();
         }
@@ -285,6 +301,16 @@ namespace Scarlett.Services.Downloads
         private static void LetGo()
         {
             foreach (var job in _jobs) job.Held = false;
+        }
+
+        /// <summary>The player set this one going: from here on it is theirs, and gives way to nothing.</summary>
+        private static void Asked(DownloadJob job) => job.Automatic = job.SetAside = false;
+
+        /// <summary>The same for one the player picked out: how it went is said with its name, not counted with others.</summary>
+        private static void AskedForThis(DownloadJob job)
+        {
+            Asked(job);
+            job.Together = false;
         }
 
         private static List<QueueEntry> Entries => _jobs.Select(j => j.Entry).ToList();
@@ -305,6 +331,7 @@ namespace Scarlett.Services.Downloads
             if (!CanGoFirst(job)) return;
             int at = _jobs.IndexOf(job);
             var (place, letGo) = DownloadQueue.PutFirst(Entries, at);
+            Asked(job);
             if (letGo) LetGo();
             _jobs.RemoveAt(at);
             _jobs.Insert(place, job);
@@ -317,9 +344,11 @@ namespace Scarlett.Services.Downloads
         {
             if (!job.InLine) return;
             LetGo();
+            AskedForThis(job); // also when it is the next already
             DownloadFirst(job);
+            Scarlett.Services.Updates.GameUpdates.GiveWay();
             foreach (var running in _jobs.Where(j => j.Started && j.State is DownloadState.Downloading or DownloadState.Starting).ToList())
-                if (running.CanPause) Pause(running);
+                if (running != job && running.CanPause) Pause(running); // giving way may have started this one already
             Pump();
             Raise();
         }
@@ -382,11 +411,13 @@ namespace Scarlett.Services.Downloads
                 Notify(L10n.Format("0CouldnTBeInstalled", job.Title), job.Message ?? L10n.Get("SomethingWentWrong"));
         }
 
-        private static int _togetherDone, _togetherFailed;
+        private static int _togetherDone, _togetherFailed, _automaticDone;
 
         /// <summary>An update is through, failed or was cancelled: says so where there is something to say, and looks at the library again.</summary>
         private static void EndUpdate(DownloadJob job)
         {
+            Scarlett.Services.Updates.GameUpdates.Ended(job);
+            if (job.Automatic && job.State == DownloadState.Failed) _jobs.Remove(job); // it stays in the list of updates
             job.Notice = UpdateNotice(job);
             if (job.Notice is { } notice)
             {
@@ -410,9 +441,19 @@ namespace Scarlett.Services.Downloads
             if (!job.Together)
                 return done ? (L10n.Format("0IsUpdatedAndReady", job.Title), false)
                     : failed ? (L10n.Format("0CouldntBeUpdated", job.Title), true) : null;
+            // Those that ran by themselves are counted apart from the player's. One of them that failed isn't mentioned: nobody
+            // asked for it, the log has it, and it is still in the list.
+            if (job.Automatic)
+            {
+                if (done) _automaticDone++;
+                if (_automaticDone == 0 || _jobs.Any(j => j != job && j.Automatic && j.Active && j.State != DownloadState.WaitingForGame)) return null;
+                int by = _automaticDone;
+                _automaticDone = 0;
+                return (by == 1 ? L10n.Get("OneGameWasUpdated") : L10n.Format("0GamesWereUpdated", by), false);
+            }
             if (done) _togetherDone++;
             if (failed) _togetherFailed++;
-            if (_jobs.Any(j => j != job && j.Together && j.Active && j.State != DownloadState.WaitingForGame)) return null;
+            if (_jobs.Any(j => j != job && j.Together && !j.Automatic && j.Active && j.State != DownloadState.WaitingForGame)) return null;
             var (updated, not) = (_togetherDone, _togetherFailed);
             _togetherDone = _togetherFailed = 0;
             if (updated + not == 0) return null;
@@ -438,7 +479,18 @@ namespace Scarlett.Services.Downloads
         public static void Resume(DownloadJob job, bool byPlayer = true)
         {
             if (job.State != DownloadState.Paused) return;
-            if (byPlayer) LetGo();
+            if (!byPlayer && job.Automatic)
+            {
+                // Only when the charger, the connection and the player still leave it time: GameUpdates looks at that.
+                job.SetAside = true;
+                Raise();
+                return;
+            }
+            if (byPlayer)
+            {
+                LetGo();
+                AskedForThis(job);
+            }
             if (DownloadQueue.WaitsWhenResumed(Entries, _jobs.IndexOf(job), byPlayer))
             {
                 job.InTurn = true;
@@ -453,6 +505,46 @@ namespace Scarlett.Services.Downloads
                 }
                 GoOn(job);
             }
+            if (byPlayer) Scarlett.Services.Updates.GameUpdates.GiveWay();
+            Raise();
+        }
+
+        /// <summary>
+        /// The player wants this update finished now (Play asked): it is theirs from here on, so it runs on battery too and
+        /// gives way to nothing, whether it is still paused, held or going again by now.
+        /// </summary>
+        internal static void Continue(DownloadJob job)
+        {
+            if (!job.Active) return;
+            AskedForThis(job);
+            if (job.State == DownloadState.Paused) Resume(job);
+            else if (job.InLine) StartNow(job);
+            else
+            {
+                if (job.Held) LetGo();
+                Pump();
+                Raise();
+            }
+        }
+
+        /// <summary>The player asked for all updates: the ones that run or wait by themselves are theirs from here on.</summary>
+        internal static void AskedForAll()
+        {
+            foreach (var job in _jobs.Where(j => j.Automatic))
+            {
+                if (job.SetAside) job.InTurn = true;
+                Asked(job);
+            }
+            Pump();
+            Raise();
+        }
+
+        /// <summary>A paused download goes on when nothing else runs, at once or in its turn.</summary>
+        internal static void GoOnInTurn(DownloadJob job)
+        {
+            if (job.State != DownloadState.Paused) return;
+            job.InTurn = true;
+            Pump();
             Raise();
         }
 

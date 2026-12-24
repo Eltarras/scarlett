@@ -38,8 +38,14 @@ namespace Scarlett.Services.Updates
             string? build = Known(field("buildid")), target = Known(field("TargetBuildID"));
             long left = Math.Max(0, Bytes(field("BytesToDownload")) - Bytes(field("BytesDownloaded")));
             return new("steam:" + appId, GameSource.Steam, build, target == build ? null : target, left, Needed: true,
-                steamRunning && Working(flags) ? GameUpdatePhase.Working : GameUpdatePhase.Waiting);
+                steamRunning && Working(flags) ? GameUpdatePhase.Working : GameUpdatePhase.Waiting, OnlyAtLaunch(field));
         }
+
+        /// <summary>
+        /// Steam was told to update the game only when it is launched. 0 is Steam's normal way and 2 "at once", 1 is this; Valve
+        /// documents none of them, so a value not known here counts as this too: better one update too few than broken mods.
+        /// </summary>
+        public static bool OnlyAtLaunch(Func<string, string?> field) => field("AutoUpdateBehavior") is not (null or "" or "0" or "2");
 
         /// <summary>
         /// What Steam will write for an update it is at (else 0, and when it doesn't say): its size, and how much of that was

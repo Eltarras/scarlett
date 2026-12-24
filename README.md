@@ -351,6 +351,7 @@ From 0.2.9, the Experimental channel adds:
   and the ROG Xbox Ally's levels are 6, 15 and 20 W
 - Quick launch: more power while a game starts
 - Preload game launchers: Steam and others started quietly after Scarlett
+- games that update by themselves while you charge (off until you turn it on)
 
 The overlay's frame time graph, experimental in 0.2.8, is on both channels from 0.2.9.
 

@@ -226,6 +226,14 @@ namespace Scarlett.Surfaces
                 Value = () => GameLaunchOptions.Get(g) ?? L10n.Get("UseDefault"),
                 Invoke = () => EditLaunchOptions(g),
             });
+            AddGameAction("automaticUpdates", 425, GameUpdates.CanUpdateItself, g => new PadRow
+            {
+                Label = L10n.Get("AutomaticUpdates"),
+                Detail = L10n.Get("AutomaticUpdatesGameDescription"),
+                Glyph = "\uE895",
+                Value = () => AutoUpdateName(GameUpdates.OwnChoice(g)),
+                Invoke = () => OpenAutoUpdate(g),
+            });
             AddGameAction("steamAccount", 450, SteamAccountSwitch.Applies, g => new PadRow
             {
                 Label = L10n.Get("SteamAccount"),

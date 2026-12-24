@@ -26,6 +26,7 @@ namespace Scarlett.Surfaces
             AddRows("library.add", SettingsViewModel.LibraryId, 0, AddingRows);
             AddRows("library.sources", SettingsViewModel.LibraryId, 100, SourceRows);
             AddRows("library.launchers", SettingsViewModel.LibraryId, 150, LauncherRows);
+            AddRows("library.updates", SettingsViewModel.LibraryId, 150, UpdateRows);
             AddRows("library.display", SettingsViewModel.LibraryId, 200, DisplayRows);
             AddRows("library.metadata", SettingsViewModel.LibraryId, 250, MetadataRows);
             AddRows("library.maintenance", SettingsViewModel.LibraryId, 300, MaintenanceRows);
@@ -60,6 +61,24 @@ namespace Scarlett.Surfaces
                 if (name == "Steam" && SteamAccountRow() is { } account) rows.Add(account);
             }
             return [.. rows];
+        }
+
+        /// <summary>Whether games are updated without asking (library.updates). Experimental channel only.</summary>
+        private PadRow[] UpdateRows()
+        {
+            if (!ExperimentalFeatures.IsOn(ExperimentalFeature.AutomaticGameUpdates)) return [];
+            var d = SettingsStore.Data;
+            return
+            [
+                PadRow.Section(L10n.Get("Updates")),
+                new()
+                {
+                    Label = L10n.Get("UpdateGamesAutomatically"), Glyph = "\uE896",
+                    Detail = L10n.Get("UpdateGamesAutomaticallyDescription"),
+                    IsOn = () => d.AutomaticGameUpdates,
+                    Adjust = _ => { d.AutomaticGameUpdates = !d.AutomaticGameUpdates; Saved(nameof(d.AutomaticGameUpdates)); },
+                },
+            ];
         }
 
         /// <summary>

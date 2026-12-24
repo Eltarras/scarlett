@@ -37,6 +37,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.PowerBoost,
                 ExperimentalFeature.QuickLaunch,
                 ExperimentalFeature.PreloadLaunchers,
+                ExperimentalFeature.AutomaticGameUpdates,
             }, ExperimentalFeatures.All);
         }
 

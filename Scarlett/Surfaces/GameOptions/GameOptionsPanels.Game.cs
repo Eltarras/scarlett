@@ -6,6 +6,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Services.Updates;
 using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
@@ -213,6 +214,39 @@ namespace Scarlett.Surfaces
                     ? L10n.Get("BehindScarlettRunStreamingDetail") : L10n.Get("BehindScarlettRunDetail")),
             };
             p.List.SetRows(rows, (int)chosen);
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
+            _host.OpenPanel(p);
+        }
+
+        /// <summary>The game's own choice about updates by themselves, in words.</summary>
+        private static string AutoUpdateName(bool? own) =>
+            L10n.Get(own switch { true => "AutoUpdateAlways", false => "AutoUpdateNever", _ => "GamePresetUseNormal" });
+
+        /// <summary>≡ Options → Automatic updates: as Settings says, always or never.</summary>
+        private void OpenAutoUpdate(Game g)
+        {
+            var options = (PadPanel)_host.TopPanel!;
+            bool? chosen = GameUpdates.OwnChoice(g);
+            var p = new PadPanel(PanelSide.Right, L10n.Get("AutomaticUpdates"), g.Name, 440);
+            PadRow Row(bool? own, string glyph, string detail) => new()
+            {
+                Label = AutoUpdateName(own),
+                Detail = L10n.Get(detail),
+                Glyph = own == chosen ? "\uE73E" : glyph,
+                Invoke = () =>
+                {
+                    if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+                    GameUpdates.Choose(g, own);
+                    p.Back?.Invoke();
+                    options.List.RefreshValues();
+                },
+            };
+            p.List.SetRows(new[]
+            {
+                Row(null, "\uE713", !SettingsStore.Data.AutomaticGameUpdates ? "AutoUpdateNormalOff" : g.Source == GameSource.Steam ? "AutoUpdateNormalOnSteam" : "AutoUpdateNormalOn"),
+                Row(true, "\uE896", "AutoUpdateAlwaysDetail"),
+                Row(false, "\uE711", g.Source == GameSource.Steam ? "AutoUpdateNeverSteamDetail" : "AutoUpdateNeverDetail"),
+            }, chosen switch { null => 0, true => 1, false => 2 });
             p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
             _host.OpenPanel(p);
         }

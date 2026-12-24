@@ -259,6 +259,9 @@ namespace Scarlett.Surfaces
             return update.Phase == GameUpdatePhase.Interrupted ? GamePageUpdate.CutOff : update.Needed ? GamePageUpdate.Needed : GamePageUpdate.Offered;
         }
 
+        /// <summary>An update paused half-way, or held in the queue by Pause all: it goes on when the player says so.</summary>
+        private static bool StandsStill(DownloadJob job) => job.Updates is { } game && GameUpdates.WhenPlayed(game) == PlayAnswer.AskToContinue;
+
         private void UpdateShownGame() { if (CurrentCopy?.Game is Game g) _host.UpdateGame(g); }
 
         /// <summary>The game's own page in the store of the copy picked, for "View on {store}" (X, ≡ Options); null when the page is closed or that store has none.</summary>
@@ -648,7 +651,8 @@ namespace Scarlett.Surfaces
             t = Lap("page:refresh:chips", t);
 
             // Status line
-            GpStatus.Text = downloading ? L10n.Format(job!.Updates != null ? "UpdatingFrom0YouCanLeaveThisPage" : "InstallingFrom0YouCanLeaveThisPage", StoreName(c!.Source))
+            GpStatus.Text = downloading && StandsStill(job!) ? L10n.Get("UpdatePausedResumeToPlay")
+                : downloading ? L10n.Format(job!.Updates != null ? "UpdatingFrom0YouCanLeaveThisPage" : "InstallingFrom0YouCanLeaveThisPage", StoreName(c!.Source))
                 : c?.State switch
                 {
                     CopyState.Installed when QuickResume.IsSuspended(c.Game!.Key) => L10n.Get("SuspendedWithQuickResumePicksUpWhereYouLeft"),
@@ -734,7 +738,7 @@ namespace Scarlett.Surfaces
                     : job.Status;
                 GpDlBar.Value = job.Progress;
                 GpDlBar.IsIndeterminate = job.State is DownloadState.Starting or DownloadState.Installing;
-                GpDlPauseText.Text = job.NeedsSteamSignIn ? job.SteamSignInLabel : job.State == DownloadState.Paused ? L10n.Get("Resume") : L10n.Get("Pause");
+                GpDlPauseText.Text = job.NeedsSteamSignIn ? job.SteamSignInLabel : job.State == DownloadState.Paused || StandsStill(job) ? L10n.Get("Resume") : L10n.Get("Pause");
                 GpDlPause.Opacity = job.CanPause || job.NeedsSteamSignIn || job.State == DownloadState.Paused ? 1 : 0.4;
             }
 
@@ -1035,7 +1039,8 @@ namespace Scarlett.Surfaces
         {
             if (CurrentJob is not DownloadJob j || ThemePreview.Holds(PreviewGate.Install)) return;
             if (j.NeedsSteamSignIn) { _host.OpenSteamAccount(); return; }
-            if (j.State == DownloadState.Paused) DownloadManager.Resume(j);
+            if (StandsStill(j)) DownloadManager.Continue(j);
+            else if (j.State == DownloadState.Paused) DownloadManager.Resume(j);
             else if (j.CanPause) DownloadManager.Pause(j);
             else _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));
             Refresh();

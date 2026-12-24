@@ -72,6 +72,11 @@ namespace Scarlett.Services
         QuickLaunch,
         /// <summary>Settings → Library → Preload game launchers: Steam and others started quietly after Scarlett.</summary>
         PreloadLaunchers,
+        /// <summary>
+        /// Games' updates that start by themselves on the charger (Settings → Library → Update games automatically, and a
+        /// game's own choice in its Options). Updating by hand isn't part of it.
+        /// </summary>
+        AutomaticGameUpdates,
     }
 
     internal static partial class ExperimentalFeatures

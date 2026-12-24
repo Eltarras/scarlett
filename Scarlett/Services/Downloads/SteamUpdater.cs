@@ -10,13 +10,11 @@ namespace Scarlett.Services.Downloads
     /// <summary>
     /// An update Steam has noticed, brought forward: the running Steam (started quietly when it is closed) is asked to go on
     /// with it, and then followed as an install is. Steam does the work and keeps its own rules about games being played.
-    /// Nothing here restarts Steam, writes a manifest or removes anything.
+    /// Nothing here restarts Steam, writes a manifest or removes anything. Only for an update the player asked for is Steam
+    /// started, or "validate" used when it doesn't begin: that begins at once, but may bring up Steam's window and check every
+    /// file first.
     /// </summary>
-    /// <param name="byPlayer">
-    /// The player pressed Update. Only then "validate" is used when Steam doesn't begin: it does begin at once, but may bring
-    /// up Steam's window and check every file first.
-    /// </param>
-    internal sealed class SteamUpdater(bool byPlayer) : IInstaller
+    internal sealed class SteamUpdater : IInstaller
     {
         /// <summary>How long Steam gets to come up and be reachable, and then to show that it has begun.</summary>
         private static readonly TimeSpan SteamTakes = TimeSpan.FromSeconds(60), BeginsWithin = TimeSpan.FromSeconds(25);
@@ -40,6 +38,12 @@ namespace Scarlett.Services.Downloads
 
             job.State = DownloadState.Starting;
             bool started = !SteamInstaller.SteamRunning();
+            if (started && job.Automatic)
+            {
+                // Closed since it was queued. Steam isn't started for an update nobody asked for.
+                job.LeftForLater = true;
+                throw new OperationCanceledException();
+            }
             job.Message = L10n.Get(started ? "StartingSteamInTheBackground" : "WaitingForSteam");
             report();
             if (started) SteamInstaller.StartSteamSilently(steam);
@@ -48,7 +52,7 @@ namespace Scarlett.Services.Downloads
             await AskAsync(appId, retry: started, ct);
             if (!await BeginsAsync(job, report, appId, before, started ? SteamTakes + BeginsWithin : BeginsWithin, ct))
             {
-                if (!byPlayer) throw new InvalidOperationException(L10n.Get("SteamDidntBeginTheUpdate"));
+                if (job.Automatic) throw new InvalidOperationException(L10n.Get("SteamDidntBeginTheUpdate"));
                 if (TurnAgain != null) await TurnAgain(job, report, ct);
                 DebugLogger.Log($"[SteamUpdate] {appId}: Steam didn't begin; using validate");
                 await Windows.System.Launcher.LaunchUriAsync(new Uri("steam://validate/" + appId));

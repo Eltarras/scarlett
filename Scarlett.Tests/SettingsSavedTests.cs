@@ -76,7 +76,7 @@ namespace Scarlett.Tests
             ["PowerButtonLight"] = null, ["LegionController"] = null, ["DefaultFrameLimit"] = null, ["ChargeLimit"] = null,
             ["DeviceButtons"] = null, ["PowerLevelOf"] = null, ["CommandCenterTiles"] = null, ["QuickTabOrder"] = null,
             ["SecondaryHidesOwnPress"] = true, ["BuiltInControlsOffForOtherController"] = true,
-            ["Clock24h"] = false, ["UpdateNotify"] = true, ["AutoUpdate"] = false, ["UpdateChannel"] = null,
+            ["Clock24h"] = false, ["UpdateNotify"] = true, ["AutoUpdate"] = false, ["UpdateChannel"] = null, ["AutomaticGameUpdates"] = false,
             ["Sounds"] = true, ["RecentCount"] = 10, ["LaunchBoxMetadataEnabled"] = false, ["LaunchGogViaGalaxy"] = false,
             ["ScarlettPowerControl"] = false, ["DefaultWattsBattery"] = 0, ["DefaultWattsPlugged"] = 0,
             ["DefaultPowerWayBattery"] = null, ["DefaultPowerWayPlugged"] = null, ["OwnFrameLimiter"] = true,

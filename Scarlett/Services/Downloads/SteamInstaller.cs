@@ -428,7 +428,7 @@ namespace Scarlett.Services.Downloads
                 {
                     job.State = DownloadState.Starting;
                     job.Message = remote.Last is { InSteamsQueue: true, NumDownloading: 0 } ? L10n.Get("QueuedInSteam") : L10n.Get("WaitingForSteam");
-                    if (DateTime.UtcNow - started > TimeSpan.FromMinutes(2) && Process.GetProcessesByName("steam").Length == 0)
+                    if (!job.Automatic && DateTime.UtcNow - started > TimeSpan.FromMinutes(2) && Process.GetProcessesByName("steam").Length == 0)
                     {
                         started = DateTime.UtcNow;
                         StartSteamSilently(steam);

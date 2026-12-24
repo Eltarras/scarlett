@@ -45,13 +45,25 @@ namespace Scarlett.Services.Updates
         {
             _ui = ui;
             LibraryService.ScanFinished += () => _ = RefreshAsync();
+            FollowChannel();
 #if DEBUG
             if (Pretending) ui.TryEnqueue(() => _ = RefreshAsync()); // a frozen Home is never scanned
 #endif
         }
 
-        /// <summary>The game doesn't start until it is updated: its page offers that, rather than a start that would be refused.</summary>
-        public static bool NeedsUpdate(Game game) => For(game) is { Needed: true };
+        /// <summary>
+        /// The game doesn't start until it is updated: its page offers that, rather than a start that would be refused. Not
+        /// while the update is paused half-way: Play asks to continue it then.
+        /// </summary>
+        public static bool NeedsUpdate(Game game) => For(game) is { Needed: true } && WhenPlayed(game) != PlayAnswer.AskToContinue;
+
+        /// <summary>What Play does with the game as its update stands.</summary>
+        /// <param name="refused">Its store has just refused to start it without the update.</param>
+        public static PlayAnswer WhenPlayed(Game game, bool refused = false)
+        {
+            var job = Job(game);
+            return GameUpdateRules.WhenPlayed(job?.Entry, job is { Begun: true }, refused || For(game) is { Phase: GameUpdatePhase.Interrupted });
+        }
 
         /// <summary>The game's update; null when it has none, or the player skipped it.</summary>
         public static GameUpdate? For(Game game) => Of(game) is { } update && !Skipped(update) ? update : null;
@@ -236,8 +248,10 @@ namespace Scarlett.Services.Updates
         {
             if (Job(game) is { } going) return going;
             Unskip(game);
-            return DownloadManager.Update(game, new StoreItem { Id = game.SourceId, Title = game.Name, Source = game.Source }, together);
+            return DownloadManager.Update(game, ItemOf(game), together);
         }
+
+        private static StoreItem ItemOf(Game game) => new() { Id = game.SourceId, Title = game.Name, Source = game.Source };
 
         /// <summary>The updates Update all would start now.</summary>
         public static List<Game> Startable()
