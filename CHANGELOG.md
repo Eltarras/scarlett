@@ -679,6 +679,13 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   precision" on, as it is unless you changed it, and does nothing at very slow or very different touchpad and mouse
   speeds. Tried on a Legion Go 2.
 
+- **Quicker trackpad next to a suspended game with anti-cheat (Legion Go 2, experimental).** With such a game in Quick
+  Resume, Quicker trackpad was off everywhere, so the trackpad felt slow on Home as well. Now it works on Scarlett's own
+  screens then. Scarlett sends no mouse movement for this; it only puts the pointer in its new place, as it already does
+  when it hides the pointer. It stops before the game is resumed, and when Scarlett can't tell that the game is
+  suspended. Outside Scarlett's screens, and while a game with anti-cheat is running, nothing changes: it stays off. Not
+  tried on a device yet: how far and how fast the pointer goes may still need adjusting.
+
 - **Palm rejection on the Legion Go 2's trackpad (experimental), counting only.** Windows' own palm rejection is off while
   desktop controls or a game's mouse controls are on, since those send key presses and it can ignore the trackpad after
   one. On Scarlett's own screens and in other games it stays as you set it in Windows. Your setting comes back when

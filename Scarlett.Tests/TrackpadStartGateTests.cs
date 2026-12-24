@@ -76,6 +76,52 @@ namespace Scarlett.Tests
             Assert.False(TrackpadStartGate.On(OverScarlett with { AntiCheat = antiCheat }));
         }
 
+        private static readonly TrackpadStartFacts NextToASuspendedOne = OverScarlett with { AntiCheat = true, AntiCheatSuspended = true };
+
+        [Fact]
+        public void NextToASuspendedGameWithAntiCheatThePointerIsPlacedAndNothingIsSent()
+        {
+            Assert.True(TrackpadStartGate.Places(NextToASuspendedOne));
+            Assert.False(TrackpadStartGate.On(NextToASuspendedOne));
+        }
+
+        [Fact]
+        public void ItIsPlacedOverScarlettsOwnScreensOnly()
+        {
+            Assert.False(TrackpadStartGate.Places(NextToASuspendedOne with { ScarlettScreen = false }));
+            Assert.False(TrackpadStartGate.Places(NextToASuspendedOne with { ScarlettScreen = false, DesktopControls = true }));
+            Assert.False(TrackpadStartGate.Places(NextToASuspendedOne with { DesktopControls = true }));
+            Assert.False(TrackpadStartGate.Places(NextToASuspendedOne with { FrontIsAdministrator = null }));
+        }
+
+        [Theory]
+        [InlineData(false)] // it runs
+        [InlineData(null)]  // it can't be told
+        public void ItIsNotPlacedUnlessTheGameIsSeenSuspended(bool? suspended) =>
+            Assert.False(TrackpadStartGate.Places(NextToASuspendedOne with { AntiCheatSuspended = suspended }));
+
+        [Theory]
+        [InlineData(false)] // movement is sent then, as before
+        [InlineData(null)]
+        public void ItIsNotPlacedWithoutAntiCheat(bool? antiCheat) =>
+            Assert.False(TrackpadStartGate.Places(NextToASuspendedOne with { AntiCheat = antiCheat }));
+
+        [Fact]
+        public void PlacingFollowsTheSwitchTheChannelAndTheDevice()
+        {
+            Assert.False(TrackpadStartGate.Places(NextToASuspendedOne with { Chosen = false }));
+            Assert.False(TrackpadStartGate.Places(NextToASuspendedOne with { Channel = UpdateChannel.Stable }));
+            Assert.False(TrackpadStartGate.Places(NextToASuspendedOne with { Device = "legion-go" }));
+        }
+
+        [Fact]
+        public void PalmCountingStaysOffNextToASuspendedOne()
+        {
+            var counting = NextToASuspendedOne with { Feature = ExperimentalFeature.TrackpadPalmRejection };
+            Assert.False(TrackpadStartGate.On(counting));
+            Assert.False(TrackpadStartGate.Places(counting));
+        }
+
         [Theory]
         [InlineData(0x17EF, 0x61EB, true)]
         [InlineData(0x17EF, 0x61EE, true)]

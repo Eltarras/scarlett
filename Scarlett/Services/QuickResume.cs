@@ -311,6 +311,11 @@ namespace Scarlett.Services
         /// </summary>
         internal static HashSet<int> HeldPids(string? exceptKey = null) => QuickResumeRules.Held(Snapshot(), exceptKey, SameProcess);
 
+        /// <summary>For each game Quick Resume holds, its processes that are still there (Quicker trackpad). Any thread.</summary>
+        internal static List<int[]> HeldByGame() =>
+            Snapshot().Select(s => s.Pids.Where((pid, i) => SameProcess(pid, s.Starts.ElementAtOrDefault(i))).ToArray())
+                .Where(pids => pids.Length > 0).ToList();
+
         /// <summary>
         /// Drop entries whose game is gone (Scarlett restarted after a reboot, game killed…): every process gone, or the one
         /// with the game's window (OpenNowRules.SuspendedAlive). Its helpers still frozen then are let go, so none is left
@@ -933,6 +938,7 @@ namespace Scarlett.Services
         /// </summary>
         private static bool Unfreeze(SuspendedGame entry, bool inPart = false)
         {
+            TrackpadStart.LettingGo(); // before the game runs again: it may have anti-cheat
             return QuickResumeRules.LetGo(entry, Thaw, i => Refreeze(entry, i), inPart);
 
             QuickResumeRules.Thaw Thaw(int i)
