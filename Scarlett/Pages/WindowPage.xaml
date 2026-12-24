@@ -257,7 +257,7 @@
             </ScrollViewer>
 
             <!-- The picked game of the Store or Game Pass: every way to have it, and the button for the one that is picked. -->
-            <ScrollViewer x:Name="StoreDetails" Grid.Column="2" Width="272" Visibility="Collapsed" Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceSunken)}">
+            <ScrollViewer x:Name="StoreDetails" IsTabStop="True" UseSystemFocusVisuals="False" Grid.Column="2" Width="272" Visibility="Collapsed" Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceSunken)}">
                 <StackPanel Padding="16" Spacing="8">
                     <Border Height="135" CornerRadius="{x:Bind t:Shape.CornerMedium}" Background="{x:Bind t:Palette.Paint(t:Palette.ArtPlaceholder)}">
                         <Image x:Name="StoreArt" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
