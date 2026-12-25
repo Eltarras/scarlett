@@ -5217,6 +5217,14 @@
     <value>Otra app ya usa HidHide (por ejemplo, Handheld Companion o DS4Windows) de una forma que no se puede compartir. Scarlett no cambió nada. Para usar el {0} con Scarlett, deja primero de usar HidHide en esa app.</value>
     <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0) (its detail) and a toast after Set up: another app's settings are in HidHide, so Scarlett refuses and changes nothing; {0} is the button's name. Handheld Companion and DS4Windows are app names, not translated</comment>
   </data>
+  <data name="SystemButtonSetupInUse01" xml:space="preserve">
+    <value>La configuración de HidHide tiene entradas que no son de Scarlett: {1}. Scarlett no cambió nada. Para usar el {0} con Scarlett, deja primero de usar HidHide en esa app. Si la app ya no está, quita sus entradas en HidHide Configuration Client.</value>
+    <comment>InGameSettingsRows.SystemButton.cs — as SystemButtonSetupInUse0, naming what is in HidHide's settings; {0} is the button's name, {1} a list of program file names and controller IDs (for example DS4Windows.exe, HID\VID_054C&amp;PID_0CE6). HidHide Configuration Client is that app's name in the Start menu, not translated</comment>
+  </data>
+  <data name="SystemButtonSetupInUseMissingDrive" xml:space="preserve">
+    <value>un programa en una unidad que no está conectada</value>
+    <comment>InGameSettingsRows.SystemButton.cs — inside the list {1} of SystemButtonSetupInUse01, for a program HidHide lists but can't say the name of, because its drive (an SD card, a USB drive) isn't there</comment>
+  </data>
   <data name="SystemButtonSetupNoController" xml:space="preserve">
     <value>No se encontró el mando de este dispositivo.</value>
     <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): its detail when the device's own controller wasn't found</comment>

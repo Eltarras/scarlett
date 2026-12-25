@@ -20,6 +20,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   window says who wrote. Settings pages with a drawing of their own (button maps, themes, presets, signing in) open in full
   screen, as does a game's own page. Only on the Experimental channel and with the Desktop or living-room PC profile.
 - The Living-room PC device profile is now called **Desktop or living-room PC**.
+- **Experimental: the Xbox button's set-up no longer refuses when no other app uses HidHide.** On the ROG Xbox Allys,
+  **Settings → In game → Use the Xbox button for Scarlett** said another app already uses HidHide on devices where none
+  did. HidHide's own tool, which Scarlett reads the settings with, adds itself to HidHide's program list each time it
+  runs, and Scarlett took that for another app. The set-up's script also had a mistake that would have stopped it right
+  after that check; it is fixed too. If the set-up refused before, try it again.
+  **Remove Scarlett's set-up** now also uninstalls HidHide, as intended, when nothing else uses it.
+  When another app's entries really are there, Scarlett still changes nothing, but now names them, so you can see which
+  app it is. Not tried on a device yet. Reported by Shadow on Discord.
 
 ## 0.2.9 (2026-12-24)
 
