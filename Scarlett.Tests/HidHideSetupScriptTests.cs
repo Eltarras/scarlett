@@ -191,13 +191,13 @@ namespace Scarlett.Tests
             {
                 // Every change goes through Apply, the one place the tool is run with a change (the set-up and the removal
                 // also hold cleanup.ps1, quoted, with its own Apply).
-                Assert.Equal(Regex.Matches(script, @"function Apply\(").Count, Regex.Matches(script, @"Cli \$cli \$arguments").Count);
-                Assert.DoesNotContain("Cli $cli @('--dev-hide'", script);
+                Assert.Equal(Regex.Matches(script, @"function Apply\(").Count, Regex.Matches(script, @"RunHidHide \$cli \$arguments").Count);
+                Assert.DoesNotContain("RunHidHide $cli @('--dev-hide'", script);
                 // Apply reads again right before hiding a device and refuses with inverse mode off.
                 string apply = script[script.IndexOf("function Apply(", StringComparison.Ordinal)..];
                 int read = apply.IndexOf("$before = ReadState $cli", StringComparison.Ordinal);
                 int refuse = apply.IndexOf("if ($before.Inverse -ne $true) { throw", StringComparison.Ordinal);
-                int run = apply.IndexOf("Cli $cli $arguments", StringComparison.Ordinal);
+                int run = apply.IndexOf("RunHidHide $cli $arguments", StringComparison.Ordinal);
                 Assert.True(read > 0 && read < refuse && refuse < run);
                 // Its exit code and a reading afterwards decide whether it took.
                 Assert.Contains("if ($result.Code -ne 0) { throw", apply);
@@ -363,6 +363,66 @@ namespace Scarlett.Tests
             // cleanup.ps1 is written without a byte order mark, which PowerShell 5.1 reads as the system code page.
             foreach (var script in All)
                 Assert.True(script.All(c => c < 128), "ASCII only");
+        }
+
+        /// <summary>
+        /// The set-up script's own check, run on what HidHide's tool gives: HidHide's own programs are no reason to refuse,
+        /// anything else is, and what is logged has no folder in it. Nothing but text goes through it.
+        /// </summary>
+        [FactOnWindows]
+        public void TheScriptsCheckRefusesOnlyAnotherAppsEntries()
+        {
+            string script = SetUp();
+            string Function(string name)
+            {
+                int from = script.IndexOf($"function {name}", StringComparison.Ordinal);
+                // The next function or comment at the same depth ends it.
+                string indent = script[(script.LastIndexOf('\n', from) + 1)..from];
+                int to = script.IndexOf("\n" + indent + "}", from, StringComparison.Ordinal);
+                Assert.True(from > 0);
+                int line = script.IndexOf('\n', from);
+                return script[from..line].TrimEnd().EndsWith('}') ? script[from..line] : script[from..(to + indent.Length + 2)];
+            }
+            string apart = script[script.IndexOf("$own = @(OwnPrograms $cli)", StringComparison.Ordinal)..script.IndexOf("Log ('HidHide: hiding", StringComparison.Ordinal)]
+                .Replace("$state.Apps = ", "$others = ").Replace("$apps.ToArray()", "$listed");
+            string root = Path.GetFullPath(Directory.CreateTempSubdirectory("scarlett-hidhide-").FullName);
+            try
+            {
+                var (code, output) = HarmlessScript.Run(root, $$"""
+                    $padPaths = @('{{Pad}}', '{{PadParent}}')
+                    $programs = @('C:\Windows\explorer.exe', 'C:\Windows\System32\ShellHost.exe')
+                    $keptDevices = @()
+                    $staleDevices = @()
+                    $hadSetUp = $false
+                    $cli = 'C:\Program Files\Nefarius Software Solutions\HidHide\x64\HidHideCLI.exe'
+                    {{Function("OwnPrograms(")}}
+                    {{Function("FileNames(")}}
+                    {{Function("Ours(")}}
+                    {{Function("CheckShared(")}}
+                    function Look([string]$what, $listed, $devices) {
+                        {{apart}}
+                        $state = @{ Inverse = $false; Apps = $others; Devices = $devices }
+                        try { CheckShared $state; "${what}: goes on, own $(FileNames $ownListed)" } catch { "${what}: refused, $($_.Exception.Message)" }
+                    }
+                    Look 'tool' @($cli) @()
+                    Look 'moved' @('c:\program files\nefarius software solutions\HidHide\hidhideclient.exe', $cli) @()
+                    Look 'other' @($cli, 'C:\Users\Someone\Mapper.exe') @()
+                    Look 'copy' @('C:\Users\Someone\HidHideCLI.exe') @()
+                    Look 'drive' @($cli, '') @()
+                    Look 'device' @($cli) @('HID\VID_054C&PID_0CE6\9')
+                    Look 'shell' @($cli, 'C:\Windows\explorer.exe') @()
+                    """);
+                Assert.True(code == 0, output);
+                Assert.Contains("tool: goes on, own HidHideCLI.exe", output);
+                Assert.Contains("moved: goes on, own hidhideclient.exe, HidHideCLI.exe", output);
+                Assert.Contains("other: refused, another app's entries are in HidHide's settings: devices [], programs [Mapper.exe]", output);
+                Assert.Contains("copy: refused, another app's entries are in HidHide's settings: devices [], programs [HidHideCLI.exe]", output);
+                Assert.Contains("drive: refused, another app's entries are in HidHide's settings: devices [], programs [(a program on a drive that is not there)]", output);
+                Assert.Contains(@"device: refused, another app's entries are in HidHide's settings: devices [HID\VID_054C&PID_0CE6\9], programs []", output);
+                Assert.Contains("shell: refused, HidHide has entries in normal mode", output);
+                Assert.DoesNotContain("Someone", output);
+            }
+            finally { Directory.Delete(root, recursive: true); }
         }
 
         [FactOnWindows]

@@ -489,7 +489,10 @@ namespace Scarlett.Services.Devices
         /// never shows this state.
         /// </summary>
         RemovedPendingRestart,
-        /// <summary>Refused: another app's settings are in the driver, in a way Scarlett's would change the meaning of.</summary>
+        /// <summary>
+        /// Refused: another app's settings are in the driver, in a way Scarlett's would change the meaning of
+        /// (<see cref="ISystemButtonSetup.InTheWay"/> names them).
+        /// </summary>
         InUseByAnotherApp,
         /// <summary>The device's own controller wasn't found.</summary>
         NoController,
@@ -526,6 +529,12 @@ namespace Scarlett.Services.Devices
     {
         /// <summary>Where it stands, as last read (<see cref="Refresh"/>): cheap, for a screen being drawn.</summary>
         SystemButtonSetupState State { get; }
+        /// <summary>
+        /// What is in the way while <see cref="State"/> is <see cref="SystemButtonSetupState.InUseByAnotherApp"/>, by name:
+        /// programs by file name, controllers by their kind, empty text for a program on a drive that isn't there. Empty
+        /// in every other state.
+        /// </summary>
+        IReadOnlyList<string> InTheWay { get; }
         /// <summary>The state has been read at least once (until then <see cref="State"/> is <see cref="SystemButtonSetupState.Unknown"/>).</summary>
         bool Known { get; }
         /// <summary>A set-up or a removal is waiting on its administrator prompt or working.</summary>
