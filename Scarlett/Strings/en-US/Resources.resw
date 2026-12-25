@@ -6190,6 +6190,22 @@
     <value>The light in the Xbox button. Scarlett turns it on again after the handheld starts or wakes.</value>
     <comment>Settings → System — under the Xbox button light switch</comment>
   </data>
+  <data name="DifferentLightsOnBattery" xml:space="preserve">
+    <value>Different lights on battery</value>
+    <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>
+  </data>
+  <data name="DifferentLightsOnBatteryDescription" xml:space="preserve">
+    <value>Give battery its own lights. Scarlett switches as the charger goes in or out.</value>
+    <comment>Settings → System → Lights — under DifferentLightsOnBattery</comment>
+  </data>
+  <data name="LightsFor" xml:space="preserve">
+    <value>Lights for</value>
+    <comment>Settings → System → Lights — row with the choices PluggedIn and OnBattery: which set the rows below change</comment>
+  </data>
+  <data name="LightsForDescription" xml:space="preserve">
+    <value>The lights below are for this power source. They show while the device is on it.</value>
+    <comment>Settings → System → Lights — under LightsFor</comment>
+  </data>
   <data name="StickLightingNotSetYet" xml:space="preserve">
     <value>Left as it is until you change something here</value>
     <comment>Settings → System — note under Stick lighting before Scarlett has ever set the lights</comment>
@@ -10276,6 +10292,14 @@
   <data name="ArrangeTabsDescription" xml:space="preserve">
     <value>Put Quick access's tabs in the order you like, and hide the ones you don't use. The full menu follows the same order.</value>
     <comment>Settings → In game — under ArrangeTabs, and the page's description</comment>
+  </data>
+  <data name="OpenOnLastTab" xml:space="preserve">
+    <value>Open on the last tab</value>
+    <comment>Settings → In game — switch: Quick access opens on the tab used last</comment>
+  </data>
+  <data name="OpenOnLastTabDescription" xml:space="preserve">
+    <value>Quick access opens on the tab you used last, instead of the Game tab.</value>
+    <comment>Settings → In game — under OpenOnLastTab. The Game tab is the one named by Game</comment>
   </data>
   <data name="TabAlwaysShown" xml:space="preserve">
     <value>Always shown.</value>

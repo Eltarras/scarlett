@@ -72,7 +72,7 @@ namespace Scarlett.Tests
             ["HideGamePass"] = false, ["HideStore"] = false, ["HideFriends"] = false, ["HidePlayStats"] = false,
             ["AchievementPopups"] = "auto", ["AchievementPopupStyle"] = "capsule", ["AchievementPopupPosition"] = "bottom",
             // Null: Scarlett leaves the device's own value alone until the player picks one.
-            ["StickLighting"] = null, ["XboxButtonLight"] = null, ["DefaultDeadZones"] = null, ["DefaultVibration"] = null,
+            ["StickLighting"] = null, ["XboxButtonLight"] = null, ["SeparateBatteryLights"] = false, ["DefaultDeadZones"] = null, ["DefaultVibration"] = null,
             ["PowerButtonLight"] = null, ["LegionController"] = null, ["DefaultFrameLimit"] = null, ["ChargeLimit"] = null,
             ["DeviceButtons"] = null, ["PowerLevelOf"] = null, ["CommandCenterTiles"] = null, ["QuickTabOrder"] = null,
             ["SecondaryHidesOwnPress"] = true, ["BuiltInControlsOffForOtherController"] = true,
@@ -82,7 +82,7 @@ namespace Scarlett.Tests
             ["DefaultPowerWayBattery"] = null, ["DefaultPowerWayPlugged"] = null, ["OwnFrameLimiter"] = true,
             ["CpuBoostOff"] = false, ["FanMode"] = null, ["StopBoosting"] = false, ["BoostLimits"] = null,
             ["OverlayStyle"] = "off", ["OverlayPos"] = "top-right", ["OverlaySize"] = "M",
-            ["InGameMenu"] = true, ["InGameMenuPause"] = true, ["GameMenuLayout"] = "top", ["QuickAccessReplacesGameBar"] = false,
+            ["InGameMenu"] = true, ["InGameMenuPause"] = true, ["GameMenuLayout"] = "top", ["QuickAccessReplacesGameBar"] = false, ["QuickAccessOpensLastTab"] = false,
             ["XboxButtonMenu"] = false, ["HomeQuickResume"] = "row", ["HomeTileStyle"] = "square", ["HideHomeGameLogos"] = false,
             ["StartGamesWithA"] = false, ["HideEmulatedCartridges"] = false, ["MinimalHomeUi"] = false,
             ["QuickResumeClips"] = true, ["QuickResumeClipsWhere"] = "both", ["QuickResumeClipOffset"] = 10, ["QuickResumeFrameHero"] = false,
