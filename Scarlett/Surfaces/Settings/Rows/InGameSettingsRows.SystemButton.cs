@@ -5,6 +5,7 @@ using Scarlett.Services.Devices;
 using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
@@ -15,7 +16,7 @@ namespace Scarlett.Surfaces
     /// experimental. Its value and A follow the set-up's state; Set up and Remove each ask first and take one admin
     /// prompt, then offer Restart now or Restart later (never a restart without the press; after a removal only when the
     /// removed set-up was in effect). A set-up turns "Open Quick access instead of Game Bar" on. The rows are built again
-    /// only when the state, or whether the start-up repair failed, changes (<see cref="OnSystemButtonSetupChanged"/>), as
+    /// only when the state, whether the start-up repair failed, or what a refusal names changes (<see cref="OnSystemButtonSetupChanged"/>), as
     /// the screen-off set-up's are.
     /// </summary>
     internal sealed partial class InGameSettingsRows
@@ -31,6 +32,9 @@ namespace Scarlett.Surfaces
 
         /// <summary>Whether the start-up repair had failed when the rows were last built (the Remove row then shows).</summary>
         private bool _systemButtonRepairFailedShown;
+
+        /// <summary>What the refusal named when the rows were last built.</summary>
+        private IReadOnlyList<string> _systemButtonInTheWayShown = Array.Empty<string>();
 
         /// <summary>When the state was last read again for the rows (Environment.TickCount64), so a rebuild doesn't read it every time.</summary>
         private long _systemButtonReadAt = long.MinValue;
@@ -88,6 +92,23 @@ namespace Scarlett.Surfaces
             Host.ShowToast(L10n.Get("SystemButtonSetupRepaired"));
         }
 
+        /// <summary>What is in the way of the set-up (ISystemButtonSetup.InTheWay); nothing when it can't be read.</summary>
+        internal static IReadOnlyList<string> InTheWay(ISystemButtonSetup setup)
+        {
+            try { return setup.InTheWay; }
+            catch { return Array.Empty<string>(); }
+        }
+
+        /// <summary>Why the set-up is refused, naming up to three of the entries in the way (then "+2" for the rest).</summary>
+        private static string SystemButtonInUse(string name, IReadOnlyList<string>? inTheWay)
+        {
+            if (inTheWay is not { Count: > 0 }) return L10n.Format("SystemButtonSetupInUse0", name);
+            const int most = 3;
+            var shown = inTheWay.Take(most).Select(entry => entry.Length == 0 ? L10n.Get("SystemButtonSetupInUseMissingDrive") : entry);
+            if (inTheWay.Count > most) shown = shown.Append($"+{inTheWay.Count - most}");
+            return L10n.Format("SystemButtonSetupInUse01", name, string.Join(", ", shown));
+        }
+
         /// <summary>The start-up repair was needed and didn't take (ISystemButtonSetup.RepairFailed); false when it can't be read.</summary>
         private static bool RepairFailed(ISystemButtonSetup setup)
         {
@@ -119,6 +140,7 @@ namespace Scarlett.Surfaces
             bool repairFailed = RepairFailed(setup);
             _systemButtonShown = state;
             _systemButtonRepairFailedShown = repairFailed;
+            _systemButtonInTheWayShown = InTheWay(setup);
             ReadSystemButtonAgain(setup);
 
             string name = L10n.Get(button.NameKey);
@@ -186,7 +208,7 @@ namespace Scarlett.Surfaces
                     yield return new()
                     {
                         Label = label, Glyph = glyph, Fact = true,
-                        Detail = L10n.Format("SystemButtonSetupInUse0", name),
+                        Detail = SystemButtonInUse(name, InTheWay(setup)),
                         Value = () => L10n.Get("SystemButtonSetupStateUnavailable"),
                     };
                     break;
@@ -237,14 +259,15 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The set-up's state changed (raised on any thread): Settings is built again when it shows something else now
-        /// (another state, or the repair failed or no longer has); otherwise the rows read their values again, so the
+        /// (another state, another name in a refusal, or the repair failed or no longer has); otherwise the rows read their values again, so the
         /// spinner follows a set-up starting or ending. Rows that weren't built since the last change are left alone.
         /// </summary>
         private void OnSystemButtonSetupChanged() => _dispatcher.TryEnqueue(() =>
         {
             SayRepairOnce();
             if (_systemButtonShown is not { } shown || _systemButtonSetup is not { } setup) return;
-            if (shown == SetupState(setup) && _systemButtonRepairFailedShown == RepairFailed(setup)) Settings.Refresh();
+            if (shown == SetupState(setup) && _systemButtonRepairFailedShown == RepairFailed(setup)
+                && _systemButtonInTheWayShown.SequenceEqual(InTheWay(setup))) Settings.Refresh();
             else Settings.Rebuild();
         });
 
@@ -344,7 +367,7 @@ namespace Scarlett.Surfaces
                     : SystemButtonDoneMessage(name, TurnOnQuickAccessForSystemButton()));
                 return;
             }
-            Host.ShowToast(SystemButtonSetUpMessage(result, name, removal),
+            Host.ShowToast(SystemButtonSetUpMessage(result, name, removal, InTheWay(setup)),
                 result is SystemButtonSetupResult.Declined or SystemButtonSetupResult.AlreadyRunning ? NoticeKind.Info : NoticeKind.Error);
         }
 
@@ -420,14 +443,14 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// What a set-up or removal came to, in words (also the update screen's page, FeatureSteps.SystemButton.cs).
-        /// <paramref name="name"/> is the button's name.
+        /// <paramref name="name"/> is the button's name, <paramref name="inTheWay"/> what a refusal names.
         /// </summary>
-        internal static string SystemButtonSetUpMessage(SystemButtonSetupResult result, string name, bool removal) => result switch
+        internal static string SystemButtonSetUpMessage(SystemButtonSetupResult result, string name, bool removal, IReadOnlyList<string>? inTheWay = null) => result switch
         {
             SystemButtonSetupResult.Done => L10n.Format(removal ? "SystemButtonSetupRemoved0" : "SystemButtonSetupDone0", name),
             SystemButtonSetupResult.Declined => L10n.Get("SystemButtonSetupDeclined"),
             SystemButtonSetupResult.AlreadyRunning => L10n.Get("SystemButtonSetupAlreadyRunning"),
-            SystemButtonSetupResult.InUseByAnotherApp => L10n.Format("SystemButtonSetupInUse0", name),
+            SystemButtonSetupResult.InUseByAnotherApp => SystemButtonInUse(name, inTheWay),
             SystemButtonSetupResult.InstallerFailed => L10n.Get(removal ? "SystemButtonSetupUninstallFailed" : "SystemButtonSetupInstallerFailed"),
             SystemButtonSetupResult.FileCheckFailed => L10n.Get("SystemButtonSetupFileCheckFailed"),
             SystemButtonSetupResult.InstalledNotReady => L10n.Get("SystemButtonSetupInstalledNotReady"),

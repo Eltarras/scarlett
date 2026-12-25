@@ -21,6 +21,7 @@ namespace Scarlett.Services.Devices
     /// <param name="PadPaths">The controller's HID paths and their USB parents.</param>
     /// <param name="Programs">The two programs kept from the controller.</param>
     /// <param name="Record">Scarlett's record, or null.</param>
+    /// <param name="InTheWay">What a refusal names (<see cref="HidHideSetupRules.InTheWay"/>); null in every other state.</param>
     internal sealed record HidHideReading(
         SystemButtonSetupState State,
         SystemButtonBlock Block,
@@ -28,7 +29,8 @@ namespace Scarlett.Services.Devices
         HidHideState? HidHide,
         IReadOnlyCollection<string> PadPaths,
         IReadOnlyList<string> Programs,
-        HidHideRecord? Record);
+        HidHideRecord? Record,
+        IReadOnlyList<string>? InTheWay = null);
 
     /// <summary>
     /// Setting up HidHide for the system button from Scarlett (<see cref="ISystemButtonSetup"/>), behind one admin prompt:
@@ -50,6 +52,7 @@ namespace Scarlett.Services.Devices
         private readonly SemaphoreSlim _reading = new(1, 1);
         private int _state = (int)SystemButtonSetupState.Unknown;
         private int _known, _running, _bus, _repaired, _repairFailed;
+        private volatile IReadOnlyList<string> _inTheWay = Array.Empty<string>();
         private string? _lastLogged;
 
         /// <summary>The dev preview's state (dev-hidhide, Debug builds), or -1 when there is none.</summary>
@@ -76,6 +79,7 @@ namespace Scarlett.Services.Devices
         }
 
         public SystemButtonSetupState State => (SystemButtonSetupState)Volatile.Read(ref _state);
+        public IReadOnlyList<string> InTheWay => _inTheWay;
         public bool Known => Volatile.Read(ref _known) != 0;
         public bool Running => Volatile.Read(ref _running) != 0;
         public bool SyntheticBusPresent => Volatile.Read(ref _bus) != 0;
@@ -135,6 +139,7 @@ namespace Scarlett.Services.Devices
                     Array.Empty<string>(), Array.Empty<string>(), null);
             }
             finally { _reading.Release(); }
+            _inTheWay = reading.InTheWay ?? Array.Empty<string>();
             Volatile.Write(ref _state, (int)reading.State);
             Volatile.Write(ref _known, 1);
             RaiseChanged();
@@ -147,7 +152,8 @@ namespace Scarlett.Services.Devices
             {
                 var state = (SystemButtonSetupState)Volatile.Read(ref _previewState);
                 Volatile.Write(ref _bus, _previewBus ? 1 : 0);
-                return new HidHideReading(state, HidHideSetupRules.PreviewBlock(state), false, null, Array.Empty<string>(), Array.Empty<string>(), null);
+                return new HidHideReading(state, HidHideSetupRules.PreviewBlock(state), false, null, Array.Empty<string>(), Array.Empty<string>(), null,
+                    state == SystemButtonSetupState.InUseByAnotherApp ? HidHideSetupRules.PreviewInTheWay : null);
             }
 
             var hid = _controllerPaths();
@@ -199,12 +205,13 @@ namespace Scarlett.Services.Devices
             var setupState = HidHideSetupRules.Assess(hidHide, tool != null, version, pad, record, signs, windows);
             var block = HidHideSetupRules.Block(hidHide, tool != null, hid, programs, record, signs);
             LogOnce($"[SystemButton] HidHide set-up: {setupState}, button {block} (tool {(tool == null ? "none" : version?.ToString() ?? "version unknown")}, "
-                + (hidHide == null ? "settings unread" : $"hiding {hidHide.Cloak}, inverse {hidHide.Inverse}, devices [{string.Join(", ", hidHide.Devices)}], programs [{string.Join(", ", hidHide.Apps)}]")
+                + (hidHide == null ? "settings unread" : $"hiding {hidHide.Cloak}, inverse {hidHide.Inverse}, devices [{string.Join(", ", hidHide.Devices)}], programs [{HidHideSetupRules.FileNames(hidHide.Apps)}], HidHide's own [{HidHideSetupRules.FileNames(hidHide.OwnApps)}]")
                 + $", controller [{string.Join(", ", pad)}], record {(record == null ? "none" : $"{record.Change} at {record.ChangedAtUtc:o}{(record.InstalledAtUtc is { } installed ? $", installed at {installed:o}" : "")}")}"
                 + $", boot {signs.LastBootUtc:yyyy-MM-dd HH:mm}Z, explorer {Started(signs.ExplorerStartedUtc)}, ShellHost {Started(signs.ShellHostStartedUtc)}"
                 + $"{(signs.FilterAttached is { } attached ? $", filter {(attached ? "in the stack" : "not in the stack")}" : "")}"
                 + $"{(SyntheticBusPresent ? ", Synthetic Gamepad Bus present" : "")})");
-            return new HidHideReading(setupState, block, tool != null, hidHide, pad, programs, record);
+            return new HidHideReading(setupState, block, tool != null, hidHide, pad, programs, record,
+                setupState == SystemButtonSetupState.InUseByAnotherApp && hidHide != null ? HidHideSetupRules.InTheWay(hidHide, pad, windows, record) : null);
         }
 
         private static string Started(DateTime? utc) => utc is { } at ? $"{at:yyyy-MM-dd HH:mm:ss}Z" : "unknown";
@@ -297,7 +304,7 @@ namespace Scarlett.Services.Devices
                 case SystemButtonSetupState.NotInstalled or SystemButtonSetupState.NotSetUp:
                     break;
                 case SystemButtonSetupState.InUseByAnotherApp:
-                    DebugLogger.Log("[SystemButton] HidHide set-up refused: another app's entries are in HidHide's settings; nothing changed");
+                    DebugLogger.Log($"[SystemButton] HidHide set-up refused: entries that aren't Scarlett's are in HidHide's settings ({HidHideSetupRules.ForLog(reading.InTheWay ?? Array.Empty<string>())}); nothing changed");
                     return SystemButtonSetupResult.InUseByAnotherApp;
                 case SystemButtonSetupState.SetUp or SystemButtonSetupState.SetUpElsewhere or SystemButtonSetupState.SetUpPendingRestart:
                     DebugLogger.Log($"[SystemButton] HidHide set-up: nothing to do ({reading.State})");
