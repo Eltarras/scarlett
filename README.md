@@ -187,8 +187,8 @@ watts on every model. Scarlett is developed and tested on a ROG Xbox Ally X; the
 Action button included, follow owners' reports and the Linux projects that support it, not a device.
 
 **Lenovo Legion Go 2** (83N0, 83N1): Scarlett control, power levels and per-game limits, the fan's Automatic and Full
-speed, the charge limit, Legion L, Legion R, Enhanced sleep and the controller settings, all used on a Legion Go 2,
-the back buttons (tried in part, see below), and gyro aiming through the right stick. It is no longer marked
+speed, the charge limit, Legion L, Legion R and the back buttons, Enhanced sleep and the controller settings, all used
+on a Legion Go 2, and gyro aiming through the right stick. It is no longer marked
 experimental. The Legion Go line-up's features are listed below.
 
 ### Experimental support
@@ -226,8 +226,8 @@ What is there on the Legion Go line-up (each item says what has been tried):
 - **Vibration strength** on the Legion Go and Go 2: Off, Low, Medium or High, as a default and per game.
 - **The back buttons** on the Legion Go and Go 2 (Y1 to Y3, M1 to M3, the wheel's click), while Scarlett is in
   control: each can run one of Scarlett's or Windows' actions or send a keyboard key or combination, held for as
-  long as the button is, in the Global, In games and per-game maps. Nothing until you set them; not tried on a
-  device yet.
+  long as the button is, in the Global, In games and per-game maps. Nothing until you set them. Used on a
+  Legion Go 2.
 - **Back buttons as controller buttons** on the Legion Go and Go 2: Y1, Y2, Y3, M2 and M3 can send a gamepad
   button (A, B, X, Y, the bumpers, triggers, D-pad, stick clicks, View, Menu), set inside the controller while
   Scarlett is in control. Scarlett leaves back buttons it didn't set alone, and clears its own when you hand control
