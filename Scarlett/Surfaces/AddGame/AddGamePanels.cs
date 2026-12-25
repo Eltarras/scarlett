@@ -16,8 +16,9 @@ namespace Scarlett.Surfaces
     /// <summary>
     /// Adding to the library by hand: a game or app from the programs installed on this device, from File Explorer's
     /// picker or from the controller's folder browser (≡ Options → Change program picks the same way for one added
-    /// before), and emulated games (AddGamePanels.Emulation.cs). Its pages open inside Settings when Settings is open,
-    /// otherwise on the shell's panel stack, reached through <see cref="IShellHost"/>; what is added shows on the Library.
+    /// before), the games in a folder (AddGamePanels.Folder.cs) and emulated games (AddGamePanels.Emulation.cs). Its
+    /// pages open inside Settings when Settings is open, otherwise on the shell's panel stack, reached through
+    /// <see cref="IShellHost"/>; what is added shows on the Library.
     /// </summary>
     internal sealed partial class AddGamePanels
     {
@@ -58,12 +59,16 @@ namespace Scarlett.Surfaces
             var p = new PadPanel(PanelSide.Full, title, L10n.Get("ChooseAProgram"), settingsRows: inSettings);
             var browse = new PadRow { Label = L10n.Get("BrowseForAProgram"), Detail = L10n.Get("BrowseForAProgramDescription"),
                 Glyph = "", Invoke = () => PickProgramFile(isApp, replace) };
-            p.List.SetRows(new[]
+            // Many games at once: pick the folder they are in and add what is found there.
+            var top = new List<PadRow> { browse };
+            if (!isApp && replace == null)
+                top.Add(new PadRow { Label = L10n.Get("ScanFolderForGames"), Detail = L10n.Get("ScanFolderForGamesDescription"),
+                    Glyph = "\uE8B7", OpensPage = inSettings, Invoke = OpenFolderScan });
+            p.List.SetRows(top.Concat(new[]
             {
-                browse,
                 PadRow.Section(L10n.Get("InstalledPrograms")),
                 new PadRow { Label = L10n.Get("LookingForInstalledPrograms"), Enabled = false },
-            });
+            }).ToList());
             _settings.OpenPage(p, title);
 
             _ = Task.Run(ManualLibrary.FindInstalledPrograms).ContinueWith(t => _dispatcher.TryEnqueue(() =>
@@ -72,11 +77,7 @@ namespace Scarlett.Surfaces
                 // A Steam shortcut to a Steam game that's installed is already in the library as that game.
                 foreach (var g in LibraryService.Games.Where(g => g.Source == GameSource.Steam))
                     already.Add("steam://rungameid/" + g.SourceId);
-                var rows = new List<PadRow>
-                {
-                    browse,
-                    PadRow.Section(L10n.Format("InstalledPrograms0", t.Result.Count)),
-                };
+                var rows = new List<PadRow>(top) { PadRow.Section(L10n.Format("InstalledPrograms0", t.Result.Count)) };
                 foreach (var prog in t.Result)
                 {
                     bool added = already.Contains(prog.Target);
@@ -93,7 +94,7 @@ namespace Scarlett.Surfaces
                         Invoke = () => AddProgram(prog.Name, prog.Kind, prog.Target, isApp, replace),
                     });
                 }
-                p.List.SetRows(rows, focus: inSettings ? 0 : 2);
+                p.List.SetRows(rows, focus: inSettings ? 0 : top.Count + 1);
             }), TaskScheduler.Default);
         }
 
