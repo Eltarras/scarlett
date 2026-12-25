@@ -36,7 +36,7 @@
       <p class="label">Themes</p>
       <h1>Design tokens</h1>
       <p class="lede">Recolor Scarlett, change its type sizes and corners, and tune its motion, without touching a single layout. This page lists every token a theme can set, what each one changes, and how a theme's colors meet the player's own color picks.</p>
-      <p class="for">For Scarlett 0.2.6</p>
+      <p class="for">For Scarlett 0.2.9</p>
 
       <h2 id="what-a-token-is">What a token is</h2>
       <p>A <strong>token</strong> is a named value Scarlett draws its screens with: the color <code>surface</code> behind side panels and cards, the font size <code>title</code>, the corner radius <code>radiusMedium</code> of a game tile. Scarlett's own screens and every layout read these names, so changing one value in your theme changes it everywhere that name is used.</p>
@@ -66,7 +66,7 @@
 }</code></pre></figure>
 
       <h2 id="when-it-shows">When a change shows</h2>
-      <p>Token values are taken when Scarlett builds its screens. That happens when Scarlett starts, and again whenever a player applies a theme in <strong>Settings</strong> → <strong>Extensions</strong> → <strong>Themes</strong> (the theme's <strong>Apply</strong>): Scarlett builds the whole launcher again in the new theme, without restarting, and puts the player back where they were. Every token of your theme shows at that moment, layouts included. Choosing another <strong>Background</strong> in <strong>Settings</strong> → <strong>System</strong> builds the launcher again in the same way.</p>
+      <p>Token values are taken when Scarlett builds its screens. That happens when Scarlett starts, and again whenever a player applies a theme in <strong>Settings</strong> → <strong>Appearance</strong> → <strong>Themes</strong> (the theme's <strong>Apply</strong>): Scarlett builds the whole launcher again in the new theme, without restarting, and puts the player back where they were. Every token of your theme shows at that moment, layouts included. Choosing another <strong>Background</strong> in <strong>Settings</strong> → <strong>Appearance</strong> builds the launcher again in the same way.</p>
       <p>The accent family and the highlight also change at once while Scarlett runs, whenever the player changes <strong>Accent color</strong> or <strong>Highlight color</strong> (see <a href="#accent-and-highlight">The accent, the highlight and the player's picks</a>).</p>
       <p>If you install a new version of the theme that is in use, Scarlett offers to restart to show it.</p>
       <p>The performance overlay that shows over games and the Command Center widget in Game Bar take some tokens too; see <a href="#hud-and-widget">The HUD and the Command Center widget</a>.</p>
@@ -95,7 +95,7 @@
       <div class="scroll"><table class="keys">
         <thead><tr><th>Token</th><th>Scarlett Default</th><th>What it colors</th></tr></thead>
         <tbody>
-          <tr><td><code>gameBarChrome</code></td><td><span class="swatch" style="background:#25282c"></span><code>#25282C</code></td><td>Matches Game Bar's own frame; in 0.2.6 only a layout that names it uses it. The Command Center widget keeps its own value (see <a href="#hud-and-widget">below</a>).</td></tr>
+          <tr><td><code>gameBarChrome</code></td><td><span class="swatch" style="background:#25282c"></span><code>#25282C</code></td><td>Matches Game Bar's own frame; in 0.2.9 only a layout that names it uses it. The Command Center widget keeps its own value (see <a href="#hud-and-widget">below</a>).</td></tr>
         </tbody>
       </table></div>
 
@@ -162,7 +162,7 @@
 
       <h3 id="background-choice">The background family and the Background choice</h3>
       <p>The <strong>Background</strong> row offers Scarlett's own dark greys (<strong>Scarlett dark</strong>) and a few dark tints. Each choice replaces the whole background family: <code>background</code>, <code>backgroundPlain</code>, <code>artWash</code>, <code>surfaceSunken</code>, <code>surface</code>, <code>surfaceRaised</code>, <code>surfaceFocused</code>, <code>artPlaceholder</code>, <code>divider</code> and <code>border</code>. Every other token of your theme stays.</p>
-      <p>Each theme keeps its own Background pick. While your theme is in use, the row offers a <strong>Theme</strong> entry first, and until the player picks another background for your theme, <strong>Theme</strong> is the pick: your values for the family, and Scarlett Default's for any you leave out. So design the whole family together; a theme that sets only <code>background</code> still shows Scarlett Default's grey panels on top of it.</p>
+      <p>Each theme keeps its own Background pick. When your theme sets any color of the family to a value of its own, the row offers a <strong>Theme</strong> entry first while it is in use, and until the player picks another background for your theme, <strong>Theme</strong> is the pick: your values for the family, and Scarlett Default's for any you leave out. So design the whole family together; a theme that sets only <code>background</code> still shows Scarlett Default's grey panels on top of it.</p>
       <p>A player's background pick can put Scarlett's greys or a tint under your text colors. The contrast check only looks at your own values, so test your text colors on Scarlett dark too if you change them a lot.</p>
 
       <h2 id="type">Type</h2>
@@ -186,7 +186,7 @@
           <tr><td><code>heroLarge</code></td><td>56</td><td>The game page's title.</td></tr>
         </tbody>
       </table></div>
-      <div class="note soon"><strong>Not in 0.2.6</strong><p>A theme can't change the font itself, only sizes.</p></div>
+      <div class="note soon"><strong>Not in 0.2.9</strong><p>A theme can't change the font itself, only sizes.</p></div>
 
       <h2 id="radii">Radii</h2>
       <p>Corner radii in pixels. <code>0</code> gives square corners.</p>
@@ -254,6 +254,7 @@
           <tr><td><code>homeRow.ringPad</code></td><td>6</td><td>Room for the ring around a tile.</td></tr>
           <tr><td><code>homeRow.cartridgeLift</code></td><td>2</td><td>How far a cartridge tile lifts.</td></tr>
           <tr><td><code>homeRow.groupGap</code></td><td>44</td><td>The gap between Quick Resume's group and the rest.</td></tr>
+          <tr><td><code>homeRow.glow</code></td><td>1</td><td>A factor: the glow of a game's tile in the color of its art. 0 turns it off. Cartridge tiles and Full library have none.</td></tr>
         </tbody>
       </table></div>
 

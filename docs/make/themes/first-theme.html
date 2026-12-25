@@ -36,11 +36,11 @@
       <p class="label">Themes</p>
       <h1>Your first theme</h1>
       <p class="lede">Build a theme from an empty folder to seeing it in Scarlett: first your own colors, then one small change to where things sit on a screen. On the way you learn the loop you will use for every change: edit, check, pack, import.</p>
-      <p class="for">For Scarlett 0.2.6</p>
+      <p class="for">For Scarlett 0.2.9</p>
 
       <h2 id="what-you-need">What you need</h2>
       <ul>
-        <li><strong>Scarlett 0.2.6</strong> on the device you want to see the theme on.</li>
+        <li><strong>Scarlett 0.2.9</strong> on the device you want to see the theme on.</li>
         <li><strong>A text editor.</strong> Any will do. One that reads JSON Schemas, such as Visual Studio Code, points out mistakes as you type (<a href="check-and-share.html#editor-help">Editor help</a>).</li>
         <li><strong>The theme checker</strong>, which checks a theme exactly as Scarlett will and packs it into a <code>.scarlett-theme</code> file. It needs the <a href="https://dotnet.microsoft.com/download/dotnet/9.0">.NET 9 SDK</a> and a copy of Scarlett's source code: either <code>git clone https://github.com/Eltarras/scarlett.git</code>, or <strong>Code → Download ZIP</strong> on <a href="https://github.com/Eltarras/scarlett">Scarlett's GitHub page</a>, unzipped. The first time it runs it downloads one package it needs from NuGet, so be online then. The steps below assume the source is in <code>C:\scarlett</code>.</li>
         <li><strong>A way to copy a file onto the device</strong>: a USB stick, a network folder, a cloud drive. If you make the theme on the device itself, you don't need one.</li>
@@ -144,7 +144,7 @@ Packed 2 files into C:\Themes\example.first-theme.scarlett-theme, which passes a
         </li>
         <li>
           <h3 id="import-it">Import it</h3>
-          <p>In Scarlett, open <strong>Settings → Extensions</strong> and choose <strong>Import a theme</strong>. The file browser shows <code>.scarlett-theme</code> files; choose yours. (Opening the file from File Explorer on the device does the same: Scarlett comes to the front with Settings → Extensions open and checks it.)</p>
+          <p>In Scarlett, open <strong>Settings → Appearance</strong> and choose <strong>Import a theme</strong>. The file browser shows <code>.scarlett-theme</code> files; choose yours. (Opening the file from File Explorer on the device does the same: Scarlett comes to the front with Settings → Appearance open and checks it.)</p>
           <p>Scarlett says <strong>Checking the theme…</strong>, then shows what it found:</p>
           <div class="scroll"><table>
             <thead><tr><th>Row</th><th>Shows</th></tr></thead>
@@ -157,13 +157,13 @@ Packed 2 files into C:\Themes\example.first-theme.scarlett-theme, which passes a
               <tr><td><strong>Install</strong></td><td></td></tr>
             </tbody>
           </table></div>
-          <p><strong>Changes</strong> counts what your own files set: no screens laid out, no templates, and the 12 color values. Choose <strong>Install</strong>. Scarlett says <strong>Installed My first theme</strong> and offers <strong>Apply</strong> and <strong>Later</strong>.</p>
+          <p><strong>Changes</strong> counts what your own files set: no screens laid out, no templates, and the 12 color values. Choose <strong>Install</strong>. Scarlett says <strong>Installed My first theme</strong> and offers <strong>Preview</strong>, <strong>Apply</strong> and <strong>Later</strong>. Preview shows the whole launcher in your theme and changes nothing until you apply it.</p>
           <p>If Scarlett says <strong>This theme can't be imported</strong> instead, the problems are listed under it, errors first, each with the file and the field it is in. Fix them in your folder and pack again.</p>
         </li>
         <li>
           <h3 id="apply-it">Apply it and look</h3>
-          <p>Choose <strong>Apply</strong>. Scarlett builds its screens again in the new theme while it runs, with no restart: a picture of the old screen fades out over the new one, and Settings stays open where you were. Your theme is now listed under <strong>Themes</strong> with <strong>In use</strong> beside it.</p>
-          <p>All of the theme's colors apply at once; none of them waits for a restart. There are three things to know about the colors the player can choose in <strong>Settings → System → Colors</strong>:</p>
+          <p>Choose <strong>Apply</strong>. Scarlett builds its screens again in the new theme while it runs, with no restart: a picture of the old screen fades out over the new one, and Settings stays open where you were. Scarlett then asks <strong>Keep My first theme?</strong> Choose <strong>Keep</strong>. <strong>Go back</strong>, or no answer within 15 seconds, returns to the theme you had. Your theme is now listed under <strong>Themes</strong> with <strong>In use</strong> beside it.</p>
+          <p>All of the theme's colors apply at once; none of them waits for a restart. There are three things to know about the colors the player can choose in <strong>Settings → Appearance → Colors</strong>:</p>
           <ul>
             <li><strong>Background</strong> and <strong>Highlight color</strong> show your theme's colors, because a theme that sets them adds a <strong>Theme</strong> choice to each, and that is the choice until the player picks another one while your theme is in use.</li>
             <li><strong>Accent color</strong> is one choice for every theme, and applying a theme doesn't change it. To see your accent, set Accent color to <strong>Theme</strong>.</li>
