@@ -6,8 +6,9 @@ using Xunit;
 namespace Scarlett.Tests
 {
     /// <summary>
-    /// A Switch Pro Controller's full reports (SwitchPro). All but the stick clicks were recorded from one over Bluetooth
-    /// on a ROG Ally: Windows listed it as a gamepad, and no press reached Scarlett.
+    /// A Switch Pro Controller's full reports (SwitchPro). All but the stick clicks were recorded over Bluetooth on a ROG
+    /// Ally, from a Nyko Core, which identifies itself as a Switch Pro Controller (057E:2009): Windows listed it as a
+    /// gamepad, and no press reached Scarlett. Not tried with Nintendo's own controller.
     /// </summary>
     public sealed class SwitchProTests
     {
