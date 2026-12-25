@@ -36,18 +36,18 @@
       <p class="label">Make</p>
       <h1>Make Scarlett <em>your own.</em></h1>
       <p class="lede">Scarlett can be changed in two ways. A theme changes how it looks and where things sit. A plugin adds something new for it to do. This guide takes you from an empty folder to a file you can share.</p>
-      <p class="for">For Scarlett 0.2.6</p>
+      <p class="for">For Scarlett 0.2.9</p>
 
       <h2 id="which">Theme or plugin?</h2>
       <ul class="cards">
         <li><a class="card" href="themes/"><p class="label">Themes</p><h3>Change how Scarlett looks</h3><p>Colors, text sizes, corners and speeds, and the arrangement of every screen: where the tabs, the game art and the buttons sit. A theme is a set of JSON files. It runs no code.</p></a></li>
-        <li><a class="card" href="plugins/"><p class="label">Plugins</p><h3>Add something new</h3><p>A small JavaScript program that adds its own tab to Quick access, reacts when a game starts or the device sleeps, and can fetch from sites it names. It runs in a sandbox.</p></a></li>
+        <li><a class="card" href="plugins/"><p class="label">Plugins</p><h3>Add something new</h3><p>A small JavaScript program that adds its own tab to Quick access, a page to Settings or a shelf to Home, reacts when a game starts or the device sleeps, and can fetch from sites it names. It runs in a sandbox.</p></a></li>
       </ul>
       <p>If you want Scarlett to look different, make a theme. If you want it to show or do something it doesn’t, make a plugin. The two don’t depend on each other, and a plugin’s tab follows whatever theme is in use.</p>
 
       <h2 id="need">What you need</h2>
       <ul>
-        <li><strong>Scarlett 0.2.6 or later</strong> on a Windows 11 handheld or PC, to try what you make. Themes and plugins are imported in <strong>Settings → Extensions</strong>.</li>
+        <li><strong>Scarlett 0.2.9 or later</strong> on a Windows 11 handheld or PC, to try what you make. Themes are imported in <strong>Settings → Appearance</strong>, plugins in <strong>Settings → Plugins</strong>.</li>
         <li><strong>A text editor.</strong> Any will do. One that understands JSON Schema, such as Visual Studio Code, completes names as you type and underlines mistakes in a theme’s files.</li>
         <li><strong>The checker</strong>, for finding mistakes before Scarlett does and for packing your folder into a file. It is a small command-line program in Scarlett’s source, and needs the free .NET 9 SDK. The first-theme and first-plugin pages show how to get it.</li>
       </ul>
@@ -85,12 +85,11 @@
       </table></div>
 
       <h2 id="sharing">Sharing what you make</h2>
-      <p>A finished theme is one <code>.scarlett-theme</code> file and a finished plugin is one <code>.scarlett-plugin</code> file. Players import the file in Settings → Extensions, or open it from File Explorer. Share the file wherever you like. A finished theme can also be listed in the <a href="../themes/">theme gallery</a>: <a href="../themes/upload.html">Upload a theme</a> says how, and every theme is checked before it appears. Plugins aren't listed there yet. The <a href="https://discord.gg/aXgXAAMtWu">Scarlett Discord</a> is a good place to post yours and to ask questions.</p>
-      <p>Scarlett checks every file it imports and tells players that the publisher isn’t verified. A theme can’t run code, and a plugin runs only after the player has read and approved what it asks for.</p>
+      <p>A finished theme is one <code>.scarlett-theme</code> file and a finished plugin is one <code>.scarlett-plugin</code> file. Players import a theme in Settings → Appearance and a plugin in Settings → Plugins, or open the file from File Explorer. Share the file wherever you like. A finished theme can also be listed in the <a href="../themes/">theme gallery</a>: <a href="../themes/upload.html">Upload a theme</a> says how, and every theme is checked before it appears. Plugins aren't listed there yet. The <a href="https://discord.gg/aXgXAAMtWu">Scarlett Discord</a> is a good place to post yours and to ask questions.</p>
+      <p>Scarlett checks every file it imports and says when a publisher isn’t verified. A theme can’t run code, and a plugin runs only after the player has read and approved what it asks for.</p>
 
       <h2 id="versions">Versions</h2>
-      <p>These pages describe Scarlett 0.2.6. Themes and plugins are new, and both will grow. Every theme and plugin says which version of the format it was written for (<code>apiVersion</code>, which is 1 today), and a Scarlett that meets a file written for a newer format says that the file needs a newer Scarlett instead of guessing.</p>
-      <div class="note soon"><strong>Coming in the next release</strong><p>Settings is being rearranged. These pages give the places as they are in 0.2.6: themes and plugins under Settings → <strong>Extensions</strong>, and the color choices under Settings → <strong>System</strong> → <strong>Colors</strong>. In the next release the themes and the color choices are under Settings → <strong>Appearance</strong>, the plugins have their own page, Settings → <strong>Plugins</strong>, and <strong>Restart in safe mode</strong> is at the end of Settings → <strong>System</strong>.</p></div>
+      <p>These pages describe Scarlett 0.2.9. Themes and plugins are new, and both will grow. Every theme and plugin says which version of the format it was written for (<code>apiVersion</code>, which is 1 today), and a Scarlett that meets a file written for a newer format says that the file needs a newer Scarlett instead of guessing.</p>
     </article>
     <p class="fix">Something wrong or missing on this page? Tell us in the <a href="https://discord.gg/aXgXAAMtWu">Discord</a> or <a href="https://github.com/Eltarras/scarlett/issues/new/choose">open an issue</a>.</p>
     <nav class="pager" id="pager" aria-label="Previous and next page"></nav>

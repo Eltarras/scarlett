@@ -36,7 +36,7 @@
       <p class="label">Plugins</p>
       <h1>Package and permissions</h1>
       <p class="lede">How a plugin is packed, every key its <code>manifest.json</code> can have, the permissions and sites it can ask for, and how versions and the player's approval work.</p>
-      <p class="for">For Scarlett 0.2.6</p>
+      <p class="for">For Scarlett 0.2.9</p>
 
       <h2 id="the-folder">The folder</h2>
       <p>While you work on a plugin, keep it in a folder of its own. Name the folder after the plugin's ID, so you can tell your plugins apart:</p>
@@ -78,7 +78,7 @@
       </ul>
 
       <h2 id="manifest">manifest.json</h2>
-      <p><code>manifest.json</code> is a JSON object at the root of the package. It must be strict JSON: no comments and no trailing commas. Here is every key Scarlett 0.2.6 reads.</p>
+      <p><code>manifest.json</code> is a JSON object at the root of the package. It must be strict JSON: no comments and no trailing commas. Here is every key Scarlett 0.2.9 reads.</p>
 
       <h3 id="schema-version"><code>schemaVersion</code></h3>
       <p>Required. A whole number: <code>1</code>. It is the version of the manifest's format. A higher number means "This plugin is written for a newer Scarlett"; any other number is an error.</p>
@@ -87,7 +87,7 @@
       <p>Required. The text <code>"plugin"</code>.</p>
 
       <h3 id="api-version"><code>apiVersion</code></h3>
-      <p>Required. A whole number: the version of the <code>scarlett</code> API your script is written for. Scarlett 0.2.6 has version <code>1</code>. A higher number needs a newer Scarlett; <code>0</code> or below is an error.</p>
+      <p>Required. A whole number: the version of the <code>scarlett</code> API your script is written for. Scarlett 0.2.9 has version <code>1</code>. A higher number needs a newer Scarlett; <code>0</code> or below is an error.</p>
 
       <h3 id="id"><code>id</code></h3>
       <p>Required. The plugin's ID, which never changes once players have it. Scarlett knows a plugin by its ID: a file with the same ID is another version of the same plugin. The rules:</p>
@@ -122,7 +122,7 @@
       <p>Optional. A list of the sites <code>scarlett.fetch</code> may reach, at most 16, each at most once. Left out, <code>null</code> or empty, the plugin can't reach the network. See <a href="#network">The network list</a>.</p>
 
       <h3 id="icon"><code>icon</code></h3>
-      <p>Optional. The path of a <code>.png</code> in the package, such as <code>"icon.png"</code>. If you give it, the file must be there. Scarlett 0.2.6 checks it but doesn't show it anywhere. To give a Quick access tab a picture, pass the <code>.png</code> to <a href="api.html#add-tab"><code>addTab</code></a> instead.</p>
+      <p>Optional. The path of a <code>.png</code> in the package, such as <code>"icon.png"</code>. If you give it, the file must be there. Scarlett 0.2.9 checks it but doesn't show it anywhere. To give a Quick access tab a picture, pass the <code>.png</code> to <a href="api.html#add-tab"><code>addTab</code></a> instead.</p>
 
       <h3 id="other-keys">Other keys</h3>
       <p>Any other key at the top level, <code>$schema</code> included, is a warning ("Scarlett doesn't know this field, so it is left alone"). A warning doesn't stop the import. Key names are matched exactly, including case: <code>"Name"</code> is not <code>"name"</code>. Each key must have the right type: a number where text is expected is an error.</p>
@@ -132,17 +132,21 @@
       <p>An import with a lower version than the installed one shows "An older version than the one installed". It can still be installed. Scarlett doesn't use the version to decide whether files are new: the files themselves decide (see <a href="#versions-and-approval">Versions and approval</a>). Raise the version each time you share a change, so players can tell versions apart.</p>
 
       <h2 id="permissions">Permissions</h2>
-      <p>A permission lets the plugin use one part of the API. The player sees each one, in words, before they turn the plugin on. Scarlett 0.2.6 opens two:</p>
+      <p>A permission lets the plugin use one part of the API. The player sees each one, in words, before they turn the plugin on. Scarlett 0.2.9 opens six:</p>
       <div class="scroll"><table class="keys">
         <thead><tr><th>Permission</th><th>What players read</th><th>What it allows</th></tr></thead>
         <tbody>
-          <tr><td><code>library.read</code></td><td>See which game starts, ends, is suspended or resumed, and its play time</td><td>Listening to <code>game.started</code>, <code>game.exited</code>, <code>game.suspended</code> and <code>game.resumed</code>, which carry the game (<a href="api.html#game-info">the game object</a>).</td></tr>
+          <tr><td><code>library.read</code></td><td>See your games and their play time, and which game starts, ends, is suspended or resumed</td><td>Reading the library with <a href="api.html#library"><code>scarlett.library.games()</code></a> and <code>get(id)</code>, and listening to <code>game.started</code>, <code>game.exited</code>, <code>game.suspended</code> and <code>game.resumed</code>, which carry the game (<a href="api.html#game-info">the game object</a>).</td></tr>
           <tr><td><code>quickaccess.tab</code></td><td>Add tabs to Quick access</td><td>Calling <code>scarlett.quickAccess.addTab</code>, up to 2 tabs.</td></tr>
+          <tr><td><code>settings.page</code></td><td>Add a page of its own to Settings</td><td>Calling <code>scarlett.settings.addPage</code>, once.</td></tr>
+          <tr><td><code>game.action</code></td><td>Add actions to a game's ≡ Options</td><td>Calling <code>scarlett.gameActions.add</code>, up to 4 rows.</td></tr>
+          <tr><td><code>home.shelf</code></td><td>Add a shelf of games to Home</td><td>Calling <code>scarlett.home.addShelf</code>, once.</td></tr>
+          <tr><td><code>library.collection</code></td><td>Add collections of games to the Library</td><td>Calling <code>scarlett.library.addCollection</code>, up to 2.</td></tr>
         </tbody>
       </table></div>
       <p>These need <strong>no permission</strong>: <code>scarlett.log</code>, <code>scarlett.storage</code>, <code>scarlett.ui.toast</code>, the timers, and the events <code>library.changed</code>, <code>device.sleep</code> and <code>device.wake</code>. A plugin that asks for nothing shows "Nothing more than its own stored data, its log and messages". <code>scarlett.fetch</code> isn't a permission either: it is governed by the <code>network</code> list.</p>
       <p>Using a part of the API without its permission throws an error in your script, such as <code>"game.started" needs the "library.read" permission in the manifest.</code></p>
-      <p>A name Scarlett doesn't know is an error ("Scarlett has no permission by this name"). A name Scarlett knows but doesn't open yet means "isn't open to plugins in this Scarlett yet": the plugin can't be imported, and the import page says "This plugin needs a newer Scarlett". Ask only for <code>library.read</code> and <code>quickaccess.tab</code>.</p>
+      <p>A name Scarlett doesn't know is an error ("Scarlett has no permission by this name"). A name Scarlett knows but doesn't open yet means "isn't open to plugins in this Scarlett yet": the plugin can't be imported, and the import page says "This plugin needs a newer Scarlett". Ask only for the six above.</p>
 
       <h2 id="network">The network list</h2>
       <p><code>network</code> lists the sites the plugin may reach with <code>scarlett.fetch</code>. The player sees the list on the approval page under "Sites it reaches", with "Over https only" under each. Each entry is one of:</p>
@@ -212,9 +216,9 @@
           <tr><td><code>author</code></td><td>text or <code>null</code></td><td>no</td><td>at most 64 characters</td><td>not shown</td></tr>
           <tr><td><code>description</code></td><td>text or <code>null</code></td><td>no</td><td>at most 300 characters</td><td>not shown</td></tr>
           <tr><td><code>main</code></td><td>text</td><td>no</td><td>a <code>.js</code> path in the package</td><td><code>main.js</code></td></tr>
-          <tr><td><code>permissions</code></td><td>list of text</td><td>no</td><td><code>library.read</code>, <code>quickaccess.tab</code>, each once</td><td>no permissions</td></tr>
+          <tr><td><code>permissions</code></td><td>list of text</td><td>no</td><td>the <a href="#permissions">permissions</a> above, each once</td><td>no permissions</td></tr>
           <tr><td><code>network</code></td><td>list of text, or <code>null</code></td><td>no</td><td>at most 16 site names</td><td>no network</td></tr>
-          <tr><td><code>icon</code></td><td>text or <code>null</code></td><td>no</td><td>a <code>.png</code> path in the package; not shown in 0.2.6</td><td>none</td></tr>
+          <tr><td><code>icon</code></td><td>text or <code>null</code></td><td>no</td><td>a <code>.png</code> path in the package; not shown in 0.2.9</td><td>none</td></tr>
           <tr><td>anything else</td><td>any</td><td>no</td><td>a warning, left alone</td><td></td></tr>
         </tbody>
       </table></div>
