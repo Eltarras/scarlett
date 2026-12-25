@@ -1,6 +1,7 @@
 using Microsoft.UI.Dispatching;
 using Scarlett.Models;
 using Scarlett.Services.Library;
+using Scarlett.Services.Streaming;
 using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Concurrent;
@@ -297,6 +298,11 @@ namespace Scarlett.Services.Power
         public static string? UnavailableReason { get; private set; }
         /// <summary>The game currently running (the most recently played one if several), if any.</summary>
         public static Game? ForegroundGame { get; private set; }
+        /// <summary>
+        /// Somebody is playing: a game runs, or a stream is open. What would get in the way (updates, scans, launchers started
+        /// ahead) asks this; what is about the game itself asks <see cref="ForegroundGame"/>.
+        /// </summary>
+        internal static bool Playing => ForegroundGame != null || StreamSession.Open;
         /// <summary>
         /// The game whose profile applies (its Game preset, power limit and frame rate limit): the running one, or the one
         /// being started from when it is first seen until it is up, also while a launcher has it between two programs
@@ -1979,6 +1985,7 @@ namespace Scarlett.Services.Power
         /// </summary>
         public static List<int> GameProcessIds(Game g, bool exactManual = false)
         {
+            if (StreamSession.IsStream(g)) return StreamSession.ProcessIds(); // never the player's own Edge
             var ids = new List<int>();
             var dir = GameIdentity.Folder(g);
             var programs = GameIdentity.Programs(g);
@@ -2003,7 +2010,7 @@ namespace Scarlett.Services.Power
         /// <see cref="LaunchIdentity.IsRunning"/>). What closing, freezing and the clip recorder take is
         /// <see cref="GameProcessIds"/>, the wider set.
         /// </summary>
-        public static bool IsGameRunning(Game g) => RunningAmong(new[] { g }).Count > 0;
+        public static bool IsGameRunning(Game g) => StreamSession.IsStream(g) ? StreamSession.ProcessIds().Count > 0 : RunningAmong(new[] { g }).Count > 0;
 
         /// <summary>The keys of these games that are running (<see cref="IsGameRunning"/>), from one list of processes. Any thread.</summary>
         internal static HashSet<string> RunningAmong(IReadOnlyList<Game> games)
@@ -2027,11 +2034,12 @@ namespace Scarlett.Services.Power
         internal static Game? GameForForegroundProcess(int pid) => LibraryEntryForProcess(pid, LibraryService.Games);
 
         /// <summary>
-        /// The library game or app a process belongs to. Apps count here and nowhere else: the device buttons' maps
-        /// apply to them too, while performance, the in-game menu and the controller chip only follow games.
+        /// The library game or app a process belongs to, or the stream (StreamSession), which counts as an app. Apps count
+        /// here and nowhere else: the device buttons' maps apply to them too, while performance, the in-game menu and the
+        /// controller chip only follow games.
         /// </summary>
         internal static Game? GameOrAppForForegroundProcess(int pid) =>
-            LibraryEntryForProcess(pid, LibraryService.Games) ?? LibraryEntryForProcess(pid, LibraryService.Apps);
+            LibraryEntryForProcess(pid, LibraryService.Games) ?? LibraryEntryForProcess(pid, LibraryService.Apps) ?? StreamSession.Of(pid);
 
         private static Game? LibraryEntryForProcess(int pid, IReadOnlyList<Game> candidates)
         {
@@ -2100,7 +2108,8 @@ namespace Scarlett.Services.Power
                 uint flen = 256;
                 var fsb = new StringBuilder((int)flen);
                 if (GetPackageFamilyName(h, ref flen, fsb) == 0) family = fsb.ToString();
-                return (path, family);
+                // A stream's Edge is nobody's program: Edge in the library is the player's own, not this one.
+                return StreamSession.Owns(pid, path) ? (null, null) : (path, family);
             }
             finally { CloseHandle(h); }
         }

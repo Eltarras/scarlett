@@ -6385,4 +6385,124 @@
     <value>Windows no aceptó el cambio.</value>
     <comment>PerformanceSettingsRows.cs, GameMenuSurface.CommandCenter.cs</comment>
   </data>
+  <data name="Streaming" xml:space="preserve">
+    <value>Streaming</value>
+    <comment>StreamingSettingsRows.cs — Settings → Library: heading of the streaming rows; also StreamSession.cs, a stream whose game is not known any more</comment>
+  </data>
+  <data name="XboxCloudGaming" xml:space="preserve">
+    <value>Xbox Cloud Gaming</value>
+    <comment>StreamRoutes.cs, StreamingSettingsRows.cs — Microsoft's service, by its own name</comment>
+  </data>
+  <data name="XboxCloudGamingDescription" xml:space="preserve">
+    <value>Juega desde los servidores de Microsoft, sin instalar nada. La mayoría de los juegos necesitan Game Pass.</value>
+    <comment>StreamingSettingsRows.cs — Settings → Library → Streaming, under Xbox Cloud Gaming</comment>
+  </data>
+  <data name="XboxRemotePlay" xml:space="preserve">
+    <value>Juego remoto de Xbox</value>
+    <comment>StreamRoutes.cs, XboxStreams.cs, StreamingSettingsRows.cs — playing from your own console over the network</comment>
+  </data>
+  <data name="XboxRemotePlayDescription" xml:space="preserve">
+    <value>Juega desde aquí a los juegos de tu propia Xbox. Scarlett enciende la consola e inicia el juego.</value>
+    <comment>StreamingSettingsRows.cs — Settings → Library → Streaming, under Xbox remote play</comment>
+  </data>
+  <data name="SignInToXboxForConsoles" xml:space="preserve">
+    <value>Inicia sesión en Xbox en Ajustes → Cuentas para ver tus consolas.</value>
+    <comment>StreamingSettingsRows.cs — note under Xbox remote play while not signed in to Xbox</comment>
+  </data>
+  <data name="CouldntReadYourXboxConsoles" xml:space="preserve">
+    <value>Xbox no indicó qué consolas tienes. El juego remoto se abre igualmente y eliges la consola allí.</value>
+    <comment>StreamingSettingsRows.cs — note under Xbox remote play when Xbox did not answer</comment>
+  </data>
+  <data name="NoXboxConsolesFound" xml:space="preserve">
+    <value>No hay consolas en tu cuenta de Xbox.</value>
+    <comment>StreamingSettingsRows.cs — note under Xbox remote play when the account has no console</comment>
+  </data>
+  <data name="TurnOnRemoteFeaturesOn0" xml:space="preserve">
+    <value>Activa las funciones remotas en {0}: Configuración → Dispositivos y conexiones → Características remotas.</value>
+    <comment>StreamingSettingsRows.cs — note under Xbox remote play; XboxStreams.cs — loading screen for a moment. {0} is the console's name (or several); the path is the console's own menu</comment>
+  </data>
+  <data name="PlayOn" xml:space="preserve">
+    <value>Jugar en…</value>
+    <comment>GamePageSurface.Streaming.cs — game page button that lists this device and the streaming routes; also that panel's title</comment>
+  </data>
+  <data name="Stream0" xml:space="preserve">
+    <value>Streaming · {0}</value>
+    <comment>GamePageSurface.Streaming.cs — game page button; {0} is where the game streams from (a console's name or Xbox Cloud Gaming)</comment>
+  </data>
+  <data name="TryAnyway" xml:space="preserve">
+    <value>Probar igualmente</value>
+    <comment>GamePageSurface.Streaming.cs — Play on…, beside a route Scarlett is not sure about</comment>
+  </data>
+  <data name="CloudStreaming" xml:space="preserve">
+    <value>Streaming en la nube</value>
+    <comment>StreamRoutes.cs — Play on…, under Xbox Cloud Gaming</comment>
+  </data>
+  <data name="PickYourConsoleThere" xml:space="preserve">
+    <value>Abre el juego remoto y eliges la consola allí</value>
+    <comment>StreamRoutes.cs — Play on…, under Xbox remote play when the consoles are not known: the player picks one on Xbox's page</comment>
+  </data>
+  <data name="RemoteFeaturesAreOff" xml:space="preserve">
+    <value>Funciones remotas desactivadas</value>
+    <comment>StreamRoutes.cs — Play on…, under a console after its model: its remote features are off</comment>
+  </data>
+  <data name="XboxSwitchedOff" xml:space="preserve">
+    <value>Apagada</value>
+    <comment>StreamRoutes.cs — Play on…, under a console after its model: it is shut down and can't be woken</comment>
+  </data>
+  <data name="XboxAsleep" xml:space="preserve">
+    <value>En reposo</value>
+    <comment>StreamRoutes.cs — Play on…, under a console after its model: it sleeps and Scarlett can wake it</comment>
+  </data>
+  <data name="NotOnThisDeviceButYouCanStreamIt" xml:space="preserve">
+    <value>No está en este dispositivo, pero puedes jugar por streaming</value>
+    <comment>GamePageSurface.cs — status line of a game with no copy for this device, when it can be streamed</comment>
+  </data>
+  <data name="StreamNeedsEdge" xml:space="preserve">
+    <value>El streaming de Xbox se abre en Microsoft Edge, y Edge no está instalado. Instálalo e inténtalo de nuevo.</value>
+    <comment>LaunchSurface.Streaming.cs — error when a stream is started without Microsoft Edge</comment>
+  </data>
+  <data name="StreamNeedsInternet" xml:space="preserve">
+    <value>No tienes conexión de red. Conéctate e inténtalo de nuevo.</value>
+    <comment>LaunchSurface.Streaming.cs — error when a stream is started with no network connection</comment>
+  </data>
+  <data name="StreamOf0DidntOpen" xml:space="preserve">
+    <value>No se pudo abrir el streaming de {0}. Inténtalo de nuevo.</value>
+    <comment>LaunchSurface.Streaming.cs — error when Edge's window never came up; {0} is the game</comment>
+  </data>
+  <data name="Game0On1" xml:space="preserve">
+    <value>{0} en {1}</value>
+    <comment>LaunchSurface.Streaming.cs — a stream's name in Quick access; {0} is the game, {1} the console's name or Xbox Cloud Gaming</comment>
+  </data>
+  <data name="OpeningXboxCloudGaming" xml:space="preserve">
+    <value>Abriendo Xbox Cloud Gaming…</value>
+    <comment>LaunchSurface.Streaming.cs — loading screen: Edge is opening</comment>
+  </data>
+  <data name="OpeningXboxRemotePlay" xml:space="preserve">
+    <value>Abriendo el juego remoto de Xbox…</value>
+    <comment>LaunchSurface.Streaming.cs — loading screen: Edge is opening</comment>
+  </data>
+  <data name="ConnectingToXbox0" xml:space="preserve">
+    <value>Conectando con {0}…</value>
+    <comment>XboxStreams.cs — loading screen; {0} is the console's name</comment>
+  </data>
+  <data name="WakingXbox0" xml:space="preserve">
+    <value>Activando {0}…</value>
+    <comment>XboxStreams.cs — loading screen; {0} is the console's name</comment>
+  </data>
+  <data name="StartingGame0OnXbox1" xml:space="preserve">
+    <value>Iniciando {0} en {1}…</value>
+    <comment>XboxStreams.cs — loading screen; {0} is the game, {1} the console's name</comment>
+  </data>
+  <data name="Xbox0DidntAnswer" xml:space="preserve">
+    <value>{0} no respondió. Inicia el juego tú mismo en el juego remoto.</value>
+    <comment>XboxStreams.cs — loading screen for a moment, before Xbox remote play opens all the same: {0} is the console's name</comment>
+  </data>
+  <data name="Xbox0IsSwitchedOff" xml:space="preserve">
+    <value>{0} está apagada. Enciéndela para jugar.</value>
+    <comment>XboxStreams.cs — loading screen for a moment, before Xbox remote play opens all the same: {0} is the console's name</comment>
+  </data>
+  <data name="Xbox0DidntWakeUp" xml:space="preserve">
+    <value>{0} no se activó. Puede que tengas que encenderla tú.</value>
+    <comment>XboxStreams.cs — loading screen for a moment, before Xbox remote play opens all the same: {0} is the console's name</comment>
+  </data>
 </root>

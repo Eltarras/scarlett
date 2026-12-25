@@ -96,6 +96,12 @@ namespace Scarlett.Services
         /// written, also not as Scarlett takes control or a power plan changes. What was chosen stays in Windows.
         /// </summary>
         WindowsPower,
+        /// <summary>
+        /// Streaming a game from the player's own Xbox (remote play) or Xbox Cloud Gaming (Streaming.StreamRoutes): the game
+        /// page's Stream button and Play on…, and Settings → Library → Streaming. Off, none of it is built, looked up on the
+        /// network or started.
+        /// </summary>
+        Streaming,
     }
 
     internal static partial class ExperimentalFeatures

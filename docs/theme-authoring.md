@@ -1079,7 +1079,7 @@ What its code needs: every part placed exactly once (`friends.title` once or not
 | `gamepage.art` | the art behind everything, with its scrims | no | |
 | `gamepage.back` | Back | no | |
 | `gamepage.title` | the chips, the logo or name, the status line | no | |
-| `gamepage.buttons` | Play and the other buttons | yes | `gamepage.primary`, `.store`, `.options`, `.download.pause`, `.download.cancel`, `.activate`, `.previous`, `.next`, `.up`, `.down` |
+| `gamepage.buttons` | Play and the other buttons | yes | `gamepage.primary`, `.update`, `.stream`, `.store`, `.playon`, `.options`, `.download.pause`, `.download.cancel`, `.activate`, `.previous`, `.next`, `.up`, `.down` |
 | `gamepage.download` | the download, with Pause and Cancel, in the buttons' place | no | |
 | `gamepage.launch` | where the loading screen goes (its own surface, `launch`) | no | |
 | `gamepage.times` | the times to beat, with bars that fill with the player's hours (optional; without it the page says one time in a chip by the title) | no | |
@@ -1096,6 +1096,7 @@ Smart primitives: `hints` (the page's own hint bar). Feeds: `gamepage.title`, `g
 | `gamepage.primary`, `gamepage.options`, `gamepage.activate` | | yes |
 | `gamepage.store` | | yes (with more than one copy) |
 | `gamepage.update` | | no (≡ Options has it too) |
+| `gamepage.stream`, `gamepage.playon` | | no (Experimental channel, when the game can be streamed) |
 | `gamepage.download.pause`, `gamepage.download.cancel` | | yes (while it downloads) |
 | `gamepage.previous`, `.next`, `.up`, `.down` | | yes |
 | `gamepage.copy.select`, `gamepage.media.select` | place | no |

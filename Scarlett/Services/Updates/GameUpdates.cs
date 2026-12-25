@@ -126,7 +126,7 @@ namespace Scarlett.Services.Updates
         /// </summary>
         public static void CheckIfDue()
         {
-            if (Checking || PowerService.ForegroundGame != null) return;
+            if (Checking || PowerService.Playing) return;
             if (Due()) _ui?.TryEnqueue(() => _ = CheckAsync(byPlayer: false));
             else if ((DateTimeOffset.UtcNow - _xboxReadAt).Duration() > TimeSpan.FromMinutes(1)) _ui?.TryEnqueue(() => _ = ReadXboxAsync(ask: false));
         }
@@ -141,7 +141,7 @@ namespace Scarlett.Services.Updates
             _ticking = true;
             try { await Task.Delay(TimeSpan.FromSeconds(30)); } // not while Scarlett comes up or a game was just left
             finally { _ticking = false; }
-            if (PowerService.ForegroundGame != null || PowerService.Source != PowerSource.Plugged) return;
+            if (PowerService.Playing || PowerService.Source != PowerSource.Plugged) return;
             if (Due()) await CheckAsync(byPlayer: false);
             else await ReadXboxAsync(ask: false);
         }
@@ -152,7 +152,7 @@ namespace Scarlett.Services.Updates
         public static async Task<bool> CheckAsync(bool byPlayer)
         {
             if (Checking) return true;
-            if (PowerService.ForegroundGame != null) return false;
+            if (PowerService.Playing) return false;
 #if DEBUG
             if (Pretending)
             {

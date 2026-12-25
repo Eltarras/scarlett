@@ -156,7 +156,7 @@ namespace Scarlett.Services.Drivers
             _pretend != null ? DriverInstallBlock.None :
 #endif
             DriverMatching.Block(
-            gameRunning: PowerService.ForegroundGame != null,
+            gameRunning: PowerService.Playing,
             gameFrozen: QuickResume.HasSuspendedGames,
             pluggedIn: PowerService.Source == PowerSource.Plugged,
             batteryPercent: BatteryPercent(),

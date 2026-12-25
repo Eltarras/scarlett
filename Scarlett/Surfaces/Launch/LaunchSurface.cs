@@ -42,7 +42,7 @@ namespace Scarlett.Surfaces
     /// <see cref="IShellHost.LoadingScreenInput"/>) while it is one, so input reaches it as before. MainWindow asks whether
     /// a game is starting and closes the loading window through ShellPage.
     /// </summary>
-    internal sealed class LaunchSurface
+    internal sealed partial class LaunchSurface
     {
         private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
@@ -664,8 +664,9 @@ namespace Scarlett.Surfaces
                     break;
                 case LaunchViewModel.MouseControls: NextMouseLayout(); break;
                 case LaunchViewModel.Cancel:
-                    // Stop covering the screen and go back to the game page (the game may still start).
-                    UpdateInstaller.LaunchCancelled();
+                    // Stop covering the screen and go back to the game page (the game may still start; a stream is stopped).
+                    if (_streamStop is { } stream) stream.Cancel();
+                    else UpdateInstaller.LaunchCancelled();
                     _launching = false;
                     ReleaseSurfaced();
                     ReleaseLoadingWindow();

@@ -1091,7 +1091,8 @@ namespace Scarlett.Services
                 var fsb = new StringBuilder((int)flen);
                 if (GetPackageFamilyName(h, ref flen, fsb) == 0) family = fsb.ToString();
                 DateTime? started = GetProcessTimes(h, out long created, out _, out _, out _) && created > 0 ? DateTime.FromFileTimeUtc(created) : null;
-                return (path, family, started);
+                // A stream's Edge isn't the program of any library entry, Edge itself included.
+                return Streaming.StreamSession.Owns((int)pid, path) ? (null, null, started) : (path, family, started);
             }
             finally { CloseHandle(h); }
         }

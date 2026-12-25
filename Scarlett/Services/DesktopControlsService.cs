@@ -644,7 +644,8 @@ namespace Scarlett.Services
             if (pid != _resolvedPid)
             {
                 _resolvedPid = pid;
-                _resolvedGame = PowerService.GameForForegroundProcess(pid);
+                // A stream is played with the controller too, so it isn't turned into a mouse there.
+                _resolvedGame = PowerService.GameForForegroundProcess(pid) ?? Streaming.StreamSession.Of(pid);
             }
             return _resolvedGame;
         }

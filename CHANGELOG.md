@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental: play the games on your own Xbox from Scarlett, or from Xbox Cloud Gaming.** When a game is on your
+  console or in the cloud catalog, its page has a **Stream** button beside Play, and **Play on…** lists every place you
+  can play it. Scarlett wakes the console, starts the game and opens Xbox's own player full screen in a Microsoft Edge
+  window that is separate from your browser; sign in to Xbox there the first time. If the console can't be reached,
+  remote play still opens. Your consoles show once you're signed in to Xbox under **Settings → Accounts**, and
+  **Settings → Library → Streaming** turns either off. On the Experimental channel only, and not tried on a device yet.
+  Requested by Psychological-Let330 on Reddit.
 - **Experimental: the Xbox button's set-up no longer refuses when no other app uses HidHide.** On the ROG Xbox Allys,
   **Settings → In game → Use the Xbox button for Scarlett** said another app already uses HidHide on devices where none
   did. HidHide's own tool, which Scarlett reads the settings with, adds itself to HidHide's program list each time it

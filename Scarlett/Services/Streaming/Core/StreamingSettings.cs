@@ -1,0 +1,56 @@
+using Scarlett.Models;
+using Scarlett.Services.Library;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Scarlett.Services.Streaming
+{
+    /// <summary>Settings → Library → Streaming, as saved (part of the settings file).</summary>
+    public sealed class StreamingSettings
+    {
+        /// <summary>Xbox Cloud Gaming routes. On unless turned off.</summary>
+        public bool XboxCloud { get; set; } = true;
+        /// <summary>Remote play from the player's own Xbox. On unless turned off.</summary>
+        public bool XboxConsoles { get; set; } = true;
+        /// <summary>The route each title was last streamed with (by <see cref="StreamTitle.Key"/>): the one press picks it first.</summary>
+        public Dictionary<string, string> LastRoute { get; set; } = new();
+    }
+
+    /// <summary>A library title or a Store product as streaming sees it.</summary>
+    internal static class StreamTitles
+    {
+        public static StreamTitle? From(LibraryEntry? entry, StoreGame? product)
+        {
+            string? name = entry?.MatchName is { Length: > 0 } match ? match : entry?.Name ?? product?.Title;
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            var keys = new List<string>();
+            var products = new List<string?>();
+            bool game = product is not { IsGame: false };
+            foreach (var g in entry?.Games ?? [])
+            {
+                keys.Add(g.Key);
+                game &= !g.IsApp && g.Source != GameSource.Emulated;
+                products.Add(XboxProduct(g, null, null));
+            }
+            foreach (var item in entry?.Owned ?? [])
+            {
+                if (item.Source == GameSource.Steam && item.Id.Length > 0) keys.Add("steam:" + item.Id);
+                products.Add(XboxProduct(null, item, null));
+            }
+            if (product != null)
+            {
+                if (product.SteamAppId is { Length: > 0 } steam) keys.Add("steam:" + steam);
+                // An offer that is only for sale has no item: its product is in the checkout link. A copy, as the Store's
+                // details load on another thread.
+                foreach (var offer in product.Offers.ToArray()) products.Add(XboxProduct(null, offer.Item, offer));
+            }
+            return new StreamTitle(name, keys.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+                products.OfType<string>().Distinct().ToArray(), game);
+        }
+
+        /// <summary>The Microsoft Store product ID of an Xbox copy or offer, as its store page is found by; null for any other.</summary>
+        private static string? XboxProduct(Game? game, StoreItem? item, StoreOffer? offer) =>
+            StorePage.Of(GameSource.Xbox, "", game, item, offer)?.Id;
+    }
+}

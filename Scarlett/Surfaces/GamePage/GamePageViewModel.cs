@@ -2,6 +2,7 @@ using Scarlett.HostApi;
 using Scarlett.Layout;
 using Scarlett.Models;
 using Scarlett.Services.Library;
+using Scarlett.Services.Streaming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,8 +15,11 @@ namespace Scarlett.Surfaces
     /// <summary>One way to have the game: installed, owned (not installed), Game Pass, or for sale on a store.</summary>
     internal sealed record GameCopy(GameSource Source, CopyState State, Game? Game, StoreItem? Item, StoreOffer? Offer);
 
-    /// <summary>What the page's main button does for the copy picked (its label follows).</summary>
-    internal enum GamePageButton { NotAvailable, Play, Open, Resume, Update, ContinueUpdate, Install, InstallWithGamePass, Buy, GetForFree }
+    /// <summary>
+    /// What the page's main button does for the copy picked (its label follows). Stream only when there is no copy for this
+    /// device at all and a streaming route is detected: anything for this device keeps the main button.
+    /// </summary>
+    internal enum GamePageButton { NotAvailable, Play, Open, Resume, Update, ContinueUpdate, Install, InstallWithGamePass, Buy, GetForFree, Stream }
 
     /// <summary>
     /// How an installed copy's update shows: not at all, as a button of its own (the game starts without it, or is open), as
@@ -30,10 +34,17 @@ namespace Scarlett.Surfaces
     internal sealed record GamePageMedia(bool Video, string Thumb, string Url);
 
     /// <summary>
-    /// What the game page's buttons are shown for, the context of <c>gamepage.action</c>: the copy picked (null when there's
-    /// none), whether it is downloading, installing or updating in Scarlett, and whether it has an update it starts without.
+    /// The title's streaming routes as the page offers them: all of them in Play on…'s order, and the one a single press
+    /// starts (null when none is detected), as <see cref="StreamRouteRules"/> has them.
     /// </summary>
-    internal sealed record GamePageState(GameCopy? Copy, bool Downloading, bool Update = false);
+    internal sealed record GamePageStreams(IReadOnlyList<StreamRoute> Routes, StreamRoute? Quick);
+
+    /// <summary>
+    /// What the game page's buttons are shown for, the context of <c>gamepage.action</c>: the copy picked (null when there's
+    /// none), whether it is downloading, installing or updating in Scarlett, whether it has an update it starts without, and
+    /// the title's streaming routes (null when it has none).
+    /// </summary>
+    internal sealed record GamePageState(GameCopy? Copy, bool Downloading, bool Update = false, GamePageStreams? Streams = null);
 
     /// <summary>
     /// gamepage.action: a button in the game page's row after the main one: its element on the page (a XAML element in the
@@ -63,7 +74,8 @@ namespace Scarlett.Surfaces
 
         // The buttons, as ActionsFeed lists them: each is also an action.
         public const string Primary = "gamepage.primary", ChooseStore = "gamepage.store", Options = "gamepage.options", Update = "gamepage.update",
-            PauseDownload = "gamepage.download.pause", CancelDownload = "gamepage.download.cancel";
+            PauseDownload = "gamepage.download.pause", CancelDownload = "gamepage.download.cancel",
+            StreamNow = "gamepage.stream", PlayOn = "gamepage.playon";
 
         /// <summary>
         /// The contribution point the buttons after the main one are registered on. The main button isn't a contribution:
@@ -97,6 +109,8 @@ namespace Scarlett.Surfaces
         private Shown? _shown;
         /// <summary>The button the cursor was on when the buttons changed under it, until <see cref="KeepColumnInRange"/> finds it again.</summary>
         private string? _under;
+        /// <summary>The title's streaming routes as the view last gave them (<see cref="ShowStreams"/>); null with none.</summary>
+        private GamePageStreams? _streams;
         private IReadOnlyList<GamePageMedia> _media = Array.Empty<GamePageMedia>();
         /// <summary>The Performance strip's tiles as the view last gave them (<see cref="ShowPerformance"/>), with what A on each does.</summary>
         private IReadOnlyList<(string Id, Action Press)> _performance = Array.Empty<(string, Action)>();
@@ -140,7 +154,7 @@ namespace Scarlett.Surfaces
             AddFeed(MediaFeed, () => Media);
             AddFeed(MediaSelectedFeed, () => MediaIndex);
 
-            foreach (var button in new[] { Primary, Update, ChooseStore, Options, PauseDownload, CancelDownload })
+            foreach (var button in new[] { Primary, Update, ChooseStore, Options, PauseDownload, CancelDownload, StreamNow, PlayOn })
                 Act(button, _ => Press(button));
             Act(Activate, _ => Zone switch
             {
@@ -215,6 +229,7 @@ namespace Scarlett.Surfaces
             { State: CopyState.Owned } => GamePageButton.Install,
             { State: CopyState.GamePass } => GamePageButton.InstallWithGamePass,
             { State: CopyState.NotOwned } c => c.Offer?.Price == 0 ? GamePageButton.GetForFree : GamePageButton.Buy,
+            null when _streams?.Quick != null => GamePageButton.Stream,
             _ => GamePageButton.NotAvailable,
         };
 
@@ -226,8 +241,11 @@ namespace Scarlett.Surfaces
             _ => false,
         };
 
-        /// <summary>What the buttons are shown for: the copy picked, whether it downloads, and whether it has an update of its own button.</summary>
-        public GamePageState State => new(Current, Downloading, Current?.Game is Game g && _updates(g) == GamePageUpdate.Offered);
+        /// <summary>What the buttons are shown for: the copy picked, whether it downloads, whether it has an update of its own button, and the streaming routes.</summary>
+        public GamePageState State => new(Current, Downloading, Current?.Game is Game g && _updates(g) == GamePageUpdate.Offered, _streams);
+
+        /// <summary>The title's streaming routes in Play on…'s order, and the one a press starts; null with none.</summary>
+        public GamePageStreams? Streams => _streams;
 
         /// <summary>
         /// The buttons, left to right: the main button unless the copy picked downloads, then the registered buttons that show
@@ -274,6 +292,7 @@ namespace Scarlett.Surfaces
             _copies = new List<GameCopy>();
             _shown = null;
             _under = null;
+            _streams = null;
             IsOpen = true;
             Entry = entry;
             Product = product;
@@ -290,6 +309,7 @@ namespace Scarlett.Surfaces
             IsOpen = false;
             Entry = null;
             Product = null;
+            _streams = null;
             Tell(before);
         }
 
@@ -401,6 +421,24 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
+        /// The title's streaming routes, as last found (StreamRoutes), with the route last used for it: Play on… lists them,
+        /// and the one-press button or the main button starts <see cref="GamePageStreams.Quick"/>. They come in after the
+        /// page is open, so the button the cursor is on stays the same one.
+        /// </summary>
+        public void ShowStreams(IReadOnlyList<StreamRoute> routes, string? lastUsed)
+        {
+            var ordered = StreamRouteRules.Order(routes);
+            var streams = ordered.Count == 0 ? null : new GamePageStreams(ordered, StreamRouteRules.Quick(ordered, lastUsed));
+            if (streams?.Quick == _streams?.Quick && (streams?.Routes ?? []).SequenceEqual(_streams?.Routes ?? [])) return;
+            var before = Note();
+            // Worked out before the change, so there is a button to find again when nothing has asked for them yet.
+            _ = Actions;
+            _streams = streams;
+            KeepColumnInRange();
+            Tell(before);
+        }
+
+        /// <summary>
         /// The buttons changed (a download started or ended, an update was found): the one picked stays the same one when it is
         /// still there, otherwise in range.
         /// </summary>
@@ -437,6 +475,27 @@ namespace Scarlett.Surfaces
             registry.Add(point, PauseDownload, pause, 300, ShowsDownload);
             registry.Add(point, CancelDownload, cancel, 400, ShowsDownload);
         }
+
+        /// <summary>
+        /// Registers the streaming buttons on <paramref name="point"/>: the one-press Stream (60, after Update and before the
+        /// store picker) and Play on… (150, after it), each shown when its rule below says so. The page does so the first
+        /// time streaming is on.
+        /// </summary>
+        public static void AddStreamButtons<TElement>(ContributionRegistry registry, ContributionPoint<GamePageAction<TElement>, GamePageState> point,
+            GamePageAction<TElement> stream, GamePageAction<TElement> playOn)
+        {
+            registry.Add(point, StreamNow, stream, 60, ShowsStreamNow);
+            registry.Add(point, PlayOn, playOn, 150, ShowsPlayOn);
+        }
+
+        /// <summary>
+        /// Stream shows when a route is detected and there is a copy for this device, which keeps the main button; with no
+        /// copy the main button streams instead.
+        /// </summary>
+        public static bool ShowsStreamNow(GamePageState state) => !state.Downloading && state.Copy != null && state.Streams?.Quick != null;
+
+        /// <summary>Play on… shows whenever the title has a streaming route, detected or not, unless the copy picked downloads.</summary>
+        public static bool ShowsPlayOn(GamePageState state) => !state.Downloading && state.Streams is { Routes.Count: > 0 };
 
         /// <summary>Update shows for a copy with an update it starts without (one it needs is the main button's).</summary>
         public static bool ShowsUpdate(GamePageState state) => !state.Downloading && state.Update;

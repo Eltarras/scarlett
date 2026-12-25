@@ -7,6 +7,7 @@ using Scarlett.Models;
 using Scarlett.Layout;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Services.Streaming;
 using Scarlett.Surfaces;
 using Scarlett.Surfaces.Themes;
 using System;
@@ -410,6 +411,8 @@ namespace Scarlett.Pages
         bool IShellHost.Launching => _launch.Launching;
 
         void IShellHost.Launch() => _launch.Launch();
+
+        void IShellHost.Stream(StreamRoute route, StreamTitle title) => _launch.Stream(route, title);
 
         void IShellHost.StartGame(Game game)
         {
