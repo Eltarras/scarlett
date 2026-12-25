@@ -12499,4 +12499,20 @@ X / Y · X / Y
     <value>كمبيوتر مكتبي أو كمبيوتر غرفة المعيشة</value>
     <comment>Settings → System → Device profile: a PC at a desk or a TV, not a handheld</comment>
   </data>
+  <data name="WindowDiscover" xml:space="preserve">
+    <value>اكتشف</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
+  <data name="WindowSearchStores" xml:space="preserve">
+    <value>ابحث في كل المتاجر</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
+  <data name="WindowBuyNote" xml:space="preserve">
+    <value>يفتح زر الشراء صفحة الدفع الخاصة بالمتجر.</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
+  <data name="WindowInstallNote" xml:space="preserve">
+    <value>يظهر التنزيل ضمن التنزيلات.</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
 </root>

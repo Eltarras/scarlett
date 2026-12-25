@@ -12573,4 +12573,20 @@ Menu · M    View · V</value>
     <value>PC desktop o da salotto</value>
     <comment>Settings → System → Device profile: a PC at a desk or a TV, not a handheld</comment>
   </data>
+  <data name="WindowDiscover" xml:space="preserve">
+    <value>Scopri</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
+  <data name="WindowSearchStores" xml:space="preserve">
+    <value>Cerca in tutti gli store</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
+  <data name="WindowBuyNote" xml:space="preserve">
+    <value>Compra apre la pagina di pagamento dello store.</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
+  <data name="WindowInstallNote" xml:space="preserve">
+    <value>Il download appare in Download.</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
 </root>

@@ -12590,4 +12590,20 @@
     <value>Desktop or living-room PC</value>
     <comment>Settings → System → Device profile: a PC at a desk or a TV, not a handheld</comment>
   </data>
+  <data name="WindowDiscover" xml:space="preserve">
+    <value>Discover</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
+  <data name="WindowSearchStores" xml:space="preserve">
+    <value>Search every store</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
+  <data name="WindowBuyNote" xml:space="preserve">
+    <value>Buy opens the store's own checkout.</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
+  <data name="WindowInstallNote" xml:space="preserve">
+    <value>The download shows under Downloads.</value>
+    <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
+  </data>
 </root>

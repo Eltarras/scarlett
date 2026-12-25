@@ -1,4 +1,5 @@
 using Scarlett.Surfaces;
+using System;
 using System.Linq;
 using Xunit;
 
@@ -19,6 +20,28 @@ namespace Scarlett.Tests
         {
             Assert.Equal("[Games],installed,allGames,suspended,emulated,[WindowMore],apps,downloads", Lines(true, "installed", "allGames", "emulated", "apps"));
             Assert.Equal("[Games],installed,suspended,[WindowMore],apps,downloads", Lines(true, "installed", "apps"));
+        }
+
+        [Theory]
+        [InlineData(true, true, "[WindowDiscover],store,game-pass,")]
+        [InlineData(true, false, "[WindowDiscover],store,")]
+        [InlineData(false, true, "[WindowDiscover],game-pass,")]
+        [InlineData(false, false, "")]
+        public void TheStoreAndGamePassHaveTheirOwnHeadingUnlessBothAreOff(bool store, bool gamePass, string between) =>
+            Assert.Equal($"[Games],installed,{between}[WindowMore],apps,downloads",
+                string.Join(",", WindowSections.Lines(["installed", "apps"], false, store, gamePass).Select(l => l.Heading is { } heading ? $"[{heading}]" : l.Id)));
+
+        [Fact]
+        public void TheCoversFillTheWidthAndNeverWrapEarly()
+        {
+            for (double room = 124; room < 4000; room += 0.5)
+            {
+                double each = WindowSections.CoverWidth(room);
+                double beside = Math.Floor(room / WindowSections.LeastCover);
+                Assert.InRange(each, WindowSections.LeastCover, WindowSections.LeastCover * 2);
+                Assert.InRange(room - each * beside, 0, beside); // under a pixel for each cover
+            }
+            Assert.Equal(WindowSections.LeastCover, WindowSections.CoverWidth(0));
         }
 
         [Fact]

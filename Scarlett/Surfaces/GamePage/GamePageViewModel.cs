@@ -305,18 +305,33 @@ namespace Scarlett.Surfaces
             var previousCopy = IsOpen ? Current : null;
             var launchGame = LaunchGame;
             _shown = null;
-            var copies = new List<GameCopy>();
             var e = Entry != null ? _entries().FirstOrDefault(x => x.Key == Entry.Key) ?? Entry : null;
             Entry = e;
-            if (e != null)
+            _copies = CopiesOf(e, Product);
+
+            int keep = -1;
+            // By key: every scan makes new objects for the same games, and the caller may still hold one of the last scan's.
+            if (preferred != null) keep = _copies.FindIndex(c => c.Game?.Key == preferred.Key);
+            if (keep < 0 && launchGame != null) keep = _copies.FindIndex(c => c.Game?.Key == launchGame.Key);
+            if (keep < 0 && previousCopy != null)
+                keep = _copies.FindIndex(c => c.Source == previousCopy.Source && c.State == previousCopy.State);
+            CopyIndex = Math.Max(0, keep);
+            Tell(before);
+        }
+
+        /// <summary>Every way to have a title: installed, then owned, then Game Pass, then for sale (cheapest first). The window's Store lists them too.</summary>
+        internal static List<GameCopy> CopiesOf(LibraryEntry? entry, StoreGame? product)
+        {
+            var copies = new List<GameCopy>();
+            if (entry != null)
             {
-                foreach (var g in e.Games.OrderByDescending(g => g.LastPlayed)) copies.Add(new GameCopy(g.Source, CopyState.Installed, g, null, null));
-                foreach (var o in e.Owned) copies.Add(new GameCopy(o.Source, CopyState.Owned, null, o, null));
+                foreach (var g in entry.Games.OrderByDescending(g => g.LastPlayed)) copies.Add(new GameCopy(g.Source, CopyState.Installed, g, null, null));
+                foreach (var o in entry.Owned) copies.Add(new GameCopy(o.Source, CopyState.Owned, null, o, null));
             }
-            if (Product != null)
+            if (product != null)
             {
                 bool ownsAny = copies.Count > 0;
-                foreach (var o in Product.Offers)
+                foreach (var o in product.Offers)
                 {
                     if (copies.Any(c => c.Source == o.Source)) continue;
                     if (o.GamePass && o.Item != null)
@@ -327,17 +342,7 @@ namespace Scarlett.Surfaces
                     else if (!ownsAny) copies.Add(new GameCopy(o.Source, CopyState.NotOwned, null, null, o));
                 }
             }
-            // Installed, then owned, then Game Pass, then for sale (cheapest first).
-            _copies = copies.OrderBy(c => c.State).ThenBy(c => c.Offer?.Price ?? decimal.MaxValue).ToList();
-
-            int keep = -1;
-            // By key: every scan makes new objects for the same games, and the caller may still hold one of the last scan's.
-            if (preferred != null) keep = _copies.FindIndex(c => c.Game?.Key == preferred.Key);
-            if (keep < 0 && launchGame != null) keep = _copies.FindIndex(c => c.Game?.Key == launchGame.Key);
-            if (keep < 0 && previousCopy != null)
-                keep = _copies.FindIndex(c => c.Source == previousCopy.Source && c.State == previousCopy.State);
-            CopyIndex = Math.Max(0, keep);
-            Tell(before);
+            return copies.OrderBy(c => c.State).ThenBy(c => c.Offer?.Price ?? decimal.MaxValue).ToList();
         }
 
         /// <summary>The library changed (an install finished): when the title's entry was replaced, the copies are rebuilt from it.</summary>

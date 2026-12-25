@@ -65,13 +65,13 @@ namespace Scarlett.Pages
 
     /// <summary>
     /// Scarlett in a window: the Library's collections on the left and the games of the picked one, as a list sorted by its
-    /// columns or as covers (or the downloads, WindowPage.Downloads.cs), on the same feeds and collections as full screen's Library. A double click or Enter plays a game.
+    /// columns or as covers (or the Store and Game Pass, WindowPage.Store.cs, or the downloads, WindowPage.Downloads.cs), on the same feeds and collections as full screen's Library. A double click or Enter plays a game.
     /// Made when the window is first shown and closed for good (<see cref="Close"/>) on the way back to full screen, so
     /// someone who never uses it pays nothing.
     /// </summary>
     public sealed partial class WindowPage : UserControl
     {
-        private const int ListArtWidth = 58, CoverArtWidth = 248;
+        private const int ListArtWidth = 58, CoverArtWidth = 280;
 
         // Kept from one time to the next while Scarlett runs.
         private static string? _lastSection;
@@ -116,10 +116,12 @@ namespace Scarlett.Pages
             _session.Plugins.CollectionsChanged += LibraryChanged;
             Loaded += (_, _) => GamesView.Focus(FocusState.Programmatic);
             SizeChanged += (_, _) => { LayOutTitleBar(); ShowDetails(); };
+            Middle.SizeChanged += (_, _) => LayOutShelves();
             _section = _lastSection;
             ShowCovers(SettingsStore.Data.WindowCovers);
             StartGameParts();
             StartDownloads();
+            StartStore();
             Fill();
         }
 
@@ -135,6 +137,7 @@ namespace Scarlett.Pages
             _searchSoon.Tick -= OnSearchSoon;
             StopGameParts();
             StopDownloads();
+            StopStore();
             LibraryService.Changed -= LibraryChanged;
             PlayStats.Changed -= LibraryChanged;
             _session.LibraryFeed.OwnedChanged -= LibraryChanged;
@@ -170,10 +173,12 @@ namespace Scarlett.Pages
             {
                 var collections = Collections();
                 int suspended = SuspendedGames().Count;
-                _sections = WindowSections.Lines(collections.Select(c => c.Id), suspended > 0).Select(line => line switch
+                _sections = WindowSections.Lines(collections.Select(c => c.Id), suspended > 0, !SettingsStore.Data.HideStore, !SettingsStore.Data.HideGamePass).Select(line => line switch
                 {
                     { Heading: { } heading } => new WindowSection { Id = "", Name = L10n.Get(heading) },
                     { Id: WindowSections.Suspended } => new WindowSection { Id = line.Id, Name = L10n.Get("Suspended"), Count = suspended.ToString() },
+                    { Id: WindowSections.Store } => new WindowSection { Id = line.Id, Name = L10n.Get("Store") },
+                    { Id: WindowSections.GamePass } => new WindowSection { Id = line.Id, Name = L10n.Get("GamePass") },
                     { Id: LibraryViewModel.Downloads } => new WindowSection { Id = line.Id, Name = L10n.Get("Downloads"), Count = ActiveDownloads() },
                     _ => Section(collections.First(c => c.Id == line.Id)),
                 }).ToList();
@@ -214,7 +219,9 @@ namespace Scarlett.Pages
         private void FillGames()
         {
             if (_closed) return;
-            if (ShowDownloads()) return;
+            // The page that is left first puts back what it took the place of.
+            if (!OnDownloads) ShowDownloads();
+            if (ShowStorePage() || ShowDownloads()) return;
             var collection = Collections().FirstOrDefault(c => c.Id == _section);
             if (collection == null && _section != WindowSections.Suspended) return;
             _lastSection = _section;
@@ -275,16 +282,27 @@ namespace Scarlett.Pages
 
         private void OnCoverTile(ListViewBase sender, ContainerContentChangingEventArgs args) => ShowArt(args, CoverArtWidth);
 
+        /// <summary>The covers share the whole width: as many beside each other as stay near a cover's usual size.</summary>
+        private void OnCoversRoom(object sender, SizeChangedEventArgs e)
+        {
+            var covers = (GridView)sender;
+            if (covers.ItemsPanelRoot is ItemsWrapGrid panel) panel.ItemWidth = WindowSections.CoverWidth(covers.ActualWidth - covers.Padding.Left - covers.Padding.Right);
+        }
+
         private async void ShowArt(ContainerContentChangingEventArgs args, int width)
         {
             if ((args.ItemContainer.ContentTemplateRoot as FrameworkElement)?.FindName("Art") is not Image image) return;
             image.Source = null;
             image.Tag = null;
-            if (args.InRecycleQueue || args.Item is not WindowGame { Art: { } art } game) return;
+            if (args.InRecycleQueue || (args.Item switch { WindowGame g => g.Art, WindowStoreGame s => s.Art, _ => null }) is not { } art) return;
+            object game = args.Item;
             image.Tag = game;
             try
             {
                 var path = await art();
+                // A wide picture stands whole in the cover's place.
+                bool wide = path == null && game is WindowStoreGame { Wide: not null };
+                if (wide && !_closed && ReferenceEquals(image.Tag, game)) path = await ((WindowStoreGame)game).Wide!();
                 // The line may show another game by now, or the page be gone.
                 if (path == null || _closed || !ReferenceEquals(image.Tag, game)) return;
                 if (SharedImages.Get(path, width) is not { } picture)
@@ -292,6 +310,7 @@ namespace Scarlett.Pages
                     picture = new BitmapImage { DecodePixelWidth = width, UriSource = new Uri(path) };
                     SharedImages.Put(path, width, picture);
                 }
+                image.Stretch = wide ? Stretch.Uniform : Stretch.UniformToFill;
                 image.Source = picture;
             }
             catch (Exception ex) { DebugLogger.Log($"[Window] a cover failed: {ex.Message}"); }
@@ -365,8 +384,9 @@ namespace Scarlett.Pages
             if (e.Key is not (VirtualKey.Escape or VirtualKey.Down or VirtualKey.Enter)) return;
             e.Handled = true;
             if (e.Key == VirtualKey.Escape) SearchBox.Text = "";
-            if (GamesView.SelectedItem == null && GamesView.Items.Count > 0) GamesView.SelectedIndex = 0;
-            GamesView.Focus(FocusState.Keyboard);
+            ListViewBase games = OnStores ? StoreGames : GamesView;
+            if (games.SelectedItem == null && games.Items.Count > 0) games.SelectedIndex = 0;
+            games.Focus(FocusState.Keyboard);
         }
 
         private void OnPreviewKey(object sender, KeyRoutedEventArgs e)
