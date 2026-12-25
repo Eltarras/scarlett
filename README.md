@@ -350,6 +350,7 @@ going back to Stable keeps your experimental build until a newer stable release 
 From 0.2.9, the Experimental channel adds:
 
 - Windows' own power mode with a CPU / GPU balance
+- your own fan curve on the ROG Allys (after 0.2.9; not tried on one yet)
 - a Steam account per game
 - Discord tiles in Quick access
 - showing the game you play on your Discord profile, if you say yes to it
