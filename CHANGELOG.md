@@ -13,6 +13,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   opened Scarlett full screen just after you had left it, or brought it back to the front. That late start is now
   ignored once Scarlett has run since you signed in; signing in to the desktop still opens Scarlett. Not tried on a PC
   yet. Reported by KI FUSEDGHOST on Discord.
+
+- **Emulated games: RetroBat's games are found too.** **Library → Emulated → Add emulated games** now finds a RetroBat
+  folder on any drive, a memory card included: `RetroBat` on the drive itself or in its `Games` folder, or any folder
+  there with `retrobat.exe` in it. Its games come from its `roms` folders, with the names and box art RetroBat has
+  downloaded, and start in RetroBat's own emulators. Games you moved to another drive with a linked folder are listed
+  once. Games already in your library keep the emulator they start with. They start in the emulator directly, not
+  through RetroBat, so options set in RetroBat for one game don't apply. For the systems Scarlett knows; not tried with
+  a real RetroBat yet. Suggested by xmeng on Discord.
 - **Experimental: the Xbox button's set-up no longer refuses when no other app uses HidHide.** On the ROG Xbox Allys,
   **Settings → In game → Use the Xbox button for Scarlett** said another app already uses HidHide on devices where none
   did. HidHide's own tool, which Scarlett reads the settings with, adds itself to HidHide's program list each time it
