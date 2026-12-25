@@ -11267,6 +11267,12 @@ X / Y · X / Y
   <data name="SystemButtonSetupInUse0" xml:space="preserve">
     <value>يستخدم تطبيق آخر HidHide بالفعل (مثل Handheld Companion أو DS4Windows) بطريقة لا يمكن مشاركتها. لم يغيّر Scarlett أي شيء. لاستخدام {0} مع Scarlett، أوقف استخدام HidHide في ذلك التطبيق أولًا.</value>
   </data>
+  <data name="SystemButtonSetupInUse01" xml:space="preserve">
+    <value>تحتوي إعدادات HidHide على إدخالات لا تخص Scarlett: {1}. لم يغيّر Scarlett أي شيء. لاستخدام {0} مع Scarlett، أوقف استخدام HidHide في ذلك التطبيق أولًا. إذا لم يعد التطبيق موجودًا، فأزل إدخالاته في HidHide Configuration Client.</value>
+  </data>
+  <data name="SystemButtonSetupInUseMissingDrive" xml:space="preserve">
+    <value>برنامج على محرك أقراص غير متصل</value>
+  </data>
   <data name="SystemButtonSetupNoController" xml:space="preserve">
     <value>لم يتم العثور على وحدة تحكم هذا الجهاز.</value>
   </data>

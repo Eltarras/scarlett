@@ -220,19 +220,20 @@ namespace Scarlett.Services.Devices
                     function Ours([string]$device) { ($padPaths -contains $device) -or ($keptDevices -contains $device) -or ($staleDevices -contains $device) }
                     # The same rule as the app's (HidHideSetupRules.Assess), on what HidHide says now.
                     function CheckShared($state) {
-                        $foreign = @(@($state.Devices) | Where-Object { -not (Ours $_) }) + @(@($state.Apps) | Where-Object { $programs -notcontains $_ })
-                        if ($foreign.Count -gt 0) { throw "another app's entries are in HidHide's settings: $($foreign -join ', ')" }
+                        $devices = @(@($state.Devices) | Where-Object { -not (Ours $_) })
+                        $apps = @(@($state.Apps) | Where-Object { $programs -notcontains $_ })
+                        if (($devices.Count + $apps.Count) -gt 0) { throw "another app's entries are in HidHide's settings: devices [$($devices -join ', ')], programs [$(FileNames $apps)]" }
                         $entries = @($state.Devices).Count + @($state.Apps).Count
                         if ($state.Inverse -ne $true -and $entries -gt 0 -and -not $hadSetUp) { throw 'HidHide has entries in normal mode, whose meaning inverse mode would change' }
                     }
                     # What this run changed in HidHide's settings, so a failure takes back exactly that.
                     $did = @{ Devices = (New-Object System.Collections.Generic.List[string]); Apps = (New-Object System.Collections.Generic.List[string]); Inverse = $false; Cloak = $false }
                     function Undo([string]$cli) {
-                        foreach ($d in $did.Devices) { Cli $cli @('{{HidHideCall.Unhide}}', $d) | Out-Null }
-                        foreach ($a in $did.Apps) { Cli $cli @('{{HidHideCall.Unregister}}', $a) | Out-Null }
+                        foreach ($d in $did.Devices) { RunHidHide $cli @('{{HidHideCall.Unhide}}', $d) | Out-Null }
+                        foreach ($a in $did.Apps) { RunHidHide $cli @('{{HidHideCall.Unregister}}', $a) | Out-Null }
                         $now = ReadState $cli
-                        if ($did.Cloak -and $now -and @($now.Devices).Count -eq 0) { Cli $cli @('{{HidHideCall.CloakOff}}') | Out-Null }
-                        if ($did.Inverse -and $now -and @($now.Devices).Count -eq 0 -and @($now.Apps).Count -eq 0) { Cli $cli @('{{HidHideCall.InverseOff}}') | Out-Null }
+                        if ($did.Cloak -and $now -and @($now.Devices).Count -eq 0) { RunHidHide $cli @('{{HidHideCall.CloakOff}}') | Out-Null }
+                        if ($did.Inverse -and $now -and @($now.Devices).Count -eq 0 -and @($now.Apps).Count -eq 0) { RunHidHide $cli @('{{HidHideCall.InverseOff}}') | Out-Null }
                         Log 'took back what this run changed in the settings'
                     }
                     $current = 'architecture'
@@ -303,7 +304,7 @@ namespace Scarlett.Services.Devices
                             $sw = [Diagnostics.Stopwatch]::StartNew()
                             do {
                                 $cli = FindCli
-                                if ($cli) { $answer = Cli $cli @('--cloak-state'); if ((@($answer.Lines) -join ' ') -match '--cloak-(on|off)') { $answered = $true; break } }
+                                if ($cli) { $answer = RunHidHide $cli @('--cloak-state'); if ((@($answer.Lines) -join ' ') -match '--cloak-(on|off)') { $answered = $true; break } }
                                 Start-Sleep -Milliseconds 500
                             } while ($sw.ElapsedMilliseconds -lt 30000)
                             if (-not $answered) {
@@ -764,7 +765,20 @@ namespace Scarlett.Services.Devices
                     }
                     $null
                 }
-                function Cli([string]$cli, [string[]]$arguments, [switch]$Quiet) {
+                # HidHide's own programs, as the app's HidHideState.OwnPrograms has them: while inverse mode is off each adds
+                # itself to the program list whenever it runs, also just to read the settings. Never another app's entry.
+                function OwnPrograms([string]$cli) {
+                    $root = (Split-Path $cli) -replace '\\(x64|ARM64)$', ''
+                    foreach ($place in @($root, (Join-Path $root 'x64'), (Join-Path $root 'ARM64'))) {
+                        Join-Path $place 'HidHideCLI.exe'
+                        Join-Path $place 'HidHideClient.exe'
+                    }
+                }
+                # Programs for the log: file names only, since a path can hold the user's name.
+                function FileNames($listed) {
+                    @(@($listed) | ForEach-Object { if ($_) { @($_ -split '[\\/]')[-1] } else { '(a program on a drive that is not there)' } }) -join ', '
+                }
+                function RunHidHide([string]$cli, [string[]]$arguments, [switch]$Quiet) {
                     $ErrorActionPreference = 'Continue'
                     try {
                         $lines = @(& $cli @arguments 2>&1 | ForEach-Object { [string]$_ })
@@ -774,12 +788,13 @@ namespace Scarlett.Services.Devices
                     @{ Code = $result; Lines = $lines }
                 }
                 # HidHide's settings as its tool prints them, as the app's HidHideState reads them; null when it does not say.
+                # Apps leaves HidHide's own programs out, and has '' for a program on a drive that is not there.
                 function ReadState([string]$cli) {
                     $state = @{ Cloak = $null; Inverse = $null; Devices = @(); Apps = @() }
                     $devices = New-Object System.Collections.Generic.List[string]
                     $apps = New-Object System.Collections.Generic.List[string]
                     foreach ($argument in @('--cloak-state', '--inv-state', '--dev-list', '--app-list')) {
-                        $out = Cli $cli @($argument) -Quiet
+                        $out = RunHidHide $cli @($argument) -Quiet
                         # A failed listing would read as an empty list, hiding another app's entries: not a reading at all.
                         if ($out.Code -ne 0) { Log "HidHideCLI $argument gave code $($out.Code); the settings could not be read"; return $null }
                         foreach ($raw in @($out.Lines)) {
@@ -789,13 +804,15 @@ namespace Scarlett.Services.Devices
                             elseif ($line -ieq '--inv-on') { $state.Inverse = $true }
                             elseif ($line -ieq '--inv-off') { $state.Inverse = $false }
                             elseif ($line -match '^--dev-hide\s+(.+)$') { $v = $Matches[1].Trim().Trim('"').Trim(); if ($v) { $devices.Add($v) } }
-                            elseif ($line -match '^--app-reg\s+(.+)$') { $v = $Matches[1].Trim().Trim('"').Trim(); if ($v) { $apps.Add($v) } }
+                            elseif ($line -match '^--app-reg\s+(.+)$') { $v = $Matches[1].Trim().Trim('"').Trim(); $apps.Add($v) }
                         }
                     }
                     if ($null -eq $state.Cloak -or $null -eq $state.Inverse) { Log "HidHide's settings could not be read"; return $null }
                     $state.Devices = $devices.ToArray()
-                    $state.Apps = $apps.ToArray()
-                    Log ('HidHide: hiding {0}, inverse {1}, devices [{2}], programs [{3}]' -f $state.Cloak, $state.Inverse, ($state.Devices -join ', '), ($state.Apps -join ', '))
+                    $own = @(OwnPrograms $cli)
+                    $state.Apps = @($apps.ToArray() | Where-Object { $own -notcontains $_ })
+                    $ownListed = @($apps.ToArray() | Where-Object { $own -contains $_ })
+                    Log ('HidHide: hiding {0}, inverse {1}, devices [{2}], programs [{3}], its own [{4}]' -f $state.Cloak, $state.Inverse, ($state.Devices -join ', '), (FileNames $state.Apps), (FileNames $ownListed))
                     $state
                 }
                 # One change through HidHide's tool, made safe and checked, returning the settings after it. A device is only
@@ -809,7 +826,7 @@ namespace Scarlett.Services.Devices
                     }
                     $arguments = @($option)
                     if ($value) { $arguments += $value }
-                    $result = Cli $cli $arguments
+                    $result = RunHidHide $cli $arguments
                     if ($result.Code -ne 0) { throw "HidHideCLI $option $value gave code $($result.Code)" }
                     $after = ReadState $cli
                     if (-not $after) { throw "HidHide's settings could not be read after $option $value" }
