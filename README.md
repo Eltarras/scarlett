@@ -38,9 +38,10 @@ handheld to sleep with almost no battery drain, and change how it all looks with
 ## Features
 
 - **Library.** Browse installed games from Steam, Epic Games Store, Xbox / Microsoft Store (including Game Pass),
-  and GOG. Add other games and apps manually, or uninstall games from any of the four stores.
+  and GOG. Add other games and apps manually, one at a time or a whole folder of games at once
+  (**Add a game → Scan a folder for games**), or uninstall games from any of the four stores.
 - **Emulated games.** **Library → Emulated → Add emulated games** finds the emulators on the device (EmuDeck,
-  RetroArch, Dolphin, PCSX2, DuckStation and others) and their games, and adds them with one press. Each one is
+  RetroBat, RetroArch, Dolphin, PCSX2, DuckStation and others) and their games, and adds them with one press. Each one is
   drawn as its platform's cartridge or disc case and starts full-screen in its emulator. Scarlett doesn't
   include emulators or games.
 - **Launch options.** Open a title's **Game options → Launch options** to enter extra arguments for Steam games,
@@ -370,6 +371,7 @@ release is out.
 From 0.2.9, the Experimental channel adds:
 
 - Windows' own power mode with a CPU / GPU balance
+- your own fan curve on the ROG Allys (after 0.2.9; not tried on one yet)
 - a Steam account per game
 - Discord tiles in Quick access
 - showing the game you play on your Discord profile, if you say yes to it

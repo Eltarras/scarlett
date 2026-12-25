@@ -13,7 +13,7 @@ namespace Scarlett.Services.Library
 {
     /// <summary>
     /// Emulated games you added, and the search for emulators and their games on this device
-    /// (EmuDeck, RetroArch, Dolphin and the other emulators in <see cref="Emulators"/>).
+    /// (EmuDeck, RetroBat, RetroArch, Dolphin and the other emulators in <see cref="Emulators"/>).
     /// </summary>
     public static class EmulatedLibrary
     {
@@ -263,6 +263,8 @@ namespace Scarlett.Services.Library
                 places.EmulatorParents.Add(Path.Combine(drive, "Emulation", "Emulators"));
                 places.EmulatorParents.Add(Path.Combine(drive, "Emulators"));
                 places.EmulatorParents.Add(drive); // C:\RetroArch-Win64, D:\Dolphin-x64
+                places.RetroBatParents.Add(drive); // C:\RetroBat, also on an SD card
+                places.RetroBatParents.Add(Path.Combine(drive, "Games")); // D:\Games\RetroBat
             }
             foreach (var folder in new[]
                      {

@@ -139,6 +139,13 @@ namespace Scarlett.Services.Library
             return g;
         }
 
+        /// <summary>Add the games found in a folder, all in one go: whoever listens hears once.</summary>
+        internal static void AddManualGames(IEnumerable<FoundGame> games)
+        {
+            foreach (var game in games) ManualLibrary.Add(game.Name, LaunchKind.Exe, game.Program, isApp: false);
+            Notify();
+        }
+
         /// <summary>Start a game or app you added by hand with another program. Everything else about it is kept.</summary>
         public static void ChangeManualProgram(Game g, LaunchKind kind, string target)
         {
@@ -167,7 +174,8 @@ namespace Scarlett.Services.Library
         {
             ManualLibrary.Remove(g.Key);
             EmulatedLibrary.Remove(g.Key);
-            if (SettingsStore.Data.GameLaunchOptions.Remove(g.Key) | SettingsStore.Data.GameBehindScarlett.Remove(g.Key)) SettingsStore.Save();
+            if (SettingsStore.Data.GameLaunchOptions.Remove(g.Key) | SettingsStore.Data.GameBehindScarlett.Remove(g.Key)
+                | SettingsStore.Data.GameSteamVersions.Remove(g.Key)) SettingsStore.Save();
             Notify();
         }
 
@@ -242,7 +250,8 @@ namespace Scarlett.Services.Library
         /// Legendary didn't start the game, and why. It signs in and looks for an update first, so this can come seconds
         /// after this returns, on another thread. Not called for a game the Epic launcher can start instead: that is tried.
         /// </param>
-        internal static async Task<int?> LaunchAsync(Game game, Action<string>? say = null, Action<Downloads.LegendaryRefusal>? refused = null)
+        /// <param name="version">The version of a Steam game to start (<see cref="SteamVersionChoice"/>); null: as Steam starts it.</param>
+        internal static async Task<int?> LaunchAsync(Game game, Action<string>? say = null, Action<Downloads.LegendaryRefusal>? refused = null, SteamVersion? version = null)
         {
             var options = GameLaunchOptions.Get(game);
             if (options != null && !GameLaunchOptions.Supports(game))
@@ -315,6 +324,11 @@ namespace Scarlett.Services.Library
                 case LaunchKind.Uri when options != null && GameLaunchOptions.SteamAppId(game) is uint appId:
                     string steam = GameSources.SteamPath() ?? throw new InvalidOperationException(L10n.Get("SteamLaunchOptionsUnavailable"));
                     Process.Start(GameLaunchOptions.Steam(Downloads.SteamInstaller.SteamExe(steam), appId, options))?.Dispose();
+                    break;
+                case LaunchKind.Uri when version != null && GameLaunchOptions.SteamAppId(game) is uint versionOf:
+                    string link = SteamVersions.Link(versionOf, version);
+                    DebugLogger.Log($"[Library] {game.Key}: starting its version \"{version.Label}\" with {link}");
+                    await Windows.System.Launcher.LaunchUriAsync(new Uri(link));
                     break;
                 case LaunchKind.Uri:
                     await Windows.System.Launcher.LaunchUriAsync(new Uri(game.LaunchTarget));

@@ -41,7 +41,7 @@ namespace Scarlett.Services
     internal static class QuickMenu
     {
         /// <summary>
-        /// The tab it opens on, every time: the Game tab, with the cursor on Resume, so A is back in the game and Home,
+        /// The tab it opens on (unless Settings → In game → Open on the last tab is on): the Game tab, with the cursor on Resume, so A is back in the game and Home,
         /// Suspend, Close game and Switch to are a press away; Command Center is one tab to the right. The one place to change it (a context without it opens on its first tab: GameMenuViewModel.TabToOpen).
         /// </summary>
         public const MenuTab Opening = MenuTab.Game;
