@@ -32,7 +32,9 @@ namespace Scarlett.Surfaces
             string title = L10n.Get("ScanFolderForGames");
             var p = new PadPanel(PanelSide.Full, title, folder, settingsRows: inSettings);
             p.SetHints(("A", L10n.Get("AddToLibrary")), ("B", L10n.Get("Back")));
-            _settings.OpenPage(p, title, folder);
+            // Its own name in the path over the page: the folder browser it opened from has the title already.
+            string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
+            _settings.OpenPage(p, name.Length > 0 ? name : folder, folder);
             Search();
 
             void Search()
